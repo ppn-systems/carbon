@@ -73,53 +73,96 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private async Task<TcpSession> OpenFreshTcpTransportLockedAsync(string host, ushort tcpPort, CancellationToken ct)
+    private async Task<TcpSession> OpenFreshTcpTransportLockedAsync(
+        string host,
+        ushort tcpPort,
+        CancellationToken ct,
+        bool allowResume = false)
     {
-        await this.TearDownTransportsAsync().ConfigureAwait(false);
+        await this.TearDownTransportsAsync(clearResumeState: !allowResume).ConfigureAwait(false);
+
+        SessionState? sharedState = allowResume && _resumeState is { } savedState && HasResumeState(savedState)
+            ? CloneResumeState(savedState)
+            : null;
+        if (!allowResume)
+        {
+            _resumeState = null;
+        }
 
         bool hasPinnedKey = !string.IsNullOrWhiteSpace(_options.ServerPublicKeyHex);
-        TcpSession tcp = new(new TransportOptions
-        {
-            Address = host,
-            Port = tcpPort,
-            ServerPublicKey = _options.ServerPublicKeyHex ?? string.Empty,
-            AllowTofu = !hasPinnedKey,
-            PersistTofuKey = false,
-            EncryptRequestsByDefault = true,
-        });
+        TcpSession tcp = new(
+            new TransportOptions
+            {
+                Address = host,
+                Port = tcpPort,
+                ServerPublicKey = _options.ServerPublicKeyHex ?? string.Empty,
+                AllowTofu = !hasPinnedKey,
+                PersistTofuKey = false,
+                EncryptRequestsByDefault = true,
+                KeepAliveIntervalMillis = 15_000,
+                KeepAliveTimeoutMillis = 5_000,
+                KeepAliveMissThreshold = 3,
+                ResumeEnabled = true,
+                ResumeTimeoutMillis = 3_000,
+                ResumeFallbackToHandshake = true,
+                TimeSyncEnabled = true,
+            },
+            sharedState);
 
         _config.ResetForNewConnection();
-        _tcpSubscriptions.Add(tcp.On<ConfigManifest>(_config.OnConfigManifest));
-        _tcpSubscriptions.Add(tcp.On<EntitySpawn>(this.OnEntitySpawn));
-        _tcpSubscriptions.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
-        _tcpSubscriptions.Add(tcp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
-        _tcpSubscriptions.Add(tcp.On<CombatHit>(this.OnCombatHit));
-        _tcpSubscriptions.Add(tcp.On<InventorySlotChanged>(this.OnInventorySlotChanged));
-        _tcpSubscriptions.Add(tcp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
-        _tcpSubscriptions.Add(tcp.On<PlayerStatsSync>(this.OnPlayerStatsSync));
-        _tcpSubscriptions.Add(tcp.On<StatusEffectSync>(this.OnStatusEffectSync));
-        _tcpSubscriptions.Add(tcp.On<StaminaStatusSync>(this.OnStaminaStatusSync));
-        _tcpSubscriptions.Add(tcp.On<ItemDurabilityAlert>(this.OnItemDurabilityAlert));
-        _tcpSubscriptions.Add(tcp.On<WalletSync>(this.OnWalletSync));
-        _tcpSubscriptions.Add(tcp.On<TraderStock>(_trading.OnStock));
-        _tcpSubscriptions.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
-        _tcpSubscriptions.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
-        _tcpSubscriptions.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
-        _tcpSubscriptions.Add(tcp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
-        _tcpSubscriptions.Add(tcp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
-        _tcpSubscriptions.Add(tcp.On<MapPropChanged>(this.OnMapPropChanged));
-        _tcpSubscriptions.Add(tcp.On<MapStructureChanged>(this.OnMapStructureChanged));
-        _tcpSubscriptions.Add(tcp.On<MapConstructionChanged>(this.OnMapConstructionChanged));
+        CompositeSubscription tcpSubs = new();
+        _tcpSubscriptions = tcpSubs;
+        tcpSubs.Add(tcp.On<ConfigManifest>(_config.OnConfigManifest));
+        tcpSubs.Add(tcp.On<EntitySpawn>(this.OnEntitySpawn));
+        tcpSubs.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
+        tcpSubs.Add(tcp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
+        tcpSubs.Add(tcp.On<CombatHit>(this.OnCombatHit));
+        tcpSubs.Add(tcp.On<InventorySlotChanged>(this.OnInventorySlotChanged));
+        tcpSubs.Add(tcp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
+        tcpSubs.Add(tcp.On<PlayerStatsSync>(this.OnPlayerStatsSync));
+        tcpSubs.Add(tcp.On<StatusEffectSync>(this.OnStatusEffectSync));
+        tcpSubs.Add(tcp.On<StaminaStatusSync>(this.OnStaminaStatusSync));
+        tcpSubs.Add(tcp.On<ItemDurabilityAlert>(this.OnItemDurabilityAlert));
+        tcpSubs.Add(tcp.On<WalletSync>(this.OnWalletSync));
+        tcpSubs.Add(tcp.On<TraderStock>(_trading.OnStock));
+        tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
+        tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
+        tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
+        tcpSubs.Add(tcp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
+        tcpSubs.Add(tcp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
+        tcpSubs.Add(tcp.On<MapPropChanged>(this.OnMapPropChanged));
+        tcpSubs.Add(tcp.On<MapStructureChanged>(this.OnMapStructureChanged));
+        tcpSubs.Add(tcp.On<MapConstructionChanged>(this.OnMapConstructionChanged));
 
         _tcpSession = tcp;
-        await tcp.ConnectAsync(host, tcpPort, ct).ConfigureAwait(false);
-        await tcp.HandshakeAsync(ct).ConfigureAwait(false);
+        _ = await tcp.ConnectWithResumeAsync(host, tcpPort, ct).ConfigureAwait(false);
+        if (HasResumeState(tcp.State))
+        {
+            _resumeState = CloneResumeState(tcp.State);
+        }
+
+        try
+        {
+            _ = await tcp.SyncTimeAsync(timeoutMs: 2_000, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        {
+            // Best-effort clock sync; session continues even if TimeSync is unavailable or times out.
+        }
 
         _connectedHost = host;
         _connectedPort = tcpPort;
         _sessionCts = new CancellationTokenSource();
         return tcp;
     }
+
+    private static bool HasResumeState(SessionState state) => state.SessionToken != 0 && !state.Secret.IsZero;
+
+    private static SessionState CloneResumeState(SessionState source) => new()
+    {
+        SessionToken = source.SessionToken,
+        Secret = source.Secret,
+    };
 
     private async Task TryOpenAuthenticatedUdpAsync(TcpSession tcp, CancellationToken ct)
     {
@@ -135,13 +178,15 @@ public sealed partial class MultiplayerSession
             DatagramSession udp = new(tcp);
             try
             {
-                _udpSubscriptions.Add(udp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
-                _udpSubscriptions.Add(udp.On<CombatHit>(this.OnCombatHit));
-                _udpSubscriptions.Add(udp.On<EntitySpawn>(this.OnEntitySpawn));
-                _udpSubscriptions.Add(udp.On<EntityDespawn>(this.OnEntityDespawn));
-                _udpSubscriptions.Add(udp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
-                _udpSubscriptions.Add(udp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
-                _udpSubscriptions.Add(udp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
+                CompositeSubscription udpSubs = new();
+                _udpSubscriptions = udpSubs;
+                udpSubs.Add(udp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
+                udpSubs.Add(udp.On<CombatHit>(this.OnCombatHit));
+                udpSubs.Add(udp.On<EntitySpawn>(this.OnEntitySpawn));
+                udpSubs.Add(udp.On<EntityDespawn>(this.OnEntityDespawn));
+                udpSubs.Add(udp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
+                udpSubs.Add(udp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
+                udpSubs.Add(udp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
 
                 using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 timeoutCts.CancelAfter(3000);
@@ -294,7 +339,7 @@ public sealed partial class MultiplayerSession
                 try
                 {
                     using CancellationTokenSource opCts = new(TimeSpan.FromSeconds(6));
-                    TcpSession tcp = await this.OpenFreshTcpTransportLockedAsync(_reconnectHost, _reconnectPort, opCts.Token).ConfigureAwait(false);
+                    TcpSession tcp = await this.OpenFreshTcpTransportLockedAsync(_reconnectHost, _reconnectPort, opCts.Token, allowResume: true).ConfigureAwait(false);
                     RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
 
                     // A remembered sign-in reconnects with its token; a typed one with the password kept in memory.
@@ -356,7 +401,7 @@ public sealed partial class MultiplayerSession
                     if (!enteredWorld)
                     {
                         _isAuthenticated = false;
-                        await this.TearDownTransportsAsync().ConfigureAwait(false);
+                        await this.TearDownTransportsAsync(clearResumeState: false).ConfigureAwait(false);
                     }
                 }
             }
@@ -477,7 +522,7 @@ public sealed partial class MultiplayerSession
             if (ReferenceEquals(_tcpSession, faultedTcp))
             {
                 _isAuthenticated = false;
-                await this.TearDownTransportsAsync().ConfigureAwait(false);
+                await this.TearDownTransportsAsync(clearResumeState: false).ConfigureAwait(false);
             }
         }
         finally
@@ -550,19 +595,24 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private async Task TearDownTransportsAsync()
+    private async Task TearDownTransportsAsync(bool clearResumeState = true)
     {
         this.CancelSessionOperations();
         await this.TearDownUdpAsync().ConfigureAwait(false);
         _udpReconnectAttempt = 0;
         _udpReconnectTimer = 0f;
 
-        for (int i = 0; i < _tcpSubscriptions.Count; i++)
-        {
-            _tcpSubscriptions[i].Dispose();
-        }
+        _tcpSubscriptions?.Dispose();
+        _tcpSubscriptions = null;
 
-        _tcpSubscriptions.Clear();
+        if (clearResumeState)
+        {
+            _resumeState = null;
+        }
+        else if (_tcpSession is { } existingTcp && HasResumeState(existingTcp.State))
+        {
+            _resumeState = CloneResumeState(existingTcp.State);
+        }
 
         if (_tcpSession is not null)
         {
@@ -601,12 +651,8 @@ public sealed partial class MultiplayerSession
 
     private async Task TearDownUdpLockedAsync()
     {
-        for (int i = 0; i < _udpSubscriptions.Count; i++)
-        {
-            _udpSubscriptions[i].Dispose();
-        }
-
-        _udpSubscriptions.Clear();
+        _udpSubscriptions?.Dispose();
+        _udpSubscriptions = null;
 
         if (_udpSession is not null)
         {
