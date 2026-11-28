@@ -168,7 +168,7 @@ internal sealed class WorldEntityOverlayRenderer
 
             if (!string.IsNullOrEmpty(r.Name))
             {
-                string displayName = FormatDisplayTitle(in r, distSq);
+                string displayName = FormatDisplayTitle(in r, distSq, world);
                 TextMeasureResult measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
                 float pillW = measure.Width + 12f;
                 float pillX = MathF.Floor(screenPt.X - (pillW * 0.5f));
@@ -239,7 +239,7 @@ internal sealed class WorldEntityOverlayRenderer
                 : r.Kind == EntityKind.Npc
                     ? new ColorRgba(253, 224, 71, 255)
                     : new ColorRgba(110, 231, 183, 255);
-            string displayName = FormatDisplayTitle(in r, distSq);
+            string displayName = FormatDisplayTitle(in r, distSq, world);
             TextMeasureResult measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
             Vector2 labelPos = new(MathF.Floor(screenPt.X - (measure.Width * 0.5f)), nameY);
             spriteBatch.DrawOutlinedString(font, displayName, labelPos, labelColor, outline, 1, 1f);
@@ -331,12 +331,12 @@ internal sealed class WorldEntityOverlayRenderer
         batch.FillConvexPolygon(inner, fill);
     }
 
-    private static string FormatDisplayTitle(in RemoteEntityView r, float distSq)
+    private static string FormatDisplayTitle(in RemoteEntityView r, float distSq, IWorldReadModel world)
     {
         // Near a forge artisan (the village blacksmith too), U opens the forge (ADR-024). What E does is shown by the
         // interact prompt over its one target, not on name tags (InteractionController).
         if (r.Kind == EntityKind.Npc && distSq <= (175f * 175f) &&
-            (WorldActorCatalog.GetNpcSpec(r.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0)
+            (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0)
         {
             return GameText.Format("hud.nameplate.forge", new TextArg("name", r.Name));
         }

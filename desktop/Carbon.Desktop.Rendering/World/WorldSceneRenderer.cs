@@ -1050,7 +1050,7 @@ public sealed class WorldSceneRenderer : IDisposable
             else if (remote.Kind == EntityKind.Monster && _art.TryGetMonster(remote.ArchetypeId, out rig))
             {
                 // Night empowerment and elite status are painted on the rig (eye-glow, aura, crown), never as lights.
-                overlays = (Carbon.Maps.Generators.WorldProgression.IsNightHour(_atmosphere.Hour) ? RigOverlay.NightGlow : RigOverlay.None) |
+                overlays = ((world.AuthoritativeIsNight ?? (_atmosphere.Night > 0.4f)) ? RigOverlay.NightGlow : RigOverlay.None) |
                            (rig.IsElite ? RigOverlay.EliteCrown : RigOverlay.None);
                 if (remote.Attack.IsActive)
                 {

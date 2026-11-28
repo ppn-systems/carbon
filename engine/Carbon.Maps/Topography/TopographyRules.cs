@@ -50,14 +50,9 @@ public static class TopographyRules
     /// </summary>
     /// <param name="relief">Smooth relief (low-octave elevation plus ridges).</param>
     /// <param name="elevation">Coastal baseline elevation of the tile.</param>
-    /// <param name="biome">Resolved biome (kept for API compatibility).</param>
-    /// <param name="isInlandWater">Whether the tile is a river or lake (kept for API compatibility).</param>
     /// <returns>0 (lowland), 1 (plateau) or 2 (mountain).</returns>
-    public static byte ResolveTerrainHeightLevel(float relief, float elevation, BiomeType biome, bool isInlandWater)
+    public static byte ResolveTerrainHeightLevel(float relief, float elevation)
     {
-        _ = biome;
-        _ = isInlandWater;
-
         // Sea, beaches and coastal lowlands stay at level 0 so coasts never form vertical sea cliffs.
         if (elevation < 0.42f)
         {

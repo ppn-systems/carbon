@@ -636,10 +636,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             float startHp = diedBeforeLogout ? stats.MaxHealth : MathF.Min(stats.MaxHealth, MathF.Max(1f, character.CurrentHealth));
             _simulation.Entities.SetHealth(entity, new HealthComponent(startHp, stats.MaxHealth));
             _simulation.Entities.SetComponent(entity, _needs.Restore(character));
-            _statusEffects.Restore(entity, character.StatusEffects, character.NeedsPoisonSeconds, _needs.Config);
+            _statusEffects.Restore(entity, character.StatusEffects, _needs.Config);
             if (_debugStatusEffects.Length > 0)
             {
-                _statusEffects.Restore(entity, _debugStatusEffects, 0f, _needs.Config, persistedOnly: false);
+                _statusEffects.Restore(entity, _debugStatusEffects, _needs.Config, persistedOnly: false);
             }
 
             _statusEffects.MirrorPoisonIntoNeeds(entity);

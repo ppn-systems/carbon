@@ -151,7 +151,7 @@ public readonly record struct MapProp(
         new(type, category, destructibility, localX, localY, worldX, worldY, radius, collisionRadius, canopyRadius, canopyOffsetY, isSolid, colorPrimary, colorSecondary, scale);
 
     /// <summary>
-    /// Legacy factory overload providing automatic default inference for category, destructibility, and collision bounds.
+    /// Convenience factory overload providing automatic default inference for category, destructibility, and collision bounds.
     /// </summary>
     public static MapProp Create(
         MapPropType type,

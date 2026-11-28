@@ -192,7 +192,7 @@ public sealed class ConfigRepositoryTests : IDisposable
         sent.Should().HaveCount(((length + ConfigProtocolLimits.ChunkBytes - 1) / ConfigProtocolLimits.ChunkBytes) + 1);
         sent[^1].IsTerminator.Should().BeTrue();
         sent[^1].IsEndOfStream.Should().BeTrue();
-        byte[] joined = [.. sent.Take(sent.Count - 1).SelectMany(static c => c.Payload)];
+        byte[] joined = [.. sent.Take(sent.Count - 1).SelectMany(static c => c.Payload.ToArray())];
         joined.Should().Equal(repository.Catalog.GetUtf8("items").ToArray());
     }
 

@@ -28,7 +28,7 @@ public sealed class BiomeStage : ITileStage
         }
 
         byte variant = (byte)(SpatialHash.Hash32(_seed, sample.WorldX, sample.WorldY, 0x0A71UL) & 3);
-        byte heightLevel = TopographyRules.ResolveTerrainHeightLevel(sample.Relief, sample.CoastElevation, biome, isInlandWater: false);
+        byte heightLevel = TopographyRules.ResolveTerrainHeightLevel(sample.Relief, sample.CoastElevation);
 
         sample.Tile = new MapTile(biome, sample.Elevation, sample.Temperature, sample.Moisture, isSolid, variant, heightLevel);
         return true;

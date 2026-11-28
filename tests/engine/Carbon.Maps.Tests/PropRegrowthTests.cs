@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Maps.Biomes;
@@ -184,13 +183,16 @@ public sealed class PropRegrowthTests
     [InlineData((byte)1)]
     [InlineData((byte)2)]
     [InlineData((byte)3)]
+    [InlineData((byte)4)]
+    [InlineData((byte)5)]
+    [InlineData((byte)6)]
     public void Deserialize_RowInARetiredFormat_IsRefused(byte format)
     {
         ChunkWorld2D source = new(new ProceduralWorldGenerator(Seed));
         ((int tx, int ty), _) = FindTreeAndStoneInOneChunk(source);
         Assert.True(source.TryDamagePropAt(tx, ty, float.MaxValue, out _));
         Assert.True(source.TryGetDelta(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty), out ChunkDelta? delta));
-        byte[] oldRow = ToFormat3(delta!.Serialize(currentTick: 0UL));
+        byte[] oldRow = delta!.Serialize(currentTick: 0UL);
         oldRow[0] = format;
 
         FormatException refused = Assert.Throws<FormatException>(() => ChunkDelta.Deserialize(oldRow, currentTick: 0UL));
@@ -320,25 +322,5 @@ public sealed class PropRegrowthTests
         }
 
         throw new InvalidOperationException("the seeded world has no such prop near the origin");
-    }
-
-    /// <summary>Rewrites a current row as format 3 (no respawn timers), what a server saved before ADR-040; now retired.</summary>
-    private static byte[] ToFormat3(byte[] row)
-    {
-        const int Header = 15;
-        const int TileSize = 18;
-        const int PropSize = 18;
-        int tiles = BinaryPrimitives.ReadUInt16LittleEndian(row.AsSpan(Header));
-        int propsAt = Header + 2 + (tiles * TileSize);
-        int props = BinaryPrimitives.ReadUInt16LittleEndian(row.AsSpan(propsAt));
-        List<byte> legacy = [.. row.AsSpan(0, propsAt + 2)];
-        legacy[0] = 3;
-        for (int i = 0; i < props; i++)
-        {
-            legacy.AddRange(row.AsSpan(propsAt + 2 + (i * PropSize), 12));
-        }
-
-        legacy.AddRange(row.AsSpan(propsAt + 2 + (props * PropSize)));
-        return [.. legacy];
     }
 }

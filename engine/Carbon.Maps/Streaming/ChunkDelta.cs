@@ -402,18 +402,11 @@ public sealed class ChunkDelta
 
     // Storage format (little-endian): format, generator version, chunk X/Y, revision, tile edits, prop states, structures,
     // construction sites and structure records. Each prop state carries the ticks left until it respawns (0 = permanent),
-    // relative to the world tick at save time, because the world tick restarts at 0 with the server. v5 appends the tree
-    // growth stage and tree type (ADR-040 D1). v6 appends the planted trees (index, type) at the end. v7 adds
-    // DoorState.HoldOpen flag bit, ConstructionSite.IsReplacement stage bit, and NoRoofIndices (ADR-046 D3).
-    // Formats 1 to 3 are retired and refused (ADR-039).
-    private const byte TimersFormatVersion = 4;
-    private const byte StagesFormatVersion = 5;
-    private const byte PlantedFormatVersion = 6;
+    // Binary format v7 (current): no backwards compatibility for retired v1..v6 rows.
     private const byte FormatVersion = 7;
     private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
     private const int TileSize = 2 + 1 + 4 + 4 + 4 + 1 + 1 + 1;
-    private const int TimersPropSize = 2 + 1 + 4 + 4 + 1 + 4;
-    private const int PropSize = TimersPropSize + 2;
+    private const int PropSize = 2 + 1 + 4 + 4 + 1 + 4 + 2;
     private const int StructureSize = 2 + 1 + 1 + 1 + 1 + 1 + 1 + 4 + 4 + 4;
     private const int SiteBaseSize = 2 + 1 + 1 + 1 + 1 + 1 + 8 + 4 + 1;
     private const int RecordSize = 2 + 8 + 1 + 1 + 1 + 1;
@@ -587,14 +580,13 @@ public sealed class ChunkDelta
     /// </exception>
     public static ChunkDelta Deserialize(ReadOnlySpan<byte> data, ulong currentTick)
     {
-        if (data.Length < HeaderSize + 4 || data[0] is not (TimersFormatVersion or StagesFormatVersion or PlantedFormatVersion or FormatVersion))
+        if (data.Length < HeaderSize + 4 || data[0] != FormatVersion)
         {
-            throw new FormatException(data.Length > 0 && data[0] is > 0 and < TimersFormatVersion
+            throw new FormatException(data.Length > 0 && data[0] is > 0 and < FormatVersion
                 ? $"Chunk delta format {data[0]} is retired."
                 : "Unknown or truncated chunk delta.");
         }
 
-        byte format = data[0];
         ChunkDelta delta = new(BinaryPrimitives.ReadInt32LittleEndian(data[3..]), BinaryPrimitives.ReadInt32LittleEndian(data[7..]))
         {
             GeneratorVersion = BinaryPrimitives.ReadUInt16LittleEndian(data[1..]),
@@ -620,9 +612,8 @@ public sealed class ChunkDelta
 
         int props = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
         o += 2;
-        int propSize = format >= StagesFormatVersion ? PropSize : TimersPropSize;
-        Require(data, o + (props * propSize));
-        for (int i = 0; i < props; i++, o += propSize)
+        Require(data, o + (props * PropSize));
+        for (int i = 0; i < props; i++, o += PropSize)
         {
             int key = ReadIndex(data[o..]);
             byte flags = data[o + 2];
@@ -633,7 +624,7 @@ public sealed class ChunkDelta
                 data[o + 11],
                 (flags & 2) != 0);
             delta._propStates[key] = state;
-            TreeGrowthStage stage = format >= StagesFormatVersion ? (TreeGrowthStage)data[o + 16] : TreeGrowthStage.Mature;
+            TreeGrowthStage stage = (TreeGrowthStage)data[o + 16];
             if (stage is not (TreeGrowthStage.Mature or TreeGrowthStage.Stump or TreeGrowthStage.Sapling or TreeGrowthStage.Young))
             {
                 throw new FormatException("Chunk delta prop growth stage is unknown.");
@@ -682,31 +673,25 @@ public sealed class ChunkDelta
 
         o = DeserializeConstruction(delta, data, o);
 
-        if (format >= PlantedFormatVersion)
+        Require(data, o + 2);
+        int planted = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        Require(data, o + (planted * PlantedSize));
+        for (int i = 0; i < planted; i++, o += PlantedSize)
         {
-            Require(data, o + 2);
-            int planted = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
-            o += 2;
-            Require(data, o + (planted * PlantedSize));
-            for (int i = 0; i < planted; i++, o += PlantedSize)
-            {
-                MapPropType type = (MapPropType)data[o + 2];
-                delta._planted[ReadIndex(data[o..])] = MapProp.IsTree(type)
-                    ? type
-                    : throw new FormatException("Chunk delta planted prop is not a tree.");
-            }
+            MapPropType type = (MapPropType)data[o + 2];
+            delta._planted[ReadIndex(data[o..])] = MapProp.IsTree(type)
+                ? type
+                : throw new FormatException("Chunk delta planted prop is not a tree.");
         }
 
-        if (format >= FormatVersion)
+        Require(data, o + 2);
+        int noRoof = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        Require(data, o + (noRoof * 2));
+        for (int i = 0; i < noRoof; i++, o += 2)
         {
-            Require(data, o + 2);
-            int noRoof = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
-            o += 2;
-            Require(data, o + (noRoof * 2));
-            for (int i = 0; i < noRoof; i++, o += 2)
-            {
-                _ = delta._noRoof.Add(ReadIndex(data[o..]));
-            }
+            _ = delta._noRoof.Add(ReadIndex(data[o..]));
         }
 
         delta.Revision = revision;

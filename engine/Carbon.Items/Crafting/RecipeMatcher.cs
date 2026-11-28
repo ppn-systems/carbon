@@ -31,20 +31,6 @@ public static class RecipeMatcher
     }
 
     /// <summary>
-    /// Legacy instant craft using one stack size for every output. Prefer
-    /// <see cref="TryCraft(InventoryContainer, CraftingRecipe, IStackSizeProvider, in CraftContext)"/>.
-    /// </summary>
-    /// <param name="inventory">Target inventory container.</param>
-    /// <param name="recipe">Recipe to craft.</param>
-    /// <param name="maxOutputStackSize">Maximum stack size for the crafted output items.</param>
-    /// <returns><see langword="true"/> if crafted and output added; otherwise, <see langword="false"/>.</returns>
-    public static bool TryCraft(InventoryContainer inventory, CraftingRecipe recipe, int maxOutputStackSize = 99)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOutputStackSize);
-        return TryCraft(inventory, recipe, new FixedStackSizeProvider(maxOutputStackSize), CraftContext.Unrestricted).IsOk;
-    }
-
-    /// <summary>
     /// Validates station, level and skill requirements only.
     /// </summary>
     /// <param name="recipe">Recipe to check.</param>

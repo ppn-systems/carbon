@@ -119,7 +119,7 @@ public sealed class WorldGameplayScene : GameScene
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
         _inventoryInput.AttachHud(_hudRenderer);
         _repair = new RepairInteraction(_session, _hudState, _options, _flow.Ui);
-        _trade = new TradeInteraction(_session, _hudRenderer, _options, IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
+        _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow);
         if (!_options.MacroView)
@@ -646,8 +646,8 @@ public sealed class WorldGameplayScene : GameScene
     }
 
     /// <summary>Gets whether an NPC archetype trades (the village and sanctuary traders, ADR-025).</summary>
-    private static bool IsTraderNpc(in RemoteEntityView entity) =>
-        entity.Kind == EntityKind.Npc && (WorldActorCatalog.GetNpcSpec(entity.ArchetypeId).Capabilities & NpcCapabilities.Trader) != 0;
+    private bool IsTraderNpc(in RemoteEntityView entity) =>
+        entity.Kind == EntityKind.Npc && (_session.GetNpcCapabilities(entity.ArchetypeId) & NpcCapabilities.Trader) != 0;
 
     private void UpdateTelemetry(IGameWindow window, int ptx, int pty)
     {

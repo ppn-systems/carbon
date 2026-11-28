@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.Buffers.Binary;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
@@ -189,20 +187,6 @@ public sealed class RimWorldPhase2BuildTests
         restoredSite.IsReplacement.Should().BeTrue();
         restoredSite.WorkDone.Should().BeApproximately(12.5f, 0.001f);
         restored.IsNoRoof(4, 7).Should().BeTrue();
-
-        // Backward-compatibility: construct a minimal valid v6 payload (format=6, empty section counts).
-        byte[] v6 = new byte[15 + (6 * 2)];
-        v6[0] = 6;
-        BinaryPrimitives.WriteUInt16LittleEndian(v6.AsSpan(1), original.GeneratorVersion);
-        BinaryPrimitives.WriteInt32LittleEndian(v6.AsSpan(3), 1);
-        BinaryPrimitives.WriteInt32LittleEndian(v6.AsSpan(7), -2);
-        BinaryPrimitives.WriteUInt32LittleEndian(v6.AsSpan(11), 3U);
-
-        ChunkDelta legacy = ChunkDelta.Deserialize(v6, currentTick: 100UL);
-        legacy.ChunkX.Should().Be(1);
-        legacy.ChunkY.Should().Be(-2);
-        legacy.Revision.Should().Be(3U);
-        legacy.IsEmpty.Should().BeTrue();
     }
 
     private void BuildComplete(int x, int y, StructureType type, FakeInventory materials)
