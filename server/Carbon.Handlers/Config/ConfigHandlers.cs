@@ -33,6 +33,8 @@ public sealed partial class ConfigHandlers
     /// </summary>
     [PacketOpcode(ConfigOpCode.Request)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 10)]
+    [PacketTimeout(10_000)]
     public async ValueTask HandleRequestAsync(IPacketContext<ConfigRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);

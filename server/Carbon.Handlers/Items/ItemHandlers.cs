@@ -37,6 +37,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4001</c>. Streams active inventory slots ending in a terminator.</summary>
     [PacketOpcode(ItemOpCode.InventoryRequest)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketTimeout(5_000)]
     public async ValueTask HandleInventoryRequestAsync(IPacketContext<InventoryRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -87,6 +88,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4003</c>. Validates and executes a crafting recipe request.</summary>
     [PacketOpcode(ItemOpCode.CraftItem)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketTimeout(5_000)]
     public async ValueTask HandleCraftItemAsync(IPacketContext<CraftItem> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -120,6 +122,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4005</c>. Queues a forge enhancement attempt and answers with <see cref="EnhancementResult"/> (ADR-024).</summary>
     [PacketOpcode(ItemOpCode.UpgradeInventoryItem)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketTimeout(5_000)]
     public async ValueTask HandleUpgradeInventoryItemAsync(IPacketContext<UpgradeInventoryItem> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -216,6 +219,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4050</c>. Queues repairing one item for materials and answers with <see cref="RepairItemResult"/> (ADR-028).</summary>
     [PacketOpcode(ItemOpCode.RepairItemRequest)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketTimeout(5_000)]
     public async ValueTask HandleRepairItemRequestAsync(IPacketContext<RepairItemRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);

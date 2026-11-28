@@ -39,6 +39,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4052</c>. Sells a whole basket, all or nothing; replies with <see cref="TraderBatchResult"/> (ADR-025 D18).</summary>
     [PacketOpcode(ItemOpCode.TraderSellBatch)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketTimeout(5_000)]
     public async ValueTask HandleTraderSellBatchAsync(IPacketContext<TraderSellBatchRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -61,6 +62,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4053</c>. Buys a whole cart, all or nothing; replies with <see cref="TraderBatchResult"/> (ADR-025 D18).</summary>
     [PacketOpcode(ItemOpCode.TraderBuyBatch)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketTimeout(5_000)]
     public async ValueTask HandleTraderBuyBatchAsync(IPacketContext<TraderBuyBatchRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);

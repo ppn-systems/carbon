@@ -35,6 +35,8 @@ public sealed partial class MapHandlers
     /// <summary>Opcode <c>0x1102</c>. Streams chunk delta state when newer than the client's cached revision.</summary>
     [PacketOpcode(MapOpCode.ChunkRequest)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(30, 20)]
+    [PacketTimeout(5_000)]
     public async ValueTask HandleChunkRequestAsync(IPacketContext<MapChunkRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);

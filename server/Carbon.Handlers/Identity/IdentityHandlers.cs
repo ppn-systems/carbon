@@ -56,6 +56,9 @@ public sealed partial class IdentityHandlers
     /// <summary>Opcode <c>0x0101</c>. Registers a new account and elevates the session upon success.</summary>
     [PacketOpcode(IdentityOpCode.Register)]
     [PacketPermission(PermissionLevel.NONE)]
+    [PacketEncryption(true)]
+    [PacketRateLimit(5, 5)]
+    [PacketTimeout(10_000)]
     public async ValueTask HandleRegisterAsync(IPacketContext<AuthRegister> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -92,6 +95,9 @@ public sealed partial class IdentityHandlers
     /// <summary>Opcode <c>0x0102</c>. Authenticates an existing account and elevates the session upon success.</summary>
     [PacketOpcode(IdentityOpCode.Login)]
     [PacketPermission(PermissionLevel.NONE)]
+    [PacketEncryption(true)]
+    [PacketRateLimit(5, 5)]
+    [PacketTimeout(10_000)]
     public async ValueTask HandleLoginAsync(IPacketContext<AuthLogin> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -128,6 +134,7 @@ public sealed partial class IdentityHandlers
     /// <summary>Opcode <c>0x0103</c>. Streams all characters belonging to the signed-in account.</summary>
     [PacketOpcode(IdentityOpCode.CharacterListRequest)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketTimeout(10_000)]
     public async ValueTask HandleCharacterListAsync(IPacketContext<CharacterListRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -180,6 +187,7 @@ public sealed partial class IdentityHandlers
     /// <summary>Opcode <c>0x0104</c>. Creates a new character starting near the world origin spawn.</summary>
     [PacketOpcode(IdentityOpCode.CharacterCreate)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketTimeout(10_000)]
     public async ValueTask HandleCharacterCreateAsync(IPacketContext<CharacterCreate> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -228,6 +236,7 @@ public sealed partial class IdentityHandlers
     /// <summary>Opcode <c>0x0105</c>. Spawns an owned character into the authoritative world simulation.</summary>
     [PacketOpcode(IdentityOpCode.CharacterSelect)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketTimeout(10_000)]
     public async ValueTask HandleCharacterSelectAsync(IPacketContext<CharacterSelect> context)
     {
         ArgumentNullException.ThrowIfNull(context);

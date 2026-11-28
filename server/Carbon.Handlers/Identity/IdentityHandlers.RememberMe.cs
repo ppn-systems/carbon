@@ -27,6 +27,9 @@ public sealed partial class IdentityHandlers
     /// <summary>Opcode <c>0x40A0</c>. Issues a remember-me token for the signed-in account.</summary>
     [PacketOpcode(ItemOpCode.RememberTokenRequest)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketEncryption(true)]
+    [PacketRateLimit(5, 5)]
+    [PacketTimeout(5_000)]
     public async ValueTask HandleRememberTokenRequestAsync(IPacketContext<RememberTokenRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -47,6 +50,9 @@ public sealed partial class IdentityHandlers
     /// <summary>Opcode <c>0x40A2</c>. Signs in with a remember-me token and elevates the session upon success.</summary>
     [PacketOpcode(ItemOpCode.TokenSignInRequest)]
     [PacketPermission(PermissionLevel.NONE)]
+    [PacketEncryption(true)]
+    [PacketRateLimit(5, 5)]
+    [PacketTimeout(10_000)]
     public async ValueTask HandleTokenSignInAsync(IPacketContext<TokenSignInRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -86,6 +92,9 @@ public sealed partial class IdentityHandlers
     /// <summary>Opcode <c>0x40A3</c>. Revokes a remember-me token; holding the token is the authority.</summary>
     [PacketOpcode(ItemOpCode.RememberTokenRevoke)]
     [PacketPermission(PermissionLevel.NONE)]
+    [PacketEncryption(true)]
+    [PacketRateLimit(5, 5)]
+    [PacketTimeout(5_000)]
     public async ValueTask HandleRememberTokenRevokeAsync(IPacketContext<RememberTokenRevoke> context)
     {
         ArgumentNullException.ThrowIfNull(context);

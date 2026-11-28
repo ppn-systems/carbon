@@ -19,6 +19,7 @@ using Nalix.Environment.Options;
 using Nalix.Hosting;
 using Nalix.Hosting.Protocols;
 using Nalix.Network.Options;
+using Nalix.Runtime.Middleware.Standard;
 
 namespace Carbon.Host;
 
@@ -67,8 +68,11 @@ internal static class Startup
             .MapHandlers(() => new ItemHandlers(world, transportRegistry))
             .ConfigureDispatchOptions(o =>
             {
-                _ = o.WithErrorHandling((ex, opcode) =>
-                    logger.LogError(ex, "Dispatch error on opcode 0x{Opcode:X4}", opcode));
+                _ = o.WithMiddleware(new PermissionMiddleware())
+                     .WithMiddleware(new RateLimitMiddleware())
+                     .WithMiddleware(new TimeoutMiddleware())
+                     .WithErrorHandling((ex, opcode) =>
+                         logger.LogError(ex, "Dispatch error on opcode 0x{Opcode:X4}", opcode));
             });
 
         IProtocolBindingBuilder tcpBinding = builder.MapTcp<DefaultProtocol>();

@@ -11,6 +11,7 @@ namespace Carbon.Contracts.Identity.C2S;
 /// Server streams <see cref="S2C.CharacterSummary"/> items ending in a terminator.
 /// </summary>
 [Packet]
+[PacketIdempotent]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
 public sealed partial class CharacterListRequest : PacketBase<CharacterListRequest>, IPacketStaticOpcode

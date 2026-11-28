@@ -10,6 +10,7 @@ using Carbon.Contracts.Entities.C2S;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Handlers.Internal;
+using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 
@@ -36,6 +37,7 @@ public sealed partial class EntityHandlers
     /// <summary>Opcode <c>0x1201</c>. Enqueues client directional movement onto the next fixed world tick.</summary>
     [PacketOpcode(EntityOpCode.MoveInput)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketDelivery(DeliveryMethod.UnreliableSequenced, 1)]
     public ValueTask HandleMoveInputAsync(IPacketContext<EntityMoveInput> context)
     {
         ArgumentNullException.ThrowIfNull(context);
