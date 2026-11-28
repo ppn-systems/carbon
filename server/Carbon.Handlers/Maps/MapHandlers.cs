@@ -8,7 +8,6 @@ using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Handlers.Internal;
 using Carbon.Maps.Building.Structures;
-using Nalix.Abstractions.Injection;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -16,32 +15,41 @@ using Nalix.Codec.Pooling;
 namespace Carbon.Handlers.Maps;
 
 /// <summary>
-/// Stateless packet handlers for chunk delta streaming, harvesting, and construction.
+/// Packet handlers for chunk delta streaming, harvesting, and construction.
 /// </summary>
 [PacketHandler("Carbon.Maps")]
-public static partial class MapHandlers
+public sealed partial class MapHandlers
 {
-    [Inject] private static IWorldMapService s_world = null!;
-    [Inject] private static ISessionTransportRegistry s_transports = null!;
+    private readonly IWorldMapService _world;
+    private readonly ISessionTransportRegistry _transports;
+
+    /// <summary>Initializes a new instance of the <see cref="MapHandlers"/> class.</summary>
+    /// <param name="world">World map service.</param>
+    /// <param name="transports">Session transport registry.</param>
+    public MapHandlers(IWorldMapService world, ISessionTransportRegistry transports)
+    {
+        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
 
     /// <summary>Opcode <c>0x1102</c>. Streams chunk delta state when newer than the client's cached revision.</summary>
     [PacketOpcode(MapOpCode.ChunkRequest)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleChunkRequestAsync(IPacketContext<MapChunkRequest> context)
+    public async ValueTask HandleChunkRequestAsync(IPacketContext<MapChunkRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         // Captured before the first await: the pooled context may be recycled while it is suspended (audit TS-4).
         IPacketSender sender = context.Sender;
         MapChunkRequest req = context.Packet;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         int chunkX = req.ChunkX;
         int chunkY = req.ChunkY;
 
         MapChunkDelta? snapshot = null;
         try
         {
-            if (s_world.TryCreateChunkDeltaPacket(connectionId, chunkX, chunkY, req.KnownRevision, out snapshot) && snapshot is not null)
+            if (_world.TryCreateChunkDeltaPacket(connectionId, chunkX, chunkY, req.KnownRevision, out snapshot) && snapshot is not null)
             {
                 using PacketScope<MapChunkDelta> lease = PacketFactory<MapChunkDelta>.Acquire();
                 MapChunkDelta row = lease.Value;
@@ -98,28 +106,28 @@ public static partial class MapHandlers
     /// <summary>Opcode <c>0x1103</c>. Applies tool-tiered harvesting damage to a natural prop within range.</summary>
     [PacketOpcode(MapOpCode.PropHarvest)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandlePropHarvestAsync(IPacketContext<MapPropHarvest> context)
+    public async ValueTask HandlePropHarvestAsync(IPacketContext<MapPropHarvest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         MapPropHarvest req = context.Packet;
         IPacketSender sender = context.Sender;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await s_world.SubmitHarvestPropAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        WorldMutationOutcome outcome = await _world.SubmitHarvestPropAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
         await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.PropHarvest).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1104</c>. Places a player structure on a valid walkable tile within range.</summary>
     [PacketOpcode(MapOpCode.StructurePlace)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleStructurePlaceAsync(IPacketContext<MapStructurePlace> context)
+    public async ValueTask HandleStructurePlaceAsync(IPacketContext<MapStructurePlace> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         MapStructurePlace req = context.Packet;
         IPacketSender sender = context.Sender;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await s_world.SubmitPlaceStructureAsync(
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        WorldMutationOutcome outcome = await _world.SubmitPlaceStructureAsync(
             connectionId,
             req.TileX,
             req.TileY,
@@ -130,28 +138,28 @@ public static partial class MapHandlers
     /// <summary>Opcode <c>0x1105</c>. Demolishes an existing constructed structure within range.</summary>
     [PacketOpcode(MapOpCode.StructureDemolish)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleStructureDemolishAsync(IPacketContext<MapStructureDemolish> context)
+    public async ValueTask HandleStructureDemolishAsync(IPacketContext<MapStructureDemolish> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         MapStructureDemolish req = context.Packet;
         IPacketSender sender = context.Sender;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await s_world.SubmitDemolishStructureAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        WorldMutationOutcome outcome = await _world.SubmitDemolishStructureAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
         await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureDemolish).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1106</c>. Toggles a constructed door open or closed within range.</summary>
     [PacketOpcode(MapOpCode.DoorToggle)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleDoorToggleAsync(IPacketContext<MapDoorToggle> context)
+    public async ValueTask HandleDoorToggleAsync(IPacketContext<MapDoorToggle> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         MapDoorToggle req = context.Packet;
         IPacketSender sender = context.Sender;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await s_world.SubmitToggleDoorAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        WorldMutationOutcome outcome = await _world.SubmitToggleDoorAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
         await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.DoorToggle).ConfigureAwait(false);
     }
 }

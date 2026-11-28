@@ -17,7 +17,6 @@ using Carbon.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.Options;
-using Nalix.Framework.Injection;
 using Nalix.Hosting;
 using Nalix.Hosting.Protocols;
 using Nalix.Network.Options;
@@ -52,17 +51,7 @@ internal static class Startup
 
         SeedDefaultNetworkOptions(ConfigurationManager.Instance);
 
-        InstanceManager.Instance.Register<IAuthService>(authService);
-        InstanceManager.Instance.Register<IAuthoritativeWorld>(world);
-        InstanceManager.Instance.Register<IWorldSessionGateway>(world);
-        InstanceManager.Instance.Register<IWorldEntityCommandSink>(world);
-        InstanceManager.Instance.Register<IWorldInventoryService>(world);
-        InstanceManager.Instance.Register<IWorldMapService>(world);
-        InstanceManager.Instance.Register<IWorldSimulationLoop>(world);
-        InstanceManager.Instance.Register<ISessionTransportRegistry>(transportRegistry);
-
         ConfigRepository configRepository = config ?? ConfigRepository.CreateEmpty();
-        InstanceManager.Instance.Register<ConfigRepository>(configRepository);
         ConfigManifestBroadcaster broadcaster = new(configRepository, transportRegistry, logger);
         configRepository.ManifestChanged += broadcaster.OnManifestChanged;
 
@@ -72,11 +61,11 @@ internal static class Startup
             .UseTimeSync()
             .UseSystemControl()
             .UseSecureConnections()
-            .MapHandlers(typeof(IdentityHandlers))
-            .MapHandlers(typeof(ConfigHandlers))
-            .MapHandlers(typeof(MapHandlers))
-            .MapHandlers(typeof(EntityHandlers))
-            .MapHandlers(typeof(ItemHandlers))
+            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configRepository))
+            .MapHandlers(() => new ConfigHandlers(configRepository))
+            .MapHandlers(() => new MapHandlers(world, transportRegistry))
+            .MapHandlers(() => new EntityHandlers(world, transportRegistry))
+            .MapHandlers(() => new ItemHandlers(world, transportRegistry))
             .ConfigureDispatchOptions(o =>
             {
                 _ = o.WithErrorHandling((ex, opcode) =>

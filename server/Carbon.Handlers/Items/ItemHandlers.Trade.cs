@@ -16,20 +16,20 @@ namespace Carbon.Handlers.Items;
 
 // Trading with village traders (ADR-025). Requests are queued on the world tick (ADR-017); the stock itself is pushed
 // with TraderStock when a request succeeds.
-public static partial class ItemHandlers
+public sealed partial class ItemHandlers
 {
     /// <summary>Opcode <c>0x4040</c>. Opens a trader; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.TraderOpen)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleTraderOpenAsync(IPacketContext<TraderOpenRequest> context)
+    public async ValueTask HandleTraderOpenAsync(IPacketContext<TraderOpenRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         // Captured before the first await: the pooled context may be recycled while suspended (audit TS-4).
         IPacketSender sender = context.Sender;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         ulong trader = context.Packet.TraderNetworkId;
-        WorldMutationOutcome outcome = await s_world.Trade.SubmitTraderOpenAsync(connectionId, trader).ConfigureAwait(false);
+        WorldMutationOutcome outcome = await _world.Trade.SubmitTraderOpenAsync(connectionId, trader).ConfigureAwait(false);
         if (outcome.Status != OpStatus.Ok)
         {
             await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.TraderOpen).ConfigureAwait(false);
@@ -39,16 +39,16 @@ public static partial class ItemHandlers
     /// <summary>Opcode <c>0x4052</c>. Sells a whole basket, all or nothing; replies with <see cref="TraderBatchResult"/> (ADR-025 D18).</summary>
     [PacketOpcode(ItemOpCode.TraderSellBatch)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleTraderSellBatchAsync(IPacketContext<TraderSellBatchRequest> context)
+    public async ValueTask HandleTraderSellBatchAsync(IPacketContext<TraderSellBatchRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         // Copied before the first await: the pooled packet and its lists may be recycled while suspended.
         IPacketSender sender = context.Sender;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         TraderSellBatchRequest p = context.Packet;
         ulong trader = p.TraderNetworkId;
-        WorldMutationOutcome outcome = await s_world.Trade.SubmitTraderSellBatchAsync(
+        WorldMutationOutcome outcome = await _world.Trade.SubmitTraderSellBatchAsync(
             connectionId,
             trader,
             [.. p.SlotIndices],
@@ -61,15 +61,15 @@ public static partial class ItemHandlers
     /// <summary>Opcode <c>0x4053</c>. Buys a whole cart, all or nothing; replies with <see cref="TraderBatchResult"/> (ADR-025 D18).</summary>
     [PacketOpcode(ItemOpCode.TraderBuyBatch)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleTraderBuyBatchAsync(IPacketContext<TraderBuyBatchRequest> context)
+    public async ValueTask HandleTraderBuyBatchAsync(IPacketContext<TraderBuyBatchRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         TraderBuyBatchRequest p = context.Packet;
         ulong trader = p.TraderNetworkId;
-        WorldMutationOutcome outcome = await s_world.Trade.SubmitTraderBuyBatchAsync(
+        WorldMutationOutcome outcome = await _world.Trade.SubmitTraderBuyBatchAsync(
             connectionId,
             trader,
             p.Epoch,

@@ -12,11 +12,11 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
+using Carbon.ConfigStore;
 using Carbon.Handlers.Config;
 using Carbon.Handlers.Internal;
 using Carbon.Handlers.Session;
 using Carbon.Maps.Generators;
-using Nalix.Abstractions.Injection;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -26,19 +26,37 @@ using Nalix.Codec.Pooling;
 namespace Carbon.Handlers.Identity;
 
 /// <summary>
-/// Stateless packet handlers for registration, login, logout, and character selection.
+/// Packet handlers for registration, login, logout, and character selection.
 /// </summary>
 [PacketHandler("Carbon.Identity")]
-public static partial class IdentityHandlers
+public sealed partial class IdentityHandlers
 {
-    [Inject] private static IAuthService s_authService = null!;
-    [Inject] private static IWorldSessionGateway s_world = null!;
-    [Inject] private static ISessionTransportRegistry s_transports = null!;
+    private readonly IAuthService _authService;
+    private readonly IWorldSessionGateway _world;
+    private readonly ISessionTransportRegistry _transports;
+    private readonly ConfigRepository _config;
+
+    /// <summary>Initializes a new instance of the <see cref="IdentityHandlers"/> class.</summary>
+    /// <param name="authService">Authentication and character repository service.</param>
+    /// <param name="world">World session gateway.</param>
+    /// <param name="transports">Session transport registry.</param>
+    /// <param name="config">Authoritative config repository.</param>
+    public IdentityHandlers(
+        IAuthService authService,
+        IWorldSessionGateway world,
+        ISessionTransportRegistry transports,
+        ConfigRepository config)
+    {
+        _authService = authService ?? throw new ArgumentNullException(nameof(authService));
+        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+        _config = config ?? throw new ArgumentNullException(nameof(config));
+    }
 
     /// <summary>Opcode <c>0x0101</c>. Registers a new account and elevates the session upon success.</summary>
     [PacketOpcode(IdentityOpCode.Register)]
     [PacketPermission(PermissionLevel.NONE)]
-    public static async ValueTask HandleRegisterAsync(IPacketContext<AuthRegister> context)
+    public async ValueTask HandleRegisterAsync(IPacketContext<AuthRegister> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -48,8 +66,8 @@ public static partial class IdentityHandlers
         IConnection connection = context.Connection;
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(connection);
-        AuthOutcome outcome = await s_authService
+        ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
+        AuthOutcome outcome = await _authService
             .RegisterAsync(req.Username, req.Password, req.ClientProtocolVersion, ct)
             .ConfigureAwait(false);
 
@@ -57,7 +75,7 @@ public static partial class IdentityHandlers
         {
             if (ConnectionAuthRegistry.TryGetAccountId(connectionId, out _))
             {
-                _ = s_world.LeaveWorld(connectionId);
+                _ = _world.LeaveWorld(connectionId);
             }
 
             ConnectionAuthRegistry.SetAuthenticated(connectionId, outcome.AccountId);
@@ -67,14 +85,14 @@ public static partial class IdentityHandlers
         await SendAuthResultAsync(sender, outcome).ConfigureAwait(false);
         if (outcome.Status == AuthStatus.Ok)
         {
-            await ConfigHandlers.SendManifestAsync(sender, ct).ConfigureAwait(false);
+            await ConfigHandlers.SendManifestAsync(_config, sender, ct).ConfigureAwait(false);
         }
     }
 
     /// <summary>Opcode <c>0x0102</c>. Authenticates an existing account and elevates the session upon success.</summary>
     [PacketOpcode(IdentityOpCode.Login)]
     [PacketPermission(PermissionLevel.NONE)]
-    public static async ValueTask HandleLoginAsync(IPacketContext<AuthLogin> context)
+    public async ValueTask HandleLoginAsync(IPacketContext<AuthLogin> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -84,8 +102,8 @@ public static partial class IdentityHandlers
         IConnection connection = context.Connection;
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(connection);
-        AuthOutcome outcome = await s_authService
+        ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
+        AuthOutcome outcome = await _authService
             .LoginAsync(req.Username, req.Password, req.ClientProtocolVersion, connection.NetworkEndpoint?.Address, ct)
             .ConfigureAwait(false);
 
@@ -93,7 +111,7 @@ public static partial class IdentityHandlers
         {
             if (ConnectionAuthRegistry.TryGetAccountId(connectionId, out _))
             {
-                _ = s_world.LeaveWorld(connectionId);
+                _ = _world.LeaveWorld(connectionId);
             }
 
             ConnectionAuthRegistry.SetAuthenticated(connectionId, outcome.AccountId);
@@ -103,30 +121,30 @@ public static partial class IdentityHandlers
         await SendAuthResultAsync(sender, outcome).ConfigureAwait(false);
         if (outcome.Status == AuthStatus.Ok)
         {
-            await ConfigHandlers.SendManifestAsync(sender, ct).ConfigureAwait(false);
+            await ConfigHandlers.SendManifestAsync(_config, sender, ct).ConfigureAwait(false);
         }
     }
 
     /// <summary>Opcode <c>0x0103</c>. Streams all characters belonging to the signed-in account.</summary>
     [PacketOpcode(IdentityOpCode.CharacterListRequest)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleCharacterListAsync(IPacketContext<CharacterListRequest> context)
+    public async ValueTask HandleCharacterListAsync(IPacketContext<CharacterListRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         // Captured before the first await: the pooled context may be recycled while the store runs (audit TS-4).
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         if (ConnectionAuthRegistry.TryGetAccountId(connectionId, out Guid accountId))
         {
-            IReadOnlyList<CharacterRecord> characters = await s_authService
+            IReadOnlyList<CharacterRecord> characters = await _authService
                 .ListCharactersAsync(accountId, ct)
                 .ConfigureAwait(false);
 
             for (int i = 0; i < characters.Count; i++)
             {
-                CharacterRecord c = s_world.TryGetPendingCharacterSnapshot(characters[i].Id, out CharacterRecord? latest) && latest is not null
+                CharacterRecord c = _world.TryGetPendingCharacterSnapshot(characters[i].Id, out CharacterRecord? latest) && latest is not null
                     ? latest
                     : characters[i];
                 using PacketScope<CharacterSummary> lease = PacketFactory<CharacterSummary>.Acquire();
@@ -137,9 +155,9 @@ public static partial class IdentityHandlers
                 item.Name = c.Name;
                 item.Level = c.Level;
                 item.ZoneTier = WorldProgression.GetZoneTier(
-                    s_world.WorldSeed,
-                    (int)MathF.Floor(c.PositionX / s_world.TileSize),
-                    (int)MathF.Floor(c.PositionY / s_world.TileSize));
+                    _world.WorldSeed,
+                    (int)MathF.Floor(c.PositionX / _world.TileSize),
+                    (int)MathF.Floor(c.PositionY / _world.TileSize));
                 item.PositionX = c.PositionX;
                 item.PositionY = c.PositionY;
                 item.RaceId = c.Look.RaceId;
@@ -163,7 +181,7 @@ public static partial class IdentityHandlers
     /// <summary>Opcode <c>0x0104</c>. Creates a new character starting near the world origin spawn.</summary>
     [PacketOpcode(IdentityOpCode.CharacterCreate)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleCharacterCreateAsync(IPacketContext<CharacterCreate> context)
+    public async ValueTask HandleCharacterCreateAsync(IPacketContext<CharacterCreate> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -173,7 +191,7 @@ public static partial class IdentityHandlers
         string characterName = context.Packet.CharacterName;
         CharacterCreate request = context.Packet;
         bool lookFits = CharacterLook.TryCreate(request.RaceId, request.BodyType, request.AppearanceOptions, out CharacterLook look);
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         if (!ConnectionAuthRegistry.TryGetAccountId(connectionId, out Guid accountId))
         {
             await PacketReplies.SendMutationAsync(sender, OpStatus.Forbidden, IdentityOpCode.CharacterCreate).ConfigureAwait(false);
@@ -186,8 +204,8 @@ public static partial class IdentityHandlers
             return;
         }
 
-        Vector2 spawn = s_world.DefaultSpawnWorldPosition;
-        CharacterCreateResult result = await s_authService
+        Vector2 spawn = _world.DefaultSpawnWorldPosition;
+        CharacterCreateResult result = await _authService
             .CreateCharacterAsync(
                 accountId,
                 characterName,
@@ -212,7 +230,7 @@ public static partial class IdentityHandlers
     /// <summary>Opcode <c>0x0105</c>. Spawns an owned character into the authoritative world simulation.</summary>
     [PacketOpcode(IdentityOpCode.CharacterSelect)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleCharacterSelectAsync(IPacketContext<CharacterSelect> context)
+    public async ValueTask HandleCharacterSelectAsync(IPacketContext<CharacterSelect> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -220,14 +238,14 @@ public static partial class IdentityHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         Guid characterId = context.Packet.CharacterId;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         if (!ConnectionAuthRegistry.TryGetAccountId(connectionId, out Guid accountId))
         {
             await SendEnterWorldAsync(sender, new EnterWorldResult(OpStatus.Forbidden, 0, 0, 0, 0, 0, 0, 0, 0, 0)).ConfigureAwait(false);
             return;
         }
 
-        CharacterRecord? owned = await s_authService
+        CharacterRecord? owned = await _authService
             .FindOwnedCharacterAsync(accountId, characterId, ct)
             .ConfigureAwait(false);
 
@@ -237,25 +255,25 @@ public static partial class IdentityHandlers
             return;
         }
 
-        if (s_world.TryGetPendingCharacterSnapshot(owned.Id, out CharacterRecord? pendingSnapshot) && pendingSnapshot is not null)
+        if (_world.TryGetPendingCharacterSnapshot(owned.Id, out CharacterRecord? pendingSnapshot) && pendingSnapshot is not null)
         {
             owned = pendingSnapshot;
         }
 
-        EnterWorldResult enter = s_world.TryEnterWorld(connectionId, owned);
+        EnterWorldResult enter = _world.TryEnterWorld(connectionId, owned);
         await SendEnterWorldAsync(sender, enter).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x0106</c>. Logs out, removes world session, and clears connection identity.</summary>
     [PacketOpcode(IdentityOpCode.Logout)]
     [PacketPermission(PermissionLevel.USER)]
-    public static ValueTask HandleLogoutAsync(IPacketContext<AuthLogout> context)
+    public ValueTask HandleLogoutAsync(IPacketContext<AuthLogout> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
-        s_transports.DisconnectPairedDatagram(connectionId);
-        _ = s_world.LeaveWorld(connectionId);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        _transports.DisconnectPairedDatagram(connectionId);
+        _ = _world.LeaveWorld(connectionId);
         _ = ConnectionAuthRegistry.Clear(connectionId);
         context.Connection.Level = PermissionLevel.NONE;
 

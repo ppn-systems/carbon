@@ -51,18 +51,6 @@ public sealed class CodeHygieneTests
         "Carbon.Maps.Generators.Stages.RoadStage.s_links",
 
         // --- Debt (see docs/audit/2026-11-codebase-audit.md) ---
-        // Nalix [Inject] static service-locator fields on packet handler classes. Audit: instance handlers + DI.
-        "Carbon.Handlers.Config.ConfigHandlers.s_config",
-        "Carbon.Handlers.Entities.EntityHandlers.s_transports",
-        "Carbon.Handlers.Entities.EntityHandlers.s_world",
-        "Carbon.Handlers.Identity.IdentityHandlers.s_authService",
-        "Carbon.Handlers.Identity.IdentityHandlers.s_transports",
-        "Carbon.Handlers.Identity.IdentityHandlers.s_world",
-        "Carbon.Handlers.Items.ItemHandlers.s_transports",
-        "Carbon.Handlers.Items.ItemHandlers.s_world",
-        "Carbon.Handlers.Maps.MapHandlers.s_transports",
-        "Carbon.Handlers.Maps.MapHandlers.s_world",
-
         // Process-wide authentication map. Audit: injected singleton or connection attribute.
         "Carbon.Handlers.Session.ConnectionAuthRegistry.s_accountsByConnection",
     };

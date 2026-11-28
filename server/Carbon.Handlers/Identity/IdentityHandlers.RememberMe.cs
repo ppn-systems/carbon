@@ -22,33 +22,33 @@ using Nalix.Codec.Pooling;
 namespace Carbon.Handlers.Identity;
 
 /// <summary>Remember-me sign-in handlers (ADR-037): issue, sign in with, and revoke a token.</summary>
-public static partial class IdentityHandlers
+public sealed partial class IdentityHandlers
 {
     /// <summary>Opcode <c>0x40A0</c>. Issues a remember-me token for the signed-in account.</summary>
     [PacketOpcode(ItemOpCode.RememberTokenRequest)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleRememberTokenRequestAsync(IPacketContext<RememberTokenRequest> context)
+    public async ValueTask HandleRememberTokenRequestAsync(IPacketContext<RememberTokenRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         // Captured before the first await: the pooled context may be recycled while the store runs (audit TS-4).
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         if (!ConnectionAuthRegistry.TryGetAccountId(connectionId, out Guid accountId))
         {
             await SendRememberTokenAsync(sender, OpStatus.Forbidden, Bytes32.Zero, 0L).ConfigureAwait(false);
             return;
         }
 
-        RememberTokenIssue issued = await s_authService.IssueRememberTokenAsync(accountId, ct).ConfigureAwait(false);
+        RememberTokenIssue issued = await _authService.IssueRememberTokenAsync(accountId, ct).ConfigureAwait(false);
         await SendRememberTokenAsync(sender, OpStatus.Ok, issued.Token, issued.ExpiresAtUtc.ToUnixTimeSeconds()).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x40A2</c>. Signs in with a remember-me token and elevates the session upon success.</summary>
     [PacketOpcode(ItemOpCode.TokenSignInRequest)]
     [PacketPermission(PermissionLevel.NONE)]
-    public static async ValueTask HandleTokenSignInAsync(IPacketContext<TokenSignInRequest> context)
+    public async ValueTask HandleTokenSignInAsync(IPacketContext<TokenSignInRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -60,8 +60,8 @@ public static partial class IdentityHandlers
         IConnection connection = context.Connection;
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(connection);
-        AuthOutcome outcome = await s_authService
+        ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
+        AuthOutcome outcome = await _authService
             .LoginWithRememberTokenAsync(token, protocolVersion, ct)
             .ConfigureAwait(false);
         Bytes32.Wipe(ref token);
@@ -70,7 +70,7 @@ public static partial class IdentityHandlers
         {
             if (ConnectionAuthRegistry.TryGetAccountId(connectionId, out _))
             {
-                _ = s_world.LeaveWorld(connectionId);
+                _ = _world.LeaveWorld(connectionId);
             }
 
             ConnectionAuthRegistry.SetAuthenticated(connectionId, outcome.AccountId);
@@ -80,21 +80,21 @@ public static partial class IdentityHandlers
         await SendAuthResultAsync(sender, outcome).ConfigureAwait(false);
         if (outcome.Status == AuthStatus.Ok)
         {
-            await ConfigHandlers.SendManifestAsync(sender, ct).ConfigureAwait(false);
+            await ConfigHandlers.SendManifestAsync(_config, sender, ct).ConfigureAwait(false);
         }
     }
 
     /// <summary>Opcode <c>0x40A3</c>. Revokes a remember-me token; holding the token is the authority.</summary>
     [PacketOpcode(ItemOpCode.RememberTokenRevoke)]
     [PacketPermission(PermissionLevel.NONE)]
-    public static async ValueTask HandleRememberTokenRevokeAsync(IPacketContext<RememberTokenRevoke> context)
+    public async ValueTask HandleRememberTokenRevokeAsync(IPacketContext<RememberTokenRevoke> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         Bytes32 token = context.Packet.Token;
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        await s_authService.RevokeRememberTokenAsync(token, ct).ConfigureAwait(false);
+        await _authService.RevokeRememberTokenAsync(token, ct).ConfigureAwait(false);
         Bytes32.Wipe(ref token);
         await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, ItemOpCode.RememberTokenRevoke).ConfigureAwait(false);
     }
