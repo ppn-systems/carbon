@@ -7,9 +7,17 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Fonts;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Crafting;
+using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Desktop.Rendering.Hud.Minimap;
+using Carbon.Desktop.Rendering.Hud.Repair;
+using Carbon.Desktop.Rendering.Hud.StatusEffects;
+using Carbon.Desktop.Rendering.Hud.Trade;
 using Carbon.Desktop.Rendering.UiSkin;
-using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -17,7 +25,6 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Textures;
-using Carbon.Desktop.Rendering.Fonts;
 
 namespace Carbon.Desktop.Rendering.Hud;
 

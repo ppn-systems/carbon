@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Settlements;
 using Xunit;
 

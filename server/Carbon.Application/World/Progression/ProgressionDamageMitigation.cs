@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Combat.Damage;
-using Carbon.Items.Catalog;
 using Carbon.Items.Progression;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;

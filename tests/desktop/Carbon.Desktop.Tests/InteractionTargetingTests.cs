@@ -8,7 +8,7 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;

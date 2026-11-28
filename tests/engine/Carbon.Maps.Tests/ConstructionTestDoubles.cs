@@ -4,7 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Tests;

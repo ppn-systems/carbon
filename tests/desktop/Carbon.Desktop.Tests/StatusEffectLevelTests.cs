@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;

@@ -7,7 +7,7 @@ using Carbon.AI.Navigation;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;

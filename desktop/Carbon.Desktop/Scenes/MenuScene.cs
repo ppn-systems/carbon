@@ -5,6 +5,8 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Capture;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Forms;
+using Carbon.Desktop.Menu.Widgets;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching;

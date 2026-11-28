@@ -17,6 +17,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Progression;
 using Carbon.Items.Races;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;

@@ -6,6 +6,8 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;

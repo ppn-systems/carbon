@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
-using System;
 using FluentAssertions;
 using Xunit;
 

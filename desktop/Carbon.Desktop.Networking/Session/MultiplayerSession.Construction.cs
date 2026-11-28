@@ -9,6 +9,9 @@ using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 

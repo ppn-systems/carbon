@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 

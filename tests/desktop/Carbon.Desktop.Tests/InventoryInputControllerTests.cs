@@ -2,12 +2,12 @@
 
 using System;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Numerics;
+using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

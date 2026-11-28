@@ -6,6 +6,8 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;

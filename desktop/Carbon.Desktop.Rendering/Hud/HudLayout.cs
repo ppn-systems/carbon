@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.Hud;

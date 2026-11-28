@@ -6,7 +6,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

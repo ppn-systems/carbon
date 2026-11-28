@@ -6,26 +6,12 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Props;
 
 namespace Carbon.Desktop.Rendering.Feedback;
-
-/// <summary>Floating world-space damage, crit, heal, or loot popup readout.</summary>
-internal readonly record struct FloatingCombatText(
-    Vector2 Position,
-    string Text,
-    ColorRgba Color,
-    float Scale,
-    float RemainingSeconds);
-
-/// <summary>Prop impact shake and durability bar timer state.</summary>
-internal readonly record struct PropHitState(float ShakeTimer, float BarTimer);
-
-/// <summary>Damaged or hovered natural prop marker projected to screen space for durability bars.</summary>
-internal readonly record struct DamagedPropHudMarker(Vector2 WorldPos, float Current, float Max, bool IsMineral, float Alpha = 1f);
 
 /// <summary>
 /// Manages transient combat &amp; gathering feedback: prop shake timers, debris particles,

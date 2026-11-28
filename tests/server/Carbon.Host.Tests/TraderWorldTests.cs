@@ -487,7 +487,7 @@ public sealed class TraderWorldTests
     {
         foreach ((int dx, int dy) in new[] { (0, 2), (0, -2), (-2, 0), (2, 0), (2, 2), (-2, -2), (2, -2), (-2, 2), (1, 2), (-1, -2), (3, 0), (-3, 0) })
         {
-            if (world.TryPlaceStructure(Conn, tileX + dx, tileY + dy, Carbon.Maps.Building.StructureType.WoodWall).Status == OpStatus.Ok)
+            if (world.TryPlaceStructure(Conn, tileX + dx, tileY + dy, Carbon.Maps.Building.Structures.StructureType.WoodWall).Status == OpStatus.Ok)
             {
                 return true;
             }

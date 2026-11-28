@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Forms;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Races;
 using FluentAssertions;

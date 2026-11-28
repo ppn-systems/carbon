@@ -142,7 +142,7 @@ internal static partial class LocalizationRepository
             keys.Add(GameText.BiomeKey(biome));
         }
 
-        foreach (Carbon.Items.Catalog.SkillDefinition skill in Carbon.Items.Catalog.SkillCatalog.Skills.All)
+        foreach (Carbon.Items.Progression.SkillDefinition skill in Carbon.Items.Progression.SkillCatalog.Skills.All)
         {
             keys.Add($"skill.{skill.Code}.name");
             keys.Add($"skill.{skill.Code}.summary");
@@ -154,9 +154,9 @@ internal static partial class LocalizationRepository
             keys.Add(EntityNameKeys.NpcKey(Carbon.Items.Catalog.WorldActorCatalog.GetNpcSpec((ushort)id).Name));
         }
 
-        foreach (Carbon.Maps.Building.StructureType structure in Enum.GetValues<Carbon.Maps.Building.StructureType>())
+        foreach (Carbon.Maps.Building.Structures.StructureType structure in Enum.GetValues<Carbon.Maps.Building.Structures.StructureType>())
         {
-            if (structure != Carbon.Maps.Building.StructureType.None)
+            if (structure != Carbon.Maps.Building.Structures.StructureType.None)
             {
                 keys.Add(GameText.StructureKey(structure));
             }

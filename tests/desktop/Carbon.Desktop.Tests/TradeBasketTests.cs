@@ -7,7 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Trade;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using FluentAssertions;

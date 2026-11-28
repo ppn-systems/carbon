@@ -6,7 +6,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Water;
 using Carbon.Contracts.Common;
 using Carbon.Simulation.ECS.Components;

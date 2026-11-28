@@ -2,30 +2,9 @@
 
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Menu.Widgets;
 
 namespace Carbon.Desktop.Menu;
-
-/// <summary>A button on the start screen.</summary>
-internal enum StartMenuAction
-{
-    /// <summary>Sign in with the remembered account and go to character select.</summary>
-    Continue,
-
-    /// <summary>Forget the remembered account.</summary>
-    LogOut,
-
-    /// <summary>Open the login screen.</summary>
-    Login,
-
-    /// <summary>Open the register screen.</summary>
-    Register,
-
-    /// <summary>Open the server screen.</summary>
-    Server,
-
-    /// <summary>Close the game (the small button under the others).</summary>
-    Quit,
-}
 
 /// <summary>
 /// What the start screen offers (ADR-037): with a remembered account, "Signed in as {name}" and Continue / Log out /

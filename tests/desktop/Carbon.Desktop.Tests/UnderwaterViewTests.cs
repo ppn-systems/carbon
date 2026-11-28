@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Common;

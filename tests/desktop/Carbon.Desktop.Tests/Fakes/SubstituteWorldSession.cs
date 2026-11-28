@@ -202,7 +202,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     void global::Carbon.Desktop.Abstractions.World.IWorldReadModel.CopyConstructionMarkers(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.ConstructionMarker> destination) => this.Inner.CopyConstructionMarkers(destination);
 
-    global::Carbon.Maps.Building.BuildResultCode global::Carbon.Desktop.Abstractions.World.IWorldReadModel.PreviewPlacement(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.StructureType type, global::Carbon.Maps.Building.StructureRotation rotation, out global::System.Int32 width, out global::System.Int32 height) => this.Inner.PreviewPlacement(tileX, tileY, type, rotation, out width, out height);
+    global::Carbon.Maps.Building.Placement.BuildResultCode global::Carbon.Desktop.Abstractions.World.IWorldReadModel.PreviewPlacement(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureType type, global::Carbon.Maps.Building.Structures.StructureRotation rotation, out global::System.Int32 width, out global::System.Int32 height) => this.Inner.PreviewPlacement(tileX, tileY, type, rotation, out width, out height);
 
     global::Carbon.Items.Catalog.NpcCapabilities global::Carbon.Desktop.Abstractions.World.INpcCapabilityLookup.GetNpcCapabilities(global::System.UInt16 archetypeId) => this.Inner.GetNpcCapabilities(archetypeId);
 

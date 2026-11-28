@@ -1,0 +1,32 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+
+namespace Carbon.Desktop.Rendering.VectorArt.Dtos;
+
+internal sealed class CvgEntityRigDto
+{
+    public int SchemaVersion { get; set; } = 1;
+    public string Id { get; set; } = string.Empty;
+    public bool SupportsModularHuman { get; set; }
+    public float DesignHeight { get; set; } = 34f;
+    public float WorldHeight { get; set; } = 34f;
+    public float HeadTopOffset { get; set; } = 30f;
+    public string AccentColor { get; set; } = "#38BDF8";
+    public Dictionary<string, CvgPointDto>? WeaponGrip { get; set; }
+    public Dictionary<string, CvgPointDto>? BonePivots { get; set; }
+    public Dictionary<string, string> Palette { get; set; } = [];
+    public List<CvgShapeDto> Shapes { get; set; } = [];
+    public Dictionary<string, CvgAnimDto> Animations { get; set; } = [];
+
+    /// <summary>
+    /// Rig file (relative to this rig's folder) whose clips this rig plays instead of its own (ADR-042 D11): body rigs
+    /// share one skeleton, so they share every clip without copies. Mutually exclusive with <see cref="Animations"/>.
+    /// </summary>
+    public string? AnimationsFrom { get; set; }
+
+    /// <summary>Horizontal scale of the modular chest armor, pauldrons and cape on this body (default 1).</summary>
+    public float TorsoWidthScale { get; set; } = 1f;
+
+    public CvgRigMarkersDto? Markers { get; set; }
+}

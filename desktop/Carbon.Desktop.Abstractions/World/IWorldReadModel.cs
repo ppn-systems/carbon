@@ -15,6 +15,8 @@ using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;

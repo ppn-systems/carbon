@@ -3,7 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;

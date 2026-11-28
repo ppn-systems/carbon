@@ -2,7 +2,7 @@
 
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

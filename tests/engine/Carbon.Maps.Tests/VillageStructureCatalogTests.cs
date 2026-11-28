@@ -3,7 +3,7 @@
 using System.IO;
 using System.Text;
 using System.Text.Json.Nodes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;

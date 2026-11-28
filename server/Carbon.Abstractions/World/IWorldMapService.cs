@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Abstractions.World;
 

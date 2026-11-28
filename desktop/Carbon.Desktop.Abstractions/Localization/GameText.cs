@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading;
 using Carbon.Contracts.Identity;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Abstractions.Localization;
 

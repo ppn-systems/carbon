@@ -6,12 +6,6 @@ using Carbon.Primitives.Random;
 
 namespace Carbon.Economy.Trading;
 
-/// <summary>One rolled stock slot: the item, how many units the epoch stocks and its price offset.</summary>
-/// <param name="ItemId">Item id.</param>
-/// <param name="Quantity">Units stocked.</param>
-/// <param name="PriceOffsetPercent">Offset from the list price, within ± the profile variance.</param>
-public readonly record struct TraderStockSlot(uint ItemId, int Quantity, int PriceOffsetPercent);
-
 /// <summary>
 /// Rolls a trader's stock for one restock epoch: a pure function of (secret trader stock key, trader key, epoch, profile,
 /// style; ADR-026),

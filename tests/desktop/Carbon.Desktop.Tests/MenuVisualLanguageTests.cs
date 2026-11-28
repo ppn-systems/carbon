@@ -4,6 +4,8 @@ using System;
 using System.IO;
 using System.Numerics;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Forms;
+using Carbon.Desktop.Menu.Widgets;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

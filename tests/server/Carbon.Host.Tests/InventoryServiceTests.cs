@@ -16,6 +16,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;

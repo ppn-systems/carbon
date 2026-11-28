@@ -17,14 +17,6 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Session;
 
 /// <summary>
-/// Opens the server's document stream for one config request, or returns <see langword="null"/> when there is no
-/// connected transport to ask (the sync then waits for the next connection's manifest).
-/// </summary>
-/// <param name="manifestVersion">The manifest version the requested documents belong to.</param>
-/// <param name="names">The documents to download.</param>
-internal delegate IAsyncEnumerable<ConfigDocument>? ConfigDocumentStreamFactory(uint manifestVersion, string[] names);
-
-/// <summary>
 /// Server-authoritative gameplay config sync (ADR-014). The server pushes a <see cref="ConfigManifest"/> after sign-in and
 /// after every hot reload; this client downloads only documents whose hash differs from the on-disk cache, verifies them,
 /// and exposes them through <see cref="GameConfig"/>. One pump runs at a time; a manifest that arrives mid-download

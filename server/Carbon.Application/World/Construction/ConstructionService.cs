@@ -10,38 +10,16 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Application.World.Replication.Messages;
 
 namespace Carbon.Application.World.Construction;
-
-/// <summary>What a player's build job is doing.</summary>
-internal enum BuildJobKind : byte
-{
-    None = 0,
-    Construct = 1,
-    Deconstruct = 2,
-}
-
-/// <summary>One player's build job and the last progress pushed to clients for it.</summary>
-internal sealed class BuildJob
-{
-    public BuildJobKind Kind { get; set; }
-
-    public int TileX { get; set; }
-
-    public int TileY { get; set; }
-
-    public int LastPushedBucket { get; set; } = -1;
-
-    public ConstructionStage LastPushedStage { get; set; }
-
-    /// <summary>Gets whether this is a construction job on the site anchored at (<paramref name="anchorX"/>, <paramref name="anchorY"/>).</summary>
-    public bool IsConstructing(int anchorX, int anchorY) =>
-        this.Kind == BuildJobKind.Construct && this.TileX == anchorX && this.TileY == anchorY;
-}
 
 /// <summary>
 /// Server-authoritative construction (audit SOLID-1, extracted from <see cref="AuthoritativeWorld"/>): every place /

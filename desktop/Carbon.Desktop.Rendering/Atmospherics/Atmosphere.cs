@@ -11,13 +11,6 @@ using Silk.NET.OpenGL;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
-/// <summary>A point light: drawn additively after the ambient darkening, so lights glow at night.</summary>
-/// <param name="Position">World position.</param>
-/// <param name="Radius">Reach in world pixels.</param>
-/// <param name="Color">Light colour.</param>
-/// <param name="Intensity">0..1 brightness.</param>
-internal readonly record struct PointLight(Vector2 Position, float Radius, ColorRgba Color, float Intensity);
-
 /// <summary>
 /// Time of day, weather and the passes that render them: ambient light (a multiply pass tinting the
 /// whole view), point lights (an additive pass), drifting clouds and their shadows, rain and night

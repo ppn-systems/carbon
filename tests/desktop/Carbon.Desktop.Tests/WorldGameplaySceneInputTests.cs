@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
@@ -16,6 +17,8 @@ using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
+using Carbon.Items.Progression;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
@@ -292,8 +295,8 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     {
         int tx = (int)MathF.Floor(_player.X / 32f) + 1;
         int ty = (int)MathF.Floor(_player.Y / 32f);
-        Maps.Building.StructureCatalog.LoadEmbedded().TryGet(Maps.Building.StructureType.WoodDoor, out Maps.Building.StructureDefinition door).Should().BeTrue();
-        Maps.Building.StructureTile tile = door.CreateTile();
+        StructureCatalog.LoadEmbedded().TryGet(StructureType.WoodDoor, out StructureDefinition door).Should().BeTrue();
+        StructureTile tile = door.CreateTile();
         _world.Buildings.PlaceStructure(tx, ty, in tile);
 
         this.Press(Key.G);
@@ -380,7 +383,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Q);
 
         Vector2 aim = _camera.ScreenToWorld(new Vector2(640f, 300f));
-        _session.Received(1).TryCastSkill(Items.Catalog.SkillCatalog.WhirlwindId, aim);
+        _session.Received(1).TryCastSkill(SkillCatalog.WhirlwindId, aim);
     }
 
     [Fact]

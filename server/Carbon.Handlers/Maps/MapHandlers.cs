@@ -7,7 +7,7 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Handlers.Internal;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Nalix.Abstractions.Injection;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;

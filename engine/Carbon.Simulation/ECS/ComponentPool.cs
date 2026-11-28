@@ -5,19 +5,6 @@ using System;
 namespace Carbon.Simulation.ECS;
 
 /// <summary>
-/// Non-generic pool contract allowing <see cref="EntityRegistry"/> to manage heterogeneous component pools
-/// without runtime reflection or boxing.
-/// </summary>
-internal interface IComponentPool
-{
-    void RemoveBySlot(int slotId);
-
-    void GrowEntityCapacity(int newEntityCapacity);
-
-    void Clear();
-}
-
-/// <summary>
 /// Cache-friendly sparse-set storage for an unmanaged ECS component type <typeparamref name="T"/>.
 /// Guarantees O(1) lookup, insertion, and swap-back removal with zero heap allocations in steady-state ticks.
 /// </summary>

@@ -27,14 +27,3 @@ public interface IRepairSession
     /// <returns><see langword="false"/> when nothing was sent (not connected, a request already pending, or no steps).</returns>
     bool TryRepair(ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue);
 }
-
-/// <summary>The server's answer to one repair request (ADR-028).</summary>
-/// <param name="Status">Queue or world status.</param>
-/// <param name="Error">Why the repair was refused (<see cref="RepairError.None"/> on success).</param>
-/// <param name="SlotIndex">The slot the request named.</param>
-/// <param name="Steps">Steps bought.</param>
-public readonly record struct RepairResultView(OpStatus Status, RepairError Error, ushort SlotIndex, byte Steps)
-{
-    /// <summary>Gets whether the repair ran.</summary>
-    public bool IsOk => this.Status == OpStatus.Ok && this.Error == RepairError.None;
-}

@@ -5,92 +5,9 @@ using System.Collections.Concurrent;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World.Commands;
-
-/// <summary>Kind of a tick-queued world command (ADR-017).</summary>
-internal enum WorldCommandKind : byte
-{
-    /// <summary>Harvest or damage the prop on a tile.</summary>
-    HarvestProp = 1,
-
-    /// <summary>Place a construction blueprint.</summary>
-    PlaceStructure = 2,
-
-    /// <summary>Cancel a blueprint or start deconstructing a structure.</summary>
-    DemolishStructure = 3,
-
-    /// <summary>Open or close a door.</summary>
-    ToggleDoor = 4,
-
-    /// <summary>Start resting (<c>Arg0</c> = 1) or stand up (<c>Arg0</c> = 0) (ADR-018).</summary>
-    SetResting = 5,
-
-    /// <summary>Select the active hotbar slot (<c>Arg0</c> = slot).</summary>
-    SelectHotbarSlot = 10,
-
-    /// <summary>Craft a recipe (<c>Arg0</c> = recipe id, <c>Arg1</c> = quantity).</summary>
-    CraftRecipe = 11,
-
-    /// <summary>Move, swap, merge or equip a slot (<c>Arg0</c> = from, <c>Arg1</c> = to, <c>Arg3</c> = expected item id).</summary>
-    MoveInventorySlot = 12,
-
-    /// <summary>Enhance the item in a slot (<c>Arg0</c> = slot).</summary>
-    UpgradeInventoryItem = 13,
-
-    /// <summary>Drop items from a slot (<c>Arg0</c> = slot, <c>Arg2</c> = quantity, <c>Arg3</c> = expected item id).</summary>
-    DropInventoryItem = 14,
-
-    /// <summary>Split part of a bag stack (<c>Arg0</c> = from, <c>Arg1</c> = to, <c>Arg2</c> = quantity, <c>Arg3</c> = expected item id; ADR-020).</summary>
-    SplitInventorySlot = 15,
-
-    /// <summary>Merge and sort the backpack (ADR-020).</summary>
-    SortInventory = 16,
-
-    /// <summary>Destroy items in a slot (<c>Arg0</c> = slot, <c>Arg2</c> = quantity, <c>Arg3</c> = expected item id; ADR-020).</summary>
-    DestroyInventoryItem = 17,
-
-    // 20 and 21 were VendorBuy / VendorSell (ADR-038).
-
-    /// <summary>Repair one item (ADR-028): <c>Arg0</c> = slot, <c>Arg1</c> = expected item, <c>Arg2</c> = steps, <c>Arg3</c> = venue.</summary>
-    RepairItem = 22,
-
-    /// <summary>Open a trader's window (ADR-025; trader network id packed in TileX/TileY).</summary>
-    TraderOpen = 40,
-
-    // 41 and 42 were the single-line TraderBuy / TraderSell (ADR-038).
-
-    /// <summary>Sell a whole basket to a trader, all or nothing (ADR-025 D18; lines in <see cref="WorldCommand.Payload"/>).</summary>
-    TraderSellBatch = 43,
-
-    /// <summary>Buy a whole cart from a trader, all or nothing (ADR-025 D18; lines in <see cref="WorldCommand.Payload"/>).</summary>
-    TraderBuyBatch = 44,
-
-    /// <summary>Allocate character points (<c>Arg0</c> = <c>PointAllocationKind</c>, <c>Arg1</c> = target id, <c>Arg2</c> = amount).</summary>
-    AllocateCharacterPoint = 30,
-
-    /// <summary>Respawn a dead player at the sanctuary (ADR-031).</summary>
-    Respawn = 31,
-}
-
-/// <summary>
-/// A mutating request waiting for the next tick, with the completion its handler awaits. <see cref="Payload"/> carries
-/// the lines of a variable-length request (a trader basket); fixed-size requests leave it <see langword="null"/>.
-/// </summary>
-internal readonly record struct WorldCommand(
-    WorldCommandKind Kind,
-    ulong ConnectionId,
-    int TileX,
-    int TileY,
-    StructureType StructureType,
-    StructureRotation Rotation,
-    ushort Arg0,
-    ushort Arg1,
-    int Arg2,
-    ushort Arg3,
-    TaskCompletionSource<WorldMutationOutcome> Completion,
-    object? Payload = null);
 
 /// <summary>
 /// Lock-free queue of mutating requests submitted from network I/O threads and drained at the start of each fixed

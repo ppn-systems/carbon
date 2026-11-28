@@ -18,11 +18,9 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
+using Carbon.Application.World.Replication.Messages;
 
 namespace Carbon.Application.World.Combat;
-
-/// <summary>Called when a player's hit kills a monster, before its entity is despawned (loot, experience).</summary>
-internal delegate void MonsterKilledHandler(PlayerState attacker, ulong monsterNetworkId, Vector2 position);
 
 /// <summary>
 /// Player-versus-monster hit resolution and combat broadcasts (audit SOLID-1, extracted from

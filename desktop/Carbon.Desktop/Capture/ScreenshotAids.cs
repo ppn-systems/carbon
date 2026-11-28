@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 

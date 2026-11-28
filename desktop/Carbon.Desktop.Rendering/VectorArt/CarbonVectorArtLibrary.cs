@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -8,6 +7,8 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;
+using System;
+using Carbon.Desktop.Rendering.VectorArt.Dtos;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 

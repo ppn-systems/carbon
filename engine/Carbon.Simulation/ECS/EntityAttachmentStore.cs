@@ -7,18 +7,6 @@ using System.Diagnostics.CodeAnalysis;
 namespace Carbon.Simulation.ECS;
 
 /// <summary>
-/// Non-generic abstraction allowing <see cref="EntityRegistry"/> to clean up and resize reference-type attachment stores.
-/// </summary>
-internal interface IAttachmentStore
-{
-    void RemoveBySlot(int entityId);
-
-    void GrowEntityCapacity(int newCapacity);
-
-    void Clear();
-}
-
-/// <summary>
 /// Generational-safe storage associating managed reference objects (state machines, render bridges, buffers, AI plans)
 /// with ECS <see cref="Entity"/> handles while keeping hot simulation components strictly unmanaged.
 /// </summary>

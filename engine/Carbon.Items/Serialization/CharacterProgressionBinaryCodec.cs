@@ -4,7 +4,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities;
-using Carbon.Items.Catalog;
+using Carbon.Items.Progression;
 
 namespace Carbon.Items.Serialization;
 

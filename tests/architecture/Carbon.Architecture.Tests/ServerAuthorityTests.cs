@@ -67,13 +67,13 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldActorCatalog",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldProgression",
         "desktop/Carbon.Desktop.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
-        "desktop/Carbon.Desktop.Rendering/Hud/CharacterSheetModalWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/ForgeAnvilModalWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/HotbarAndItemWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/InventoryModalWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/InventoryDialogRenderer.cs|ItemEnhancementPolicy", // moved with the dialog text out of InventoryModalWidget
-        "desktop/Carbon.Desktop.Rendering/Hud/PlayerModalTabs.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.Rendering/Hud/SkillBarWidget.cs|SkillCatalog",
+        "desktop/Carbon.Desktop.Rendering/Hud/Character/CharacterSheetModalWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Rendering/Hud/Crafting/ForgeAnvilModalWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/HotbarAndItemWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/InventoryModalWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/InventoryDialogRenderer.cs|ItemEnhancementPolicy", // moved with the dialog text out of InventoryModalWidget
+        "desktop/Carbon.Desktop.Rendering/Hud/Character/PlayerModalTabs.cs|SkillCatalog",
+        "desktop/Carbon.Desktop.Rendering/Hud/Character/SkillBarWidget.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Rendering/Overlays/WorldEntityOverlayRenderer.cs|WorldActorCatalog",
         "desktop/Carbon.Desktop.Rendering/VectorArt/ModularCharacterOverlays.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop.Rendering/World/WorldSceneRenderer.cs|ItemEnhancementPolicy",
@@ -90,7 +90,7 @@ public sealed partial class ServerAuthorityTests
         // MOVED, not new (ADR-020): the inventory tooltip's +N stat multiplier and effective max durability were computed
         // in InventoryModalWidget (allowlisted above) and now live in the cached tooltip builder. Same calls. Audit
         // SA-1: sync the enhancement curve from the server and drop both entries.
-        "desktop/Carbon.Desktop.Rendering/Hud/ItemTooltipBuilder.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/ItemTooltipBuilder.cs|ItemEnhancementPolicy",
     };
 
     /// <summary>
@@ -109,7 +109,7 @@ public sealed partial class ServerAuthorityTests
 
         // Hunger state code mirrored from the survival enum (#14), used for HUD labels. Not a balance number,
         // but a duplicated wire value. Audit: use the shared HungerState enum from contracts.
-        "desktop/Carbon.Desktop.Rendering/Hud/HotbarAndItemWidget.cs|UrgentHungerState",
+        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/HotbarAndItemWidget.cs|UrgentHungerState",
     };
 
     [Fact]

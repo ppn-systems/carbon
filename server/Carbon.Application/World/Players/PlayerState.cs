@@ -8,7 +8,6 @@ using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Entities;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Progression;
 using Carbon.Maps.Hydrology;

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Carbon.Contracts.Entities;
-using Carbon.Items.Catalog;
 using Carbon.Items.Serialization;
 
 namespace Carbon.Items.Progression;

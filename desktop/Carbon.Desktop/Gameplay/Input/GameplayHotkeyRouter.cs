@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
 
 namespace Carbon.Desktop.Gameplay.Input;
 

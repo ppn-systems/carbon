@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Text.Json;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Settlements;
 

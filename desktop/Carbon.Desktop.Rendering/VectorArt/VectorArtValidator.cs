@@ -6,27 +6,6 @@ using System.IO;
 namespace Carbon.Desktop.Rendering.VectorArt;
 
 /// <summary>
-/// Summary returned after validating external <c>.cvg.json</c> vector assets.
-/// </summary>
-/// <param name="CharactersValidated">Count of character presets validated.</param>
-/// <param name="MonstersValidated">Count of monster rigs validated.</param>
-/// <param name="NpcsValidated">Count of NPC rigs validated.</param>
-/// <param name="ItemsValidated">Count of item blueprints validated.</param>
-/// <param name="PropsValidated">Count of natural prop/tree blueprints validated.</param>
-/// <param name="BiomesValidated">Count of biome blueprints validated.</param>
-/// <param name="StructuresValidated">Count of structure blueprints validated.</param>
-/// <param name="RasterImagesFound">Count of unexpected raster image files (<c>.png</c>/<c>.jpg</c>) found inside the art folder.</param>
-public readonly record struct VectorArtValidationSummary(
-    int CharactersValidated,
-    int MonstersValidated,
-    int NpcsValidated,
-    int ItemsValidated,
-    int PropsValidated,
-    int BiomesValidated,
-    int StructuresValidated,
-    int RasterImagesFound);
-
-/// <summary>
 /// Locates and validates external declarative vector blueprints under <c>resources/art/</c> without needing OpenGL.
 /// </summary>
 public static class VectorArtValidator

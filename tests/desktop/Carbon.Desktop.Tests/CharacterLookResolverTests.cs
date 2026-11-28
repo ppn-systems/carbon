@@ -3,7 +3,7 @@
 using System.Text;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Forms;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

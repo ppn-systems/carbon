@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Items.Enhancement;
@@ -32,52 +31,4 @@ public sealed record EnhancementDocument
 
     /// <summary>Gets or sets the protection scrolls.</summary>
     public IReadOnlyList<EnhancementProtectionDefinition> Protections { get; set; } = [];
-}
-
-/// <summary>One <c>levels[]</c> row: the attempt from <see cref="From"/> to <c>From + 1</c>.</summary>
-public sealed record EnhancementLevelDefinition
-{
-    /// <summary>Gets or sets the current level this row applies to.</summary>
-    public int From { get; set; }
-
-    /// <summary>Gets or sets the success weight, per mille.</summary>
-    public int Success { get; set; }
-
-    /// <summary>Gets or sets the no-change weight, per mille.</summary>
-    public int NoChange { get; set; }
-
-    /// <summary>Gets or sets the downgrade weight, per mille.</summary>
-    public int Downgrade { get; set; }
-
-    /// <summary>Gets or sets the destroy weight, per mille.</summary>
-    public int Destroy { get; set; }
-
-    /// <summary>Gets or sets the base gold fee (scaled by rarity).</summary>
-    public long Gold { get; set; }
-
-    /// <summary>Gets or sets the materials spent on every attempt.</summary>
-    public IReadOnlyList<RecipeItemAmount> Materials { get; set; } = [];
-}
-
-/// <summary>One <c>protections[]</c> entry: a scroll spent on an attempt to soften a failure.</summary>
-public sealed record EnhancementProtectionDefinition
-{
-    /// <summary>Gets or sets the item code of the scroll.</summary>
-    public string Item { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets whether a downgrade becomes no change.</summary>
-    public bool PreventsDowngrade { get; set; }
-
-    /// <summary>Gets or sets whether destruction is prevented (it becomes a downgrade, or no change when downgrades are prevented too).</summary>
-    public bool PreventsDestroy { get; set; }
-}
-
-/// <summary>When an attempt is broadcast to the whole world.</summary>
-public sealed record EnhancementAnnounceRules
-{
-    /// <summary>Gets or sets the lowest level reached by a success that is announced (<c>0</c> disables).</summary>
-    public int SuccessMinLevel { get; set; }
-
-    /// <summary>Gets or sets whether a destroyed item is announced.</summary>
-    public bool Destroyed { get; set; }
 }

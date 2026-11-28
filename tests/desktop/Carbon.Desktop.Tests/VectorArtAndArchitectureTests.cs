@@ -12,6 +12,9 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Crafting;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.World;
@@ -23,9 +26,10 @@ using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Items.Catalog;
+using Carbon.Items.Progression;
 using Carbon.Items.Races;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 using Carbon.Prediction.Reconciliation;
 using FluentAssertions;
@@ -378,7 +382,7 @@ public sealed class VectorArtAndArchitectureTests
             rootCsFiles.Should().BeEmpty($"domain files in {Path.GetFileName(projDir)} must live in domain subfolders");
         }
 
-        string craftWidgetPath = Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Rendering", "Hud", "CraftingModalWidget.cs");
+        string craftWidgetPath = Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Rendering", "Hud", "Crafting", "CraftingModalWidget.cs");
         string craftWidgetSource = File.ReadAllText(craftWidgetPath);
         craftWidgetSource.Should().NotContain("CanCraftFromSpan", "crafting eligibility logic belongs in PlayerInventoryLayout");
         craftWidgetSource.Should().NotContain("CountBagItem", "bag counting logic belongs in PlayerInventoryLayout");

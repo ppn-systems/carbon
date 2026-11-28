@@ -3,8 +3,8 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Items.Catalog;
-using Carbon.Desktop.Rendering.Hud;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

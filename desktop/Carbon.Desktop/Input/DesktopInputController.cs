@@ -4,50 +4,10 @@ using System;
 using System.Numerics;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
-using Carbon.Items.Catalog;
+using Carbon.Items.Progression;
 using Silk.NET.Input;
 
 namespace Carbon.Desktop.Input;
-
-/// <summary>
-/// Per-frame snapshot of decoded player movement, combat, hotbar/crafting, zoom, world interaction, and tool inputs.
-/// </summary>
-internal readonly record struct DesktopInputFrame(
-    Vector2 MoveDirection,
-    bool Sprint,
-    float? ZoomMultiplier,
-    bool SpaceActionPressed,
-    bool LeftClickPressed,
-    bool LeftMouseDown,
-    bool RightClickPressed,
-    bool RightMouseDown,
-    bool ShiftHeld,
-    int ScrollSlotDelta,
-    Vector2 MouseScreenPosition,
-    byte? NumberSlotPressed,
-    ushort? SkillPressed,
-    bool ToggleInventoryPressed,
-    bool ToggleCharacterPressed,
-    bool CycleTargetPressed,
-    bool InteractOrPickupPressed,
-    bool DropItemPressed,
-    bool ToggleCraftPressed,
-    bool ToggleForgePressed,
-    bool ToggleSkillsPressed,
-    bool ToggleMinimapPressed,
-    bool ToggleRestPressed,
-    bool ToggleHudPressed,
-    bool HarvestPressed,
-    bool ToggleDoorPressed,
-    bool PlaceStructurePressed,
-    bool DemolishStructurePressed,
-    bool ToggleDebugPressed,
-    bool ScreenshotPressed,
-    bool EscapePressed,
-    bool CtrlHeld = false,
-    bool DeletePressed = false,
-    bool ConfirmPressed = false,
-    bool ToggleRepairPressed = false);
 
 /// <summary>
 /// Decodes raw keyboard and mouse state from <see cref="IInputState"/> into game actions.

@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Placement;
 
 namespace Carbon.Desktop.Rendering.World;
 

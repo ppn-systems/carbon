@@ -7,19 +7,6 @@ using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Networking.Session;
 
-/// <summary>How a chunk delta request ended.</summary>
-internal enum ChunkRequestResult
-{
-    /// <summary>The server sent the chunk's delta.</summary>
-    Delta,
-
-    /// <summary>The stream ended with no delta: an unmodified chunk, or a request the server refused.</summary>
-    NoDelta,
-
-    /// <summary>The request failed (timeout, disconnect).</summary>
-    Failed,
-}
-
 /// <summary>
 /// Which chunk deltas the client has asked the server for, around the local player (the ring of <see cref="Radius"/>
 /// chunks). Called from the frame (<see cref="Collect"/>) and from request completions (<see cref="Completed"/>).

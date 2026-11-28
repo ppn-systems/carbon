@@ -6,7 +6,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 using Carbon.Primitives.Random;
 using FluentAssertions;

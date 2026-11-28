@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Entropy;
@@ -10,26 +11,16 @@ using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
-using System.Collections.Generic;
+using Carbon.Application.World.Replication.Messages;
 
 namespace Carbon.Application.World.Props;
-
-/// <summary>Wears the player's active tool by <paramref name="loss"/>; returns whether the slot changed.</summary>
-internal delegate bool ToolWearHandler(PlayerState state, in ItemSlot activeSlot, float loss, out ItemSlot updatedSlot);
-
-/// <summary>The result of one tool strike on a prop.</summary>
-/// <param name="Damaged">Whether the prop took the hit (false: blocked, e.g. tool tier too low).</param>
-/// <param name="Prop">The prop after the strike (the untouched prop when not damaged).</param>
-/// <param name="Revision">The chunk's delta revision after the strike.</param>
-/// <param name="Evaluation">How the tool fared against the prop.</param>
-internal readonly record struct PropStrikeResult(bool Damaged, MapProp Prop, uint Revision, PropStrikeEvaluation Evaluation);
 
 /// <summary>
 /// Harvesting natural props with tools (audit SOLID-1, extracted from <see cref="AuthoritativeWorld"/>): a strike wears the

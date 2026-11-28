@@ -3,7 +3,9 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Items.Catalog;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Repair;
+using Carbon.Items.Progression;
 
 namespace Carbon.Desktop.Rendering.Hud;
 

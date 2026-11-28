@@ -7,13 +7,6 @@ using Carbon.Items.Repair;
 
 namespace Carbon.Items.Catalog;
 
-/// <summary>The result of one wear step on an item (ADR-035).</summary>
-/// <param name="Slot">The item after the step: worn, or <see cref="ItemSlot.Empty"/> when it broke.</param>
-/// <param name="Changed">Whether the step changed the item at all (an item without durability never wears).</param>
-/// <param name="Broke">Whether the step took the item to 0 durability, destroying it.</param>
-/// <param name="ReachedCritical">Whether the step took the item from above to at or below the critical warning share.</param>
-public readonly record struct DurabilityWearResult(ItemSlot Slot, bool Changed, bool Broke, bool ReachedCritical);
-
 /// <summary>
 /// The one wear rule every durable item follows (ADR-035): a step lowers durability, and the step that takes it to 0 or
 /// below destroys the item. Crossing the critical share of <c>repair.json → durabilityWarning</c> is reported once per

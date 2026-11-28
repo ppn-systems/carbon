@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Physics.Separation;
 using Carbon.Physics.Shapes;
