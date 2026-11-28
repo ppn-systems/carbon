@@ -23,7 +23,7 @@ using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
 
-namespace Carbon.Host;
+namespace Carbon.Host.Configuration;
 
 /// <summary>
 /// The server domains built from one config snapshot (ADR-014). Boot and every hot reload build them the same way,

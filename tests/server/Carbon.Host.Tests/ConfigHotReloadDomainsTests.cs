@@ -10,6 +10,7 @@ using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Economy;
+using Carbon.Host.Configuration;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Definitions;
 using Carbon.Items.Progression;

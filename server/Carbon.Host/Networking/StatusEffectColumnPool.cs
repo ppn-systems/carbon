@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Abstractions.World;
 
-namespace Carbon.Host;
+namespace Carbon.Host.Networking;
 
 /// <summary>
 /// Reuses the structure-of-arrays columns of <c>StatusEffectSync</c> between sends (audit ALLOC-6).

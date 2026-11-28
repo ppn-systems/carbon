@@ -8,7 +8,7 @@ using Nalix.Abstractions.Networking;
 using Nalix.Framework.Injection;
 using Nalix.Network.Connections;
 
-namespace Carbon.Host;
+namespace Carbon.Host.Networking;
 
 /// <summary>
 /// Tracks live mappings between stream connections (TCP/WebSocket) and their paired

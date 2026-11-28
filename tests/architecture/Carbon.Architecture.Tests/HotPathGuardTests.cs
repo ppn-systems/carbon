@@ -29,7 +29,7 @@ public sealed class HotPathGuardTests
         "graphics",
         "server/Carbon.Application/World",
         "server/Carbon.Handlers",
-        "server/Carbon.Host/WorldOutboundSink.cs",
+        "server/Carbon.Host/Networking",
         "desktop/Carbon.Desktop.Networking",
         "desktop/Carbon.Desktop.Rendering",
         "desktop/Carbon.Desktop/Scenes",

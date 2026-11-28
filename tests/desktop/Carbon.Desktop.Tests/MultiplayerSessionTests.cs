@@ -29,6 +29,7 @@ using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Economy;
 using Carbon.Host;
+using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;

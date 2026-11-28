@@ -6,6 +6,7 @@ using System.Reflection;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Handlers.Identity;
+using Carbon.Host.Networking;
 using Carbon.Infrastructure.Security;
 using FluentAssertions;
 using Xunit;

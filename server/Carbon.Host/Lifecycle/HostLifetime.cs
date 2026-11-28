@@ -4,7 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Carbon.Host;
+namespace Carbon.Host.Lifecycle;
 
 /// <summary>
 /// Runs the network app and the world's tick loop together and turns how they ended into the process exit code

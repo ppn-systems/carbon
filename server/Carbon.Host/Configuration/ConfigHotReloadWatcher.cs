@@ -6,7 +6,7 @@ using System.Threading;
 using Carbon.ConfigStore;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host;
+namespace Carbon.Host.Configuration;
 
 /// <summary>
 /// Watches the config directory and reloads <see cref="ConfigRepository"/> shortly after the last change

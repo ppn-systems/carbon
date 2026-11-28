@@ -6,13 +6,14 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Handlers.Session;
 using Carbon.ConfigStore;
+using Carbon.Host.Networking;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Security;
 using Nalix.Network.Connections;
 using Nalix.Runtime.Extensions;
 
-namespace Carbon.Host;
+namespace Carbon.Host.Configuration;
 
 /// <summary>
 /// Pushes the new config manifest to every signed-in stream connection after a reload changes it, so clients

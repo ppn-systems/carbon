@@ -9,6 +9,8 @@ using Carbon.Handlers.Identity;
 using Carbon.Handlers.Items;
 using Carbon.Handlers.Maps;
 using Carbon.Handlers.Session;
+using Carbon.Host.Configuration;
+using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
 using Carbon.ConfigStore;
 using Microsoft.Extensions.Logging;

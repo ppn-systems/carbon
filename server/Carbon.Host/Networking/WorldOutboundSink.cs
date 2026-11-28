@@ -18,7 +18,7 @@ using Nalix.Codec.Pooling;
 using Nalix.Network.Connections;
 using Nalix.Runtime.Extensions;
 
-namespace Carbon.Host;
+namespace Carbon.Host.Networking;
 
 /// <summary>
 /// Pushes world simulation AoI updates and map edits onto live transport connections

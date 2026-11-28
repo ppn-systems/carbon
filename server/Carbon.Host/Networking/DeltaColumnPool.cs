@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Abstractions.World;
 
-namespace Carbon.Host;
+namespace Carbon.Host.Networking;
 
 /// <summary>
 /// Reuses the structure-of-arrays columns of <c>EntityDeltaBatch</c> between sends (audit round 2, PERF-3).

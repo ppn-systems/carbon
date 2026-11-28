@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host;
+namespace Carbon.Host.Lifecycle;
 
 /// <summary>
 /// Drives the authoritative fixed-tick simulation loop and periodic write-behind database flushes.

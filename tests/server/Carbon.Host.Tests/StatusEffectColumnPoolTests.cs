@@ -3,6 +3,7 @@
 using System;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Host.Networking;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

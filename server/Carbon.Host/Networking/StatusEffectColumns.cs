@@ -3,7 +3,7 @@
 using System;
 using Carbon.Abstractions.World;
 
-namespace Carbon.Host;
+namespace Carbon.Host.Networking;
 
 /// <summary>One set of exact-length <c>StatusEffectSync</c> columns.</summary>
 internal sealed class StatusEffectColumns

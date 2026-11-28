@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
-namespace Carbon.Host;
+namespace Carbon.Host.Lifecycle;
 
 /// <summary>How a tick run ended; the value is the host's process exit code.</summary>
 internal enum WorldTickRunOutcome
