@@ -5,6 +5,7 @@ using System.IO;
 using Carbon.Creatures.Scaling;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Maps.Generators;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -53,7 +54,7 @@ public sealed class WorldClockTests
     {
         // MultiplayerSession.AuthoritativeIsNight uses WorldProgression.IsNightHour; the server empowers monsters by
         // spawning.json "night". The HUD hint is only honest while the two agree.
-        SpawningConfig shipped = SpawningConfig.FromJson(File.ReadAllText(Path.Combine(FindRepositoryRoot(), "resources", "config", "spawning.json")));
+        SpawningConfig shipped = SpawningConfig.FromJson(File.ReadAllText(RepositoryPaths.ConfigFile("spawning.json")));
         for (float hour = 0f; hour < 24f; hour += 0.25f)
         {
             WorldProgression.IsNightHour(hour).Should().Be(shipped.Night.IsNight(hour), $"the night hint must match the server at {hour}h");
@@ -84,16 +85,5 @@ public sealed class WorldClockTests
     {
         WorldClock.DialAngle(12f).Should().BeApproximately(0f, 1e-4f, "the sun is at the top of the dial at noon");
         MathF.Abs(WorldClock.DialAngle(0f)).Should().BeApproximately(MathF.PI, 1e-4f, "the sun is at the bottom at midnight");
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new DirectoryNotFoundException("Carbon.slnx not found above the test output directory.");
     }
 }

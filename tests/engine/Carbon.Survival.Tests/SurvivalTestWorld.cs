@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.IO;
 using System.Numerics;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
@@ -11,6 +9,7 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Systems;
+using Carbon.Testing;
 
 namespace Carbon.Survival.Tests;
 
@@ -50,22 +49,7 @@ internal sealed class SurvivalTestWorld
         ],
         config.FoodMax);
 
-    public static string FindConfigFile(string fileName)
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            string candidate = Path.Combine(dir.FullName, "resources", "config", fileName);
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-
-            dir = dir.Parent;
-        }
-
-        throw new FileNotFoundException($"resources/config/{fileName} not found above {AppContext.BaseDirectory}");
-    }
+    public static string FindConfigFile(string fileName) => RepositoryPaths.ConfigFile(fileName);
 
     public Entity SpawnPlayer(float food = -1f, float health = 100f)
     {

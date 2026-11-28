@@ -7,6 +7,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -130,16 +131,5 @@ public sealed class BuildReachTests
     }
 
     private static string ShippedStructuresJson() =>
-        System.IO.File.ReadAllText(System.IO.Path.Combine(FindRepositoryRoot(), "resources", "config", "structures.json"));
-
-    private static string FindRepositoryRoot()
-    {
-        System.IO.DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
-    }
+        System.IO.File.ReadAllText(RepositoryPaths.ConfigFile("structures.json"));
 }

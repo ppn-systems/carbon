@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Carbon.Contracts.Config;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -12,7 +13,7 @@ namespace Carbon.ConfigStore.Tests;
 /// <summary>Guards the shipped <c>resources/config/*.json</c> documents that every domain owns.</summary>
 public sealed class ResourcesConfigTests
 {
-    private static readonly string s_configDirectory = Path.Combine(FindRepositoryRoot(), "resources", "config");
+    private static readonly string s_configDirectory = RepositoryPaths.ConfigDirectory;
 
     [Fact]
     public void ResourcesConfig_EveryFile_HasValidUniqueName()
@@ -35,16 +36,5 @@ public sealed class ResourcesConfigTests
 
         ConfigRepository repository = ConfigRepository.Load(s_configDirectory);
         repository.Entries.Should().OnlyContain(static e => e.ByteLength <= ConfigProtocolLimits.MaxDocumentBytes);
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new DirectoryNotFoundException("Carbon.slnx not found above the test output directory.");
     }
 }

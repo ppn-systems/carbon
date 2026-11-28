@@ -591,6 +591,47 @@ internal sealed class InventoryService
         return true;
     }
 
+    /// <summary>
+    /// Slowly mends damaged durable items in <paramref name="observer"/>'s inventory while near a friendly settlement NPC,
+    /// queueing slot updates and marking persistence dirty once if any slot changed (audit SRP-10).
+    /// </summary>
+    /// <param name="observer">Player whose inventory is inspected.</param>
+    /// <param name="durabilityPerPulse">Durability points restored per mend pulse.</param>
+    /// <returns><see langword="true"/> when at least one slot was mended.</returns>
+    public bool MendNearbyEquipment(PlayerState observer, float durabilityPerPulse = 12f)
+    {
+        ArgumentNullException.ThrowIfNull(observer);
+        ItemRules rules = _itemRules();
+        bool anyMended = false;
+        for (int sIdx = 0; sIdx < observer.Inventory.Capacity; sIdx++)
+        {
+            ItemSlot curSlot = observer.Inventory.GetSlot(sIdx);
+            if (curSlot.IsEmpty || !rules.Items.TryGet(curSlot.ItemId, out ItemArchetype? itemDef))
+            {
+                continue;
+            }
+
+            float effectiveMaxDur = ItemEnhancementPolicy.GetEffectiveMaxDurability(itemDef, curSlot.UpgradeLevel);
+            if (effectiveMaxDur <= 0f || curSlot.Durability >= effectiveMaxDur)
+            {
+                continue;
+            }
+
+            float mendedDur = MathF.Min(effectiveMaxDur, curSlot.Durability + durabilityPerPulse);
+            ItemSlot repaired = curSlot with { Durability = mendedDur };
+            observer.Inventory.SetSlot(sIdx, in repaired);
+            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(observer.Session.ConnectionId, (ushort)sIdx, repaired));
+            anyMended = true;
+        }
+
+        if (anyMended)
+        {
+            _markInventoryDirty(observer);
+        }
+
+        return anyMended;
+    }
+
     private bool IsNearStructure(Vector2 worldPos, StructureType first, StructureType second) =>
         StationReach.IsNearStructure(_buildings, worldPos, _tileSize, first, second, StationReach.StructureTiles);
 

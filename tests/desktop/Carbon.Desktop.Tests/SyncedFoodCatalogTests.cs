@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.IO;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Survival.Food;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -52,7 +52,7 @@ public sealed class SyncedFoodCatalogTests
     [Fact]
     public void ApplyAndTryGet_ValidAndInvalidDocuments_KeepsLastGoodCatalog()
     {
-        string configDir = FindConfigDirectory();
+        string configDir = RepositoryPaths.ConfigDirectory;
         ConfigCatalog valid = new(1, [
             Entry(SyncedFoodCatalog.DocumentName, Path.Combine(configDir, "food.json")),
             Entry(SyncedItemCatalog.DocumentName, Path.Combine(configDir, "items.json")),
@@ -84,19 +84,5 @@ public sealed class SyncedFoodCatalogTests
     {
         byte[] utf8 = File.ReadAllBytes(filePath);
         return new ConfigCatalogEntry(documentName, ConfigContentHash.Compute(utf8), 1, utf8);
-    }
-
-    private static string FindConfigDirectory()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return Path.Combine(
-            dir?.FullName ?? throw new DirectoryNotFoundException("Carbon.slnx not found above the test output directory."),
-            "resources",
-            "config");
     }
 }

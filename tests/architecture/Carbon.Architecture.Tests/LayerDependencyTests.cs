@@ -23,7 +23,11 @@ public sealed class LayerDependencyTests
         ["graphics"] = ["contracts", "engine", "graphics"],
         ["server"] = ["contracts", "engine", "server"],
         ["desktop"] = ["contracts", "engine", "graphics", "desktop"],
+        ["wasm"] = ["contracts", "engine", "graphics", "wasm"],
     };
+
+    /// <summary>Placeholder layers declared in <see cref="RepositoryLayout.Layers"/> that hold no projects yet.</summary>
+    private static readonly HashSet<string> s_placeholderLayers = new(StringComparer.Ordinal) { "wasm" };
 
     /// <summary>NuGet package id prefixes that are only allowed in specific layers.</summary>
     private static readonly (string PackagePrefix, string[] AllowedLayers)[] s_restrictedPackages =
@@ -54,6 +58,11 @@ public sealed class LayerDependencyTests
         RepositoryLayout.Projects.Should().NotBeEmpty();
         foreach (string layer in RepositoryLayout.Layers)
         {
+            if (s_placeholderLayers.Contains(layer))
+            {
+                continue;
+            }
+
             RepositoryLayout.Projects.Should().Contain(p => p.Layer == layer, "layer '{0}' should contain at least one project", layer);
         }
     }
@@ -132,6 +141,35 @@ public sealed class LayerDependencyTests
         }
 
         Violations.ShouldBeEmpty(violations, "rendering, windowing, database, and hosting packages belong to specific layers");
+    }
+
+    [Fact]
+    public void AssemblyReferences_ShouldRespectLayerBoundaries()
+    {
+        List<string> violations = [];
+        foreach (ProductionProject project in RepositoryLayout.Projects)
+        {
+            string[] allowed = s_allowedLayerReferences[project.Layer];
+            foreach (string reference in project.AssemblyReferences)
+            {
+                if (project.Layer == "contracts")
+                {
+                    violations.Add($"{RepositoryLayout.Relative(project.ProjectPath)} (contracts) references {reference}");
+                    continue;
+                }
+
+                if (Path.IsPathRooted(reference))
+                {
+                    string? targetLayer = RepositoryLayout.LayerOf(reference);
+                    if (targetLayer is not null && !allowed.Contains(targetLayer, StringComparer.Ordinal))
+                    {
+                        violations.Add($"{RepositoryLayout.Relative(project.ProjectPath)} ({project.Layer}) -> {RepositoryLayout.Relative(reference)} ({targetLayer})");
+                    }
+                }
+            }
+        }
+
+        Violations.ShouldBeEmpty(violations, "contracts must have zero binary references and prebuilt HintPaths cannot cross disallowed layer boundaries");
     }
 
     [Fact]

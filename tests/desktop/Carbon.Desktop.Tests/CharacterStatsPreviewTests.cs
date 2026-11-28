@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.IO;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
@@ -10,6 +9,7 @@ using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Progression;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Tests;
 /// <summary>ADR-021: the character panel previews stats from the synced progression.json with the server's own math.</summary>
 public sealed class CharacterStatsPreviewTests
 {
-    private static readonly byte[] s_progressionJson = File.ReadAllBytes(Path.Combine(FindRepositoryRoot(), "resources", "config", "progression.json"));
+    private static readonly byte[] s_progressionJson = File.ReadAllBytes(RepositoryPaths.ConfigFile("progression.json"));
     private static readonly ProgressionConfig s_config = ProgressionConfig.LoadFromJson(System.Text.Encoding.UTF8.GetString(s_progressionJson));
     private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
 
@@ -123,16 +123,5 @@ public sealed class CharacterStatsPreviewTests
         }
 
         return preview.Update(config, s_rules, level, unspent, points, slots, 0, hovered);
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new DirectoryNotFoundException("Carbon.slnx not found above the test output directory.");
     }
 }

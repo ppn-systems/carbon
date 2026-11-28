@@ -12,6 +12,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Repair;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -20,10 +21,10 @@ namespace Carbon.Desktop.Tests;
 /// <summary>The desktop reads item names, stats and recipes from the server's synced <c>items.json</c> and <c>recipes.json</c>.</summary>
 public sealed class SyncedItemCatalogTests
 {
-    private static readonly byte[] s_itemsJson = File.ReadAllBytes(Path.Combine(FindRepositoryRoot(), "resources", "config", "items.json"));
-    private static readonly byte[] s_recipesJson = File.ReadAllBytes(Path.Combine(FindRepositoryRoot(), "resources", "config", "recipes.json"));
-    private static readonly byte[] s_enhancementJson = File.ReadAllBytes(Path.Combine(FindRepositoryRoot(), "resources", "config", "enhancement.json"));
-    private static readonly byte[] s_repairJson = File.ReadAllBytes(Path.Combine(FindRepositoryRoot(), "resources", "config", "repair.json"));
+    private static readonly byte[] s_itemsJson = File.ReadAllBytes(RepositoryPaths.ConfigFile("items.json"));
+    private static readonly byte[] s_recipesJson = File.ReadAllBytes(RepositoryPaths.ConfigFile("recipes.json"));
+    private static readonly byte[] s_enhancementJson = File.ReadAllBytes(RepositoryPaths.ConfigFile("enhancement.json"));
+    private static readonly byte[] s_repairJson = File.ReadAllBytes(RepositoryPaths.ConfigFile("repair.json"));
 
     [Fact]
     public void Apply_SyncedItemsDocument_ServesNamesAndStacksForItemsTheClientNeverCompiled()
@@ -108,7 +109,7 @@ public sealed class SyncedItemCatalogTests
     [Fact]
     public void ClientAndEngineSources_NeverConstructItemOrRecipeDefinitionsFromHardcodedTables()
     {
-        string root = FindRepositoryRoot();
+        string root = RepositoryPaths.Root;
         string[] forbidden = ["new ItemArchetype(", "new CraftingRecipe(", "new RecipeIngredient(", "new ItemCatalogEntry", "new RecipeDefinition"];
         IEnumerable<string> sources = Directory.EnumerateFiles(Path.Combine(root, "desktop"), "*.cs", SearchOption.AllDirectories)
             .Concat(Directory.EnumerateFiles(Path.Combine(root, "graphics"), "*.cs", SearchOption.AllDirectories))
@@ -174,16 +175,5 @@ public sealed class SyncedItemCatalogTests
                 new ConfigCatalogEntry("enhancement", ConfigContentHash.Compute(enhancementBytes), version, enhancementBytes),
                 new ConfigCatalogEntry("repair", ConfigContentHash.Compute(repairBytes), version, repairBytes),
             ]);
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new DirectoryNotFoundException("Carbon.slnx not found above the test output directory.");
     }
 }

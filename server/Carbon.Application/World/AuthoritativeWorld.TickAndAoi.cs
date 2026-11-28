@@ -13,9 +13,6 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -195,33 +192,7 @@ public sealed partial class AuthoritativeWorld
                 if ((_currentTick % (ulong)(this.TickRate * 2)) == 0UL &&
                     this.HasNearbyFriendlyNpcLocked(obsPos, 110f * 110f))
                 {
-                    bool anyMended = false;
-                    for (int sIdx = 0; sIdx < observer.Inventory.Capacity; sIdx++)
-                    {
-                        ItemSlot curSlot = observer.Inventory.GetSlot(sIdx);
-                        if (curSlot.IsEmpty ||
-                            !_itemRules.Items.TryGet(curSlot.ItemId, out ItemArchetype? itemDef))
-                        {
-                            continue;
-                        }
-
-                        float effectiveMaxDur = ItemEnhancementPolicy.GetEffectiveMaxDurability(itemDef, curSlot.UpgradeLevel);
-                        if (effectiveMaxDur <= 0f || curSlot.Durability >= effectiveMaxDur)
-                        {
-                            continue;
-                        }
-
-                        float mendedDur = MathF.Min(effectiveMaxDur, curSlot.Durability + 12f);
-                        ItemSlot repaired = curSlot with { Durability = mendedDur };
-                        observer.Inventory.SetSlot(sIdx, in repaired);
-                        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(observer.Session.ConnectionId, (ushort)sIdx, repaired));
-                        anyMended = true;
-                    }
-
-                    if (anyMended)
-                    {
-                        this.MarkCharacterDirtyLocked(observer, inventoryChanged: true);
-                    }
+                    _ = _inventory.MendNearbyEquipment(observer);
                 }
 
                 // Auto-collect nearby stackable/bag ground loot within 32px after brief drop grace period.

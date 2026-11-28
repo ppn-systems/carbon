@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Carbon.Testing;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;
@@ -18,7 +18,7 @@ public sealed partial class AdrNumberingGuardTests
     [Fact]
     public void AdrFiles_Numbers_AreUniqueAndWellFormed()
     {
-        string adrDirectory = Path.Combine(FindRepositoryRoot(), "docs", "adr");
+        string adrDirectory = Path.Combine(RepositoryPaths.Root, "docs", "adr");
         string[] files = Directory.GetFiles(adrDirectory, "*.md");
         Assert.NotEmpty(files);
 
@@ -33,19 +33,6 @@ public sealed partial class AdrNumberingGuardTests
 
         IGrouping<int, (int Number, string Name)>? duplicate = numbered.GroupBy(static a => a.Number).FirstOrDefault(static g => g.Count() > 1);
         Assert.True(duplicate is null, $"Duplicate ADR number {duplicate?.Key:D3}: {string.Join(", ", duplicate?.Select(static a => a.Name) ?? [])}");
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-            {
-                return dir.FullName;
-            }
-        }
-
-        throw new DirectoryNotFoundException("Repository root (Carbon.slnx) not found above the test output directory.");
     }
 
     [GeneratedRegex(@"^ADR-(\d{3})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")]

@@ -6,17 +6,19 @@ Carbon is a high-performance, modular C# / .NET MMORPG engine and server-client 
 
 ```
 carbon/
-├── analyzer/     # Roslyn analyzers, source generators (upcoming)
+├── analyzer/     # Roslyn analyzers & source generators (planned, empty)
 ├── contracts/    # Shared networking protocols, DTOs, opcodes (Carbon.Contracts.*)
-├── deploy/       # Docker, docker-compose, Kubernetes manifests, CI/CD (upcoming)
+├── deploy/       # Dockerfiles and compose setup for dedicated server deployment
 ├── desktop/      # Cross-platform desktop client runner (Carbon.Desktop)
-├── docs/         # Architecture specifications, ADRs, protocol docs, and system design
-├── engine/       # Core simulation & gameplay framework (Primitives, Physics, Data, Maps, Simulation, Items, Combat, AI, Prediction)
+├── docs/         # Architecture specifications, ADRs, audits, and system design
+├── engine/       # Core simulation & gameplay framework (Primitives, Physics, Data, Maps, Simulation, Items, Combat, Creatures, AI, Prediction, Survival, Economy)
 ├── graphics/     # Client-only 2.5D rendering modules (Carbon.Graphics.*: OpenGL, batching, fonts, scenes, UI)
-├── library/      # Pre-built managed assemblies and dependencies (e.g. Nalix Observability)
-├── resources/    # Game configurations, schemas, maps, tilesets, assets, and localization (upcoming)
-├── server/       # Dedicated game server, gateway multiplexer, world simulation, and auth (upcoming)
-└── wasm/         # WebAssembly client target for browser execution (upcoming)
+├── library/      # Pre-built managed assemblies and dependencies
+├── resources/    # Game configurations, schemas, maps, vector art (.cvg.json), and localization
+├── server/       # Dedicated game server, gateway multiplexer, persistence, world simulation, and auth
+├── tests/        # xUnit test suites across all layers and Roslyn architecture guards
+├── tools/        # Asset, audit, and CI verification scripts
+└── wasm/         # WebAssembly client target for browser execution (planned, empty)
 ```
 
 ## Getting Started
@@ -36,11 +38,17 @@ Or build and test individual layers:
 dotnet build contracts/Carbon.Contracts.slnx -c Release
 dotnet build engine/Carbon.Engine.slnx -c Release
 dotnet build graphics/Carbon.Graphics.slnx -c Release
+dotnet build server/Carbon.Host.slnx -c Release
+dotnet build server/Carbon.Server.slnx -c Release
 dotnet build desktop/Carbon.Desktop.slnx -c Release
 
+dotnet test tests/Carbon.Architecture.Tests.slnx -c Release
 dotnet test tests/Carbon.Contracts.Tests.slnx -c Release
 dotnet test tests/Carbon.Engine.Tests.slnx -c Release
 dotnet test tests/Carbon.Graphics.Tests.slnx -c Release
+dotnet test tests/Carbon.Server.Tests.slnx -c Release
+dotnet test tests/Carbon.Host.Tests.slnx -c Release
+dotnet test tests/Carbon.Desktop.Tests.slnx -c Release
 ```
 
 Run the native desktop sandbox viewer:
@@ -49,6 +57,6 @@ Run the native desktop sandbox viewer:
 dotnet run --project desktop/Carbon.Desktop -c Release
 ```
 
-The build treats warnings as errors (`TreatWarningsAsErrors`). CI (`.github/workflows/ci.yml`) builds `contracts/`, `engine/`, `graphics/`, and `desktop/`, and runs all test suites on every pull request.
+The build treats warnings as errors (`TreatWarningsAsErrors`). CI (`.github/workflows/ci.yml`) builds all layers and runs all test suites on every pull request.
 
-> **Current Status:** `contracts/`, `engine/`, `graphics/`, and `desktop/` are implemented. `server/`, `analyzer/`, `wasm/`, `resources/`, and `deploy/` are upcoming targets.
+> **Current Status:** `contracts/`, `engine/`, `graphics/`, `server/`, `desktop/`, `resources/`, and `deploy/` are implemented. `analyzer/` and `wasm/` are planned targets.
