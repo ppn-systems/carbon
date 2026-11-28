@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Maps.Data;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.World;
 
 /// <summary>
 /// Which chunk deltas the client has asked the server for, around the local player (the ring of <see cref="Radius"/>

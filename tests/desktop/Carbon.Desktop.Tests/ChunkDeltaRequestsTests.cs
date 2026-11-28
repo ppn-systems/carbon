@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.World;
 using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;

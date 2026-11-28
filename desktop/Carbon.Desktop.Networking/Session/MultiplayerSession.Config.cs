@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Configuration;
 
 namespace Carbon.Desktop.Networking.Session;
 

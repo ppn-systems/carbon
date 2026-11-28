@@ -11,7 +11,7 @@ using Carbon.Contracts.Identity.S2C;
 using Carbon.Items.Progression;
 using Carbon.Items.Serialization;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>
 /// Holds the client's replicated view of the local character (vitals, progression, needs, wallet, cooldowns, look)

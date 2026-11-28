@@ -16,7 +16,7 @@ using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Commerce;
 
 /// <summary>
 /// Trading with village traders (ADR-025): the server pushes <see cref="TraderStock"/>; the client keeps the last one as

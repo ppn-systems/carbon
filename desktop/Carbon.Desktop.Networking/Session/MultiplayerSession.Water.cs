@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Simulation.ECS.Components;
 
 namespace Carbon.Desktop.Networking.Session;

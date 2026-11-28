@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Player;
 using FluentAssertions;
 using Xunit;
 

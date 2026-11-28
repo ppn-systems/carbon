@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Replication;
 
 /// <summary>
 /// A reusable, growable list of <see cref="RemoteEntityView"/> exposed as <see cref="IReadOnlyList{T}"/>. The session

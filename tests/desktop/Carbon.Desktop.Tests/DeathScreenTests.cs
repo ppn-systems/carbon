@@ -11,7 +11,7 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

@@ -7,7 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>
 /// The local player's death and respawn request (ADR-031). The server's <see cref="PlayerDeath"/> push opens the death

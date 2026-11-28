@@ -5,7 +5,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Items.Definitions;
 using Carbon.Survival.Stamina;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>
 /// Client stamina (ADR-033): predicts sprint drain and regen with the server's synced <c>stamina.json</c> and the same

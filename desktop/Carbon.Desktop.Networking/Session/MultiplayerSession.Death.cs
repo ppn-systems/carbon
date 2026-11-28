@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Player;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;

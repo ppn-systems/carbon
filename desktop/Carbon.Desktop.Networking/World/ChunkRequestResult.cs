@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.World;
 
 /// <summary>How a chunk delta request ended.</summary>
 internal enum ChunkRequestResult

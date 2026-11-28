@@ -8,7 +8,7 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Items.Catalog;
 using FluentAssertions;

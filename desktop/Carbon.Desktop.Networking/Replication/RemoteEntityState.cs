@@ -8,7 +8,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Prediction.Remote;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Replication;
 
 /// <summary>
 /// Client-side state of one replicated entity (another player, a monster, an NPC or ground loot): what it looks like,

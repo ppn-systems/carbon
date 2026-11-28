@@ -13,7 +13,7 @@ using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Commerce;
 
 /// <summary>
 /// Repairing one item (ADR-028): sends <see cref="RepairItemRequest"/>, keeps the server's <see cref="RepairItemResult"/>

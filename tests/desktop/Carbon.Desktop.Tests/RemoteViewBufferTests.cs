@@ -5,7 +5,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

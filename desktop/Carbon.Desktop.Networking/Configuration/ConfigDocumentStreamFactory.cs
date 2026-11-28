@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Contracts.Config.S2C;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Configuration;
 
 /// <summary>
 /// Opens the server's document stream for one config request, or returns <see langword="null"/> when there is no

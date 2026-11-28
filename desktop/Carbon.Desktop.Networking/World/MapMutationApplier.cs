@@ -13,7 +13,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.World;
 
 /// <summary>
 /// Applies authoritative map mutations (prop durability, structure placement and door state) to the client world and

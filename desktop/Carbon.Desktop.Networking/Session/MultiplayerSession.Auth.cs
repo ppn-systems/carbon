@@ -14,6 +14,7 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Races;

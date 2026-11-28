@@ -7,7 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>
 /// Turns the server's <c>ItemDurabilityAlert</c> (ADR-035) into client feedback: a break shows the localized

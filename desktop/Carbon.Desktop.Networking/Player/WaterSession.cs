@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>
 /// The local player in the water (ADR-032): the oxygen the server last sent (<see cref="PlayerOxygenSync"/>, owner
