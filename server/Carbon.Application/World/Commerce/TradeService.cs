@@ -319,7 +319,7 @@ internal sealed class TradeService : IWorldTradeService
     {
         trader = default;
         economy = _economy();
-        if (!_players.ByConnection.TryGetValue(connectionId, out state) || state.IsDead || !_simulation.Entities.HasTransform(state.Entity))
+        if (!_players.TryGetByConnection(connectionId, out state) || state.IsDead || !_simulation.Entities.HasTransform(state.Entity))
         {
             return OpStatus.Forbidden;
         }

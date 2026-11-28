@@ -27,11 +27,8 @@ public sealed class ClientStaticStateTests
         "Carbon.Desktop.Abstractions.Localization.GameText.s_itemNameKeys",
         "Carbon.Desktop.Abstractions.Localization.GameText.s_monsterNameKeys",
 
-        // Shared StringBuilder scratch; not thread-safe. Audit: [ThreadStatic] t_builder or a per-call stackalloc buffer.
+        // [ThreadStatic] per-thread StringBuilder scratch (no cross-thread sharing; s_ prefix enforced by .editorconfig IDE1006).
         "Carbon.Desktop.Abstractions.Localization.TextTemplate.s_builder",
-
-        // Glyph set accumulated across font loads. Audit: per-loader instance state.
-        "Carbon.Desktop.Rendering.Fonts.GameFontLoader.s_glyphs",
     };
 
     [Fact]

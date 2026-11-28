@@ -31,10 +31,10 @@ public sealed partial class MultiplayerSession
     {
         StaminaRegenContext context = new(
             isMoving,
-            _localRestMode != RestMode.None,
-            (RestState)_localRestState,
-            (HungerState)_localHungerState);
-        return _stamina.Tick(deltaSeconds, wantsSprint, in context, _localMaxStamina);
+            _local.RestMode != RestMode.None,
+            (RestState)_local.RestState,
+            (HungerState)_local.HungerState);
+        return _stamina.Tick(deltaSeconds, wantsSprint, in context, _local.MaxStamina);
     }
 
     /// <summary>Predicts paying <paramref name="cost"/>; flashes and tells the player when it would be refused.</summary>

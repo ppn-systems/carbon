@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Desktop.Abstractions.Localization;
@@ -271,7 +272,7 @@ public static class GameFontLoader
         return s_glyphs.TryGetValue(upper, out uint[]? upperRows) ? upperRows : s_glyphs[' '];
     }
 
-    private static readonly Dictionary<char, uint[]> s_glyphs = new()
+    private static readonly FrozenDictionary<char, uint[]> s_glyphs = new Dictionary<char, uint[]>
     {
         [' '] = [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
         ['!'] = [0x04, 0x04, 0x04, 0x04, 0x00, 0x04, 0x00],
@@ -362,5 +363,5 @@ public static class GameFontLoader
         ['x'] = [0x00, 0x00, 0x11, 0x0A, 0x04, 0x0A, 0x11],
         ['y'] = [0x00, 0x11, 0x11, 0x0F, 0x01, 0x12, 0x0C],
         ['z'] = [0x00, 0x00, 0x1F, 0x02, 0x04, 0x08, 0x1F],
-    };
+    }.ToFrozenDictionary();
 }

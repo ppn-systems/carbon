@@ -46,7 +46,7 @@ public sealed partial class AuthoritativeWorld
             _commandExecutor.Drain(_commands);
             _trade.DrainLocked();
 
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
                 PlayerState state = kvp.Value;
                 bool isMoving;
@@ -79,10 +79,7 @@ public sealed partial class AuthoritativeWorld
                     _stamina.Regenerate(state, dt, this.IsPlayerMovingLocked(state), _statusEffects.GetStaminaRegenMultiplier(state.Entity));
                 }
 
-                if (state.CurrentMana < state.Stats.MaxMana)
-                {
-                    state.CurrentMana = MathF.Min(state.Stats.MaxMana, state.CurrentMana + (state.Stats.ManaRegenPerSecond * dt));
-                }
+                state.RegenerateMana(dt);
 
                 this.PrepareNeedsForTickLocked(state, isSprinting);
 
@@ -98,7 +95,7 @@ public sealed partial class AuthoritativeWorld
             _simulation.Tick(new FixedTickArgs(_currentTick, dt, _currentTick * dt));
             this.ProcessStatusPulsesLocked();
             this.ProcessSurvivalEventsLocked();
-            _oxygen.Step(_players.ByConnection, dt);
+            _oxygen.Step(_players, dt);
             if ((_currentTick % this.TickRate) == 0UL)
             {
                 this.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
@@ -108,7 +105,7 @@ public sealed partial class AuthoritativeWorld
 
             _projectiles.Step();
 
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
                 PlayerState state = kvp.Value;
                 if (state.HasPendingAttack)
@@ -151,7 +148,7 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
                 PlayerState observer = kvp.Value;
                 if (!_simulation.Entities.IsAlive(observer.Entity) || !_simulation.Entities.HasTransform(observer.Entity))
@@ -180,15 +177,15 @@ public sealed partial class AuthoritativeWorld
 
                 // Out-of-combat HP regeneration (progression.json: flat + % of max HP per second) after 6 s without a hit.
                 if ((_currentTick % this.TickRate) == 0UL &&
-                    (_currentTick - observer.LastCombatDamageTick) >= (ulong)(this.TickRate * 6) &&
+                    !observer.IsInCombat(_currentTick, this.TickRate) &&
                     !_needs.IsHealthRegenBlocked(observer.Entity) &&
                     _simulation.Entities.HasHealth(observer.Entity))
                 {
                     HealthComponent php = _simulation.Entities.GetHealth(observer.Entity);
                     if (php.Current > 0f && php.Current < php.Max)
                     {
-                        float healed = MathF.Min(php.Max, php.Current + (MathF.Max(0f, observer.Stats.HealthRegenPerSecond) * _statusEffects.GetHealthRegenMultiplier(observer.Entity, _needs.Config)));
-                        _simulation.Entities.SetHealth(observer.Entity, new HealthComponent(healed, php.Max));
+                        float healAmount = MathF.Max(0f, observer.Stats.HealthRegenPerSecond) * _statusEffects.GetHealthRegenMultiplier(observer.Entity, _needs.Config);
+                        _simulation.Entities.SetHealth(observer.Entity, HealthMath.Heal(in php, healAmount));
                         _simulation.MarkDirty(observer.Entity, EntityDirtyMask.Health);
                         observer.PersistenceDirty = true;
                     }
@@ -293,7 +290,7 @@ public sealed partial class AuthoritativeWorld
                 _dirtyChunks.Clear();
             }
 
-            _persistence.CollectBatch(_players.ByConnection.Values, characterBatch);
+            _persistence.CollectBatch(_players.Values, characterBatch);
         }
 
         if (chunkBatch.Count > 0)
@@ -482,7 +479,7 @@ public sealed partial class AuthoritativeWorld
     {
         output.Clear();
         float radiusSq = (_replication.ViewRadius + (this.TileSize * 2f)) * (_replication.ViewRadius + (this.TileSize * 2f));
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
             PlayerState state = kvp.Value;
             if (!_simulation.Entities.HasTransform(state.Entity))

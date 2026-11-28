@@ -225,9 +225,6 @@ internal sealed class ConstructionService
         return result.Code;
     }
 
-    /// <summary>Gets whether a tile belongs to a generated village (players may not modify it).</summary>
-    public bool IsFactionProtected(int tileX, int tileY) => _building.IsFactionProtected(tileX, tileY);
-
     /// <summary>Gets the delta revision of the chunk holding the tile (0 when unmodified).</summary>
     public uint ChunkRevision(int tileX, int tileY) =>
         _chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) && delta is not null

@@ -78,12 +78,12 @@ public sealed partial class MultiplayerSession
             bool healsStam = archetype.RestoreStamina > 0f;
             // Edible consumables also restore food, so only refuse when the hunger meter is (nearly) full too;
             // the server's overeating cap is 90 %.
-            bool foodFull = _localFood >= _localMaxFood * 0.9f;
+            bool foodFull = _local.Food >= _local.MaxFood * 0.9f;
             if ((healsHp || healsMp || healsStam) &&
                 foodFull &&
-                (!healsHp || _localHealth >= _localMaxHealth - 0.5f) &&
-                (!healsMp || _localMana >= _localMaxMana - 0.5f) &&
-                (!healsStam || _stamina.Current >= _localMaxStamina - 0.5f))
+                (!healsHp || _local.Health >= _local.MaxHealth - 0.5f) &&
+                (!healsMp || _local.Mana >= _local.MaxMana - 0.5f) &&
+                (!healsStam || _stamina.Current >= _local.MaxStamina - 0.5f))
             {
                 lock (_worldGate)
                 {
@@ -103,7 +103,7 @@ public sealed partial class MultiplayerSession
         }
 
         if (hasArchetype && archetype is { ProjectileSpeed: > 0f, AttackManaCost: > 0f } &&
-            _localMana < archetype.AttackManaCost)
+            _local.Mana < archetype.AttackManaCost)
         {
             lock (_worldGate)
             {
@@ -191,7 +191,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (!SkillCatalog.CanCharacterAccessSkill(skillDef, _localClass, _localTraits, this.LocalUnlockedSkillMask))
+        if (!SkillCatalog.CanCharacterAccessSkill(skillDef, _local.Class, _local.Traits, this.LocalUnlockedSkillMask))
         {
             return false;
         }
@@ -213,7 +213,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (_localMana < spec.ManaCost)
+        if (_local.Mana < spec.ManaCost)
         {
             lock (_worldGate)
             {
@@ -228,10 +228,10 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _localMana = MathF.Max(0f, _localMana - spec.ManaCost);
+        _local.SpendMana(spec.ManaCost);
         lock (_worldGate)
         {
-            _skillCooldowns[skillId] = spec.CooldownSeconds;
+            _local.SkillCooldowns[skillId] = spec.CooldownSeconds;
         }
 
         Vector2 pos = this.LocalPlayerInterpolatedPosition;
@@ -371,7 +371,7 @@ public sealed partial class MultiplayerSession
                 }
             }
 
-            if (missing is null && Interlocked.Read(ref _localGold) < ItemEnhancementPolicy.GetGoldFee(rules, in target, step))
+            if (missing is null && _local.Gold < ItemEnhancementPolicy.GetGoldFee(rules, in target, step))
             {
                 missing = GameText.Get("forge.not_enough_gold");
             }
@@ -732,7 +732,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        bool rest = _localRestMode == RestMode.None;
+        bool rest = _local.RestMode == RestMode.None;
         _ = this.SendTcpPooledAsync<EntityRestRequest>(p => p.Rest = rest);
         return true;
     }

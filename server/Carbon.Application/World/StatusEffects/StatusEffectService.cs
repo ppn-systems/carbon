@@ -115,14 +115,6 @@ internal sealed class StatusEffectService
     public bool IsStunned(Entity entity) =>
         this.TryGetBuffer(entity, out StatusEffectBuffer buffer) && (buffer.ActiveControlMask & CrowdControlMask.Stunned) != 0;
 
-    /// <summary>Gets the multiplier on damage <paramref name="entity"/> deals (weakness, ADR-036 D9).</summary>
-    public float GetDamageDealtMultiplier(Entity entity) =>
-        this.TryGetBuffer(entity, out StatusEffectBuffer buffer) ? buffer.DamageDealtMultiplier : 1f;
-
-    /// <summary>Gets the multiplier on the view (AoI) radius of <paramref name="entity"/> (blindness, ADR-036 D9).</summary>
-    public float GetViewRadiusMultiplier(Entity entity) =>
-        this.TryGetBuffer(entity, out StatusEffectBuffer buffer) ? buffer.ViewRadiusMultiplier : 1f;
-
     /// <summary>Puts out every effect water removes (burning) while <paramref name="tier"/> is at least shallow (ADR-036 D9).</summary>
     /// <returns>Whether an effect was removed.</returns>
     public bool ExtinguishInWater(Entity entity, WaterDepthTier tier) =>

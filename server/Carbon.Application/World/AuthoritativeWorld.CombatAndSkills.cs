@@ -157,7 +157,7 @@ public sealed partial class AuthoritativeWorld
     {
         public void OnMonsterHit(in ProjectileState projectile, Entity monster, Vector2 segmentStart, Vector2 shotDirection)
         {
-            if (owner._players.ByConnection.TryGetValue(projectile.OwnerConnectionId, out PlayerState? ownerState))
+            if (owner._players.TryGetByConnection(projectile.OwnerConnectionId, out PlayerState? ownerState))
             {
                 owner._combatHitScratch[0] = monster;
                 _ = owner.ApplyMonsterHitsFromScratchLocked(
@@ -173,7 +173,7 @@ public sealed partial class AuthoritativeWorld
 
         public bool TryHitPlayer(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd)
         {
-            foreach (KeyValuePair<ulong, PlayerState> pkv in owner._players.ByConnection)
+            foreach (KeyValuePair<ulong, PlayerState> pkv in owner._players)
             {
                 PlayerState player = pkv.Value;
                 if (!owner._simulation.Entities.IsAlive(player.Entity) ||

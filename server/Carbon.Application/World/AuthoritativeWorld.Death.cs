@@ -36,7 +36,7 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) ||
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !state.IsDead ||
                 !_simulation.Entities.IsAlive(state.Entity))
             {
@@ -53,7 +53,7 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            return _players.ByConnection.TryGetValue(connectionId, out PlayerState? state) && state.IsDead;
+            return _players.TryGetByConnection(connectionId, out PlayerState? state) && state.IsDead;
         }
     }
 
@@ -120,8 +120,7 @@ public sealed partial class AuthoritativeWorld
         state.IsDead = false;
         OxygenService.RefillBreath(state); // a full breath at the sanctuary
         this.ResetNeedsAfterDeathLocked(state);
-        state.CurrentMana = state.Stats.MaxMana;
-        state.Stamina.Refill(state.Stats.MaxStamina);
+        state.RefillVitals();
         state.StatsDirty = true;
         this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
     }

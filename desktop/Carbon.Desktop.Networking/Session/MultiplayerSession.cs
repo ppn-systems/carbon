@@ -19,7 +19,6 @@ using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Progression;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -68,9 +67,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly TraderSession _trading;
     private readonly DeathSession _death;
     private readonly RepairSession _repair;
-    private readonly CharacterProgressionState _progression = new();
-    private readonly Dictionary<ushort, float> _skillCooldowns = new(8);
-    private readonly List<ushort> _cooldownKeyScratch = new(8);
+    private readonly LocalPlayerState _local = new();
     private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
     private readonly PredictionReconciler _reconciler = new(128);
     private readonly SemaphoreSlim _connectGate = new(1, 1);
@@ -125,40 +122,11 @@ public sealed partial class MultiplayerSession : IWorldSession
     private byte _selectedSlot;
     private Vector2 _lastAttackDir = Vector2.UnitX;
     private float _attackSwingTimer;
-    private float _localHealth = 100f;
-    private float _localMaxHealth = 100f;
-    private ushort _localLevel = 1;
-    private uint _localExperience;
-    private uint _localXpToNext = 100U;
-    private float _localMana = 80f;
-    private float _localMaxMana = 80f;
-    private float _localMaxStamina = 100f;
-    private float _localDefense = 2f;
-    private long _localGold;
-    private long _localDiamonds;
-    private ulong _walletSequence;
-    private bool _hasWalletSync;
 
     private const float MinLocalFreshnessSeconds = 0.01f;
-    private float _localFood = 100f;
-    private float _localMaxFood = 100f;
-    private byte _localHungerState;
-    private float _localMalnutrition;
-    private float _localMood = 50f;
-    private bool _localFoodPoisoned;
-    private float _localEatProgress = -1f;
-    private float _localRest = 100f;
-    private float _localMaxRest = 100f;
-    private byte _localRestState;
-    private RestMode _localRestMode;
-    private HeroArchetypeClass _localClass = HeroArchetypeClass.Vanguard;
-    private CharacterTraits _localTraits = CharacterTraits.None;
-    private ushort _unspentStatPoints;
-    private ushort _unspentSkillPoints = 1;
     private ushort _itemSeqId;
     private bool _wasMovingLastTick;
     private float _idleKeepAliveTimer;
-    private CharacterLook _localLook;
     private bool _inventoryLoaded;
     private Vector2 _localFacingDir = new(0f, 1f);
     private float _localHitFlashTimer;
@@ -223,79 +191,79 @@ public sealed partial class MultiplayerSession : IWorldSession
     }
 
     /// <inheritdoc/>
-    public float LocalPlayerHealth => _localHealth;
+    public float LocalPlayerHealth => _local.Health;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxHealth => _localMaxHealth;
+    public float LocalPlayerMaxHealth => _local.MaxHealth;
 
     /// <inheritdoc/>
-    public ushort LocalPlayerLevel => _localLevel;
+    public ushort LocalPlayerLevel => _local.Level;
 
     /// <inheritdoc/>
-    public uint LocalPlayerExperience => _localExperience;
+    public uint LocalPlayerExperience => _local.Experience;
 
     /// <inheritdoc/>
-    public uint LocalPlayerXpToNext => _localXpToNext;
+    public uint LocalPlayerXpToNext => _local.XpToNext;
 
     /// <inheritdoc/>
-    public float LocalPlayerMana => _localMana;
+    public float LocalPlayerMana => _local.Mana;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxMana => _localMaxMana;
+    public float LocalPlayerMaxMana => _local.MaxMana;
 
     /// <inheritdoc/>
     public float LocalPlayerStamina => _stamina.Current;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxStamina => _localMaxStamina;
+    public float LocalPlayerMaxStamina => _local.MaxStamina;
 
     /// <inheritdoc/>
-    public float LocalPlayerDefense => _localDefense;
+    public float LocalPlayerDefense => _local.Defense;
 
     /// <inheritdoc/>
-    public long LocalPlayerGold => Interlocked.Read(ref _localGold);
+    public long LocalPlayerGold => _local.Gold;
 
     /// <inheritdoc/>
-    public long LocalPlayerDiamonds => Interlocked.Read(ref _localDiamonds);
+    public long LocalPlayerDiamonds => _local.Diamonds;
 
     /// <inheritdoc/>
-    public float LocalPlayerFood => _localFood;
+    public float LocalPlayerFood => _local.Food;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxFood => _localMaxFood;
+    public float LocalPlayerMaxFood => _local.MaxFood;
 
     /// <inheritdoc/>
-    public byte LocalPlayerHungerState => _localHungerState;
+    public byte LocalPlayerHungerState => _local.HungerState;
 
     /// <inheritdoc/>
-    public float LocalPlayerMalnutrition => _localMalnutrition;
+    public float LocalPlayerMalnutrition => _local.Malnutrition;
 
     /// <inheritdoc/>
-    public float LocalPlayerMood => _localMood;
+    public float LocalPlayerMood => _local.Mood;
 
     /// <inheritdoc/>
-    public bool LocalPlayerFoodPoisoned => _localFoodPoisoned;
+    public bool LocalPlayerFoodPoisoned => _local.FoodPoisoned;
 
     /// <inheritdoc/>
-    public float LocalPlayerEatProgress => _localEatProgress;
+    public float LocalPlayerEatProgress => _local.EatProgress;
 
     /// <inheritdoc/>
-    public float LocalPlayerRest => _localRest;
+    public float LocalPlayerRest => _local.Rest;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxRest => _localMaxRest;
+    public float LocalPlayerMaxRest => _local.MaxRest;
 
     /// <inheritdoc/>
-    public byte LocalPlayerRestState => _localRestState;
+    public byte LocalPlayerRestState => _local.RestState;
 
     /// <inheritdoc/>
-    public RestMode LocalPlayerRestMode => _localRestMode;
+    public RestMode LocalPlayerRestMode => _local.RestMode;
 
     /// <inheritdoc/>
-    public HeroArchetypeClass LocalPlayerClass => _localClass;
+    public HeroArchetypeClass LocalPlayerClass => _local.Class;
 
     /// <inheritdoc/>
-    public CharacterTraits LocalCharacterTraits => _localTraits;
+    public CharacterTraits LocalCharacterTraits => _local.Traits;
 
     /// <inheritdoc/>
     public CharacterSkillMask LocalUnlockedSkillMask
@@ -304,7 +272,7 @@ public sealed partial class MultiplayerSession : IWorldSession
         {
             lock (_worldGate)
             {
-                return _progression.UnlockedSkillMask;
+                return _local.Progression.UnlockedSkillMask;
             }
         }
     }
@@ -314,22 +282,22 @@ public sealed partial class MultiplayerSession : IWorldSession
     {
         lock (_worldGate)
         {
-            return _skillCooldowns.TryGetValue(skillId, out float cd) ? cd : 0f;
+            return _local.SkillCooldowns.TryGetValue(skillId, out float cd) ? cd : 0f;
         }
     }
 
     /// <inheritdoc/>
-    public ushort LocalUnspentStatPoints => _unspentStatPoints;
+    public ushort LocalUnspentStatPoints => _local.UnspentStatPoints;
 
     /// <inheritdoc/>
-    public ushort LocalUnspentSkillPoints => _unspentSkillPoints;
+    public ushort LocalUnspentSkillPoints => _local.UnspentSkillPoints;
 
     /// <inheritdoc/>
     public ushort GetAttributePoints(PrimaryAttributeId attribute)
     {
         lock (_worldGate)
         {
-            return _progression.GetAttribute(attribute);
+            return _local.Progression.GetAttribute(attribute);
         }
     }
 
@@ -338,7 +306,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     {
         lock (_worldGate)
         {
-            return _progression.GetSkillRank(skillId);
+            return _local.Progression.GetSkillRank(skillId);
         }
     }
 
@@ -566,7 +534,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     public string ActiveCharacterName => _activeCharacterName;
 
     /// <inheritdoc/>
-    public CharacterLook LocalPlayerLook => _localLook;
+    public CharacterLook LocalPlayerLook => _local.Look;
 
     /// <inheritdoc/>
     public string ConnectionLabel =>
@@ -685,28 +653,7 @@ public sealed partial class MultiplayerSession : IWorldSession
 
         lock (_worldGate)
         {
-            if (_skillCooldowns.Count > 0)
-            {
-                _cooldownKeyScratch.Clear();
-                foreach (KeyValuePair<ushort, float> kvp in _skillCooldowns)
-                {
-                    _cooldownKeyScratch.Add(kvp.Key);
-                }
-
-                for (int i = 0; i < _cooldownKeyScratch.Count; i++)
-                {
-                    ushort skillId = _cooldownKeyScratch[i];
-                    float nextCd = _skillCooldowns[skillId] - fdt;
-                    if (nextCd <= 0f)
-                    {
-                        _ = _skillCooldowns.Remove(skillId);
-                    }
-                    else
-                    {
-                        _skillCooldowns[skillId] = nextCd;
-                    }
-                }
-            }
+            _local.TickCooldowns(fdt);
 
             foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _remoteEntities)
             {
@@ -785,10 +732,7 @@ public sealed partial class MultiplayerSession : IWorldSession
             bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving, isMoving);
             float speed = canSprint ? SprintSpeed : WalkSpeed;
 
-            if (_localMana < _localMaxMana)
-            {
-                _localMana = MathF.Min(_localMaxMana, _localMana + (6f * fdt));
-            }
+            _local.RegenerateMana(fdt);
 
             if (isMoving)
             {
@@ -905,34 +849,8 @@ public sealed partial class MultiplayerSession : IWorldSession
             _damageVignetteTimer = 0f;
             _localStatusEffects = [];
             _currentAction = ActionState.None;
-            _localLevel = 1;
-            _localExperience = 0U;
-            _localXpToNext = 100U;
-            _localMana = 80f;
-            _localMaxMana = 80f;
             this.ResetStaminaPrediction(100f);
-            _localMaxStamina = 100f;
-            _localDefense = 2f;
-            _localGold = 0;
-            _localDiamonds = 0;
-            _walletSequence = 0;
-            _hasWalletSync = false;
-
-            _localFood = 100f;
-            _localMaxFood = 100f;
-            _localHungerState = 0;
-            _localMalnutrition = 0f;
-            _localMood = 50f;
-            _localFoodPoisoned = false;
-            _localEatProgress = -1f;
-            _localRest = 100f;
-            _localMaxRest = 100f;
-            _localRestState = 0;
-            _localRestMode = RestMode.None;
-            _localClass = HeroArchetypeClass.Vanguard;
-            _localTraits = CharacterTraits.None;
-            _progression.Clear();
-            _skillCooldowns.Clear();
+            _local.Reset();
             _cachedRemoteViews = [];
             _remoteViewsDirty = true;
             _lockedTargetNetworkId = 0UL;

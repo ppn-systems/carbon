@@ -63,9 +63,9 @@ internal sealed class OxygenService
     }
 
     /// <summary>Updates every player's swim state, oxygen and drowning for one tick.</summary>
-    /// <param name="players">Players by connection.</param>
+    /// <param name="players">Players in the world.</param>
     /// <param name="dt">Tick length in seconds.</param>
-    public void Step(Dictionary<ulong, PlayerState> players, float dt)
+    public void Step(PlayerRegistry players, float dt)
     {
         ArgumentNullException.ThrowIfNull(players);
         WaterRules rules = _chunkWorld.WaterRules;

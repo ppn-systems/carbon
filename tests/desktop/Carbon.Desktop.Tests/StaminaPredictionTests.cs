@@ -268,9 +268,8 @@ public sealed class StaminaPredictionTests : IDisposable
 
         public void SetRegenState(RestMode mode, RestState fatigue, HungerState hunger)
         {
-            Field("_localRestMode").SetValue(_session, mode);
-            Field("_localRestState").SetValue(_session, (byte)fatigue);
-            Field("_localHungerState").SetValue(_session, (byte)hunger);
+            LocalPlayerState local = (LocalPlayerState)Field("_local").GetValue(_session)!;
+            local.SetRegenStateForTesting(mode, (byte)fatigue, (byte)hunger);
         }
 
         private static FieldInfo Field(string name) => typeof(MultiplayerSession).GetField(name, Private)!;

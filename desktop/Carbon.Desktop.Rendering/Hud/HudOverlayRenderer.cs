@@ -812,7 +812,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.Hotbar:
-                _hotbar.DrawText(spriteBatch, f.Font, f.World, _art, f.ViewportWidth, f.ViewportHeight, hoveredSlot);
+                _hotbar.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSlot);
                 break;
             case HudElement.SkillBar:
                 _skillBar.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSkill);

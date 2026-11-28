@@ -24,7 +24,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Networking;
@@ -391,51 +390,39 @@ public sealed partial class MultiplayerSession
         }
     }
 
+    private void ApplyLocalCharacterEntryLocked(CharacterEnterWorld enter, bool resetNeedsAndWallet)
+    {
+        _remoteEntities.Clear();
+        _chunkRequests.Reset();
+        _dirtyChunks.Clear();
+        _reconciler.Clear();
+        _clientTick = 0U;
+        _latestServerTime = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
+        _hasServerReconcile = false;
+        _visualOffset = Vector2.Zero;
+        _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
+        this.ResetStaminaPrediction(enter.CurrentStamina);
+        _local.ApplyEnterWorld(
+            enter,
+            static (level, prog) => (
+                SyncedProgressionConfig.Current?.GetUnspentStatPoints(level, prog) ?? 0,
+                CharacterProgressionPolicy.GetUnspentSkillPoints(level, prog)),
+            resetNeedsAndWallet);
+        _remoteViewsDirty = true;
+        _cachedRemoteViews = [];
+        _lockedTargetNetworkId = 0UL;
+        _wasMovingLastTick = false;
+        _idleKeepAliveTimer = 0f;
+        _tileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
+        _tickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
+        _localNetworkId = enter.PlayerNetworkId;
+    }
+
     private void ApplyReconnectedWorldState(CharacterEnterWorld enter)
     {
         lock (_worldGate)
         {
-            _remoteEntities.Clear();
-            _chunkRequests.Reset();
-            _dirtyChunks.Clear();
-            _reconciler.Clear();
-            _clientTick = 0U;
-            _latestServerTime = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
-            _hasServerReconcile = false;
-            _visualOffset = Vector2.Zero;
-            _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
-            _localLevel = Math.Max((ushort)1, enter.Level);
-            _localExperience = enter.Experience;
-            _localXpToNext = Math.Max(1U, enter.XpToNextLevel);
-            _localHealth = enter.CurrentHealth;
-            _localMaxHealth = MathF.Max(1f, enter.MaxHealth);
-            _localMana = enter.CurrentMana;
-            _localMaxMana = MathF.Max(1f, enter.MaxMana);
-            this.ResetStaminaPrediction(enter.CurrentStamina);
-            _localMaxStamina = MathF.Max(1f, enter.MaxStamina);
-            _localDefense = enter.Defense;
-            _localClass = (HeroArchetypeClass)enter.ClassId;
-            _localTraits = enter.Traits;
-            _skillCooldowns.Clear();
-            _ = CharacterProgressionBinaryCodec.TryDeserializeInto(enter.ProgressionBlob ?? [], _progression);
-            if (enter.UnlockedSkillMask != 0UL)
-            {
-                _progression.SetUnlockedSkillMask(_progression.UnlockedSkillMask | (CharacterSkillMask)enter.UnlockedSkillMask);
-            }
-
-            // The server's PlayerStatsSync corrects this right after entry; until then use the synced budget.
-            _unspentStatPoints = SyncedProgressionConfig.Current?.GetUnspentStatPoints(_localLevel, _progression) ?? 0;
-            _unspentSkillPoints = CharacterProgressionPolicy.GetUnspentSkillPoints(_localLevel, _progression);
-            _remoteViewsDirty = true;
-            _cachedRemoteViews = [];
-            _lockedTargetNetworkId = 0UL;
-            _wasMovingLastTick = false;
-            _idleKeepAliveTimer = 0f;
-
-            _tileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
-            _tickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
-            _localNetworkId = enter.PlayerNetworkId;
-            _ = CharacterLook.TryCreate(enter.RaceId, enter.BodyType, enter.AppearanceOptions, out _localLook);
+            this.ApplyLocalCharacterEntryLocked(enter, resetNeedsAndWallet: false);
 
             // The world swap runs on the main thread, before the chunk deltas requested next (same FIFO inbox), so the
             // renderer never sees ChunkWorld2D/WorldSimulation replaced mid-frame (audit TS-2). Only plain values are
@@ -760,10 +747,7 @@ public sealed partial class MultiplayerSession
         {
             lock (_worldGate)
             {
-                _localHealth = pkt.CurrentHealth;
-                _localMaxHealth = pkt.MaxHealth > 0f ? pkt.MaxHealth : 100f;
-                _ = CharacterLook.TryCreate(pkt.RaceId, pkt.BodyType, pkt.AppearanceOptions, out _localLook);
-                _localLevel = Math.Max((ushort)1, pkt.Level);
+                _local.ApplyLocalSpawn(pkt);
             }
 
             return;
@@ -803,10 +787,10 @@ public sealed partial class MultiplayerSession
         {
             if (pkt.NetworkId == _localNetworkId)
             {
-                _localLevel = Math.Max((ushort)1, pkt.Level);
+                _local.Level = Math.Max((ushort)1, pkt.Level);
                 if (pkt.MaxHealth > 0f)
                 {
-                    _localMaxHealth = MathF.Max(1f, pkt.MaxHealth);
+                    _local.MaxHealth = MathF.Max(1f, pkt.MaxHealth);
                 }
 
                 return;
@@ -843,15 +827,7 @@ public sealed partial class MultiplayerSession
         lock (_worldGate)
         {
             // Pushes can be reordered; only apply a newer server sequence (ADR-012).
-            if (_hasWalletSync && pkt.Sequence < _walletSequence)
-            {
-                return;
-            }
-
-            _hasWalletSync = true;
-            _walletSequence = pkt.Sequence;
-            _ = Interlocked.Exchange(ref _localGold, Math.Max(0L, pkt.Gold));
-            _ = Interlocked.Exchange(ref _localDiamonds, Math.Max(0L, pkt.Diamonds));
+            _ = _local.ApplyWalletSync(pkt);
         }
     }
 
@@ -859,65 +835,8 @@ public sealed partial class MultiplayerSession
     {
         lock (_worldGate)
         {
-            ushort prevLevel = _localLevel;
-            uint prevXp = _localExperience;
-            uint xpGain = 0U;
-            if (pkt.Level == prevLevel && pkt.Experience > prevXp)
-            {
-                xpGain = pkt.Experience - prevXp;
-            }
-            else if (pkt.Level > prevLevel)
-            {
-                uint prevThresh = _localXpToNext; // the server's threshold for the previous level
-                xpGain = prevThresh - Math.Min(prevXp, prevThresh) + pkt.Experience;
-            }
-
-            _localLevel = Math.Max((ushort)1, pkt.Level);
-            _localExperience = pkt.Experience;
-            _localXpToNext = Math.Max(1U, pkt.XpToNextLevel);
-            _localHealth = pkt.CurrentHealth;
-            _localMaxHealth = MathF.Max(1f, pkt.MaxHealth);
-            _localMana = pkt.CurrentMana;
-            _localMaxMana = MathF.Max(1f, pkt.MaxMana);
+            uint xpGain = _local.ApplyStatsSync(pkt);
             _stamina.Current = pkt.CurrentStamina;
-            _localMaxStamina = MathF.Max(1f, pkt.MaxStamina);
-            _localDefense = pkt.Defense;
-            if (pkt.MaxFood > 0f)
-            {
-                _localFood = pkt.Food;
-                _localMaxFood = pkt.MaxFood;
-                _localHungerState = pkt.HungerState;
-                _localMalnutrition = pkt.Malnutrition;
-                _localMood = pkt.Mood;
-                _localFoodPoisoned = pkt.FoodPoisoned;
-                _localEatProgress = pkt.EatProgress;
-            }
-
-            if (pkt.MaxRest > 0f)
-            {
-                _localRest = pkt.Rest;
-                _localMaxRest = pkt.MaxRest;
-                _localRestState = pkt.RestState;
-                _localRestMode = pkt.RestMode;
-            }
-
-            _localTraits = pkt.Traits;
-            _unspentStatPoints = pkt.UnspentStatPoints;
-            _unspentSkillPoints = pkt.UnspentSkillPoints;
-            _ = CharacterProgressionBinaryCodec.TryDeserializeInto(pkt.ProgressionBlob ?? [], _progression);
-            _progression.SetUnlockedSkillMask(_progression.UnlockedSkillMask | pkt.UnlockedSkillMask);
-
-            _skillCooldowns.Clear();
-            ushort[] cdIds = pkt.CooldownSkillIds ?? [];
-            float[] cdSecs = pkt.CooldownRemainingSeconds ?? [];
-            int cdLen = Math.Min(cdIds.Length, cdSecs.Length);
-            for (int cIdx = 0; cIdx < cdLen; cIdx++)
-            {
-                if (cdSecs[cIdx] > 0f)
-                {
-                    _skillCooldowns[cdIds[cIdx]] = cdSecs[cIdx];
-                }
-            }
 
             Vector2 localPos = _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
                 ? _simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
@@ -935,10 +854,10 @@ public sealed partial class MultiplayerSession
 
             if (pkt.LeveledUp)
             {
-                string msg = GameText.Format("hud.level_up", new TextArg("level", _localLevel));
+                string msg = GameText.Format("hud.level_up", new TextArg("level", _local.Level));
                 _combatEvents.Add(new CombatFeedbackEvent(
                     localPos + new Vector2(0f, -34f),
-                    _localLevel,
+                    _local.Level,
                     IsCritical: true,
                     IsHeal: true,
                     Label: msg));
@@ -1027,7 +946,7 @@ public sealed partial class MultiplayerSession
                 {
                     if (i < pkt.CurrentHealths.Length)
                     {
-                        _localHealth = pkt.CurrentHealths[i];
+                        _local.Health = pkt.CurrentHealths[i];
                     }
 
                     continue;
@@ -1086,7 +1005,7 @@ public sealed partial class MultiplayerSession
 
             if (pkt.DefenderNetworkId == _localNetworkId)
             {
-                _localHealth = pkt.RemainingHealth;
+                _local.Health = pkt.RemainingHealth;
                 if (pkt.Damage > 0f)
                 {
                     _localHitFlashTimer = 0.16f;
@@ -1135,7 +1054,7 @@ public sealed partial class MultiplayerSession
             }
 
             float defenderMax = pkt.DefenderNetworkId == _localNetworkId
-                ? _localMaxHealth
+                ? _local.MaxHealth
                 : _remoteEntities.TryGetValue(pkt.DefenderNetworkId, out RemoteEntityState? hitState) ? hitState.MaxHealth : 0f;
             if (ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _localNetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
             {

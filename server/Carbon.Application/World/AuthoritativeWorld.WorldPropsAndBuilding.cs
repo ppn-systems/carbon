@@ -65,7 +65,7 @@ public sealed partial class AuthoritativeWorld
 
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state))
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
@@ -170,7 +170,7 @@ public sealed partial class AuthoritativeWorld
 
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) ||
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !_simulation.Entities.HasTransform(state.Entity))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
@@ -191,7 +191,7 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) ||
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !this.TryGetBuildActorLocked(state, out BuildActor actor))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
@@ -217,7 +217,7 @@ public sealed partial class AuthoritativeWorld
 
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state))
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
@@ -288,7 +288,7 @@ public sealed partial class AuthoritativeWorld
     // Audit SA-10: a player may request the chunks within ChunkRequestReach of its own chunk (Chebyshev distance).
     private bool IsChunkInRequestReachLocked(ulong connectionId, int chunkX, int chunkY)
     {
-        if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) ||
+        if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
             !_simulation.Entities.IsAlive(state.Entity) ||
             !_simulation.Entities.HasTransform(state.Entity))
         {
@@ -424,7 +424,7 @@ public sealed partial class AuthoritativeWorld
 
     private bool IsPlayerOnTileLocked(int tileX, int tileY)
     {
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
             Entity entity = kvp.Value.Entity;
             if (!_simulation.Entities.IsAlive(entity) || !_simulation.Entities.HasTransform(entity))
@@ -460,7 +460,7 @@ public sealed partial class AuthoritativeWorld
     private void ProcessBuildJobsLocked(float dt)
     {
         float work = _construction.WorkFor(dt);
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
             PlayerState state = kvp.Value;
             if (state.Build.Kind == BuildJobKind.None || !this.TryGetBuildActorLocked(state, out BuildActor actor))

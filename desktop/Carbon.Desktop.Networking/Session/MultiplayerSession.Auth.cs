@@ -11,15 +11,12 @@ using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Progression;
 using Carbon.Items.Races;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
@@ -317,7 +314,7 @@ public sealed partial class MultiplayerSession
 
         if (reply.Status == OpStatus.Ok)
         {
-            _localLook = look;
+            _local.Look = look;
             return (true, GameText.Format("auth.character_created", new TextArg("name", trimmed)));
         }
 
@@ -378,49 +375,14 @@ public sealed partial class MultiplayerSession
 
         lock (_worldGate)
         {
-            _remoteEntities.Clear();
-            _chunkRequests.Reset();
             _combatEvents.Clear();
             _propImpactEvents.Clear();
             _strikeImpactEvents.Clear();
             _itemBreakEvents.Clear();
-            _dirtyChunks.Clear();
             _hudNotifications.Clear();
-            _reconciler.Clear();
-            _clientTick = 0U;
-            _latestServerTime = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
-            _hasServerReconcile = false;
-            _visualOffset = Vector2.Zero;
-            _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
-            _localLevel = Math.Max((ushort)1, enter.Level);
-            _localExperience = enter.Experience;
-            _localXpToNext = Math.Max(1U, enter.XpToNextLevel);
-            _localHealth = enter.CurrentHealth;
-            _localMaxHealth = MathF.Max(1f, enter.MaxHealth);
-            _localMana = enter.CurrentMana;
-            _localMaxMana = MathF.Max(1f, enter.MaxMana);
-            this.ResetStaminaPrediction(enter.CurrentStamina);
-            _localMaxStamina = MathF.Max(1f, enter.MaxStamina);
-            _localDefense = enter.Defense;
-            _localClass = (HeroArchetypeClass)enter.ClassId;
-            _localTraits = enter.Traits;
-            _skillCooldowns.Clear();
-            _ = CharacterProgressionBinaryCodec.TryDeserializeInto(enter.ProgressionBlob ?? [], _progression);
-            if (enter.UnlockedSkillMask != 0UL)
-            {
-                _progression.SetUnlockedSkillMask(_progression.UnlockedSkillMask | (Contracts.Entities.CharacterSkillMask)enter.UnlockedSkillMask);
-            }
-
-            // The server's PlayerStatsSync corrects this right after entry; until then use the synced budget.
-            _unspentStatPoints = SyncedProgressionConfig.Current?.GetUnspentStatPoints(_localLevel, _progression) ?? 0;
-            _unspentSkillPoints = CharacterProgressionPolicy.GetUnspentSkillPoints(_localLevel, _progression);
-            _remoteViewsDirty = true;
-            _cachedRemoteViews = [];
-            _lockedTargetNetworkId = 0UL;
+            this.ApplyLocalCharacterEntryLocked(enter, resetNeedsAndWallet: true);
             _forgeFeedbackTimer = 0f;
             _lastForgeSucceeded = false;
-            _wasMovingLastTick = false;
-            _idleKeepAliveTimer = 0f;
             _inventoryLoaded = false;
             _localFacingDir = new Vector2(0f, 1f);
             _localHitFlashTimer = 0f;
@@ -431,10 +393,6 @@ public sealed partial class MultiplayerSession
             _combo.Reset();
 
             _worldSeed = enter.WorldSeed;
-            _tileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
-            _tickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
-            _localNetworkId = enter.PlayerNetworkId;
-            _ = CharacterLook.TryCreate(enter.RaceId, enter.BodyType, enter.AppearanceOptions, out _localLook);
             _activeCharacterName = _characterNames.TryGetValue(characterId, out string? cachedName)
                 ? cachedName
                 : _options.CharacterName;

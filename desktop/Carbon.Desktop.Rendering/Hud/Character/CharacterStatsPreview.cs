@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using Carbon.Contracts.Entities;
@@ -21,7 +22,7 @@ namespace Carbon.Desktop.Rendering.Hud.Character;
 internal sealed class CharacterStatsPreview
 {
     /// <summary>Allocatable attributes in panel order.</summary>
-    public static readonly PrimaryAttributeId[] Attributes =
+    public static readonly ImmutableArray<PrimaryAttributeId> Attributes =
     [
         PrimaryAttributeId.Vitality,
         PrimaryAttributeId.Power,
@@ -167,7 +168,7 @@ internal sealed class CharacterStatsPreview
             _describedLanguage = language;
         }
 
-        int index = Array.IndexOf(Attributes, attribute);
+        int index = Attributes.IndexOf(attribute);
         return index < 0 ? string.Empty : _perPoint[index];
     }
 

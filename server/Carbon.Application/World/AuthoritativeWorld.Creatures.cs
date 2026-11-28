@@ -166,11 +166,7 @@ public sealed partial class AuthoritativeWorld
             return false;
         }
 
-        PlayerState? victimState = null;
-        if (_players.ConnectionByNetworkId.TryGetValue(victimNet.NetworkId, out ulong victimConn))
-        {
-            _ = _players.ByConnection.TryGetValue(victimConn, out victimState);
-        }
+        _ = _players.TryGetByNetworkId(victimNet.NetworkId, out PlayerState? victimState);
 
         AttackKind kind = _simulation.Entities.TryGetComponent(attacker, out AttackStateComponent attack) ? attack.Kind : AttackKind.Melee;
         _ = this.ApplyDamageToPlayerLocked(

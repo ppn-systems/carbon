@@ -46,8 +46,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         bool isMoving = this.IsPlayerMovingLocked(state);
-        bool isFighting = state.LastCombatDamageTick != 0UL &&
-            (_currentTick - state.LastCombatDamageTick) < (ulong)(this.TickRate * FightingWindowSeconds);
+        bool isFighting = state.IsInCombat(_currentTick, this.TickRate, FightingWindowSeconds);
 
         // A sleeper whose bed was destroyed or deconstructed wakes up.
         if (state.RestMode is RestMode.Sleeping or RestMode.SleepingComfortable &&
@@ -107,7 +106,7 @@ public sealed partial class AuthoritativeWorld
     /// </summary>
     private void AdvanceFoodSpoilageLocked(float elapsedSeconds)
     {
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
             PlayerState state = kvp.Value;
             _spoiledSlotsScratch.Clear();
@@ -217,8 +216,7 @@ public sealed partial class AuthoritativeWorld
             _ = _actions.ApplyConsumableRestores(state, def);
         }
 
-        ItemSlot updated = slot.Quantity > 1 ? slot with { Quantity = slot.Quantity - 1 } : ItemSlot.Empty;
-        state.Inventory.SetSlot(slotIndex, in updated);
+        _ = state.Inventory.ConsumeOne(slotIndex, out ItemSlot updated);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)slotIndex, updated));
         this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
     }
@@ -244,7 +242,7 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) ||
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !_simulation.Entities.HasTransform(state.Entity) ||
                 (_simulation.Entities.HasHealth(state.Entity) && _simulation.Entities.GetHealth(state.Entity).IsDead))
             {

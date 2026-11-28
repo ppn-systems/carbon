@@ -20,6 +20,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Survival.Components;
 using Carbon.Survival.Food;
 
 namespace Carbon.Desktop.Rendering.Hud.Inventory;
@@ -38,12 +39,6 @@ internal sealed class HotbarAndItemWidget
     private const float Gap = 5f;
     private const float TotalWidth = (SlotCount * SlotSize) + ((SlotCount - 1) * Gap); // 526px
     private const int VitalsBarCount = 5; // HP, MP, stamina, hunger, rest
-    private const byte TiredState = 1;
-    private const byte VeryTiredState = 2;
-    private const byte ExhaustedState = 3;
-    private const byte HungryState = 1;
-    private const byte UrgentHungerState = 2;
-    private const byte StarvingState = 3;
 
     private readonly CachedText _levelLabel = new();
     private readonly CachedText _restLabel = new();
@@ -191,7 +186,6 @@ internal sealed class HotbarAndItemWidget
         SpriteBatch spriteBatch,
         BitmapFont font,
         IWorldReadModel world,
-        IVectorArtRepository? art,
         int viewportWidth,
         int viewportHeight,
         int hoveredSlot)
@@ -285,9 +279,10 @@ internal sealed class HotbarAndItemWidget
         // Hunger bar (food meter) with a thin meal-progress strip while eating
         float foodX = staX + barW + segGap;
         float foodRatio = Math.Clamp(world.LocalPlayerFood / MathF.Max(1f, world.LocalPlayerMaxFood), 0f, 1f);
+        HungerState hungerState = (HungerState)world.LocalPlayerHungerState;
         ColorRgba foodFill = world.LocalPlayerFoodPoisoned ? CarbonUiPalette.PoisonFill
-            : world.LocalPlayerHungerState >= StarvingState ? CarbonUiPalette.HpFill
-            : world.LocalPlayerHungerState >= HungryState ? CarbonUiPalette.HungerWarnFill
+            : hungerState >= HungerState.Starving ? CarbonUiPalette.HpFill
+            : hungerState >= HungerState.Hungry ? CarbonUiPalette.HungerWarnFill
             : CarbonUiPalette.HungerFill;
         DrawMeterGeometry(batch, new RectangleF(foodX, barsY, barW, barH), foodRatio, foodRatio, foodFill);
         float eatProgress = world.LocalPlayerEatProgress;
@@ -301,7 +296,7 @@ internal sealed class HotbarAndItemWidget
         // Rest bar (ADR-018); a soft top highlight while sleeping or sitting
         float restX = foodX + barW + segGap;
         float restRatio = Math.Clamp(world.LocalPlayerRest / MathF.Max(1f, world.LocalPlayerMaxRest), 0f, 1f);
-        ColorRgba restFill = world.LocalPlayerRestState >= VeryTiredState ? CarbonUiPalette.RestWarnFill : CarbonUiPalette.RestFill;
+        ColorRgba restFill = (RestState)world.LocalPlayerRestState >= RestState.VeryTired ? CarbonUiPalette.RestWarnFill : CarbonUiPalette.RestFill;
         DrawMeterGeometry(batch, new RectangleF(restX, barsY, barW, barH), restRatio, restRatio, restFill);
         if (world.LocalPlayerRestMode != RestMode.None)
         {
@@ -425,11 +420,12 @@ internal sealed class HotbarAndItemWidget
             RestMode.Sitting => "hud.rest.sitting",
             RestMode.Sleeping => "hud.rest.sleeping",
             RestMode.SleepingComfortable => "hud.rest.sleeping_comfortable",
-            RestMode.None => world.LocalPlayerRestState switch
+            RestMode.None => (RestState)world.LocalPlayerRestState switch
             {
-                ExhaustedState => "hud.rest.exhausted",
-                VeryTiredState => "hud.rest.very_tired",
-                TiredState => "hud.rest.tired",
+                RestState.Exhausted => "hud.rest.exhausted",
+                RestState.VeryTired => "hud.rest.very_tired",
+                RestState.Tired => "hud.rest.tired",
+                RestState.Rested => "hud.rest.normal",
                 _ => "hud.rest.normal",
             },
             _ => "hud.rest.normal",
@@ -445,11 +441,12 @@ internal sealed class HotbarAndItemWidget
         }
 
         int pct = (int)MathF.Round(100f * Math.Clamp(world.LocalPlayerFood / MathF.Max(1f, world.LocalPlayerMaxFood), 0f, 1f));
-        string key = world.LocalPlayerHungerState switch
+        string key = (HungerState)world.LocalPlayerHungerState switch
         {
-            HungryState => "hud.food.hungry",
-            UrgentHungerState => "hud.food.ravenous",
-            StarvingState => "hud.food.starving",
+            HungerState.Hungry => "hud.food.hungry",
+            HungerState.UrgentlyHungry => "hud.food.ravenous",
+            HungerState.Starving => "hud.food.starving",
+            HungerState.Fed => world.LocalPlayerFoodPoisoned ? "hud.food.sick" : "hud.food.normal",
             _ => world.LocalPlayerFoodPoisoned ? "hud.food.sick" : "hud.food.normal",
         };
         return _hungerLabel.Format(key, new TextArg("pct", pct));

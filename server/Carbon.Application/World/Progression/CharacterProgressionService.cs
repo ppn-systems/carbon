@@ -114,13 +114,12 @@ internal sealed class CharacterProgressionService
         {
             HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
             // A dead player stays at 0 until they respawn (ADR-031); otherwise never drop below 1 on a recompute.
-            float clamped = state.IsDead ? 0f : MathF.Min(stats.MaxHealth, MathF.Max(1f, hp.Current));
-            _simulation.Entities.SetHealth(state.Entity, new HealthComponent(clamped, stats.MaxHealth));
+            HealthComponent target = state.IsDead ? hp : new HealthComponent(MathF.Max(1f, hp.Current), hp.Max);
+            _simulation.Entities.SetHealth(state.Entity, HealthMath.WithMax(in target, stats.MaxHealth, preserveDead: state.IsDead));
             _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
         }
 
-        state.CurrentMana = Math.Clamp(state.CurrentMana, 0f, stats.MaxMana);
-        state.CurrentStamina = Math.Clamp(state.CurrentStamina, 0f, stats.MaxStamina);
+        state.ClampVitalsToStats();
     }
 
     /// <summary>

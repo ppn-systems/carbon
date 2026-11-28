@@ -58,7 +58,6 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Networking/Session/MapMutationApplier.cs|ToolUsagePolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Actions.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Actions.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Auth.cs|CharacterProgressionPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Auth.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|CharacterProgressionPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|ItemEnhancementPolicy",
@@ -106,10 +105,6 @@ public sealed partial class ServerAuthorityTests
 
         // Visual only: terrain apron mesh extent ("reach" is a false positive).
         "desktop/Carbon.Desktop.Rendering/World/ChunkGeometryBaker.cs|apronReach",
-
-        // Hunger state code mirrored from the survival enum (#14), used for HUD labels. Not a balance number,
-        // but a duplicated wire value. Audit: use the shared HungerState enum from contracts.
-        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/HotbarAndItemWidget.cs|UrgentHungerState",
     };
 
     [Fact]

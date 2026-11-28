@@ -141,29 +141,6 @@ public sealed class ProceduralWorldGenerator : ITileSource
     }
 
     /// <summary>
-    /// Generates a complete continuous world tilemap of the given dimensions.
-    /// </summary>
-    /// <param name="width">Map width in tiles.</param>
-    /// <param name="height">Map height in tiles.</param>
-    /// <param name="frequency">Spatial frequency scale of terrain features (default: the world settings).</param>
-    /// <returns>Populated <see cref="TilemapData"/>.</returns>
-    public TilemapData GenerateTilemap(int width, int height, float? frequency = null)
-    {
-        TilemapData map = new(width, height);
-
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                MapTile tile = this.SampleTile(x, y, frequency ?? this.Settings.Frequency);
-                map.SetTile(x, y, tile);
-            }
-        }
-
-        return map;
-    }
-
-    /// <summary>
     /// Generates a single 32x32 world chunk at the given chunk grid coordinates.
     /// Seamlessly continuous across chunk boundaries with natural flora and prop placement.
     /// </summary>

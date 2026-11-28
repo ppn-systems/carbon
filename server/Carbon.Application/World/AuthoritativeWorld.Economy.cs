@@ -29,7 +29,7 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (_players.ByConnection.TryGetValue(connectionId, out PlayerState? state))
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 gold = state.Wallet.Gold;
                 diamonds = state.Wallet.Diamonds;
@@ -66,7 +66,7 @@ public sealed partial class AuthoritativeWorld
         (ushort SlotIndex, ItemSlot Slot)[] modifiedCopy;
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) ||
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !_simulation.Entities.HasTransform(state.Entity))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0U);

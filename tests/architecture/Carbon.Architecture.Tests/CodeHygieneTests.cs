@@ -45,14 +45,10 @@ public sealed class CodeHygieneTests
         "Carbon.Simulation.ECS.EntityRegistry.s_nextComponentTypeId",
         "Carbon.Simulation.World.WorldSimulation.s_nextEventTypeId",
 
-        // [ThreadStatic] per-thread scratch buffers for world generation (no cross-thread sharing).
-        // Audit: rename to t_ prefix per csharp-style.
+        // [ThreadStatic] per-thread scratch buffers for world generation (no cross-thread sharing; s_ prefix enforced by .editorconfig IDE1006).
         "Carbon.Maps.Building.Placement.RoomDetector.s_enclosureScratch",
         "Carbon.Maps.Generators.ProceduralWorldGenerator.s_chunkSamples",
         "Carbon.Maps.Generators.Stages.RoadStage.s_links",
-
-        // Read-only after static construction. Audit: convert to FrozenDictionary and drop this entry.
-        "Carbon.Maps.Landmarks.LandmarkPlanners.s_planners",
 
         // --- Debt (see docs/audit/2026-11-codebase-audit.md) ---
         // Nalix [Inject] static service-locator fields on packet handler classes. Audit: instance handlers + DI.

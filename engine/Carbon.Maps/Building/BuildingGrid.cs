@@ -18,7 +18,7 @@ namespace Carbon.Maps.Building;
 /// High-performance spatial building grid managing constructed structures, smart wall autotiling,
 /// destructibility lifecycle, and physical obstacle collision. Zero heap allocations during gameplay queries.
 /// </summary>
-public sealed class BuildingGrid : IBuildingGrid
+public sealed class BuildingGrid : IReadOnlyBuildingGrid
 {
     private readonly ConcurrentDictionary<(int X, int Y), StructureTile> _structures = new();
     private readonly ConcurrentDictionary<(int X, int Y), bool> _roofCache = new();

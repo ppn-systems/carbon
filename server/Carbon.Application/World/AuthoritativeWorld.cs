@@ -370,7 +370,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             if (races is not null)
             {
                 _races = races;
-                foreach (PlayerState player in _players.ByConnection.Values)
+                foreach (PlayerState player in _players.Values)
                 {
                     player.RaceModifiers = races.GetStatModifiers(player.SourceCharacter.Look);
                     _progressionService.RecomputeDerivedStats(player);
@@ -378,7 +378,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 }
             }
 
-            _progressionService.Reconfigure(progression, _players.ByConnection.Values);
+            _progressionService.Reconfigure(progression, _players.Values);
             if (statusEffects is not null)
             {
                 _statusEffects.Reconfigure(statusEffects);
@@ -579,14 +579,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         lock (_gate)
         {
-            if (_players.ByConnection.ContainsKey(connectionId))
+            if (_players.ContainsConnection(connectionId))
             {
                 _ = this.RemovePlayerLocked(connectionId);
             }
 
             // Anti-duplication guard: evict any duplicate active session for the same character ID.
             ulong duplicateConnectionId = 0UL;
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
                 if (kvp.Value.SourceCharacter.Id == character.Id)
                 {
@@ -678,8 +678,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _commerce.QueueWalletSync(playerState);
             startProg.CopyTo(playerState.Progression);
 
-            _players.ByConnection[connectionId] = playerState;
-            _players.ConnectionByNetworkId[networkId] = connectionId;
+            _players.Add(playerState);
             _replication.Track(connectionId);
             if (refunded || diedBeforeLogout)
             {
@@ -730,7 +729,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         lock (_gate)
         {
-            if (_players.ByConnection.TryGetValue(connectionId, out PlayerState? state))
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 session = state.Session;
                 return true;
@@ -746,7 +745,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         lock (_gate)
         {
-            return _persistence.TryGetPending(_players.ByConnection.Values, characterId, out character);
+            return _persistence.TryGetPending(_players.Values, characterId, out character);
         }
     }
 
@@ -760,7 +759,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         lock (_gate)
         {
-            if (_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) && !state.IsDead)
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state) && !state.IsDead)
             {
                 state.PendingDirection = direction;
                 state.PendingSprint = sprint;
@@ -780,7 +779,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) || state.IsDead)
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead)
             {
                 return OpStatus.Forbidden;
             }
@@ -808,7 +807,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) ||
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !_simulation.Entities.IsAlive(state.Entity))
             {
                 return OpStatus.Forbidden;
@@ -867,13 +866,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private bool RemovePlayerLocked(ulong connectionId)
     {
-        if (!_players.ByConnection.Remove(connectionId, out PlayerState? state))
+        if (!_players.Remove(connectionId, out PlayerState? state))
         {
             return false;
         }
 
         _persistence.SnapshotOnLeave(state);
-        _ = _players.ConnectionByNetworkId.Remove(state.Session.PlayerNetworkId);
         _replication.Untrack(connectionId);
         _chunkWorld.ReleaseStream(connectionId);
         _simulation.DespawnEntity(state.Entity);
@@ -889,8 +887,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Resolves what a replicated entity is: a player (name, look, gear), an NPC, a loot stack or a projectile.</summary>
     private SpawnIdentity ResolveSpawnIdentityLocked(ulong networkId)
     {
-        if (_players.ConnectionByNetworkId.TryGetValue(networkId, out ulong ownerConn) &&
-            _players.ByConnection.TryGetValue(ownerConn, out PlayerState? state))
+        if (_players.TryGetByNetworkId(networkId, out PlayerState? state))
         {
             ItemSlot held = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
                 ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)

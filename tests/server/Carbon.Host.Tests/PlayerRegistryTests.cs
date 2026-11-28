@@ -57,14 +57,31 @@ public sealed class PlayerRegistryTests
         registry.TryGetByEntity(simulation, old, out _).Should().BeFalse("only the player's current entity resolves");
     }
 
+    [Fact]
+    public void Remove_ClearsConnectionAndNetworkIdLookups()
+    {
+        WorldSimulation simulation = new();
+        PlayerRegistry registry = new();
+        PlayerState player = Register(registry, simulation.SpawnNetworkEntity(NetworkId, Vector2.Zero, 7f));
+
+        registry.ContainsConnection(Connection).Should().BeTrue();
+        registry.TryGetByConnection(Connection, out PlayerState? byConn).Should().BeTrue();
+        byConn.Should().BeSameAs(player);
+
+        registry.Remove(Connection, out PlayerState? removed).Should().BeTrue();
+        removed.Should().BeSameAs(player);
+        registry.ContainsConnection(Connection).Should().BeFalse();
+        registry.TryGetByConnection(Connection, out _).Should().BeFalse();
+        registry.TryGetByNetworkId(NetworkId, out _).Should().BeFalse();
+    }
+
     private static PlayerState Register(PlayerRegistry registry, Entity entity)
     {
         ConnectedPlayerSession session = new(Connection, Guid.NewGuid(), Guid.NewGuid(), "Tester", NetworkId, 0, 0);
         CharacterRecord character = new(
             session.CharacterId, session.AccountId, "Tester", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
         PlayerState state = new(session, entity, character, new InventoryContainer(4));
-        registry.ByConnection[Connection] = state;
-        registry.ConnectionByNetworkId[NetworkId] = Connection;
+        registry.Add(state);
         return state;
     }
 }

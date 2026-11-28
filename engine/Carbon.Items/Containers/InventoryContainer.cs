@@ -173,6 +173,31 @@ public sealed class InventoryContainer
     }
 
     /// <summary>
+    /// Consumes one unit from <paramref name="slotIndex"/>, clearing the slot when the last unit is taken.
+    /// </summary>
+    /// <param name="slotIndex">Zero-based slot index.</param>
+    /// <param name="updatedSlot">The resulting slot entry after consuming one unit (or <see cref="ItemSlot.Empty"/>).</param>
+    /// <returns><see langword="true"/> if one unit was consumed; <see langword="false"/> if the slot was empty.</returns>
+    public bool ConsumeOne(int slotIndex, out ItemSlot updatedSlot)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(slotIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(slotIndex, _slots.Length);
+
+        ItemSlot slot = _slots[slotIndex];
+        if (slot.IsEmpty)
+        {
+            updatedSlot = ItemSlot.Empty;
+            return false;
+        }
+
+        updatedSlot = slot.Quantity > 1
+            ? slot with { Quantity = slot.Quantity - 1 }
+            : ItemSlot.Empty;
+        this.SetSlotInternal(slotIndex, in updatedSlot);
+        return true;
+    }
+
+    /// <summary>
     /// Moves items from <paramref name="fromSlot"/> to <paramref name="toSlot"/>, merging stackable items of the same
     /// type or swapping the two slots otherwise.
     /// </summary>

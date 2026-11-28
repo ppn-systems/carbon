@@ -181,15 +181,9 @@ internal sealed class PlayerActionService
 
         if (rangedDef is not null)
         {
-            if (rangedDef.AttackManaCost > 0f)
+            if (!state.TrySpendMana(rangedDef.AttackManaCost))
             {
-                if (state.CurrentMana < rangedDef.AttackManaCost)
-                {
-                    return;
-                }
-
-                state.CurrentMana = MathF.Max(0f, state.CurrentMana - rangedDef.AttackManaCost);
-                state.StatsDirty = true;
+                return;
             }
 
             CombatStrikeEvaluation rangedEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot);
@@ -325,10 +319,7 @@ internal sealed class PlayerActionService
         state.Cooldowns.StartCooldown(ConsumableAbilityId, this.Tick, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 1.5f)));
         state.StatsDirty = true;
 
-        ItemSlot updatedSlot = activeSlot.Quantity > 1
-            ? activeSlot with { Quantity = activeSlot.Quantity - 1 }
-            : ItemSlot.Empty;
-        state.Inventory.SetSlot(state.Session.SelectedHotbarSlot, in updatedSlot);
+        _ = state.Inventory.ConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updatedSlot));
         _host.MarkCharacterDirty(state, inventoryChanged: true);
         return true;
@@ -346,24 +337,22 @@ internal sealed class PlayerActionService
             HealthComponent currentHp = _simulation.Entities.GetHealth(state.Entity);
             if (currentHp.Current < currentHp.Max)
             {
-                float healedHp = MathF.Min(currentHp.Max, currentHp.Current + def.HealHealth);
-                _simulation.Entities.SetHealth(state.Entity, new HealthComponent(healedHp, currentHp.Max));
+                HealthComponent healed = HealthMath.Heal(in currentHp, def.HealHealth);
+                _simulation.Entities.SetHealth(state.Entity, in healed);
                 _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
                 combatTextAmount = -def.HealHealth;
-                resultingHealth = healedHp;
+                resultingHealth = healed.Current;
                 used = true;
             }
         }
 
-        if (def.RestoreMana > 0f && state.CurrentMana < state.Stats.MaxMana)
+        if (state.RestoreMana(def.RestoreMana))
         {
-            state.CurrentMana = MathF.Min(state.Stats.MaxMana, state.CurrentMana + def.RestoreMana);
             used = true;
         }
 
-        if (def.RestoreStamina > 0f && state.CurrentStamina < state.Stats.MaxStamina)
+        if (state.RestoreStamina(def.RestoreStamina))
         {
-            state.CurrentStamina = MathF.Min(state.Stats.MaxStamina, state.CurrentStamina + def.RestoreStamina);
             used = true;
         }
 
@@ -413,7 +402,7 @@ internal sealed class PlayerActionService
             return;
         }
 
-        state.CurrentMana = MathF.Max(0f, state.CurrentMana - spec.ManaCost);
+        _ = state.TrySpendMana(spec.ManaCost);
         state.StatsDirty = true;
         state.Cooldowns.StartCooldown(abilityId, this.Tick, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
 
@@ -429,11 +418,11 @@ internal sealed class PlayerActionService
             {
                 HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
                 float healAmt = MathF.Max(20f, hp.Max * spec.SelfHealRatio);
-                float nextHp = MathF.Min(hp.Max, hp.Current + healAmt);
-                _simulation.Entities.SetHealth(state.Entity, new HealthComponent(nextHp, hp.Max));
+                HealthComponent healed = HealthMath.Heal(in hp, healAmt);
+                _simulation.Entities.SetHealth(state.Entity, in healed);
                 _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-                state.CurrentStamina = MathF.Min(state.Stats.MaxStamina, state.CurrentStamina + spec.StaminaRestore);
-                _combat.QueueCombatHit(pos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, -healAmt, nextHp, false, false);
+                _ = state.RestoreStamina(spec.StaminaRestore);
+                _combat.QueueCombatHit(pos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, -healAmt, healed.Current, false, false);
             }
 
             _host.MarkCharacterDirty(state, inventoryChanged: false);

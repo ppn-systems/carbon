@@ -24,7 +24,7 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (_players.ByConnection.TryGetValue(connectionId, out PlayerState? state))
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 oxygenSeconds = _oxygen.OxygenOf(state);
                 swimState = state.SwimState;

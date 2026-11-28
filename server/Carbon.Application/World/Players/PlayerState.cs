@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -115,4 +116,85 @@ internal sealed class PlayerState(
 
     /// <summary>Gets or sets the swim state and tier last sent to the owner, packed as <c>(state &lt;&lt; 8) | tier</c>.</summary>
     public int OxygenSyncedWater { get; set; } = -1;
+
+    /// <summary>
+    /// Spends <paramref name="cost"/> mana when available, marking stats dirty on spend.
+    /// </summary>
+    /// <param name="cost">Mana cost.</param>
+    /// <returns><see langword="true"/> if the player had enough mana (or cost was non-positive); otherwise <see langword="false"/>.</returns>
+    public bool TrySpendMana(float cost)
+    {
+        if (cost <= 0f)
+        {
+            return true;
+        }
+
+        if (this.CurrentMana < cost)
+        {
+            return false;
+        }
+
+        this.CurrentMana = MathF.Max(0f, this.CurrentMana - cost);
+        this.StatsDirty = true;
+        return true;
+    }
+
+    /// <summary>Restores up to <paramref name="amount"/> mana, returning whether any mana increased.</summary>
+    public bool RestoreMana(float amount)
+    {
+        if (amount <= 0f || this.CurrentMana >= this.Stats.MaxMana)
+        {
+            return false;
+        }
+
+        this.CurrentMana = MathF.Min(this.Stats.MaxMana, this.CurrentMana + amount);
+        return true;
+    }
+
+    /// <summary>Regenerates mana over <paramref name="deltaSeconds"/> using the player's derived regen rate.</summary>
+    public void RegenerateMana(float deltaSeconds)
+    {
+        if (deltaSeconds > 0f && this.CurrentMana < this.Stats.MaxMana)
+        {
+            this.CurrentMana = MathF.Min(this.Stats.MaxMana, this.CurrentMana + (this.Stats.ManaRegenPerSecond * deltaSeconds));
+        }
+    }
+
+    /// <summary>Restores up to <paramref name="amount"/> stamina, returning whether any stamina increased.</summary>
+    public bool RestoreStamina(float amount)
+    {
+        if (amount <= 0f || this.CurrentStamina >= this.Stats.MaxStamina)
+        {
+            return false;
+        }
+
+        this.CurrentStamina = MathF.Min(this.Stats.MaxStamina, this.CurrentStamina + amount);
+        return true;
+    }
+
+    /// <summary>Refills mana and stamina to their current maxima (e.g. respawn).</summary>
+    public void RefillVitals()
+    {
+        this.CurrentMana = this.Stats.MaxMana;
+        _stamina.Refill(this.Stats.MaxStamina);
+    }
+
+    /// <summary>Clamps current mana and stamina to the current derived maxima.</summary>
+    public void ClampVitalsToStats()
+    {
+        this.CurrentMana = Math.Clamp(this.CurrentMana, 0f, this.Stats.MaxMana);
+        _stamina.Current = Math.Clamp(_stamina.Current, 0f, this.Stats.MaxStamina);
+    }
+
+    /// <summary>Adds positive maximum mana/stamina growth to the current pools, clamped to the new maxima.</summary>
+    public void ApplyVitalGrowth(float previousMaxMana, float previousMaxStamina)
+    {
+        this.CurrentMana = MathF.Min(this.Stats.MaxMana, this.CurrentMana + MathF.Max(0f, this.Stats.MaxMana - previousMaxMana));
+        _stamina.Current = MathF.Min(this.Stats.MaxStamina, _stamina.Current + MathF.Max(0f, this.Stats.MaxStamina - previousMaxStamina));
+    }
+
+    /// <summary>Gets whether the player dealt or took combat damage within the last <paramref name="windowSeconds"/>.</summary>
+    public bool IsInCombat(ulong currentTick, ushort tickRate, float windowSeconds = 6f) =>
+        this.LastCombatDamageTick != 0UL &&
+        (currentTick - this.LastCombatDamageTick) < (ulong)(tickRate * windowSeconds);
 }

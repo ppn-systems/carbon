@@ -27,7 +27,7 @@ public sealed partial class AuthoritativeWorld
 
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state))
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 return false;
             }
@@ -91,7 +91,7 @@ public sealed partial class AuthoritativeWorld
 
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state))
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 return OpStatus.Forbidden;
             }
@@ -135,7 +135,7 @@ public sealed partial class AuthoritativeWorld
         ulong walletSequence;
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) ||
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !_simulation.Entities.HasTransform(state.Entity))
             {
                 return OpStatus.Forbidden;
@@ -201,7 +201,7 @@ public sealed partial class AuthoritativeWorld
 
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) ||
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !_simulation.Entities.HasTransform(state.Entity))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
@@ -209,7 +209,7 @@ public sealed partial class AuthoritativeWorld
 
             Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
             OpStatus status = _inventory.Upgrade(
-                state, slotIndex, protectionItemId, playerPos, deterministicRollSeed, _players.ByConnection.Keys, _mutationSlotScratch, out attempt, out uint experience);
+                state, slotIndex, protectionItemId, playerPos, deterministicRollSeed, _players.ConnectionIds, _mutationSlotScratch, out attempt, out uint experience);
             if (status != OpStatus.Ok)
             {
                 return new WorldMutationOutcome(status, 0U);
@@ -260,7 +260,7 @@ public sealed partial class AuthoritativeWorld
         lock (_gate)
         {
             bool needsTransform = command.Kind == InventorySlotCommandKind.Drop;
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) || (needsTransform && !_simulation.Entities.HasTransform(state.Entity)))
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || (needsTransform && !_simulation.Entities.HasTransform(state.Entity)))
             {
                 return OpStatus.Forbidden;
             }
@@ -317,7 +317,7 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) || state.IsDead)
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead)
             {
                 return OpStatus.Forbidden;
             }

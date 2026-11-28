@@ -138,11 +138,6 @@ public sealed class GameplayEntropy : IGameplayEntropy
         return new GameplayEntropy(secret, injectedBootSalt ?? GenerateBootSalt(), tickRate, epochSeconds);
     }
 
-    /// <summary>Gets the rotation epoch that contains <paramref name="tick"/>.</summary>
-    /// <param name="tick">Simulation tick.</param>
-    /// <returns>The epoch.</returns>
-    public ulong EpochAt(ulong tick) => tick / _epochTicks;
-
     /// <inheritdoc/>
     public GameplayKey KeyAt(ulong tick) => _secret.Derive(GameplayDomain.Epoch, tick / _epochTicks, _bootSalt);
 

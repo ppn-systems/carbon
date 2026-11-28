@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using Carbon.Maps.Landmarks.Planners;
 using Carbon.Maps.Settlements;
@@ -12,7 +13,7 @@ namespace Carbon.Maps.Landmarks;
 /// </summary>
 public static class LandmarkPlanners
 {
-    private static readonly Dictionary<PointOfInterestType, ILandmarkPlanner> s_planners = new()
+    private static readonly FrozenDictionary<PointOfInterestType, ILandmarkPlanner> s_planners = new Dictionary<PointOfInterestType, ILandmarkPlanner>
     {
         [PointOfInterestType.RiverVillage] = new VillagePlanner(VillageStyle.Temperate, withFields: true),
         [PointOfInterestType.DesertVillage] = new VillagePlanner(VillageStyle.Desert, withFields: false),
@@ -27,7 +28,7 @@ public static class LandmarkPlanners
         [PointOfInterestType.BanditCamp] = new BanditCampPlanner(),
         [PointOfInterestType.Watchtower] = new WatchtowerPlanner(),
         [PointOfInterestType.BossArena] = new BossArenaPlanner(),
-    };
+    }.ToFrozenDictionary();
 
     /// <summary>Gets the planner of a kind of point of interest, or <c>null</c>.</summary>
     /// <param name="type">The kind.</param>
