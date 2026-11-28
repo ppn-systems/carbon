@@ -181,7 +181,7 @@ public sealed class HudUiScaleTests : IDisposable
     {
         this.Open("settings");
         _ui.Choice = 1f;
-        Vector2 canvasCorner = new(422f, 232f); // just inside the Game Menu window's top-left on the 1280x720 canvas (440x264)
+        Vector2 canvasCorner = new(422f, 238f); // just inside the Game Menu window's top-left on the 1280x720 canvas (440x252)
 
         _hud.IsPointInActiveModal(_world, canvasCorner * 1.5f, 1920, 1080).Should().BeFalse("at 1x the window is centred on the whole 1080p screen");
         _ui.Scale.Should().Be(1f);

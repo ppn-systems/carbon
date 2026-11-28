@@ -8,14 +8,15 @@ using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Rendering.Hud;
 
 /// <summary>
-/// Minecraft-style Pause &amp; Options hierarchy (<c>[ESC]</c>): Page 0 (<c>Game Menu</c>) with Back to Game, Options, and
-/// Back to Title Screen; Page 1 (<c>Options</c>) with a 2-column button grid and Controls button; Page 2 (<c>Controls</c>)
-/// keybind reference. No <c>X</c> close buttons; Escape steps cleanly back through pages.
+/// Minecraft-style Pause &amp; Options hierarchy (<c>[ESC]</c>): Page 0 (<c>Game Menu</c>) with Back to Game, side-by-side
+/// Options &amp; Controls, and Back to Title Screen; Page 1 (<c>Options</c>) with 2-column split label/value tiles;
+/// Page 2 (<c>Controls</c>) with framed keycaps and actions. No <c>X</c> buttons or navigation ellipses.
 /// </summary>
 internal sealed class SettingsModalWidget
 {
@@ -27,9 +28,15 @@ internal sealed class SettingsModalWidget
     }
 
     private const float MenuPanelW = 440f;
-    private const float MenuPanelH = 264f;
-    private const float SubPanelW = 560f;
-    private const float SubPanelH = 408f;
+    private const float MenuPanelH = 252f;
+    private const float OptionsPanelW = 580f;
+    private const float OptionsPanelH = 346f;
+    private const float ControlsPanelW = 600f;
+    private const float ControlsPanelH = 424f;
+
+    private static readonly ColorRgba s_toggleOnFill = new(26, 62, 48, 236);
+    private static readonly ColorRgba s_toggleOnHoverFill = new(38, 92, 68, 240);
+    private static readonly ColorRgba s_toggleOnValueText = new(120, 226, 150, 255);
 
     private static readonly (string KeyLabel, string ActionLabel)[] s_controlsLeft =
     [
@@ -38,17 +45,17 @@ internal sealed class SettingsModalWidget
         ("settings.key.attack", "settings.action.attack"),
         ("settings.key.select_slot", "settings.action.select_slot"),
         ("settings.key.lock_target", "settings.action.lock_target"),
-        ("settings.key.class_skills", "settings.action.class_skills"),
+        ("settings.key.pickup", "settings.action.pickup"),
         ("settings.key.rest", "settings.action.rest"),
     ];
 
     private static readonly (string KeyLabel, string ActionLabel)[] s_controlsRight =
     [
-        ("settings.key.pickup", "settings.action.pickup"),
         ("settings.key.inventory", "settings.action.inventory"),
         ("settings.key.character", "settings.action.character"),
+        ("settings.key.build", "settings.action.build"),
         ("settings.key.craft", "settings.action.craft"),
-        ("settings.key.repair", "settings.action.repair"),
+        ("settings.key.class_skills", "settings.action.class_skills"),
         ("settings.key.map", "settings.action.map"),
         ("settings.key.menu", "settings.action.menu"),
     ];
@@ -61,16 +68,10 @@ internal sealed class SettingsModalWidget
     /// <summary>Selects the Game Menu (<c>0</c>), Options (<c>1</c>), or Controls (<c>2</c>) page.</summary>
     public void SelectTab(int tab) => _page = (SettingsPage)Math.Clamp(tab, 0, 2);
 
-    /// <summary>Steps back one level inside the Pause menu; returns <see langword="false"/> if on the root page.</summary>
+    /// <summary>Returns from Options or Controls directly back to Game Menu; returns <see langword="false"/> on Game Menu.</summary>
     public bool HandleEscape()
     {
-        if (_page == SettingsPage.Controls)
-        {
-            _page = SettingsPage.Options;
-            return true;
-        }
-
-        if (_page == SettingsPage.Options)
+        if (_page != SettingsPage.Menu)
         {
             _page = SettingsPage.Menu;
             return true;
@@ -87,22 +88,28 @@ internal sealed class SettingsModalWidget
 
     public SettingsModalAction HandleClick(Vector2 mousePos, UiSettings settings, int viewportWidth, int viewportHeight)
     {
-        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight);
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight);
 
         if (_page == SettingsPage.Menu)
         {
-            if (GetMenuButtonRect(ox, oy, 0).Contains(mousePos))
+            if (GetMenuBackToGameRect(ox, oy).Contains(mousePos))
             {
                 return SettingsModalAction.Resume;
             }
 
-            if (GetMenuButtonRect(ox, oy, 1).Contains(mousePos))
+            if (GetMenuOptionsRect(ox, oy).Contains(mousePos))
             {
                 _page = SettingsPage.Options;
                 return SettingsModalAction.SettingChanged;
             }
 
-            if (GetMenuButtonRect(ox, oy, 2).Contains(mousePos))
+            if (GetMenuControlsRect(ox, oy).Contains(mousePos))
+            {
+                _page = SettingsPage.Controls;
+                return SettingsModalAction.SettingChanged;
+            }
+
+            if (GetMenuReturnToTitleRect(ox, oy).Contains(mousePos))
             {
                 return SettingsModalAction.ReturnToTitle;
             }
@@ -110,21 +117,15 @@ internal sealed class SettingsModalWidget
             return SettingsModalAction.None;
         }
 
-        if (GetDoneButtonRect(ox, oy).Contains(mousePos))
+        if (GetDoneButtonRect(ox, oy, w, _page).Contains(mousePos))
         {
-            _page = _page == SettingsPage.Controls ? SettingsPage.Options : SettingsPage.Menu;
+            _page = SettingsPage.Menu;
             return SettingsModalAction.SettingChanged;
         }
 
         if (_page == SettingsPage.Controls)
         {
             return SettingsModalAction.None;
-        }
-
-        if (GetControlsButtonRect(ox, oy).Contains(mousePos))
-        {
-            _page = SettingsPage.Controls;
-            return SettingsModalAction.SettingChanged;
         }
 
         for (int idx = 0; idx < 8; idx++)
@@ -190,50 +191,54 @@ internal sealed class SettingsModalWidget
 
         if (_page == SettingsPage.Menu)
         {
-            for (int i = 0; i < 3; i++)
-            {
-                RectangleF rect = GetMenuButtonRect(ox, oy, i);
-                bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
-                ColorRgba fill = i == 0
-                    ? (hover ? new ColorRgba(44, 114, 82, 245) : CarbonUiPalette.ConfirmFill)
-                    : (hover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill);
-                ColorRgba border = i == 0
-                    ? CarbonUiPalette.ConfirmBorder
-                    : (hover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
-                skin.DrawButton(spriteBatch, in rect, fill, border);
-            }
+            RectangleF backBtn = GetMenuBackToGameRect(ox, oy);
+            bool backHover = mouseScreenPos.HasValue && backBtn.Contains(mouseScreenPos.Value);
+            skin.DrawButton(
+                spriteBatch,
+                in backBtn,
+                backHover ? new ColorRgba(44, 114, 82, 245) : CarbonUiPalette.ConfirmFill,
+                CarbonUiPalette.ConfirmBorder);
 
+            DrawNeutralMenuButton(spriteBatch, skin, GetMenuOptionsRect(ox, oy), mouseScreenPos);
+            DrawNeutralMenuButton(spriteBatch, skin, GetMenuControlsRect(ox, oy), mouseScreenPos);
+            DrawNeutralMenuButton(spriteBatch, skin, GetMenuReturnToTitleRect(ox, oy), mouseScreenPos);
             return;
         }
 
         if (_page == SettingsPage.Options)
         {
-            _ = settings;
             for (int idx = 0; idx < 8; idx++)
             {
                 RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
                 bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
-                skin.DrawButton(
-                    spriteBatch,
-                    in rect,
-                    hover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill,
-                    hover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
+                if (TryGetToggleState(idx, settings, out bool on))
+                {
+                    ColorRgba fill = on
+                        ? (hover ? s_toggleOnHoverFill : s_toggleOnFill)
+                        : (hover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
+                    ColorRgba border = hover
+                        ? CarbonUiPalette.BorderActive
+                        : (on ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderSubtle);
+                    skin.DrawButton(spriteBatch, in rect, fill, border);
+                }
+                else
+                {
+                    skin.DrawButton(
+                        spriteBatch,
+                        in rect,
+                        hover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill,
+                        hover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
+                }
             }
-
-            RectangleF controlsRect = GetControlsButtonRect(ox, oy);
-            bool hoverControls = mouseScreenPos.HasValue && controlsRect.Contains(mouseScreenPos.Value);
-            skin.DrawButton(
-                spriteBatch,
-                in controlsRect,
-                hoverControls ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill,
-                hoverControls ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
         }
         else
         {
-            skin.DrawCard(spriteBatch, new RectangleF(ox + 20f, oy + 56f, SubPanelW - 40f, 272f), CarbonUiPalette.BorderSubtle, bodyAlpha: 238);
+            skin.DrawCard(spriteBatch, new RectangleF(ox + 20f, oy + 54f, ControlsPanelW - 40f, 290f), CarbonUiPalette.BorderSubtle, bodyAlpha: 238);
+            DrawKeycapColumn(spriteBatch, skin, ox + 32f, oy, 96f, s_controlsLeft.Length);
+            DrawKeycapColumn(spriteBatch, skin, ox + 312f, oy, 64f, s_controlsRight.Length);
         }
 
-        RectangleF doneRect = GetDoneButtonRect(ox, oy);
+        RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page);
         bool hoverDone = mouseScreenPos.HasValue && doneRect.Contains(mouseScreenPos.Value);
         skin.DrawButton(
             spriteBatch,
@@ -253,69 +258,72 @@ internal sealed class SettingsModalWidget
             SettingsPage.Controls => "settings.controls_title",
             SettingsPage.Menu or _ => "settings.game_menu",
         };
-        RectangleF titleBand = new(ox + 20f, oy + 14f, w - 40f, 28f);
+        RectangleF titleBand = new(ox + 20f, oy + 16f, w - 40f, 28f);
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(headingKey), in titleBand, CarbonUiPalette.TextWarm, black, 1.15f);
 
         if (_page == SettingsPage.Menu)
         {
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.back_to_game"), GetMenuButtonRect(ox, oy, 0), CarbonUiPalette.TextPrimary, black, 1f);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.options_btn"), GetMenuButtonRect(ox, oy, 1), CarbonUiPalette.TextPrimary, black, 1f);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.return_to_title"), GetMenuButtonRect(ox, oy, 2), CarbonUiPalette.TextPrimary, black, 1f);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.back_to_game"), GetMenuBackToGameRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.title"), GetMenuOptionsRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.controls_title"), GetMenuControlsRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.return_to_title"), GetMenuReturnToTitleRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
             return;
         }
 
         if (_page == SettingsPage.Options)
         {
+            const float padX = 14f;
             for (int idx = 0; idx < 8; idx++)
             {
                 RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
-                string text = FormatOptionText(idx, settings);
-                CarbonUiSkin.DrawCenteredText(
-                    spriteBatch,
+                (string labelKey, string valueText) = ResolveOptionParts(idx, settings);
+                string labelText = GameText.Get(labelKey);
+
+                bool isToggle = TryGetToggleState(idx, settings, out bool toggleOn);
+                ColorRgba labelColor = isToggle && !toggleOn ? CarbonUiPalette.TextMuted : CarbonUiPalette.TextPrimary;
+                ColorRgba valueColor = isToggle
+                    ? (toggleOn ? s_toggleOnValueText : CarbonUiPalette.TextMuted)
+                    : CarbonUiPalette.TextWarm;
+
+                TextMeasureResult valMeasure = font.MeasureString(valueText, TextLayoutOptions.Default, 1f);
+                TextMeasureResult lblMeasure = font.MeasureString(labelText, TextLayoutOptions.Default, 1f);
+                float textY = rect.Y + MathF.Floor((rect.Height - MathF.Max(lblMeasure.Height, valMeasure.Height)) * 0.5f);
+                float valueX = rect.Right - padX - valMeasure.Width;
+                float maxLabelW = MathF.Max(0f, valueX - (rect.X + padX) - 10f);
+
+                spriteBatch.DrawOutlinedString(
                     font,
-                    CarbonUiSkin.TruncateToWidth(font, text, rect.Width - 12f, 1f),
-                    in rect,
-                    CarbonUiPalette.TextPrimary,
+                    CarbonUiSkin.TruncateToWidth(font, labelText, maxLabelW, 1f),
+                    new Vector2(rect.X + padX, textY),
+                    labelColor,
                     black,
+                    1,
+                    1f);
+                spriteBatch.DrawOutlinedString(
+                    font,
+                    valueText,
+                    new Vector2(valueX, textY),
+                    valueColor,
+                    black,
+                    1,
                     1f);
             }
-
-            RectangleF controlsRect = GetControlsButtonRect(ox, oy);
-            CarbonUiSkin.DrawCenteredText(
-                spriteBatch,
-                font,
-                CarbonUiSkin.TruncateToWidth(font, GameText.Get("settings.controls_btn"), controlsRect.Width - 16f, 1f),
-                in controlsRect,
-                CarbonUiPalette.TextPrimary,
-                black,
-                1f);
         }
         else
         {
-            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.combat"), new Vector2(ox + 36f, oy + 68f), CarbonUiPalette.TextWarm, black, 1, 1f);
-            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.menus"), new Vector2(ox + 292f, oy + 68f), CarbonUiPalette.TextWarm, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.combat"), new Vector2(ox + 32f, oy + 66f), CarbonUiPalette.TextWarm, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.menus"), new Vector2(ox + 312f, oy + 66f), CarbonUiPalette.TextWarm, black, 1, 1f);
 
-            for (int i = 0; i < s_controlsLeft.Length; i++)
-            {
-                float y = oy + 96f + (i * 32f);
-                spriteBatch.DrawOutlinedString(font, GameText.Get(s_controlsLeft[i].KeyLabel), new Vector2(ox + 36f, y), CarbonUiPalette.TextWarm, black, 1, 1f);
-                spriteBatch.DrawOutlinedString(font, GameText.Get(s_controlsLeft[i].ActionLabel), new Vector2(ox + 146f, y), CarbonUiPalette.TextPrimary, black, 1, 1f);
-            }
-
-            for (int i = 0; i < s_controlsRight.Length; i++)
-            {
-                float y = oy + 96f + (i * 32f);
-                spriteBatch.DrawOutlinedString(font, GameText.Get(s_controlsRight[i].KeyLabel), new Vector2(ox + 292f, y), CarbonUiPalette.TextWarm, black, 1, 1f);
-                spriteBatch.DrawOutlinedString(font, GameText.Get(s_controlsRight[i].ActionLabel), new Vector2(ox + 388f, y), CarbonUiPalette.TextPrimary, black, 1, 1f);
-            }
+            DrawControlColumnText(spriteBatch, font, black, ox + 32f, oy, 96f, 158f, s_controlsLeft);
+            DrawControlColumnText(spriteBatch, font, black, ox + 312f, oy, 64f, 186f, s_controlsRight);
         }
 
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page), CarbonUiPalette.TextPrimary, black, 1f);
     }
 
     /// <summary>Gets an option button rectangle in row <paramref name="row"/> (<c>0..3</c>), col <paramref name="col"/> (<c>0..1</c>).</summary>
     internal static RectangleF GetOptionButtonRect(float ox, float oy, int row, int col) =>
-        new(ox + 20f + (col * 268f), oy + 58f + (row * 48f), 252f, 38f);
+        new(ox + 20f + (col * 278f), oy + 58f + (row * 52f), 262f, 42f);
 
     /// <summary>Cycles UI scale: Auto -&gt; 1 -&gt; 1.25 -&gt; 1.5 -&gt; 2 -&gt; Auto.</summary>
     internal static float? NextUiScaleChoice(float? current)
@@ -346,37 +354,156 @@ internal sealed class SettingsModalWidget
         _ => "settings.ui_scale.x2",
     };
 
+    internal static RectangleF GetMenuBackToGameRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuBackToGameRect(ox, oy);
+    }
+
+    internal static RectangleF GetMenuOptionsRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuOptionsRect(ox, oy);
+    }
+
+    internal static RectangleF GetMenuControlsRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuControlsRect(ox, oy);
+    }
+
+    internal static RectangleF GetMenuReturnToTitleRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuReturnToTitleRect(ox, oy);
+    }
+
+    internal static RectangleF GetDoneButtonRectForTesting(int viewportWidth, int viewportHeight, bool controlsPage)
+    {
+        float w = controlsPage ? ControlsPanelW : OptionsPanelW;
+        float h = controlsPage ? ControlsPanelH : OptionsPanelH;
+        (float ox, float oy) = OriginFor(w, h, viewportWidth, viewportHeight);
+        return GetDoneButtonRect(ox, oy, w, controlsPage ? SettingsPage.Controls : SettingsPage.Options);
+    }
+
     private (float Ox, float Oy, float Width, float Height) ComputeFrame(int viewportWidth, int viewportHeight)
     {
-        float w = _page == SettingsPage.Menu ? MenuPanelW : SubPanelW;
-        float h = _page == SettingsPage.Menu ? MenuPanelH : SubPanelH;
-        return (MathF.Floor((viewportWidth - w) * 0.5f), MathF.Floor((viewportHeight - h) * 0.5f), w, h);
-    }
-
-    private static RectangleF GetMenuButtonRect(float ox, float oy, int index) =>
-        new(ox + 40f, oy + 66f + (index * 56f), 360f, 44f);
-
-    private static RectangleF GetControlsButtonRect(float ox, float oy) =>
-        new(ox + 20f, oy + 258f, SubPanelW - 40f, 38f);
-
-    private static RectangleF GetDoneButtonRect(float ox, float oy) =>
-        new(ox + MathF.Floor((SubPanelW - 240f) * 0.5f), oy + 344f, 240f, 40f);
-
-    private static string FormatOptionText(int idx, UiSettings settings)
-    {
-        (string labelKey, string valueText) = idx switch
+        (float w, float h) = _page switch
         {
-            0 => ("settings.show_minimap", GameText.Get(settings.ShowMinimap ? "settings.on" : "settings.off")),
-            1 => ("settings.show_combat_numbers", GameText.Get(settings.ShowCombatNumbers ? "settings.on" : "settings.off")),
-            2 => ("combat_feel.screen_shake", GameText.Get(settings.ScreenShake ? "settings.on" : "settings.off")),
-            3 => ("combat_feel.reduce_flashes", GameText.Get(settings.ReduceFlashes ? "settings.on" : "settings.off")),
-            4 => ("settings.camera_zoom", GameText.Get(s_zoomLabels[Math.Clamp(settings.CameraZoomPreset, 0, s_zoomLabels.Length - 1)])),
-            5 => ("settings.graphics_quality", GameText.Get(s_qualityLabels[Math.Clamp((int)settings.EffectiveGraphicsQuality, 0, s_qualityLabels.Length - 1)])),
-            6 => ("settings.ui_scale", GameText.Get(UiScaleLabelKey(settings.UiScaleChoice))),
-            _ => ("settings.language", GameText.Current.Locale.NativeName),
+            SettingsPage.Options => (OptionsPanelW, OptionsPanelH),
+            SettingsPage.Controls => (ControlsPanelW, ControlsPanelH),
+            SettingsPage.Menu or _ => (MenuPanelW, MenuPanelH),
         };
-        return GameText.Format("settings.option_pair", new TextArg("label", GameText.Get(labelKey)), new TextArg("value", valueText));
+        (float ox, float oy) = OriginFor(w, h, viewportWidth, viewportHeight);
+        return (ox, oy, w, h);
     }
+
+    private static (float Ox, float Oy) OriginFor(float w, float h, int viewportWidth, int viewportHeight) =>
+        (MathF.Floor((viewportWidth - w) * 0.5f), MathF.Floor((viewportHeight - h) * 0.5f));
+
+    private static RectangleF GetMenuBackToGameRect(float ox, float oy) => new(ox + 40f, oy + 62f, 360f, 44f);
+
+    private static RectangleF GetMenuOptionsRect(float ox, float oy) => new(ox + 40f, oy + 118f, 174f, 44f);
+
+    private static RectangleF GetMenuControlsRect(float ox, float oy) => new(ox + 226f, oy + 118f, 174f, 44f);
+
+    private static RectangleF GetMenuReturnToTitleRect(float ox, float oy) => new(ox + 40f, oy + 174f, 360f, 44f);
+
+    private static RectangleF GetDoneButtonRect(float ox, float oy, float panelW, SettingsPage page)
+    {
+        float y = page == SettingsPage.Controls ? oy + 362f : oy + 282f;
+        return new(ox + MathF.Floor((panelW - 240f) * 0.5f), y, 240f, 40f);
+    }
+
+    private static void DrawNeutralMenuButton(SpriteBatch spriteBatch, CarbonUiSkin skin, RectangleF rect, Vector2? mouseScreenPos)
+    {
+        bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
+        skin.DrawButton(
+            spriteBatch,
+            in rect,
+            hover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill,
+            hover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
+    }
+
+    private static void DrawKeycapColumn(SpriteBatch spriteBatch, CarbonUiSkin skin, float colX, float oy, float keyW, int rowCount)
+    {
+        for (int i = 0; i < rowCount; i++)
+        {
+            RectangleF cap = new(colX, oy + 94f + (i * 32f), keyW, 24f);
+            skin.DrawInset(spriteBatch, in cap, CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
+        }
+    }
+
+    private static void DrawControlColumnText(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        ColorRgba outline,
+        float colX,
+        float oy,
+        float keyW,
+        float actionW,
+        (string KeyLabel, string ActionLabel)[] rows)
+    {
+        float actionX = colX + keyW + 10f;
+        for (int i = 0; i < rows.Length; i++)
+        {
+            float y = oy + 94f + (i * 32f);
+            RectangleF cap = new(colX, y, keyW, 24f);
+            CarbonUiSkin.DrawCenteredText(
+                spriteBatch,
+                font,
+                CarbonUiSkin.TruncateToWidth(font, GameText.Get(rows[i].KeyLabel), keyW - 8f, 1f),
+                in cap,
+                CarbonUiPalette.TextWarm,
+                outline,
+                1f);
+
+            string actionText = CarbonUiSkin.TruncateToWidth(font, GameText.Get(rows[i].ActionLabel), actionW, 1f);
+            float textH = font.MeasureString(actionText, TextLayoutOptions.Default, 1f).Height;
+            spriteBatch.DrawOutlinedString(
+                font,
+                actionText,
+                new Vector2(actionX, y + MathF.Floor((24f - textH) * 0.5f)),
+                CarbonUiPalette.TextPrimary,
+                outline,
+                1,
+                1f);
+        }
+    }
+
+    private static bool TryGetToggleState(int idx, UiSettings settings, out bool on)
+    {
+        switch (idx)
+        {
+            case 0:
+                on = settings.ShowMinimap;
+                return true;
+            case 1:
+                on = settings.ShowCombatNumbers;
+                return true;
+            case 2:
+                on = settings.ScreenShake;
+                return true;
+            case 3:
+                on = settings.ReduceFlashes;
+                return true;
+            default:
+                on = false;
+                return false;
+        }
+    }
+
+    private static (string LabelKey, string ValueText) ResolveOptionParts(int idx, UiSettings settings) => idx switch
+    {
+        0 => ("settings.show_minimap", GameText.Get(settings.ShowMinimap ? "settings.on" : "settings.off")),
+        1 => ("settings.show_combat_numbers", GameText.Get(settings.ShowCombatNumbers ? "settings.on" : "settings.off")),
+        2 => ("combat_feel.screen_shake", GameText.Get(settings.ScreenShake ? "settings.on" : "settings.off")),
+        3 => ("combat_feel.reduce_flashes", GameText.Get(settings.ReduceFlashes ? "settings.on" : "settings.off")),
+        4 => ("settings.camera_zoom", GameText.Get(s_zoomLabels[Math.Clamp(settings.CameraZoomPreset, 0, s_zoomLabels.Length - 1)])),
+        5 => ("settings.graphics_quality", GameText.Get(s_qualityLabels[Math.Clamp((int)settings.EffectiveGraphicsQuality, 0, s_qualityLabels.Length - 1)])),
+        6 => ("settings.ui_scale", GameText.Get(UiScaleLabelKey(settings.UiScaleChoice))),
+        _ => ("settings.language", GameText.Current.Locale.NativeName),
+    };
 
     private static string NextLocaleCode(ILocalizer localizer)
     {

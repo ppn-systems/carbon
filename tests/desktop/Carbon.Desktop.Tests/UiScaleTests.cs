@@ -302,24 +302,74 @@ public sealed class UiScaleTests : IDisposable
         string fontsDirectory = GameFontLoader.TryFindFontsDirectory()!;
         using BitmapFont font = Bake(GameFontLoader.LoadFaces(locale, fontsDirectory), 1f);
         IniDocument strings = IniDocument.Load(Path.Combine(Path.GetDirectoryName(fontsDirectory)!, "localization", code + ".ini"));
-        strings.TryGetValue("settings.ui_scale", out string scaleLabel).Should().BeTrue("settings.ui_scale");
-        strings.TryGetValue("settings.option_pair", out string pairTemplate).Should().BeTrue("settings.option_pair");
-        string[] keys = ["settings.ui_scale.auto", "settings.ui_scale.x1", "settings.ui_scale.x1_25", "settings.ui_scale.x1_5", "settings.ui_scale.x2"];
-        RectangleF button = SettingsModalWidget.GetOptionButtonRect(0f, 0f, 3, 0);
-        float? choice = null;
-        for (int i = 0; i < keys.Length; i++)
+
+        (string LabelKey, string[] ValueKeys)[] options =
+        [
+            ("settings.show_minimap", ["settings.on", "settings.off"]),
+            ("settings.show_combat_numbers", ["settings.on", "settings.off"]),
+            ("combat_feel.screen_shake", ["settings.on", "settings.off"]),
+            ("combat_feel.reduce_flashes", ["settings.on", "settings.off"]),
+            ("settings.camera_zoom", ["settings.zoom.wide", "settings.zoom.standard", "settings.zoom.close"]),
+            ("settings.graphics_quality", ["settings.quality.low", "settings.quality.medium", "settings.quality.high"]),
+            ("settings.ui_scale", ["settings.ui_scale.auto", "settings.ui_scale.x1", "settings.ui_scale.x1_25", "settings.ui_scale.x1_5", "settings.ui_scale.x2"]),
+        ];
+
+        for (int idx = 0; idx < options.Length; idx++)
         {
-            strings.TryGetValue(keys[i], out string label).Should().BeTrue(keys[i]);
-            string combined = pairTemplate.Replace("{label}", scaleLabel, StringComparison.Ordinal).Replace("{value}", label, StringComparison.Ordinal);
-            font.MeasureString(combined, TextLayoutOptions.Default, 1f).Width.Should().BeLessThanOrEqualTo(button.Width - 12f, $"'{combined}' fits its option button");
-            SettingsModalWidget.UiScaleLabelKey(choice).Should().Be(keys[i]);
+            RectangleF button = SettingsModalWidget.GetOptionButtonRect(0f, 0f, idx / 2, idx % 2);
+            strings.TryGetValue(options[idx].LabelKey, out string label).Should().BeTrue(options[idx].LabelKey);
+            float labelW = font.MeasureString(label, TextLayoutOptions.Default, 1f).Width;
+            foreach (string valueKey in options[idx].ValueKeys)
+            {
+                strings.TryGetValue(valueKey, out string value).Should().BeTrue(valueKey);
+                float valueW = font.MeasureString(value, TextLayoutOptions.Default, 1f).Width;
+                (labelW + valueW + 38f).Should().BeLessThanOrEqualTo(button.Width, $"'{label}' + '{value}' must fit inside 262px option tile in {code}");
+            }
+        }
+
+        string[] scaleKeys = ["settings.ui_scale.auto", "settings.ui_scale.x1", "settings.ui_scale.x1_25", "settings.ui_scale.x1_5", "settings.ui_scale.x2"];
+        float? choice = null;
+        for (int i = 0; i < scaleKeys.Length; i++)
+        {
+            SettingsModalWidget.UiScaleLabelKey(choice).Should().Be(scaleKeys[i]);
             choice = SettingsModalWidget.NextUiScaleChoice(choice);
         }
 
         choice.Should().BeNull("cycling UI scale wraps back to Auto");
-        RectangleF rightCol = SettingsModalWidget.GetOptionButtonRect(0f, 0f, 3, 1);
-        rightCol.X.Should().BeGreaterThanOrEqualTo(button.Right + 12f);
+        RectangleF leftTile = SettingsModalWidget.GetOptionButtonRect(0f, 0f, 3, 0);
+        RectangleF rightTile = SettingsModalWidget.GetOptionButtonRect(0f, 0f, 3, 1);
+        rightTile.X.Should().BeGreaterThanOrEqualTo(leftTile.Right + 12f);
     }
+
+    [Fact]
+    public void SettingsModalWidget_MinecraftHierarchy_RoutesPagesDoneEscapeAndReturnToTitle()
+    {
+        SettingsModalWidget modal = new();
+        UiSettings settings = new();
+
+        modal.HandleEscape().Should().BeFalse("Game Menu closes directly on Esc");
+
+        modal.SelectTab(0);
+        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuBackToGameRectForTesting(1280, 720)), settings, 1280, 720)
+            .Should().Be(SettingsModalAction.Resume);
+
+        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuReturnToTitleRectForTesting(1280, 720)), settings, 1280, 720)
+            .Should().Be(SettingsModalAction.ReturnToTitle);
+
+        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuOptionsRectForTesting(1280, 720)), settings, 1280, 720)
+            .Should().Be(SettingsModalAction.SettingChanged);
+        modal.HandleClick(CenterOf(SettingsModalWidget.GetDoneButtonRectForTesting(1280, 720, controlsPage: false)), settings, 1280, 720)
+            .Should().Be(SettingsModalAction.SettingChanged);
+        modal.HandleEscape().Should().BeFalse("Done returned from Options to Game Menu");
+
+        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuControlsRectForTesting(1280, 720)), settings, 1280, 720)
+            .Should().Be(SettingsModalAction.SettingChanged);
+        modal.HandleEscape().Should().BeTrue("Esc returns from Controls back to Game Menu");
+        modal.HandleEscape().Should().BeFalse("second Esc closes Game Menu");
+    }
+
+    private static Vector2 CenterOf(in RectangleF rect) =>
+        new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 
     [Theory]
     [InlineData(1f, 1f)]
