@@ -139,14 +139,14 @@ public sealed class StatusEffectLevelTests
     {
         using StatusEffectSync sync = new()
         {
-            EffectIds = [1, 2, 3],
-            Stacks = [2, 1, 1],
-            RemainingMs = [8000U, 2000U, 4000U],
-            DurationMs = [10_000U, 3000U, 6000U],
-            Magnitudes = [4f, 0.5f, 1.25f],
-            SourceKinds = [1, 1, 1],
-            SourceIds = [106, 101, 103],
-            Levels = [2, 0],
+            EffectIds = new ushort[] { 1, 2, 3 },
+            Stacks = new byte[] { 2, 1, 1 },
+            RemainingMs = new uint[] { 8000U, 2000U, 4000U },
+            DurationMs = new uint[] { 10_000U, 3000U, 6000U },
+            Magnitudes = new float[] { 4f, 0.5f, 1.25f },
+            SourceKinds = new byte[] { 1, 1, 1 },
+            SourceIds = new ushort[] { 106, 101, 103 },
+            Levels = new byte[] { 2, 0 },
         };
 
         LocalStatusEffect[] effects = MultiplayerSession.ToLocalStatusEffects(sync);

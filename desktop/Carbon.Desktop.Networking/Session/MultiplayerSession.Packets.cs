@@ -1131,21 +1131,30 @@ public sealed partial class MultiplayerSession
     /// </summary>
     internal static LocalStatusEffect[] ToLocalStatusEffects(StatusEffectSync pkt)
     {
+        ReadOnlySpan<ushort> effectIds = pkt.EffectIds.Span;
+        ReadOnlySpan<byte> stacks = pkt.Stacks.Span;
+        ReadOnlySpan<uint> remainingMs = pkt.RemainingMs.Span;
+        ReadOnlySpan<uint> durationMs = pkt.DurationMs.Span;
+        ReadOnlySpan<float> magnitudes = pkt.Magnitudes.Span;
+        ReadOnlySpan<byte> sourceKinds = pkt.SourceKinds.Span;
+        ReadOnlySpan<ushort> sourceIds = pkt.SourceIds.Span;
+        ReadOnlySpan<byte> levels = pkt.Levels.Span;
+
         int count = Math.Min(
-            pkt.EffectIds.Length,
-            Math.Min(Math.Min(pkt.Stacks.Length, pkt.RemainingMs.Length), Math.Min(Math.Min(pkt.DurationMs.Length, pkt.Magnitudes.Length), Math.Min(pkt.SourceKinds.Length, pkt.SourceIds.Length))));
+            effectIds.Length,
+            Math.Min(Math.Min(stacks.Length, remainingMs.Length), Math.Min(Math.Min(durationMs.Length, magnitudes.Length), Math.Min(sourceKinds.Length, sourceIds.Length))));
         LocalStatusEffect[] effects = new LocalStatusEffect[count];
         for (int i = 0; i < count; i++)
         {
             effects[i] = new LocalStatusEffect(
-                pkt.EffectIds[i],
-                pkt.Stacks[i],
-                pkt.RemainingMs[i] / 1000f,
-                pkt.DurationMs[i] / 1000f,
-                pkt.Magnitudes[i],
-                pkt.SourceKinds[i],
-                pkt.SourceIds[i],
-                i < pkt.Levels.Length && pkt.Levels[i] > 0 ? pkt.Levels[i] : (byte)1);
+                effectIds[i],
+                stacks[i],
+                remainingMs[i] / 1000f,
+                durationMs[i] / 1000f,
+                magnitudes[i],
+                sourceKinds[i],
+                sourceIds[i],
+                i < levels.Length && levels[i] > 0 ? levels[i] : (byte)1);
         }
 
         return effects;

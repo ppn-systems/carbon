@@ -65,14 +65,14 @@ public sealed class ClientPredictionParityTests
         MethodInfo onSync = typeof(MultiplayerSession).GetMethod("OnStatusEffectSync", Private)!;
         using (StatusEffectSync slowedPkt = new()
         {
-            EffectIds = [slow.Id],
-            Stacks = [1],
-            RemainingMs = [2000U],
-            DurationMs = [2000U],
-            Magnitudes = [slow.MoveSpeedMultiplier],
-            SourceKinds = [0],
-            SourceIds = [0],
-            Levels = [2],
+            EffectIds = new ushort[] { slow.Id },
+            Stacks = new byte[] { 1 },
+            RemainingMs = new uint[] { 2000U },
+            DurationMs = new uint[] { 2000U },
+            Magnitudes = new float[] { slow.MoveSpeedMultiplier },
+            SourceKinds = new byte[] { 0 },
+            SourceIds = new ushort[] { 0 },
+            Levels = new byte[] { 2 },
         })
         {
             _ = onSync.Invoke(session, [slowedPkt]);
@@ -82,14 +82,14 @@ public sealed class ClientPredictionParityTests
 
         using (StatusEffectSync stunnedPkt = new()
         {
-            EffectIds = [stun.Id],
-            Stacks = [1],
-            RemainingMs = [1000U],
-            DurationMs = [1000U],
-            Magnitudes = [0f],
-            SourceKinds = [0],
-            SourceIds = [0],
-            Levels = [1],
+            EffectIds = new ushort[] { stun.Id },
+            Stacks = new byte[] { 1 },
+            RemainingMs = new uint[] { 1000U },
+            DurationMs = new uint[] { 1000U },
+            Magnitudes = new float[] { 0f },
+            SourceKinds = new byte[] { 0 },
+            SourceIds = new ushort[] { 0 },
+            Levels = new byte[] { 1 },
         })
         {
             _ = onSync.Invoke(session, [stunnedPkt]);

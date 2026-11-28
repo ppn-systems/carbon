@@ -24,9 +24,9 @@ public sealed class StatusEffectLevelSinkTests
 
         WorldOutboundSink.PopulateStatusEffectSync(pkt, entries);
 
-        pkt.Levels.Should().Equal([3, 1], "a derived effect is level I");
-        pkt.EffectIds.Should().Equal([1, 5]);
-        pkt.SourceIds.Should().Equal([104, 0]);
+        pkt.Levels.ToArray().Should().Equal([3, 1], "a derived effect is level I");
+        pkt.EffectIds.ToArray().Should().Equal([1, 5]);
+        pkt.SourceIds.ToArray().Should().Equal([104, 0]);
     }
 
     [Fact]

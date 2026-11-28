@@ -32,7 +32,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     private readonly SessionTransportRegistry _transportRegistry;
     private readonly ILogger<WorldOutboundSink> _logger;
     private readonly TypedObjectPool<DeltaColumns> _deltaColumns;
-    private readonly StatusEffectColumnPool _statusEffectColumns = new();
+    private readonly TypedObjectPool<StatusEffectColumns> _statusEffectColumns;
     private volatile IConnectionHub? _hub;
 
     /// <summary>
@@ -46,6 +46,8 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _ = ObjectPool.Default.SetMaxCapacity<DeltaColumns>(256);
         _deltaColumns = ObjectPool.Default.CreateTypedPool<DeltaColumns>();
+        _ = ObjectPool.Default.SetMaxCapacity<StatusEffectColumns>(128);
+        _statusEffectColumns = ObjectPool.Default.CreateTypedPool<StatusEffectColumns>();
     }
 
     /// <summary>Binds the live connection hub created by the host builder.</summary>
@@ -275,8 +277,17 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             return;
         }
 
-        // Change-driven (ADR-029 D9), never per tick: exact-length columns are rented and returned after async send completes (ALLOC-6).
-        StatusEffectColumns columns = _statusEffectColumns.Rent(entries);
+        StatusEffectColumns columns;
+        if (entries.Length == 0)
+        {
+            columns = StatusEffectColumns.Empty;
+        }
+        else
+        {
+            columns = _statusEffectColumns.Get();
+            columns.CopyFrom(entries);
+        }
+
         _ = DispatchStatusEffectsAsync(conn, columns, _statusEffectColumns, _logger);
     }
 
@@ -988,7 +999,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         }
     }
 
-    /// <summary>Copies the owner's effect list (ADR-029 D9, with levels per ADR-036 D4) into the packet's parallel arrays.</summary>
+    /// <summary>Copies the owner's effect list (ADR-029 D9, with levels per ADR-036 D4) into the packet's parallel columns.</summary>
     internal static void PopulateStatusEffectSync(StatusEffectSync pkt, ReadOnlySpan<StatusEffectEntry> entries)
     {
         if (entries.Length == 0)
@@ -997,12 +1008,12 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             return;
         }
 
-        StatusEffectColumns columns = new(entries.Length);
+        StatusEffectColumns columns = new();
         columns.CopyFrom(entries);
         PopulateStatusEffectSync(pkt, columns);
     }
 
-    /// <summary>Assigns pre-populated <paramref name="columns"/> to the packet's parallel arrays.</summary>
+    /// <summary>Assigns pre-populated <paramref name="columns"/> to the packet's parallel columns.</summary>
     internal static void PopulateStatusEffectSync(StatusEffectSync pkt, StatusEffectColumns columns)
     {
         pkt.EffectIds = columns.EffectIds;
@@ -1017,20 +1028,20 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
 
     internal static void ClearStatusEffectColumns(StatusEffectSync pkt)
     {
-        pkt.EffectIds = [];
-        pkt.Stacks = [];
-        pkt.RemainingMs = [];
-        pkt.DurationMs = [];
-        pkt.Magnitudes = [];
-        pkt.SourceKinds = [];
-        pkt.SourceIds = [];
-        pkt.Levels = [];
+        pkt.EffectIds = ReadOnlyMemory<ushort>.Empty;
+        pkt.Stacks = ReadOnlyMemory<byte>.Empty;
+        pkt.RemainingMs = ReadOnlyMemory<uint>.Empty;
+        pkt.DurationMs = ReadOnlyMemory<uint>.Empty;
+        pkt.Magnitudes = ReadOnlyMemory<float>.Empty;
+        pkt.SourceKinds = ReadOnlyMemory<byte>.Empty;
+        pkt.SourceIds = ReadOnlyMemory<ushort>.Empty;
+        pkt.Levels = ReadOnlyMemory<byte>.Empty;
     }
 
     private static async Task DispatchStatusEffectsAsync(
         IConnection connection,
         StatusEffectColumns columns,
-        StatusEffectColumnPool pool,
+        TypedObjectPool<StatusEffectColumns> pool,
         ILogger logger)
     {
         try
@@ -1052,7 +1063,10 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         }
         finally
         {
-            pool.Return(columns);
+            if (!ReferenceEquals(columns, StatusEffectColumns.Empty))
+            {
+                pool.Return(columns);
+            }
         }
     }
 
