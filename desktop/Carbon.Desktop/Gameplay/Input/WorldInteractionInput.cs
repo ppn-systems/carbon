@@ -3,9 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
@@ -14,6 +16,7 @@ using Carbon.Graphics.Batching.Camera;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
@@ -32,6 +35,7 @@ internal sealed class WorldInteractionInput
     private readonly TradeInteraction _trade;
     private readonly Camera2D _camera;
     private readonly Func<bool> _openForge;
+    private readonly List<(int X, int Y)> _dragTiles = new(32);
     private Vector2 _lastMoveDirection = Vector2.UnitX;
 
     /// <summary>Initializes a new instance of the <see cref="WorldInteractionInput"/> class.</summary>
@@ -71,11 +75,44 @@ internal sealed class WorldInteractionInput
     public void Handle(in DesktopInputFrame input, Vector2 mouseWorld, int width, int height)
     {
         _inventoryInput.ResetDragState();
+        BuildPaletteState palette = _hud.State.BuildPalette;
+        float tileSize = _session.ChunkWorld.TileSize;
+        int aimTileX = (int)MathF.Floor(mouseWorld.X / tileSize);
+        int aimTileY = (int)MathF.Floor(mouseWorld.Y / tileSize);
+
+        bool rotatedThisFrame = false;
+        if (input.RotateBlueprintPressed && IsPlacingBlueprint(_session, palette))
+        {
+            palette.RotateClockwise();
+            rotatedThisFrame = true;
+        }
+
+        if (palette.IsDragging && !input.LeftMouseDown)
+        {
+            if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureType.None)
+            {
+                BuildDragPlanner.CollectTiles(palette.DrawMode, palette.DragStartTileX, palette.DragStartTileY, aimTileX, aimTileY, _dragTiles);
+                if (_dragTiles.Count == 1)
+                {
+                    _ = _session.TryPlaceStructure(_dragTiles[0].X, _dragTiles[0].Y, palette.SelectedStructure, palette.Rotation);
+                }
+                else if (_dragTiles.Count > 1)
+                {
+                    _ = _session.TryPlaceStructureBatch(CollectionsMarshal.AsSpan(_dragTiles), palette.SelectedStructure, palette.Rotation);
+                }
+            }
+
+            palette.CancelDrag();
+        }
 
         if (input.LeftClickPressed)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
-            if (_hud.TryHandleStatusStripClick(_session, mouseScreen, width))
+            if (_hud.TryHandleBuildPaletteClick(_session, mouseScreen, width, height))
+            {
+                // Architect palette consumed the click.
+            }
+            else if (_hud.TryHandleStatusStripClick(_session, mouseScreen, width))
             {
                 // An icon opened its details, or a click outside closed them.
             }
@@ -86,6 +123,20 @@ internal sealed class WorldInteractionInput
             else if (_hud.TryHitTestSkill(_session, mouseScreen, width, height, out ushort skillFromClick))
             {
                 _ = _session.TryCastSkill(skillFromClick, mouseWorld);
+            }
+            else if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureType.None)
+            {
+                Vector2 aimWorld = _camera.ScreenToWorld(in mouseScreen);
+                int clickTileX = (int)MathF.Floor(aimWorld.X / tileSize);
+                int clickTileY = (int)MathF.Floor(aimWorld.Y / tileSize);
+                if (palette.DrawMode == BuildDrawMode.SingleTile)
+                {
+                    _ = _session.TryPlaceStructure(clickTileX, clickTileY, palette.SelectedStructure, palette.Rotation);
+                }
+                else
+                {
+                    palette.BeginDrag(clickTileX, clickTileY);
+                }
             }
             else
             {
@@ -119,14 +170,24 @@ internal sealed class WorldInteractionInput
 
                 if (!openedForgeNpc)
                 {
-                    _ = _session.TriggerPrimaryAction(aimWorld, out _);
+                    if (TryGetHeldPlaceableType(_session, out StructureType heldStructure) && palette.Rotation != StructureRotation.North)
+                    {
+                        int clickTileX = (int)MathF.Floor(aimWorld.X / tileSize);
+                        int clickTileY = (int)MathF.Floor(aimWorld.Y / tileSize);
+                        _ = _session.TryPlaceStructure(clickTileX, clickTileY, heldStructure, palette.Rotation);
+                    }
+                    else
+                    {
+                        _ = _session.TriggerPrimaryAction(aimWorld, out _);
+                    }
                 }
             }
         }
-        else if (input.LeftMouseDown && !_session.CurrentAction.IsActive)
+        else if (input.LeftMouseDown && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
-            if (!_hud.IsOverStatusStrip(_session, mouseScreen, width) &&
+            if (!_hud.IsOverBuildPalette(mouseScreen, width, height) &&
+                !_hud.IsOverStatusStrip(_session, mouseScreen, width) &&
                 !_hud.TryHitTestHotbar(mouseScreen, width, height, out _) &&
                 !_hud.TryHitTestSkill(_session, mouseScreen, width, height, out _))
             {
@@ -149,7 +210,7 @@ internal sealed class WorldInteractionInput
             _ = _session.TryQuickMoveInventorySlot(quickSlot);
         }
 
-        if (input.SkillPressed is ushort skillId)
+        if (!rotatedThisFrame && input.SkillPressed is ushort skillId)
         {
             _ = _session.TryCastSkill(skillId, mouseWorld);
         }
@@ -198,7 +259,36 @@ internal sealed class WorldInteractionInput
             (input.RightClickPressed &&
              !_hud.TryHitTestHotbar(input.MouseScreenPosition, width, height, out _)))
         {
-            _ = _session.TryDemolishStructure(mouseWorld, out _);
+            if (palette.HasActiveTool && input.RightClickPressed)
+            {
+                palette.ClearTool();
+            }
+            else
+            {
+                _ = _session.TryDemolishStructure(mouseWorld, out _);
+            }
         }
+    }
+
+    private static bool IsPlacingBlueprint(IWorldSession session, BuildPaletteState palette) =>
+        (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureType.None) ||
+        TryGetHeldPlaceableType(session, out _);
+
+    private static bool TryGetHeldPlaceableType(IWorldSession session, out StructureType structureType)
+    {
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        session.CopyInventorySlots(slots);
+        ItemSlot active = session.SelectedHotbarSlot < slots.Length ? slots[session.SelectedHotbarSlot] : ItemSlot.Empty;
+        if (!active.IsEmpty &&
+            session.Items.Rules.Items.TryGet(active.ItemId, out ItemArchetype? def) &&
+            def.Category == ItemCategory.Placeable &&
+            def.PlaceableStructureType != 0)
+        {
+            structureType = (StructureType)def.PlaceableStructureType;
+            return true;
+        }
+
+        structureType = StructureType.None;
+        return false;
     }
 }

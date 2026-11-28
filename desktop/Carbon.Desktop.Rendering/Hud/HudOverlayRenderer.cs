@@ -62,6 +62,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ClassSkillsModalWidget _skillsModal = new();
     private readonly ForgeAnvilModalWidget _forgeModal = new();
     private readonly SettingsModalWidget _settingsModal = new();
+    private readonly BuildPaletteWidget _buildPalette = new();
     private readonly ToastFeedWidget _toasts = new();
     private readonly StatusEffectStripWidget _statusStrip = new();
     private readonly DamageVignetteWidget _vignette = new();
@@ -195,6 +196,23 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         slotIndex = 0;
         return _state.Visible && viewportWidth > 0 && viewportHeight > 0 &&
             _hotbar.TryHitTestHotbar(mousePos, viewportWidth, viewportHeight, out slotIndex);
+    }
+
+    /// <summary>Returns whether <paramref name="mousePos"/> lies inside the open Architect Build Palette.</summary>
+    public bool IsOverBuildPalette(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.Visible && !_state.HasActiveModal &&
+            _buildPalette.ContainsPoint(mousePos, _state.BuildPalette, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests and applies clicks inside the Architect Build Palette.</summary>
+    public bool TryHandleBuildPaletteClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.Visible && !_state.HasActiveModal &&
+            _buildPalette.TryHandleClick(mousePos, world, _state.BuildPalette, viewportWidth, viewportHeight);
     }
 
     /// <summary>Hit-tests top-left window tab clicks when the unified player window is open.</summary>
@@ -716,6 +734,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Hotbar:
                 _hotbar.DrawSkin(spriteBatch, _uiSkin, f.World, f.ViewportWidth, f.ViewportHeight);
                 break;
+            case HudElement.BuildPalette:
+                _buildPalette.DrawSkin(spriteBatch, _uiSkin, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
+                break;
             case HudElement.SkillBar:
                 _skillBar.DrawSkin(spriteBatch, _uiSkin, f.World, f.ViewportWidth, f.ViewportHeight);
                 break;
@@ -764,6 +785,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.Hotbar:
                 hoveredSlot = _hotbar.DrawGeometry(_geometryBatch, f.World, _art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, _animTime);
+                break;
+            case HudElement.BuildPalette:
+                _buildPalette.DrawGeometry(_geometryBatch, f.World, _art, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
                 break;
             case HudElement.SkillBar:
                 hoveredSkill = _skillBar.DrawGeometry(_geometryBatch, f.World, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
@@ -814,6 +838,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.Hotbar:
                 _hotbar.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSlot);
+                break;
+            case HudElement.BuildPalette:
+                _buildPalette.DrawText(spriteBatch, f.Font, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
                 break;
             case HudElement.SkillBar:
                 _skillBar.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSkill);

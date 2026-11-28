@@ -408,6 +408,28 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         _session.DidNotReceive().TriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
     }
 
+    [Fact]
+    public void BuildPaletteKey_OpensAndEscapeCloses_AndRKeyRotatesWithoutCastingSkillInBuildMode()
+    {
+        this.Press(Key.B);
+        this.Hud.BuildPalette.IsOpen.Should().BeTrue();
+
+        this.Hud.BuildPalette.SelectStructure(StructureType.Workbench, StructureCategory.Station);
+        this.Press(Key.R);
+
+        this.Hud.BuildPalette.Rotation.Should().Be(StructureRotation.East);
+        _session.DidNotReceive().TryCastSkill(SkillCatalog.ArcaneNovaId, Arg.Any<Vector2>());
+
+        this.Press(Key.Escape);
+        this.Hud.BuildPalette.HasActiveTool.Should().BeFalse();
+        this.Press(Key.Escape);
+        this.Hud.BuildPalette.IsOpen.Should().BeFalse();
+
+        // Outside build placement mode, R casts Arcane Nova as before.
+        this.Press(Key.R);
+        _session.Received(1).TryCastSkill(SkillCatalog.ArcaneNovaId, Arg.Any<Vector2>());
+    }
+
     private static RemoteEntityView Npc(ulong id, ushort archetype, Vector2 position) =>
         new(id, Contracts.Entities.EntityKind.Npc, "Blacksmith", position, Vector2.Zero, 8f, 100f, 100f, ArchetypeId: archetype);
 

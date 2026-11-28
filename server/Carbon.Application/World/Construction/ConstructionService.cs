@@ -119,7 +119,7 @@ internal sealed class ConstructionService
         return true;
     }
 
-    /// <summary>Places a blueprint, makes it the builder's job and delivers what the builder carries.</summary>
+    /// <summary>Places a blueprint, makes it the builder's job (or queues it behind an active build job) and delivers carried materials.</summary>
     public BuildMutationResult PlaceBlueprint(
         in BuildActor actor,
         BuildJob job,
@@ -127,7 +127,8 @@ internal sealed class ConstructionService
         int tileX,
         int tileY,
         StructureType type,
-        StructureRotation rotation)
+        StructureRotation rotation,
+        bool queueBehindActiveJob = false)
     {
         BuildMutationResult placed = _building.PlaceBlueprint(actor, tileX, tileY, type, rotation);
         if (!placed.IsSuccess)
@@ -135,10 +136,28 @@ internal sealed class ConstructionService
             return placed;
         }
 
-        this.StartJob(job, BuildJobKind.Construct, placed.AnchorX, placed.AnchorY);
+        if (queueBehindActiveJob && job.Kind == BuildJobKind.Construct)
+        {
+            job.EnqueuePendingSite(placed.AnchorX, placed.AnchorY);
+        }
+        else
+        {
+            this.StartJob(job, BuildJobKind.Construct, placed.AnchorX, placed.AnchorY);
+        }
+
         BuildMutationResult delivered = _building.DeliverMaterials(actor, materials, placed.AnchorX, placed.AnchorY);
         this.MarkFootprintDirty(placed);
-        this.PushSiteProgress(job, placed.AnchorX, placed.AnchorY, force: true);
+        if (job.IsConstructing(placed.AnchorX, placed.AnchorY))
+        {
+            this.PushSiteProgress(job, placed.AnchorX, placed.AnchorY, force: true);
+        }
+        else if (_building.Ledger.TryGetSiteAt(placed.AnchorX, placed.AnchorY, out int ax, out int ay, out ConstructionSite site) &&
+                 _building.Catalog.TryGet(site.Type, out StructureDefinition def))
+        {
+            float progress = def.WorkAmount > 0f ? site.WorkDone / def.WorkAmount : 0f;
+            this.QueueConstructionChange(ax, ay, site.Type, site.Rotation, site.Stage, site.Width, site.Height, progress, isDeconstruction: false);
+        }
+
         return delivered.IsSuccess ? delivered : placed;
     }
 
@@ -280,7 +299,7 @@ internal sealed class ConstructionService
             this.MarkFootprintDirty(result);
             this.QueueFootprintStructureChanges(result);
             this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureType.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 1f, isDeconstruction: false);
-            job.Kind = BuildJobKind.None;
+            this.AdvanceToNextQueuedSite(job);
             return true;
         }
 
@@ -290,11 +309,27 @@ internal sealed class ConstructionService
         }
         else if (!IsPausedJob(result.Code))
         {
-            job.Kind = BuildJobKind.None;
+            this.AdvanceToNextQueuedSite(job);
+            return false;
         }
 
         this.PushSiteProgress(job, jx, jy, force: false);
         return result.IsSuccess;
+    }
+
+    private void AdvanceToNextQueuedSite(BuildJob job)
+    {
+        while (job.TryDequeuePendingSite(out int nextX, out int nextY))
+        {
+            if (_building.Ledger.TryGetSiteAt(nextX, nextY, out int ax, out int ay, out _))
+            {
+                this.StartJob(job, BuildJobKind.Construct, ax, ay);
+                this.PushSiteProgress(job, ax, ay, force: true);
+                return;
+            }
+        }
+
+        job.Kind = BuildJobKind.None;
     }
 
     private bool AdvanceDeconstruction(BuildJob job, in BuildActor actor, IMaterialSource materials, int jx, int jy, float work)

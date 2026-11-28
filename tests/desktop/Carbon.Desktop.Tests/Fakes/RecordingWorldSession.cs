@@ -124,6 +124,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool IsConnected => Unused<bool>();
     public bool IsUdpActive => Unused<bool>();
     public float BuildReachTiles => Unused<float>();
+    public StructureCatalog? StructureDefinitions => Unused<StructureCatalog?>();
     public string ConnectionLabel => Unused<string>();
     public string ActiveCharacterName => Unused<string>();
     public CharacterLook LocalPlayerLook => Unused<CharacterLook>();
@@ -202,6 +203,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public IRepairSession Repair => Unused<IRepairSession>();
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk) => throw NotUsed();
     public bool TryPlaceStructure(int tileX, int tileY, Carbon.Maps.Building.Structures.StructureType structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
+    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, Carbon.Maps.Building.Structures.StructureType structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition) => Unused<bool>();
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();

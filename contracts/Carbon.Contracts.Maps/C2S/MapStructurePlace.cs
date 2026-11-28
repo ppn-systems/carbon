@@ -29,4 +29,8 @@ public sealed partial class MapStructurePlace : PacketBase<MapStructurePlace>, I
     /// <summary>Structure type (<c>Carbon.Maps.Building.StructureType</c>).</summary>
     [SerializeOrder(2)]
     public byte StructureType { get; set; }
+
+    /// <summary>Placement rotation (<c>Carbon.Maps.Building.Structures.StructureRotation</c>).</summary>
+    [SerializeOrder(3)]
+    public byte Rotation { get; set; }
 }

@@ -130,6 +130,9 @@ public sealed class WorldCommandExecutorTests
         public WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation, bool requireKit = false) =>
             this.Tile($"PlaceStructure {connectionId} {tileX} {tileY} {structureType} {rotation}");
 
+        public WorldMutationOutcome TryPlaceStructureBatch(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation, bool requireKit = false) =>
+            this.Tile($"PlaceStructureBatch {connectionId} {tiles.Length} {structureType} {rotation}");
+
         public WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY) => this.Tile($"DemolishStructure {connectionId} {tileX} {tileY}");
 
         public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY) => this.Tile($"ToggleDoor {connectionId} {tileX} {tileY}");

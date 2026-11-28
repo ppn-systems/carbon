@@ -75,7 +75,7 @@ internal static class DesktopInputController
             MouseScreenPosition: mouse.Position,
             NumberSlotPressed: numberSlot,
             SkillPressed: skillPressed,
-            ToggleInventoryPressed: keyboard.IsKeyPressed(Key.I) || keyboard.IsKeyPressed(Key.B),
+            ToggleInventoryPressed: keyboard.IsKeyPressed(Key.I),
             ToggleCharacterPressed: keyboard.IsKeyPressed(Key.Y),
             CycleTargetPressed: keyboard.IsKeyPressed(Key.Tab),
             InteractOrPickupPressed: keyboard.IsKeyPressed(Key.E),
@@ -95,7 +95,9 @@ internal static class DesktopInputController
             CtrlHeld: keyboard.IsKeyDown(Key.ControlLeft) || keyboard.IsKeyDown(Key.ControlRight),
             DeletePressed: keyboard.IsKeyPressed(Key.Delete),
             ConfirmPressed: keyboard.IsKeyPressed(Key.Enter) || keyboard.IsKeyPressed(Key.KeypadEnter),
-            ToggleRepairPressed: keyboard.IsKeyPressed(Key.N));
+            ToggleRepairPressed: keyboard.IsKeyPressed(Key.N),
+            ToggleBuildPalettePressed: keyboard.IsKeyPressed(Key.B),
+            RotateBlueprintPressed: keyboard.IsKeyPressed(Key.R));
     }
 
     private static byte? PollNumberKey(in KeyboardSnapshot keyboard)

@@ -69,6 +69,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldReadModel.BuildReachTiles => this.Inner.BuildReachTiles;
 
+    global::Carbon.Maps.Building.Structures.StructureCatalog? global::Carbon.Desktop.Abstractions.World.IWorldReadModel.StructureDefinitions => this.Inner.StructureDefinitions;
+
     global::System.Numerics.Vector2 global::Carbon.Desktop.Abstractions.World.IWorldReadModel.LocalPlayerInterpolatedPosition => this.Inner.LocalPlayerInterpolatedPosition;
 
     global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldReadModel.LocalPlayerHealth => this.Inner.LocalPlayerHealth;
@@ -219,6 +221,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryHarvestNearbyProp(out (global::System.Int32, global::System.Int32) modifiedChunk) => this.Inner.TryHarvestNearbyProp(out modifiedChunk);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureType structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => this.Inner.TryPlaceStructure(tileX, tileY, structureType, rotation);
+
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Maps.Building.Structures.StructureType structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => false;
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleDoor(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.TryToggleDoor(tileX, tileY);
 

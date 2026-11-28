@@ -312,7 +312,7 @@ internal sealed class TradeService : IWorldTradeService
         {
             WorldCommandKind.TraderOpen => this.OpenLocked(command.ConnectionId, trader),
             WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch => OpStatus.Invalid,
-            WorldCommandKind.HarvestProp or WorldCommandKind.PlaceStructure or WorldCommandKind.DemolishStructure or
+            WorldCommandKind.HarvestProp or WorldCommandKind.PlaceStructure or WorldCommandKind.PlaceStructureBatch or WorldCommandKind.DemolishStructure or
             WorldCommandKind.ToggleDoor or WorldCommandKind.SetResting or WorldCommandKind.SelectHotbarSlot or
             WorldCommandKind.CraftRecipe or WorldCommandKind.MoveInventorySlot or WorldCommandKind.UpgradeInventoryItem or
             WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or

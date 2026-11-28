@@ -113,7 +113,9 @@ public sealed partial class MapHandlers
         MapStructurePlace req = context.Packet;
         IPacketSender sender = context.Sender;
         IConnection connection = context.Connection;
-        if (req.StructureType == 0 || !Enum.IsDefined((StructureType)req.StructureType))
+        if (req.StructureType == 0 ||
+            !Enum.IsDefined((StructureType)req.StructureType) ||
+            req.Rotation > (byte)StructureRotation.West)
         {
             await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.StructurePlace).ConfigureAwait(false);
             return;
@@ -124,8 +126,46 @@ public sealed partial class MapHandlers
             connectionId,
             req.TileX,
             req.TileY,
-            (StructureType)req.StructureType).ConfigureAwait(false);
+            (StructureType)req.StructureType,
+            (StructureRotation)req.Rotation).ConfigureAwait(false);
         await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructurePlace).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x1107</c>. Places a batch of blueprints along a dragged line or rectangle (ADR-046).</summary>
+    [PacketOpcode(MapOpCode.StructurePlaceBatch)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    public async ValueTask HandleStructurePlaceBatchAsync(IPacketContext<MapStructurePlaceBatch> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        MapStructurePlaceBatch req = context.Packet;
+        IPacketSender sender = context.Sender;
+        IConnection connection = context.Connection;
+        if (req.StructureType == 0 ||
+            !Enum.IsDefined((StructureType)req.StructureType) ||
+            req.Rotation > (byte)StructureRotation.West ||
+            req.TileXs is not { Length: > 0 and <= MapStructurePlaceBatch.MaxTiles } xs ||
+            req.TileYs is not { Length: int yLen } ys ||
+            yLen != xs.Length)
+        {
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.StructurePlaceBatch).ConfigureAwait(false);
+            return;
+        }
+
+        (int X, int Y)[] coords = new (int X, int Y)[xs.Length];
+        for (int i = 0; i < xs.Length; i++)
+        {
+            coords[i] = (xs[i], ys[i]);
+        }
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
+        WorldMutationOutcome outcome = await _world.SubmitPlaceStructureBatchAsync(
+            connectionId,
+            coords,
+            (StructureType)req.StructureType,
+            (StructureRotation)req.Rotation).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructurePlaceBatch).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1105</c>. Demolishes an existing constructed structure within range.</summary>

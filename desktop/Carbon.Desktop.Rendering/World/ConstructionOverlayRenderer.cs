@@ -44,14 +44,21 @@ internal sealed class ConstructionOverlayRenderer
     private static readonly ColorRgba s_buildBar = new(34, 197, 94, 255);
     private static readonly ColorRgba s_deconstructBar = new(249, 115, 22, 255);
     private static readonly ColorRgba s_textOutline = new(10, 12, 18, 255);
+    private static readonly ColorRgba s_interactionCell = new(250, 204, 21, 220);
+    private static readonly ColorRgba s_interactionFill = new(250, 204, 21, 55);
+    private static readonly ColorRgba s_roofSupportRing = new(56, 189, 248, 200);
 
     private readonly List<ConstructionMarker> _markers = new(32);
+    private readonly List<(int X, int Y)> _dragTiles = new(32);
 
     private bool _hasGhost;
     private int _ghostX;
     private int _ghostY;
     private int _ghostWidth;
     private int _ghostHeight;
+    private int _batchCount = 1;
+    private int _batchHave;
+    private int _batchNeed;
     private StructureType _ghostType;
     private BuildResultCode _ghostCode;
 
@@ -63,39 +70,104 @@ internal sealed class ConstructionOverlayRenderer
     {
         world.CopyConstructionMarkers(_markers);
         _hasGhost = false;
+        _batchCount = 1;
+        _batchHave = 0;
+        _batchNeed = 0;
     }
 
     /// <summary>
-    /// Draws the placement ghost when the selected hotbar item is a placeable blueprint kit.
+    /// Draws the placement ghost when a placeable kit is selected on the hotbar or in the Architect Build Palette.
     /// </summary>
     /// <returns><c>true</c> when a ghost was drawn (the caller then skips the plain tile highlight).</returns>
-    public bool TryDrawPlacementGhost(GeometryBatch batch, IWorldReadModel world, IVectorArtRepository? art, float tileSize, int tileX, int tileY)
+    public bool TryDrawPlacementGhost(
+        GeometryBatch batch,
+        IWorldReadModel world,
+        IVectorArtRepository? art,
+        float tileSize,
+        int tileX,
+        int tileY,
+        BuildPaletteState? palette = null)
     {
-        if (!TryGetHeldBlueprint(world, out StructureType type))
+        StructureRotation rotation = palette?.Rotation ?? StructureRotation.North;
+        if (!TryResolveActiveBlueprint(world, palette, out StructureType type))
         {
             return false;
         }
 
-        BuildResultCode code = world.PreviewPlacement(tileX, tileY, type, StructureRotation.North, out int width, out int height);
-        bool valid = code == BuildResultCode.Ok;
-        DrawFootprintArt(batch, art, type, tileX, tileY, width, height, tileSize, valid ? (byte)130 : (byte)90);
-
-        RectangleF area = new(tileX * tileSize, tileY * tileSize, width * tileSize, height * tileSize);
-        batch.FillRectangle(Inset(area, 2f), valid ? s_validFill : s_invalidFill);
-        batch.DrawRectangle(Inset(area, 1f), valid ? s_validBorder : s_invalidBorder, 1.6f);
-        if (!valid)
+        _dragTiles.Clear();
+        if (palette is { IsDragging: true, ToolMode: BuildToolMode.Place } && palette.SelectedStructure == type)
         {
-            batch.DrawLine(new Vector2(area.X + 5f, area.Y + 5f), new Vector2(area.X + area.Width - 5f, area.Y + area.Height - 5f), s_invalidBorder, 1.6f);
-            batch.DrawLine(new Vector2(area.X + area.Width - 5f, area.Y + 5f), new Vector2(area.X + 5f, area.Y + area.Height - 5f), s_invalidBorder, 1.6f);
+            BuildDragPlanner.CollectTiles(palette.DrawMode, palette.DragStartTileX, palette.DragStartTileY, tileX, tileY, _dragTiles);
+        }
+        else
+        {
+            _dragTiles.Add((tileX, tileY));
+        }
+
+        StructureCatalog? catalog = world.StructureDefinitions;
+        StructureDefinition? definition = catalog is not null && catalog.TryGet(type, out StructureDefinition def) ? def : null;
+        if (definition is not null && !definition.Rotatable)
+        {
+            rotation = StructureRotation.North;
+        }
+
+        BuildResultCode primaryCode = BuildResultCode.Ok;
+        for (int i = 0; i < _dragTiles.Count; i++)
+        {
+            (int tx, int ty) = _dragTiles[i];
+            BuildResultCode code = world.PreviewPlacement(tx, ty, type, rotation, out int width, out int height);
+            if (i == _dragTiles.Count - 1)
+            {
+                primaryCode = code;
+                _ghostX = tx;
+                _ghostY = ty;
+                _ghostWidth = width;
+                _ghostHeight = height;
+            }
+
+            bool valid = code == BuildResultCode.Ok;
+            DrawFootprintArt(batch, art, type, tx, ty, width, height, tileSize, valid ? (byte)130 : (byte)90);
+
+            RectangleF area = new(tx * tileSize, ty * tileSize, width * tileSize, height * tileSize);
+            batch.FillRectangle(Inset(area, 2f), valid ? s_validFill : s_invalidFill);
+            batch.DrawRectangle(Inset(area, 1f), valid ? s_validBorder : s_invalidBorder, 1.6f);
+            if (!valid)
+            {
+                batch.DrawLine(new Vector2(area.X + 5f, area.Y + 5f), new Vector2(area.X + area.Width - 5f, area.Y + area.Height - 5f), s_invalidBorder, 1.6f);
+                batch.DrawLine(new Vector2(area.X + area.Width - 5f, area.Y + 5f), new Vector2(area.X + 5f, area.Y + area.Height - 5f), s_invalidBorder, 1.6f);
+            }
+        }
+
+        if (definition is not null && _dragTiles.Count == 1)
+        {
+            if (definition.HasInteractionCell)
+            {
+                (int ix, int iy) = definition.GetRotatedInteractionCell(tileX, tileY, rotation);
+                RectangleF spot = Inset(new RectangleF(ix * tileSize, iy * tileSize, tileSize, tileSize), 4f);
+                batch.FillRectangle(spot, s_interactionFill);
+                batch.DrawRectangle(spot, s_interactionCell, 1.4f);
+            }
+
+            if (definition.SupportOverlayRadius > 0)
+            {
+                int r = definition.SupportOverlayRadius;
+                RectangleF roofSpan = new((tileX - r) * tileSize, (tileY - r) * tileSize, ((r * 2) + 1) * tileSize, ((r * 2) + 1) * tileSize);
+                DrawDashedRectangle(batch, roofSpan, s_roofSupportRing, 1.4f, dash: 7f, gap: 5f);
+            }
         }
 
         _hasGhost = true;
-        _ghostX = tileX;
-        _ghostY = tileY;
-        _ghostWidth = width;
-        _ghostHeight = height;
+        _batchCount = _dragTiles.Count;
         _ghostType = type;
-        _ghostCode = code;
+        _ghostCode = primaryCode;
+
+        if (_batchCount > 1 && definition is not null && definition.Cost.Count > 0)
+        {
+            MaterialCost first = definition.Cost[0];
+            _batchNeed = first.Quantity * _batchCount;
+            _batchHave = CountBagItem(world, first.ItemId);
+        }
+
         return true;
     }
 
@@ -141,9 +213,16 @@ internal sealed class ConstructionOverlayRenderer
     {
         if (_hasGhost)
         {
-            string label = _ghostCode == BuildResultCode.Ok
-                ? GameText.Format("build.place_blueprint", new TextArg("name", GameText.StructureName(_ghostType)))
-                : BuildResultText.Describe(_ghostCode);
+            string label = _batchCount > 1
+                ? GameText.Format(
+                    "build.batch_preview",
+                    new TextArg("name", GameText.StructureName(_ghostType)),
+                    new TextArg("count", _batchCount),
+                    new TextArg("have", _batchHave),
+                    new TextArg("need", _batchNeed))
+                : (_ghostCode == BuildResultCode.Ok
+                    ? GameText.Format("build.place_blueprint", new TextArg("name", GameText.StructureName(_ghostType)))
+                    : BuildResultText.Describe(_ghostCode));
             ColorRgba color = _ghostCode == BuildResultCode.Ok ? new ColorRgba(134, 239, 172, 255) : new ColorRgba(252, 165, 165, 255);
             Vector2 top = new((_ghostX + (_ghostWidth * 0.5f)) * tileSize, _ghostY * tileSize);
             DrawCenteredLabel(spriteBatch, font, cameraRig, top, label, color, offsetY: 16f);
@@ -168,6 +247,38 @@ internal sealed class ConstructionOverlayRenderer
             ColorRgba color = m.IsDeconstruction ? new ColorRgba(253, 186, 116, 255) : new ColorRgba(191, 219, 254, 255);
             DrawCenteredLabel(spriteBatch, font, cameraRig, top, label, color, offsetY: 22f);
         }
+    }
+
+    private static bool TryResolveActiveBlueprint(IWorldReadModel world, BuildPaletteState? palette, out StructureType type)
+    {
+        if (palette is { ToolMode: BuildToolMode.Place, SelectedStructure: not StructureType.None })
+        {
+            type = palette.SelectedStructure;
+            return true;
+        }
+
+        return TryGetHeldBlueprint(world, out type);
+    }
+
+    private static int CountBagItem(IWorldReadModel world, string itemCode)
+    {
+        if (!world.Items.Rules.ItemCatalog.TryGetByCode(itemCode, out ItemCatalogEntry? entry))
+        {
+            return 0;
+        }
+
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        world.CopyInventorySlots(slots);
+        int total = 0;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (slots[i].ItemId == entry.Id && slots[i].Quantity > 0)
+            {
+                total += slots[i].Quantity;
+            }
+        }
+
+        return total;
     }
 
     private static bool TryGetHeldBlueprint(IWorldReadModel world, out StructureType type)

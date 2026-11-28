@@ -52,6 +52,9 @@ public interface IWorldReadModel : IConnectionStatus, ICharacterProfile, INpcCap
     /// <summary>Gets the build reach in tiles (<c>structures.json → placementReachTiles</c>), which the server enforces.</summary>
     float BuildReachTiles { get; }
 
+    /// <summary>Gets the server-synced structure catalog (<c>structures.json</c>), or <see langword="null"/> before first sync.</summary>
+    StructureCatalog? StructureDefinitions => null;
+
     /// <summary>Gets the frame-interpolated local player world position (with prediction smoothing).</summary>
     Vector2 LocalPlayerInterpolatedPosition { get; }
 

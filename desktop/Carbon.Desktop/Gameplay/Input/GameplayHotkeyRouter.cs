@@ -64,6 +64,18 @@ internal sealed class GameplayHotkeyRouter
                 _state.CloseAllModals();
                 _inventoryInput.ResetDragState();
             }
+            else if (_state.BuildPalette.IsDragging)
+            {
+                _state.BuildPalette.CancelDrag();
+            }
+            else if (_state.BuildPalette.HasActiveTool)
+            {
+                _state.BuildPalette.ClearTool();
+            }
+            else if (_state.BuildPalette.IsOpen)
+            {
+                _state.BuildPalette.Close();
+            }
             else if (_session.LockedTargetNetworkId != 0UL)
             {
                 _session.SetLockedTarget(0UL);
@@ -136,6 +148,11 @@ internal sealed class GameplayHotkeyRouter
         {
             _inventoryInput.ResetDragState();
             _repair.Toggle();
+        }
+
+        if (input.ToggleBuildPalettePressed && !_state.HasActiveModal)
+        {
+            _state.BuildPalette.Toggle();
         }
     }
 }

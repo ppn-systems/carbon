@@ -193,7 +193,8 @@
       "size": [
         1,
         1
-      ]
+      ],
+      "supportOverlayRadius": 6
     },
     {
       "id": "forge_anvil",
@@ -217,6 +218,10 @@
       "size": [
         1,
         1
+      ],
+      "interactionOffset": [
+        0,
+        1
       ]
     },
     {
@@ -238,7 +243,11 @@
         2,
         1
       ],
-      "rotatable": true
+      "rotatable": true,
+      "interactionOffset": [
+        0,
+        1
+      ]
     },
     {
       "id": "stove",
@@ -263,7 +272,11 @@
         1,
         1
       ],
-      "requiresFloor": true
+      "requiresFloor": true,
+      "interactionOffset": [
+        0,
+        1
+      ]
     },
     {
       "id": "campfire",
@@ -410,7 +423,11 @@
         2,
         1
       ],
-      "rotatable": true
+      "rotatable": true,
+      "interactionOffset": [
+        0,
+        1
+      ]
     },
     {
       "id": "plank_deck",

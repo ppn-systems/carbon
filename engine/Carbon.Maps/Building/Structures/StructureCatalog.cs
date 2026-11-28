@@ -181,6 +181,27 @@ public sealed class StructureCatalog
             throw new FormatException($"Structure '{id}' toolTier is out of range.");
         }
 
+        bool hasInteractionCell = false;
+        int interactionDx = 0;
+        int interactionDy = 0;
+        if (element.TryGetProperty("interactionOffset", out JsonElement interactionOffset))
+        {
+            if (interactionOffset.ValueKind != JsonValueKind.Array || interactionOffset.GetArrayLength() != 2)
+            {
+                throw new FormatException($"Structure '{id}' interactionOffset must be [dx, dy].");
+            }
+
+            hasInteractionCell = true;
+            interactionDx = interactionOffset[0].GetInt32();
+            interactionDy = interactionOffset[1].GetInt32();
+        }
+
+        int supportOverlayRadius = ReadInt(element, "supportOverlayRadius", 0);
+        if (supportOverlayRadius < 0)
+        {
+            throw new FormatException($"Structure '{id}' supportOverlayRadius must be non-negative.");
+        }
+
         return new StructureDefinition
         {
             Id = id,
@@ -197,7 +218,11 @@ public sealed class StructureCatalog
             Rotatable = ReadBool(element, "rotatable"),
             RequiresFloor = ReadBool(element, "requiresFloor"),
             RequiresWallsOnSides = ReadBool(element, "requiresWallsOnSides"),
-            MoveSpeedMultiplier = ReadFloat(element, "moveSpeed", 0f)
+            MoveSpeedMultiplier = ReadFloat(element, "moveSpeed", 0f),
+            HasInteractionCell = hasInteractionCell,
+            InteractionOffsetX = interactionDx,
+            InteractionOffsetY = interactionDy,
+            SupportOverlayRadius = supportOverlayRadius
         };
     }
 

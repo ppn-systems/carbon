@@ -973,7 +973,6 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryPlaceStructure(int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North)
     {
-        _ = rotation;
         if (!this.IsReady || _tcpSession is not { IsConnected: true } || structureType == StructureType.None)
         {
             return false;
@@ -993,7 +992,42 @@ public sealed partial class MultiplayerSession
             }
         }
 
-        _ = this.DispatchStructurePlaceAsync(tileX, tileY, structureType);
+        _ = this.DispatchStructurePlaceAsync(tileX, tileY, structureType, rotation);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North)
+    {
+        if (!this.IsReady || _tcpSession is not { IsConnected: true } || structureType == StructureType.None ||
+            tiles.IsEmpty || tiles.Length > MapStructurePlaceBatch.MaxTiles)
+        {
+            return false;
+        }
+
+        uint kitItemId = _items.Rules.ResolveStructureKitItemId((byte)structureType);
+        if (kitItemId == 0U)
+        {
+            return false;
+        }
+
+        lock (_worldGate)
+        {
+            if (_inventory.CountItem(kitItemId) <= 0)
+            {
+                return false;
+            }
+        }
+
+        int[] xs = new int[tiles.Length];
+        int[] ys = new int[tiles.Length];
+        for (int i = 0; i < tiles.Length; i++)
+        {
+            xs[i] = tiles[i].X;
+            ys[i] = tiles[i].Y;
+        }
+
+        _ = this.DispatchStructurePlaceBatchAsync(xs, ys, structureType, rotation);
         return true;
     }
 
@@ -1145,13 +1179,25 @@ public sealed partial class MultiplayerSession
         await this.SendTcpPacketAsync(p).ConfigureAwait(false);
     }
 
-    private async Task DispatchStructurePlaceAsync(int tileX, int tileY, StructureType structureType)
+    private async Task DispatchStructurePlaceAsync(int tileX, int tileY, StructureType structureType, StructureRotation rotation)
     {
         using PacketScope<MapStructurePlace> lease = PacketFactory<MapStructurePlace>.Acquire();
         MapStructurePlace p = lease.Value;
         p.TileX = tileX;
         p.TileY = tileY;
         p.StructureType = (byte)structureType;
+        p.Rotation = (byte)rotation;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchStructurePlaceBatchAsync(int[] tileXs, int[] tileYs, StructureType structureType, StructureRotation rotation)
+    {
+        using PacketScope<MapStructurePlaceBatch> lease = PacketFactory<MapStructurePlaceBatch>.Acquire();
+        MapStructurePlaceBatch p = lease.Value;
+        p.TileXs = tileXs;
+        p.TileYs = tileYs;
+        p.StructureType = (byte)structureType;
+        p.Rotation = (byte)rotation;
         await this.SendTcpPacketAsync(p).ConfigureAwait(false);
     }
 

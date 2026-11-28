@@ -39,6 +39,13 @@ public sealed partial class AuthoritativeWorld
         _commands.SubmitAsync(WorldCommandKind.PlaceStructure, connectionId, tileX, tileY, structureType, rotation);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North)
+    {
+        ArgumentNullException.ThrowIfNull(tiles);
+        return _commands.SubmitStructureBatchAsync(WorldCommandKind.PlaceStructureBatch, connectionId, structureType, rotation, tiles);
+    }
+
+    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitDemolishStructureAsync(ulong connectionId, int tileX, int tileY) =>
         _commands.SubmitAsync(WorldCommandKind.DemolishStructure, connectionId, tileX, tileY);
 
@@ -193,6 +200,69 @@ public sealed partial class AuthoritativeWorld
 
             BuildMutationResult result = this.PlaceBlueprintLocked(state, tileX, tileY, structureType, rotation);
             return ConstructionService.ToOutcome(result, _construction.ChunkRevision(tileX, tileY));
+        }
+    }
+
+    /// <summary>Places up to 32 blueprints of one type/rotation; accepted sites queue into <see cref="BuildJob"/> for auto-continuation (ADR-046).</summary>
+    public WorldMutationOutcome TryPlaceStructureBatch(
+        ulong connectionId,
+        (int X, int Y)[] tiles,
+        StructureType structureType,
+        StructureRotation rotation = StructureRotation.North,
+        bool requireKit = false)
+    {
+        ArgumentNullException.ThrowIfNull(tiles);
+        if (structureType == StructureType.None || tiles.Length == 0 || tiles.Length > 32)
+        {
+            return new WorldMutationOutcome(OpStatus.Invalid, 0);
+        }
+
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
+                !_simulation.Entities.HasTransform(state.Entity))
+            {
+                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+            }
+
+            if (requireKit && !this.HasStructureKitLocked(state, structureType))
+            {
+                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+            }
+
+            int placedCount = 0;
+            uint lastRevision = 0;
+            BuildMutationResult firstFailure = default;
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                (int tx, int ty) = tiles[i];
+                if (!this.IsWithinInteractRangeLocked(state.Entity, tx, ty) ||
+                    !this.HasLineOfSightToTileLocked(state.Entity, tx, ty))
+                {
+                    if (placedCount == 0 && firstFailure.Code == BuildResultCode.Ok)
+                    {
+                        firstFailure = BuildMutationResult.Fail(BuildResultCode.OutOfReach);
+                    }
+
+                    continue;
+                }
+
+                BuildMutationResult result = this.PlaceBlueprintLocked(state, tx, ty, structureType, rotation, queueBehindActiveJob: placedCount > 0);
+                if (result.IsSuccess)
+                {
+                    placedCount++;
+                    lastRevision = _construction.ChunkRevision(tx, ty);
+                }
+                else if (placedCount == 0 && firstFailure.Code == BuildResultCode.Ok)
+                {
+                    firstFailure = result;
+                }
+            }
+
+            return placedCount > 0
+                ? new WorldMutationOutcome(OpStatus.Ok, lastRevision)
+                : ConstructionService.ToOutcome(firstFailure.Code == BuildResultCode.Ok ? BuildMutationResult.Fail(BuildResultCode.InvalidArgument) : firstFailure, 0);
         }
     }
 
@@ -508,7 +578,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>
     /// Places a blueprint for <paramref name="state"/>, delivers what the player carries and makes it the player's build job.
     /// </summary>
-    private BuildMutationResult PlaceBlueprintLocked(PlayerState state, int tileX, int tileY, StructureType type, StructureRotation rotation)
+    private BuildMutationResult PlaceBlueprintLocked(PlayerState state, int tileX, int tileY, StructureType type, StructureRotation rotation, bool queueBehindActiveJob = false)
     {
         if (!this.TryGetBuildActorLocked(state, out BuildActor actor))
         {
@@ -516,7 +586,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         _playerMaterials.Bind(state);
-        return _construction.PlaceBlueprint(actor, state.Build, _playerMaterials, tileX, tileY, type, rotation);
+        return _construction.PlaceBlueprint(actor, state.Build, _playerMaterials, tileX, tileY, type, rotation, queueBehindActiveJob);
     }
 
     /// <summary>Advances every player's construction or deconstruction job by one fixed tick.</summary>

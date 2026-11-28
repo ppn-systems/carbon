@@ -17,6 +17,7 @@ internal static class HudComposition
         HudElement.Clock,
         HudElement.Minimap,
         HudElement.Hotbar,
+        HudElement.BuildPalette,
         HudElement.OxygenBar,
         HudElement.SkillBar,
         HudElement.InteractPrompt,

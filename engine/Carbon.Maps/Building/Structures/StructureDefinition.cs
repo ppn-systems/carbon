@@ -57,6 +57,18 @@ public sealed class StructureDefinition
     /// <summary>Gets the movement speed multiplier granted while walking over it (floors only).</summary>
     public float MoveSpeedMultiplier { get; init; }
 
+    /// <summary>Gets a value indicating whether the workstation defines an interaction stand tile relative to its anchor.</summary>
+    public bool HasInteractionCell { get; init; }
+
+    /// <summary>Gets the unrotated tile X offset of the interaction cell from the structure anchor.</summary>
+    public int InteractionOffsetX { get; init; }
+
+    /// <summary>Gets the unrotated tile Y offset of the interaction cell from the structure anchor.</summary>
+    public int InteractionOffsetY { get; init; }
+
+    /// <summary>Gets the optional roof-support preview radius in tiles (e.g. 6 for roof pillars).</summary>
+    public int SupportOverlayRadius { get; init; }
+
     /// <summary>Gets a value indicating whether the completed structure blocks movement.</summary>
     public bool IsSolid => this.Category is not StructureCategory.Floor and not StructureCategory.None;
 
@@ -69,6 +81,26 @@ public sealed class StructureDefinition
         rotation is StructureRotation.East or StructureRotation.West
             ? (this.Height, this.Width)
             : (this.Width, this.Height);
+
+    /// <summary>
+    /// Resolves the world tile coordinates of this structure's interaction cell after rotation.
+    /// </summary>
+    /// <param name="anchorX">Structure anchor world tile X.</param>
+    /// <param name="anchorY">Structure anchor world tile Y.</param>
+    /// <param name="rotation">Placement rotation.</param>
+    /// <returns>World tile coordinate of the interaction spot.</returns>
+    public (int TileX, int TileY) GetRotatedInteractionCell(int anchorX, int anchorY, StructureRotation rotation)
+    {
+        int dx = this.InteractionOffsetX;
+        int dy = this.InteractionOffsetY;
+        return rotation switch
+        {
+            StructureRotation.East => (anchorX + this.Height - 1 - dy, anchorY + dx),
+            StructureRotation.South => (anchorX + this.Width - 1 - dx, anchorY + this.Height - 1 - dy),
+            StructureRotation.West => (anchorX + dy, anchorY + this.Width - 1 - dx),
+            StructureRotation.North or _ => (anchorX + dx, anchorY + dy),
+        };
+    }
 
     /// <summary>
     /// Creates the grid tile of a freshly completed structure of this definition.

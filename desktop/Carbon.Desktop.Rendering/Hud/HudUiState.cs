@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Repair;
@@ -48,6 +49,9 @@ public sealed class HudUiState
 
     /// <summary>Gets or sets the inventory slot index currently held/carried by the cursor, or <c>-1</c>.</summary>
     public int CarriedInventorySlot { get; set; } = -1;
+
+    /// <summary>Gets the Architect Build Palette drawer state (<c>[B]</c>, ADR-046).</summary>
+    public BuildPaletteState BuildPalette { get; } = new();
 
     /// <summary>
     /// Gets or sets a death shown instead of the session's (screenshot preview only, <c>CARBON_UI_PREVIEW=death</c>).

@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Effects;
@@ -216,7 +217,8 @@ public sealed class WorldSceneRenderer : IDisposable
         SpriteBatch? spriteBatch = null,
         BitmapFont? font = null,
         Vector2? aimedWorldPosition = null,
-        bool showCombatNumbers = true)
+        bool showCombatNumbers = true,
+        BuildPaletteState? buildPalette = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(cameraRig);
@@ -303,17 +305,28 @@ public sealed class WorldSceneRenderer : IDisposable
         bool hasAimTile = false;
         if (aimedWorldPosition.HasValue)
         {
-            Span<Carbon.Items.Containers.ItemSlot> hSlots = stackalloc Carbon.Items.Containers.ItemSlot[Carbon.Items.Catalog.PlayerInventoryLayout.TotalCapacity];
-            world.CopyInventorySlots(hSlots);
-            Carbon.Items.Containers.ItemSlot held = world.SelectedHotbarSlot < hSlots.Length ? hSlots[world.SelectedHotbarSlot] : Carbon.Items.Containers.ItemSlot.Empty;
-            if (!held.IsEmpty && world.Items.Rules.Items.TryGet(held.ItemId, out Carbon.Items.Definitions.ItemArchetype? heldArchetype) &&
-                heldArchetype.Category is Carbon.Items.Definitions.ItemCategory.Placeable or Carbon.Items.Definitions.ItemCategory.Tool)
+            if (buildPalette is { HasActiveTool: true })
             {
                 aimTileX = (int)MathF.Floor(aimedWorldPosition.Value.X / tileSize);
                 aimTileY = (int)MathF.Floor(aimedWorldPosition.Value.Y / tileSize);
                 Vector2 aimCenter = new((aimTileX + 0.5f) * tileSize, (aimTileY + 0.5f) * tileSize);
-                float reachPx = heldArchetype.Category == Carbon.Items.Definitions.ItemCategory.Placeable ? world.BuildReachTiles * tileSize : 52f;
+                float reachPx = world.BuildReachTiles * tileSize;
                 hasAimTile = Vector2.DistanceSquared(playerPos, aimCenter) <= (reachPx * reachPx);
+            }
+            else
+            {
+                Span<Carbon.Items.Containers.ItemSlot> hSlots = stackalloc Carbon.Items.Containers.ItemSlot[Carbon.Items.Catalog.PlayerInventoryLayout.TotalCapacity];
+                world.CopyInventorySlots(hSlots);
+                Carbon.Items.Containers.ItemSlot held = world.SelectedHotbarSlot < hSlots.Length ? hSlots[world.SelectedHotbarSlot] : Carbon.Items.Containers.ItemSlot.Empty;
+                if (!held.IsEmpty && world.Items.Rules.Items.TryGet(held.ItemId, out Carbon.Items.Definitions.ItemArchetype? heldArchetype) &&
+                    heldArchetype.Category is Carbon.Items.Definitions.ItemCategory.Placeable or Carbon.Items.Definitions.ItemCategory.Tool)
+                {
+                    aimTileX = (int)MathF.Floor(aimedWorldPosition.Value.X / tileSize);
+                    aimTileY = (int)MathF.Floor(aimedWorldPosition.Value.Y / tileSize);
+                    Vector2 aimCenter = new((aimTileX + 0.5f) * tileSize, (aimTileY + 0.5f) * tileSize);
+                    float reachPx = heldArchetype.Category == Carbon.Items.Definitions.ItemCategory.Placeable ? world.BuildReachTiles * tileSize : 52f;
+                    hasAimTile = Vector2.DistanceSquared(playerPos, aimCenter) <= (reachPx * reachPx);
+                }
             }
         }
 
@@ -336,7 +349,7 @@ public sealed class WorldSceneRenderer : IDisposable
             VectorPropRenderer.DrawDestroyedRemnant(_geometryBatch, in remnant, _art);
         }
 
-        if (hasAimTile && !_construction.TryDrawPlacementGhost(_geometryBatch, world, _art, tileSize, aimTileX, aimTileY))
+        if (hasAimTile && !_construction.TryDrawPlacementGhost(_geometryBatch, world, _art, tileSize, aimTileX, aimTileY, buildPalette))
         {
             DrawTargetTileHighlight(_geometryBatch, world, chunkWorld, tileSize, aimTileX, aimTileY);
         }

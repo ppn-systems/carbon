@@ -30,6 +30,9 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public float BuildReachTiles => _structures.Current?.Rules.PlacementReachTiles ?? 0f;
 
+    /// <inheritdoc/>
+    public StructureCatalog? StructureDefinitions => _structures.Current;
+
     private readonly ConstructionMarkerBook _constructionMarkers = new();
     private readonly BuildPermissionTable _previewPermissions = new();
     private BuildingService? _previewService;

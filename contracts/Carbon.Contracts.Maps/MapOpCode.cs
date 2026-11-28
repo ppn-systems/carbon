@@ -38,6 +38,9 @@ public static class MapOpCode
     /// <summary>Client opens or closes the door on a tile.</summary>
     public const ushort DoorToggle = 0x1106;
 
+    /// <summary>Client places a batch of blueprints along a line or rectangle (max 32 tiles).</summary>
+    public const ushort StructurePlaceBatch = 0x1107;
+
     // ── S2C: Server → Client request-response (0x1110–0x111F) ───────────────
 
     // 0x1110 was WorldInfo, the answer to WorldInfoRequest, retired by ADR-038: never reuse it.
