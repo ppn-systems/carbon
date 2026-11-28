@@ -4,91 +4,144 @@ using System;
 using System.Globalization;
 using Carbon.Abstractions.Configuration;
 using Carbon.Primitives.Random;
+using Nalix.Abstractions;
+using Nalix.Environment.Configuration.Binding;
 
 namespace Carbon.Infrastructure.Configuration;
 
 /// <summary>
-/// Runtime configuration loaded from environment variables for Native AOT hosting with zero reflection binders.
+/// Runtime configuration bound from Nalix <c>default.ini</c> (<c>[HostRuntime]</c>) and <c>CARBON_*</c> environment
+/// variable overrides for Native AOT hosting with zero reflection binders.
 /// </summary>
-public sealed class HostRuntimeOptions
+[IniComment("Carbon dedicated game server runtime configuration.")]
+public sealed partial class HostRuntimeOptions : ConfigurationLoader
 {
+    /// <summary>Default local SQLite connection string for dev and tests.</summary>
+    public const string DefaultSqliteConnectionString = "Data Source=carbon_world.db";
+
+    /// <summary>Default gameplay key rotation period: ten minutes.</summary>
+    public const int DefaultGameplayEpochSeconds = 600;
+
     /// <summary>Gets or sets the active database provider.</summary>
-    public DatabaseProvider Provider { get; init; } = DatabaseProvider.Sqlite;
+    [IniComment("Active persistence provider: Sqlite or Postgres.")]
+    public DatabaseProvider Provider { get; set; } = DatabaseProvider.Sqlite;
 
     /// <summary>Gets or sets the provider connection string.</summary>
-    public string ConnectionString { get; init; } = "Data Source=carbon_world.db";
+    [IniComment("Database connection string (for Postgres in production, prefer CARBON_DB_CONNECTION).")]
+    public string ConnectionString { get; set; } = DefaultSqliteConnectionString;
 
     /// <summary>
     /// Gets or sets the deterministic world generation seed. Public: clients receive it to mirror terrain, so it must
     /// never drive a gameplay roll (those use the gameplay secret, ADR-026).
     /// </summary>
-    public ulong WorldSeed { get; init; } = 1337UL;
+    [IniComment("Deterministic public world generation seed.")]
+    public ulong WorldSeed { get; set; } = 1337UL;
 
     /// <summary>Gets or sets the physical tile size in world units.</summary>
-    public float TileSize { get; init; } = 32f;
+    [IniComment("Physical tile size in world units.")]
+    public float TileSize { get; set; } = 32f;
 
     /// <summary>Gets or sets the macro terrain frequency.</summary>
-    public float Frequency { get; init; } = 0.0008f;
+    [IniComment("Macro terrain noise frequency.")]
+    public float Frequency { get; set; } = 0.0008f;
 
     /// <summary>Gets or sets the fixed simulation tick rate in Hertz.</summary>
-    public ushort TickRate { get; init; } = 30;
+    [IniComment("Fixed authoritative simulation tick rate in Hz.")]
+    public ushort TickRate { get; set; } = 30;
 
     /// <summary>
-    /// Gets the road sites planned at once in the background ahead of players (<c>CARBON_ROAD_PREWARM_WORKERS</c>,
+    /// Gets or sets the road sites planned at once in the background ahead of players (<c>CARBON_ROAD_PREWARM_WORKERS</c>,
     /// default 2; 0 turns the prewarm off). Tuning only: the roads are the same either way (ADR-045 D5).
     /// </summary>
-    public int RoadPrewarmWorkers { get; init; } = 2;
-
-    /// <summary>Gets or sets the WebSocket listen host binding (<c>localhost</c> by default, or <c>+</c>).</summary>
-    public string WebSocketHost { get; init; } = "localhost";
-
-    /// <summary>Gets or sets the WebSocket listen port (<c>0</c> disables the WebSocket listener).</summary>
-    public ushort WebSocketPort { get; init; } = 57206;
-
-    /// <summary>Gets or sets the WebSocket endpoint path.</summary>
-    public string WebSocketPath { get; init; } = "/ws/";
-
-    /// <summary>Gets or sets the TCP listen port.</summary>
-    public ushort TcpPort { get; init; } = 57207;
+    [IniComment("Background road prewarm workers (0 disables prewarm).")]
+    public int RoadPrewarmWorkers { get; set; } = 2;
 
     /// <summary>Gets or sets the authenticated UDP (NDP) listen port.</summary>
-    public ushort UdpPort { get; init; } = 57208;
+    [IniComment("Authenticated UDP (NDP) listen port (1-65535).")]
+    public ushort UdpPort { get; set; } = 57208;
+
+    /// <summary>Gets or sets whether the WebSocket listener is enabled (port/host/path come from [NetworkWebSocket]).</summary>
+    [IniComment("Enable WebSocket listener (configured in [NetworkWebSocket]).")]
+    public bool EnableWebSocket { get; set; } = true;
 
     /// <summary>
     /// Gets or sets the gameplay config directory (<c>resources/config</c>, ADR-014).
     /// Empty means "locate <c>resources/config</c> above the working or base directory".
     /// </summary>
-    public string ConfigDirectory { get; init; } = string.Empty;
+    [IniComment("Gameplay config directory (empty locates resources/config automatically).")]
+    public string ConfigDirectory { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets a value indicating whether config file edits are hot-reloaded: the running server domains and the
     /// manifest pushed to clients switch together. On by default; <c>CARBON_CONFIG_HOT_RELOAD=0</c> turns it off.
     /// </summary>
-    public bool ConfigHotReload { get; init; } = true;
+    [IniComment("Watch gameplay config files for hot-reload changes.")]
+    public bool ConfigHotReload { get; set; } = true;
+
+    /// <summary>Gets or sets the gameplay key rotation period in seconds of server time (<c>CARBON_GAMEPLAY_EPOCH_SECONDS</c>).</summary>
+    [IniComment("Gameplay entropy key rotation epoch in seconds.")]
+    public int GameplayEpochSeconds { get; set; } = DefaultGameplayEpochSeconds;
+
+    /// <summary>Gets or sets an optional TCP listen port override (defaults to <c>[NetworkSocket] Port</c>).</summary>
+    [ConfiguredIgnore("Owned by [NetworkSocket] Port in default.ini or CARBON_TCP_PORT.")]
+    public ushort? TcpPort { get; set; }
+
+    /// <summary>Gets or sets an optional WebSocket listen host override (defaults to <c>[NetworkWebSocket] Host</c>).</summary>
+    [ConfiguredIgnore("Owned by [NetworkWebSocket] Host in default.ini or CARBON_WS_HOST.")]
+    public string? WebSocketHost { get; set; }
+
+    /// <summary>Gets or sets an optional WebSocket listen port override (<c>0</c> disables WebSocket; defaults to <c>[NetworkWebSocket] Port</c>).</summary>
+    [ConfiguredIgnore("Owned by [NetworkWebSocket] Port in default.ini or CARBON_WS_PORT.")]
+    public ushort? WebSocketPort { get; set; }
+
+    /// <summary>Gets or sets an optional WebSocket endpoint path override (defaults to <c>[NetworkWebSocket] Path</c>).</summary>
+    [ConfiguredIgnore("Owned by [NetworkWebSocket] Path in default.ini or CARBON_WS_PATH.")]
+    public string? WebSocketPath { get; set; }
 
     /// <summary>
-    /// Gets the injected gameplay secret (<c>CARBON_GAMEPLAY_SECRET</c>, 32 hex characters), for tests and replays.
+    /// Gets or sets the injected gameplay secret (<c>CARBON_GAMEPLAY_SECRET</c>, 32 hex characters), for tests and replays.
     /// <see langword="null"/> (the default) means the secret persisted in the database, generated on the first boot.
     /// </summary>
-    public GameplayKey? GameplaySecret { get; init; }
+    [ConfiguredIgnore("ADR-026 secret must never be persisted in INI.")]
+    public GameplayKey? GameplaySecret { get; set; }
 
     /// <summary>
-    /// Gets the injected per-boot salt (<c>CARBON_GAMEPLAY_BOOT_SALT</c>, up to 16 hex characters), for replays.
+    /// Gets or sets the injected per-boot salt (<c>CARBON_GAMEPLAY_BOOT_SALT</c>, up to 16 hex characters), for replays.
     /// <see langword="null"/> (the default) means a fresh random salt on every start.
     /// </summary>
-    public ulong? GameplayBootSalt { get; init; }
-
-    /// <summary>Gets the gameplay key rotation period in seconds of server time (<c>CARBON_GAMEPLAY_EPOCH_SECONDS</c>).</summary>
-    public int GameplayEpochSeconds { get; init; } = DefaultGameplayEpochSeconds;
+    [ConfiguredIgnore("ADR-026 per-boot salt must never be persisted in INI.")]
+    public ulong? GameplayBootSalt { get; set; }
 
     /// <summary>
-    /// Gets the developer-only world overrides (debug spawn tile or biome, start hour). Always empty in
+    /// Gets or sets the developer-only world overrides (debug spawn tile or biome, start hour). Always empty in
     /// Release builds of the host: the <c>CARBON_DEBUG_*</c> variables are only read by Debug builds.
     /// </summary>
-    public WorldDebugOverrides DebugOverrides { get; init; } = new();
+    [ConfiguredIgnore("Developer-only debug overrides are read from CARBON_DEBUG_* environment variables.")]
+    public WorldDebugOverrides DebugOverrides { get; set; } = new();
 
-    /// <summary>Default gameplay key rotation period: ten minutes.</summary>
-    public const int DefaultGameplayEpochSeconds = 600;
+    /// <summary>
+    /// Binds a new <see cref="HostRuntimeOptions"/> from the <c>[HostRuntime]</c> section of <paramref name="config"/>
+    /// and optionally overlays <c>CARBON_*</c> environment variables.
+    /// </summary>
+    /// <param name="config">Loaded Nalix INI configuration file.</param>
+    /// <param name="readEnv">Optional environment variable reader for <c>CARBON_*</c> overrides.</param>
+    /// <returns>The validated runtime options.</returns>
+    /// <exception cref="InvalidOperationException">Postgres is selected without a connection string, or a value is out of range.</exception>
+    public static HostRuntimeOptions FromIni(IniConfig config, Func<string, string?>? readEnv = null)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+
+        HostRuntimeOptions options = new();
+        options.BindProperties(config, "HostRuntime");
+
+        if (readEnv is not null)
+        {
+            return options.WithEnvironmentOverrides(readEnv);
+        }
+
+        ValidateAndNormalize(options);
+        return options;
+    }
 
     /// <summary>
     /// Loads options from environment variables with safe local SQLite defaults.
@@ -103,77 +156,109 @@ public sealed class HostRuntimeOptions
     public static HostRuntimeOptions FromEnvironment(Func<string, string?> readEnv)
     {
         ArgumentNullException.ThrowIfNull(readEnv);
-        string rawProvider = readEnv("CARBON_DB_PROVIDER") ?? string.Empty;
-        DatabaseProvider provider = string.Equals(rawProvider.Trim(), "postgres", StringComparison.OrdinalIgnoreCase)
-            ? DatabaseProvider.Postgres
-            : DatabaseProvider.Sqlite;
+        return new HostRuntimeOptions().WithEnvironmentOverrides(readEnv);
+    }
 
-        // Audit SEC-4: Postgres has no default. A missing connection string fails the boot instead of using credentials
-        // written in the source; the message names the variables and never echoes a value.
-        string connectionString = readEnv("CARBON_DB_CONNECTION") is { Length: > 0 } conn && !string.IsNullOrWhiteSpace(conn)
-            ? conn
-            : provider == DatabaseProvider.Postgres
-                ? throw new InvalidOperationException(
-                    "CARBON_DB_PROVIDER=postgres needs CARBON_DB_CONNECTION (an Npgsql connection string); there is no default. Leave CARBON_DB_PROVIDER unset for the local SQLite file.")
-                : "Data Source=carbon_world.db";
+    /// <summary>
+    /// Returns a copy of these options with any non-empty <c>CARBON_*</c> environment variables applied on top,
+    /// leaving cached INI instances untouched.
+    /// </summary>
+    /// <param name="readEnv">Environment variable reader.</param>
+    /// <returns>A validated copy with environment overrides applied.</returns>
+    /// <exception cref="InvalidOperationException">Postgres is selected without a connection string, or a variable is malformed.</exception>
+    public HostRuntimeOptions WithEnvironmentOverrides(Func<string, string?> readEnv)
+    {
+        ArgumentNullException.ThrowIfNull(readEnv);
 
-        ulong seed = ulong.TryParse(readEnv("CARBON_WORLD_SEED"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong s)
-            ? s
-            : 1337UL;
+        HostRuntimeOptions copy = this.CloneAllProperties();
 
-        ushort tickRate = ushort.TryParse(readEnv("CARBON_TICK_RATE"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort tr) && tr > 0
-            ? tr
-            : (ushort)30;
+        if (readEnv("CARBON_DB_PROVIDER") is { Length: > 0 } rawProvider && !string.IsNullOrWhiteSpace(rawProvider))
+        {
+            copy.Provider = string.Equals(rawProvider.Trim(), "postgres", StringComparison.OrdinalIgnoreCase)
+                ? DatabaseProvider.Postgres
+                : DatabaseProvider.Sqlite;
+        }
 
-        ushort wsPort = ushort.TryParse(readEnv("CARBON_WS_PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort wp)
-            ? wp
-            : (ushort)57206;
+        if (readEnv("CARBON_DB_CONNECTION") is { Length: > 0 } conn && !string.IsNullOrWhiteSpace(conn))
+        {
+            copy.ConnectionString = conn;
+        }
 
-        ushort tcpPort = ushort.TryParse(readEnv("CARBON_TCP_PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort tp) && tp > 0
-            ? tp
-            : (ushort)57207;
+        if (ulong.TryParse(readEnv("CARBON_WORLD_SEED"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong seed))
+        {
+            copy.WorldSeed = seed;
+        }
 
-        ushort udpPort = ushort.TryParse(readEnv("CARBON_UDP_PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort up) && up > 0
-            ? up
-            : (ushort)57208;
+        if (ushort.TryParse(readEnv("CARBON_TICK_RATE"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort tickRate) && tickRate > 0)
+        {
+            copy.TickRate = tickRate;
+        }
 
-        int roadWorkers = int.TryParse(readEnv("CARBON_ROAD_PREWARM_WORKERS"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int rw) && rw >= 0
-            ? rw
-            : 2;
+        if (int.TryParse(readEnv("CARBON_ROAD_PREWARM_WORKERS"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int roadWorkers) && roadWorkers >= 0)
+        {
+            copy.RoadPrewarmWorkers = roadWorkers;
+        }
 
-        string wsHost = readEnv("CARBON_WS_HOST") is { Length: > 0 } host
-            ? host.Trim()
-            : "localhost";
+        if (ushort.TryParse(readEnv("CARBON_TCP_PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort tcpPort) && tcpPort > 0)
+        {
+            copy.TcpPort = tcpPort;
+        }
 
-        string wsPath = readEnv("CARBON_WS_PATH") is { Length: > 0 } path
-            ? path
-            : "/ws/";
+        if (ushort.TryParse(readEnv("CARBON_UDP_PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort udpPort) && udpPort > 0)
+        {
+            copy.UdpPort = udpPort;
+        }
 
-        string configDirectory = readEnv("CARBON_CONFIG_DIR") is { Length: > 0 } dir
-            ? dir.Trim()
-            : string.Empty;
+        if (readEnv("CARBON_WS_HOST") is { Length: > 0 } wsHost && !string.IsNullOrWhiteSpace(wsHost))
+        {
+            copy.WebSocketHost = wsHost.Trim();
+        }
+
+        if (ushort.TryParse(readEnv("CARBON_WS_PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort wsPort))
+        {
+            copy.WebSocketPort = wsPort;
+            copy.EnableWebSocket = wsPort > 0;
+        }
+
+        if (readEnv("CARBON_WS_PATH") is { Length: > 0 } wsPath)
+        {
+            copy.WebSocketPath = wsPath;
+        }
+
+        if (readEnv("CARBON_CONFIG_DIR") is { Length: > 0 } configDir)
+        {
+            copy.ConfigDirectory = configDir.Trim();
+        }
+
+        if (readEnv("CARBON_CONFIG_HOT_RELOAD") is { Length: > 0 } hotReload)
+        {
+            copy.ConfigHotReload = !string.Equals(hotReload, "0", StringComparison.Ordinal);
+        }
 
         (GameplayKey? gameplaySecret, ulong? gameplayBootSalt, int gameplayEpochSeconds) = ReadGameplayEntropy(readEnv);
-
-        return new HostRuntimeOptions
+        if (gameplaySecret.HasValue)
         {
-            Provider = provider,
-            ConnectionString = connectionString,
-            WorldSeed = seed,
-            TickRate = tickRate,
-            RoadPrewarmWorkers = roadWorkers,
-            WebSocketHost = wsHost,
-            WebSocketPort = wsPort,
-            WebSocketPath = wsPath,
-            TcpPort = tcpPort,
-            UdpPort = udpPort,
-            ConfigDirectory = configDirectory,
-            ConfigHotReload = !string.Equals(readEnv("CARBON_CONFIG_HOT_RELOAD"), "0", StringComparison.Ordinal),
-            DebugOverrides = ReadDebugOverrides(readEnv),
-            GameplaySecret = gameplaySecret,
-            GameplayBootSalt = gameplayBootSalt,
-            GameplayEpochSeconds = gameplayEpochSeconds,
-        };
+            copy.GameplaySecret = gameplaySecret;
+        }
+
+        if (gameplayBootSalt.HasValue)
+        {
+            copy.GameplayBootSalt = gameplayBootSalt;
+        }
+
+        if (readEnv("CARBON_GAMEPLAY_EPOCH_SECONDS") is { Length: > 0 })
+        {
+            copy.GameplayEpochSeconds = gameplayEpochSeconds;
+        }
+
+        WorldDebugOverrides debugOverrides = ReadDebugOverrides(readEnv);
+        if (debugOverrides.IsActive)
+        {
+            copy.DebugOverrides = debugOverrides;
+        }
+
+        ValidateAndNormalize(copy);
+        return copy;
     }
 
     /// <summary>
@@ -257,6 +342,73 @@ public sealed class HostRuntimeOptions
 #else
         return new WorldDebugOverrides();
 #endif
+    }
+
+    private HostRuntimeOptions CloneAllProperties() =>
+        new()
+        {
+            Provider = this.Provider,
+            ConnectionString = this.ConnectionString,
+            WorldSeed = this.WorldSeed,
+            TileSize = this.TileSize,
+            Frequency = this.Frequency,
+            TickRate = this.TickRate,
+            RoadPrewarmWorkers = this.RoadPrewarmWorkers,
+            UdpPort = this.UdpPort,
+            EnableWebSocket = this.EnableWebSocket,
+            ConfigDirectory = this.ConfigDirectory,
+            ConfigHotReload = this.ConfigHotReload,
+            GameplayEpochSeconds = this.GameplayEpochSeconds,
+            TcpPort = this.TcpPort,
+            WebSocketHost = this.WebSocketHost,
+            WebSocketPort = this.WebSocketPort,
+            WebSocketPath = this.WebSocketPath,
+            GameplaySecret = this.GameplaySecret,
+            GameplayBootSalt = this.GameplayBootSalt,
+            DebugOverrides = this.DebugOverrides,
+        };
+
+    private static void ValidateAndNormalize(HostRuntimeOptions target)
+    {
+        if (target.Provider == DatabaseProvider.Sqlite && string.IsNullOrWhiteSpace(target.ConnectionString))
+        {
+            target.ConnectionString = DefaultSqliteConnectionString;
+        }
+
+        // Audit SEC-4: Postgres has no default. A missing connection string (or leftover SQLite default) fails the boot
+        // instead of using credentials written in source; the message names the variables and never echoes a value.
+        if (target.Provider == DatabaseProvider.Postgres &&
+            (string.IsNullOrWhiteSpace(target.ConnectionString) ||
+             string.Equals(target.ConnectionString, DefaultSqliteConnectionString, StringComparison.Ordinal)))
+        {
+            throw new InvalidOperationException(
+                "CARBON_DB_PROVIDER=postgres needs CARBON_DB_CONNECTION (an Npgsql connection string); there is no default. Leave CARBON_DB_PROVIDER unset for the local SQLite file.");
+        }
+
+        if (target.TickRate == 0)
+        {
+            throw new InvalidOperationException("HostRuntime.TickRate must be greater than 0.");
+        }
+
+        if (target.RoadPrewarmWorkers < 0)
+        {
+            throw new InvalidOperationException("HostRuntime.RoadPrewarmWorkers must be >= 0.");
+        }
+
+        if (target.TcpPort is 0)
+        {
+            throw new InvalidOperationException("TcpPort must be between 1 and 65535.");
+        }
+
+        if (target.UdpPort == 0)
+        {
+            throw new InvalidOperationException("HostRuntime.UdpPort must be between 1 and 65535.");
+        }
+
+        if (target.GameplayEpochSeconds <= 0)
+        {
+            throw new InvalidOperationException("HostRuntime.GameplayEpochSeconds must be greater than 0.");
+        }
     }
 
 #if DEBUG

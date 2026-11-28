@@ -20,7 +20,9 @@ using Carbon.Infrastructure.Security;
 using Carbon.Maps.Roads;
 using Carbon.ConfigStore;
 using Microsoft.Extensions.Logging;
+using Nalix.Environment.Configuration;
 using Nalix.Hosting;
+using Nalix.Network.Options;
 using Npgsql;
 
 namespace Carbon.Host;
@@ -41,12 +43,22 @@ public static class Program
     {
         ArgumentNullException.ThrowIfNull(args);
 
-        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment();
+        // Ensure Nalix.Hosting's module initializer runs first so ConfigurationManager points to server.ini (not default.ini).
+        _ = NetworkApplication.CreateBuilder();
+        Startup.SeedDefaultNetworkOptions(ConfigurationManager.Instance);
+
+        HostRuntimeOptions options = ConfigurationManager.Instance
+            .Get<HostRuntimeOptions>()
+            .WithEnvironmentOverrides(Environment.GetEnvironmentVariable);
 
         using ILoggerFactory loggerFactory = LoggerFactory.Create(b =>
             b.SetMinimumLevel(LogLevel.Information).AddConsole());
 
         ILogger logger = loggerFactory.CreateLogger("Carbon.Host");
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Loaded server configuration from {Path}.", ConfigurationManager.Instance.ConfigFilePath);
+        }
 
         using NpgsqlDataSource? postgresSource = options.Provider == DatabaseProvider.Postgres
             ? PostgresDataSourceFactory.Create(options.ConnectionString)
@@ -199,15 +211,21 @@ public static class Program
         if (logger.IsEnabled(LogLevel.Information))
         {
             string pubKeyHex = Convert.ToHexString(Nalix.Runtime.Handlers.HandshakeHandlers.ServerPublicKey.AsSpan());
+            ushort activeTcpPort = options.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
+            NetworkWebSocketOptions wsOptions = ConfigurationManager.Instance.Get<NetworkWebSocketOptions>();
+            ushort activeWsPort = !options.EnableWebSocket || options.WebSocketPort == 0
+                ? (ushort)0
+                : options.WebSocketPort ?? wsOptions.Port;
+            string activeWsPath = options.WebSocketPath ?? wsOptions.Path;
             logger.LogInformation(
                 "Carbon.Host ready (Provider={Provider}, Seed={Seed}, TickRate={TickRate}Hz, TCP={TcpPort}, UDP={UdpPort}, WS={WsPort}{WsPath}, PublicKey={PublicKey}).",
                 options.Provider,
                 options.WorldSeed,
                 options.TickRate,
-                options.TcpPort,
+                activeTcpPort,
                 options.UdpPort,
-                options.WebSocketPort,
-                options.WebSocketPath,
+                activeWsPort,
+                activeWsPath,
                 pubKeyHex);
         }
 

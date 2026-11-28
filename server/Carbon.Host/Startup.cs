@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.IO;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.World;
+using Carbon.ConfigStore;
 using Carbon.Handlers.Config;
 using Carbon.Handlers.Entities;
 using Carbon.Handlers.Identity;
@@ -12,8 +14,8 @@ using Carbon.Handlers.Session;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
-using Carbon.ConfigStore;
 using Microsoft.Extensions.Logging;
+using Nalix.Environment.Configuration;
 using Nalix.Environment.Options;
 using Nalix.Framework.Injection;
 using Nalix.Hosting;
@@ -48,6 +50,8 @@ internal static class Startup
         ArgumentNullException.ThrowIfNull(transportRegistry);
         ArgumentNullException.ThrowIfNull(logger);
 
+        SeedDefaultNetworkOptions(ConfigurationManager.Instance);
+
         InstanceManager.Instance.Register<IAuthService>(authService);
         InstanceManager.Instance.Register<IAuthoritativeWorld>(world);
         InstanceManager.Instance.Register<IWorldSessionGateway>(world);
@@ -73,58 +77,42 @@ internal static class Startup
             .MapHandlers(typeof(MapHandlers))
             .MapHandlers(typeof(EntityHandlers))
             .MapHandlers(typeof(ItemHandlers))
-            .Configure<ConnectionHubOptions>(o => o.IsEnableLatency = false)
-            .Configure<NetworkSocketOptions>(o =>
-            {
-                o.NoDelay = true;
-                o.KeepAlive = true;
-                o.MaxParallel = 4;
-            })
-            .Configure<DatagramOptions>(o =>
-            {
-                o.MaxSessions = 2000;
-                o.TicketLifetimeSeconds = 30;
-                o.ReceiveWorkers = 2;
-            })
-            .Configure<DatagramEngineOptions>(o =>
-            {
-                o.ChannelCount = 8;
-                o.IdleTimeoutMs = 60_000;
-                o.UnreliableExpiryMs = 100;
-            })
-            .Configure<ConnectionGuardOptions>(o =>
-            {
-                o.MaxConnections = 2000;
-                o.MaxPacketPerSecond = 240;
-                o.MaxErrorThreshold = 50;
-                o.EnableProgressiveBanning = true;
-            })
             .ConfigureDispatchOptions(o =>
             {
                 _ = o.WithErrorHandling((ex, opcode) =>
                     logger.LogError(ex, "Dispatch error on opcode 0x{Opcode:X4}", opcode));
-            })
-            .MapTcp<DefaultProtocol>()
-                .OnPort(options.TcpPort)
-                .Bind()
+            });
+
+        IProtocolBindingBuilder tcpBinding = builder.MapTcp<DefaultProtocol>();
+        if (options.TcpPort is ushort tcpPort)
+        {
+            tcpBinding = tcpBinding.OnPort(tcpPort);
+        }
+
+        builder = tcpBinding.Bind()
             .MapDatagram<DefaultProtocol>()
                 .OnPort(options.UdpPort)
                 .Bind();
 
-        if (options.WebSocketPort > 0)
+        if (options.EnableWebSocket && options.WebSocketPort != 0)
         {
-            builder = builder
-                .Configure<NetworkWebSocketOptions>(o =>
-                {
-                    o.Host = options.WebSocketHost;
-                    o.Path = options.WebSocketPath;
-                    o.Port = options.WebSocketPort;
-                    o.MaxMessageSize = 128 * 1024;
-                })
-                .MapWebSocket<DefaultProtocol>()
-                    .OnPort(options.WebSocketPort)
-                    .WithPath(options.WebSocketPath)
-                    .Bind();
+            if (options.WebSocketHost is { Length: > 0 } wsHost)
+            {
+                builder = builder.Configure<NetworkWebSocketOptions>(o => o.Host = wsHost);
+            }
+
+            IWebSocketBindingBuilder wsBinding = builder.MapWebSocket<DefaultProtocol>();
+            if (options.WebSocketPort is ushort wsPort)
+            {
+                wsBinding = wsBinding.OnPort(wsPort);
+            }
+
+            if (options.WebSocketPath is { Length: > 0 } wsPath)
+            {
+                wsBinding = wsBinding.WithPath(wsPath);
+            }
+
+            builder = wsBinding.Bind();
         }
 
         transportRegistry.ConfigureStreamClosedCallback(streamConnectionId =>
@@ -134,5 +122,72 @@ internal static class Startup
         });
 
         return builder.Build();
+    }
+
+    /// <summary>
+    /// Seeds Carbon's tuned runtime and network defaults into Nalix <see cref="ConfigurationManager"/> on first run
+    /// (when the active INI file does not yet exist on disk) without overwriting existing operator edits.
+    /// </summary>
+    internal static void SeedDefaultNetworkOptions(ConfigurationManager manager)
+    {
+        ArgumentNullException.ThrowIfNull(manager);
+        if (ContainsSection(manager.ConfigFilePath, "[HostRuntime]"))
+        {
+            return;
+        }
+
+        _ = manager.Get<HostRuntimeOptions>();
+
+        _ = manager.Get<ConnectionHubOptions>();
+        manager.UpdateValue<ConnectionHubOptions>(nameof(ConnectionHubOptions.IsEnableLatency), false);
+
+        _ = manager.Get<NetworkSocketOptions>();
+        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.Port), (ushort)57207);
+        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.NoDelay), true);
+        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.KeepAlive), true);
+        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.MaxParallel), 4);
+
+        _ = manager.Get<DatagramOptions>();
+        manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.MaxSessions), 2000);
+        manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.TicketLifetimeSeconds), 30);
+        manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.ReceiveWorkers), 2);
+
+        _ = manager.Get<DatagramEngineOptions>();
+        manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.ChannelCount), 8);
+        manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.IdleTimeoutMs), 60_000);
+        manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.UnreliableExpiryMs), 100);
+
+        _ = manager.Get<ConnectionGuardOptions>();
+        manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxConnections), 2000);
+        manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxPacketPerSecond), 240);
+        manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxErrorThreshold), 50);
+        manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.EnableProgressiveBanning), true);
+
+        _ = manager.Get<NetworkWebSocketOptions>();
+        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Host), "localhost");
+        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Port), (ushort)57206);
+        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Path), "/ws/");
+        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.MaxMessageSize), 128 * 1024);
+
+        manager.Flush();
+        manager.ReloadAll();
+    }
+
+    private static bool ContainsSection(string filePath, string sectionHeader)
+    {
+        if (!File.Exists(filePath))
+        {
+            return false;
+        }
+
+        foreach (string line in File.ReadLines(filePath))
+        {
+            if (line.AsSpan().Trim().Equals(sectionHeader, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
