@@ -3,9 +3,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.ConfigStore;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Handlers.Session;
-using Carbon.ConfigStore;
 using Carbon.Host.Networking;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
@@ -53,30 +53,61 @@ internal sealed class ConfigManifestBroadcaster
             return;
         }
 
-        foreach (IConnection connection in hub.ListConnections())
+        _ = this.BroadcastManifestAsync(hub);
+    }
+
+    private async Task BroadcastManifestAsync(IConnectionHub hub)
+    {
+        try
+        {
+            using ConfigManifest manifest = _config.CreateManifest();
+            if (hub is IConnectionBroadcaster broadcaster)
+            {
+                await broadcaster.BroadcastAsync(manifest, new AuthenticatedManifestSender(_logger), CancellationToken.None).ConfigureAwait(false);
+                return;
+            }
+
+            foreach (IConnection connection in hub.ListConnections())
+            {
+                ConfigManifest snapshot = manifest;
+                await default(AuthenticatedManifestSender).SendAsync(connection, ref snapshot, CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogWarning(ex, "Config manifest broadcast failed.");
+        }
+    }
+
+    private readonly struct AuthenticatedManifestSender(ILogger logger) : IConnectionSender<ConfigManifest>
+    {
+        public ValueTask SendAsync(IConnection connection, ref ConfigManifest state, CancellationToken cancellationToken)
         {
             if (connection is DatagramConnection
                 || connection.Level < PermissionLevel.USER
                 || !connection.TryGetAccountId(out _))
             {
-                continue;
+                return ValueTask.CompletedTask;
             }
 
-            _ = this.PushAsync(connection);
+            return SendSingleAsync(connection, state, logger, cancellationToken);
         }
-    }
 
-    private async Task PushAsync(IConnection connection)
-    {
-        try
+        private static async ValueTask SendSingleAsync(
+            IConnection connection,
+            ConfigManifest manifest,
+            ILogger logger,
+            CancellationToken cancellationToken)
         {
-            using ConfigManifest manifest = _config.CreateManifest();
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(manifest, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _logger.LogWarning(ex, "Config manifest push to connection {ConnectionId} failed.", connection.ConnectionId);
+            try
+            {
+                bool encrypt = connection.Algorithm != CipherSuiteType.None;
+                await connection.SendAsync(manifest, enableEncrypt: encrypt, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                logger.LogWarning(ex, "Config manifest push to connection {ConnectionId} failed.", connection.ConnectionId);
+            }
         }
     }
 }

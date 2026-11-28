@@ -58,6 +58,7 @@ internal static class Startup
         INetworkApplicationBuilder builder = NetworkApplication.CreateBuilder()
             .UseLogger(logger)
             .UseSessions()
+            .UseGroups()
             .UseTimeSync()
             .UseSystemControl()
             .UseSecureConnections()

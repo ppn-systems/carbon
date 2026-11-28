@@ -2,6 +2,7 @@
 
 using System;
 using System.Buffers;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -15,6 +16,7 @@ using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
+using Nalix.Framework.Memory.Pools;
 using Nalix.Network.Connections;
 using Nalix.Runtime.Extensions;
 
@@ -106,24 +108,18 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     /// <inheritdoc/>
     public void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage)
     {
-        for (int i = 0; i < recipientConnectionIds.Length; i++)
+        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
-            {
-                _ = DispatchPropChangedAsync(conn, tileX, tileY, durability, isDestroyed, growthStage, _logger);
-            }
+            _ = DispatchPropChangedAsync(targets!, tileX, tileY, durability, isDestroyed, growthStage, _logger);
         }
     }
 
     /// <inheritdoc/>
     public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState)
     {
-        for (int i = 0; i < recipientConnectionIds.Length; i++)
+        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
-            {
-                _ = DispatchStructureChangedAsync(conn, tileX, tileY, structureType, doorState, _logger);
-            }
+            _ = DispatchStructureChangedAsync(targets!, tileX, tileY, structureType, doorState, _logger);
         }
     }
 
@@ -181,12 +177,9 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         ushort level,
         float maxHealth = 0f)
     {
-        for (int i = 0; i < recipientConnectionIds.Length; i++)
+        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
-            {
-                _ = DispatchEquipmentChangedAsync(conn, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, level, maxHealth, _logger);
-            }
+            _ = DispatchEquipmentChangedAsync(targets!, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, level, maxHealth, _logger);
         }
     }
 
@@ -202,12 +195,9 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     /// <inheritdoc/>
     public void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot)
     {
-        for (int i = 0; i < recipientConnectionIds.Length; i++)
+        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
-            {
-                _ = DispatchAttackPhaseAsync(conn, snapshot, _logger);
-            }
+            _ = DispatchAttackPhaseAsync(targets!, snapshot, _logger);
         }
     }
 
@@ -286,12 +276,9 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         float aimX,
         float aimY)
     {
-        for (int i = 0; i < recipientConnectionIds.Length; i++)
+        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
-            {
-                _ = DispatchSkillCastAsync(conn, casterNetworkId, abilitySlot, aimX, aimY, _logger);
-            }
+            _ = DispatchSkillCastAsync(targets!, casterNetworkId, abilitySlot, aimX, aimY, _logger);
         }
     }
 
@@ -303,38 +290,209 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         EnhancementOutcome outcome,
         byte level)
     {
+        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        {
+            _ = DispatchEnhancementAnnouncementAsync(targets!, playerName, itemId, outcome, level, _logger);
+        }
+    }
+
+    private bool TryCollectStreamTargets(ReadOnlySpan<ulong> recipientConnectionIds, out List<IConnection>? targets)
+    {
+        if (recipientConnectionIds.IsEmpty)
+        {
+            targets = null;
+            return false;
+        }
+
+        List<IConnection> collected = ListPool<IConnection>.Instance.Rent(recipientConnectionIds.Length);
         for (int i = 0; i < recipientConnectionIds.Length; i++)
         {
             if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
             {
-                _ = DispatchEnhancementAnnouncementAsync(conn, playerName, itemId, outcome, level, _logger);
+                collected.Add(conn);
             }
+        }
+
+        if (collected.Count == 0)
+        {
+            ListPool<IConnection>.Instance.Return(collected);
+            targets = null;
+            return false;
+        }
+
+        targets = collected;
+        return true;
+    }
+
+    private static async Task BroadcastToTargetsAsync<TPacket>(
+        List<IConnection> targets,
+        TPacket packet,
+        string packetName,
+        ILogger logger)
+        where TPacket : IPacket
+    {
+        try
+        {
+            for (int i = 0; i < targets.Count; i++)
+            {
+                try
+                {
+                    await SendStreamAsync(targets[i], packet).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    LogSendFailure(logger, packetName, ex);
+                }
+            }
+        }
+        finally
+        {
+            ListPool<IConnection>.Instance.Return(targets);
         }
     }
 
+    private static async Task DispatchPropChangedAsync(
+        List<IConnection> targets,
+        int tileX,
+        int tileY,
+        float durability,
+        bool isDestroyed,
+        byte growthStage,
+        ILogger logger)
+    {
+        using PacketScope<MapPropChanged> lease = PacketFactory<MapPropChanged>.Acquire();
+        MapPropChanged pkt = lease.Value;
+        pkt.TileX = tileX;
+        pkt.TileY = tileY;
+        pkt.Durability = durability;
+        pkt.IsDestroyed = isDestroyed;
+        pkt.GrowthStage = growthStage;
+        await BroadcastToTargetsAsync(targets, pkt, nameof(MapPropChanged), logger).ConfigureAwait(false);
+    }
+
+    private static async Task DispatchStructureChangedAsync(
+        List<IConnection> targets,
+        int tileX,
+        int tileY,
+        byte structureType,
+        byte doorState,
+        ILogger logger)
+    {
+        using PacketScope<MapStructureChanged> lease = PacketFactory<MapStructureChanged>.Acquire();
+        MapStructureChanged pkt = lease.Value;
+        pkt.TileX = tileX;
+        pkt.TileY = tileY;
+        pkt.StructureType = structureType;
+        pkt.DoorState = doorState;
+        await BroadcastToTargetsAsync(targets, pkt, nameof(MapStructureChanged), logger).ConfigureAwait(false);
+    }
+
+    private static async Task DispatchEquipmentChangedAsync(
+        List<IConnection> targets,
+        ulong entityNetworkId,
+        ushort headId,
+        ushort chestId,
+        ushort legsId,
+        ushort feetId,
+        ushort weaponId,
+        byte weaponUpgrade,
+        ushort level,
+        float maxHealth,
+        ILogger logger)
+    {
+        using PacketScope<EntityEquipmentChanged> lease = PacketFactory<EntityEquipmentChanged>.Acquire();
+        EntityEquipmentChanged pkt = lease.Value;
+        pkt.NetworkId = entityNetworkId;
+        pkt.EquippedHeadId = headId;
+        pkt.EquippedChestId = chestId;
+        pkt.EquippedLegsId = legsId;
+        pkt.EquippedFeetId = feetId;
+        pkt.EquippedWeaponId = weaponId;
+        pkt.WeaponUpgradeLevel = weaponUpgrade;
+        pkt.Level = level;
+        pkt.MaxHealth = maxHealth;
+        await BroadcastToTargetsAsync(targets, pkt, nameof(EntityEquipmentChanged), logger).ConfigureAwait(false);
+    }
+
+    private static async Task DispatchAttackPhaseAsync(
+        List<IConnection> targets,
+        AttackPhaseSnapshot snapshot,
+        ILogger logger)
+    {
+        using PacketScope<EntityAttackPhase> lease = PacketFactory<EntityAttackPhase>.Acquire();
+        EntityAttackPhase pkt = lease.Value;
+        pkt.NetworkId = snapshot.NetworkId;
+        pkt.AttackKind = snapshot.AttackKind;
+        pkt.Phase = snapshot.Phase;
+        pkt.Shape = snapshot.Shape;
+        pkt.TargetX = snapshot.TargetX;
+        pkt.TargetY = snapshot.TargetY;
+        pkt.DirectionX = snapshot.DirectionX;
+        pkt.DirectionY = snapshot.DirectionY;
+        pkt.AreaRadius = snapshot.AreaRadius;
+        pkt.HalfAngleRadians = snapshot.HalfAngleRadians;
+        pkt.PhaseDurationTicks = snapshot.PhaseDurationTicks;
+        pkt.Progress = snapshot.Progress;
+        await BroadcastToTargetsAsync(targets, pkt, nameof(EntityAttackPhase), logger).ConfigureAwait(false);
+    }
+
+    private static async Task DispatchSkillCastAsync(
+        List<IConnection> targets,
+        ulong casterNetworkId,
+        byte abilitySlot,
+        float aimX,
+        float aimY,
+        ILogger logger)
+    {
+        using PacketScope<SkillCastBroadcast> lease = PacketFactory<SkillCastBroadcast>.Acquire();
+        SkillCastBroadcast pkt = lease.Value;
+        pkt.CasterNetworkId = casterNetworkId;
+        pkt.AbilitySlot = abilitySlot;
+        pkt.AimX = aimX;
+        pkt.AimY = aimY;
+        await BroadcastToTargetsAsync(targets, pkt, nameof(SkillCastBroadcast), logger).ConfigureAwait(false);
+    }
+
     private static async Task DispatchEnhancementAnnouncementAsync(
-        IConnection connection,
+        List<IConnection> targets,
         string playerName,
         ushort itemId,
         EnhancementOutcome outcome,
         byte level,
         ILogger logger)
     {
-        try
-        {
-            using PacketScope<EnhancementAnnouncement> lease = PacketFactory<EnhancementAnnouncement>.Acquire();
-            EnhancementAnnouncement pkt = lease.Value;
-            pkt.PlayerName = playerName ?? string.Empty;
-            pkt.ItemId = itemId;
-            pkt.Outcome = outcome;
-            pkt.Level = level;
+        using PacketScope<EnhancementAnnouncement> lease = PacketFactory<EnhancementAnnouncement>.Acquire();
+        EnhancementAnnouncement pkt = lease.Value;
+        pkt.PlayerName = playerName ?? string.Empty;
+        pkt.ItemId = itemId;
+        pkt.Outcome = outcome;
+        pkt.Level = level;
+        await BroadcastToTargetsAsync(targets, pkt, nameof(EnhancementAnnouncement), logger).ConfigureAwait(false);
+    }
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            LogSendFailure(logger, nameof(EnhancementAnnouncement), ex);
-        }
+    private static async Task DispatchConstructionChangedAsync(
+        List<IConnection> targets,
+        int tileX,
+        int tileY,
+        byte structureType,
+        byte rotation,
+        byte stage,
+        byte size,
+        float progress,
+        bool isDeconstruction,
+        ILogger logger)
+    {
+        using PacketScope<MapConstructionChanged> lease = PacketFactory<MapConstructionChanged>.Acquire();
+        MapConstructionChanged pkt = lease.Value;
+        pkt.TileX = tileX;
+        pkt.TileY = tileY;
+        pkt.StructureType = structureType;
+        pkt.Rotation = rotation;
+        pkt.Stage = stage;
+        pkt.Size = size;
+        pkt.Progress = progress;
+        pkt.IsDeconstruction = isDeconstruction;
+        await BroadcastToTargetsAsync(targets, pkt, nameof(MapConstructionChanged), logger).ConfigureAwait(false);
     }
 
     private bool TryResolveConnection(ulong connectionId, out IConnection? connection)
@@ -515,33 +673,6 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         pkt.CurrentHealths = [];
     }
 
-    private static async Task DispatchPropChangedAsync(
-        IConnection connection,
-        int tileX,
-        int tileY,
-        float durability,
-        bool isDestroyed,
-        byte growthStage,
-        ILogger logger)
-    {
-        try
-        {
-            using PacketScope<MapPropChanged> lease = PacketFactory<MapPropChanged>.Acquire();
-            MapPropChanged pkt = lease.Value;
-            pkt.TileX = tileX;
-            pkt.TileY = tileY;
-            pkt.Durability = durability;
-            pkt.IsDestroyed = isDestroyed;
-            pkt.GrowthStage = growthStage;
-
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            LogSendFailure(logger, nameof(MapPropChanged), ex);
-        }
-    }
-
     /// <inheritdoc/>
     public void SendConstructionChanged(
         ReadOnlySpan<ulong> recipientConnectionIds,
@@ -554,70 +685,9 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         float progress,
         bool isDeconstruction)
     {
-        for (int i = 0; i < recipientConnectionIds.Length; i++)
+        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
-            {
-                _ = DispatchConstructionChangedAsync(conn, tileX, tileY, structureType, rotation, stage, size, progress, isDeconstruction, _logger);
-            }
-        }
-    }
-
-    private static async Task DispatchConstructionChangedAsync(
-        IConnection connection,
-        int tileX,
-        int tileY,
-        byte structureType,
-        byte rotation,
-        byte stage,
-        byte size,
-        float progress,
-        bool isDeconstruction,
-        ILogger logger)
-    {
-        try
-        {
-            using PacketScope<MapConstructionChanged> lease = PacketFactory<MapConstructionChanged>.Acquire();
-            MapConstructionChanged pkt = lease.Value;
-            pkt.TileX = tileX;
-            pkt.TileY = tileY;
-            pkt.StructureType = structureType;
-            pkt.Rotation = rotation;
-            pkt.Stage = stage;
-            pkt.Size = size;
-            pkt.Progress = progress;
-            pkt.IsDeconstruction = isDeconstruction;
-
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            LogSendFailure(logger, nameof(MapConstructionChanged), ex);
-        }
-    }
-
-    private static async Task DispatchStructureChangedAsync(
-        IConnection connection,
-        int tileX,
-        int tileY,
-        byte structureType,
-        byte doorState,
-        ILogger logger)
-    {
-        try
-        {
-            using PacketScope<MapStructureChanged> lease = PacketFactory<MapStructureChanged>.Acquire();
-            MapStructureChanged pkt = lease.Value;
-            pkt.TileX = tileX;
-            pkt.TileY = tileY;
-            pkt.StructureType = structureType;
-            pkt.DoorState = doorState;
-
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            LogSendFailure(logger, nameof(MapStructureChanged), ex);
+            _ = DispatchConstructionChangedAsync(targets!, tileX, tileY, structureType, rotation, stage, size, progress, isDeconstruction, _logger);
         }
     }
 
@@ -740,41 +810,6 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         }
     }
 
-    private static async Task DispatchEquipmentChangedAsync(
-        IConnection connection,
-        ulong entityNetworkId,
-        ushort headId,
-        ushort chestId,
-        ushort legsId,
-        ushort feetId,
-        ushort weaponId,
-        byte weaponUpgrade,
-        ushort level,
-        float maxHealth,
-        ILogger logger)
-    {
-        try
-        {
-            using PacketScope<EntityEquipmentChanged> lease = PacketFactory<EntityEquipmentChanged>.Acquire();
-            EntityEquipmentChanged pkt = lease.Value;
-            pkt.NetworkId = entityNetworkId;
-            pkt.EquippedHeadId = headId;
-            pkt.EquippedChestId = chestId;
-            pkt.EquippedLegsId = legsId;
-            pkt.EquippedFeetId = feetId;
-            pkt.EquippedWeaponId = weaponId;
-            pkt.WeaponUpgradeLevel = weaponUpgrade;
-            pkt.Level = level;
-            pkt.MaxHealth = maxHealth;
-
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            LogSendFailure(logger, nameof(EntityEquipmentChanged), ex);
-        }
-    }
-
     private static async Task DispatchPlayerStatsSyncAsync(
         IConnection connection,
         PlayerStatsSnapshot snapshot,
@@ -819,58 +854,6 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(PlayerStatsSync), ex);
-        }
-    }
-
-    private static async Task DispatchAttackPhaseAsync(IConnection connection, AttackPhaseSnapshot snapshot, ILogger logger)
-    {
-        try
-        {
-            using PacketScope<EntityAttackPhase> lease = PacketFactory<EntityAttackPhase>.Acquire();
-            EntityAttackPhase pkt = lease.Value;
-            pkt.NetworkId = snapshot.NetworkId;
-            pkt.AttackKind = snapshot.AttackKind;
-            pkt.Phase = snapshot.Phase;
-            pkt.Shape = snapshot.Shape;
-            pkt.TargetX = snapshot.TargetX;
-            pkt.TargetY = snapshot.TargetY;
-            pkt.DirectionX = snapshot.DirectionX;
-            pkt.DirectionY = snapshot.DirectionY;
-            pkt.AreaRadius = snapshot.AreaRadius;
-            pkt.HalfAngleRadians = snapshot.HalfAngleRadians;
-            pkt.PhaseDurationTicks = snapshot.PhaseDurationTicks;
-            pkt.Progress = snapshot.Progress;
-
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            LogSendFailure(logger, nameof(EntityAttackPhase), ex);
-        }
-    }
-
-    private static async Task DispatchSkillCastAsync(
-        IConnection connection,
-        ulong casterNetworkId,
-        byte abilitySlot,
-        float aimX,
-        float aimY,
-        ILogger logger)
-    {
-        try
-        {
-            using PacketScope<SkillCastBroadcast> lease = PacketFactory<SkillCastBroadcast>.Acquire();
-            SkillCastBroadcast pkt = lease.Value;
-            pkt.CasterNetworkId = casterNetworkId;
-            pkt.AbilitySlot = abilitySlot;
-            pkt.AimX = aimX;
-            pkt.AimY = aimY;
-
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            LogSendFailure(logger, nameof(SkillCastBroadcast), ex);
         }
     }
 
