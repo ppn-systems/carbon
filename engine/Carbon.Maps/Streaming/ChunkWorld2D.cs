@@ -766,6 +766,22 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     }
 
     /// <summary>
+    /// Evaluates whether any active (non-destroyed) natural prop—solid or non-solid—occupies the specified world tile
+    /// without generating missing chunks.
+    /// </summary>
+    public bool HasActivePropAt(int worldTileX, int worldTileY)
+    {
+        int cx = Chunk2D.ToChunkCoord(worldTileX);
+        int cy = Chunk2D.ToChunkCoord(worldTileY);
+        if (!this.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk == null)
+        {
+            return false;
+        }
+
+        return chunk.HasActivePropAt(Chunk2D.ToLocalCoord(worldTileX), Chunk2D.ToLocalCoord(worldTileY));
+    }
+
+    /// <summary>
     /// Assembles an active obstacle collision grid combining terrain and physical props
     /// across the specified local chunk radius.
     /// </summary>

@@ -32,7 +32,7 @@ public sealed class SettlementNpcSpawnerTests
     private const uint NpcLayer = 4U;
 
     [Fact]
-    public void PopulateAround_TwiceAtTheSpawn_PlacesTheSanctuaryBlacksmithOnceAndEachChunkOnce()
+    public void PopulateAround_TwiceAtTheSpawn_DoesNotSpawnSanctuaryBlacksmithAndPopulatesEachChunkOnce()
     {
         Harness h = new();
         Vector2 spawn = h.Chunks.SpawnWorldPosition;
@@ -42,7 +42,7 @@ public sealed class SettlementNpcSpawnerTests
         int actorsAfterFirst = h.Actors.Count;
         h.Spawner.PopulateAround(spawn, radius: 1);
 
-        h.Actors.Values.Count(a => a.ArchetypeId == WorldActorCatalog.MasterBlacksmith).Should().BeGreaterThanOrEqualTo(1);
+        h.Actors.Values.Count(a => a.ArchetypeId == WorldActorCatalog.MasterBlacksmith && Near(a.HomePos, spawn, 10f)).Should().Be(0);
         h.Actors.Count.Should().Be(actorsAfterFirst, "chunks are populated once");
         h.Spawner.PopulatedChunkCount.Should().Be(9);
     }

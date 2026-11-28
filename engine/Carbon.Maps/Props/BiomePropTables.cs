@@ -134,7 +134,8 @@ public static class BiomePropTables
                 Undergrowth(
                     0.38f,
                     Soft(MapPropType.Bush, 0.028f, 15f, 0x15803DFF, 0x22C55EFF),
-                    Soft(MapPropType.MushroomCluster, 0.042f, 13f, 0x78350FFF, 0xFEF3C7FF, minFoliage: 0.52f))));
+                    Soft(MapPropType.MushroomCluster, 0.042f, 13f, 0x78350FFF, 0xFEF3C7FF, minFoliage: 0.52f),
+                    Soft(MapPropType.DryBush, 0.062f, 14f, 0x9C9A52FF, 0x5E4428FF))));
 
         t[(int)BiomeType.AncientForest] = new(0.86f, true,
             [Ore(MapPropType.CoalDeposit, 0.35f, 21f, 0x18181BFF, 0x3F3F46FF), Ore(MapPropType.IronVein, 0.65f, 21f, 0x334155FF, 0xEA580CFF), Boulder(0.80f, 20f, 0x475569FF, 0x15803DFF)],
@@ -154,7 +155,8 @@ public static class BiomePropTables
                 Undergrowth(
                     0f,
                     Soft(MapPropType.Bush, 0.025f, 17f, 0x166534FF, 0x15803DFF),
-                    Soft(MapPropType.MushroomCluster, 0.045f, 13f, 0x78350FFF, 0xFEF3C7FF, minFoliage: 0.50f))));
+                    Soft(MapPropType.MushroomCluster, 0.045f, 13f, 0x78350FFF, 0xFEF3C7FF, minFoliage: 0.50f),
+                    Soft(MapPropType.DryBush, 0.065f, 14f, 0x9C9A52FF, 0x5E4428FF))));
 
         t[(int)BiomeType.MistySwamp] = new(0.88f, true,
             [Ore(MapPropType.IronVein, 0.45f, 21f, 0x334155FF, 0xEA580CFF), Boulder(0.70f, 19f, 0x334155FF, 0x1E293BFF)],

@@ -42,6 +42,9 @@ public sealed class Chunk2D
     // One bit per tile: set when at least one colliding prop occupies the tile (O(1) walkability lookups).
     private readonly ulong[] _solidPropMask = new ulong[Size * Size / 64];
 
+    // One bit per tile: set when any active (non-destroyed) prop occupies the tile, including non-solid forage/flora.
+    private readonly ulong[] _activePropMask = new ulong[Size * Size / 64];
+
     // One bit per tile: set where a road crosses the tile.
     private readonly ulong[] _roadMask = new ulong[Size * Size / 64];
 
@@ -124,6 +127,7 @@ public sealed class Chunk2D
         _props.Clear();
         _pointsOfInterest.Clear();
         Array.Clear(_solidPropMask);
+        Array.Clear(_activePropMask);
         Array.Clear(_roadMask);
         Array.Clear(_bridgeMask);
         Array.Clear(_tiles, 0, _tiles.Length);
@@ -174,6 +178,11 @@ public sealed class Chunk2D
         {
             this.MarkSolidProp(prop.LocalTileX, prop.LocalTileY);
         }
+
+        if (!prop.Destructibility.IsDestroyed)
+        {
+            this.MarkActiveProp(prop.LocalTileX, prop.LocalTileY);
+        }
     }
 
     /// <summary>
@@ -222,6 +231,23 @@ public sealed class Chunk2D
 
         int bit = (localY * Size) + localX;
         return (_solidPropMask[bit >> 6] & (1UL << (bit & 63))) != 0;
+    }
+
+    /// <summary>
+    /// Returns whether any active (non-destroyed) prop—solid or non-solid—occupies the given local tile. O(1), allocation-free.
+    /// </summary>
+    /// <param name="localX">Local tile X.</param>
+    /// <param name="localY">Local tile Y.</param>
+    /// <returns><c>true</c> when a non-destroyed prop is anchored on the tile.</returns>
+    public bool HasActivePropAt(int localX, int localY)
+    {
+        if ((uint)localX >= Size || (uint)localY >= Size)
+        {
+            return false;
+        }
+
+        int bit = (localY * Size) + localX;
+        return (_activePropMask[bit >> 6] & (1UL << (bit & 63))) != 0;
     }
 
     /// <summary>Returns whether a road crosses the given local tile.</summary>
@@ -293,6 +319,7 @@ public sealed class Chunk2D
     {
         _props.Clear();
         Array.Clear(_solidPropMask);
+        Array.Clear(_activePropMask);
     }
 
     private void MarkSolidProp(int localX, int localY)
@@ -303,24 +330,43 @@ public sealed class Chunk2D
         _solidPropMask[bit >> 6] |= 1UL << (bit & 63);
     }
 
+    private void MarkActiveProp(int localX, int localY)
+    {
+        int px = Math.Clamp(localX, 0, Size - 1);
+        int py = Math.Clamp(localY, 0, Size - 1);
+        int bit = (py * Size) + px;
+        _activePropMask[bit >> 6] |= 1UL << (bit & 63);
+    }
+
     private void RebuildSolidPropMask()
     {
-        Span<ulong> nextMask = stackalloc ulong[_solidPropMask.Length];
+        Span<ulong> nextSolidMask = stackalloc ulong[_solidPropMask.Length];
+        Span<ulong> nextActiveMask = stackalloc ulong[_activePropMask.Length];
         for (int i = 0; i < _props.Count; i++)
         {
             MapProp p = _props[i];
+            if (p.Destructibility.IsDestroyed)
+            {
+                continue;
+            }
+
+            int px = Math.Clamp(p.LocalTileX, 0, Size - 1);
+            int py = Math.Clamp(p.LocalTileY, 0, Size - 1);
+            int bit = (py * Size) + px;
+            int word = bit >> 6;
+            ulong flag = 1UL << (bit & 63);
+
+            nextActiveMask[word] |= flag;
             if (p.HasCollision)
             {
-                int px = Math.Clamp(p.LocalTileX, 0, Size - 1);
-                int py = Math.Clamp(p.LocalTileY, 0, Size - 1);
-                int bit = (py * Size) + px;
-                nextMask[bit >> 6] |= 1UL << (bit & 63);
+                nextSolidMask[word] |= flag;
             }
         }
 
         for (int i = 0; i < _solidPropMask.Length; i++)
         {
-            Volatile.Write(ref _solidPropMask[i], nextMask[i]);
+            Volatile.Write(ref _solidPropMask[i], nextSolidMask[i]);
+            Volatile.Write(ref _activePropMask[i], nextActiveMask[i]);
         }
     }
 

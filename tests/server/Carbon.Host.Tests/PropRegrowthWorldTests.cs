@@ -34,29 +34,31 @@ public sealed class PropRegrowthWorldTests
     }
 
     [Fact]
-    public async Task TryHarvestProp_StarterForageNearSpawn_ComesBackAfterTheFastForageDelay()
+    public async Task TryHarvestProp_BushCleared_ComesBackAfterRegrowDelay()
     {
-        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropType.LooseStones, outsideClearing: false);
-        using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(ForageSeconds), x, y, ItemSlot.Empty).ConfigureAwait(true);
+        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropType.Bush, outsideClearing: true);
+        using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(
+            RegrowthWorldFixture.Rules(ForageSeconds, bushSeconds: ForageSeconds), x, y, ItemSlot.Empty).ConfigureAwait(true);
 
         f.StrikeUntilGone(x, y);
         f.IsDestroyed(x, y).Should().BeTrue();
         f.Step((ForageSeconds + 2) * TickRate);
 
-        f.IsDestroyed(x, y).Should().BeFalse("a new player can always gather loose stones at spawn (ADR-040 D3)");
+        f.IsDestroyed(x, y).Should().BeFalse("regrowing flora returns after its configured delay");
     }
 
     [Fact]
-    public async Task InitializeFromStoreAsync_ServerRestartsWhileForageRegrows_ItStillComesBack()
+    public async Task InitializeFromStoreAsync_ServerRestartsWhileFloraRegrows_ItStillComesBack()
     {
-        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropType.FallenBranch, outsideClearing: false);
-        using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(forageSeconds: 30), x, y, ItemSlot.Empty).ConfigureAwait(true);
+        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropType.Bush, outsideClearing: true);
+        using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(
+            RegrowthWorldFixture.Rules(forageSeconds: 30, bushSeconds: 30), x, y, ItemSlot.Empty).ConfigureAwait(true);
         f.StrikeUntilGone(x, y);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
         AuthoritativeWorld restarted = f.Restart();
         await restarted.InitializeFromStoreAsync().ConfigureAwait(true);
-        RegrowthWorldFixture.IsDestroyed(restarted, x, y).Should().BeTrue("the branch is still gone after the restart");
+        RegrowthWorldFixture.IsDestroyed(restarted, x, y).Should().BeTrue("the bush is still gone after the restart");
         for (int i = 0; i < 32 * TickRate; i++)
         {
             restarted.StepFixedTick();
@@ -85,10 +87,11 @@ public sealed class PropRegrowthWorldTests
     }
 
     [Fact]
-    public async Task ProcessPropRespawns_PlayerStandsOnTheTile_ForageWaitsForThem()
+    public async Task ProcessPropRespawns_PlayerStandsOnTheTile_FloraWaitsForThem()
     {
-        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropType.DryBush, outsideClearing: false);
-        using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(ForageSeconds), x, y, ItemSlot.Empty, standOnTile: true).ConfigureAwait(true);
+        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropType.Bush, outsideClearing: true);
+        using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(
+            RegrowthWorldFixture.Rules(ForageSeconds, bushSeconds: ForageSeconds), x, y, ItemSlot.Empty, standOnTile: true).ConfigureAwait(true);
 
         f.StrikeUntilGone(x, y);
         f.Step((ForageSeconds + 4) * TickRate);

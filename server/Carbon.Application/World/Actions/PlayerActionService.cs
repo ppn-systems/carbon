@@ -10,6 +10,7 @@ using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
+using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Hitboxes;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -105,6 +106,15 @@ internal sealed class PlayerActionService
 
     private ulong Tick => _currentTick();
 
+    private bool IsCooldownReady(Entity entity, uint abilityId) =>
+        !_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker) ||
+        tracker.IsReady(abilityId, this.Tick);
+
+    private void StartCooldown(Entity entity, uint abilityId, uint durationTicks) =>
+        _simulation.Entities.GetAttachmentStore<CooldownTracker>()
+            .GetOrAdd(entity, static () => new CooldownTracker())
+            .StartCooldown(abilityId, this.Tick, durationTicks);
+
     public void Attack(PlayerState state)
     {
         if (!_simulation.Entities.IsAlive(state.Entity) ||
@@ -138,7 +148,7 @@ internal sealed class PlayerActionService
         // Attacking, harvesting or building stands a resting player up (eating does not).
         _host.Wake(state);
 
-        if (!state.Cooldowns.IsReady(AttackAbilityId, this.Tick))
+        if (!this.IsCooldownReady(state.Entity, AttackAbilityId))
         {
             return;
         }
@@ -152,7 +162,7 @@ internal sealed class PlayerActionService
         Vector2 attackerPos = _simulation.Entities.GetTransform(state.Entity).Position;
         if (placeable is not null)
         {
-            state.Cooldowns.StartCooldown(AttackAbilityId, this.Tick, this.AttackCooldownTicks(state));
+            this.StartCooldown(state.Entity, AttackAbilityId, this.AttackCooldownTicks(state));
             _host.UsePlaceable(state, attackerPos, activeSlot, placeable);
             return;
         }
@@ -177,7 +187,7 @@ internal sealed class PlayerActionService
             return;
         }
 
-        state.Cooldowns.StartCooldown(AttackAbilityId, this.Tick, this.AttackCooldownTicks(state));
+        this.StartCooldown(state.Entity, AttackAbilityId, this.AttackCooldownTicks(state));
 
         if (rangedDef is not null)
         {
@@ -306,7 +316,7 @@ internal sealed class PlayerActionService
             return false;
         }
 
-        if (!state.Cooldowns.IsReady(ConsumableAbilityId, this.Tick))
+        if (!this.IsCooldownReady(state.Entity, ConsumableAbilityId))
         {
             return true;
         }
@@ -316,7 +326,7 @@ internal sealed class PlayerActionService
             return false;
         }
 
-        state.Cooldowns.StartCooldown(ConsumableAbilityId, this.Tick, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 1.5f)));
+        this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 1.5f)));
         state.StatsDirty = true;
 
         _ = state.Inventory.ConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot);
@@ -387,7 +397,7 @@ internal sealed class PlayerActionService
         }
 
         uint abilityId = SkillAbilityIdBase + skillId;
-        if (!state.Cooldowns.IsReady(abilityId, this.Tick))
+        if (!this.IsCooldownReady(state.Entity, abilityId))
         {
             return;
         }
@@ -406,7 +416,7 @@ internal sealed class PlayerActionService
 
         _ = state.TrySpendMana(spec.ManaCost);
         state.StatsDirty = true;
-        state.Cooldowns.StartCooldown(abilityId, this.Tick, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
+        this.StartCooldown(state.Entity, abilityId, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
 
         Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
         Vector2 rawAim = state.PendingAttackAim - pos;

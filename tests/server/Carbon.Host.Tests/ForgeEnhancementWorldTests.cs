@@ -14,6 +14,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
+using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
@@ -244,6 +245,9 @@ public sealed class ForgeEnhancementWorldTests
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             WorldFixture fixture = new(dbPath, factory, economy, secret);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
+            int spawnTx = (int)MathF.Floor(fixture.World.DefaultSpawnWorldPosition.X / 32f);
+            int spawnTy = (int)MathF.Floor(fixture.World.DefaultSpawnWorldPosition.Y / 32f);
+            fixture.World.Chunks.Buildings.ForcePlaceStructure(spawnTx + 1, spawnTy, StructureType.ForgeAnvil);
             (await fixture._accounts.TryCreateAsync(new AccountRecord(fixture._accountId, "forger", "FORGER", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;

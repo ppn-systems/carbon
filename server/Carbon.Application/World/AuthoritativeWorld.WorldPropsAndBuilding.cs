@@ -114,7 +114,7 @@ public sealed partial class AuthoritativeWorld
 
             // Shares the attack cooldown with the tick-path tool swing, so the packet path cannot strike faster
             // than a normal swing (previously only the global per-connection packet limit applied).
-            if (!state.Cooldowns.IsReady(AttackAbilityId, _currentTick))
+            if (!this.IsCooldownReadyLocked(state.Entity, AttackAbilityId))
             {
                 return new WorldMutationOutcome(OpStatus.RateLimited, 0);
             }
@@ -141,7 +141,7 @@ public sealed partial class AuthoritativeWorld
                 return new WorldMutationOutcome(OpStatus.RateLimited, 0);
             }
 
-            state.Cooldowns.StartCooldown(AttackAbilityId, _currentTick, _needs.ScaleAttackCooldown(state.Entity, PlayerActionService.GetAttackCooldownTicks(this.TickRate, state.Stats.AttackSpeedMultiplier)));
+            this.StartCooldownLocked(state.Entity, AttackAbilityId, _needs.ScaleAttackCooldown(state.Entity, PlayerActionService.GetAttackCooldownTicks(this.TickRate, state.Stats.AttackSpeedMultiplier)));
 
             _mutationSlotScratch.Clear();
             PropStrikeResult strike = _props.Strike(state, tileX, tileY, in existing, in activeSlot, replicateToolWear: false, out ItemSlot? toolWear);

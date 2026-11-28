@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Construction;
-using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Entities;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
@@ -31,7 +30,6 @@ internal sealed class PlayerState(
     public Entity Entity { get; } = entity;
     public CharacterRecord SourceCharacter { get; set; } = sourceCharacter;
     public InventoryContainer Inventory { get; } = inventory;
-    public CooldownTracker Cooldowns { get; } = new();
     public Vector2 PendingDirection { get; set; }
     public Vector2 LastSavedPosition { get; set; }
     public bool PendingSprint { get; set; }

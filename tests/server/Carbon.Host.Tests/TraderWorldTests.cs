@@ -128,7 +128,7 @@ public sealed class TraderWorldTests
     }
 
     [Fact]
-    public async Task Blacksmith_AtSmithyAndSanctuary_SellsGearQuotesRepairsAndRepairs()
+    public async Task Blacksmith_AtVillageSmithy_SellsGearQuotesRepairsAndRepairs()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-smith-test-{Guid.NewGuid():N}.db");
         try
@@ -170,20 +170,15 @@ public sealed class TraderWorldTests
             inventory.First(x => x.SlotIndex == 0).Slot.Durability.Should().Be(200f, "the sword is whole again");
             inventory.First(x => x.SlotIndex == 1).Slot.Quantity.Should().Be(2, "3 of the 5 ingots were spent");
 
-            // The sanctuary blacksmith at the world spawn trades too, from his own (stable) stock.
+            // No sanctuary blacksmith is spawned at the world spawn.
             System.Numerics.Vector2 spawn = world.DefaultSpawnWorldPosition;
             world.TryEnterWorld(Conn + 1, Character("Spawn Client", (int)(spawn.X / 32f), (int)(spawn.Y / 32f), gold: 0)).Status.Should().Be(OpStatus.Ok);
             Step(world, 4);
-            ulong sanctuarySmith = sink.Spawns
-                .Where(s => s.Snapshot.Kind == EntityKind.Npc && s.Snapshot.ArchetypeId == WorldActorCatalog.MasterBlacksmith)
-                .OrderBy(s => System.Numerics.Vector2.DistanceSquared(new(s.Snapshot.PositionX, s.Snapshot.PositionY), spawn))
-                .First().Snapshot.NetworkId;
-            sanctuarySmith.Should().NotBe(smith);
-            (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn + 1, sanctuarySmith))).Should().Be(OpStatus.Ok);
-            TraderStockSnapshot sanctuary = sink.TraderStocks.Last(t => t.ConnectionId == Conn + 1).Stock;
-            sanctuary.Kind.Should().Be(TraderKind.Blacksmith);
-            sanctuary.CanRepair.Should().BeTrue();
-            sanctuary.ItemIds.ToArray().Should().OnlyContain(id => profile.Entries.Any(e => e.ItemId == id));
+            sink.Spawns
+                .Where(s => s.Snapshot.Kind == EntityKind.Npc &&
+                            s.Snapshot.ArchetypeId == WorldActorCatalog.MasterBlacksmith &&
+                            System.Numerics.Vector2.Distance(new(s.Snapshot.PositionX, s.Snapshot.PositionY), spawn) < 10f * 32f)
+                .Should().BeEmpty("world spawn no longer hosts a sanctuary NPC");
         }
         finally
         {

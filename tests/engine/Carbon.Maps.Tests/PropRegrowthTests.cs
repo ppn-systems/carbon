@@ -88,8 +88,14 @@ public sealed class PropRegrowthTests
     }
 
     [Fact]
-    public void IsStarterForage_EveryPropTheClearingPlaces_IsStarterForage()
+    public void IsStarterForage_ClassifiesLooseForageTypes_AndClearingHasNoProps()
     {
+        Assert.True(SpawnClearingStage.IsStarterForage(MapPropType.LooseStones));
+        Assert.True(SpawnClearingStage.IsStarterForage(MapPropType.FallenBranch));
+        Assert.True(SpawnClearingStage.IsStarterForage(MapPropType.DryBush));
+        Assert.False(SpawnClearingStage.IsStarterForage(MapPropType.OakTree));
+        Assert.False(SpawnClearingStage.IsStarterForage(MapPropType.Boulder));
+
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int sx, int sy) = world.SpawnTile;
         int found = 0;
@@ -97,15 +103,14 @@ public sealed class PropRegrowthTests
         {
             for (int dx = -SpawnClearingStage.Radius; dx <= SpawnClearingStage.Radius; dx++)
             {
-                if (SpawnClearingStage.IsInClearing((sx, sy), sx + dx, sy + dy) && world.TryGetPropAt(sx + dx, sy + dy, out MapProp prop))
+                if (SpawnClearingStage.IsInClearing((sx, sy), sx + dx, sy + dy) && world.TryGetPropAt(sx + dx, sy + dy, out _))
                 {
-                    Assert.True(SpawnClearingStage.IsStarterForage(prop.Type), $"{prop.Type} at ({dx},{dy}) is starter forage");
                     found++;
                 }
             }
         }
 
-        Assert.True(found >= 6, "the clearing holds the starter forage");
+        Assert.Equal(0, found);
         Assert.False(SpawnClearingStage.IsInClearing((sx, sy), sx + SpawnClearingStage.Radius + 1, sy));
     }
 

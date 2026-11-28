@@ -104,13 +104,13 @@ internal sealed class RegrowthWorldFixture : IDisposable
     }
 
     /// <summary>Builds a <c>props.json</c> with short delays for tests; trees grow stump 6 s, sapling 4 s, young 20 s.</summary>
-    public static PropRegrowthRules Rules(int forageSeconds = 5, int deferWithinTiles = 0, float matureSaplingChance = 0.2f, float stumpSaplingChance = 0.5f) =>
+    public static PropRegrowthRules Rules(int forageSeconds = 5, int deferWithinTiles = 0, float matureSaplingChance = 0.2f, float stumpSaplingChance = 0.5f, int bushSeconds = 600) =>
         PropRegrowthRules.LoadFromJson(
             $$"""
             {
               "spawnForage": { "respawnSeconds": {{forageSeconds}} },
               "blockedRetrySeconds": 2,
-              "regrowSeconds": { "bush": 600 },
+              "regrowSeconds": { "bush": {{bushSeconds}} },
               "trees": {
                 "deferWithinTiles": {{deferWithinTiles}},
                 "stump": { "seconds": 6, "durability": 30, "yield": 1, "saplingChance": {{stumpSaplingChance.ToString(System.Globalization.CultureInfo.InvariantCulture)}} },

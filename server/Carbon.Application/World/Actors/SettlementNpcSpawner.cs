@@ -21,9 +21,9 @@ namespace Carbon.Application.World.Actors;
 
 /// <summary>
 /// Builds villages and spawns the world's friendly NPCs as chunks come into play (audit SOLID-1, extracted from
-/// <see cref="AuthoritativeWorld"/>): the sanctuary blacksmith beside the world spawn (once); per site, the village's real
-/// buildings (<see cref="VillageMaterializer"/>, ADR-025) and a guard at the well plus the blacksmith at the smithy's forge;
-/// a harbour master, shrine keeper or guard at other settlements. Each site is populated once.
+/// <see cref="AuthoritativeWorld"/>): per site, the village's real buildings (<see cref="VillageMaterializer"/>,
+/// ADR-025) and a guard at the well plus the blacksmith at the smithy's forge; a harbour master, shrine keeper or guard
+/// at other settlements. Each site is populated once.
 /// <see cref="SpawnActor"/> creates the replicated entity (collider, AI brain, health, threat table for monsters) and
 /// registers its <see cref="NpcActorMeta"/>. Called only under the world lock.
 /// </summary>
@@ -44,7 +44,6 @@ internal sealed class SettlementNpcSpawner
     private readonly HashSet<long> _builtSites = new();
     private readonly VillageMaterializer? _villages;
     private readonly ISet<long>? _dirtyChunks;
-    private bool _spawnedSanctuaryBlacksmith;
 
     /// <summary>Initializes a new instance of the <see cref="SettlementNpcSpawner"/> class.</summary>
     public SettlementNpcSpawner(
@@ -109,48 +108,6 @@ internal sealed class SettlementNpcSpawner
     {
         int centerCx = Chunk2D.ToChunkCoord((int)MathF.Floor(worldCenter.X / _tileSize));
         int centerCy = Chunk2D.ToChunkCoord((int)MathF.Floor(worldCenter.Y / _tileSize));
-        Vector2 safeOrigin = _chunkWorld.SpawnWorldPosition;
-
-        if (!_spawnedSanctuaryBlacksmith)
-        {
-            _spawnedSanctuaryBlacksmith = true;
-            int spawnTx = (int)MathF.Floor(safeOrigin.X / _tileSize);
-            int spawnTy = (int)MathF.Floor(safeOrigin.Y / _tileSize);
-            long spawnChunkKey = Chunk2D.PackKey(Chunk2D.ToChunkCoord(spawnTx), Chunk2D.ToChunkCoord(spawnTy));
-            int[] offsets = [2, -1, -2, -1, 2, 1, 0, -2, -2, 1, 3, 0];
-            for (int oi = 0; oi < offsets.Length; oi += 2)
-            {
-                int bx = spawnTx + offsets[oi];
-                int by = spawnTy + offsets[oi + 1];
-                MapTile smithTile = _chunkWorld.GetTileAtWorld(bx, by);
-                if (!smithTile.IsSolid &&
-                    smithTile.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean) &&
-                    !_chunkWorld.HasSolidPropAt(bx, by))
-                {
-                    NpcArchetypeSpec smithSpec = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.MasterBlacksmith);
-                    Vector2 smithPos = new((bx + 0.5f) * _tileSize, (by + 0.5f) * _tileSize);
-                    this.SpawnActor(new NpcActorMeta(
-                        EntityKind.Npc,
-                        smithSpec.ArchetypeId,
-                        smithSpec.Name,
-                        smithSpec.Level,
-                        smithPos,
-                        250f,
-                        45f,
-                        smithSpec.Radius,
-                        0f,
-                        0U,
-                        spawnChunkKey,
-                        StarterGameCatalog.IronOre,
-                        1,
-                        0U,
-                        TraderProfileId: TradeService.BlacksmithProfile,
-                        TraderKey: TraderKeyOf(spawnTx, spawnTy, VillageBuildingRole.Smithy),
-                        TraderStyle: (byte)VillageStyle.Temperate));
-                    break;
-                }
-            }
-        }
 
         for (int dy = -radius; dy <= radius; dy++)
         {

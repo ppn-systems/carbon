@@ -78,6 +78,13 @@ public sealed class RealOutboundSinkTests(ITestOutputHelper output)
                 _hub.RegisterConnection(connection);
             }
 
+            ReadOnlySpan<ulong> warmupRecipients = [1_000UL];
+            sink.SendCombatHit(warmupRecipients, 1UL, 2UL, 1f, 99f, false, false);
+            sink.SendInventorySlotChanged(1_000UL, 0, 1U, 1, 100f);
+            sink.SendPlayerStatsSync(1_000UL, default);
+            sink.SendEntityAttackPhase(warmupRecipients, default);
+            sink.SendItemDurabilityAlert(1_000UL, default, 1U, 0);
+
             this.Harness = TickAllocationHarness.Create(Players, sink);
             for (int i = 0; i < WarmupTicks; i++)
             {

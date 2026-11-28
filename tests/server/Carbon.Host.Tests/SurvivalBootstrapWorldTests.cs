@@ -45,7 +45,7 @@ public sealed class SurvivalBootstrapWorldTests
         {
           "spawnForage": { "respawnSeconds": 45 },
           "blockedRetrySeconds": 1,
-          "regrowSeconds": { "dryBush": 600 },
+          "regrowSeconds": { "dryBush": 5 },
           "trees": {
             "deferWithinTiles": 0,
             "stump": { "seconds": 10, "durability": 30, "yield": 1, "saplingChance": 0.5 },
@@ -58,7 +58,7 @@ public sealed class SurvivalBootstrapWorldTests
         """);
 
     [Fact]
-    public async Task EmptyHandedCharacter_GathersAtSpawnCraftsWoodAxe_AndThenChopsATreeFaster()
+    public async Task EmptyHandedCharacter_PunchesTreesAndBushesByHandCraftsWoodAxe_AndThenChopsATreeFaster()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-bootstrap-{Guid.NewGuid():N}.db");
         try
@@ -68,26 +68,23 @@ public sealed class SurvivalBootstrapWorldTests
                 await EnterFreshCharacterAsync(factory).ConfigureAwait(true);
             ChunkWorld2D mirror = new(new ProceduralWorldGenerator(Seed), TileSize, 0.0008f);
 
-            // 1. Gather the wood axe's materials by hand from the forage the generator leaves at spawn.
-            List<(int X, int Y)> stones = FindProps(mirror, spawnTile, 9, MapPropType.LooseStones);
-            List<(int X, int Y)> branches = FindProps(mirror, spawnTile, 9, MapPropType.FallenBranch);
-            List<(int X, int Y)> bushes = FindProps(mirror, spawnTile, 9, MapPropType.DryBush);
-            foreach ((int X, int Y) tile in stones.Take(2).Concat(branches.Take(3)))
-            {
-                WalkTo(world, sink, TileCenter(tile));
-                StrikeUntilGone(world, tile).Should().Be(1, $"the loose forage at {tile} is picked up with one bare-hand grab");
-                PickUpNewLoot(world, sink);
-            }
+            // 1. Gather wood by punching an oak tree and plant fiber by tearing dry bushes outside the empty spawn clearing.
+            List<(int X, int Y)> oaks = FindProps(mirror, spawnTile, 40, MapPropType.OakTree);
+            List<(int X, int Y)> bushes = FindProps(mirror, spawnTile, 45, MapPropType.DryBush);
+
+            WalkTo(world, sink, TileCenter(oaks[0]));
+            int punches = StrikeUntilGone(world, oaks[0], untilStump: true);
+            PickUpNewLoot(world, sink);
 
             foreach ((int X, int Y) tile in bushes.Take(2))
             {
                 WalkTo(world, sink, TileCenter(tile));
+                SelectEmptyHotbarSlot(world);
                 StrikeUntilGone(world, tile).Should().BePositive($"the dry bush at {tile} is torn up by hand");
                 PickUpNewLoot(world, sink);
             }
 
-            Count(world, StarterGameCatalog.StoneChunk).Should().Be(2);
-            Count(world, StarterGameCatalog.WoodLog).Should().Be(3);
+            Count(world, StarterGameCatalog.WoodLog).Should().BeGreaterThanOrEqualTo(3, "a punched-down oak drops logs");
 
             // 2. Craft rope and the wood axe without a station.
             world.ItemRules.RecipeCatalog.TryGetByCode("rope", out CraftingRecipe? rope).Should().BeTrue();
@@ -95,24 +92,14 @@ public sealed class SurvivalBootstrapWorldTests
             world.TryCraftRecipe(Connection, (ushort)rope!.Id, 1).Should().Be(OpStatus.Ok, "rope is a hand recipe");
             world.TryCraftRecipe(Connection, (ushort)axe!.Id, 1).Should().Be(OpStatus.Ok, "the wood axe is a hand recipe");
             (ushort axeSlot, ItemSlot _) = Inventory(world).Single(s => s.Slot.ItemId == StarterGameCatalog.WoodAxe);
-            Count(world, StarterGameCatalog.WoodLog).Should().Be(0, "the axe used up the gathered logs");
 
-            // 3. A tier-1 tree falls to bare hands, slowly; once it regrows the axe fells it in fewer strikes.
-            (int X, int Y) tree = FindProps(mirror, spawnTile, 40, MapPropType.OakTree).First();
-            WalkTo(world, sink, TileCenter(tree));
-            HashSet<ushort> occupied = [.. Inventory(world).Select(s => s.SlotIndex)];
-            byte emptyHand = (byte)Enumerable.Range(0, 8).First(i => !occupied.Contains((ushort)i));
-            world.TrySelectHotbarSlot(Connection, emptyHand).Should().Be(OpStatus.Ok);
-            int punches = StrikeUntilGone(world, tree, untilStump: true);
-            PickUpNewLoot(world, sink);
-            Count(world, StarterGameCatalog.WoodLog).Should().BePositive("a punched-down tree drops its logs");
-
-            StepTicks(world, 30 * (30 + 2));
+            // 3. Chop a second oak with the crafted wood axe and compare against bare-hand punches.
+            WalkTo(world, sink, TileCenter(oaks[1]));
             world.TrySelectHotbarSlot(Connection, (byte)axeSlot).Should().Be(OpStatus.Ok);
-            int chops = StrikeUntilGone(world, tree, untilStump: true);
+            int chops = StrikeUntilGone(world, oaks[1], untilStump: true);
 
             punches.Should().BeGreaterThan(1, "bare hands fell a tree slowly");
-            chops.Should().BePositive("the stump grew back into a full tree that the axe fells again");
+            chops.Should().BePositive("the wood axe fells an oak cleanly");
             chops.Should().BeLessThan(punches, "the wood axe chops faster than bare hands");
         }
         finally
@@ -137,43 +124,37 @@ public sealed class SurvivalBootstrapWorldTests
             ChunkWorld2D mirror = new(new ProceduralWorldGenerator(Seed), TileSize, 0.0008f);
             ItemCatalog items = world.ItemRules.ItemCatalog;
 
-            // 1. Spawn forage: every fallen branch and dry bush, by hand.
-            foreach ((int X, int Y) tile in FindProps(mirror, spawnTile, 9, MapPropType.FallenBranch).Concat(FindProps(mirror, spawnTile, 9, MapPropType.DryBush)))
-            {
-                WalkTo(world, sink, TileCenter(tile));
-                StrikeUntilGone(world, tile).Should().BePositive($"forage at {tile} comes up by hand");
-                PickUpNewLoot(world, sink);
-            }
-
-            // 2. Punched wood: two oaks felled with bare hands. Spawn forage regrows fast, so pick it again until there is fiber
-            //    for two ropes and the sword's binding.
-            foreach ((int X, int Y) tree in FindProps(mirror, spawnTile, 40, MapPropType.OakTree).Take(2))
+            // 1. Gather wood by punching oak trees and fiber from dry bushes with bare hands.
+            foreach ((int X, int Y) tree in FindProps(mirror, spawnTile, 60, MapPropType.OakTree).Take(3))
             {
                 WalkTo(world, sink, TileCenter(tree));
-
-                // Bare hands: the saplings a felled oak drops (ADR-040) must not end up in the hand that punches the next one.
-                HashSet<ushort> taken = [.. Inventory(world).Select(s => s.SlotIndex)];
-                world.TrySelectHotbarSlot(Connection, (byte)Enumerable.Range(0, 8).First(i => !taken.Contains((ushort)i))).Should().Be(OpStatus.Ok);
+                SelectEmptyHotbarSlot(world);
                 StrikeUntilGone(world, tree, untilStump: true).Should().BeGreaterThan(1, "bare hands fell an oak slowly");
                 PickUpNewLoot(world, sink);
             }
 
+            List<(int X, int Y)> bushes = FindProps(mirror, spawnTile, 45, MapPropType.DryBush);
             uint fiber = items.ResolveId("plant_fiber");
-            for (int round = 0; round < 4 && Count(world, fiber) < 8; round++)
+            for (int round = 0; round < 5 && Count(world, fiber) < 8; round++)
             {
-                StepTicks(world, 30 * ((int)world.PropRegrowth.SpawnForageRespawnSeconds + 1));
-                foreach ((int X, int Y) bush in FindProps(mirror, spawnTile, 9, MapPropType.DryBush))
+                if (round > 0)
+                {
+                    StepTicks(world, 30 * 6);
+                }
+
+                foreach ((int X, int Y) bush in bushes.Take(4))
                 {
                     WalkTo(world, sink, TileCenter(bush));
+                    SelectEmptyHotbarSlot(world);
                     _ = StrikeUntilGone(world, bush);
                     PickUpNewLoot(world, sink);
                 }
             }
 
-            Count(world, StarterGameCatalog.WoodLog).Should().BeGreaterThanOrEqualTo(8, "branches plus two punched oaks");
+            Count(world, StarterGameCatalog.WoodLog).Should().BeGreaterThanOrEqualTo(8, "punched oaks provide logs for all wood tools");
             Count(world, fiber).Should().BeGreaterThanOrEqualTo(8);
 
-            // 3. Every wood tool is a hand recipe: no station anywhere near the spawn clearing.
+            // 2. Every wood tool is a hand recipe: no station required.
             Craft(world, "rope", 2);
             Craft(world, "wood_plank", 3);
             Craft(world, "wood_axe", 1);
@@ -184,12 +165,10 @@ public sealed class SurvivalBootstrapWorldTests
             Count(world, pickaxe).Should().Be(1);
             Count(world, items.ResolveId("wood_sword")).Should().Be(1);
 
-            // 4. A boulder resists bare hands but breaks to the wood pickaxe, dropping stone.
+            // 3. A boulder resists bare hands but breaks to the wood pickaxe, dropping stone.
             (int X, int Y) boulder = FindProps(mirror, spawnTile, 60, MapPropType.Boulder).First();
             WalkTo(world, sink, TileCenter(boulder));
-            HashSet<ushort> occupied = [.. Inventory(world).Select(s => s.SlotIndex)];
-            byte emptyHand = (byte)Enumerable.Range(0, 8).First(i => !occupied.Contains((ushort)i));
-            world.TrySelectHotbarSlot(Connection, emptyHand).Should().Be(OpStatus.Ok);
+            SelectEmptyHotbarSlot(world);
             StepTicks(world, 30);
             world.TryHarvestProp(Connection, boulder.X, boulder.Y).Status.Should().Be(OpStatus.Forbidden, "bare hands cannot mine a boulder");
 
@@ -231,6 +210,13 @@ public sealed class SurvivalBootstrapWorldTests
         return (world, sink, ((int)MathF.Floor(spawn.X / TileSize), (int)MathF.Floor(spawn.Y / TileSize)));
     }
 
+    private static void SelectEmptyHotbarSlot(AuthoritativeWorld world)
+    {
+        HashSet<ushort> occupied = [.. Inventory(world).Select(s => s.SlotIndex)];
+        byte emptyHand = (byte)Enumerable.Range(0, 8).First(i => !occupied.Contains((ushort)i));
+        world.TrySelectHotbarSlot(Connection, emptyHand).Should().Be(OpStatus.Ok);
+    }
+
     private static void Craft(AuthoritativeWorld world, string recipeCode, ushort quantity)
     {
         world.ItemRules.RecipeCatalog.TryGetByCode(recipeCode, out CraftingRecipe? recipe).Should().BeTrue();
@@ -257,14 +243,22 @@ public sealed class SurvivalBootstrapWorldTests
         return [.. found.OrderBy(t => ((t.X - center.X) * (t.X - center.X)) + ((t.Y - center.Y) * (t.Y - center.Y)))];
     }
 
-    /// <summary>Steers the character with move inputs until it stands within a tile of <paramref name="target"/>.</summary>
+    /// <summary>Steers the character toward <paramref name="target"/> with simple perpendicular obstacle avoidance.</summary>
     private static void WalkTo(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, Vector2 target)
     {
         uint clientTick = 1U;
-        for (int tick = 0; tick < 30 * 60; tick++)
+        Vector2 lastCheckPos = default;
+        int detourTicksRemaining = 0;
+        float detourSign = 1f;
+        for (int tick = 0; tick < 30 * 90; tick++)
         {
             world.StepFixedTick();
             Vector2 at = sink.SelfPositions[Connection];
+            if (tick == 0)
+            {
+                lastCheckPos = at;
+            }
+
             Vector2 toTarget = target - at;
             if (toTarget.Length() <= TileSize)
             {
@@ -273,7 +267,27 @@ public sealed class SurvivalBootstrapWorldTests
                 return;
             }
 
-            world.EnqueueMoveInput(Connection, clientTick++, Vector2.Normalize(toTarget), sprint: false);
+            Vector2 dir = Vector2.Normalize(toTarget);
+            if (detourTicksRemaining > 0)
+            {
+                detourTicksRemaining--;
+                Vector2 perp = new(-dir.Y * detourSign, dir.X * detourSign);
+                world.EnqueueMoveInput(Connection, clientTick++, Vector2.Normalize((dir * 0.25f) + (perp * 0.95f)), sprint: false);
+                continue;
+            }
+
+            if (tick > 0 && tick % 8 == 0)
+            {
+                if (Vector2.Distance(at, lastCheckPos) < 2f)
+                {
+                    detourTicksRemaining = 12;
+                    detourSign = -detourSign;
+                }
+
+                lastCheckPos = at;
+            }
+
+            world.EnqueueMoveInput(Connection, clientTick++, dir, sprint: false);
         }
 
         throw new InvalidOperationException($"could not walk to {target}");

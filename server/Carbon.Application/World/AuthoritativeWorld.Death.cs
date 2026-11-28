@@ -77,6 +77,12 @@ public sealed partial class AuthoritativeWorld
             _simulation.Entities.SetVelocity(victim.Entity, new Velocity2D(0f, 0f, 5f));
         }
 
+        if (_simulation.Entities.HasCollider(victim.Entity))
+        {
+            Collider2D col = _simulation.Entities.GetCollider(victim.Entity);
+            _simulation.Entities.SetCollider(victim.Entity, col with { IsTrigger = true });
+        }
+
         victim.HasPendingInput = false;
         victim.HasPendingAttack = false;
         victim.PendingPickupLootId = 0UL;
@@ -116,6 +122,12 @@ public sealed partial class AuthoritativeWorld
         if (_simulation.Entities.HasVelocity(state.Entity))
         {
             _simulation.Entities.SetVelocity(state.Entity, new Velocity2D(0f, 0f, 5f));
+        }
+
+        if (_simulation.Entities.HasCollider(state.Entity))
+        {
+            Collider2D col = _simulation.Entities.GetCollider(state.Entity);
+            _simulation.Entities.SetCollider(state.Entity, col with { IsTrigger = false });
         }
 
         state.IsDead = false;

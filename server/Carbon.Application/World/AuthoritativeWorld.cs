@@ -1004,11 +1004,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private void CollectCooldownsLocked(PlayerState state, List<CooldownEntry> sink)
     {
+        if (!_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(state.Entity, out CooldownTracker? tracker))
+        {
+            return;
+        }
+
         ReadOnlySpan<SkillDefinition> skills = SkillCatalog.Skills.All;
         for (int i = 0; i < skills.Length; i++)
         {
             ushort sid = skills[i].Id;
-            float rem = this.GetCooldownSecondsRemaining(state.Cooldowns, SkillAbilityIdBase + sid);
+            float rem = this.GetCooldownSecondsRemaining(tracker, SkillAbilityIdBase + sid);
             if (rem > 0f)
             {
                 sink.Add(new CooldownEntry(sid, rem));
@@ -1042,6 +1047,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         uint remTicks = tracker.GetRemainingTicks(abilityId, _currentTick);
         return remTicks > 0U ? (float)remTicks / this.TickRate : 0f;
     }
+
+    private bool IsCooldownReadyLocked(Entity entity, uint abilityId) =>
+        !_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker) ||
+        tracker.IsReady(abilityId, _currentTick);
+
+    private void StartCooldownLocked(Entity entity, uint abilityId, uint durationTicks) =>
+        _simulation.Entities.GetAttachmentStore<CooldownTracker>()
+            .GetOrAdd(entity, static () => new CooldownTracker())
+            .StartCooldown(abilityId, _currentTick, durationTicks);
 
     internal static ulong HashChunk(ulong seed, int cx, int cy)
     {

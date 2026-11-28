@@ -215,7 +215,7 @@ public sealed class MultiplayerSessionTests
 
                 clientA.CycleNearestHostileTarget(32f).Should().BeFalse();
                 clientA.LockedTargetNetworkId.Should().Be(0UL);
-                clientA.IsNearForgeStation().Should().BeTrue("sanctuary starter area hosts Master Blacksmith");
+                clientA.IsNearForgeStation().Should().BeFalse("spawn clearing is empty and no longer hosts a Sanctuary Master Blacksmith");
                 clientA.LocalPlayerGold.Should().Be(321, "WalletSync pushes the persisted balance on world entry");
                 clientA.LocalPlayerDiamonds.Should().Be(4);
 
@@ -294,7 +294,7 @@ public sealed class MultiplayerSessionTests
                         int ty = pty + dy;
                         MapTile tile = clientA.ChunkWorld.GetTileAtWorld(tx, ty);
                         if (tile.Biome is not BiomeType.DeepOcean and not BiomeType.ShallowWater &&
-                            !clientA.ChunkWorld.HasSolidPropAt(tx, ty) &&
+                            !clientA.ChunkWorld.HasActivePropAt(tx, ty) &&
                             !clientA.ChunkWorld.Buildings.TryGetStructure(tx, ty, out _))
                         {
                             placeX = tx;

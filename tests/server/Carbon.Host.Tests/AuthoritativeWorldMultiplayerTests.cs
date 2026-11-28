@@ -23,7 +23,9 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
+using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
@@ -379,6 +381,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
             sink.SkillCasts.Should().Contain(c => c.CasterNetworkId == advEnter.PlayerNetworkId && c.AbilitySlot == SkillCatalog.WhirlwindId);
 
             // Forge upgrade +0 -> +1 on IronSword (slot 2) using mats in scout inventory (101UL)
+            int scoutTx = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f);
+            int scoutTy = (int)MathF.Floor(world.DefaultSpawnWorldPosition.Y / 32f);
+            world.Chunks.Buildings.ForcePlaceStructure(scoutTx + 1, scoutTy, StructureType.ForgeAnvil);
             world.TryUpgradeInventoryItem(101UL, 2).Should().Be(OpStatus.Ok);
             invSnapshot.Clear();
             world.GetInventorySnapshot(101UL, invSnapshot).Should().BeTrue();
@@ -443,6 +448,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             // No kit needed any more: the blueprint takes 4 of the hero's 50 stone chunks.
             world.TryPlaceStructure(701UL, wallTx, wallTy, StructureType.StoneWall).Status.Should().Be(OpStatus.Ok);
             world.TryDemolishStructure(701UL, wallTx, wallTy).Status.Should().Be(OpStatus.Ok, "cancelling the blueprint refunds the stone");
+            world.Chunks.Buildings.ForcePlaceStructure(wallTx, wallTy, StructureType.ForgeAnvil);
             List<(ushort SlotIndex, ItemSlot Slot)> refunded = [];
             world.GetInventorySnapshot(701UL, refunded).Should().BeTrue();
             refunded.Where(s => s.Slot.ItemId == StarterGameCatalog.StoneChunk).Sum(s => s.Slot.Quantity).Should().Be(50);
@@ -1559,9 +1565,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
             uint plantFiber = economy.Items.ResolveId("plant_fiber");
             bag.SetSlot(0, new ItemSlot(StarterGameCatalog.WoodAxe, 1, 0, 10f)); // worn, so the blacksmith has work
             bag.SetSlot(8, new ItemSlot(plantFiber, 4));
+            (int fx, int fy) = FindNearestVillageSmithyFrontTile(1337UL);
             CharacterRecord trader = new(
                 Guid.NewGuid(), accountId, "Trader", 1, default,
-                world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
+                (fx + 0.5f) * 32f, (fy + 0.5f) * 32f,
                 100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), now,
                 Gold: 500, Diamonds: 2, WalletSequence: 7, DiamondPity: 42);
             (await characters.TryCreateAsync(trader).ConfigureAwait(true)).Should().BeTrue();
@@ -1571,10 +1578,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             const ulong conn = 901UL;
             world.TryEnterWorld(conn, stored).Status.Should().Be(OpStatus.Ok);
-            world.StepFixedTick();
+            StepTicks(world, 12);
             sink.WalletSyncs.Should().Contain((conn, 500L, 2L, 7UL), "the client receives its persisted balance on world entry");
 
-            // The sanctuary blacksmith next to spawn charges a gold fee per repair (ADR-028): a live gold sink.
+            // The village smithy blacksmith charges a gold fee per repair (ADR-028): a live gold sink.
             List<(ushort SlotIndex, ItemSlot Slot)> inventory = [];
             world.GetInventorySnapshot(conn, inventory).Should().BeTrue();
             (ushort swordSlot, ItemSlot sword) = inventory.First(x => x.Slot.ItemId == StarterGameCatalog.IronSword);
@@ -1701,7 +1708,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
     }
 
     [Fact]
-    public async Task ForgeRecipe_AtSanctuaryBlacksmith_EnforcesUnlockLevelAndChargesStationFee()
+    public async Task ForgeRecipe_AtVillageSmithy_EnforcesUnlockLevelAndChargesStationFee()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-forge-craft-{Guid.NewGuid():N}.db");
         try
@@ -1722,6 +1729,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 entropy: TestGameplayEntropy.Create(1337UL));
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
+            (int fx, int fy) = FindNearestVillageSmithyFrontTile(1337UL);
             economy.Recipes.TryGetByCode("copper_ingot", out CraftingRecipe? copper).Should().BeTrue();
             economy.Recipes.TryGetByCode("iron_ingot", out CraftingRecipe? iron).Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
@@ -1730,13 +1738,13 @@ public sealed class AuthoritativeWorldMultiplayerTests
             bag.SetSlot(2, new ItemSlot(economy.Items.ResolveId("iron_ore"), 2));
             CharacterRecord smith = new(
                 Guid.NewGuid(), Guid.NewGuid(), "Smith", (ushort)copper!.UnlockLevel, default,
-                world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
+                (fx + 0.5f) * 32f, (fy + 0.5f) * 32f,
                 100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow, Gold: 100);
             world.TryEnterWorld(990UL, smith).Status.Should().Be(OpStatus.Ok);
-            world.StepFixedTick(); // spawns the sanctuary blacksmith next to spawn
+            StepTicks(world, 12); // builds village and spawns the smithy blacksmith beside the forge
 
             world.TryCraftRecipe(990UL, (ushort)iron!.Id, 1).Should().Be(OpStatus.Forbidden, $"iron ingots unlock at level {iron.UnlockLevel}");
-            world.TryCraftRecipe(990UL, (ushort)copper.Id, 1).Should().Be(OpStatus.Ok, "the sanctuary blacksmith is a forge station");
+            world.TryCraftRecipe(990UL, (ushort)copper.Id, 1).Should().Be(OpStatus.Ok, "the village smithy blacksmith is a forge station");
 
             long fee = economy.Prices.GetCraftingFee(copper);
             fee.Should().BePositive();
@@ -1758,6 +1766,34 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 File.Delete(dbPath);
             }
         }
+    }
+
+    private static (int X, int Y) FindNearestVillageSmithyFrontTile(ulong seed)
+    {
+        ProceduralWorldGenerator gen = new(seed);
+        for (int ring = 0; ring < 6; ring++)
+        {
+            for (int sy = -ring; sy <= ring; sy++)
+            {
+                for (int sx = -ring; sx <= ring; sx++)
+                {
+                    if (gen.Landmarks.GetSite(sx, sy).Type != PointOfInterestType.RiverVillage)
+                    {
+                        continue;
+                    }
+
+                    foreach (VillagePlot plot in gen.Landmarks.GetLayout(sx, sy).Plots)
+                    {
+                        if (plot.Role == VillageBuildingRole.Smithy)
+                        {
+                            return VillageBlueprint.FrontTile(plot);
+                        }
+                    }
+                }
+            }
+        }
+
+        throw new InvalidOperationException("No river village with a Smithy near the origin.");
     }
 
     /// <summary>Character store whose <see cref="SaveBatchAsync"/> blocks until the test releases it.</summary>
