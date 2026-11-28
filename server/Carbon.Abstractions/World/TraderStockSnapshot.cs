@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Items;
 
 namespace Carbon.Abstractions.World;
@@ -21,10 +22,10 @@ public readonly record struct TraderStockSnapshot(
     TraderKind Kind,
     long Epoch,
     int SecondsUntilRestock,
-    ushort[] ItemIds,
-    int[] UnitPrices,
-    ushort[] Stocked,
-    ushort[] Remaining,
-    ushort[] SellItemIds,
-    int[] SellPrices,
+    ReadOnlyMemory<ushort> ItemIds,
+    ReadOnlyMemory<int> UnitPrices,
+    ReadOnlyMemory<ushort> Stocked,
+    ReadOnlyMemory<ushort> Remaining,
+    ReadOnlyMemory<ushort> SellItemIds,
+    ReadOnlyMemory<int> SellPrices,
     bool CanRepair);

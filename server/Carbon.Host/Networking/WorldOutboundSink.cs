@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.S2C;
 using Microsoft.Extensions.Logging;
@@ -36,6 +37,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     private readonly TypedObjectPool<DeltaColumns> _deltaColumns;
     private readonly TypedObjectPool<StatusEffectColumns> _statusEffectColumns;
     private readonly TypedObjectPool<CooldownColumns> _cooldownColumns;
+    private readonly TypedObjectPool<TraderStockColumns> _traderStockColumns;
     private volatile IConnectionHub? _hub;
     private volatile IBufferPoolManager? _bufferPool;
 
@@ -54,6 +56,8 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         _statusEffectColumns = ObjectPool.Default.CreateTypedPool<StatusEffectColumns>();
         _ = ObjectPool.Default.SetMaxCapacity<CooldownColumns>(128);
         _cooldownColumns = ObjectPool.Default.CreateTypedPool<CooldownColumns>();
+        _ = ObjectPool.Default.SetMaxCapacity<TraderStockColumns>(64);
+        _traderStockColumns = ObjectPool.Default.CreateTypedPool<TraderStockColumns>();
     }
 
     /// <summary>Binds the live connection hub created by the host builder.</summary>
@@ -290,12 +294,34 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendTraderStock(ulong connectionId, TraderStockSnapshot stock)
+    public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (!this.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
         {
-            _ = DispatchTraderStockAsync(conn, stock, _logger);
+            return;
         }
+
+        TraderStockColumns columns;
+        if (stock.ItemIds.IsEmpty && stock.SellItemIds.IsEmpty)
+        {
+            columns = TraderStockColumns.Empty;
+        }
+        else
+        {
+            columns = _traderStockColumns.Get();
+            columns.CopyFrom(in stock);
+        }
+
+        _ = DispatchTraderStockAsync(
+            conn,
+            stock.TraderNetworkId,
+            stock.Kind,
+            stock.Epoch,
+            stock.SecondsUntilRestock,
+            stock.CanRepair,
+            columns,
+            _traderStockColumns,
+            _logger);
     }
 
     /// <inheritdoc/>
@@ -1154,30 +1180,73 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         }
     }
 
-    private static async Task DispatchTraderStockAsync(IConnection connection, TraderStockSnapshot stock, ILogger logger)
+    private static async Task DispatchTraderStockAsync(
+        IConnection connection,
+        ulong traderNetworkId,
+        TraderKind kind,
+        long epoch,
+        int secondsUntilRestock,
+        bool canRepair,
+        TraderStockColumns columns,
+        TypedObjectPool<TraderStockColumns> pool,
+        ILogger logger)
     {
         try
         {
             using PacketScope<TraderStock> lease = PacketFactory<TraderStock>.Acquire();
-            TraderStock pkt = lease.Value;
-            pkt.TraderNetworkId = stock.TraderNetworkId;
-            pkt.Kind = stock.Kind;
-            pkt.Epoch = stock.Epoch;
-            pkt.SecondsUntilRestock = stock.SecondsUntilRestock;
-            pkt.ItemIds = stock.ItemIds;
-            pkt.UnitPrices = stock.UnitPrices;
-            pkt.Stocked = stock.Stocked;
-            pkt.Remaining = stock.Remaining;
-            pkt.SellItemIds = stock.SellItemIds;
-            pkt.SellPrices = stock.SellPrices;
-            pkt.CanRepair = stock.CanRepair;
-
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            PopulateTraderStock(lease.Value, traderNetworkId, kind, epoch, secondsUntilRestock, canRepair, columns);
+            try
+            {
+                await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+            }
+            finally
+            {
+                ClearTraderStockColumns(lease.Value);
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(TraderStock), ex);
         }
+        finally
+        {
+            if (!ReferenceEquals(columns, TraderStockColumns.Empty))
+            {
+                pool.Return(columns);
+            }
+        }
+    }
+
+    internal static void PopulateTraderStock(
+        TraderStock pkt,
+        ulong traderNetworkId,
+        TraderKind kind,
+        long epoch,
+        int secondsUntilRestock,
+        bool canRepair,
+        TraderStockColumns columns)
+    {
+        pkt.TraderNetworkId = traderNetworkId;
+        pkt.Kind = kind;
+        pkt.Epoch = epoch;
+        pkt.SecondsUntilRestock = secondsUntilRestock;
+        pkt.ItemIds = columns.ItemIds;
+        pkt.UnitPrices = columns.UnitPrices;
+        pkt.Stocked = columns.Stocked;
+        pkt.Remaining = columns.Remaining;
+        pkt.SellItemIds = columns.SellItemIds;
+        pkt.SellPrices = columns.SellPrices;
+        pkt.CanRepair = canRepair;
+    }
+
+    internal static void ClearTraderStockColumns(TraderStock pkt)
+    {
+        pkt.ItemIds = ReadOnlyMemory<ushort>.Empty;
+        pkt.UnitPrices = ReadOnlyMemory<int>.Empty;
+        pkt.Stocked = ReadOnlyMemory<ushort>.Empty;
+        pkt.Remaining = ReadOnlyMemory<ushort>.Empty;
+        pkt.SellItemIds = ReadOnlyMemory<ushort>.Empty;
+        pkt.SellPrices = ReadOnlyMemory<int>.Empty;
     }
 
     /// <summary>Copies the owner's effect list (ADR-029 D9, with levels per ADR-036 D4) into the packet's parallel columns.</summary>

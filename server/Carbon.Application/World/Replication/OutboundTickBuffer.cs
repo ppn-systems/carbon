@@ -175,7 +175,19 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.TraderStocks.Count; i++)
         {
             OutboundTraderStock trader = batch.TraderStocks[i];
-            sink.SendTraderStock(trader.ConnectionId, trader.Stock);
+            TraderStockSnapshot snapshot = new(
+                trader.TraderNetworkId,
+                trader.Kind,
+                trader.Epoch,
+                trader.SecondsUntilRestock,
+                batch.TraderItemIds.Slice(trader.OfferOffset, trader.OfferCount),
+                batch.TraderUnitPrices.Slice(trader.OfferOffset, trader.OfferCount),
+                batch.TraderStocked.Slice(trader.OfferOffset, trader.OfferCount),
+                batch.TraderRemaining.Slice(trader.OfferOffset, trader.OfferCount),
+                batch.TraderSellItemIds.Slice(trader.SellOffset, trader.SellCount),
+                batch.TraderSellPrices.Slice(trader.SellOffset, trader.SellCount),
+                trader.CanRepair);
+            sink.SendTraderStock(trader.ConnectionId, in snapshot);
         }
 
         for (int i = 0; i < batch.PlayerDeaths.Count; i++)

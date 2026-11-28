@@ -47,6 +47,18 @@ internal sealed class OutboundBatch
 
     public List<OutboundTraderStock> TraderStocks { get; } = new(4);
 
+    public OutboundColumnBuffer<ushort> TraderItemIds { get; } = new(32);
+
+    public OutboundColumnBuffer<int> TraderUnitPrices { get; } = new(32);
+
+    public OutboundColumnBuffer<ushort> TraderStocked { get; } = new(32);
+
+    public OutboundColumnBuffer<ushort> TraderRemaining { get; } = new(32);
+
+    public OutboundColumnBuffer<ushort> TraderSellItemIds { get; } = new(32);
+
+    public OutboundColumnBuffer<int> TraderSellPrices { get; } = new(32);
+
     public List<OutboundPlayerDeath> PlayerDeaths { get; } = new(4);
 
     public List<OutboundOxygenSync> OxygenSyncs { get; } = new(32);
@@ -79,6 +91,12 @@ internal sealed class OutboundBatch
         this.StatusSyncs.Clear();
         this.StatusEntries.Clear();
         this.TraderStocks.Clear();
+        this.TraderItemIds.Clear();
+        this.TraderUnitPrices.Clear();
+        this.TraderStocked.Clear();
+        this.TraderRemaining.Clear();
+        this.TraderSellItemIds.Clear();
+        this.TraderSellPrices.Clear();
         this.PlayerDeaths.Clear();
         this.OxygenSyncs.Clear();
         this.SkillCasts.Clear();

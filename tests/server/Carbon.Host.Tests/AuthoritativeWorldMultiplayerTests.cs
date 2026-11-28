@@ -1814,7 +1814,15 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public List<(ulong ConnectionId, TraderStockSnapshot Stock)> TraderStocks { get; } = [];
 
         public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) =>
-            this.TraderStocks.Add((connectionId, stock));
+            this.TraderStocks.Add((connectionId, stock with
+            {
+                ItemIds = stock.ItemIds.ToArray(),
+                UnitPrices = stock.UnitPrices.ToArray(),
+                Stocked = stock.Stocked.ToArray(),
+                Remaining = stock.Remaining.ToArray(),
+                SellItemIds = stock.SellItemIds.ToArray(),
+                SellPrices = stock.SellPrices.ToArray(),
+            }));
 
         public List<(ulong ConnectionId, PlayerDeathSnapshot Death)> PlayerDeaths { get; } = [];
 

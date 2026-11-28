@@ -709,7 +709,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 (byte)character.Class,
                 character.Flags,
                 (ulong)playerState.Progression.UnlockedSkillMask,
-                CharacterProgressionBinaryCodec.Serialize(playerState.Progression));
+                CharacterProgressionBinaryCodec.GetOrSerializeShared(playerState.Progression));
         }
     }
 

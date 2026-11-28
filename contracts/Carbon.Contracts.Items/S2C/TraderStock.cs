@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
@@ -37,27 +38,27 @@ public sealed partial class TraderStock : PacketBase<TraderStock>, IPacketStatic
 
     /// <summary>Item id per stock slot.</summary>
     [SerializeOrder(4)]
-    public ushort[] ItemIds { get; set; } = [];
+    public ReadOnlyMemory<ushort> ItemIds { get; set; }
 
     /// <summary>Gold per unit per stock slot.</summary>
     [SerializeOrder(5)]
-    public int[] UnitPrices { get; set; } = [];
+    public ReadOnlyMemory<int> UnitPrices { get; set; }
 
     /// <summary>Units stocked this epoch per stock slot.</summary>
     [SerializeOrder(6)]
-    public ushort[] Stocked { get; set; } = [];
+    public ReadOnlyMemory<ushort> Stocked { get; set; }
 
     /// <summary>Units still for sale per stock slot.</summary>
     [SerializeOrder(7)]
-    public ushort[] Remaining { get; set; } = [];
+    public ReadOnlyMemory<ushort> Remaining { get; set; }
 
     /// <summary>Items the player carries that the trader buys.</summary>
     [SerializeOrder(8)]
-    public ushort[] SellItemIds { get; set; } = [];
+    public ReadOnlyMemory<ushort> SellItemIds { get; set; }
 
     /// <summary>Gold the trader pays per unit of <see cref="SellItemIds"/>.</summary>
     [SerializeOrder(9)]
-    public int[] SellPrices { get; set; } = [];
+    public ReadOnlyMemory<int> SellPrices { get; set; }
 
     /// <summary>Whether this trader also repairs gear at its forge (blacksmith).</summary>
     [SerializeOrder(10)]

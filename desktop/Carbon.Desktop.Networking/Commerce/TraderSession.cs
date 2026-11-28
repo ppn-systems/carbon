@@ -135,12 +135,12 @@ public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) 
             pkt.Kind,
             pkt.Epoch,
             DateTimeOffset.UtcNow.AddSeconds(pkt.SecondsUntilRestock),
-            [.. pkt.ItemIds],
-            [.. pkt.UnitPrices],
-            [.. pkt.Stocked],
-            [.. pkt.Remaining],
-            [.. pkt.SellItemIds],
-            [.. pkt.SellPrices],
+            [.. pkt.ItemIds.Span],
+            [.. pkt.UnitPrices.Span],
+            [.. pkt.Stocked.Span],
+            [.. pkt.Remaining.Span],
+            [.. pkt.SellItemIds.Span],
+            [.. pkt.SellPrices.Span],
             pkt.CanRepair);
         Volatile.Write(ref _activeTrader, view);
     }

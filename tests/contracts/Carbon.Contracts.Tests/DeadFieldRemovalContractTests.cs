@@ -144,18 +144,25 @@ public sealed class DeadFieldRemovalContractTests
     [Fact]
     public void TraderStock_RoundTrip_KeepsStockPricesAndRepairFlag()
     {
+        ushort[] itemIds = [4, 9];
+        int[] unitPrices = [2, 15];
+        ushort[] stocked = [20, 5];
+        ushort[] remaining = [18, 5];
+        ushort[] sellItemIds = [4];
+        int[] sellPrices = [1];
+
         using TraderStock packet = new()
         {
             TraderNetworkId = 77UL,
             Kind = TraderKind.Merchant,
             Epoch = 12L,
             SecondsUntilRestock = 600,
-            ItemIds = [4, 9],
-            UnitPrices = [2, 15],
-            Stocked = [20, 5],
-            Remaining = [18, 5],
-            SellItemIds = [4],
-            SellPrices = [1],
+            ItemIds = itemIds,
+            UnitPrices = unitPrices,
+            Stocked = stocked,
+            Remaining = remaining,
+            SellItemIds = sellItemIds,
+            SellPrices = sellPrices,
             CanRepair = true,
         };
         using TraderStock copy = TraderStock.Deserialize(packet.Serialize());
@@ -164,12 +171,12 @@ public sealed class DeadFieldRemovalContractTests
         Assert.Equal(TraderKind.Merchant, copy.Kind);
         Assert.Equal(12L, copy.Epoch);
         Assert.Equal(600, copy.SecondsUntilRestock);
-        Assert.Equal(packet.ItemIds, copy.ItemIds);
-        Assert.Equal(packet.UnitPrices, copy.UnitPrices);
-        Assert.Equal(packet.Stocked, copy.Stocked);
-        Assert.Equal(packet.Remaining, copy.Remaining);
-        Assert.Equal(packet.SellItemIds, copy.SellItemIds);
-        Assert.Equal(packet.SellPrices, copy.SellPrices);
+        Assert.Equal(packet.ItemIds.ToArray(), copy.ItemIds.ToArray());
+        Assert.Equal(packet.UnitPrices.ToArray(), copy.UnitPrices.ToArray());
+        Assert.Equal(packet.Stocked.ToArray(), copy.Stocked.ToArray());
+        Assert.Equal(packet.Remaining.ToArray(), copy.Remaining.ToArray());
+        Assert.Equal(packet.SellItemIds.ToArray(), copy.SellItemIds.ToArray());
+        Assert.Equal(packet.SellPrices.ToArray(), copy.SellPrices.ToArray());
         Assert.True(copy.CanRepair);
     }
 
