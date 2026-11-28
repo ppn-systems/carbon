@@ -141,6 +141,7 @@ public sealed partial class IdentityHandlers
     /// <summary>Opcode <c>0x0103</c>. Streams all characters belonging to the signed-in account.</summary>
     [PacketOpcode(IdentityOpCode.CharacterListRequest)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
     [PacketTimeout(10_000)]
     public async ValueTask HandleCharacterListAsync(IPacketContext<CharacterListRequest> context)
     {
@@ -194,6 +195,7 @@ public sealed partial class IdentityHandlers
     /// <summary>Opcode <c>0x0104</c>. Creates a new character starting near the world origin spawn.</summary>
     [PacketOpcode(IdentityOpCode.CharacterCreate)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
     [PacketTimeout(10_000)]
     public async ValueTask HandleCharacterCreateAsync(IPacketContext<CharacterCreate> context)
     {
@@ -243,6 +245,7 @@ public sealed partial class IdentityHandlers
     /// <summary>Opcode <c>0x0105</c>. Spawns an owned character into the authoritative world simulation.</summary>
     [PacketOpcode(IdentityOpCode.CharacterSelect)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
     [PacketTimeout(10_000)]
     public async ValueTask HandleCharacterSelectAsync(IPacketContext<CharacterSelect> context)
     {

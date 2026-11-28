@@ -76,6 +76,7 @@ public sealed partial class EntityHandlers
     /// <summary>Opcode <c>0x1203</c>. Queues a ground loot pickup attempt.</summary>
     [PacketOpcode(EntityOpCode.PickupLoot)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     public ValueTask HandlePickupLootAsync(IPacketContext<EntityPickupLoot> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -88,6 +89,7 @@ public sealed partial class EntityHandlers
     /// <summary>Opcode <c>0x1204</c>. Allocates an unspent attribute or skill mastery point.</summary>
     [PacketOpcode(EntityOpCode.AllocateCharacterPoint)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     public async ValueTask HandleAllocatePointAsync(IPacketContext<EntityAllocatePoint> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -105,6 +107,7 @@ public sealed partial class EntityHandlers
     /// <summary>Opcode <c>0x1205</c>. Starts resting (bed sleep or sitting) or stands the player up (ADR-018).</summary>
     [PacketOpcode(EntityOpCode.RestRequest)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     public async ValueTask HandleRestRequestAsync(IPacketContext<EntityRestRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -119,6 +122,7 @@ public sealed partial class EntityHandlers
     /// <summary>Opcode <c>0x4079</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
     [PacketOpcode(ItemOpCode.RespawnRequest)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     public async ValueTask HandleRespawnRequestAsync(IPacketContext<RespawnRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);

@@ -20,4 +20,14 @@ internal sealed class BuildJob
     /// <summary>Gets whether this is a construction job on the site anchored at (<paramref name="anchorX"/>, <paramref name="anchorY"/>).</summary>
     public bool IsConstructing(int anchorX, int anchorY) =>
         this.Kind == BuildJobKind.Construct && this.TileX == anchorX && this.TileY == anchorY;
+
+    /// <summary>Clears any active construction or deconstruction job.</summary>
+    public void Clear()
+    {
+        this.Kind = BuildJobKind.None;
+        this.TileX = 0;
+        this.TileY = 0;
+        this.LastPushedBucket = -1;
+        this.LastPushedStage = default;
+    }
 }

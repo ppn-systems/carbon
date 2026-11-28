@@ -92,7 +92,7 @@ public sealed partial class AuthoritativeWorld
 
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead)
             {
                 return OpStatus.Forbidden;
             }
@@ -139,6 +139,7 @@ public sealed partial class AuthoritativeWorld
         lock (_gate)
         {
             if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
                 !_simulation.Entities.HasTransform(state.Entity))
             {
                 return OpStatus.Forbidden;
@@ -207,6 +208,7 @@ public sealed partial class AuthoritativeWorld
         lock (_gate)
         {
             if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
                 !_simulation.Entities.HasTransform(state.Entity))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
@@ -267,7 +269,9 @@ public sealed partial class AuthoritativeWorld
         lock (_gate)
         {
             bool needsTransform = command.Kind == InventorySlotCommandKind.Drop;
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || (needsTransform && !_simulation.Entities.HasTransform(state.Entity)))
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
+                (needsTransform && !_simulation.Entities.HasTransform(state.Entity)))
             {
                 return OpStatus.Forbidden;
             }

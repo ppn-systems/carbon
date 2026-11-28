@@ -82,6 +82,7 @@ public sealed partial class AuthoritativeWorld
         victim.PendingPickupLootId = 0UL;
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Died);
         victim.EatingSlot = -1;
+        victim.Build.Clear();
         this.WakeLocked(victim);
         this.ClearAggroAgainstTargetLocked(victim.Entity, deathPos);
         _statusEffects.Clear(victim.Entity); // ADR-029: death clears every status effect

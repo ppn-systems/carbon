@@ -90,6 +90,7 @@ public sealed partial class MapHandlers
     /// <summary>Opcode <c>0x1103</c>. Applies tool-tiered harvesting damage to a natural prop within range.</summary>
     [PacketOpcode(MapOpCode.PropHarvest)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     public async ValueTask HandlePropHarvestAsync(IPacketContext<MapPropHarvest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -104,6 +105,7 @@ public sealed partial class MapHandlers
     /// <summary>Opcode <c>0x1104</c>. Places a player structure blueprint on a valid tile within range (requires owning a matching kit).</summary>
     [PacketOpcode(MapOpCode.StructurePlace)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     public async ValueTask HandleStructurePlaceAsync(IPacketContext<MapStructurePlace> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -129,6 +131,7 @@ public sealed partial class MapHandlers
     /// <summary>Opcode <c>0x1105</c>. Demolishes an existing constructed structure within range.</summary>
     [PacketOpcode(MapOpCode.StructureDemolish)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     public async ValueTask HandleStructureDemolishAsync(IPacketContext<MapStructureDemolish> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -143,6 +146,7 @@ public sealed partial class MapHandlers
     /// <summary>Opcode <c>0x1106</c>. Toggles a constructed door open or closed within range.</summary>
     [PacketOpcode(MapOpCode.DoorToggle)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     public async ValueTask HandleDoorToggleAsync(IPacketContext<MapDoorToggle> context)
     {
         ArgumentNullException.ThrowIfNull(context);

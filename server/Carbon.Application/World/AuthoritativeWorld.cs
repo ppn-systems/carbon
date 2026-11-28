@@ -807,6 +807,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         lock (_gate)
         {
             if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
                 !_simulation.Entities.IsAlive(state.Entity))
             {
                 return OpStatus.Forbidden;

@@ -8,6 +8,7 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Handlers.Internal;
+using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -18,9 +19,13 @@ namespace Carbon.Handlers.Items;
 // with TraderStock when a request succeeds.
 public sealed partial class ItemHandlers
 {
+    private const int MaxSellBatchLines = 36;
+    private const int MaxBuyBatchLines = 16;
+
     /// <summary>Opcode <c>0x4040</c>. Opens a trader; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.TraderOpen)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     public async ValueTask HandleTraderOpenAsync(IPacketContext<TraderOpenRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -39,6 +44,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4052</c>. Sells a whole basket, all or nothing; replies with <see cref="TraderBatchResult"/> (ADR-025 D18).</summary>
     [PacketOpcode(ItemOpCode.TraderSellBatch)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     [PacketTimeout(5_000)]
     public async ValueTask HandleTraderSellBatchAsync(IPacketContext<TraderSellBatchRequest> context)
     {
@@ -46,15 +52,30 @@ public sealed partial class ItemHandlers
 
         // Copied before the first await: the pooled packet and its lists may be recycled while suspended.
         IPacketSender sender = context.Sender;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        IConnection connection = context.Connection;
         TraderSellBatchRequest p = context.Packet;
         ulong trader = p.TraderNetworkId;
+        if (p.SlotIndices is not { Length: > 0 and <= MaxSellBatchLines } slotIndices ||
+            p.ItemIds is not { Length: int itemLen } itemIds ||
+            p.Quantities is not { Length: int qtyLen } quantities ||
+            itemLen != slotIndices.Length ||
+            qtyLen != slotIndices.Length)
+        {
+            await ReplyBatchAsync(
+                sender,
+                trader,
+                TradeBatchKind.Sell,
+                new WorldMutationOutcome(OpStatus.Invalid, new TradeBatchReceipt(TradeBatchError.InvalidRequest, byte.MaxValue).Pack())).ConfigureAwait(false);
+            return;
+        }
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         WorldMutationOutcome outcome = await _world.Trade.SubmitTraderSellBatchAsync(
             connectionId,
             trader,
-            [.. p.SlotIndices],
-            [.. p.ItemIds],
-            [.. p.Quantities],
+            [.. slotIndices],
+            [.. itemIds],
+            [.. quantities],
             p.ExpectedGold).ConfigureAwait(false);
         await ReplyBatchAsync(sender, trader, TradeBatchKind.Sell, outcome).ConfigureAwait(false);
     }
@@ -62,22 +83,38 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4053</c>. Buys a whole cart, all or nothing; replies with <see cref="TraderBatchResult"/> (ADR-025 D18).</summary>
     [PacketOpcode(ItemOpCode.TraderBuyBatch)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     [PacketTimeout(5_000)]
     public async ValueTask HandleTraderBuyBatchAsync(IPacketContext<TraderBuyBatchRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        IConnection connection = context.Connection;
         TraderBuyBatchRequest p = context.Packet;
         ulong trader = p.TraderNetworkId;
+        if (p.StockSlots is not { Length: > 0 and <= MaxBuyBatchLines } stockSlots ||
+            p.ItemIds is not { Length: int itemLen } itemIds ||
+            p.Quantities is not { Length: int qtyLen } quantities ||
+            itemLen != stockSlots.Length ||
+            qtyLen != stockSlots.Length)
+        {
+            await ReplyBatchAsync(
+                sender,
+                trader,
+                TradeBatchKind.Buy,
+                new WorldMutationOutcome(OpStatus.Invalid, new TradeBatchReceipt(TradeBatchError.InvalidRequest, byte.MaxValue).Pack())).ConfigureAwait(false);
+            return;
+        }
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         WorldMutationOutcome outcome = await _world.Trade.SubmitTraderBuyBatchAsync(
             connectionId,
             trader,
             p.Epoch,
-            [.. p.StockSlots],
-            [.. p.ItemIds],
-            [.. p.Quantities],
+            [.. stockSlots],
+            [.. itemIds],
+            [.. quantities],
             p.ExpectedGold).ConfigureAwait(false);
         await ReplyBatchAsync(sender, trader, TradeBatchKind.Buy, outcome).ConfigureAwait(false);
     }

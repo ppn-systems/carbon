@@ -68,6 +68,7 @@ public sealed partial class AuthoritativeWorld
         lock (_gate)
         {
             if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
                 !_simulation.Entities.HasTransform(state.Entity))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0U);

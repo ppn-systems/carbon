@@ -65,13 +65,15 @@ public sealed partial class AuthoritativeWorld
 
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead)
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
             // The "harvest nearby" key deliberately reaches the interact range (the client searches +/-2 tiles).
-            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY))
+            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
+                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
             {
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
@@ -183,7 +185,8 @@ public sealed partial class AuthoritativeWorld
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY))
+            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
+                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
             {
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
@@ -205,12 +208,14 @@ public sealed partial class AuthoritativeWorld
         lock (_gate)
         {
             if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
                 !this.TryGetBuildActorLocked(state, out BuildActor actor))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY))
+            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
+                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
             {
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
@@ -230,12 +235,14 @@ public sealed partial class AuthoritativeWorld
 
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead)
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY))
+            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
+                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
             {
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
@@ -519,7 +526,7 @@ public sealed partial class AuthoritativeWorld
         foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
             PlayerState state = kvp.Value;
-            if (state.Build.Kind == BuildJobKind.None || !this.TryGetBuildActorLocked(state, out BuildActor actor))
+            if (state.IsDead || state.Build.Kind == BuildJobKind.None || !this.TryGetBuildActorLocked(state, out BuildActor actor))
             {
                 continue;
             }

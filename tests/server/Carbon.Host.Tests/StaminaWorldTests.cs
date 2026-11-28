@@ -134,7 +134,7 @@ public sealed class StaminaWorldTests
         f.Step(3 * TicksPerSecond);
 
         f.Stamina().Should().Be(atDeath, "a dead player does not regenerate (ADR-031, ADR-033)");
-        f.World.TryHarvestProp(ConnectionId, f.PropTileX, f.PropTileY).Status.Should().Be(OpStatus.RateLimited);
+        f.World.TryHarvestProp(ConnectionId, f.PropTileX, f.PropTileY).Status.Should().Be(OpStatus.Forbidden);
         f.Sink.PropChanges.Should().BeEmpty("a dead player cannot swing");
         f.Stamina().Should().Be(atDeath);
         f.World.StepFixedTick();

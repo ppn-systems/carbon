@@ -38,6 +38,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4001</c>. Streams active inventory slots ending in a terminator.</summary>
     [PacketOpcode(ItemOpCode.InventoryRequest)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(5, 5)]
     [PacketTimeout(5_000)]
     public async ValueTask HandleInventoryRequestAsync(IPacketContext<InventoryRequest> context)
     {
@@ -96,6 +97,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4003</c>. Validates and executes a crafting recipe request.</summary>
     [PacketOpcode(ItemOpCode.CraftItem)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     [PacketTimeout(5_000)]
     public async ValueTask HandleCraftItemAsync(IPacketContext<CraftItem> context)
     {
@@ -130,6 +132,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4005</c>. Queues a forge enhancement attempt and answers with <see cref="EnhancementResult"/> (ADR-024).</summary>
     [PacketOpcode(ItemOpCode.UpgradeInventoryItem)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     [PacketTimeout(5_000)]
     public async ValueTask HandleUpgradeInventoryItemAsync(IPacketContext<UpgradeInventoryItem> context)
     {
@@ -160,6 +163,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4006</c>. Drops an inventory stack onto the ground as pickupable loot.</summary>
     [PacketOpcode(ItemOpCode.DropInventoryItem)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     public async ValueTask HandleDropInventoryItemAsync(IPacketContext<DropInventoryItem> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -196,6 +200,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x400B</c>. Merges and sorts the backpack on the server (ADR-020).</summary>
     [PacketOpcode(ItemOpCode.SortInventory)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     public async ValueTask HandleSortInventoryAsync(IPacketContext<SortInventory> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -209,6 +214,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x400C</c>. Destroys items in a slot permanently (ADR-020).</summary>
     [PacketOpcode(ItemOpCode.DestroyInventoryItem)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     public async ValueTask HandleDestroyInventoryItemAsync(IPacketContext<DestroyInventoryItem> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -227,6 +233,7 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4050</c>. Queues repairing one item for materials and answers with <see cref="RepairItemResult"/> (ADR-028).</summary>
     [PacketOpcode(ItemOpCode.RepairItemRequest)]
     [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
     [PacketTimeout(5_000)]
     public async ValueTask HandleRepairItemRequestAsync(IPacketContext<RepairItemRequest> context)
     {
