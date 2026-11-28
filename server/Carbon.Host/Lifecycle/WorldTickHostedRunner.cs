@@ -30,12 +30,17 @@ internal sealed class WorldTickHostedRunner
     /// Stops the host (its network app) when a tick throws, so no player is accepted into a world that no longer ticks.
     /// </param>
     public WorldTickHostedRunner(IWorldSimulationLoop world, ILogger<WorldTickHostedRunner> logger, Action stopHost)
+        : this(world, logger, stopHost, flushEveryTicks: null)
+    {
+    }
+
+    internal WorldTickHostedRunner(IWorldSimulationLoop world, ILogger<WorldTickHostedRunner> logger, Action stopHost, int? flushEveryTicks)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _stopHost = stopHost ?? throw new ArgumentNullException(nameof(stopHost));
         _tickInterval = TimeSpan.FromSeconds(1.0 / Math.Max(1, (int)world.TickRate));
-        _flushEveryTicks = Math.Max(1, world.TickRate * 10);
+        _flushEveryTicks = flushEveryTicks is > 0 ? flushEveryTicks.Value : Math.Max(1, world.TickRate * 10);
     }
 
     /// <summary>
@@ -51,6 +56,7 @@ internal sealed class WorldTickHostedRunner
         PeriodicTimer timer = new(_tickInterval);
         using PeriodicTimer timerScope = timer;
         int ticksSinceFlush = 0;
+        Task? activeFlush = null;
 
         try
         {
@@ -62,17 +68,9 @@ internal sealed class WorldTickHostedRunner
                 if (ticksSinceFlush >= _flushEveryTicks)
                 {
                     ticksSinceFlush = 0;
-                    try
+                    if (activeFlush is null || activeFlush.IsCompleted)
                     {
-                        await _world.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
-                    }
-                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                    {
-                        throw;
-                    }
-                    catch (Exception ex) when (ex is not OutOfMemoryException)
-                    {
-                        _logger.LogError(ex, "Periodic persistence flush failed; will retry on next interval.");
+                        activeFlush = this.RunPeriodicFlushAsync(ct);
                     }
                 }
             }
@@ -96,6 +94,11 @@ internal sealed class WorldTickHostedRunner
         }
         finally
         {
+            if (activeFlush is not null)
+            {
+                await activeFlush.ConfigureAwait(false);
+            }
+
             // No more ticks will run: answer queued handler commands instead of leaving them waiting (ADR-017 D4).
             _world.FailPendingCommands();
             try
@@ -115,5 +118,21 @@ internal sealed class WorldTickHostedRunner
         }
 
         return outcome;
+    }
+
+    private async Task RunPeriodicFlushAsync(CancellationToken ct)
+    {
+        try
+        {
+            await _world.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Shutdown supersedes in-flight periodic flush; final flush runs synchronously next.
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogError(ex, "Periodic persistence flush failed; will retry on next interval.");
+        }
     }
 }
