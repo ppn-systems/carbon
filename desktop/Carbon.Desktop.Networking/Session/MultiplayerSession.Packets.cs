@@ -673,10 +673,10 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private async Task SendGameplayDatagramOrTcpAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+    private async ValueTask SendGameplayPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+        TPacket packet,
         DeliveryMethod deliveryMethod,
-        byte channel,
-        Action<TPacket> populate)
+        byte channel)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         DatagramSession? udp = _udpSession;
@@ -684,9 +684,7 @@ public sealed partial class MultiplayerSession
         {
             try
             {
-                using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-                populate(lease.Value);
-                await udp.SendAsync(lease.Value, deliveryMethod, channel, CancellationToken.None).ConfigureAwait(false);
+                await udp.SendAsync(packet, deliveryMethod, channel, CancellationToken.None).ConfigureAwait(false);
                 return;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -695,10 +693,10 @@ public sealed partial class MultiplayerSession
             }
         }
 
-        await this.SendTcpPooledAsync(populate).ConfigureAwait(false);
+        await this.SendTcpPacketAsync(packet).ConfigureAwait(false);
     }
 
-    private async Task SendTcpPooledAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> populate)
+    private async ValueTask SendTcpPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         TcpSession? tcp = _tcpSession;
@@ -709,9 +707,7 @@ public sealed partial class MultiplayerSession
 
         try
         {
-            using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-            populate(lease.Value);
-            await tcp.SendAsync(lease.Value, tcp.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
+            await tcp.SendAsync(packet, tcp.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
