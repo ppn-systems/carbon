@@ -138,7 +138,7 @@ internal sealed class LocalPlayerState
         this.Class = (HeroArchetypeClass)enter.ClassId;
         this.Traits = enter.Traits;
         this.SkillCooldowns.Clear();
-        _ = CharacterProgressionBinaryCodec.TryDeserializeInto(enter.ProgressionBlob ?? [], this.Progression);
+        _ = CharacterProgressionBinaryCodec.TryDeserializeInto(enter.ProgressionBlob.Span, this.Progression);
         if (enter.UnlockedSkillMask != 0UL)
         {
             this.Progression.SetUnlockedSkillMask(this.Progression.UnlockedSkillMask | (CharacterSkillMask)enter.UnlockedSkillMask);

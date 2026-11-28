@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Common;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
@@ -112,7 +113,7 @@ public sealed partial class CharacterEnterWorld : PacketBase<CharacterEnterWorld
 
     /// <summary>Versioned binary character progression payload (attributes + skill ranks).</summary>
     [SerializeOrder(23)]
-    public byte[] ProgressionBlob { get; set; } = [];
+    public ReadOnlyMemory<byte> ProgressionBlob { get; set; }
 
     /// <summary>Race id of the entered character (<c>races.json</c>, ADR-042).</summary>
     [SerializeOrder(24)]

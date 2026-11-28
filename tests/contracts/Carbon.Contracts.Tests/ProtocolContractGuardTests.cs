@@ -179,6 +179,7 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((byte)HeroArchetypeClass.Arcanist, summaryCopy.ClassId);
         Assert.Equal(CharacterTraits.StarterLoadoutGranted | CharacterTraits.ForgeUnlocked, summaryCopy.Traits);
 
+        byte[] enterProgBlob = [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
         using CharacterEnterWorld enter = new()
         {
             Status = Carbon.Contracts.Common.OpStatus.Ok,
@@ -196,7 +197,7 @@ public sealed class ProtocolContractGuardTests
             ClassId = (byte)HeroArchetypeClass.Ranger,
             Traits = CharacterTraits.StarterLoadoutGranted,
             UnlockedSkillMask = 0b0101UL,
-            ProgressionBlob = [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            ProgressionBlob = enterProgBlob,
         };
         using CharacterEnterWorld enterCopy = CharacterEnterWorld.Deserialize(enter.Serialize());
         Assert.Equal((ushort)7, enterCopy.RaceId);
@@ -206,7 +207,7 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((byte)HeroArchetypeClass.Ranger, enterCopy.ClassId);
         Assert.Equal(CharacterTraits.StarterLoadoutGranted, enterCopy.Traits);
         Assert.Equal(0b0101UL, enterCopy.UnlockedSkillMask);
-        Assert.Equal(enter.ProgressionBlob, enterCopy.ProgressionBlob);
+        Assert.Equal(enter.ProgressionBlob.ToArray(), enterCopy.ProgressionBlob.ToArray());
 
         using EntityDeltaBatch batch = new()
         {

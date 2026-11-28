@@ -175,7 +175,7 @@ public sealed partial class IdentityHandlers
                 item.PositionY = c.PositionY;
                 item.RaceId = c.Look.RaceId;
                 item.BodyType = c.Look.BodyType;
-                item.AppearanceOptions = c.Look.ToOptionArray();
+                item.AppearanceOptions = c.Look.ToOptionArray(item.AppearanceOptions);
                 item.ClassId = (byte)c.Class;
                 item.Traits = c.Flags;
                 await sender.ReplyAsync(item).ConfigureAwait(false);
@@ -357,7 +357,7 @@ public sealed partial class IdentityHandlers
             reply.ClassId = result.ClassId;
             reply.Traits = result.Traits;
             reply.UnlockedSkillMask = result.UnlockedSkillMask;
-            reply.ProgressionBlob = result.ProgressionBlob ?? [];
+            reply.ProgressionBlob = result.ProgressionBlob is { Length: > 0 } blob ? blob : ReadOnlyMemory<byte>.Empty;
             return sender.ReplyAsync(reply).DisposeOnCompletionAsync(lease);
         }
         catch
