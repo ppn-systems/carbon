@@ -88,7 +88,6 @@ internal static class DesktopInputController
             ToggleHudPressed: keyboard.IsKeyPressed(Key.F1),
             HarvestPressed: keyboard.IsKeyPressed(Key.F),
             ToggleDoorPressed: keyboard.IsKeyPressed(Key.G),
-            PlaceStructurePressed: keyboard.IsKeyPressed(Key.H),
             DemolishStructurePressed: keyboard.IsKeyPressed(Key.Z),
             ToggleDebugPressed: keyboard.IsKeyPressed(Key.F3),
             ScreenshotPressed: keyboard.IsKeyPressed(Key.F12),

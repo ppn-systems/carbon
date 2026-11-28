@@ -971,21 +971,29 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public bool TryPlaceStarterWall(out (int ChunkX, int ChunkY) centerChunk)
+    public bool TryPlaceStructure(int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North)
     {
-        centerChunk = default;
-        if (!this.IsReady || _tcpSession is not { IsConnected: true })
+        _ = rotation;
+        if (!this.IsReady || _tcpSession is not { IsConnected: true } || structureType == StructureType.None)
         {
             return false;
         }
 
-        Vector2 pos = this.LocalPlayerInterpolatedPosition;
-        int ptx = (int)MathF.Floor(pos.X / _tileSize) + 2;
-        int pty = (int)MathF.Floor(pos.Y / _tileSize);
+        uint kitItemId = _items.Rules.ResolveStructureKitItemId((byte)structureType);
+        if (kitItemId == 0U)
+        {
+            return false;
+        }
 
-        _ = this.DispatchStructurePlaceAsync(ptx, pty);
+        lock (_worldGate)
+        {
+            if (_inventory.CountItem(kitItemId) <= 0)
+            {
+                return false;
+            }
+        }
 
-        centerChunk = (Chunk2D.ToChunkCoord(ptx), Chunk2D.ToChunkCoord(pty));
+        _ = this.DispatchStructurePlaceAsync(tileX, tileY, structureType);
         return true;
     }
 
@@ -1137,13 +1145,13 @@ public sealed partial class MultiplayerSession
         await this.SendTcpPacketAsync(p).ConfigureAwait(false);
     }
 
-    private async Task DispatchStructurePlaceAsync(int tileX, int tileY)
+    private async Task DispatchStructurePlaceAsync(int tileX, int tileY, StructureType structureType)
     {
         using PacketScope<MapStructurePlace> lease = PacketFactory<MapStructurePlace>.Acquire();
         MapStructurePlace p = lease.Value;
         p.TileX = tileX;
         p.TileY = tileY;
-        p.StructureType = (byte)StructureType.WoodWall;
+        p.StructureType = (byte)structureType;
         await this.SendTcpPacketAsync(p).ConfigureAwait(false);
     }
 

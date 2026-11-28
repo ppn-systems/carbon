@@ -161,7 +161,8 @@ public sealed partial class AuthoritativeWorld
         int tileX,
         int tileY,
         StructureType structureType,
-        StructureRotation rotation = StructureRotation.North)
+        StructureRotation rotation = StructureRotation.North,
+        bool requireKit = false)
     {
         if (structureType == StructureType.None)
         {
@@ -171,7 +172,13 @@ public sealed partial class AuthoritativeWorld
         lock (_gate)
         {
             if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
                 !_simulation.Entities.HasTransform(state.Entity))
+            {
+                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+            }
+
+            if (requireKit && !this.HasStructureKitLocked(state, structureType))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
@@ -184,6 +191,12 @@ public sealed partial class AuthoritativeWorld
             BuildMutationResult result = this.PlaceBlueprintLocked(state, tileX, tileY, structureType, rotation);
             return ConstructionService.ToOutcome(result, _construction.ChunkRevision(tileX, tileY));
         }
+    }
+
+    private bool HasStructureKitLocked(PlayerState state, StructureType structureType)
+    {
+        uint kitItemId = _itemRules.ResolveStructureKitItemId((byte)structureType);
+        return kitItemId != 0U && state.Inventory.CountItem(kitItemId) > 0;
     }
 
     /// <summary>Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>

@@ -12,7 +12,7 @@ internal interface IWorldCommandHandlers
 {
     WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY);
 
-    WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation);
+    WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation, bool requireKit = false);
 
     WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY);
 

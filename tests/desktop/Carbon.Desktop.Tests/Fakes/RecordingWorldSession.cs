@@ -201,7 +201,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1) => Unused<bool>();
     public IRepairSession Repair => Unused<IRepairSession>();
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk) => throw NotUsed();
-    public bool TryPlaceStarterWall(out (int ChunkX, int ChunkY) centerChunk) => throw NotUsed();
+    public bool TryPlaceStructure(int tileX, int tileY, Carbon.Maps.Building.Structures.StructureType structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition) => Unused<bool>();
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();

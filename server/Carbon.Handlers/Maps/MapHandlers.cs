@@ -3,12 +3,14 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Handlers.Internal;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Networking;
+using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -99,7 +101,7 @@ public sealed partial class MapHandlers
         await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.PropHarvest).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x1104</c>. Places a player structure on a valid walkable tile within range.</summary>
+    /// <summary>Opcode <c>0x1104</c>. Places a player structure blueprint on a valid tile within range (requires owning a matching kit).</summary>
     [PacketOpcode(MapOpCode.StructurePlace)]
     [PacketPermission(PermissionLevel.USER)]
     public async ValueTask HandleStructurePlaceAsync(IPacketContext<MapStructurePlace> context)
@@ -108,7 +110,14 @@ public sealed partial class MapHandlers
 
         MapStructurePlace req = context.Packet;
         IPacketSender sender = context.Sender;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        IConnection connection = context.Connection;
+        if (req.StructureType == 0 || !Enum.IsDefined((StructureType)req.StructureType))
+        {
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.StructurePlace).ConfigureAwait(false);
+            return;
+        }
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         WorldMutationOutcome outcome = await _world.SubmitPlaceStructureAsync(
             connectionId,
             req.TileX,

@@ -263,14 +263,18 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
-    public void WorldKeys_NoWindowOpen_HarvestPlaceAndDemolish()
+    public void WorldKeys_NoWindowOpen_HarvestAndDemolish_AndHKeyDoesNothing()
     {
         this.Press(Key.F);
         this.Press(Key.H);
         this.Press(Key.Z);
 
         _session.Received(1).TryHarvestNearbyProp(out Arg.Any<(int, int)>());
-        _session.Received(1).TryPlaceStarterWall(out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryPlaceStructure(
+            Arg.Any<int>(),
+            Arg.Any<int>(),
+            Arg.Any<StructureType>(),
+            Arg.Any<StructureRotation>());
         _session.Received(1).TryDemolishStructure(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
     }
 
@@ -286,7 +290,11 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 
         _session.DidNotReceive().TriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
         _session.DidNotReceive().TryHarvestNearbyProp(out Arg.Any<(int, int)>());
-        _session.DidNotReceive().TryPlaceStarterWall(out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryPlaceStructure(
+            Arg.Any<int>(),
+            Arg.Any<int>(),
+            Arg.Any<StructureType>(),
+            Arg.Any<StructureRotation>());
         _session.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
     }
 

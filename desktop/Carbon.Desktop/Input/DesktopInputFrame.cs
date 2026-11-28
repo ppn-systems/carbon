@@ -34,7 +34,6 @@ internal readonly record struct DesktopInputFrame(
     bool ToggleHudPressed,
     bool HarvestPressed,
     bool ToggleDoorPressed,
-    bool PlaceStructurePressed,
     bool DemolishStructurePressed,
     bool ToggleDebugPressed,
     bool ScreenshotPressed,

@@ -4,6 +4,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Abstractions.World;
 
@@ -33,8 +34,8 @@ public interface IGameplayController
     /// <summary>Attempts to harvest or damage the nearest natural prop beside the local player.</summary>
     bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk);
 
-    /// <summary>Places a starter structure near the player's current position.</summary>
-    bool TryPlaceStarterWall(out (int ChunkX, int ChunkY) centerChunk);
+    /// <summary>Asks the server to place a blueprint of <paramref name="structureType"/> at the target world tile when holding a matching kit.</summary>
+    bool TryPlaceStructure(int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North);
 
     /// <summary>
     /// Asks the server to open or close the door at a world tile. The caller picks the door

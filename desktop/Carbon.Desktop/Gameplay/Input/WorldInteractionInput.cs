@@ -194,11 +194,6 @@ internal sealed class WorldInteractionInput
             _ = _interaction.TryToggleNearestDoor();
         }
 
-        if (input.PlaceStructurePressed)
-        {
-            _ = _session.TryPlaceStarterWall(out _);
-        }
-
         if (input.DemolishStructurePressed ||
             (input.RightClickPressed &&
              !_hud.TryHitTestHotbar(input.MouseScreenPosition, width, height, out _)))

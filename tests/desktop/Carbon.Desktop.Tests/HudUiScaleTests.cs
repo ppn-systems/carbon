@@ -320,7 +320,6 @@ public sealed class HudUiScaleTests : IDisposable
         ToggleHudPressed: false,
         HarvestPressed: false,
         ToggleDoorPressed: false,
-        PlaceStructurePressed: false,
         DemolishStructurePressed: false,
         ToggleDebugPressed: false,
         ScreenshotPressed: false,

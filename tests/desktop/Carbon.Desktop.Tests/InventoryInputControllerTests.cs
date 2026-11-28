@@ -581,7 +581,6 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
             ToggleHudPressed: false,
             HarvestPressed: false,
             ToggleDoorPressed: false,
-            PlaceStructurePressed: false,
             DemolishStructurePressed: false,
             ToggleDebugPressed: false,
             ScreenshotPressed: false,
