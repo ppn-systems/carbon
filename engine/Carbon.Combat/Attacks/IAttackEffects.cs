@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Entities;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 

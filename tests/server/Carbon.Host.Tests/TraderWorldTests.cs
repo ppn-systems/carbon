@@ -10,7 +10,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items;
 using Carbon.Economy;
 using Carbon.Economy.Trading;
 using Carbon.Infrastructure.Persistence.Sqlite;
@@ -58,7 +58,7 @@ public sealed class TraderWorldTests
 
             (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn, merchant))).Should().Be(OpStatus.Ok);
             TraderStockSnapshot stock = sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock;
-            stock.Kind.Should().Be(TraderStock.KindMerchant);
+            stock.Kind.Should().Be(TraderKind.Merchant);
             stock.CanRepair.Should().BeFalse("only the blacksmith repairs");
             stock.ItemIds.Should().NotBeEmpty();
             stock.SecondsUntilRestock.Should().BeInRange(1, 30 * 60);
@@ -155,7 +155,7 @@ public sealed class TraderWorldTests
 
             (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn, smith))).Should().Be(OpStatus.Ok);
             TraderStockSnapshot stock = sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock;
-            stock.Kind.Should().Be(TraderStock.KindBlacksmith);
+            stock.Kind.Should().Be(TraderKind.Blacksmith);
             stock.CanRepair.Should().BeTrue();
             economy.Traders!.TryGet("blacksmith", out TraderProfile profile).Should().BeTrue();
             stock.ItemIds.Should().NotBeEmpty().And.OnlyContain(id => profile.Entries.Any(e => e.ItemId == id), "weapons, armor, tools and smithing stock only");
@@ -180,7 +180,7 @@ public sealed class TraderWorldTests
             sanctuarySmith.Should().NotBe(smith);
             (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn + 1, sanctuarySmith))).Should().Be(OpStatus.Ok);
             TraderStockSnapshot sanctuary = sink.TraderStocks.Last(t => t.ConnectionId == Conn + 1).Stock;
-            sanctuary.Kind.Should().Be(TraderStock.KindBlacksmith);
+            sanctuary.Kind.Should().Be(TraderKind.Blacksmith);
             sanctuary.CanRepair.Should().BeTrue();
             sanctuary.ItemIds.Should().OnlyContain(id => profile.Entries.Any(e => e.ItemId == id));
         }

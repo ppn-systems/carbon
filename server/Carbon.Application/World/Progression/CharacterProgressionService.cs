@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Application.World.Players;
-using Carbon.Combat.Attacks;
 using Carbon.Combat.Damage;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;

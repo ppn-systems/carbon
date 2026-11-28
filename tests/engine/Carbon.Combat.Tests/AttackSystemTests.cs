@@ -8,6 +8,7 @@ using Carbon.Combat.Components;
 using Carbon.Combat.Damage;
 using Carbon.Combat.Events;
 using Carbon.Combat.Statuses;
+using Carbon.Contracts.Entities;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

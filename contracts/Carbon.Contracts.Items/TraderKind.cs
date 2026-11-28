@@ -1,0 +1,19 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Contracts.Items;
+
+/// <summary>NPC shop profile determining inventory, pricing focus, and repair capability.</summary>
+public enum TraderKind : byte
+{
+    /// <summary>Unspecified trader kind.</summary>
+    None = 0,
+
+    /// <summary>Village market merchant.</summary>
+    Merchant = 1,
+
+    /// <summary>General goods trader.</summary>
+    General = 2,
+
+    /// <summary>Blacksmith (weapons, armor, tools, and forge repair).</summary>
+    Blacksmith = 3,
+}

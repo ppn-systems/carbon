@@ -38,26 +38,23 @@ public sealed partial class EntityDeltaBatch : PacketBase<EntityDeltaBatch>, IPa
     [SerializeOrder(4)]
     public ulong[] NetworkIds { get; set; } = [];
 
-    // [SerializeOrder(5)] was DirtyMasks: every column is always sent in full, so the client never read it; removed by
-    // ADR-038.
-
     /// <summary>Updated world X positions per entity.</summary>
-    [SerializeOrder(6)]
+    [SerializeOrder(5)]
     public float[] PositionsX { get; set; } = [];
 
     /// <summary>Updated world Y positions per entity.</summary>
-    [SerializeOrder(7)]
+    [SerializeOrder(6)]
     public float[] PositionsY { get; set; } = [];
 
     /// <summary>Updated X velocities per entity.</summary>
-    [SerializeOrder(8)]
+    [SerializeOrder(7)]
     public float[] VelocitiesX { get; set; } = [];
 
     /// <summary>Updated Y velocities per entity.</summary>
-    [SerializeOrder(9)]
+    [SerializeOrder(8)]
     public float[] VelocitiesY { get; set; } = [];
 
     /// <summary>Updated health values per entity.</summary>
-    [SerializeOrder(10)]
+    [SerializeOrder(9)]
     public float[] CurrentHealths { get; set; } = [];
 }

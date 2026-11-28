@@ -8,7 +8,6 @@ using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
-using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

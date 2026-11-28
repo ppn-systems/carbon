@@ -12,7 +12,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.Sqlite;
@@ -1669,7 +1668,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.StepFixedTick();
                 for (int i = phasesBefore; i < sink.AttackPhases.Count && firstActiveTick < 0; i++)
                 {
-                    if (sink.AttackPhases[i].Snapshot.NetworkId == mob.Value.NetworkId && sink.AttackPhases[i].Snapshot.Phase == EntityAttackPhase.PhaseActive)
+                    if (sink.AttackPhases[i].Snapshot.NetworkId == mob.Value.NetworkId && sink.AttackPhases[i].Snapshot.Phase == AttackPhase.Active)
                     {
                         firstActiveTick = t;
                     }
@@ -1685,7 +1684,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             }
 
             sink.AttackPhases.Should().Contain(
-                p => p.ConnectionId == 404UL && p.Snapshot.NetworkId == mob.Value.NetworkId && p.Snapshot.Phase == EntityAttackPhase.PhaseWindup && p.Snapshot.PhaseDurationTicks > 0,
+                p => p.ConnectionId == 404UL && p.Snapshot.NetworkId == mob.Value.NetworkId && p.Snapshot.Phase == AttackPhase.Windup && p.Snapshot.PhaseDurationTicks > 0,
                 "observers receive the wind-up telegraph");
             firstHitTick.Should().BeGreaterThanOrEqualTo(0, "the monster eventually lands a hit");
             firstActiveTick.Should().BeInRange(0, firstHitTick, "damage is only resolved once an attack reaches its active phase");
@@ -1814,7 +1813,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, TraderStockSnapshot Stock)> TraderStocks { get; } = [];
 
-        public void SendTraderStock(ulong connectionId, TraderStockSnapshot stock) =>
+        public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) =>
             this.TraderStocks.Add((connectionId, stock));
 
         public List<(ulong ConnectionId, PlayerDeathSnapshot Death)> PlayerDeaths { get; } = [];

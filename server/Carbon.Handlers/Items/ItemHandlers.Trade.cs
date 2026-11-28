@@ -55,7 +55,7 @@ public static partial class ItemHandlers
             [.. p.ItemIds],
             [.. p.Quantities],
             p.ExpectedGold).ConfigureAwait(false);
-        await ReplyBatchAsync(sender, trader, TraderBatchResult.KindSell, outcome).ConfigureAwait(false);
+        await ReplyBatchAsync(sender, trader, TradeBatchKind.Sell, outcome).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4053</c>. Buys a whole cart, all or nothing; replies with <see cref="TraderBatchResult"/> (ADR-025 D18).</summary>
@@ -77,10 +77,10 @@ public static partial class ItemHandlers
             [.. p.ItemIds],
             [.. p.Quantities],
             p.ExpectedGold).ConfigureAwait(false);
-        await ReplyBatchAsync(sender, trader, TraderBatchResult.KindBuy, outcome).ConfigureAwait(false);
+        await ReplyBatchAsync(sender, trader, TradeBatchKind.Buy, outcome).ConfigureAwait(false);
     }
 
-    private static async Task ReplyBatchAsync(IPacketSender sender, ulong trader, byte kind, WorldMutationOutcome outcome)
+    private static async Task ReplyBatchAsync(IPacketSender sender, ulong trader, TradeBatchKind kind, WorldMutationOutcome outcome)
     {
         TradeBatchReceipt receipt = TradeBatchReceipt.Unpack(outcome.Revision);
         using PacketScope<TraderBatchResult> lease = PacketFactory<TraderBatchResult>.Acquire();

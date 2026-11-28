@@ -244,5 +244,5 @@ public sealed class HudUiStateRulesTests : IDisposable
         throw new InvalidOperationException("No minimap point found.");
     }
 
-    private static TraderView Trader() => new(1UL, 0, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false);
+    private static TraderView Trader() => new(1UL, Carbon.Contracts.Items.TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false);
 }

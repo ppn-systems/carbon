@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Combat.Attacks;
+namespace Carbon.Contracts.Entities;
 
 /// <summary>
-/// Behavioral family of a data-driven <see cref="AttackProfile"/>. Each kind runs a distinct phase timeline in
-/// <see cref="AttackSystem"/> and maps to a distinct client animation set.
+/// Behavioral family of a data-driven attack profile. Each kind runs a distinct phase timeline in
+/// <c>AttackSystem</c> and maps to a distinct client animation set.
 /// </summary>
 public enum AttackKind : byte
 {

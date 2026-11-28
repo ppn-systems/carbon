@@ -16,15 +16,6 @@ namespace Carbon.Contracts.Items.S2C;
 [SerializePackable(SerializeLayout.Explicit)]
 public sealed partial class TraderStock : PacketBase<TraderStock>, IPacketStaticOpcode
 {
-    /// <summary>Trader kind: village market merchant.</summary>
-    public const byte KindMerchant = 1;
-
-    /// <summary>Trader kind: general goods trader.</summary>
-    public const byte KindGeneral = 2;
-
-    /// <summary>Trader kind: blacksmith (weapons, armor, tools, repair).</summary>
-    public const byte KindBlacksmith = 3;
-
     /// <inheritdoc/>
     public static ushort StaticOpCode => ItemOpCode.TraderStock;
 
@@ -32,9 +23,9 @@ public sealed partial class TraderStock : PacketBase<TraderStock>, IPacketStatic
     [SerializeOrder(0)]
     public ulong TraderNetworkId { get; set; }
 
-    /// <summary>Trader kind (<see cref="KindMerchant"/>, <see cref="KindGeneral"/>, <see cref="KindBlacksmith"/>).</summary>
+    /// <summary>Trader kind (<see cref="TraderKind"/>).</summary>
     [SerializeOrder(1)]
-    public byte Kind { get; set; }
+    public TraderKind Kind { get; set; }
 
     /// <summary>Restock epoch the stock and prices belong to (echoed in <see cref="C2S.TraderBuyBatchRequest.Epoch"/>).</summary>
     [SerializeOrder(2)]
@@ -71,8 +62,4 @@ public sealed partial class TraderStock : PacketBase<TraderStock>, IPacketStatic
     /// <summary>Whether this trader also repairs gear at its forge (blacksmith).</summary>
     [SerializeOrder(10)]
     public bool CanRepair { get; set; }
-
-    // [SerializeOrder(11)] was RepairSlots, never read; removed by ADR-038.
-
-    // [SerializeOrder(12)] was RepairCosts, never read; removed by ADR-038.
 }

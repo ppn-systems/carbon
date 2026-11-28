@@ -24,13 +24,11 @@ public sealed partial class ItemDurabilityAlert : PacketBase<ItemDurabilityAlert
     [SerializeOrder(0)]
     public DurabilityAlertKind Kind { get; set; }
 
-    // [SerializeOrder(1)] was SlotIndex, never read; removed by ADR-038.
-
     /// <summary>Item archetype id.</summary>
-    [SerializeOrder(2)]
+    [SerializeOrder(1)]
     public ushort ItemId { get; set; }
 
     /// <summary>The item's enhancement level (<c>0..10</c>).</summary>
-    [SerializeOrder(3)]
+    [SerializeOrder(2)]
     public byte UpgradeLevel { get; set; }
 }

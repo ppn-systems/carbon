@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Items.Catalog;
 
@@ -35,18 +35,18 @@ public static class MonsterAttackAnimator
     /// </summary>
     /// <param name="rig">Monster rig.</param>
     /// <param name="archetypeId">Monster archetype id.</param>
-    /// <param name="attackKind">Attack kind byte.</param>
+    /// <param name="attackKind">Attack kind.</param>
     /// <returns>A clip name the rig provides (or <see cref="FallbackClip"/>).</returns>
-    public static string ResolveClip(CompiledVectorRig rig, ushort archetypeId, byte attackKind)
+    public static string ResolveClip(CompiledVectorRig rig, ushort archetypeId, AttackKind attackKind)
     {
         ArgumentNullException.ThrowIfNull(rig);
 
         string preferred = attackKind switch
         {
-            EntityAttackPhase.KindMelee => archetypeId is WorldActorCatalog.RockGolem or WorldActorCatalog.CrimsonDemon or WorldActorCatalog.OrcWarlord ? "attack_slam" : FallbackClip,
-            EntityAttackPhase.KindProjectile => rig.TryGetAnimation("attack_bow", out _) ? "attack_bow" : "attack_cast",
-            EntityAttackPhase.KindSpell => rig.TryGetAnimation("attack_spell", out _) ? "attack_spell" : "attack_cast",
-            EntityAttackPhase.KindLeap => "attack_leap",
+            AttackKind.Melee => archetypeId is WorldActorCatalog.RockGolem or WorldActorCatalog.CrimsonDemon or WorldActorCatalog.OrcWarlord ? "attack_slam" : FallbackClip,
+            AttackKind.Projectile => rig.TryGetAnimation("attack_bow", out _) ? "attack_bow" : "attack_cast",
+            AttackKind.Spell => rig.TryGetAnimation("attack_spell", out _) ? "attack_spell" : "attack_cast",
+            AttackKind.Leap => "attack_leap",
             _ => FallbackClip,
         };
 
@@ -56,20 +56,20 @@ public static class MonsterAttackAnimator
     /// <summary>
     /// Converts a server phase and local phase progress to normalized clip time.
     /// </summary>
-    /// <param name="phase">Phase byte.</param>
+    /// <param name="phase">Attack phase.</param>
     /// <param name="phaseProgress">Progress <c>[0, 1]</c> through the phase.</param>
     /// <param name="marks">Clip phase markers.</param>
     /// <returns>Normalized clip time <c>[0, 1]</c> (0 when no attack is running).</returns>
-    public static float ToClipTime(byte phase, float phaseProgress, in AttackPhaseMarks marks)
+    public static float ToClipTime(AttackPhase phase, float phaseProgress, in AttackPhaseMarks marks)
     {
         float p = Math.Clamp(float.IsFinite(phaseProgress) ? phaseProgress : 0f, 0f, 1f);
         (float start, float end) = phase switch
         {
-            EntityAttackPhase.PhaseWindup => (0f, marks.WindupEnd),
-            EntityAttackPhase.PhaseTravel => (marks.WindupEnd, marks.TravelEnd),
-            EntityAttackPhase.PhaseActive => (marks.TravelEnd, marks.ActiveEnd),
-            EntityAttackPhase.PhaseRecovery => (marks.ActiveEnd, 1f),
-            _ => (0f, 0f),
+            AttackPhase.Windup => (0f, marks.WindupEnd),
+            AttackPhase.Travel => (marks.WindupEnd, marks.TravelEnd),
+            AttackPhase.Active => (marks.TravelEnd, marks.ActiveEnd),
+            AttackPhase.Recovery => (marks.ActiveEnd, 1f),
+            AttackPhase.None or _ => (0f, 0f),
         };
 
         return start + ((end - start) * p);

@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Items;
+
 namespace Carbon.Abstractions.World;
 
 /// <summary>A trader's stock as one player sees it (mirrors the <c>TraderStock</c> packet, ADR-025).</summary>
 /// <param name="TraderNetworkId">Trader NPC network id.</param>
-/// <param name="Kind">Trader kind (<c>TraderStock.Kind*</c>).</param>
+/// <param name="Kind">Trader kind (<see cref="TraderKind"/>).</param>
 /// <param name="Epoch">Restock epoch.</param>
 /// <param name="SecondsUntilRestock">Seconds until the next restock.</param>
 /// <param name="ItemIds">Item per stock slot.</param>
@@ -14,9 +16,9 @@ namespace Carbon.Abstractions.World;
 /// <param name="SellItemIds">Items the player carries that the trader buys.</param>
 /// <param name="SellPrices">Gold per unit the trader pays.</param>
 /// <param name="CanRepair">Whether the trader repairs gear.</param>
-public sealed record TraderStockSnapshot(
+public readonly record struct TraderStockSnapshot(
     ulong TraderNetworkId,
-    byte Kind,
+    TraderKind Kind,
     long Epoch,
     int SecondsUntilRestock,
     ushort[] ItemIds,

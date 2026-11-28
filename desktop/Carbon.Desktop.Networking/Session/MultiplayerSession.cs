@@ -11,7 +11,6 @@ using Nalix.SDK.Transport;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
@@ -676,7 +675,7 @@ public sealed partial class MultiplayerSession : IWorldSession
                     rs.LootProtectionRemaining = MathF.Max(0f, rs.LootProtectionRemaining - fdt);
                 }
 
-                if (rs.AttackPhase != EntityAttackPhase.PhaseNone)
+                if (rs.AttackPhase != AttackPhase.None)
                 {
                     // Advance the announced phase locally; hold the last pose until the next phase packet arrives.
                     rs.AttackPhaseElapsed = MathF.Min(rs.AttackPhaseDuration, rs.AttackPhaseElapsed + fdt);

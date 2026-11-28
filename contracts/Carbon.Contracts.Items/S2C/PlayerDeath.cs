@@ -26,8 +26,4 @@ public sealed partial class PlayerDeath : PacketBase<PlayerDeath>, IPacketStatic
     /// <summary>The killer's monster archetype id when <see cref="Cause"/> is <see cref="DeathCause.Monster"/>, otherwise 0.</summary>
     [SerializeOrder(1)]
     public ushort KillerArchetypeId { get; set; }
-
-    // [SerializeOrder(2)] was KillerNetworkId, never read; removed by ADR-038.
-
-    // [SerializeOrder(3)] was GoldDropped, never read; removed by ADR-038.
 }

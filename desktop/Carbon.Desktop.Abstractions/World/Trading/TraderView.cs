@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Items;
 
 namespace Carbon.Desktop.Abstractions.World.Trading;
 
@@ -9,7 +10,7 @@ namespace Carbon.Desktop.Abstractions.World.Trading;
 /// are the server's; the client only shows them and counts the restock timer down from <see cref="RestockAtUtc"/>.
 /// </summary>
 /// <param name="TraderNetworkId">Trader NPC network id.</param>
-/// <param name="Kind">Trader kind (<c>TraderStock.Kind*</c>).</param>
+/// <param name="Kind">Trader kind (<see cref="TraderKind"/>).</param>
 /// <param name="Epoch">Restock epoch the stock belongs to (echoed on purchases).</param>
 /// <param name="RestockAtUtc">Local wall-clock time of the next restock.</param>
 /// <param name="ItemIds">Item per stock slot.</param>
@@ -21,7 +22,7 @@ namespace Carbon.Desktop.Abstractions.World.Trading;
 /// <param name="CanRepair">Whether the trader repairs gear (blacksmith); the repair window prices it (ADR-028).</param>
 public sealed record TraderView(
     ulong TraderNetworkId,
-    byte Kind,
+    TraderKind Kind,
     long Epoch,
     DateTimeOffset RestockAtUtc,
     ushort[] ItemIds,

@@ -2,10 +2,12 @@
 
 using Carbon.Contracts.Common;
 using System;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.C2S;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.C2S;
@@ -15,9 +17,8 @@ using Xunit;
 namespace Carbon.Contracts.Tests;
 
 /// <summary>
-/// ADR-038 batch 2: the packets that lost a never-read field still round-trip every field they keep across the
-/// <c>[SerializeOrder]</c> gap, and their payload is exactly the fields they keep (fixed-width layout), so a field
-/// silently re-added, or a gap the serializer mishandles, turns these red.
+/// ADR-038 batch 2 (updated with contiguous <c>[SerializeOrder]</c>): packets whose never-read fields were retired still
+/// round-trip every field they keep, and their payload is exactly those fields (fixed-width layout).
 /// </summary>
 public sealed class DeadFieldRemovalContractTests
 {
@@ -146,7 +147,7 @@ public sealed class DeadFieldRemovalContractTests
         using TraderStock packet = new()
         {
             TraderNetworkId = 77UL,
-            Kind = TraderStock.KindMerchant,
+            Kind = TraderKind.Merchant,
             Epoch = 12L,
             SecondsUntilRestock = 600,
             ItemIds = [4, 9],
@@ -160,7 +161,7 @@ public sealed class DeadFieldRemovalContractTests
         using TraderStock copy = TraderStock.Deserialize(packet.Serialize());
 
         Assert.Equal(77UL, copy.TraderNetworkId);
-        Assert.Equal(TraderStock.KindMerchant, copy.Kind);
+        Assert.Equal(TraderKind.Merchant, copy.Kind);
         Assert.Equal(12L, copy.Epoch);
         Assert.Equal(600, copy.SecondsUntilRestock);
         Assert.Equal(packet.ItemIds, copy.ItemIds);
@@ -178,9 +179,9 @@ public sealed class DeadFieldRemovalContractTests
         using EntityAttackPhase packet = new()
         {
             NetworkId = 77UL,
-            AttackKind = EntityAttackPhase.KindSpell,
-            Phase = EntityAttackPhase.PhaseWindup,
-            Shape = 1,
+            AttackKind = AttackKind.Spell,
+            Phase = AttackPhase.Windup,
+            Shape = AttackAreaShape.Cone,
             TargetX = 12.5f,
             TargetY = -4f,
             DirectionX = 0.6f,
@@ -193,9 +194,9 @@ public sealed class DeadFieldRemovalContractTests
         using EntityAttackPhase copy = EntityAttackPhase.Deserialize(packet.Serialize());
 
         Assert.Equal(77UL, copy.NetworkId);
-        Assert.Equal(EntityAttackPhase.KindSpell, copy.AttackKind);
-        Assert.Equal(EntityAttackPhase.PhaseWindup, copy.Phase);
-        Assert.Equal((byte)1, copy.Shape);
+        Assert.Equal(AttackKind.Spell, copy.AttackKind);
+        Assert.Equal(AttackPhase.Windup, copy.Phase);
+        Assert.Equal(AttackAreaShape.Cone, copy.Shape);
         Assert.Equal(12.5f, copy.TargetX);
         Assert.Equal(-4f, copy.TargetY);
         Assert.Equal(0.6f, copy.DirectionX);

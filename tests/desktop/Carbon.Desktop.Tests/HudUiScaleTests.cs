@@ -211,7 +211,7 @@ public sealed class HudUiScaleTests : IDisposable
     {
         RecordingWorldSession session = new();
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        TraderView smith = new(1, 0, 0, DateTimeOffset.MaxValue, [], [], [], [], [], [], CanRepair: true);
+        TraderView smith = new(1, Carbon.Contracts.Items.TraderKind.Blacksmith, 0, DateTimeOffset.MaxValue, [], [], [], [], [], [], CanRepair: true);
         _state.Trader = smith;
         Vector2? repairButton = null;
         foreach (Vector2 canvas in CanvasGrid(step: 4f))

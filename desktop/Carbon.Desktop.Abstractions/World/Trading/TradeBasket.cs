@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -332,7 +332,7 @@ public sealed class TradeBasket
     /// </summary>
     public void Apply(in TradeBatchReply reply)
     {
-        bool sell = reply.Kind == TraderBatchResult.KindSell;
+        bool sell = reply.Kind == TradeBatchKind.Sell;
         if (sell)
         {
             this.IsSellPending = false;

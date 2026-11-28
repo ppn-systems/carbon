@@ -15,7 +15,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items;
 using Carbon.Economy.Trading;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
@@ -87,12 +87,12 @@ internal sealed class TradeService : IWorldTradeService
     public TraderBook Book => _book;
 
     /// <summary>Maps a profile id to its wire kind.</summary>
-    public static byte KindOf(string? profileId) => profileId switch
+    public static TraderKind KindOf(string? profileId) => profileId switch
     {
-        "merchant" => TraderStock.KindMerchant,
-        "general" => TraderStock.KindGeneral,
-        BlacksmithProfile => TraderStock.KindBlacksmith,
-        _ => 0,
+        "merchant" => TraderKind.Merchant,
+        "general" => TraderKind.General,
+        BlacksmithProfile => TraderKind.Blacksmith,
+        _ => TraderKind.None,
     };
 
     /// <inheritdoc/>

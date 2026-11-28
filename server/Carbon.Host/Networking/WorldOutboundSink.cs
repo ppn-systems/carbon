@@ -329,8 +329,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.Outcome = outcome;
             pkt.Level = level;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -392,8 +391,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.BodyType = spawn.Look.BodyType;
             pkt.AppearanceOptions = spawn.Look.ToOptionArray(pkt.AppearanceOptions);
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -412,8 +410,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             EntityDespawn pkt = lease.Value;
             pkt.NetworkId = networkId;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -437,8 +434,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             PopulateEntityDeltaBatch(lease.Value, serverTick, lastProcessedClientTick, selfX, selfY, columns);
             try
             {
-                bool encrypt = connection.Algorithm != CipherSuiteType.None;
-                await connection.SendAsync(lease.Value, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+                await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
             }
             finally
             {
@@ -538,8 +534,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.IsDestroyed = isDestroyed;
             pkt.GrowthStage = growthStage;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -593,8 +588,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.Progress = progress;
             pkt.IsDeconstruction = isDeconstruction;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -619,8 +613,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.StructureType = structureType;
             pkt.DoorState = doorState;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -645,8 +638,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             using PacketScope<CombatHit> lease = PacketFactory<CombatHit>.Acquire();
             PopulateCombatHit(lease.Value, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(lease.Value, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -740,8 +732,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.UpgradeLevel = upgradeLevel;
             pkt.FreshnessSeconds = freshnessSeconds;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -776,8 +767,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.Level = level;
             pkt.MaxHealth = maxHealth;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -824,8 +814,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.RestState = snapshot.Needs.RestState;
             pkt.RestMode = snapshot.Needs.RestMode;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -852,8 +841,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.PhaseDurationTicks = snapshot.PhaseDurationTicks;
             pkt.Progress = snapshot.Progress;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -878,8 +866,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.AimX = aimX;
             pkt.AimY = aimY;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -897,8 +884,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.Diamonds = diamonds;
             pkt.Sequence = sequence;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -916,8 +902,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.ItemId = (ushort)itemId;
             pkt.UpgradeLevel = upgradeLevel;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -934,8 +919,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.Exhausted = exhausted;
             pkt.RefusalCount = refusalCount;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -952,8 +936,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.Cause = death.Cause;
             pkt.KillerArchetypeId = death.KillerArchetypeId;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -970,8 +953,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.OxygenMs = oxygen.OxygenMs;
             pkt.MaxOxygenMs = oxygen.MaxOxygenMs;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -997,8 +979,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pkt.SellPrices = stock.SellPrices;
             pkt.CanRepair = stock.CanRepair;
 
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -1057,8 +1038,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             PopulateStatusEffectSync(lease.Value, columns);
             try
             {
-                bool encrypt = connection.Algorithm != CipherSuiteType.None;
-                await connection.SendAsync(lease.Value, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+                await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
             }
             finally
             {
@@ -1074,6 +1054,10 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             pool.Return(columns);
         }
     }
+
+    private static ValueTask SendStreamAsync<TPacket>(IConnection connection, TPacket packet)
+        where TPacket : IPacket =>
+        connection.SendAsync(packet, enableEncrypt: connection.Algorithm != CipherSuiteType.None, CancellationToken.None);
 
     private static void LogSendFailure(ILogger logger, string packetName, Exception ex)
     {

@@ -112,7 +112,7 @@ public interface IWorldOutboundSink
     void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence);
 
     /// <summary>Pushes a trader's stock to the player trading with it (ADR-025). Sinks without trading ignore it.</summary>
-    void SendTraderStock(ulong connectionId, TraderStockSnapshot stock)
+    void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock)
     {
     }
 

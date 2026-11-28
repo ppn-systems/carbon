@@ -26,6 +26,4 @@ public sealed partial class MutationResult : PacketBase<MutationResult>, IPacket
     /// <summary>The opcode of the request this result answers, so one result type serves every module.</summary>
     [SerializeOrder(1)]
     public ushort RequestOpCode { get; set; }
-
-    // [SerializeOrder(2)] was Revision, never read; removed by ADR-038.
 }

@@ -44,15 +44,15 @@ internal sealed class RemoteEntityState
     public ulong LootOwnerNetworkId { get; init; }
     public float LootProtectionRemaining { get; set; }
     public ActionAnimationKind ActiveActionKind { get; set; }
-    public byte AttackKind { get; set; }
-    public byte AttackPhase { get; set; }
+    public AttackKind AttackKind { get; set; }
+    public AttackPhase AttackPhase { get; set; }
     public float AttackPhaseElapsed { get; set; }
     public float AttackPhaseDuration { get; set; }
     public Vector2 AttackTarget { get; set; }
     public Vector2 AttackDirection { get; set; }
     public float AttackAreaRadius { get; set; }
     public float AttackHalfAngle { get; set; }
-    public byte AttackShape { get; set; }
+    public AttackAreaShape AttackShape { get; set; }
     public byte ComboStep { get; set; }
     public SnapshotInterpolationBuffer Interpolation { get; } = new(16);
 
@@ -124,13 +124,13 @@ internal sealed class RemoteEntityState
     {
         Vector2 dir = new(pkt.DirectionX, pkt.DirectionY);
         bool finiteDir = float.IsFinite(dir.X) && float.IsFinite(dir.Y) && dir.LengthSquared() > 1e-4f;
-        if (finiteDir && pkt.Phase != EntityAttackPhase.PhaseNone)
+        if (finiteDir && pkt.Phase != AttackPhase.None)
         {
             this.FacingDir = Vector2.Normalize(dir);
         }
 
         this.AttackKind = pkt.AttackKind;
-        this.AttackPhase = pkt.Phase > EntityAttackPhase.PhaseRecovery ? EntityAttackPhase.PhaseNone : pkt.Phase;
+        this.AttackPhase = pkt.Phase > AttackPhase.Recovery ? AttackPhase.None : pkt.Phase;
         this.AttackPhaseDuration = pkt.PhaseDurationTicks / (float)Math.Max((ushort)1, tickRate);
 
         // A phase that was already under way when it was sent starts the local clock there, so the telegraph lines up

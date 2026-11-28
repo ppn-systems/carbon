@@ -29,6 +29,4 @@ public sealed partial class MapStructurePlace : PacketBase<MapStructurePlace>, I
     /// <summary>Structure type (<c>Carbon.Maps.Building.StructureType</c>).</summary>
     [SerializeOrder(2)]
     public byte StructureType { get; set; }
-
-    // [SerializeOrder(3)] was Rotation, never written; removed by ADR-038.
 }

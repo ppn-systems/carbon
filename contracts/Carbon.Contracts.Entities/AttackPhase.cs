@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Combat.Attacks;
+namespace Carbon.Contracts.Entities;
 
 /// <summary>
 /// Generic attack timeline phase. The meaning of each phase depends on <see cref="AttackKind"/>:

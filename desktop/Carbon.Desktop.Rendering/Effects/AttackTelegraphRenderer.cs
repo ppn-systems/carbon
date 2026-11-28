@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -35,14 +35,14 @@ public static class AttackTelegraphRenderer
     public static void Draw(GeometryBatch batch, Vector2 attackerPos, in AttackPhaseView attack, float animTime, ColorRgba? effectTint = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        if (!attack.IsActive || attack.Phase == EntityAttackPhase.PhaseRecovery)
+        if (!attack.IsActive || attack.Phase == AttackPhase.Recovery)
         {
             return;
         }
 
         float p = Math.Clamp(attack.PhaseProgress, 0f, 1f);
-        bool windup = attack.Phase == EntityAttackPhase.PhaseWindup;
-        bool active = attack.Phase == EntityAttackPhase.PhaseActive;
+        bool windup = attack.Phase == AttackPhase.Windup;
+        bool active = attack.Phase == AttackPhase.Active;
         float pulse = 0.5f + (0.5f * MathF.Sin(animTime * 14f));
         Vector2 dir = attack.Direction.LengthSquared() > 1e-4f ? Vector2.Normalize(attack.Direction) : Vector2.UnitX;
 
@@ -52,8 +52,8 @@ public static class AttackTelegraphRenderer
         ColorRgba leapColor = effectTint ?? s_leapColor;
         switch (attack.AttackKind)
         {
-            case EntityAttackPhase.KindMelee:
-                if (windup || attack.Phase == EntityAttackPhase.PhaseTravel)
+            case AttackKind.Melee:
+                if (windup || attack.Phase == AttackPhase.Travel)
                 {
                     float grow = windup ? p : 1f;
                     DrawWedge(batch, attackerPos, dir, attack.AreaRadius, attack.HalfAngleRadians, meleeColor, fillAlpha: (byte)(40 + (60 * grow)), fillScale: grow);
@@ -65,7 +65,7 @@ public static class AttackTelegraphRenderer
 
                 break;
 
-            case EntityAttackPhase.KindProjectile:
+            case AttackKind.Projectile:
                 if (windup)
                 {
                     DrawDashedLine(batch, attackerPos, attack.Target, WithAlpha(shotColor, (byte)(70 + (150 * p))), 1.2f + (1.4f * p));
@@ -77,9 +77,9 @@ public static class AttackTelegraphRenderer
 
                 break;
 
-            case EntityAttackPhase.KindSpell:
+            case AttackKind.Spell:
                 {
-                    bool cone = attack.Shape == 1;
+                    bool cone = attack.Shape == AttackAreaShape.Cone;
                     float fill = windup ? p : 1f;
                     byte alpha = active ? (byte)(190 * (1f - p)) : (byte)(windup ? 35 + (45 * p) : 70 + (60 * pulse));
                     if (cone)
@@ -94,7 +94,7 @@ public static class AttackTelegraphRenderer
 
                 break;
 
-            case EntityAttackPhase.KindLeap:
+            case AttackKind.Leap:
                 {
                     float fill = windup ? p : 1f;
                     byte alpha = active ? (byte)(200 * (1f - p)) : (byte)(windup ? 40 + (50 * p) : 90 + (60 * pulse));

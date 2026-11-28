@@ -10,10 +10,9 @@ Applies to all network packet contracts defined in `contracts/`.
 ## Non-negotiables
 
 - **`[SerializePackable]` is mandatory** on every wire contract.
-- **Append-only `[SerializeOrder]`**:
+- **Contiguous `[SerializeOrder(0..N-1)]`**:
   - `[SerializeOrder(n)]` numbers determine positional serialization layout.
-  - **NEVER renumber or remove an existing field.** New fields must always be appended with a strictly greater order number.
-  - Modifying or reordering slots causes silent wire corruption between differing client/server builds.
+  - During pre-release development, wire packet fields may be added, removed, or reordered freely when server and client are updated together, provided `[SerializeOrder]` stays unique and contiguous starting at `0` (`0..N-1`, enforced by `ProtocolContractGuardTests`). Leave no retired-field gaps.
 - **Opcode Uniqueness**:
   - Every packet carries a distinct `ushort` Opcode via `public static ushort StaticOpCode => (ushort)GameOpCode.X;`.
   - Duplicate opcodes must fail the build.

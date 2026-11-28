@@ -25,8 +25,4 @@ public sealed partial class AuthResult : PacketBase<AuthResult>, IPacketStaticOp
     /// <summary>Authenticated account identifier, or <see cref="Guid.Empty"/> on failure.</summary>
     [SerializeOrder(1)]
     public Guid AccountId { get; set; }
-
-    // [SerializeOrder(2)] was SessionId, never read; removed by ADR-038.
-
-    // [SerializeOrder(3)] was ServerProtocolVersion, never read; removed by ADR-038.
 }

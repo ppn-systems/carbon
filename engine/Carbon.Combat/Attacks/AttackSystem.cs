@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Combat.Components;
 using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Hitboxes;
+using Carbon.Contracts.Entities;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

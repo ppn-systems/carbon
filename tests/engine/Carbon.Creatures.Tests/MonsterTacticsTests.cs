@@ -10,6 +10,7 @@ using Carbon.AI.Systems;
 using Carbon.AI.Threat;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Stats;
+using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;

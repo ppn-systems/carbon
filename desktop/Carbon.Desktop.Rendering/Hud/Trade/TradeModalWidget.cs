@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
@@ -527,11 +527,11 @@ public static class TradeModalWidget
         !slot.IsEmpty && trader.SellPriceOf(slot.ItemId) > 0 && slot.Quantity > basket.ReservedAt(bagSlot);
 
     /// <summary>Gets the window title of a trader kind.</summary>
-    public static string Title(byte kind) => kind switch
+    public static string Title(TraderKind kind) => kind switch
     {
-        TraderStock.KindMerchant => GameText.Get("trade.title_merchant"),
-        TraderStock.KindBlacksmith => GameText.Get("trade.title_blacksmith"),
-        _ => GameText.Get("trade.title_general"),
+        TraderKind.Merchant => GameText.Get("trade.title_merchant"),
+        TraderKind.Blacksmith => GameText.Get("trade.title_blacksmith"),
+        TraderKind.General or TraderKind.None or _ => GameText.Get("trade.title_general"),
     };
 
     private static bool Hover(Vector2? mouse, RectangleF rect) => mouse.HasValue && rect.Contains(mouse.Value);

@@ -119,7 +119,7 @@ public sealed class ProtocolContractGuardTests
     }
 
     [Fact]
-    public void AllPackets_SerializeOrders_AreUniqueWithinEachPacket()
+    public void AllPackets_SerializeOrders_AreContiguousFromZero()
     {
         for (int i = 0; i < s_contractAssemblies.Length; i++)
         {
@@ -135,10 +135,11 @@ public sealed class ProtocolContractGuardTests
                     }
                 }
 
-                int distinctCount = orders.Distinct().Count();
+                int[] sorted = [.. orders.OrderBy(static o => o)];
+                int[] expected = [.. Enumerable.Range(0, sorted.Length)];
                 Assert.True(
-                    distinctCount == orders.Count,
-                    $"Packet {packetType.Name} has duplicate [SerializeOrder] values.");
+                    sorted.SequenceEqual(expected),
+                    $"Packet {packetType.Name} must have unique contiguous [SerializeOrder] values 0..{Math.Max(0, sorted.Length - 1)}, found [{string.Join(", ", sorted)}].");
             }
         }
     }
@@ -391,9 +392,9 @@ public sealed class ProtocolContractGuardTests
         using EntityAttackPhase phase = new()
         {
             NetworkId = 77UL,
-            AttackKind = EntityAttackPhase.KindSpell,
-            Phase = EntityAttackPhase.PhaseWindup,
-            Shape = 1,
+            AttackKind = AttackKind.Spell,
+            Phase = AttackPhase.Windup,
+            Shape = AttackAreaShape.Cone,
             TargetX = 12.5f,
             TargetY = -4f,
             DirectionX = 0.6f,
@@ -405,9 +406,9 @@ public sealed class ProtocolContractGuardTests
         };
         using EntityAttackPhase phaseCopy = EntityAttackPhase.Deserialize(phase.Serialize());
         Assert.Equal(77UL, phaseCopy.NetworkId);
-        Assert.Equal(EntityAttackPhase.KindSpell, phaseCopy.AttackKind);
-        Assert.Equal(EntityAttackPhase.PhaseWindup, phaseCopy.Phase);
-        Assert.Equal((byte)1, phaseCopy.Shape);
+        Assert.Equal(AttackKind.Spell, phaseCopy.AttackKind);
+        Assert.Equal(AttackPhase.Windup, phaseCopy.Phase);
+        Assert.Equal(AttackAreaShape.Cone, phaseCopy.Shape);
         Assert.Equal(12.5f, phaseCopy.TargetX);
         Assert.Equal(-4f, phaseCopy.TargetY);
         Assert.Equal(0.8f, phaseCopy.DirectionY);

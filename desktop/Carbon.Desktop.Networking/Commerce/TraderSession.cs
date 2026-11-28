@@ -12,6 +12,7 @@ using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Trading;
@@ -67,7 +68,7 @@ public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) 
             quantities[i] = (ushort)Math.Min(ushort.MaxValue, lines[i].Quantity);
         }
 
-        _ = this.CommitAsync<TraderSellBatchRequest>(session, traderNetworkId, TraderBatchResult.KindSell, p =>
+        _ = this.CommitAsync<TraderSellBatchRequest>(session, traderNetworkId, TradeBatchKind.Sell, p =>
         {
             p.TraderNetworkId = traderNetworkId;
             p.SlotIndices = slots;
@@ -96,7 +97,7 @@ public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) 
             quantities[i] = (ushort)Math.Min(ushort.MaxValue, lines[i].Quantity);
         }
 
-        _ = this.CommitAsync<TraderBuyBatchRequest>(session, traderNetworkId, TraderBatchResult.KindBuy, p =>
+        _ = this.CommitAsync<TraderBuyBatchRequest>(session, traderNetworkId, TradeBatchKind.Buy, p =>
         {
             p.TraderNetworkId = traderNetworkId;
             p.Epoch = epoch;
@@ -166,7 +167,7 @@ public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) 
 
     // Sends a basket or cart and queues the server's answer for the window; a lost request answers as a plain failure,
     // so the window never waits forever.
-    private async Task CommitAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, ulong traderNetworkId, byte kind, Action<TPacket> populate)
+    private async Task CommitAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, ulong traderNetworkId, TradeBatchKind kind, Action<TPacket> populate)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         TradeBatchReply answer;
