@@ -26,14 +26,21 @@ namespace Carbon.Desktop.Rendering.Hud;
 /// </summary>
 internal sealed class BuildPaletteWidget
 {
-    private const float PanelWidth = 540f;
-    private const float PanelHeight = 136f;
-    private const float BottomOffsetFromViewport = 152f;
-    private const float TabHeight = 24f;
-    private const float ItemButtonSize = 46f;
-    private const float ItemGap = 6f;
-    private const float ControlBarHeight = 22f;
+    private const float PanelWidth = 660f;
+    private const float PanelHeight = 166f;
+    private const float BottomOffsetFromViewport = 14f;
+    private const float TabHeight = 30f;
+    private const float ItemButtonSize = 62f;
+    private const float ItemGap = 8f;
+    private const float ItemIconScale = 1.35f;
+    private const float ControlBarHeight = 28f;
+    private const float DrawModeButtonWidth = 76f;
+    private const float RotateButtonWidth = 136f;
+    private const float CloseButtonSize = 26f;
     private const int CategoryTabCount = 7;
+
+    /// <summary>Gets the distance from the bottom of the canvas to the top edge of the docked palette.</summary>
+    internal static float DockedTopFromBottom => BottomOffsetFromViewport + PanelHeight;
 
     private static readonly StructureCategory[] s_categories =
     [
@@ -91,20 +98,20 @@ internal sealed class BuildPaletteWidget
         }
 
         // Row 1: Category tabs + Close button
-        RectangleF closeRect = new(panel.X + panel.Width - 26f, panel.Y + 4f, 20f, 20f);
+        RectangleF closeRect = new(panel.X + panel.Width - CloseButtonSize - 8f, panel.Y + 8f, CloseButtonSize, CloseButtonSize);
         if (Contains(closeRect, mousePos))
         {
             state.Close();
             return true;
         }
 
-        float tabsLeft = panel.X + 8f;
-        float tabsY = panel.Y + 6f;
-        float tabsAvailWidth = panel.Width - 40f;
-        float tabWidth = MathF.Floor((tabsAvailWidth - ((CategoryTabCount - 1) * 4f)) / CategoryTabCount);
+        float tabsLeft = panel.X + 10f;
+        float tabsY = panel.Y + 8f;
+        float tabsAvailWidth = panel.Width - CloseButtonSize - 24f;
+        float tabWidth = MathF.Floor((tabsAvailWidth - ((CategoryTabCount - 1) * 5f)) / CategoryTabCount);
         for (int i = 0; i < CategoryTabCount; i++)
         {
-            RectangleF tabRect = new(tabsLeft + (i * (tabWidth + 4f)), tabsY, tabWidth, TabHeight);
+            RectangleF tabRect = new(tabsLeft + (i * (tabWidth + 5f)), tabsY, tabWidth, TabHeight);
             if (Contains(tabRect, mousePos))
             {
                 if (i < s_categories.Length)
@@ -123,13 +130,13 @@ internal sealed class BuildPaletteWidget
         }
 
         // Row 2: Structure items OR Order buttons
-        float itemsY = panel.Y + 36f;
+        float itemsY = panel.Y + 46f;
         if (state.OrdersTabSelected)
         {
-            float orderWidth = MathF.Floor((panel.Width - 16f - ((s_orderTools.Length - 1) * 6f)) / s_orderTools.Length);
+            float orderWidth = MathF.Floor((panel.Width - 20f - ((s_orderTools.Length - 1) * 8f)) / s_orderTools.Length);
             for (int i = 0; i < s_orderTools.Length; i++)
             {
-                RectangleF rect = new(panel.X + 8f + (i * (orderWidth + 6f)), itemsY + 6f, orderWidth, 34f);
+                RectangleF rect = new(panel.X + 10f + (i * (orderWidth + 8f)), itemsY + 8f, orderWidth, 46f);
                 if (Contains(rect, mousePos))
                 {
                     state.SelectOrderTool(s_orderTools[i]);
@@ -140,11 +147,11 @@ internal sealed class BuildPaletteWidget
         else if (world.StructureDefinitions is { } catalog)
         {
             CollectCategoryDefinitions(catalog, state.ActiveCategory, _categoryItems);
-            float x = panel.X + 8f;
+            float x = panel.X + 10f;
             for (int i = 0; i < _categoryItems.Count; i++)
             {
                 RectangleF slotRect = new(x + (i * (ItemButtonSize + ItemGap)), itemsY, ItemButtonSize, ItemButtonSize);
-                if (slotRect.X + slotRect.Width > panel.X + panel.Width - 6f)
+                if (slotRect.X + slotRect.Width > panel.X + panel.Width - 8f)
                 {
                     break;
                 }
@@ -158,11 +165,10 @@ internal sealed class BuildPaletteWidget
         }
 
         // Row 3: Draw mode toggles + Rotate button
-        float controlsY = panel.Y + panel.Height - ControlBarHeight - 8f;
-        float drawBtnW = 58f;
+        float controlsY = panel.Y + panel.Height - ControlBarHeight - 10f;
         for (int i = 0; i < s_drawModes.Length; i++)
         {
-            RectangleF modeRect = new(panel.X + 8f + (i * (drawBtnW + 4f)), controlsY, drawBtnW, ControlBarHeight);
+            RectangleF modeRect = new(panel.X + 10f + (i * (DrawModeButtonWidth + 6f)), controlsY, DrawModeButtonWidth, ControlBarHeight);
             if (Contains(modeRect, mousePos))
             {
                 state.DrawMode = s_drawModes[i];
@@ -171,7 +177,7 @@ internal sealed class BuildPaletteWidget
             }
         }
 
-        RectangleF rotateRect = new(panel.X + panel.Width - 118f, controlsY, 110f, ControlBarHeight);
+        RectangleF rotateRect = new(panel.X + panel.Width - RotateButtonWidth - 10f, controlsY, RotateButtonWidth, ControlBarHeight);
         if (Contains(rotateRect, mousePos))
         {
             state.RotateClockwise();
@@ -199,17 +205,17 @@ internal sealed class BuildPaletteWidget
         skin.DrawCard(spriteBatch, in panel, CarbonUiPalette.BorderOuter, bodyAlpha: 244);
 
         // Close button
-        RectangleF closeRect = new(panel.X + panel.Width - 26f, panel.Y + 4f, 20f, 20f);
+        RectangleF closeRect = new(panel.X + panel.Width - CloseButtonSize - 8f, panel.Y + 8f, CloseButtonSize, CloseButtonSize);
         skin.DrawButton(spriteBatch, in closeRect, CarbonUiPalette.DangerFill, CarbonUiPalette.DangerBorder);
 
         // Category tabs
-        float tabsLeft = panel.X + 8f;
-        float tabsY = panel.Y + 6f;
-        float tabsAvailWidth = panel.Width - 40f;
-        float tabWidth = MathF.Floor((tabsAvailWidth - ((CategoryTabCount - 1) * 4f)) / CategoryTabCount);
+        float tabsLeft = panel.X + 10f;
+        float tabsY = panel.Y + 8f;
+        float tabsAvailWidth = panel.Width - CloseButtonSize - 24f;
+        float tabWidth = MathF.Floor((tabsAvailWidth - ((CategoryTabCount - 1) * 5f)) / CategoryTabCount);
         for (int i = 0; i < CategoryTabCount; i++)
         {
-            RectangleF tabRect = new(tabsLeft + (i * (tabWidth + 4f)), tabsY, tabWidth, TabHeight);
+            RectangleF tabRect = new(tabsLeft + (i * (tabWidth + 5f)), tabsY, tabWidth, TabHeight);
             bool active = i < s_categories.Length ? (!state.OrdersTabSelected && state.ActiveCategory == s_categories[i]) : state.OrdersTabSelected;
             bool hovered = mousePos is { } mp && Contains(tabRect, mp);
             ColorRgba fill = active ? CarbonUiPalette.SlotSelectedFill : (hovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
@@ -218,15 +224,16 @@ internal sealed class BuildPaletteWidget
         }
 
         // Row 2: Structure items or Order buttons
-        float itemsY = panel.Y + 36f;
+        float itemsY = panel.Y + 46f;
         if (state.OrdersTabSelected)
         {
-            float orderWidth = MathF.Floor((panel.Width - 16f - ((s_orderTools.Length - 1) * 6f)) / s_orderTools.Length);
+            float orderWidth = MathF.Floor((panel.Width - 20f - ((s_orderTools.Length - 1) * 8f)) / s_orderTools.Length);
             for (int i = 0; i < s_orderTools.Length; i++)
             {
-                RectangleF rect = new(panel.X + 8f + (i * (orderWidth + 6f)), itemsY + 6f, orderWidth, 34f);
+                RectangleF rect = new(panel.X + 10f + (i * (orderWidth + 8f)), itemsY + 8f, orderWidth, 46f);
                 bool active = state.ToolMode == s_orderTools[i];
-                ColorRgba fill = active ? CarbonUiPalette.SlotSelectedFill : CarbonUiPalette.SlotFill;
+                bool hovered = mousePos is { } mp && Contains(rect, mp);
+                ColorRgba fill = active ? CarbonUiPalette.SlotSelectedFill : (hovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
                 ColorRgba border = active ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle;
                 skin.DrawButton(spriteBatch, in rect, fill, border);
             }
@@ -234,19 +241,20 @@ internal sealed class BuildPaletteWidget
         else if (world.StructureDefinitions is { } catalog)
         {
             CollectCategoryDefinitions(catalog, state.ActiveCategory, _categoryItems);
-            float x = panel.X + 8f;
+            float x = panel.X + 10f;
             for (int i = 0; i < _categoryItems.Count; i++)
             {
                 RectangleF slotRect = new(x + (i * (ItemButtonSize + ItemGap)), itemsY, ItemButtonSize, ItemButtonSize);
-                if (slotRect.X + slotRect.Width > panel.X + panel.Width - 6f)
+                if (slotRect.X + slotRect.Width > panel.X + panel.Width - 8f)
                 {
                     break;
                 }
 
                 StructureDefinition def = _categoryItems[i];
                 bool selected = state.ToolMode == BuildToolMode.Place && state.SelectedStructure == def.Type;
+                bool hovered = mousePos is { } mp && Contains(slotRect, mp);
                 bool hasHammer = HasRequiredHammer(world, def.ToolTier);
-                ColorRgba fill = selected ? CarbonUiPalette.SlotSelectedFill : CarbonUiPalette.SlotFill;
+                ColorRgba fill = selected ? CarbonUiPalette.SlotSelectedFill : (hovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
                 ColorRgba border = selected
                     ? CarbonUiPalette.BorderActive
                     : (hasHammer ? CarbonUiPalette.BorderSubtle : CarbonUiPalette.DangerBorder);
@@ -255,21 +263,22 @@ internal sealed class BuildPaletteWidget
         }
 
         // Row 3: Draw mode buttons + Rotate button
-        float controlsY = panel.Y + panel.Height - ControlBarHeight - 8f;
-        float drawBtnW = 58f;
+        float controlsY = panel.Y + panel.Height - ControlBarHeight - 10f;
         for (int i = 0; i < s_drawModes.Length; i++)
         {
-            RectangleF modeRect = new(panel.X + 8f + (i * (drawBtnW + 4f)), controlsY, drawBtnW, ControlBarHeight);
+            RectangleF modeRect = new(panel.X + 10f + (i * (DrawModeButtonWidth + 6f)), controlsY, DrawModeButtonWidth, ControlBarHeight);
             bool active = state.DrawMode == s_drawModes[i];
+            bool hovered = mousePos is { } mp && Contains(modeRect, mp);
             skin.DrawButton(
                 spriteBatch,
                 in modeRect,
-                active ? CarbonUiPalette.SlotSelectedFill : CarbonUiPalette.SlotFill,
+                active ? CarbonUiPalette.SlotSelectedFill : (hovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill),
                 active ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
         }
 
-        RectangleF rotateRect = new(panel.X + panel.Width - 118f, controlsY, 110f, ControlBarHeight);
-        skin.DrawButton(spriteBatch, in rotateRect, CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
+        RectangleF rotateRect = new(panel.X + panel.Width - RotateButtonWidth - 10f, controlsY, RotateButtonWidth, ControlBarHeight);
+        bool rotateHovered = mousePos is { } rmp && Contains(rotateRect, rmp);
+        skin.DrawButton(spriteBatch, in rotateRect, rotateHovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
     }
 
     public void DrawGeometry(
@@ -286,15 +295,16 @@ internal sealed class BuildPaletteWidget
         }
 
         RectangleF panel = ComputePanelBounds(viewportWidth, viewportHeight);
-        float itemsY = panel.Y + 36f;
-        float x = panel.X + 8f;
+        float itemsY = panel.Y + 46f;
+        float x = panel.X + 10f;
+        float iconSize = 32f * ItemIconScale;
         CollectCategoryDefinitions(catalog, state.ActiveCategory, _categoryItems);
         BonePose pose = BonePose.Identity;
 
         for (int i = 0; i < _categoryItems.Count; i++)
         {
             RectangleF slotRect = new(x + (i * (ItemButtonSize + ItemGap)), itemsY, ItemButtonSize, ItemButtonSize);
-            if (slotRect.X + slotRect.Width > panel.X + panel.Width - 6f)
+            if (slotRect.X + slotRect.Width > panel.X + panel.Width - 8f)
             {
                 break;
             }
@@ -304,11 +314,11 @@ internal sealed class BuildPaletteWidget
             byte alpha = hasHammer ? (byte)255 : (byte)110;
             if (art is not null && art.TryGetStructure((byte)def.Type, out CompiledStructureArt? structArt) && structArt.Shapes.Length > 0)
             {
-                Vector2 origin = new(slotRect.X + ((slotRect.Width - 32f) * 0.5f), slotRect.Y + ((slotRect.Height - 32f) * 0.5f));
+                Vector2 origin = new(slotRect.X + ((slotRect.Width - iconSize) * 0.5f), slotRect.Y + ((slotRect.Height - iconSize) * 0.5f));
                 CompiledVectorShape[] shapes = structArt.Shapes;
                 for (int s = 0; s < shapes.Length; s++)
                 {
-                    VectorRigRenderer.DrawShapeAt(batch, in shapes[s], in pose, origin, 1f, 1f, hitFlash: 0f, alpha: alpha);
+                    VectorRigRenderer.DrawShapeAt(batch, in shapes[s], in pose, origin, ItemIconScale, ItemIconScale, hitFlash: 0f, alpha: alpha);
                 }
             }
         }
@@ -329,43 +339,43 @@ internal sealed class BuildPaletteWidget
 
         RectangleF panel = ComputePanelBounds(viewportWidth, viewportHeight);
 
-        RectangleF closeRect = new(panel.X + panel.Width - 26f, panel.Y + 4f, 20f, 20f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, "X", in closeRect, CarbonUiPalette.TextPrimary, CarbonUiPalette.TextOutline, 0.85f);
+        RectangleF closeRect = new(panel.X + panel.Width - CloseButtonSize - 8f, panel.Y + 8f, CloseButtonSize, CloseButtonSize);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, font, "X", in closeRect, CarbonUiPalette.TextPrimary, CarbonUiPalette.TextOutline, 0.95f);
 
-        float tabsLeft = panel.X + 8f;
-        float tabsY = panel.Y + 6f;
-        float tabsAvailWidth = panel.Width - 40f;
-        float tabWidth = MathF.Floor((tabsAvailWidth - ((CategoryTabCount - 1) * 4f)) / CategoryTabCount);
+        float tabsLeft = panel.X + 10f;
+        float tabsY = panel.Y + 8f;
+        float tabsAvailWidth = panel.Width - CloseButtonSize - 24f;
+        float tabWidth = MathF.Floor((tabsAvailWidth - ((CategoryTabCount - 1) * 5f)) / CategoryTabCount);
         for (int i = 0; i < CategoryTabCount; i++)
         {
-            RectangleF tabRect = new(tabsLeft + (i * (tabWidth + 4f)), tabsY, tabWidth, TabHeight);
+            RectangleF tabRect = new(tabsLeft + (i * (tabWidth + 5f)), tabsY, tabWidth, TabHeight);
             string label = i < s_categories.Length ? GameText.Get(CategoryKey(s_categories[i])) : GameText.Get("build.palette.cat.orders");
             bool active = i < s_categories.Length ? (!state.OrdersTabSelected && state.ActiveCategory == s_categories[i]) : state.OrdersTabSelected;
             ColorRgba color = active ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary;
-            string fitted = CarbonUiSkin.TruncateToWidth(font, label, tabRect.Width - 6f, 0.78f);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, fitted, in tabRect, color, CarbonUiPalette.TextOutline, 0.78f);
+            string fitted = CarbonUiSkin.TruncateToWidth(font, label, tabRect.Width - 6f, 0.90f);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, font, fitted, in tabRect, color, CarbonUiPalette.TextOutline, 0.90f);
         }
 
-        float itemsY = panel.Y + 36f;
+        float itemsY = panel.Y + 46f;
         if (state.OrdersTabSelected)
         {
-            float orderWidth = MathF.Floor((panel.Width - 16f - ((s_orderTools.Length - 1) * 6f)) / s_orderTools.Length);
+            float orderWidth = MathF.Floor((panel.Width - 20f - ((s_orderTools.Length - 1) * 8f)) / s_orderTools.Length);
             for (int i = 0; i < s_orderTools.Length; i++)
             {
-                RectangleF rect = new(panel.X + 8f + (i * (orderWidth + 6f)), itemsY + 6f, orderWidth, 34f);
-                string label = CarbonUiSkin.TruncateToWidth(font, GameText.Get(OrderKey(s_orderTools[i])), rect.Width - 8f, 0.82f);
+                RectangleF rect = new(panel.X + 10f + (i * (orderWidth + 8f)), itemsY + 8f, orderWidth, 46f);
+                string label = CarbonUiSkin.TruncateToWidth(font, GameText.Get(OrderKey(s_orderTools[i])), rect.Width - 10f, 0.95f);
                 ColorRgba color = state.ToolMode == s_orderTools[i] ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary;
-                CarbonUiSkin.DrawCenteredText(spriteBatch, font, label, in rect, color, CarbonUiPalette.TextOutline, 0.82f);
+                CarbonUiSkin.DrawCenteredText(spriteBatch, font, label, in rect, color, CarbonUiPalette.TextOutline, 0.95f);
             }
         }
         else if (world.StructureDefinitions is { } catalog)
         {
             CollectCategoryDefinitions(catalog, state.ActiveCategory, _categoryItems);
-            float x = panel.X + 8f;
+            float x = panel.X + 10f;
             for (int i = 0; i < _categoryItems.Count; i++)
             {
                 RectangleF slotRect = new(x + (i * (ItemButtonSize + ItemGap)), itemsY, ItemButtonSize, ItemButtonSize);
-                if (slotRect.X + slotRect.Width > panel.X + panel.Width - 6f)
+                if (slotRect.X + slotRect.Width > panel.X + panel.Width - 8f)
                 {
                     break;
                 }
@@ -374,33 +384,33 @@ internal sealed class BuildPaletteWidget
                 if (!HasRequiredHammer(world, def.ToolTier))
                 {
                     byte requiredTier = ItemRules.RequiredBuildToolTier(def.ToolTier);
-                    string needHammer = CarbonUiSkin.TruncateToWidth(font, GameText.Format("build.palette.need_hammer", new TextArg("tier", requiredTier)), slotRect.Width - 4f, 0.62f);
-                    CarbonUiSkin.DrawCenteredText(spriteBatch, font, needHammer, new RectangleF(slotRect.X, slotRect.Y + slotRect.Height - 14f, slotRect.Width, 12f), CarbonUiPalette.DangerBorder, CarbonUiPalette.TextOutline, 0.62f);
+                    string needHammer = CarbonUiSkin.TruncateToWidth(font, GameText.Format("build.palette.need_hammer", new TextArg("tier", requiredTier)), slotRect.Width - 6f, 0.72f);
+                    CarbonUiSkin.DrawCenteredText(spriteBatch, font, needHammer, new RectangleF(slotRect.X, slotRect.Y + slotRect.Height - 16f, slotRect.Width, 14f), CarbonUiPalette.DangerBorder, CarbonUiPalette.TextOutline, 0.72f);
                 }
             }
         }
 
-        float controlsY = panel.Y + panel.Height - ControlBarHeight - 8f;
-        float drawBtnW = 58f;
+        float controlsY = panel.Y + panel.Height - ControlBarHeight - 10f;
         for (int i = 0; i < s_drawModes.Length; i++)
         {
-            RectangleF modeRect = new(panel.X + 8f + (i * (drawBtnW + 4f)), controlsY, drawBtnW, ControlBarHeight);
-            string label = CarbonUiSkin.TruncateToWidth(font, GameText.Get(DrawModeKey(s_drawModes[i])), modeRect.Width - 6f, 0.74f);
+            RectangleF modeRect = new(panel.X + 10f + (i * (DrawModeButtonWidth + 6f)), controlsY, DrawModeButtonWidth, ControlBarHeight);
+            string label = CarbonUiSkin.TruncateToWidth(font, GameText.Get(DrawModeKey(s_drawModes[i])), modeRect.Width - 8f, 0.85f);
             ColorRgba color = state.DrawMode == s_drawModes[i] ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary;
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, label, in modeRect, color, CarbonUiPalette.TextOutline, 0.74f);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, font, label, in modeRect, color, CarbonUiPalette.TextOutline, 0.85f);
         }
 
-        RectangleF rotateRect = new(panel.X + panel.Width - 118f, controlsY, 110f, ControlBarHeight);
+        RectangleF rotateRect = new(panel.X + panel.Width - RotateButtonWidth - 10f, controlsY, RotateButtonWidth, ControlBarHeight);
         string dir = GameText.Get(DirectionKey(state.Rotation));
-        string rotLabel = CarbonUiSkin.TruncateToWidth(font, GameText.Format("build.palette.rotate", new TextArg("dir", dir)), rotateRect.Width - 6f, 0.74f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, rotLabel, in rotateRect, CarbonUiPalette.TextPrimary, CarbonUiPalette.TextOutline, 0.74f);
+        string rotLabel = CarbonUiSkin.TruncateToWidth(font, GameText.Format("build.palette.rotate", new TextArg("dir", dir)), rotateRect.Width - 8f, 0.85f);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, font, rotLabel, in rotateRect, CarbonUiPalette.TextPrimary, CarbonUiPalette.TextOutline, 0.85f);
     }
 
     internal static RectangleF ComputePanelBounds(int viewportWidth, int viewportHeight)
     {
-        float x = MathF.Floor((viewportWidth - PanelWidth) * 0.5f);
+        float width = MathF.Min(PanelWidth, MathF.Max(320f, viewportWidth - 24f));
+        float x = MathF.Floor((viewportWidth - width) * 0.5f);
         float y = MathF.Max(8f, viewportHeight - BottomOffsetFromViewport - PanelHeight);
-        return new RectangleF(x, y, PanelWidth, PanelHeight);
+        return new RectangleF(x, y, width, PanelHeight);
     }
 
     internal static bool HasRequiredHammer(IWorldReadModel world, byte structureToolTier)

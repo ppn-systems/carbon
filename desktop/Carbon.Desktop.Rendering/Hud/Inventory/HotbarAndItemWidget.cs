@@ -50,8 +50,14 @@ internal sealed class HotbarAndItemWidget
         CarbonUiSkin skin,
         IWorldReadModel world,
         int viewportWidth,
-        int viewportHeight)
+        int viewportHeight,
+        bool hideHotbarSlots = false)
     {
+        if (hideHotbarSlots)
+        {
+            return;
+        }
+
         float startX = MathF.Floor((viewportWidth - TotalWidth) * 0.5f);
         float hotbarY = viewportHeight - SlotSize - 16f;
 
@@ -119,14 +125,21 @@ internal sealed class HotbarAndItemWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
-        float animTime = 0f)
+        float animTime = 0f,
+        bool hideHotbarSlots = false)
     {
         float startX = MathF.Floor((viewportWidth - TotalWidth) * 0.5f);
         float hotbarY = viewportHeight - SlotSize - 16f;
-        float xpY = hotbarY - 15f;
+        float xpY = hideHotbarSlots
+            ? viewportHeight - BuildPaletteWidget.DockedTopFromBottom - 13f
+            : hotbarY - 15f;
         float barsY = xpY - 24f;
 
         DrawVitalsClusterGeometry(batch, world, feedback, startX, barsY, xpY);
+        if (hideHotbarSlots)
+        {
+            return -1;
+        }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
@@ -188,15 +201,22 @@ internal sealed class HotbarAndItemWidget
         IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
-        int hoveredSlot)
+        int hoveredSlot,
+        bool hideHotbarSlots = false)
     {
         float startX = MathF.Floor((viewportWidth - TotalWidth) * 0.5f);
         float hotbarY = viewportHeight - SlotSize - 16f;
-        float xpY = hotbarY - 15f;
+        float xpY = hideHotbarSlots
+            ? viewportHeight - BuildPaletteWidget.DockedTopFromBottom - 13f
+            : hotbarY - 15f;
         float barsY = xpY - 24f;
         ColorRgba black = CarbonUiPalette.TextOutline;
 
         this.DrawVitalsClusterText(spriteBatch, font, world, startX, barsY);
+        if (hideHotbarSlots)
+        {
+            return;
+        }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);

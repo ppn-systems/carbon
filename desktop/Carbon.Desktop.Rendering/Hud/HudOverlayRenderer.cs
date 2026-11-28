@@ -189,12 +189,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Scrolls the Blacksmith Forge Anvil gear list up or down.</summary>
     public void ScrollForge(int delta) => _forgeModal.Scroll(delta);
 
+    private bool IsBuildPaletteVisible => _state.BuildPalette.IsOpen && !_state.HasActiveModal;
+
     /// <summary>Hit-tests screen-space pointer coordinates against the 9 hotbar slots.</summary>
     public bool TryHitTestHotbar(Vector2 mousePos, int viewportWidth, int viewportHeight, out byte slotIndex)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         slotIndex = 0;
-        return _state.Visible && viewportWidth > 0 && viewportHeight > 0 &&
+        return _state.Visible && !this.IsBuildPaletteVisible && viewportWidth > 0 && viewportHeight > 0 &&
             _hotbar.TryHitTestHotbar(mousePos, viewportWidth, viewportHeight, out slotIndex);
     }
 
@@ -732,10 +734,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.Hotbar:
-                _hotbar.DrawSkin(spriteBatch, _uiSkin, f.World, f.ViewportWidth, f.ViewportHeight);
+                _hotbar.DrawSkin(spriteBatch, _uiSkin, f.World, f.ViewportWidth, f.ViewportHeight, hideHotbarSlots: this.IsBuildPaletteVisible);
                 break;
             case HudElement.BuildPalette:
-                _buildPalette.DrawSkin(spriteBatch, _uiSkin, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
+                if (!_state.HasActiveModal)
+                {
+                    _buildPalette.DrawSkin(spriteBatch, _uiSkin, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
+                }
+
                 break;
             case HudElement.SkillBar:
                 _skillBar.DrawSkin(spriteBatch, _uiSkin, f.World, f.ViewportWidth, f.ViewportHeight);
@@ -784,10 +790,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.Hotbar:
-                hoveredSlot = _hotbar.DrawGeometry(_geometryBatch, f.World, _art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, _animTime);
+                hoveredSlot = _hotbar.DrawGeometry(_geometryBatch, f.World, _art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, _animTime, hideHotbarSlots: this.IsBuildPaletteVisible);
                 break;
             case HudElement.BuildPalette:
-                _buildPalette.DrawGeometry(_geometryBatch, f.World, _art, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
+                if (!_state.HasActiveModal)
+                {
+                    _buildPalette.DrawGeometry(_geometryBatch, f.World, _art, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
+                }
+
                 break;
             case HudElement.SkillBar:
                 hoveredSkill = _skillBar.DrawGeometry(_geometryBatch, f.World, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
@@ -837,10 +847,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.Hotbar:
-                _hotbar.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSlot);
+                _hotbar.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSlot, hideHotbarSlots: this.IsBuildPaletteVisible);
                 break;
             case HudElement.BuildPalette:
-                _buildPalette.DrawText(spriteBatch, f.Font, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
+                if (!_state.HasActiveModal)
+                {
+                    _buildPalette.DrawText(spriteBatch, f.Font, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
+                }
+
                 break;
             case HudElement.SkillBar:
                 _skillBar.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSkill);

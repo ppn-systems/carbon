@@ -430,6 +430,33 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         _session.Received(1).TryCastSkill(SkillCatalog.ArcaneNovaId, Arg.Any<Vector2>());
     }
 
+    [Fact]
+    public void BuildPaletteOpen_NumberKeyClosesPaletteAndSelectsHotbarSlot_AndScrollDoesNotCycle()
+    {
+        this.Press(Key.B);
+        this.Hud.BuildPalette.IsOpen.Should().BeTrue();
+
+        this.Scroll(-1f);
+        _session.DidNotReceive().SelectHotbarSlot(Arg.Any<byte>());
+
+        this.Press(Key.Number3);
+        this.Hud.BuildPalette.IsOpen.Should().BeFalse("pressing 1-9 exits build mode and restores the hotbar");
+        _session.Received(1).SelectHotbarSlot(2);
+    }
+
+    [Fact]
+    public void BuildPaletteOpen_ClickBottomDockedArea_HitsPaletteAndNeverSelectsHiddenHotbar()
+    {
+        this.Press(Key.B);
+        this.Hud.BuildPalette.IsOpen.Should().BeTrue();
+
+        // Slot 8 hotbar region now sits under the enlarged Build Palette's bottom-right Rotate button.
+        this.Click(MouseButton.Left, new Vector2(880f, 680f));
+
+        this.Hud.BuildPalette.Rotation.Should().Be(StructureRotation.East);
+        _session.DidNotReceive().SelectHotbarSlot(Arg.Any<byte>());
+    }
+
     private static RemoteEntityView Npc(ulong id, ushort archetype, Vector2 position) =>
         new(id, Contracts.Entities.EntityKind.Npc, "Blacksmith", position, Vector2.Zero, 8f, 100f, 100f, ArchetypeId: archetype);
 

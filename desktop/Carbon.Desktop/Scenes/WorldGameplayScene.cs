@@ -288,7 +288,7 @@ public sealed class WorldGameplayScene : GameScene
             {
                 // The wheel over the minimap zooms it instead of cycling the hotbar.
             }
-            else if (!_hudState.HasActiveModal)
+            else if (!_hudState.HasActiveModal && !_hudState.BuildPalette.IsOpen)
             {
                 int nextSlot = (((_session.SelectedHotbarSlot + input.ScrollSlotDelta) % 9) + 9) % 9;
                 _session.SelectHotbarSlot((byte)nextSlot);
@@ -297,6 +297,11 @@ public sealed class WorldGameplayScene : GameScene
 
         if (input.NumberSlotPressed is byte slotIdx && !_inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
         {
+            if (_hudState.BuildPalette.IsOpen)
+            {
+                _hudState.BuildPalette.Close();
+            }
+
             _session.SelectHotbarSlot(slotIdx);
         }
 
