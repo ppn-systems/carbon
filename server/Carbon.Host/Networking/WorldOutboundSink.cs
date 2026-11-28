@@ -153,6 +153,13 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         ushort statusEffectId,
         byte statusEffectLevel)
     {
+        if (recipientConnectionIds.IsEmpty)
+        {
+            return;
+        }
+
+        List<IDatagramTransport> datagramTargets = ListPool<IDatagramTransport>.Instance.Rent(recipientConnectionIds.Length);
+        List<IConnection> streamTargets = ListPool<IConnection>.Instance.Rent(recipientConnectionIds.Length);
         for (int i = 0; i < recipientConnectionIds.Length; i++)
         {
             ulong recipientId = recipientConnectionIds[i];
@@ -160,13 +167,33 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
                 dg is not null &&
                 dg.Transport is IDatagramTransport dgramTransport)
             {
-                _ = DispatchCombatHitDatagramAsync(dgramTransport, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel, _logger);
+                datagramTargets.Add(dgramTransport);
             }
             else if (this.TryResolveConnection(recipientId, out IConnection? conn) && conn is not null)
             {
-                _ = DispatchCombatHitAsync(conn, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel, _logger);
+                streamTargets.Add(conn);
             }
         }
+
+        if (datagramTargets.Count == 0 && streamTargets.Count == 0)
+        {
+            ListPool<IDatagramTransport>.Instance.Return(datagramTargets);
+            ListPool<IConnection>.Instance.Return(streamTargets);
+            return;
+        }
+
+        _ = DispatchCombatHitBroadcastAsync(
+            datagramTargets,
+            streamTargets,
+            attackerNetworkId,
+            defenderNetworkId,
+            damage,
+            remainingHealth,
+            isCritical,
+            isKilled,
+            statusEffectId,
+            statusEffectLevel,
+            _logger);
     }
 
     /// <inheritdoc/>
@@ -720,8 +747,9 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         }
     }
 
-    private static async Task DispatchCombatHitAsync(
-        IConnection connection,
+    private static async Task DispatchCombatHitBroadcastAsync(
+        List<IDatagramTransport> datagramTargets,
+        List<IConnection> streamTargets,
         ulong attackerNetworkId,
         ulong defenderNetworkId,
         float damage,
@@ -735,37 +763,51 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         try
         {
             using PacketScope<CombatHit> lease = PacketFactory<CombatHit>.Acquire();
-            PopulateCombatHit(lease.Value, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
+            CombatHit pkt = lease.Value;
+            PopulateCombatHit(pkt, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
 
-            await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            LogSendFailure(logger, nameof(CombatHit), ex);
-        }
-    }
+            if (datagramTargets.Count > 0)
+            {
+                int length = pkt.Length;
+                byte[] buffer = ArrayPool<byte>.Shared.Rent(length);
+                try
+                {
+                    int written = pkt.Serialize(buffer.AsSpan(0, length));
+                    ReadOnlyMemory<byte> payload = buffer.AsMemory(0, written);
+                    for (int i = 0; i < datagramTargets.Count; i++)
+                    {
+                        try
+                        {
+                            await datagramTargets[i].SendAsync(payload, DeliveryMethod.ReliableUnordered, channel: 2, CancellationToken.None).ConfigureAwait(false);
+                        }
+                        catch (Exception ex) when (ex is not OutOfMemoryException)
+                        {
+                            LogSendFailure(logger, nameof(CombatHit), ex);
+                        }
+                    }
+                }
+                finally
+                {
+                    ArrayPool<byte>.Shared.Return(buffer);
+                }
+            }
 
-    private static async Task DispatchCombatHitDatagramAsync(
-        IDatagramTransport transport,
-        ulong attackerNetworkId,
-        ulong defenderNetworkId,
-        float damage,
-        float remainingHealth,
-        bool isCritical,
-        bool isKilled,
-        ushort statusEffectId,
-        byte statusEffectLevel,
-        ILogger logger)
-    {
-        try
-        {
-            using PacketScope<CombatHit> lease = PacketFactory<CombatHit>.Acquire();
-            PopulateCombatHit(lease.Value, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
-            await SendSerializedDatagramAsync(transport, lease.Value, DeliveryMethod.ReliableUnordered, channel: 2).ConfigureAwait(false);
+            for (int i = 0; i < streamTargets.Count; i++)
+            {
+                try
+                {
+                    await SendStreamAsync(streamTargets[i], pkt).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    LogSendFailure(logger, nameof(CombatHit), ex);
+                }
+            }
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        finally
         {
-            LogSendFailure(logger, nameof(CombatHit), ex);
+            ListPool<IDatagramTransport>.Instance.Return(datagramTargets);
+            ListPool<IConnection>.Instance.Return(streamTargets);
         }
     }
 
