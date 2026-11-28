@@ -8,47 +8,40 @@ using Carbon.Maps.Settlements;
 namespace Carbon.Maps.Landmarks;
 
 /// <summary>
-/// Lays out a village along its streets (ADR-027). A well marks the square; a main street runs through it in a heading of
-/// its own, with a bend in each arm, and side lanes branch off it. Every building is generated
-/// (<see cref="VillageBuildingGenerator"/>), so no two footprints in a village are alike, and is placed beside a street
-/// with its door turned to the street and a short path to it. Buildings keep clear of each other, of the streets and of
-/// the square, and stand on dry ground at the site's level. Streets nothing joins are then dropped, and the square, the
-/// streets and the door paths are listed for paving (revision 3). A pure function of the site, so the server and every
-/// client plan the same village.
+/// Lays out a wide, spacious village along paved boulevards (ADR-027). A standard-block central plaza with roof pillars,
+/// campfire and guard sits at the square; main boulevards and side lanes branch out from the plaza promenade. Every
+/// building is generated (<see cref="VillageBuildingGenerator"/>), placed clear of every other plot, and connected to a
+/// street with paved stone/plank walkways. No decorative props, fake wells, barrels, or empty fields.
 /// </summary>
-internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILandmarkPlanner
+internal sealed class VillagePlanner(VillageStyle style) : ILandmarkPlanner
 {
-    private const int MaxHouses = 10;
-    private const int MinHouses = 6;
-    private const float MainStreetWidth = 1.1f;
-    private const float LaneWidth = 0.9f;
-    private const float SpurWidth = 0.6f;
-    private const float SquareRadius = 3.6f;
+    private const int MaxHouses = 14;
+    private const int MinHouses = 8;
+    private const float MainStreetWidth = 2.2f;
+    private const float LaneWidth = 1.6f;
+    private const float SpurWidth = 1.0f;
+    private const float SquareRadius = 4.2f;
+    private const float ArmStartOffset = 4.6f;
     private const int FootprintTries = 6;
     private const int MaxHouseFailures = 3;
     private const int LayoutVariants = 4;
-    private const int MinHousesWanted = 3;
+    private const int MinHousesWanted = 5;
     private const int MaxSetback = 3;
-    private const float MaxSpurLength = 9f;
+    private const float MaxSpurLength = 12f;
 
-    // Paving (ADR-027 revision 3): the square's paved radius, how far past its last junction a street runs on, and how close
+    // Paving (ADR-027 revision 3): the plaza promenade radius, how far past its last junction a street runs on, and how close
     // a door path or another street must come to count as joining a street.
-    private const float PlazaRadius = 3.3f;
+    private const float PlazaRadius = 5.5f;
     private const float StreetTail = 1f;
     private const float JunctionTolerance = 0.05f;
     private const float MinPavingReach = 0.72f; // >= sqrt(2)/2: a diagonal line paves a 4-connected staircase
-    private const float MainStreetPavingReach = 1f; // the main street reads two to three tiles wide
+    private const float MainStreetPavingReach = 1.45f; // the main boulevard reads 3 tiles wide
 
     // Door direction (outwards) of a building turned by 0..3 clockwise quarter turns.
     private static readonly (int X, int Y)[] s_doorDirections = [(0, 1), (-1, 0), (0, -1), (1, 0)];
 
     public void Plan(LandmarkPlanContext c)
     {
-        const float Px = LandmarkPlanContext.Px;
-        float cx = c.CenterX;
-        float cy = c.CenterY;
-        c.Add(new LandmarkPiece(LandmarkPieceKind.Well, cx, cy + (10f * Px), 1f, 0));
-
         // A street layout that leaves too little dry land for homes (a lake or a river bend) is laid out again another way.
         SiteTerrain terrain = new(c);
         List<Candidate> candidates = new(1024);
@@ -81,22 +74,27 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
         {
             c.Add(plot);
         }
-
-        foreach ((int minX, int minY, int maxX, int maxY, byte crop) in best.Gardens)
-        {
-            c.Add(new LandmarkField(minX, minY, maxX + 1, maxY + 1, crop));
-        }
-
-        float barrelX = cx + (42f * Px);
-        float barrelY = cy + (34f * Px);
-        if (!c.OverlapsPlot((int)MathF.Floor(barrelX) - 1, (int)MathF.Floor(barrelY), (int)MathF.Floor(barrelX), (int)MathF.Floor(barrelY), margin: 0))
-        {
-            c.Add(new LandmarkPiece(LandmarkPieceKind.Barrel, barrelX, barrelY, 1f, 0));
-        }
     }
 
     private void PlanVariant(Draft c, SiteTerrain terrain, List<Candidate> candidates)
     {
+        // Place the central 5x5 standard-block plaza first so streets and buildings frame it cleanly.
+        VillageBuildingTemplate plaza = VillageBuildingGenerator.Generate(VillageBuildingRole.Plaza, c.Seed, c.Structures);
+        VillagePlot plazaPlot = new(
+            plaza,
+            VillageBuildingRole.Plaza,
+            style,
+            c.Poi.TileX - (plaza.Width / 2),
+            c.Poi.TileY - (plaza.Height / 2),
+            Turns: 0,
+            (byte)plaza.Width,
+            (byte)plaza.Height);
+        if (IsPlotAreaBuildable(terrain, plazaPlot))
+        {
+            c.Plots.Add(plazaPlot);
+            terrain.MarkPlot(plazaPlot);
+        }
+
         foreach (LandmarkPath street in LayStreets(c, terrain))
         {
             c.Paths.Add(street);
@@ -108,7 +106,7 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
         List<LandmarkPath> streets = [.. c.Paths];
         List<VillageBuildingTemplate> built = [];
         int houses = MinHouses + (int)(c.Hash(600) % (MaxHouses - MinHouses + 1));
-        VillageBuildingRole[] order = [VillageBuildingRole.Smithy, VillageBuildingRole.Store, VillageBuildingRole.Stall, VillageBuildingRole.Storehouse];
+        VillageBuildingRole[] order = [VillageBuildingRole.Smithy, VillageBuildingRole.Store, VillageBuildingRole.Stall];
         int failures = 0;
         for (int k = 0; k < order.Length + houses + MaxHouseFailures && failures < MaxHouseFailures && built.Count < order.Length + houses; k++)
         {
@@ -117,18 +115,28 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
             {
                 failures += role == VillageBuildingRole.House ? 1 : 0; // After a few houses that do not fit, the site is full.
             }
-            else if (role == VillageBuildingRole.House && (withFields || c.Hash(1200 + k) % 2 == 0))
-            {
-                TryAddGarden(c, terrain, c.Plots[^1], k);
-            }
         }
     }
 
-    // The main street (two or three arms through the square) and two or three side lanes.
+    private static bool IsPlotAreaBuildable(SiteTerrain terrain, in VillagePlot plot)
+    {
+        for (int y = plot.OriginY; y < plot.OriginY + plot.Height; y++)
+        {
+            for (int x = plot.OriginX; x < plot.OriginX + plot.Width; x++)
+            {
+                if (!terrain.IsBuildable(x, y))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    // The main street (two or three arms radiating from outside the plaza) and three or four side lanes.
     private static List<LandmarkPath> LayStreets(Draft c, SiteTerrain terrain)
     {
-        // Villages are not on the road network (ADR-027 design rules): the main street takes its own heading through the
-        // square, with a third arm on some sites.
         float heading = c.Hash01(700) * MathF.Tau;
         List<float> headings = [heading, heading + MathF.PI + ((c.Hash01(701) - 0.5f) * 0.7f)];
         if (c.Hash(702) % 2 == 0)
@@ -138,12 +146,14 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
 
         List<LandmarkPath> streets = [];
         List<(int First, int Count, float Length, float Angle, float Bend)> arms = [];
-        float reach = c.Radius - 1.5f;
+        float reach = c.Radius - ArmStartOffset - 1.5f;
         for (int i = 0; i < Math.Min(headings.Count, 3); i++)
         {
             float bend = (c.Hash01(710 + i) - 0.5f) * 0.6f;
+            float sx = c.CenterX + (LandmarkPlanContext.Cos(headings[i]) * ArmStartOffset);
+            float sy = c.CenterY + (LandmarkPlanContext.Sin(headings[i]) * ArmStartOffset);
             int first = streets.Count;
-            float length = AddArm(c, terrain, streets, c.CenterX, c.CenterY, headings[i], bend, reach, MainStreetWidth);
+            float length = AddArm(c, terrain, streets, sx, sy, headings[i], bend, reach, MainStreetWidth);
             if (length > 0f)
             {
                 arms.Add((first, streets.Count - first, length, headings[i], bend));
@@ -154,12 +164,12 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
         for (int i = 0; i < lanes; i++)
         {
             (int first, int count, float length, float armAngle, float armBend) = arms[(int)(c.Hash(721 + i) % (uint)arms.Count)];
-            float at = length * (0.45f + (c.Hash01(725 + i) * 0.4f)); // well clear of the square: no crossroads at the well
-            (float sx, float sy, int segment) = PointAlong(streets, first, count, at); // on the arm itself, past its bend
+            float at = length * (0.40f + (c.Hash01(725 + i) * 0.45f));
+            (float sx, float sy, int segment) = PointAlong(streets, first, count, at);
             float angle = armAngle + (segment * armBend);
             float side = (c.Hash(730 + i) & 1) == 0 ? 1f : -1f;
             float laneAngle = angle + (side * ((MathF.PI / 2f) + ((c.Hash01(735 + i) - 0.5f) * 0.6f)));
-            float laneLength = 7f + (c.Hash01(740 + i) * 6f);
+            float laneLength = 10f + (c.Hash01(740 + i) * 8f);
             _ = AddArm(c, terrain, streets, sx, sy, laneAngle, (c.Hash01(745 + i) - 0.5f) * 0.5f, laneLength, LaneWidth);
         }
 
@@ -245,7 +255,7 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
         }
 
         float along = MathF.Sqrt(((x - street.X0) * (x - street.X0)) + ((y - street.Y0) * (y - street.Y0)));
-        return along < 0.5f && !atStart ? -1f : along;
+        return along < 0.01f && !atStart ? -1f : along;
     }
 
     // Paves the square and every tile along a street or a door path with a floor structure (ADR-027 revision 3): dry level
@@ -311,8 +321,7 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
     }
 
     private static bool CanPave(SiteTerrain terrain, Draft draft, int x, int y) =>
-        terrain.IsBuildable(x, y) &&
-        !draft.OverlapsPlot(x, y, x, y, margin: 0) && !draft.OverlapsGarden(x, y, x, y, margin: 0);
+        terrain.IsBuildable(x, y) && !draft.OverlapsPlot(x, y, x, y, margin: 0);
 
     // Paving, or a building's porch, paved yard or frontage.
     private static bool IsWalkway(Draft draft, HashSet<(int X, int Y)> paved, int x, int y)
@@ -343,16 +352,32 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
             float a = angle + (segment * bend);
             float dx = LandmarkPlanContext.Cos(a);
             float dy = LandmarkPlanContext.Sin(a);
+            int prevTx = (int)MathF.Floor(x);
+            int prevTy = (int)MathF.Floor(y);
+            if (!terrain.IsBuildable(prevTx, prevTy))
+            {
+                break;
+            }
+
             float length = 0f;
             while (length < half)
             {
                 float nx = x + (dx * (length + 0.5f));
                 float ny = y + (dy * (length + 0.5f));
-                if (!terrain.IsBuildable((int)MathF.Floor(nx), (int)MathF.Floor(ny)) || !WithinRadius(c, nx, ny, c.Radius - 1f))
+                int tx = (int)MathF.Floor(nx);
+                int ty = (int)MathF.Floor(ny);
+                if (!terrain.IsBuildable(tx, ty) || !WithinRadius(c, nx, ny, c.Radius - 1f))
                 {
                     break;
                 }
 
+                if (tx != prevTx && ty != prevTy && !terrain.IsBuildable(tx, prevTy) && !terrain.IsBuildable(prevTx, ty))
+                {
+                    break;
+                }
+
+                prevTx = tx;
+                prevTy = ty;
                 length += 0.5f;
             }
 
@@ -385,7 +410,7 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
         VillageBuildingRole role,
         int order)
     {
-        int clearance = 2 + (int)(c.Hash(800 + order) % 2);
+        int clearance = 3 + (int)(c.Hash(800 + order) % 2);
         float gap = c.Hash(820 + order) % 2 * 0.5f;
         bool compact = false;
         for (int attempt = 0; attempt < FootprintTries; attempt++)
@@ -552,61 +577,8 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
             VillageBuildingRole.Stall => distance,
             VillageBuildingRole.Smithy or VillageBuildingRole.Store => distance + (noise * 4f),
             VillageBuildingRole.House => noise * 2f,
-            VillageBuildingRole.Storehouse => (distance * 0.3f) + (noise * 4f),
-            _ => noise,
+            VillageBuildingRole.Plaza or VillageBuildingRole.Shrine or _ => noise,
         };
-    }
-
-    // A kitchen garden beside a home (one tile from its side or back wall), on open dry ground off streets and other plots.
-    private static void TryAddGarden(Draft c, SiteTerrain terrain, in VillagePlot home, int order)
-    {
-        int gw = 3 + (int)(c.Hash(1300 + order) % 3);
-        int gh = 3 + (int)(c.Hash(1310 + order) % 2);
-        int start = (int)(c.Hash(1320 + order) % 4);
-        (int ex, int ey) = VillageBlueprint.EntranceTile(home);
-        int midX = home.OriginX + (home.Width / 2);
-        int midY = home.OriginY + (home.Height / 2);
-        for (int k = 0; k < 4; k++)
-        {
-            (int x0, int y0) = ((start + k) % 4) switch
-            {
-                0 => (home.OriginX - 1 - gw, midY - (gh / 2)),
-                1 => (home.OriginX + home.Width + 1, midY - (gh / 2)),
-                2 => (midX - (gw / 2), home.OriginY - 1 - gh),
-                _ => (midX - (gw / 2), home.OriginY + home.Height + 1),
-            };
-            int x1 = x0 + gw - 1;
-            int y1 = y0 + gh - 1;
-
-            // Never in front of the door.
-            bool front = ex >= x0 - 1 && ex <= x1 + 1 && ey >= y0 - 2 && ey <= y1 + 2;
-            if (front || !WithinRadius(c, x0 + 0.5f, y0 + 0.5f, c.Radius - 0.5f) || !WithinRadius(c, x1 + 0.5f, y1 + 0.5f, c.Radius - 0.5f) ||
-                !WithinRadius(c, x0 + 0.5f, y1 + 0.5f, c.Radius - 0.5f) || !WithinRadius(c, x1 + 0.5f, y0 + 0.5f, c.Radius - 0.5f) ||
-                c.OverlapsPlot(x0, y0, x1, y1, margin: 1) || c.OverlapsGarden(x0, y0, x1, y1, margin: 1))
-            {
-                continue;
-            }
-
-            bool clear = true;
-            for (int y = y0; y <= y1 && clear; y++)
-            {
-                for (int x = x0; x <= x1; x++)
-                {
-                    if (!terrain.IsBuildable(x, y) || terrain.IsPath(x, y) || terrain.IsPlot(x, y))
-                    {
-                        clear = false;
-                        break;
-                    }
-                }
-            }
-
-            if (clear)
-            {
-                c.Gardens.Add((x0, y0, x1, y1, (byte)(c.Hash(1330 + order) % 3)));
-                terrain.MarkRect(x0, y0, x1, y1);
-                return;
-            }
-        }
     }
 
     private static bool NearestStreetPoint(List<LandmarkPath> streets, float x, float y, out float px, out float py, out float distance)
@@ -668,8 +640,7 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
 
         float qx = Math.Clamp(c.CenterX, minX, maxX + 1) - c.CenterX;
         float qy = Math.Clamp(c.CenterY, minY, maxY + 1) - c.CenterY;
-        if ((qx * qx) + (qy * qy) < SquareRadius * SquareRadius || c.OverlapsPlot(minX, minY, maxX, maxY, clearance) ||
-            c.OverlapsGarden(minX, minY, maxX, maxY, margin: 1))
+        if ((qx * qx) + (qy * qy) < SquareRadius * SquareRadius || c.OverlapsPlot(minX, minY, maxX, maxY, clearance))
         {
             return false;
         }
@@ -703,7 +674,7 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
             }
         }
 
-        // Dry ground at the site's level under the building and a tile around it, no road through it, and the path too.
+        // Dry ground at the site's level under the building and a tile around it, and a 4-connected buildable path to the street.
         for (int y = minY - 1; y <= maxY + 1; y++)
         {
             for (int x = minX - 1; x <= maxX + 1; x++)
@@ -715,13 +686,30 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
             }
         }
 
+        int prevTx = (int)MathF.Floor(sx);
+        int prevTy = (int)MathF.Floor(sy);
         for (int k = 0; k <= steps; k++)
         {
             float t = k / (float)steps;
-            if (!terrain.IsBuildable((int)MathF.Floor(sx + (ddx * t)), (int)MathF.Floor(sy + (ddy * t))))
+            int tx = (int)MathF.Floor(sx + (ddx * t));
+            int ty = (int)MathF.Floor(sy + (ddy * t));
+            if (!terrain.IsBuildable(tx, ty))
             {
                 return false;
             }
+
+            if (k > 0 && tx != prevTx && ty != prevTy)
+            {
+                bool side1 = terrain.IsBuildable(tx, prevTy) && !terrain.IsPlot(tx, prevTy);
+                bool side2 = terrain.IsBuildable(prevTx, ty) && !terrain.IsPlot(prevTx, ty);
+                if (!side1 && !side2)
+                {
+                    return false;
+                }
+            }
+
+            prevTx = tx;
+            prevTy = ty;
         }
 
         return true;
@@ -743,21 +731,6 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
         public int StreetCount { get; set; }
 
         public List<VillagePlot> Plots { get; } = [];
-
-        public List<(int MinX, int MinY, int MaxX, int MaxY, byte Crop)> Gardens { get; } = [];
-
-        public bool OverlapsGarden(int minX, int minY, int maxX, int maxY, int margin)
-        {
-            foreach ((int gx0, int gy0, int gx1, int gy1, _) in this.Gardens)
-            {
-                if (minX - margin <= gx1 && maxX + margin >= gx0 && minY - margin <= gy1 && maxY + margin >= gy0)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
 
         public PointOfInterest Poi => context.Poi;
 
@@ -883,22 +856,6 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
                     if (i >= 0 && path.DistanceSquaredTo(x + 0.5f, y + 0.5f) <= reach * reach)
                     {
                         _cells[i] |= PathFlag;
-                    }
-                }
-            }
-        }
-
-        // Marks a garden as taken, so no later building or door path crosses it.
-        public void MarkRect(int minX, int minY, int maxX, int maxY)
-        {
-            for (int y = minY; y <= maxY; y++)
-            {
-                for (int x = minX; x <= maxX; x++)
-                {
-                    int i = this.IndexOf(x, y);
-                    if (i >= 0)
-                    {
-                        _cells[i] |= PlotFlag;
                     }
                 }
             }

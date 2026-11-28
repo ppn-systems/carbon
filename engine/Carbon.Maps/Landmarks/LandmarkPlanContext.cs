@@ -11,15 +11,10 @@ using Carbon.Primitives.Math;
 
 namespace Carbon.Maps.Landmarks;
 
-/// <summary>A point of interest being laid out: its centre, terrain access and the pieces placed so far.</summary>
+/// <summary>A point of interest being laid out: its centre, terrain access and the plots placed so far.</summary>
 public sealed class LandmarkPlanContext
 {
-    /// <summary>One pixel in tile units (pieces are sized in sprite pixels).</summary>
-    public const float Px = 1f / 32f;
-
     private readonly ITileSource _tiles;
-    private readonly List<LandmarkPiece> _pieces = new();
-    private readonly List<LandmarkField> _fields = new();
     private readonly List<VillagePlot> _plots = new();
     private readonly List<LandmarkPath> _paths = new();
     private readonly List<(int X, int Y)> _paved = new();
@@ -54,19 +49,13 @@ public sealed class LandmarkPlanContext
     /// <summary>Gets the layout seed.</summary>
     public ulong Seed { get; }
 
-    /// <summary>Gets the building catalog (<c>structures.json</c>) whose footprints size village furniture.</summary>
+    /// <summary>Gets the building catalog (<c>structures.json</c>) whose footprints size furniture.</summary>
     public StructureCatalog Structures { get; }
 
-    /// <summary>Gets the pieces placed so far.</summary>
-    public IReadOnlyList<LandmarkPiece> Pieces => _pieces;
-
-    /// <summary>Gets the village building plots placed so far.</summary>
+    /// <summary>Gets the building plots placed so far.</summary>
     public IReadOnlyList<VillagePlot> Plots => _plots;
 
-    /// <summary>Adds a structure.</summary>
-    public void Add(LandmarkPiece piece) => _pieces.Add(piece);
-
-    /// <summary>Adds a village building plot (built from real building-grid structures, ADR-025).</summary>
+    /// <summary>Adds a building plot (built from real building-grid structures, ADR-025).</summary>
     public void Add(VillagePlot plot) => _plots.Add(plot);
 
     /// <summary>Adds the centre line of a street or a door path.</summary>
@@ -127,50 +116,11 @@ public sealed class LandmarkPlanContext
         return false;
     }
 
-    /// <summary>Adds a crop field.</summary>
-    public void Add(LandmarkField field) => _fields.Add(field);
-
     /// <summary>Deterministic 32-bit hash of the layout seed and an index.</summary>
     public uint Hash(int i) => SpatialHash.Hash32(this.Seed, i, 0, 0x4C41594FUL);
 
     /// <summary>Deterministic value in [0, 1] from the layout seed and an index.</summary>
     public float Hash01(int i) => (this.Hash(i) & 0xFFFF) / 65535f;
-
-    /// <summary>Returns whether a footprint stands on dry ground at the site's level (no rivers, no cliff edges).</summary>
-    public bool IsBuildable(float x, float y, float width)
-    {
-        for (int i = -2; i <= 2; i++)
-        {
-            for (int j = 0; j <= 3; j++)
-            {
-                int tx = (int)MathF.Floor(x + (i * width * 0.25f));
-                int ty = (int)MathF.Floor(y - (j * LandmarkPiece.HouseDepthTiles / 3f));
-                MapTile t = _tiles.SampleTile(tx, ty);
-                if (t.IsSolid || t.HeightLevel != this.Level || t.Biome is BiomeType.ShallowWater or BiomeType.DeepOcean)
-                {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    /// <summary>Returns whether a spot lies within <paramref name="clearance"/> of a placed piece.</summary>
-    public bool Overlaps(float x, float y, float clearance)
-    {
-        foreach (LandmarkPiece piece in _pieces)
-        {
-            float dx = piece.X - x;
-            float dy = piece.Y - y;
-            if ((dx * dx) + (dy * dy) < clearance * clearance)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     /// <summary>Deterministic sine (identical on every platform).</summary>
     public static float Sin(float a) => DeterministicMath.Sin(a);
@@ -178,5 +128,5 @@ public sealed class LandmarkPlanContext
     /// <summary>Deterministic cosine (identical on every platform).</summary>
     public static float Cos(float a) => DeterministicMath.Cos(a);
 
-    internal LandmarkLayout ToLayout() => new([.. _pieces], [.. _fields], [.. _plots], [.. _paths], [.. _paved]);
+    internal LandmarkLayout ToLayout() => new([.. _plots], [.. _paths], [.. _paved]);
 }

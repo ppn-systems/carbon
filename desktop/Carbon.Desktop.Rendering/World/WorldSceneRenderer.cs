@@ -80,10 +80,8 @@ public sealed class WorldSceneRenderer : IDisposable
     private readonly List<CanopyRenderItem> _canopySortList = new(1024);
     private readonly List<DestroyedPropRenderItem> _remnantList = new(512);
     private readonly List<DamagedPropHudMarker> _damagedProps = new(64);
-    private readonly List<(int TileX, int TileY)> _drawnPois = new(16);
 
     private PointOfInterestResolver? _landmarks;
-    private PointOfInterestRenderer? _poiRenderer;
     private ulong _boundSeed;
     private float _animTime;
     private bool _disposed;
@@ -149,11 +147,9 @@ public sealed class WorldSceneRenderer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        if (_poiRenderer is null || _boundSeed != world.WorldSeed || !ReferenceEquals(_landmarks, world.ChunkWorld.Generator.Landmarks))
+        if (_roofs is null || _boundSeed != world.WorldSeed || !ReferenceEquals(_landmarks, world.ChunkWorld.Generator.Landmarks))
         {
-            // The session's generator has the server's seed and frequency (CharacterEnterWorld); a seed-only one resolves other POIs.
             _landmarks = world.ChunkWorld.Generator.Landmarks;
-            _poiRenderer = new PointOfInterestRenderer(world.ChunkWorld.TileSize, _landmarks);
             _roofs = new RoofRenderer(world.ChunkWorld.TileSize);
             _boundSeed = world.WorldSeed;
             this.InvalidateAll();
@@ -163,12 +159,7 @@ public sealed class WorldSceneRenderer : IDisposable
     /// <summary>Queries whether the player is currently standing inside a landmark building interior.</summary>
     public bool TryGetBuildingAt(Vector2 playerWorld, out RectangleF room)
     {
-        if (_poiRenderer is not null && _poiRenderer.TryGetBuildingAt(playerWorld, out _, out room))
-        {
-            return true;
-        }
-
-        // Rooms of the building grid (village houses, player builds) from the roof renderer's last refresh.
+        // Rooms of the building grid (village buildings, shrines, player builds) from the roof renderer's last refresh.
         if (_roofs is not null && _roofs.TryGetRoomAt(playerWorld, out room))
         {
             return true;
@@ -363,9 +354,6 @@ public sealed class WorldSceneRenderer : IDisposable
             ref readonly GroundRenderItem item = ref groundSpan[i];
             switch (item.Kind)
             {
-                case GroundItemKind.Piece:
-                    _poiRenderer?.DrawPiece(_geometryBatch, in item.Piece, _animTime, playerPos);
-                    break;
                 case GroundItemKind.Prop:
                     VectorPropRenderer.DrawGround(_geometryBatch, in item.Prop, _art, item.ShakeOffset, item.HitFlash);
                     break;
@@ -544,38 +532,9 @@ public sealed class WorldSceneRenderer : IDisposable
         _canopySortList.Clear();
         _remnantList.Clear();
         _damagedProps.Clear();
-        _drawnPois.Clear();
 
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
-            for (int i = 0; i < chunk.PointsOfInterest.Count; i++)
-            {
-                PointOfInterest poi = chunk.PointsOfInterest[i];
-                float reach = (poi.Radius + 6) * tileSize * 2f;
-                float px = (poi.TileX + 0.5f) * tileSize;
-                float py = (poi.TileY + 0.5f) * tileSize;
-                if (px + reach < minX || px - reach > maxX || py + reach < minY || py - reach > maxY || _poiRenderer is null)
-                {
-                    continue;
-                }
-
-                // LandmarkStage lists a point of interest in every chunk within its radius: draw it, and collect its
-                // lights, once per frame, not once per chunk that lists it.
-                if (!TryMarkDrawn(_drawnPois, in poi))
-                {
-                    continue;
-                }
-
-                _poiRenderer.DrawGround(_geometryBatch, in poi, _animTime, playerPos);
-                _poiRenderer.CollectLights(in poi, _lights, _animTime);
-
-                ReadOnlySpan<LandmarkPiece> pieces = _poiRenderer.GetLayout(in poi).Pieces;
-                for (int k = 0; k < pieces.Length; k++)
-                {
-                    _groundSortList.Add(new GroundRenderItem(pieces[k].Y * tileSize, in pieces[k]));
-                }
-            }
-
             chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
             if (cMaxX < minX || cMinX > maxX || cMaxY < minY || cMinY > maxY)
             {
@@ -646,24 +605,6 @@ public sealed class WorldSceneRenderer : IDisposable
                 }
             }
         }
-    }
-
-    /// <summary>
-    /// Records <paramref name="poi"/> as drawn this frame. A point of interest is listed by every chunk within its
-    /// radius (<c>LandmarkStage</c>), so the frame loop meets it several times.
-    /// </summary>
-    /// <param name="drawn">Points of interest already drawn this frame (cleared each frame).</param>
-    /// <param name="poi">The point of interest met.</param>
-    /// <returns><see langword="true"/> the first time this frame; <see langword="false"/> after that.</returns>
-    internal static bool TryMarkDrawn(List<(int TileX, int TileY)> drawn, in PointOfInterest poi)
-    {
-        if (drawn.Contains((poi.TileX, poi.TileY)))
-        {
-            return false;
-        }
-
-        drawn.Add((poi.TileX, poi.TileY));
-        return true;
     }
 
     /// <summary>
@@ -1396,8 +1337,7 @@ public sealed class WorldSceneRenderer : IDisposable
     {
         Prop = 0,
         LocalEntity = 1,
-        Piece = 2,
-        RemoteEntity = 3,
+        RemoteEntity = 2,
     }
 
     private readonly struct GroundRenderItem : IComparable<GroundRenderItem>
@@ -1408,7 +1348,6 @@ public sealed class WorldSceneRenderer : IDisposable
         public readonly Vector2 ShakeOffset;
         public readonly float HitFlash;
         public readonly Entity Entity;
-        public readonly LandmarkPiece Piece;
         public readonly RemoteEntityView Remote;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1427,14 +1366,6 @@ public sealed class WorldSceneRenderer : IDisposable
             this.SortY = sortY;
             this.Kind = GroundItemKind.LocalEntity;
             this.Entity = entity;
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public GroundRenderItem(float sortY, in LandmarkPiece piece)
-        {
-            this.SortY = sortY;
-            this.Kind = GroundItemKind.Piece;
-            this.Piece = piece;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

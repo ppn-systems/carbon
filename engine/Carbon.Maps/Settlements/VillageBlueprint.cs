@@ -144,20 +144,20 @@ public static class VillageBlueprint
         return CellType(VillageBuildingTemplate.YardCell, catalog.Palette(style), VillageBuildingRole.House);
     }
 
-    // Materials by role (ADR-027 design rules): the smithy is masonry (fireproof walls, a stone floor round the forge), the
-    // storehouse has a stone floor for heavy goods, homes and the store use the style's wood or stone. Yards and frontages
-    // are paved in stone; the swamp builds everything on its raised plank deck.
+    // Materials by role (ADR-027 design rules): the smithy and shrine use masonry (fireproof walls, a stone floor),
+    // homes and the store use the style's wood or stone. Yards and plazas are paved in stone; the swamp builds on plank deck.
     private static StructureType CellType(char cell, in VillageStylePalette palette, VillageBuildingRole role)
     {
         bool deck = palette.Floor == StructureType.PlankDeck;
         StructureType masonryFloor = deck ? StructureType.PlankDeck : StructureType.StoneFloor;
+        bool stoneSanctuary = role == VillageBuildingRole.Shrine;
         return cell switch
         {
-            VillageBuildingTemplate.WallCell => role == VillageBuildingRole.Smithy && palette.Wall == StructureType.WoodWall ? StructureType.StoneWall : palette.Wall,
-            VillageBuildingTemplate.DoorCell => palette.Door,
-            VillageBuildingTemplate.FloorCell => role is VillageBuildingRole.Smithy or VillageBuildingRole.Storehouse ? masonryFloor : palette.Floor,
+            VillageBuildingTemplate.WallCell => stoneSanctuary || (role == VillageBuildingRole.Smithy && palette.Wall == StructureType.WoodWall) ? StructureType.StoneWall : palette.Wall,
+            VillageBuildingTemplate.DoorCell => stoneSanctuary ? StructureType.StoneDoor : palette.Door,
+            VillageBuildingTemplate.FloorCell => stoneSanctuary ? StructureType.StoneFloor : role == VillageBuildingRole.Smithy ? masonryFloor : palette.Floor,
             VillageBuildingTemplate.PorchCell => palette.Porch,
-            VillageBuildingTemplate.YardCell => masonryFloor,
+            VillageBuildingTemplate.YardCell => stoneSanctuary ? StructureType.StoneFloor : masonryFloor,
             VillageBuildingTemplate.PillarCell => StructureType.RoofPillar,
             _ => StructureType.None,
         };

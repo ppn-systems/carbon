@@ -144,7 +144,7 @@ public sealed class SettlementNpcSpawnerTests
         h.Actors.Count.Should().Be(actors);
         h.Dirty.Should().NotBeEmpty("built chunks are persisted");
         h.Actors.Values.Count(a => a.ArchetypeId == WorldActorCatalog.VillageGuard && Near(a.HomePos, centre, 3f)).Should().Be(1, "one guard per village, not one per chunk");
-        NpcActorMeta smith = h.Actors.Values.Single(a => a.ArchetypeId == WorldActorCatalog.MasterBlacksmith && Near(a.HomePos, centre, 17f));
+        NpcActorMeta smith = h.Actors.Values.Single(a => a.ArchetypeId == WorldActorCatalog.MasterBlacksmith && Near(a.HomePos, centre, village.Radius));
         h.Spawner.TryFindNpcTile(village, VillageBuildingRole.Smithy, out int sx, out int sy).Should().BeTrue();
         smith.HomePos.Should().Be(new Vector2((sx + 0.5f) * 32f, (sy + 0.5f) * 32f), "the blacksmith works at the smithy");
         bool anvilNear = false;

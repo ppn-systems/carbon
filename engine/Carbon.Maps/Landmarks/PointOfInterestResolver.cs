@@ -25,16 +25,16 @@ namespace Carbon.Maps.Landmarks;
 public sealed class PointOfInterestResolver
 {
     /// <summary>Edge of a site in tiles.</summary>
-    public const int SiteSize = 224;
+    public const int SiteSize = 320;
 
     /// <summary>
     /// Distance from a site's edge to any point of interest centre. Larger than every footprint
-    /// (radius ≤ 16 tiles, structures inside it), so a point of interest never reaches into another site.
+    /// (radius ≤ 36 tiles, structures inside it), so a point of interest never reaches into another site.
     /// </summary>
-    public const int SiteMargin = 24;
+    public const int SiteMargin = 44;
 
     // Landmarks at least this big are villages: they are placed only where their plot ring is mostly dry.
-    private const int VillageRadius = 16;
+    private const int VillageRadius = 24;
 
     private const int Candidates = 40;
     private const int MaxCachedSites = 2048;
@@ -118,29 +118,11 @@ public sealed class PointOfInterestResolver
         return _layouts.TryGetValue(key, out LandmarkLayout? published) ? published : layout;
     }
 
-    /// <summary>
-    /// Returns whether a structure (house, well, tent, ...) blocks a world tile. Used for navigation.
-    /// </summary>
-    /// <param name="tileX">World tile X.</param>
-    /// <param name="tileY">World tile Y.</param>
-    /// <returns><c>true</c> when the tile is blocked.</returns>
-    public bool IsTileBlocked(int tileX, int tileY)
-    {
-        // Footprints never leave their own site (see SiteMargin), so only that site needs checking.
-        int sx = FloorDiv(tileX, SiteSize);
-        int sy = FloorDiv(tileY, SiteSize);
-        PointOfInterest site = this.GetSite(sx, sy);
-        return site.Type != PointOfInterestType.None &&
-            Math.Abs(site.TileX - tileX) <= site.Radius + 4 &&
-            Math.Abs(site.TileY - tileY) <= site.Radius + 4 &&
-            this.GetLayout(sx, sy).BlocksTile(tileX, tileY);
-    }
-
     private PointOfInterest Resolve(int siteX, int siteY)
     {
-        // Starter origin site (0, 0) always searches for a settlement; other sites settle at ~60% density.
+        // Starter origin site (0, 0) always searches for a settlement; other sites settle at ~37.5% density for rarer, higher quality settlements.
         bool isStarterSite = siteX == 0 && siteY == 0;
-        if (!isStarterSite && (SpatialHash.Hash(_seed ^ 0x9A0C5E17D2B4F863UL, siteX, siteY) & 0xFF) >= 154)
+        if (!isStarterSite && (SpatialHash.Hash(_seed ^ 0x9A0C5E17D2B4F863UL, siteX, siteY) & 0xFF) >= 96)
         {
             return default;
         }

@@ -14,25 +14,25 @@ public static class LandmarkRules
     /// <summary>Gets the rules in priority order.</summary>
     public static LandmarkRule[] All { get; } =
     [
-        // Biome villages: each climate builds its own kind of settlement by the water.
-        new(PointOfInterestType.SwampVillage, 26, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 8f, RiverAtMost = 18f, Biomes = [BiomeType.MistySwamp] },
-        new(PointOfInterestType.DesertVillage, 26, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 8f, RiverAtMost = 18f, Biomes = [BiomeType.DuneDesert, BiomeType.RedMesa] },
-        new(PointOfInterestType.SnowVillage, 26, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 8f, RiverAtMost = 18f, Biomes = [BiomeType.FrozenTundra] },
+        // Biome villages: each climate builds a spacious, high-quality settlement safely back from rivers.
+        new(PointOfInterestType.SwampVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 22f, Biomes = [BiomeType.MistySwamp] },
+        new(PointOfInterestType.DesertVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 22f, Biomes = [BiomeType.DuneDesert, BiomeType.RedMesa] },
+        new(PointOfInterestType.SnowVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 22f, Biomes = [BiomeType.FrozenTundra] },
 
         // Village: flat fertile lowland, near water but outside the flood zone.
-        new(PointOfInterestType.RiverVillage, 26, 2.5f)
+        new(PointOfInterestType.RiverVillage, 36, 2.5f)
         {
             RequireFlat = true,
             HeightLevel = 0,
-            RiverAbove = 8f,
-            RiverAtMost = 18f,
+            RiverAbove = 10f,
+            RiverAtMost = 22f,
             Biomes = [BiomeType.LushPlains, BiomeType.Savanna, BiomeType.BlossomWoods, BiomeType.AncientForest],
-            RiverSweetSpot = 12f,
+            RiverSweetSpot = 15f,
             RiverSlope = 0.1f,
         },
 
-        // Shrine: only on high summits, scored below any settlement, so it is the fallback of mountain sites.
-        new(PointOfInterestType.MountainShrine, 4, 0.5f) { RequireFlat = true, HeightLevel = 2, MinElevation = 0.78f, ScorePerElevation = 1f },
+        // Shrine: 7x9 stone sanctuary on high summits, scored below villages.
+        new(PointOfInterestType.MountainShrine, 10, 0.5f) { RequireFlat = true, HeightLevel = 2, MinElevation = 0.78f, ScorePerElevation = 1f },
     ];
 
     /// <summary>Finds the first rule accepting a spot.</summary>

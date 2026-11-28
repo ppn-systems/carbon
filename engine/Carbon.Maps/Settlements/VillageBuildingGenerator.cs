@@ -12,9 +12,10 @@ namespace Carbon.Maps.Settlements;
 /// three rooms split by interior walls with doors, an entrance on the south wall, an apron in front of it (a porch, a
 /// shop's paved frontage, or the smithy's open-sided work yard) and furniture chosen by the building's role: a home gets
 /// beds, a stove, a table and storage; the smithy its anvil and workbench out in the yard with the smith beside them; the
-/// store shelves and a counter; the storehouse rows of shelves and chests. The result is a pure function of
-/// <c>(role, seed, structures)</c>: furniture is sized by the <c>structures.json</c> footprints, so the server and every
-/// client generate the same building as long as they pass the same catalog (the client's synced copy). Plan time only.
+/// store shelves and a counter; the stall an open pillared pavilion; the plaza a pillared square with campfire; the shrine
+/// a stone sanctuary. The result is a pure function of <c>(role, seed, structures)</c>: furniture is sized by the
+/// <c>structures.json</c> footprints, so the server and every client generate the same building as long as they pass the
+/// same catalog (the client's synced copy). Plan time only.
 /// </summary>
 public static class VillageBuildingGenerator
 {
@@ -29,11 +30,17 @@ public static class VillageBuildingGenerator
     public static VillageBuildingTemplate Generate(VillageBuildingRole role, ulong seed, StructureCatalog structures, bool compact = false)
     {
         ArgumentNullException.ThrowIfNull(structures);
-        if (role == VillageBuildingRole.Stall)
+        return role switch
         {
-            return Stall(seed);
-        }
+            VillageBuildingRole.Stall => Stall(seed),
+            VillageBuildingRole.Plaza => Plaza(),
+            VillageBuildingRole.Shrine => Shrine(),
+            VillageBuildingRole.House or VillageBuildingRole.Store or VillageBuildingRole.Smithy or _ => GenerateCompound(role, seed, structures, compact),
+        };
+    }
 
+    private static VillageBuildingTemplate GenerateCompound(VillageBuildingRole role, ulong seed, StructureCatalog structures, bool compact)
+    {
         DeterministicRandom rng = new(seed);
         Builder b = Shape(role, compact, structures, ref rng);
         b.MinEntranceRoom = role == VillageBuildingRole.House ? 8 : 14;
@@ -52,38 +59,101 @@ public static class VillageBuildingGenerator
         return new VillageBuildingTemplate(id, role, b.Width, b.Height, b.Cells, b.Furniture.AsReadOnly(), b.Npc, b.RoomCount);
     }
 
-    // An open market stall on the square: a counter, a crate and the merchant behind it. Mirrored by the seed.
+    // A covered 5x4 market pavilion on the square: 4 corner roof pillars, a 2x1 market stall, crate and merchant behind it.
     private static VillageBuildingTemplate Stall(ulong seed)
     {
+        const int W = 5;
+        const int H = 4;
         bool mirror = (seed & 1UL) != 0;
-        char[] cells = new string(VillageBuildingTemplate.EmptyCell, 4 * 3).ToCharArray();
+        char[] cells = new string(VillageBuildingTemplate.YardCell, W * H).ToCharArray();
+        cells[0] = VillageBuildingTemplate.PillarCell;
+        cells[W - 1] = VillageBuildingTemplate.PillarCell;
+        cells[(H - 1) * W] = VillageBuildingTemplate.PillarCell;
+        cells[((H - 1) * W) + W - 1] = VillageBuildingTemplate.PillarCell;
         VillageFurniture[] furniture =
         [
-            new(StructureType.MarketStall, 1, 1, StructureRotation.North),
-            new(StructureType.WoodChest, mirror ? 3 : 0, 0, StructureRotation.North),
+            new(StructureType.MarketStall, mirror ? 2 : 1, 1, StructureRotation.North),
+            new(StructureType.WoodChest, mirror ? 4 : 0, 2, StructureRotation.North),
         ];
-        return new VillageBuildingTemplate("stall", VillageBuildingRole.Stall, 4, 3, cells, furniture, (mirror ? 1 : 2, 0), 0);
+        return new VillageBuildingTemplate("stall", VillageBuildingRole.Stall, W, H, cells, furniture, (mirror ? 2 : 1, 0), 0);
+    }
+
+    // A 5x5 central village plaza built strictly from standard blocks: paved floor, 4 corner roof pillars, campfire, tables, guard spot.
+    private static VillageBuildingTemplate Plaza()
+    {
+        const int W = 5;
+        const int H = 5;
+        char[] cells = new string(VillageBuildingTemplate.YardCell, W * H).ToCharArray();
+        cells[0] = VillageBuildingTemplate.PillarCell;
+        cells[W - 1] = VillageBuildingTemplate.PillarCell;
+        cells[(H - 1) * W] = VillageBuildingTemplate.PillarCell;
+        cells[((H - 1) * W) + W - 1] = VillageBuildingTemplate.PillarCell;
+        VillageFurniture[] furniture =
+        [
+            new(StructureType.Campfire, 2, 1, StructureRotation.North),
+            new(StructureType.WoodTable, 1, 3, StructureRotation.North),
+            new(StructureType.WoodTable, 3, 3, StructureRotation.North),
+        ];
+        return new VillageBuildingTemplate("plaza", VillageBuildingRole.Plaza, W, H, cells, furniture, (2, 2), 0);
+    }
+
+    // A 7x9 mountain stone sanctuary built strictly from standard blocks: 7x7 stone chamber + 2-row pillared forecourt with braziers.
+    private static VillageBuildingTemplate Shrine()
+    {
+        const int W = 7;
+        const int BodyH = 7;
+        const int H = 9;
+        char[] cells = new char[W * H];
+        for (int y = 0; y < BodyH; y++)
+        {
+            for (int x = 0; x < W; x++)
+            {
+                bool edge = x == 0 || y == 0 || x == W - 1 || y == BodyH - 1;
+                cells[(y * W) + x] = edge ? VillageBuildingTemplate.WallCell : VillageBuildingTemplate.FloorCell;
+            }
+        }
+
+        cells[((BodyH - 1) * W) + (W / 2)] = VillageBuildingTemplate.DoorCell;
+        for (int y = BodyH; y < H; y++)
+        {
+            for (int x = 0; x < W; x++)
+            {
+                cells[(y * W) + x] = VillageBuildingTemplate.YardCell;
+            }
+        }
+
+        cells[((H - 1) * W) + 1] = VillageBuildingTemplate.PillarCell;
+        cells[((H - 1) * W) + W - 2] = VillageBuildingTemplate.PillarCell;
+
+        VillageFurniture[] furniture =
+        [
+            new(StructureType.WoodTable, 3, 2, StructureRotation.North),
+            new(StructureType.WoodShelf, 1, 1, StructureRotation.North),
+            new(StructureType.WoodShelf, 5, 1, StructureRotation.North),
+            new(StructureType.WoodChest, 1, 4, StructureRotation.North),
+            new(StructureType.WoodChest, 5, 4, StructureRotation.North),
+            new(StructureType.Campfire, 1, 7, StructureRotation.North),
+            new(StructureType.Campfire, 5, 7, StructureRotation.North),
+        ];
+        return new VillageBuildingTemplate("shrine-7x7-sanctuary", VillageBuildingRole.Shrine, W, H, cells, furniture, (3, 3), 1);
     }
 
     private static Builder Shape(VillageBuildingRole role, bool compact, StructureCatalog structures, ref DeterministicRandom rng)
     {
-        // Sizes include the walls: a 3x4 bedroom needs a 5x6 shell. Aprons: homes and the storehouse get a porch row,
+        // Sizes include the walls: a 3x4 bedroom needs a 5x6 shell. Aprons: homes get a porch row,
         // the store a two-row paved frontage, the smithy a three-row work yard with roof pillars at its outer corners.
-        (int minW, int maxW, int minH, int maxH, float lChance) = compact ? (6, 7, 5, 6, 0f) : role switch
+        (int minW, int maxW, int minH, int maxH, float lChance) = compact ? (7, 8, 6, 7, 0f) : role switch
         {
-            VillageBuildingRole.House => (7, 11, 6, 9, 0.4f),
-            VillageBuildingRole.Smithy => (8, 10, 6, 7, 0f),
-            VillageBuildingRole.Store => (7, 9, 6, 8, 0.3f),
-            VillageBuildingRole.Storehouse => (8, 11, 6, 7, 0f),
-            VillageBuildingRole.Stall => (6, 9, 6, 7, 0f),
-            _ => (6, 9, 6, 7, 0f),
+            VillageBuildingRole.House => (8, 12, 7, 10, 0.4f),
+            VillageBuildingRole.Smithy => (9, 11, 7, 8, 0f),
+            VillageBuildingRole.Store => (8, 10, 7, 9, 0.3f),
+            VillageBuildingRole.Stall or VillageBuildingRole.Plaza or VillageBuildingRole.Shrine or _ => (7, 10, 6, 8, 0f),
         };
         (int apronRows, char apronCell) = role switch
         {
             VillageBuildingRole.Smithy => (3, VillageBuildingTemplate.YardCell),
             VillageBuildingRole.Store => (2, VillageBuildingTemplate.YardCell),
-            VillageBuildingRole.House or VillageBuildingRole.Storehouse or VillageBuildingRole.Stall => (1, VillageBuildingTemplate.PorchCell),
-            _ => (1, VillageBuildingTemplate.PorchCell),
+            VillageBuildingRole.House or VillageBuildingRole.Stall or VillageBuildingRole.Plaza or VillageBuildingRole.Shrine or _ => (1, VillageBuildingTemplate.PorchCell),
         };
 
         int w = rng.NextInt(minW, maxW + 1);
@@ -111,7 +181,7 @@ public static class VillageBuildingGenerator
     private static int TargetRooms(VillageBuildingRole role, Builder b, ref DeterministicRandom rng)
     {
         int floor = b.FloorCount;
-        int max = role == VillageBuildingRole.Storehouse ? 1 : floor >= 30 ? 3 : floor >= 15 ? 2 : 1;
+        int max = floor >= 30 ? 3 : floor >= 15 ? 2 : 1;
         float roll = rng.NextFloat();
         int rooms = role == VillageBuildingRole.House
             ? (roll < 0.2f ? 1 : roll < 0.7f ? 2 : 3)
@@ -140,20 +210,6 @@ public static class VillageBuildingGenerator
                 _ = FurnishBackRooms(b, main, ref rng, bedroomFirst: true);
                 break;
 
-            case VillageBuildingRole.Storehouse:
-                // Shelves and chests along every wall, then free-standing shelves where an aisle still reaches the rest.
-                for (int i = 0; i < 14; i++)
-                {
-                    _ = b.TryPlace(i % 3 == 2 ? StructureType.WoodChest : StructureType.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
-                }
-
-                for (int i = 0; i < 4; i++)
-                {
-                    _ = b.TryPlace(StructureType.WoodShelf, main, StructureRotation.North, againstWall: false, ref rng);
-                }
-
-                break;
-
             case VillageBuildingRole.Store:
                 // Shelves along the walls, then a counter of two tables (a single table in a cramped shop) with the
                 // trader behind it, then more shelves where there is room.
@@ -172,6 +228,8 @@ public static class VillageBuildingGenerator
 
             case VillageBuildingRole.House:
             case VillageBuildingRole.Stall:
+            case VillageBuildingRole.Plaza:
+            case VillageBuildingRole.Shrine:
             default:
                 bool bed = FurnishBackRooms(b, main, ref rng, bedroomFirst: true);
                 if (!bed || b.RoomCount == 1)

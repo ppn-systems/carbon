@@ -81,8 +81,8 @@ public sealed class WaterHabitatTests
     {
         ChunkWorld2D world = CreateLake();
 
-        Assert.Equal(crab, world.NavGrid.IsOpen(x, Row, includeLandmarks: true, s_crab));
-        Assert.Equal(eel, world.NavGrid.IsOpen(x, Row, includeLandmarks: true, s_eel));
+        Assert.Equal(crab, world.NavGrid.IsOpen(x, Row, s_crab));
+        Assert.Equal(eel, world.NavGrid.IsOpen(x, Row, s_eel));
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class WaterHabitatTests
         for (int i = 0; i < length; i++)
         {
             Assert.NotEqual((7, Row), path[i]);
-            Assert.True(world.NavGrid.IsOpen(path[i].X, path[i].Y, includeLandmarks: true, s_crab), $"Path tile {path[i]} is outside the crab's water.");
+            Assert.True(world.NavGrid.IsOpen(path[i].X, path[i].Y, s_crab), $"Path tile {path[i]} is outside the crab's water.");
         }
 
         Assert.Same(world.NavGrid, world.NavGrid.ForTerrainMask(uint.MaxValue));

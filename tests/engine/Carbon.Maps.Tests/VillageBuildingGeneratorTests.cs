@@ -59,7 +59,7 @@ public sealed class VillageBuildingGeneratorTests
     [InlineData(VillageBuildingRole.House)]
     [InlineData(VillageBuildingRole.Smithy)]
     [InlineData(VillageBuildingRole.Store)]
-    [InlineData(VillageBuildingRole.Storehouse)]
+    [InlineData(VillageBuildingRole.Shrine)]
     public void Generate_EveryBuilding_IsEnclosedWithItsEntranceOnTheSouthWall(VillageBuildingRole role)
     {
         for (ulong seed = 1; seed <= Seeds; seed++)
@@ -98,7 +98,7 @@ public sealed class VillageBuildingGeneratorTests
     [InlineData(VillageBuildingRole.House)]
     [InlineData(VillageBuildingRole.Smithy)]
     [InlineData(VillageBuildingRole.Store)]
-    [InlineData(VillageBuildingRole.Storehouse)]
+    [InlineData(VillageBuildingRole.Shrine)]
     public void Generate_EveryRoomAndNpcSpot_IsReachableFromTheEntranceAroundTheFurniture(VillageBuildingRole role)
     {
         StructureCatalog structures = StructureCatalog.LoadEmbedded();
@@ -154,24 +154,31 @@ public sealed class VillageBuildingGeneratorTests
             Assert.Equal(0, Count(store, StructureType.ForgeAnvil));
             Assert.True(store.NpcSpot is (int tx, int ty) && NextTo(store, StructureType.WoodTable, tx, ty), $"{store.Id} (seed {seed}): the trader must stand at the counter");
             Assert.True(CountCells(store, VillageBuildingTemplate.YardCell) >= 2 * store.Width, $"{store.Id} (seed {seed}): the store has a paved frontage");
-
-            VillageBuildingTemplate storehouse = VillageBuildingGenerator.Generate(VillageBuildingRole.Storehouse, seed, s_structures);
-            int storage = Count(storehouse, StructureType.WoodShelf) + Count(storehouse, StructureType.WoodChest);
-            Assert.True(storage >= 8, $"{storehouse.Id} (seed {seed}) holds only {storage} shelves and chests");
-            Assert.Equal(1, storehouse.RoomCount);
-            Assert.Equal(0, Count(storehouse, StructureType.WoodBed));
-            Assert.Null(storehouse.NpcSpot);
         }
     }
 
     [Fact]
-    public void Generate_Stall_IsOpenWithACounterAndAMerchant()
+    public void Generate_Stall_Plaza_And_Shrine_AreBuiltStrictlyFromStandardStructures()
     {
         VillageBuildingTemplate stall = VillageBuildingGenerator.Generate(VillageBuildingRole.Stall, 7UL, s_structures);
-
         Assert.Equal(0, stall.RoomCount);
         Assert.Equal(1, Count(stall, StructureType.MarketStall));
+        Assert.Equal(4, CountCells(stall, VillageBuildingTemplate.PillarCell));
         Assert.NotNull(stall.NpcSpot);
+
+        VillageBuildingTemplate plaza = VillageBuildingGenerator.Generate(VillageBuildingRole.Plaza, 7UL, s_structures);
+        Assert.Equal(0, plaza.RoomCount);
+        Assert.Equal(1, Count(plaza, StructureType.Campfire));
+        Assert.Equal(2, Count(plaza, StructureType.WoodTable));
+        Assert.Equal(4, CountCells(plaza, VillageBuildingTemplate.PillarCell));
+        Assert.NotNull(plaza.NpcSpot);
+
+        VillageBuildingTemplate shrine = VillageBuildingGenerator.Generate(VillageBuildingRole.Shrine, 7UL, s_structures);
+        Assert.Equal(1, shrine.RoomCount);
+        Assert.Equal(2, Count(shrine, StructureType.Campfire));
+        Assert.Equal(1, Count(shrine, StructureType.WoodTable));
+        Assert.Equal(2, CountCells(shrine, VillageBuildingTemplate.PillarCell));
+        Assert.NotNull(shrine.NpcSpot);
     }
 
     internal static int CountRooms(VillageBuildingTemplate t)

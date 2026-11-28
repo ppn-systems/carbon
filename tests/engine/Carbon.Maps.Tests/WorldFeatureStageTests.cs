@@ -85,8 +85,7 @@ public sealed class WorldFeatureStageTests
 
                     MapTile tile = world.PeekTileAtWorld(wx, wy);
                     if (!tile.IsSolid &&
-                        tile.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean) &&
-                        !world.Generator.Landmarks.IsTileBlocked(wx, wy))
+                        tile.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean))
                     {
                         propX = wx;
                         propY = wy;

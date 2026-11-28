@@ -36,17 +36,18 @@ public sealed class LandmarkAndHydrologyRulesTests
                     case PointOfInterestType.RiverVillage:
                         villages++;
                         Assert.Equal(0, tile.HeightLevel);
-                        Assert.InRange(river, 8f, 18f); // near water, but far enough that the wider village stays dry (ADR-027)
+                        Assert.InRange(river, 10f, 22f); // near water, but far enough that the spacious village stays dry (ADR-027)
                         break;
                     case PointOfInterestType.MountainShrine:
                         Assert.Equal(2, tile.HeightLevel);
+                        Assert.True(generator.Landmarks.GetLayout(sx, sy).Plots.Length > 0);
                         break;
                     case PointOfInterestType.DesertVillage:
                     case PointOfInterestType.SnowVillage:
                     case PointOfInterestType.SwampVillage:
                         villages++;
                         Assert.Equal(0, tile.HeightLevel);
-                        Assert.InRange(river, 8f, 18f);
+                        Assert.InRange(river, 10f, 22f);
                         break;
                     case PointOfInterestType.None:
                     default:

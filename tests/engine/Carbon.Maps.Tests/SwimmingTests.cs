@@ -102,9 +102,9 @@ public sealed class SwimmingTests
     {
         ChunkWorld2D world = CreateLake();
 
-        Assert.False(world.NavGrid.CanTraverse(8, Row, 9, Row, includeLandmarks: false, canSwim: false));
-        Assert.True(world.NavGrid.CanTraverse(8, Row, 9, Row, includeLandmarks: false, canSwim: true));
-        Assert.True(world.NavGrid.CanTraverse(9, Row, 10, Row, includeLandmarks: false, canSwim: true));
+        Assert.False(world.NavGrid.CanTraverse(8, Row, 9, Row, canSwim: false));
+        Assert.True(world.NavGrid.CanTraverse(8, Row, 9, Row, canSwim: true));
+        Assert.True(world.NavGrid.CanTraverse(9, Row, 10, Row, canSwim: true));
     }
 
     [Theory]

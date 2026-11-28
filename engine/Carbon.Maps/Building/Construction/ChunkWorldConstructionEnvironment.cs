@@ -29,13 +29,12 @@ public sealed class ChunkWorldConstructionEnvironment : IConstructionEnvironment
 
     /// <inheritdoc/>
     /// <remarks>
-    /// Any active natural prop (including non-solid bushes, stones, branches, stumps, or saplings) and landmark-blocked
-    /// tiles block construction until cleared.
+    /// Any active natural prop (including non-solid bushes, stones, branches, stumps, or saplings)
+    /// blocks construction until cleared.
     /// </remarks>
     public bool HasSolidProp(int worldTileX, int worldTileY) =>
         _world.HasActivePropAt(worldTileX, worldTileY) ||
-        _world.HasGrowingTreeAt(worldTileX, worldTileY) ||
-        _world.Generator.Landmarks.IsTileBlocked(worldTileX, worldTileY);
+        _world.HasGrowingTreeAt(worldTileX, worldTileY);
 
     /// <inheritdoc/>
     public bool IsOccupiedByEntity(int worldTileX, int worldTileY) => _isEntityAt?.Invoke(worldTileX, worldTileY) ?? false;

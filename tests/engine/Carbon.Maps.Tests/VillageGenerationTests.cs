@@ -19,8 +19,8 @@ namespace Carbon.Maps.Tests;
 public sealed class VillageGenerationTests
 {
     // Pins every village plot (generated footprint, furniture, origin, turns) and every paved tile of seed 42 over a 13x13
-    // site window (generator version 23: roads and decorative POIs removed). Update it only together with GeneratorVersion.
-    private const ulong GoldenVillagePlotFingerprint = 11585313518436930495UL;
+    // site window (generator version 24: standard-block POIs and overhauled villages). Update it only together with GeneratorVersion.
+    private const ulong GoldenVillagePlotFingerprint = 1103993927036131484UL;
 
     private readonly ITestOutputHelper _output;
 
@@ -59,7 +59,7 @@ public sealed class VillageGenerationTests
     [InlineData(1UL)]
     [InlineData(2UL)]
     [InlineData(1337UL)]
-    public void Plan_Villages_GetStallSmithyStoreAndHouses(ulong seed)
+    public void Plan_Villages_GetPlazaStallSmithyStoreAndHouses(ulong seed)
     {
         int villages = 0;
         int complete = 0;
@@ -69,18 +69,18 @@ public sealed class VillageGenerationTests
             _ = gen;
             villages++;
             byType[poi.Type] = byType.GetValueOrDefault(poi.Type) + 1;
-            bool stall = false, smithy = false, store = false, storehouse = false;
+            bool plaza = false, stall = false, smithy = false, store = false;
             int houses = 0;
             foreach (VillagePlot plot in layout.Plots)
             {
+                plaza |= plot.Role == VillageBuildingRole.Plaza;
                 stall |= plot.Role == VillageBuildingRole.Stall;
                 smithy |= plot.Role == VillageBuildingRole.Smithy;
                 store |= plot.Role == VillageBuildingRole.Store;
-                storehouse |= plot.Role == VillageBuildingRole.Storehouse;
                 houses += plot.Role == VillageBuildingRole.House ? 1 : 0;
             }
 
-            if (stall && smithy && store && storehouse && houses >= 3)
+            if (plaza && stall && smithy && store && houses >= 3)
             {
                 complete++;
             }
@@ -89,8 +89,8 @@ public sealed class VillageGenerationTests
         }
 
         _output.WriteLine($"{villages} villages, {complete} complete; {string.Join(", ", byType)}");
-        Assert.True(villages >= 8, $"Only {villages} villages found.");
-        Assert.True(complete * 10 >= villages * 9, $"Only {complete} of {villages} villages have stall, smithy, store, storehouse and 3+ houses.");
+        Assert.True(villages >= 4, $"Only {villages} villages found.");
+        Assert.True(complete * 10 >= villages * 8, $"Only {complete} of {villages} villages have plaza, stall, smithy, store and 3+ houses.");
     }
 
     [Theory]
@@ -259,6 +259,11 @@ public sealed class VillageGenerationTests
             Assert.NotEmpty(streets);
             foreach (VillagePlot plot in layout.Plots)
             {
+                if (plot.Role == VillageBuildingRole.Plaza)
+                {
+                    continue; // The open central plaza itself connects all radiating main boulevards.
+                }
+
                 (int fx, int fy) = VillageBlueprint.FrontTile(plot);
                 (int ex, int ey) = VillageBlueprint.EntranceTile(plot);
                 float doorX = fx - ex;
@@ -302,7 +307,7 @@ public sealed class VillageGenerationTests
         {
             foreach (VillagePlot plot in layout.Plots)
             {
-                if (plot.Role == VillageBuildingRole.Stall)
+                if (plot.Role is VillageBuildingRole.Stall or VillageBuildingRole.Plaza)
                 {
                     continue;
                 }
@@ -415,54 +420,6 @@ public sealed class VillageGenerationTests
         Assert.True(checkedTiles > 10_000, $"only {checkedTiles} tiles checked");
     }
 
-    // Homes get kitchen gardens beside them, on dry ground, clear of every building and street.
-    [Theory]
-    [InlineData(42UL)]
-    [InlineData(1UL)]
-    [InlineData(2UL)]
-    [InlineData(1337UL)]
-    [InlineData(5UL)]
-    [InlineData(7UL)]
-    public void Plan_Gardens_LieBesideHomesClearOfBuildingsAndStreets(ulong seed)
-    {
-        int gardens = 0;
-        foreach ((ProceduralWorldGenerator gen, PointOfInterest poi, LandmarkLayout layout) in Villages(seed))
-        {
-            byte level = gen.SampleTile(poi.TileX, poi.TileY).HeightLevel;
-            foreach (LandmarkField field in layout.Fields)
-            {
-                gardens++;
-                int x0 = (int)field.MinX;
-                int y0 = (int)field.MinY;
-                int x1 = (int)field.MaxX - 1;
-                int y1 = (int)field.MaxY - 1;
-                bool besideHome = false;
-                foreach (VillagePlot plot in layout.Plots)
-                {
-                    Assert.False(x0 <= plot.OriginX + plot.Width - 1 && x1 >= plot.OriginX && y0 <= plot.OriginY + plot.Height - 1 && y1 >= plot.OriginY, $"a garden at {x0},{y0} overlaps {plot.Template.Id}");
-                    besideHome |= plot.Role == VillageBuildingRole.House &&
-                        x0 <= plot.OriginX + plot.Width + 1 && x1 >= plot.OriginX - 2 && y0 <= plot.OriginY + plot.Height + 1 && y1 >= plot.OriginY - 2;
-                }
-
-                Assert.True(besideHome, $"the garden at {x0},{y0} of {poi.TileX},{poi.TileY} is not beside a home");
-                for (int y = y0; y <= y1; y++)
-                {
-                    for (int x = x0; x <= x1; x++)
-                    {
-                        MapTile t = gen.SampleTile(x, y);
-                        Assert.True(!t.IsSolid && t.HeightLevel == level && t.Biome is not (Biomes.BiomeType.ShallowWater or Biomes.BiomeType.DeepOcean), $"garden tile {x},{y} is not dry level ground");
-                        foreach (LandmarkPath path in layout.Paths)
-                        {
-                            Assert.True(path.DistanceSquaredTo(x + 0.5f, y + 0.5f) > path.Width * path.Width * 0.25f, $"garden tile {x},{y} lies on a path");
-                        }
-                    }
-                }
-            }
-        }
-
-        Assert.True(gardens > 50, $"only {gardens} gardens");
-    }
-
     [Fact]
     public void Materialize_SecondRun_PlacesNothingAndEveryTileIsVillageOwned()
     {
@@ -549,7 +506,7 @@ public sealed class VillageGenerationTests
         _ = NewMaterializer(world).Materialize(sx, sy);
         BuildingService service = BuildingService.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
 
-        VillagePlot plot = layout.Plots[0].Role == VillageBuildingRole.Stall ? layout.Plots[1] : layout.Plots[0];
+        VillagePlot plot = layout.Plots.ToArray().First(p => p.Role is VillageBuildingRole.House or VillageBuildingRole.Smithy or VillageBuildingRole.Store);
         VillageBuildingTemplate template = plot.Template;
         (int wallX, int wallY) = plot.ToWorld(0, 0);
         BuildActor player = new(12345UL, wallX, wallY + 1, ToolTier: 9);

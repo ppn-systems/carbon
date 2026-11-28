@@ -44,9 +44,9 @@ public sealed class VillageStreetTests
                     LandmarkPath other = paths[k];
                     bool doorPath = VillageGenerationTests.DoorPathOwner(layout, other) >= 0;
                     float along = doorPath ? Along(street, other.X1, other.Y1) : k == i ? -1f : Along(street, other.X0, other.Y0);
-                    if (!doorPath && along < 0.5f)
+                    if (!doorPath && along < 0.01f)
                     {
-                        continue; // another main arm starting at the square is not a junction
+                        continue; // another street starting at the exact same origin is not a junction
                     }
 
                     last = MathF.Max(last, along);
@@ -76,8 +76,7 @@ public sealed class VillageStreetTests
                 Assert.True(paved.Add(tile), $"{tile} is paved twice");
             }
 
-            // The square, every front step, and every dry tile under a street or door path centre line outside plots and gardens.
-            Assert.Contains((poi.TileX, poi.TileY), paved);
+            // The plaza center is part of the walkable network; every front step and every dry path tile outside plots is paved.
             foreach (VillagePlot plot in layout.Plots)
             {
                 Assert.Contains(VillageBlueprint.FrontTile(plot), paved);
@@ -94,15 +93,14 @@ public sealed class VillageStreetTests
                     int y = (int)MathF.Floor(path.Y0 + ((path.Y1 - path.Y0) * k / steps));
                     MapTile t = gen.SampleTile(x, y);
                     bool dry = !t.IsSolid && t.HeightLevel == level && t.Biome is not (Biomes.BiomeType.ShallowWater or Biomes.BiomeType.DeepOcean);
-                    if (dry && !InPlotOrGarden(layout, x, y))
+                    if (dry && !InPlot(layout, x, y))
                     {
                         Assert.Contains((x, y), paved);
                     }
                 }
             }
 
-            // One 4-connected network: a player walks the paving from the well to every door without stepping on grass. A
-            // building's apron (porch, paved yard or frontage) joins its front step to the street.
+            // One 4-connected network: a player walks the paving from the central plaza to every door without stepping on grass.
             HashSet<(int X, int Y)> walkable = [.. paved];
             foreach (VillagePlot plot in layout.Plots)
             {
@@ -117,6 +115,8 @@ public sealed class VillageStreetTests
                     }
                 }
             }
+
+            Assert.Contains((poi.TileX, poi.TileY), walkable);
 
             HashSet<(int X, int Y)> reached = [(poi.TileX, poi.TileY)];
             Queue<(int X, int Y)> queue = new([(poi.TileX, poi.TileY)]);
@@ -161,7 +161,7 @@ public sealed class VillageStreetTests
                 Assert.True(catalog.TryGet(tile.Type, out StructureDefinition def) && def.Cost.Count > 0, $"{tile.Type} is not a buildable catalog floor");
                 Assert.True(world.Construction.TryGetRecord(x, y, out StructureRecord record));
                 Assert.Equal(StructureOwners.Village, record.OwnerId);
-                if (!InPlotOrGarden(layout, x, y))
+                if (!InPlot(layout, x, y))
                 {
                     Assert.Equal(paving, tile.Type);
                 }
@@ -183,19 +183,11 @@ public sealed class VillageStreetTests
         return MathF.Sqrt(((x - street.X0) * (x - street.X0)) + ((y - street.Y0) * (y - street.Y0)));
     }
 
-    private static bool InPlotOrGarden(LandmarkLayout layout, int x, int y)
+    private static bool InPlot(LandmarkLayout layout, int x, int y)
     {
         foreach (VillagePlot plot in layout.Plots)
         {
             if (x >= plot.OriginX && x < plot.OriginX + plot.Width && y >= plot.OriginY && y < plot.OriginY + plot.Height)
-            {
-                return true;
-            }
-        }
-
-        foreach (LandmarkField field in layout.Fields)
-        {
-            if (x >= field.MinX && x < field.MaxX && y >= field.MinY && y < field.MaxY)
             {
                 return true;
             }

@@ -235,7 +235,7 @@ public sealed class MmorpgWorldGenV12Tests
                 if (Array.IndexOf(s_expectedPois, poi.Type) >= 0)
                 {
                     LandmarkLayout layout = generator.Landmarks.GetLayout(sx, sy);
-                    Assert.True(layout.Pieces.Length > 0 || layout.Plots.Length > 0);
+                    Assert.True(layout.Plots.Length > 0);
                     sawPoi = true;
                     break;
                 }

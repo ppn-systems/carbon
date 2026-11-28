@@ -15,10 +15,10 @@ public static class LandmarkPlanners
 {
     private static readonly FrozenDictionary<PointOfInterestType, ILandmarkPlanner> s_planners = new Dictionary<PointOfInterestType, ILandmarkPlanner>
     {
-        [PointOfInterestType.RiverVillage] = new VillagePlanner(VillageStyle.Temperate, withFields: true),
-        [PointOfInterestType.DesertVillage] = new VillagePlanner(VillageStyle.Desert, withFields: false),
-        [PointOfInterestType.SnowVillage] = new VillagePlanner(VillageStyle.Snow, withFields: false),
-        [PointOfInterestType.SwampVillage] = new VillagePlanner(VillageStyle.Swamp, withFields: false),
+        [PointOfInterestType.RiverVillage] = new VillagePlanner(VillageStyle.Temperate),
+        [PointOfInterestType.DesertVillage] = new VillagePlanner(VillageStyle.Desert),
+        [PointOfInterestType.SnowVillage] = new VillagePlanner(VillageStyle.Snow),
+        [PointOfInterestType.SwampVillage] = new VillagePlanner(VillageStyle.Swamp),
         [PointOfInterestType.MountainShrine] = new ShrinePlanner(),
     }.ToFrozenDictionary();
 

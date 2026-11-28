@@ -96,7 +96,10 @@ public sealed class LandmarkCollisionTests
         {
             for (int sx = -3; sx <= 3; sx++)
             {
-                Assert.True(a.Landmarks.GetLayout(sx, sy).Pieces.SequenceEqual(b.Landmarks.GetLayout(sx, sy).Pieces));
+                LandmarkLayout la = a.Landmarks.GetLayout(sx, sy);
+                LandmarkLayout lb = b.Landmarks.GetLayout(sx, sy);
+                Assert.Equal(la.Plots.Length, lb.Plots.Length);
+                Assert.True(la.PavedTiles.SequenceEqual(lb.PavedTiles));
             }
         }
     }
@@ -116,15 +119,10 @@ public sealed class LandmarkCollisionTests
                 }
 
                 byte level = generator.SampleTile(poi.TileX, poi.TileY).HeightLevel;
-                foreach (LandmarkPiece piece in generator.Landmarks.GetLayout(sx, sy).Pieces)
+                foreach (VillagePlot plot in generator.Landmarks.GetLayout(sx, sy).Plots)
                 {
-                    if (piece.Kind is not (LandmarkPieceKind.House or LandmarkPieceKind.Warehouse or LandmarkPieceKind.Tent))
-                    {
-                        continue;
-                    }
-
-                    MapTile t = generator.SampleTile((int)MathF.Floor(piece.X), (int)MathF.Floor(piece.Y - 0.1f));
-                    Assert.False(t.Biome is BiomeType.ShallowWater or BiomeType.DeepOcean, $"{piece.Kind} in water at ({piece.X}, {piece.Y}).");
+                    MapTile t = generator.SampleTile(plot.OriginX + (plot.Width / 2), plot.OriginY + (plot.Height / 2));
+                    Assert.False(t.Biome is BiomeType.ShallowWater or BiomeType.DeepOcean, $"{plot.Role} in water at ({plot.OriginX}, {plot.OriginY}).");
                     Assert.Equal(level, t.HeightLevel);
                 }
             }

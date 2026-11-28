@@ -17,6 +17,9 @@ public enum VillageBuildingRole : byte
     /// <summary>An open market stall on the square (merchant NPC).</summary>
     Stall = 3,
 
-    /// <summary>The village storehouse: one stone-floored hall of shelves and chests.</summary>
-    Storehouse = 4,
+    /// <summary>The central village plaza built from standard blocks (guard post, campfire, pillars).</summary>
+    Plaza = 4,
+
+    /// <summary>A stone mountain sanctuary built from standard blocks (shrine keeper NPC).</summary>
+    Shrine = 5,
 }

@@ -150,8 +150,18 @@ internal sealed class SettlementNpcSpawner
             return;
         }
 
-        int npcTx = poi.TileX + 1;
-        int npcTy = poi.TileY + 1;
+        VillageBuildingRole anchorRole = poi.Type == PointOfInterestType.MountainShrine
+            ? VillageBuildingRole.Shrine
+            : VillageBuildingRole.Plaza;
+        (int npcTx, int npcTy) = poi.Type == PointOfInterestType.MountainShrine
+            ? (poi.TileX + 1, poi.TileY + 1)
+            : (poi.TileX, poi.TileY);
+        if (this.TryFindNpcTile(in poi, anchorRole, out int resolvedX, out int resolvedY))
+        {
+            npcTx = resolvedX;
+            npcTy = resolvedY;
+        }
+
         if (this.IsStandable(npcTx, npcTy))
         {
             ushort npcArchetype = poi.Type == PointOfInterestType.MountainShrine
@@ -180,7 +190,7 @@ internal sealed class SettlementNpcSpawner
             return;
         }
 
-        // The blacksmith works at the smithy's forge; without a smithy (cramped site) he stands by the well.
+        // The blacksmith works at the smithy's forge; without a smithy (cramped site) he stands at the plaza edge.
         (int smithTx, int smithTy) = (poi.TileX - 1, poi.TileY + 1);
         float patrol = 64f;
         if (this.TryFindNpcTile(in poi, VillageBuildingRole.Smithy, out int sTx, out int sTy))

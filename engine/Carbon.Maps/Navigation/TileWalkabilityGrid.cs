@@ -87,19 +87,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         _world.PeekTileAtWorld(worldTileX, worldTileY).HeightLevel;
 
     /// <inheritdoc/>
-    public TileWalkability GetWalkability(int worldTileX, int worldTileY) =>
-        this.GetWalkability(worldTileX, worldTileY, includeLandmarks: true);
-
-    /// <summary>
-    /// Evaluates walkability, optionally ignoring the structures of points of interest. Entity collision
-    /// ignores them here because it resolves their walls precisely (with door openings), whereas
-    /// pathfinding treats each building as one solid block.
-    /// </summary>
-    /// <param name="worldTileX">World tile X.</param>
-    /// <param name="worldTileY">World tile Y.</param>
-    /// <param name="includeLandmarks">Whether buildings and other landmark structures block the tile.</param>
-    /// <returns>The walkability classification.</returns>
-    public TileWalkability GetWalkability(int worldTileX, int worldTileY, bool includeLandmarks)
+    public TileWalkability GetWalkability(int worldTileX, int worldTileY)
     {
         // 1. Check constructed buildings (highest priority)
         if (_world.Buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure))
@@ -115,13 +103,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             }
         }
 
-        // 2. Structures of villages, harbours, camps and shrines
-        if (includeLandmarks && _world.Generator.Landmarks.IsTileBlocked(worldTileX, worldTileY))
-        {
-            return TileWalkability.Impassable;
-        }
-
-        // 3. Check solid physical natural props (trees, ores, boulders)
+        // 2. Check solid physical natural props (trees, ores, boulders)
         if (_world.HasSolidPropAt(worldTileX, worldTileY))
         {
             return TileWalkability.Impassable;
@@ -188,20 +170,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 
     /// <inheritdoc/>
     public bool CanTraverse(int fromX, int fromY, int toX, int toY) =>
-        this.CanTraverse(fromX, fromY, toX, toY, includeLandmarks: true);
-
-    /// <summary>
-    /// Evaluates whether movement between two tiles is allowed, optionally ignoring landmark structures
-    /// (see <see cref="GetWalkability(int, int, bool)"/>).
-    /// </summary>
-    /// <param name="fromX">Source tile X.</param>
-    /// <param name="fromY">Source tile Y.</param>
-    /// <param name="toX">Target tile X.</param>
-    /// <param name="toY">Target tile Y.</param>
-    /// <param name="includeLandmarks">Whether buildings and other landmark structures block tiles.</param>
-    /// <returns><c>true</c> when the move is allowed.</returns>
-    public bool CanTraverse(int fromX, int fromY, int toX, int toY, bool includeLandmarks) =>
-        this.CanTraverse(fromX, fromY, toX, toY, includeLandmarks, canSwim: false);
+        this.CanTraverse(fromX, fromY, toX, toY, canSwim: false);
 
     /// <summary>
     /// Evaluates whether movement between two tiles is allowed for a walker or, with <paramref name="canSwim"/>, for a
@@ -211,11 +180,10 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     /// <param name="fromY">Source tile Y.</param>
     /// <param name="toX">Target tile X.</param>
     /// <param name="toY">Target tile Y.</param>
-    /// <param name="includeLandmarks">Whether buildings and other landmark structures block tiles.</param>
     /// <param name="canSwim">Whether the mover swims and dives.</param>
     /// <returns><c>true</c> when the move is allowed.</returns>
-    public bool CanTraverse(int fromX, int fromY, int toX, int toY, bool includeLandmarks, bool canSwim) =>
-        this.CanTraverse(fromX, fromY, toX, toY, includeLandmarks, canSwim ? ~TerrainMask.DeepWater : uint.MaxValue);
+    public bool CanTraverse(int fromX, int fromY, int toX, int toY, bool canSwim) =>
+        this.CanTraverse(fromX, fromY, toX, toY, canSwim ? ~TerrainMask.DeepWater : uint.MaxValue);
 
     /// <summary>
     /// Evaluates whether a collider with <paramref name="terrainMask"/> (see <see cref="TerrainMask"/>) may move
@@ -226,13 +194,12 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     /// <param name="fromY">Source tile Y.</param>
     /// <param name="toX">Target tile X.</param>
     /// <param name="toY">Target tile Y.</param>
-    /// <param name="includeLandmarks">Whether buildings and other landmark structures block tiles.</param>
     /// <param name="terrainMask">The mover's collision mask.</param>
     /// <returns><c>true</c> when the move is allowed.</returns>
-    public bool CanTraverse(int fromX, int fromY, int toX, int toY, bool includeLandmarks, uint terrainMask)
+    public bool CanTraverse(int fromX, int fromY, int toX, int toY, uint terrainMask)
     {
         // Target tile must be walkable
-        if (!this.IsOpen(toX, toY, includeLandmarks, terrainMask))
+        if (!this.IsOpen(toX, toY, terrainMask))
         {
             return false;
         }
@@ -244,8 +211,8 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         if (dx != 0 && dy != 0)
         {
             // Moving diagonally: check adjacent orthogonals
-            bool adj1Walkable = this.IsOpen(fromX + dx, fromY, includeLandmarks, terrainMask);
-            bool adj2Walkable = this.IsOpen(fromX, fromY + dy, includeLandmarks, terrainMask);
+            bool adj1Walkable = this.IsOpen(fromX + dx, fromY, terrainMask);
+            bool adj2Walkable = this.IsOpen(fromX, fromY + dy, terrainMask);
 
             if (!adj1Walkable && !adj2Walkable)
             {
@@ -275,17 +242,16 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     /// <summary>
     /// Gets whether a collider with <paramref name="terrainMask"/> may stand on a tile: walkable ground, deep water for
     /// a swimmer, or one of its own depth tiers for a water creature. Water itself is the only thing a swimmer or water
-    /// creature passes; props, structures and landmarks in or beside it still stop them.
+    /// creature passes; props and structures in or beside it still stop them.
     /// </summary>
     /// <param name="x">World tile X.</param>
     /// <param name="y">World tile Y.</param>
-    /// <param name="includeLandmarks">Whether landmark structures block tiles.</param>
     /// <param name="terrainMask">The mover's collision mask.</param>
     /// <returns><c>true</c> when the tile is open.</returns>
-    public bool IsOpen(int x, int y, bool includeLandmarks, uint terrainMask)
+    public bool IsOpen(int x, int y, uint terrainMask)
     {
         bool waterBound = TerrainMask.IsWaterBound(terrainMask);
-        if (!waterBound && this.GetWalkability(x, y, includeLandmarks) != TileWalkability.Impassable)
+        if (!waterBound && this.GetWalkability(x, y) != TileWalkability.Impassable)
         {
             return true;
         }
@@ -296,8 +262,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             : TerrainMask.CanSwim(terrainMask) && WaterWading.IsWater(tile.Biome);
         return waterOpen &&
             !_world.HasSolidPropAt(x, y) &&
-            !_world.Buildings.TryGetStructure(x, y, out _) &&
-            !(includeLandmarks && _world.Generator.Landmarks.IsTileBlocked(x, y));
+            !_world.Buildings.TryGetStructure(x, y, out _);
     }
 
     // Dry river bank close to the channel (width-scaled distance just outside the water threshold).
@@ -307,18 +272,18 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     private sealed class WaterBoundGrid(TileWalkabilityGrid grid, uint terrainMask) : ITileWalkabilityGrid
     {
         public TileWalkability GetWalkability(int worldTileX, int worldTileY) =>
-            grid.IsOpen(worldTileX, worldTileY, includeLandmarks: true, terrainMask) ? TileWalkability.WalkableNormal : TileWalkability.Impassable;
+            grid.IsOpen(worldTileX, worldTileY, terrainMask) ? TileWalkability.WalkableNormal : TileWalkability.Impassable;
 
         public float GetMoveCost(int worldTileX, int worldTileY) =>
             this.IsWalkable(worldTileX, worldTileY) ? 1f : float.PositiveInfinity;
 
         public bool IsWalkable(int worldTileX, int worldTileY) =>
-            grid.IsOpen(worldTileX, worldTileY, includeLandmarks: true, terrainMask);
+            grid.IsOpen(worldTileX, worldTileY, terrainMask);
 
         public byte GetHeightLevel(int worldTileX, int worldTileY) => grid.GetHeightLevel(worldTileX, worldTileY);
 
         public bool CanTraverse(int fromX, int fromY, int toX, int toY) =>
-            grid.CanTraverse(fromX, fromY, toX, toY, includeLandmarks: true, terrainMask);
+            grid.CanTraverse(fromX, fromY, toX, toY, terrainMask);
 
         public ITileWalkabilityGrid ForTerrainMask(uint mask) => grid.ForTerrainMask(mask);
     }
