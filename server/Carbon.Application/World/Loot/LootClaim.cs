@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Economy.Config;
 
 namespace Carbon.Application.World.Loot;
 
@@ -9,4 +10,42 @@ namespace Carbon.Application.World.Loot;
 /// <param name="OwnerNetworkId">The owner's player network id at the kill; replicated while the owner is offline.</param>
 /// <param name="ProtectedUntilTick">First tick at which anyone may pick it up.</param>
 /// <param name="LifetimeTicks">Ticks the loot lies on the ground (renewed after a partial pickup).</param>
-internal readonly record struct LootClaim(Guid OwnerCharacterId, ulong OwnerNetworkId, ulong ProtectedUntilTick, ulong LifetimeTicks);
+internal readonly record struct LootClaim(Guid OwnerCharacterId, ulong OwnerNetworkId, ulong ProtectedUntilTick, ulong LifetimeTicks)
+{
+    /// <summary>Builds a claim from server <c>groundLoot</c> config.</summary>
+    public static LootClaim FromRules(
+        GroundLootRules rules,
+        Guid ownerCharacterId,
+        ulong ownerNetworkId,
+        ulong currentTick,
+        ushort tickRate,
+        bool clearOwnerWhenUnprotected = true)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        return Create(
+            rules.OwnerProtectionSeconds,
+            rules.KillLootLifetimeSeconds,
+            ownerCharacterId,
+            ownerNetworkId,
+            currentTick,
+            tickRate,
+            clearOwnerWhenUnprotected);
+    }
+
+    /// <summary>Builds a claim from explicit protection and lifetime seconds.</summary>
+    public static LootClaim Create(
+        int ownerProtectionSeconds,
+        int lifetimeSeconds,
+        Guid ownerCharacterId,
+        ulong ownerNetworkId,
+        ulong currentTick,
+        ushort tickRate,
+        bool clearOwnerWhenUnprotected = true)
+    {
+        ulong protectionTicks = (ulong)Math.Max(0, ownerProtectionSeconds) * tickRate;
+        ulong lifetimeTicks = (ulong)Math.Max(1, lifetimeSeconds) * Math.Max((ushort)1, tickRate);
+        return clearOwnerWhenUnprotected && protectionTicks == 0UL
+            ? new LootClaim(Guid.Empty, 0UL, currentTick, lifetimeTicks)
+            : new LootClaim(ownerCharacterId, ownerNetworkId, currentTick + protectionTicks, lifetimeTicks);
+    }
+}

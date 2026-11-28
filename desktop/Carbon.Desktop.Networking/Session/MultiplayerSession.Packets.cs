@@ -23,7 +23,6 @@ using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
@@ -405,10 +404,11 @@ public sealed partial class MultiplayerSession
         _visualOffset = Vector2.Zero;
         _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
         this.ResetStaminaPrediction(enter.CurrentStamina);
+        Carbon.Items.Progression.ProgressionConfig? progression = _progression.Current;
         _local.ApplyEnterWorld(
             enter,
-            static (level, prog) => (
-                SyncedProgressionConfig.Current?.GetUnspentStatPoints(level, prog) ?? 0,
+            (level, prog) => (
+                progression?.GetUnspentStatPoints(level, prog) ?? 0,
                 CharacterProgressionPolicy.GetUnspentSkillPoints(level, prog)),
             resetNeedsAndWallet);
         _remoteViewsDirty = true;

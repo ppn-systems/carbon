@@ -86,6 +86,42 @@ public static class MovementSystem
     }
 
     /// <summary>
+    /// Applies a movement input vector and base speed to <paramref name="linearVelocity"/>, factoring in world
+    /// terrain speed multipliers and linear drag. Shared by authoritative simulation and client reconciliation.
+    /// </summary>
+    /// <param name="moveDirection">Normalized or unnormalized input direction.</param>
+    /// <param name="baseSpeed">Movement speed before terrain modifiers.</param>
+    /// <param name="position">Current world position used to sample terrain speed modifiers.</param>
+    /// <param name="drag">Linear damping coefficient; when positive, zero input decays smoothly via drag.</param>
+    /// <param name="worldPhysics">Optional world physics provider.</param>
+    /// <param name="linearVelocity">Velocity updated in place.</param>
+    /// <returns><see langword="true"/> when <paramref name="linearVelocity"/> was updated; otherwise, <see langword="false"/>.</returns>
+    public static bool ApplyMoveInput(
+        Vector2 moveDirection,
+        float baseSpeed,
+        Vector2 position,
+        float drag,
+        IWorldPhysics2D? worldPhysics,
+        ref Vector2 linearVelocity)
+    {
+        if (moveDirection.LengthSquared() > 0.000001f && baseSpeed > 0f)
+        {
+            Vector2 dir = Vector2.Normalize(moveDirection);
+            float multiplier = worldPhysics is not null ? worldPhysics.GetMoveSpeedMultiplier(position) : 1f;
+            linearVelocity = dir * (baseSpeed * multiplier);
+            return true;
+        }
+
+        if (drag <= 0f)
+        {
+            linearVelocity = Vector2.Zero;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Steps a single entity position and linear velocity over <paramref name="dt"/> using continuous collision
     /// detection (CCD) sub-stepping against <paramref name="worldPhysics"/>.
     /// Shared by both authoritative simulation and client-side prediction reconciliation.

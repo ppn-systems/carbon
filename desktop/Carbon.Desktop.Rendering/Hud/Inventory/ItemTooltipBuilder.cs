@@ -26,30 +26,42 @@ internal sealed class ItemTooltipBuilder
     private int _slotIndex = -1;
     private ItemSlot _slot;
     private int _languageVersion = -1;
+    private FoodCatalog? _foodCatalog;
 
     /// <summary>Gets the lines of the last built tooltip.</summary>
     public IReadOnlyList<ItemTooltipLine> Lines => _lines;
 
     /// <summary>Rebuilds the lines when <paramref name="slotIndex"/> or <paramref name="slot"/> changed.</summary>
     /// <returns><see langword="true"/> when the lines were rebuilt.</returns>
-    public bool Update(SyncedItemCatalog items, int slotIndex, in ItemSlot slot)
+    public bool Update(SyncedItemCatalog items, int slotIndex, in ItemSlot slot, SyncedFoodCatalog? foods = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         int languageVersion = GameText.Current.Version;
-        if (slotIndex == _slotIndex && slot == _slot && languageVersion == _languageVersion && _lines.Count > 0)
+        FoodCatalog? foodCatalog = foods?.Current;
+        if (slotIndex == _slotIndex &&
+            slot == _slot &&
+            languageVersion == _languageVersion &&
+            ReferenceEquals(foodCatalog, _foodCatalog) &&
+            _lines.Count > 0)
         {
             return false;
         }
 
         _languageVersion = languageVersion;
+        _foodCatalog = foodCatalog;
         _slotIndex = slotIndex;
         _slot = slot;
-        Build(items, in slot, slotIndex, _lines);
+        Build(items, in slot, slotIndex, _lines, foods);
         return true;
     }
 
     /// <summary>Builds the tooltip lines for <paramref name="slot"/> into <paramref name="output"/>.</summary>
-    public static void Build(SyncedItemCatalog items, in ItemSlot slot, int slotIndex, List<ItemTooltipLine> output)
+    public static void Build(
+        SyncedItemCatalog items,
+        in ItemSlot slot,
+        int slotIndex,
+        List<ItemTooltipLine> output,
+        SyncedFoodCatalog? foods = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(output);
@@ -122,7 +134,7 @@ internal sealed class ItemTooltipBuilder
             }
         }
 
-        if (SyncedFoodCatalog.TryGet(items, slot.ItemId, out FoodDefinition? food))
+        if (foods is not null && foods.TryGet(items, slot.ItemId, out FoodDefinition? food))
         {
             output.Add(new ItemTooltipLine(SyncedFoodCatalog.FormatTooltip(food, slot.FreshnessSeconds), CarbonUiPalette.StaminaFill));
         }

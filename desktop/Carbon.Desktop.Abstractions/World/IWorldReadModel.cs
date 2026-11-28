@@ -34,6 +34,12 @@ public interface IWorldReadModel : IConnectionStatus, ICharacterProfile, INpcCap
     /// <summary>Gets the session's server-synced item and recipe tables (names, stats, stack sizes, recipes).</summary>
     SyncedItemCatalog Items { get; }
 
+    /// <summary>Gets the session's server-synced food catalog (<c>food.json</c>).</summary>
+    SyncedFoodCatalog Foods { get; }
+
+    /// <summary>Gets the session's server-synced character progression config (<c>progression.json</c>).</summary>
+    SyncedProgressionConfig Progression { get; }
+
     /// <summary>Gets the chunk world coordinator backing terrain, props, and structures.</summary>
     ChunkWorld2D ChunkWorld { get; }
 

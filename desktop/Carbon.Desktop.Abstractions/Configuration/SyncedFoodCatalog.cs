@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Abstractions.Configuration;
 /// The client's view of the server's <c>food.json</c> (ADR-014, ADR-016), used for HUD tooltips (nutrition and spoil
 /// time). Replaced whole each time a sync completes; readers on any thread see either the old or the new catalog.
 /// </summary>
-public static class SyncedFoodCatalog
+public sealed class SyncedFoodCatalog
 {
     /// <summary>Name of the synced food document.</summary>
     public const string DocumentName = "food";
@@ -26,15 +26,15 @@ public static class SyncedFoodCatalog
     /// <summary>Name of the synced needs document (supplies the food capacity used for validation).</summary>
     public const string NeedsDocumentName = "needs";
 
-    private static volatile FoodCatalog? s_current;
+    private volatile FoodCatalog? _current;
 
     /// <summary>Gets the catalog from the last verified sync, or <see langword="null"/> before the first one.</summary>
-    public static FoodCatalog? Current => s_current;
+    public FoodCatalog? Current => _current;
 
     /// <summary>Rebuilds the catalog from a verified config sync.</summary>
     /// <param name="config">Verified server config.</param>
     /// <returns><see langword="true"/> when <c>food.json</c> was present and valid; otherwise the previous catalog stays.</returns>
-    public static bool Apply(ConfigCatalog config)
+    public bool Apply(ConfigCatalog config)
     {
         ArgumentNullException.ThrowIfNull(config);
         if (!config.TryGet(DocumentName, out ConfigCatalogEntry? food))
@@ -47,7 +47,7 @@ public static class SyncedFoodCatalog
             float foodMax = config.TryGet(NeedsDocumentName, out ConfigCatalogEntry? needs)
                 ? NeedsConfig.LoadFromJson(Encoding.UTF8.GetString(needs.Utf8.Span)).FoodMax
                 : new NeedsConfig().FoodMax;
-            s_current = FoodCatalog.LoadFromJson(Encoding.UTF8.GetString(food.Utf8.Span), foodMax);
+            _current = FoodCatalog.LoadFromJson(Encoding.UTF8.GetString(food.Utf8.Span), foodMax);
             return true;
         }
         catch (Exception ex) when (ex is InvalidDataException or JsonException)
@@ -61,10 +61,10 @@ public static class SyncedFoodCatalog
     /// <param name="itemId">Item id.</param>
     /// <param name="food">The food definition when the item is edible.</param>
     /// <returns><see langword="true"/> when the item is a food in <c>food.json</c>.</returns>
-    public static bool TryGet(SyncedItemCatalog items, uint itemId, [MaybeNullWhen(false)] out FoodDefinition food)
+    public bool TryGet(SyncedItemCatalog items, uint itemId, [MaybeNullWhen(false)] out FoodDefinition food)
     {
         ArgumentNullException.ThrowIfNull(items);
-        FoodCatalog? catalog = s_current;
+        FoodCatalog? catalog = _current;
         if (catalog is not null &&
             items.TryGet(itemId, out ItemCatalogEntry? item) &&
             catalog.TryGetIndex(item.Code, out int index))

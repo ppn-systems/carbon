@@ -32,6 +32,12 @@ public sealed partial class MultiplayerSession
     public SyncedItemCatalog Items => _items;
 
     /// <inheritdoc/>
+    public SyncedFoodCatalog Foods => _foods;
+
+    /// <inheritdoc/>
+    public SyncedProgressionConfig Progression => _progression;
+
+    /// <inheritdoc/>
     public SyncedRaceCatalog Races => _races;
 
     /// <inheritdoc/>
@@ -44,8 +50,8 @@ public sealed partial class MultiplayerSession
     {
         _ = _items.Apply(catalog);
         _ = _entityNames.Apply(catalog);
-        _ = SyncedFoodCatalog.Apply(catalog);
-        _ = SyncedProgressionConfig.Apply(catalog);
+        _ = _foods.Apply(catalog);
+        _ = _progression.Apply(catalog);
         if (SyncedStatusEffectCatalog.TryParse(catalog, out StatusEffectCatalog statusEffects))
         {
             _statusEffectDefinitions = statusEffects;

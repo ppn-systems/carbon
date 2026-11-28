@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.UiSkin;
@@ -113,7 +112,7 @@ internal sealed class CharacterSheetModalWidget
         skin.DrawInset(spriteBatch, in statsBox, CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
 
         // The model is refreshed once per frame here (the skin pass runs first), so the text pass reads a consistent preview.
-        _ = _preview.Update(world, SyncedProgressionConfig.Current, hovered);
+        _ = _preview.Update(world, world.Progression?.Current, hovered);
     }
 
     public void DrawGeometry(

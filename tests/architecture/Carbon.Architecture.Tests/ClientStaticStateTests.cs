@@ -16,10 +16,8 @@ public sealed class ClientStaticStateTests
     /// <summary>Existing static mutable fields in desktop/ and graphics/. Entry format: <c>Namespace.Type.field</c>. Do NOT add entries.</summary>
     private static readonly HashSet<string> s_allowlist = new(StringComparer.Ordinal)
     {
-        // Ambient "current" globals written on config sync / locale change and read by widgets directly.
-        // Audit round 2 COUP-2: expose through IWorldReadModel / an injected ILocalizer instead.
-        "Carbon.Desktop.Abstractions.Configuration.SyncedFoodCatalog.s_current",
-        "Carbon.Desktop.Abstractions.Configuration.SyncedProgressionConfig.s_current",
+        // Ambient "current" global written on locale change and read by widgets directly.
+        // Audit round 2 COUP-2: expose through an injected ILocalizer instead.
         "Carbon.Desktop.Abstractions.Localization.GameText.s_current",
 
         // [ThreadStatic] per-thread StringBuilder scratch (no cross-thread sharing; s_ prefix enforced by .editorconfig IDE1006).

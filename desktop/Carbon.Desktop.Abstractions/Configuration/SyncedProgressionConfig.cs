@@ -13,17 +13,17 @@ namespace Carbon.Desktop.Abstractions.Configuration;
 /// preview derived stats in the character panel. The server stays authoritative for every allocation. Replaced whole
 /// each time a sync completes; readers on any thread see either the old or the new config.
 /// </summary>
-public static class SyncedProgressionConfig
+public sealed class SyncedProgressionConfig
 {
-    private static volatile ProgressionConfig? s_current;
+    private volatile ProgressionConfig? _current;
 
     /// <summary>Gets the config from the last verified sync, or <see langword="null"/> before the first one.</summary>
-    public static ProgressionConfig? Current => s_current;
+    public ProgressionConfig? Current => _current;
 
     /// <summary>Rebuilds the config from a verified config sync.</summary>
     /// <param name="config">Verified server config.</param>
     /// <returns><see langword="true"/> when <c>progression.json</c> was present and valid; otherwise the previous config stays.</returns>
-    public static bool Apply(ConfigCatalog config)
+    public bool Apply(ConfigCatalog config)
     {
         ArgumentNullException.ThrowIfNull(config);
         if (!config.TryGet(ProgressionConfig.DocumentName, out ConfigCatalogEntry? entry))
@@ -33,7 +33,7 @@ public static class SyncedProgressionConfig
 
         try
         {
-            s_current = ProgressionConfig.LoadFromJson(Encoding.UTF8.GetString(entry.Utf8.Span));
+            _current = ProgressionConfig.LoadFromJson(Encoding.UTF8.GetString(entry.Utf8.Span));
             return true;
         }
         catch (InvalidDataException)

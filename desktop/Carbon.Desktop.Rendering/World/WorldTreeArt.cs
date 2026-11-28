@@ -543,7 +543,4 @@ internal static class WorldTreeArt
         FillEllipse(batch, pos + new Vector2(0f, -size * 0.62f), size * 0.72f, size * 0.46f, new ColorRgba(34, 211, 238, (byte)(210 * pulse)), 12);
         FillEllipse(batch, pos + new Vector2(-size * 0.22f, -size * 0.74f), size * 0.24f, size * 0.14f, new ColorRgba(224, 250, 255, 225), 8);
     }
-
-    private static ColorRgba Shade(ColorRgba c, float k) =>
-        new((byte)Math.Clamp(c.R * k, 0f, 255f), (byte)Math.Clamp(c.G * k, 0f, 255f), (byte)Math.Clamp(c.B * k, 0f, 255f), c.A);
 }

@@ -491,11 +491,14 @@ internal sealed class InventoryService
         modified.Clear();
         modified.Add((slotIndex, remainder));
         // Same ground rules as kill loot (economy.json → groundLoot): reserved for the dropper, then anyone's, then gone.
-        GroundLootRules? rules = _economy()?.Config.GroundLoot;
-        ulong now = _currentTick();
-        ulong protectionTicks = (ulong)Math.Max(0, rules?.OwnerProtectionSeconds ?? 0) * _tickRate;
-        ulong lifetimeTicks = (rules ?? new GroundLootRules()).LifetimeTicks(_tickRate);
-        LootClaim claim = new(state.Session.CharacterId, state.Session.PlayerNetworkId, now + protectionTicks, lifetimeTicks);
+        GroundLootRules rules = _economy()?.Config.GroundLoot ?? new GroundLootRules();
+        LootClaim claim = LootClaim.FromRules(
+            rules,
+            state.Session.CharacterId,
+            state.Session.PlayerNetworkId,
+            _currentTick(),
+            _tickRate,
+            clearOwnerWhenUnprotected: false);
         _groundLoot.SpawnDropped(playerPos + new Vector2(28f, 6f), in dropStack, in claim);
         return OpStatus.Ok;
     }

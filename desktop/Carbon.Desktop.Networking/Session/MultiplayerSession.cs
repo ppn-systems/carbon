@@ -54,6 +54,8 @@ public sealed partial class MultiplayerSession : IWorldSession
 
     private readonly DesktopOptions _options;
     private readonly SyncedItemCatalog _items = new();
+    private readonly SyncedFoodCatalog _foods = new();
+    private readonly SyncedProgressionConfig _progression = new();
     private readonly SyncedRaceCatalog _races = new();
     private readonly EntityNameKeys _entityNames;
     private readonly List<IDisposable> _tcpSubscriptions = [];

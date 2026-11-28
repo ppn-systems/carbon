@@ -105,16 +105,7 @@ public sealed class PredictionReconciler
         {
             ref PredictedTickRecord future = ref _history[i];
 
-            if (future.MoveDirection.LengthSquared() > 0.000001f && future.BaseSpeed > 0f)
-            {
-                Vector2 dir = Vector2.Normalize(future.MoveDirection);
-                float multiplier = physics is not null ? physics.GetMoveSpeedMultiplier(pos) : 1f;
-                vel = dir * (future.BaseSpeed * multiplier);
-            }
-            else if (drag <= 0f)
-            {
-                vel = Vector2.Zero;
-            }
+            _ = MovementSystem.ApplyMoveInput(future.MoveDirection, future.BaseSpeed, pos, drag, physics, ref vel);
 
             _ = MovementSystem.StepSingle(
                 ref pos,

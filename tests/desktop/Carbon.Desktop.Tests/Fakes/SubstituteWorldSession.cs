@@ -57,6 +57,10 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Desktop.Abstractions.Configuration.SyncedItemCatalog global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Items => this.Inner.Items;
 
+    global::Carbon.Desktop.Abstractions.Configuration.SyncedFoodCatalog global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Foods => this.Inner.Foods;
+
+    global::Carbon.Desktop.Abstractions.Configuration.SyncedProgressionConfig global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Progression => this.Inner.Progression;
+
     global::Carbon.Maps.Streaming.ChunkWorld2D global::Carbon.Desktop.Abstractions.World.IWorldReadModel.ChunkWorld => this.Inner.ChunkWorld;
 
     global::Carbon.Simulation.World.WorldSimulation global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Simulation => this.Inner.Simulation;

@@ -46,6 +46,10 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public SyncedItemCatalog Items { get; } = new();
 
+    public SyncedFoodCatalog Foods { get; } = new();
+
+    public SyncedProgressionConfig Progression { get; } = new();
+
     public ItemSlot this[int slot]
     {
         get => _slots[slot];

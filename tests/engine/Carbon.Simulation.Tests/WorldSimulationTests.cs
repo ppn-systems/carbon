@@ -433,4 +433,24 @@ public sealed class WorldSimulationTests
         _ = world.Update(0.05);
         world.SpatialGrid.EntityCount.Should().BeGreaterThan(260);
     }
+
+    [Fact]
+    public void ApplyMoveInput_AppliesTerrainMultiplierAndHandlesZeroDragStop()
+    {
+        TileObstacleGrid grid = new(4, 4, 32f);
+        Vector2 velocity = new(10f, 10f);
+
+        MovementSystem.ApplyMoveInput(new Vector2(3f, 4f), baseSpeed: 100f, Vector2.Zero, drag: 0f, grid, ref velocity)
+            .Should().BeTrue();
+        velocity.X.Should().BeApproximately(60f, 0.001f);
+        velocity.Y.Should().BeApproximately(80f, 0.001f);
+
+        MovementSystem.ApplyMoveInput(Vector2.Zero, baseSpeed: 100f, Vector2.Zero, drag: 5f, grid, ref velocity)
+            .Should().BeFalse("positive drag lets integration damp velocity instead of zeroing immediately");
+        velocity.Should().NotBe(Vector2.Zero);
+
+        MovementSystem.ApplyMoveInput(Vector2.Zero, baseSpeed: 100f, Vector2.Zero, drag: 0f, grid, ref velocity)
+            .Should().BeTrue();
+        velocity.Should().Be(Vector2.Zero);
+    }
 }

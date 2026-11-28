@@ -149,11 +149,13 @@ internal sealed class EconomyService
         DeterministicRandom random = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.DeathDrop, tick, victim.Session.PlayerNetworkId);
         Span<long> piles = stackalloc long[DeathGoldPenalty.MaxPilesLimit];
         int count = DeathGoldPenalty.SplitIntoPiles(rules, loss, ref random, piles);
-        ulong protectionTicks = (ulong)Math.Max(0, rules.OwnerProtectionSeconds) * _tickRate;
-        ulong lifetimeTicks = (ulong)Math.Max(1, rules.LootLifetimeSeconds) * _tickRate;
-        LootClaim claim = protectionTicks == 0UL
-            ? new LootClaim(Guid.Empty, 0UL, tick, lifetimeTicks)
-            : new LootClaim(victim.Session.CharacterId, victim.Session.PlayerNetworkId, tick + protectionTicks, lifetimeTicks);
+        LootClaim claim = LootClaim.Create(
+            rules.OwnerProtectionSeconds,
+            rules.LootLifetimeSeconds,
+            victim.Session.CharacterId,
+            victim.Session.PlayerNetworkId,
+            tick,
+            _tickRate);
         for (int i = 0; i < count; i++)
         {
             Vector2 offset = random.NextUnitVector2() * random.NextFloat(10f, 30f);
@@ -172,12 +174,6 @@ internal sealed class EconomyService
     }
 
     /// <summary>Builds the claim of a kill at <paramref name="tick"/>: owner protection and ground lifetime from config.</summary>
-    private LootClaim CreateKillClaim(GroundLootRules rules, ConnectedPlayerSession killer, ulong tick)
-    {
-        ulong protectionTicks = (ulong)Math.Max(0, rules.OwnerProtectionSeconds) * _tickRate;
-        ulong lifetimeTicks = rules.LifetimeTicks(_tickRate);
-        return protectionTicks == 0UL
-            ? new LootClaim(Guid.Empty, 0UL, tick, lifetimeTicks)
-            : new LootClaim(killer.CharacterId, killer.PlayerNetworkId, tick + protectionTicks, lifetimeTicks);
-    }
+    private LootClaim CreateKillClaim(GroundLootRules rules, ConnectedPlayerSession killer, ulong tick) =>
+        LootClaim.FromRules(rules, killer.CharacterId, killer.PlayerNetworkId, tick, _tickRate);
 }

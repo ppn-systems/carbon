@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Numerics;
 using System.Text.Json;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
@@ -486,11 +485,28 @@ public sealed class CarbonVectorArtLibrary : IVectorArtRepository
             return new RigMarkers([], [], new Vector2(0f, -headTop), accent);
         }
 
-        Vector2[] eyes = [.. m.Eyes.Select(static p => new Vector2(p.X, p.Y))];
-        Vector2[] eyesSide = [.. m.EyesSide.Select(static p => new Vector2(p.X, p.Y))];
+        Vector2[] eyes = ToVector2Array(m.Eyes);
+        Vector2[] eyesSide = ToVector2Array(m.EyesSide);
         Vector2 crown = m.Crown is null ? new Vector2(0f, -headTop) : new Vector2(m.Crown.X, m.Crown.Y);
         ColorRgba glow = string.IsNullOrWhiteSpace(m.EyeGlowColor) ? accent : ParseColor(m.EyeGlowColor, dto.Palette);
         return new RigMarkers(eyes, eyesSide, crown, glow);
+    }
+
+    private static Vector2[] ToVector2Array(List<CvgPointDto> points)
+    {
+        if (points.Count == 0)
+        {
+            return [];
+        }
+
+        Vector2[] result = new Vector2[points.Count];
+        for (int i = 0; i < points.Count; i++)
+        {
+            CvgPointDto p = points[i];
+            result[i] = new Vector2(p.X, p.Y);
+        }
+
+        return result;
     }
 
     private static CompiledItemVectorArt CompileItem(string filePath)

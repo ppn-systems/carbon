@@ -750,18 +750,13 @@ public sealed class WorldSimulation
                     if (_entities.IsAlive(cmd.Entity) && _entities.HasVelocity(cmd.Entity))
                     {
                         ref Velocity2D vel = ref _entities.GetVelocity(cmd.Entity);
-                        if (cmd.Vector.LengthSquared() > 0.000001f && cmd.BaseSpeed > 0f)
+                        bool hasTransform = _entities.HasTransform(cmd.Entity);
+                        Vector2 position = hasTransform ? _entities.GetTransform(cmd.Entity).Position : default;
+                        IWorldPhysics2D? movePhysics = hasTransform ? physics : null;
+                        Vector2 linear = vel.Linear;
+                        if (MovementSystem.ApplyMoveInput(cmd.Vector, cmd.BaseSpeed, position, vel.Drag, movePhysics, ref linear))
                         {
-                            Vector2 dir = Vector2.Normalize(cmd.Vector);
-                            float multiplier = (physics is not null && _entities.HasTransform(cmd.Entity))
-                                ? physics.GetMoveSpeedMultiplier(_entities.GetTransform(cmd.Entity).Position)
-                                : 1f;
-                            vel.Linear = dir * (cmd.BaseSpeed * multiplier);
-                            this.MarkDirty(cmd.Entity, EntityDirtyMask.Velocity);
-                        }
-                        else if (vel.Drag <= 0f)
-                        {
-                            vel.Linear = Vector2.Zero;
+                            vel.Linear = linear;
                             this.MarkDirty(cmd.Entity, EntityDirtyMask.Velocity);
                         }
                     }

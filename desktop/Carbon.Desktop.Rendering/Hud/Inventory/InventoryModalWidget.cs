@@ -414,7 +414,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty && mouseScreenPos.HasValue)
         {
-            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot]);
+            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.Foods);
             RectangleF tip = this.GetTooltipRect(in layout, mouseScreenPos.Value, viewportWidth, viewportHeight);
             ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, slots[hoveredSlot].ItemId);
             ColorRgba frame = rarity == ItemRarity.Common ? CarbonUiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
@@ -468,7 +468,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
             return;
         }
 
-        _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot]);
+        _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.Foods);
         RectangleF tip = this.GetTooltipRect(in layout, mouseScreenPos.Value, viewportWidth, viewportHeight);
         float padX = MathF.Round(10f * s);
         float lineH = GetTooltipLineHeight(in layout);

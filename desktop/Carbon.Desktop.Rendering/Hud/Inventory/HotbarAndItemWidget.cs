@@ -535,7 +535,7 @@ internal sealed class HotbarAndItemWidget
             }
             : $"x{item.Quantity}";
 
-        if (SyncedFoodCatalog.TryGet(world.Items, item.ItemId, out FoodDefinition? food))
+        if (world.Foods is not null && world.Foods.TryGet(world.Items, item.ItemId, out FoodDefinition? food))
         {
             stats = SyncedFoodCatalog.FormatTooltip(food, item.FreshnessSeconds);
         }

@@ -90,13 +90,14 @@ public sealed class CharacterStatsPreviewTests
     [Fact]
     public void SyncedProgressionConfigApply_ValidAndInvalidDocuments_KeepsLastGoodConfig()
     {
-        SyncedProgressionConfig.Apply(Catalog(s_progressionJson)).Should().BeTrue();
-        ProgressionConfig? good = SyncedProgressionConfig.Current;
+        SyncedProgressionConfig synced = new();
+        synced.Apply(Catalog(s_progressionJson)).Should().BeTrue();
+        ProgressionConfig? good = synced.Current;
         good.Should().NotBeNull();
 
-        SyncedProgressionConfig.Apply(Catalog("{\"maxLevel\": 1}"u8.ToArray())).Should().BeFalse();
-        SyncedProgressionConfig.Apply(new ConfigCatalog(9, [])).Should().BeFalse();
-        SyncedProgressionConfig.Current.Should().BeSameAs(good);
+        synced.Apply(Catalog("{\"maxLevel\": 1}"u8.ToArray())).Should().BeFalse();
+        synced.Apply(new ConfigCatalog(9, [])).Should().BeFalse();
+        synced.Current.Should().BeSameAs(good);
     }
 
     private static ConfigCatalog Catalog(byte[] json) =>

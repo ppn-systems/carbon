@@ -39,11 +39,7 @@ public sealed class HotPathGuardTests
     ];
 
     /// <summary>Files in hot-path folders that may import LINQ because the code is a cold load path. Do NOT add entries.</summary>
-    private static readonly HashSet<string> s_linqAllowlist = new(StringComparer.Ordinal)
-    {
-        // Loads and validates the .cvg.json art library once per scene, never per frame.
-        "desktop/Carbon.Desktop.Rendering/VectorArt/CarbonVectorArtLibrary.cs",
-    };
+    private static readonly HashSet<string> s_linqAllowlist = new(StringComparer.Ordinal);
 
     [Fact]
     public void HotPathCode_ShouldNotImportLinq()
