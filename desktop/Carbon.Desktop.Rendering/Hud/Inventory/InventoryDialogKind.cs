@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-
 namespace Carbon.Desktop.Rendering.Hud.Inventory;
 
 /// <summary>Which inventory dialog is open.</summary>
@@ -14,7 +13,4 @@ public enum InventoryDialogKind : byte
 
     /// <summary>Confirm dropping a valuable item on the ground.</summary>
     ConfirmDrop = 2,
-
-    /// <summary>Confirm destroying an item permanently.</summary>
-    ConfirmDestroy = 3,
 }

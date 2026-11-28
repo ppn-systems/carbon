@@ -31,18 +31,15 @@ internal static class HudLayout
     /// <summary>Side of the square minimap viewport.</summary>
     internal const float MapSize = 180f;
 
-    /// <summary>Inner padding of the minimap frame.</summary>
+    /// <summary>Inner padding of the square minimap frame.</summary>
     internal const float MapPadding = 8f;
-
-    /// <summary>Height of the minimap footer (coordinates, zoom).</summary>
-    internal const float MapFooterHeight = 20f;
 
     /// <summary>Vertical gap between stacked panels.</summary>
     internal const float Gap = 6f;
 
-    /// <summary>Gets the minimap frame (map, border and footer) at the top-right corner.</summary>
+    /// <summary>Gets the minimap frame at the top-right corner.</summary>
     internal static RectangleF GetMinimapFrameRect(int viewportWidth) =>
-        new(viewportWidth - EdgeMargin - ColumnWidth, TopMargin, ColumnWidth, MapPadding + MapSize + MapFooterHeight);
+        new(viewportWidth - EdgeMargin - ColumnWidth, TopMargin, ColumnWidth, MapSize + (MapPadding * 2f));
 
     /// <summary>Gets the square map viewport inside <see cref="GetMinimapFrameRect"/>.</summary>
     internal static RectangleF GetMinimapMapRect(int viewportWidth)

@@ -68,8 +68,7 @@ internal sealed class InventoryDialogRenderer
         float s = layout.Scale;
         batch.FillRectangle(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), new ColorRgba(4, 6, 12, 160));
         RectangleF box = GetDialogRect(in layout);
-        bool destroy = this.State.Kind == InventoryDialogKind.ConfirmDestroy;
-        ColorRgba frame = destroy ? CarbonUiPalette.DangerBorder : CarbonUiPalette.BorderActive;
+        ColorRgba frame = CarbonUiPalette.BorderActive;
         batch.FillRectangle(box, CarbonUiPalette.WindowFill);
         batch.FillRectangle(new RectangleF(box.X, box.Y, box.Width, MathF.Max(2f, MathF.Round(3f * s))), frame);
         batch.DrawRectangle(box, frame, 2f);
@@ -97,8 +96,8 @@ internal sealed class InventoryDialogRenderer
             batch,
             GetButtonRect(in layout, InventoryDialogButton.Confirm),
             mouse,
-            destroy ? CarbonUiPalette.DangerFill : CarbonUiPalette.ConfirmFill,
-            destroy ? CarbonUiPalette.DangerBorder : CarbonUiPalette.ConfirmBorder);
+            CarbonUiPalette.ConfirmFill,
+            CarbonUiPalette.ConfirmBorder);
         DrawDialogButton(batch, GetButtonRect(in layout, InventoryDialogButton.Cancel), mouse, CarbonUiPalette.CardFill, CarbonUiPalette.BorderOuter);
     }
 
@@ -182,11 +181,6 @@ internal sealed class InventoryDialogRenderer
                 name,
                 GameText.Format("inventory.split.body", new TextArg("count", d.Quantity), new TextArg("total", item.Quantity)),
                 GameText.Get("inventory.split.confirm")),
-            InventoryDialogKind.ConfirmDestroy => (
-                GameText.Get("inventory.destroy.title"),
-                name,
-                GameText.Plural("inventory.destroy.body", qty, new TextArg("count", qty)),
-                GameText.Get("inventory.destroy.confirm")),
             InventoryDialogKind.ConfirmDrop or InventoryDialogKind.None or _ => (
                 GameText.Get("inventory.drop.title"),
                 name,

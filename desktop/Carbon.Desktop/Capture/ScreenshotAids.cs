@@ -129,16 +129,9 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             return hud.GetInventorySlotCenter(slot, viewportWidth, viewportHeight);
         }
 
-        if (!hud.InventoryDialog.IsOpen && !slots[slot].IsEmpty)
+        if (!hud.InventoryDialog.IsOpen && !slots[slot].IsEmpty && mode == "inventory-split")
         {
-            if (mode == "inventory-split")
-            {
-                _ = hud.InventoryDialog.OpenSplit(slot, in slots[slot]);
-            }
-            else if (mode == "inventory-destroy")
-            {
-                hud.InventoryDialog.OpenConfirmDestroy(slot, in slots[slot]);
-            }
+            _ = hud.InventoryDialog.OpenSplit(slot, in slots[slot]);
         }
 
         return null;

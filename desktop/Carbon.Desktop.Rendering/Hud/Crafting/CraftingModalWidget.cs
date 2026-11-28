@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -17,7 +16,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
 
 namespace Carbon.Desktop.Rendering.Hud.Crafting;
 
@@ -31,7 +29,6 @@ internal sealed class CraftingModalWidget
 
     private static readonly string[] s_tabLabels = CraftingText.TabKeys;
 
-    private readonly List<SkillDefinition> _skillScratch = new(8);
     private readonly CraftingText _text = new(MaxVisibleCards, maxIngredients: 6);
     private int _activeTab;
     private int _scrollOffset;
@@ -42,20 +39,7 @@ internal sealed class CraftingModalWidget
     {
         _ = world;
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
-        return PlayerModalTabs.ContainsWindowOrTabs(in layout, mousePos);
-    }
-
-    public bool TryHitTestCloseButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
-        return PlayerModalTabs.GetCloseButtonRect(in layout).Contains(mousePos);
-    }
-
-    public bool TryHitTestTab(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight, out PlayerModalTab tab)
-    {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
-        bool hasSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
-        return PlayerModalTabs.TryHitTestTab(mousePos, in layout, hasSkills, out tab);
+        return PlayerModalTabs.ContainsWindow(in layout, mousePos);
     }
 
     public void Scroll(int delta) => _scrollOffset = Math.Max(0, _scrollOffset + delta);
@@ -174,8 +158,8 @@ internal sealed class CraftingModalWidget
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
 
-        bool hasSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
-        PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout, PlayerModalTab.Crafting, hasSkills, mouseScreenPos);
+        PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout);
+        _ = mouseScreenPos;
 
         RectangleF leftPane = GetLeftPaneRect(in layout);
         RectangleF rightPane = GetRightPaneRect(in layout);
@@ -355,8 +339,7 @@ internal sealed class CraftingModalWidget
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
-        bool hasSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
-        PlayerModalTabs.DrawWindowChromeText(spriteBatch, font, in layout, PlayerModalTab.Crafting, hasSkills, GameText.Get("craft.title"));
+        PlayerModalTabs.DrawWindowChromeText(spriteBatch, font, in layout, GameText.Get("craft.title"));
 
         ColorRgba black = CarbonUiPalette.TextOutline;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];

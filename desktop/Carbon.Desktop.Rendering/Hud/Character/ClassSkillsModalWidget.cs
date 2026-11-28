@@ -34,20 +34,7 @@ internal sealed class ClassSkillsModalWidget
     {
         _ = world;
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
-        return PlayerModalTabs.ContainsWindowOrTabs(in layout, mousePos);
-    }
-
-    public bool TryHitTestCloseButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
-        return PlayerModalTabs.GetCloseButtonRect(in layout).Contains(mousePos);
-    }
-
-    public bool TryHitTestTab(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight, out PlayerModalTab tab)
-    {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
-        bool hasSkills = PlayerModalTabs.HasClassSkills(world, _skills);
-        return PlayerModalTabs.TryHitTestTab(mousePos, in layout, hasSkills, out tab);
+        return PlayerModalTabs.ContainsWindow(in layout, mousePos);
     }
 
     public bool TryHitTestUpgradeButton(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
@@ -77,8 +64,8 @@ internal sealed class ClassSkillsModalWidget
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
-        bool hasSkills = PlayerModalTabs.HasClassSkills(world, _skills);
-        PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout, PlayerModalTab.Skills, hasSkills, mouseScreenPos);
+        _ = PlayerModalTabs.HasClassSkills(world, _skills);
+        PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout);
 
         RectangleF contentCard = new(layout.ContentX, layout.ContentY, layout.ContentW, layout.ContentH);
         skin.DrawCard(spriteBatch, in contentCard, CarbonUiPalette.BorderSubtle, bodyAlpha: 236);
@@ -131,14 +118,12 @@ internal sealed class ClassSkillsModalWidget
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
-        bool hasSkills = PlayerModalTabs.HasClassSkills(world, _skills);
+        _ = PlayerModalTabs.HasClassSkills(world, _skills);
         ushort sp = world.LocalUnspentSkillPoints;
         PlayerModalTabs.DrawWindowChromeText(
             spriteBatch,
             font,
             in layout,
-            PlayerModalTab.Skills,
-            hasSkills,
             _title.Format("hud.skills.title", new TextArg("class", GameText.ClassName(world.LocalPlayerClass))),
             _points.Format("hud.skills.points", new TextArg("points", sp)),
             sp > 0);

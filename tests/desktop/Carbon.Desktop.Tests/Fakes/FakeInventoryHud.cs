@@ -9,13 +9,12 @@ using Carbon.Items.Catalog;
 namespace Carbon.Desktop.Tests.Fakes;
 
 /// <summary>
-/// Screen-free stand-in for the HUD's inventory tab: slot <c>i</c> sits at <see cref="SlotAt"/>, the Sort button at
-/// <see cref="SortButton"/>, dialog buttons at <see cref="DialogButtonAt"/>, and anything with a negative Y is
-/// outside the modal window. The dialog state is the real <see cref="InventoryDialogState"/>.
+/// Screen-free stand-in for the HUD's inventory modal: slot <c>i</c> sits at <see cref="SlotAt"/>, dialog buttons
+/// at <see cref="DialogButtonAt"/>, and anything with a negative Y is outside the modal window. The dialog state
+/// is the real <see cref="InventoryDialogState"/>.
 /// </summary>
 internal sealed class FakeInventoryHud : IInventoryInputHud
 {
-    public static readonly Vector2 SortButton = new(900f, 20f);
     public static readonly Vector2 OutsideModal = new(400f, -50f);
     public static readonly Vector2 EmptyModalArea = new(900f, 600f);
 
@@ -35,9 +34,6 @@ internal sealed class FakeInventoryHud : IInventoryInputHud
 
     public bool IsPointInActiveModal(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight) =>
         this.ShowPlayerModal && mousePos.Y >= 0f;
-
-    public bool TryHitTestInventorySortButton(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
-        this.ShowPlayerModal && mousePos == SortButton;
 
     public bool TryHitTestInventorySlot(Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort slotIndex)
     {

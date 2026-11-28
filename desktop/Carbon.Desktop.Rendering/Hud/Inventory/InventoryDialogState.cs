@@ -21,7 +21,7 @@ public sealed class InventoryDialogState
     /// <summary>Gets the item the slot held when the dialog opened.</summary>
     public ItemSlot Item { get; private set; }
 
-    /// <summary>Gets the chosen quantity (<c>&lt;= 0</c> = the whole stack for drop and destroy).</summary>
+    /// <summary>Gets the chosen quantity (<c>&lt;= 0</c> = the whole stack for drop).</summary>
     public int Quantity { get; private set; }
 
     /// <summary>Gets whether any dialog is open.</summary>
@@ -42,10 +42,6 @@ public sealed class InventoryDialogState
     /// <summary>Opens the drop confirmation for <paramref name="quantity"/> units (<c>&lt;= 0</c> = all).</summary>
     public void OpenConfirmDrop(int slotIndex, in ItemSlot item, int quantity) =>
         this.Open(InventoryDialogKind.ConfirmDrop, slotIndex, in item, quantity);
-
-    /// <summary>Opens the destroy confirmation for the whole stack.</summary>
-    public void OpenConfirmDestroy(int slotIndex, in ItemSlot item) =>
-        this.Open(InventoryDialogKind.ConfirmDestroy, slotIndex, in item, 0);
 
     /// <summary>Changes the split amount by <paramref name="delta"/>, kept within <c>1..stack-1</c>.</summary>
     public void Adjust(int delta)

@@ -51,20 +51,6 @@ internal sealed class InventoryInputController
             return;
         }
 
-        if (input.DeletePressed)
-        {
-            int target = _carriedSlot >= 0
-                ? _carriedSlot
-                : (_hud.TryHitTestInventorySlot(mouseScreen, viewportWidth, viewportHeight, out ushort hoverSlot) ? hoverSlot : -1);
-            if (target >= 0 && target < invSlots.Length && !invSlots[target].IsEmpty)
-            {
-                this.ResetDragState();
-                _hud.InventoryDialog.OpenConfirmDestroy(target, in invSlots[target]);
-            }
-
-            return;
-        }
-
         if (_carriedSlot < 0)
         {
             if (input.LeftClickPressed)
@@ -72,16 +58,6 @@ internal sealed class InventoryInputController
                 if (!_hud.IsPointInActiveModal(_session, mouseScreen, viewportWidth, viewportHeight))
                 {
                     _hud.ShowPlayerModal = false;
-                    return;
-                }
-
-                if (_hud.TryHitTestInventorySortButton(mouseScreen, viewportWidth, viewportHeight))
-                {
-                    if (_session.TrySortInventory())
-                    {
-                        _hud.PushNotification(GameText.Get("inventory.sorted"));
-                    }
-
                     return;
                 }
 
@@ -246,7 +222,6 @@ internal sealed class InventoryInputController
                 {
                     InventoryDialogKind.Split => _session.TrySplitInventorySlot(slot, dialog.Quantity),
                     InventoryDialogKind.ConfirmDrop => _session.TryDropInventoryItem(slot, dialog.Quantity),
-                    InventoryDialogKind.ConfirmDestroy => _session.TryDestroyInventoryItem(slot, dialog.Quantity),
                     InventoryDialogKind.None or _ => false,
                 };
                 dialog.Close();

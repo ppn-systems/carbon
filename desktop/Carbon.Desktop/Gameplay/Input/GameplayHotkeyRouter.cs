@@ -59,6 +59,13 @@ internal sealed class GameplayHotkeyRouter
             {
                 _state.ShowSettingsModal = false;
             }
+            else if (_state.ShowPlayerModal &&
+                     _state.ActivePlayerTab == PlayerModalTab.Character &&
+                     _state.ReturnToInventoryOnClose)
+            {
+                _state.ReturnToInventoryOnClose = false;
+                _state.ActivePlayerTab = PlayerModalTab.Inventory;
+            }
             else if (_state.HasActiveModal)
             {
                 _state.CloseAllModals();

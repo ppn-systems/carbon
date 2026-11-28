@@ -10,9 +10,11 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Abstractions;
@@ -455,6 +457,31 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 
         this.Hud.BuildPalette.Rotation.Should().Be(StructureRotation.East);
         _session.DidNotReceive().SelectHotbarSlot(Arg.Any<byte>());
+    }
+
+    [Fact]
+    public void Inventory_CharacterDetailsButton_OpensCharacterPopupAndEscapeReturnsToInventory()
+    {
+        this.Press(Key.I);
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
+
+        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(1280, 720);
+        RectangleF detailsBtn = InventoryModalWidget.GetCharacterDetailsButtonRectForTesting(in layout);
+        this.Click(MouseButton.Left, new Vector2(detailsBtn.X + (detailsBtn.Width * 0.5f), detailsBtn.Y + (detailsBtn.Height * 0.5f)));
+
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Character);
+        this.Hud.ReturnToInventoryOnClose.Should().BeTrue();
+
+        this.Press(Key.Escape);
+
+        this.Hud.ShowPlayerModal.Should().BeTrue("Esc returns from Character Details popup back to Inventory");
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
+        this.Hud.ReturnToInventoryOnClose.Should().BeFalse();
+
+        this.Press(Key.Escape);
+        this.Hud.ShowPlayerModal.Should().BeFalse();
     }
 
     private static RemoteEntityView Npc(ulong id, ushort archetype, Vector2 position) =>

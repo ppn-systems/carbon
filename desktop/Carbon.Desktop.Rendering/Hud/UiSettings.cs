@@ -39,9 +39,6 @@ public sealed class UiSettings
     /// <summary>Gets or sets whether floating combat damage/heal/XP numbers render over actors.</summary>
     public bool ShowCombatNumbers { get; set; } = true;
 
-    /// <summary>Gets or sets whether FPS and world coordinates render inside the character sheet.</summary>
-    public bool ShowTelemetry { get; set; } = true;
-
     /// <summary>Gets or sets whether the optional bottom keybind hint ribbon is displayed (off by default).</summary>
     public bool ShowKeybindHints { get; set; }
 
@@ -125,7 +122,6 @@ public sealed class UiSettings
                 "[display]",
                 $"show_minimap = {Bool(this.ShowMinimap)}",
                 $"show_combat_numbers = {Bool(this.ShowCombatNumbers)}",
-                $"show_telemetry = {Bool(this.ShowTelemetry)}",
                 $"show_keybind_hints = {Bool(this.ShowKeybindHints)}",
                 $"screen_shake = {Bool(this.ScreenShake)}",
                 $"reduce_flashes = {Bool(this.ReduceFlashes)}",
@@ -166,9 +162,6 @@ public sealed class UiSettings
                 break;
             case "show_combat_numbers" when isBool:
                 this.ShowCombatNumbers = flag;
-                break;
-            case "show_telemetry" when isBool:
-                this.ShowTelemetry = flag;
                 break;
             case "show_keybind_hints" when isBool:
                 this.ShowKeybindHints = flag;

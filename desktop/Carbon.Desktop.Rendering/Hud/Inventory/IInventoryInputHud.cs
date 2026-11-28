@@ -26,9 +26,6 @@ public interface IInventoryInputHud
     /// <summary>Returns whether <paramref name="mousePos"/> is inside the open modal window.</summary>
     bool IsPointInActiveModal(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight);
 
-    /// <summary>Hit-tests the inventory tab's Sort button.</summary>
-    bool TryHitTestInventorySortButton(Vector2 mousePos, int viewportWidth, int viewportHeight);
-
     /// <summary>Hit-tests the inventory tab's slots.</summary>
     bool TryHitTestInventorySlot(Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort slotIndex);
 

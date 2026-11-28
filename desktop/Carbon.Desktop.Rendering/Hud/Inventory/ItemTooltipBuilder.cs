@@ -151,10 +151,13 @@ internal sealed class ItemTooltipBuilder
             output.Add(new ItemTooltipLine(value, CarbonUiPalette.TextWarm));
         }
 
-        string hint = entry is null ? rules.GetActionHint(slot.ItemId) : GameText.ItemHint(entry.Code, rules.GetActionHint(slot.ItemId));
-        if (!string.IsNullOrWhiteSpace(hint))
+        if (rules.Items.TryGet(slot.ItemId, out ItemArchetype? hintDef) && !string.IsNullOrWhiteSpace(hintDef.ActionHint))
         {
-            output.Add(new ItemTooltipLine(hint, CarbonUiPalette.TextMuted));
+            string hint = entry is null ? hintDef.ActionHint : GameText.ItemHint(entry.Code, hintDef.ActionHint);
+            if (!string.IsNullOrWhiteSpace(hint))
+            {
+                output.Add(new ItemTooltipLine(hint, CarbonUiPalette.TextMuted));
+            }
         }
     }
 

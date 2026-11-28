@@ -39,7 +39,6 @@ internal readonly record struct DesktopInputFrame(
     bool ScreenshotPressed,
     bool EscapePressed,
     bool CtrlHeld = false,
-    bool DeletePressed = false,
     bool ConfirmPressed = false,
     bool ToggleRepairPressed = false,
     bool ToggleBuildPalettePressed = false,

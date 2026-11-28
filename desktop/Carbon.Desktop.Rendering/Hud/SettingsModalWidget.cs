@@ -44,7 +44,7 @@ internal sealed class SettingsModalWidget
         ("settings.key.menu", "settings.action.menu"),
     ];
 
-    private static readonly string[] s_toggleLabels = ["settings.show_minimap", "settings.show_combat_numbers", "settings.show_telemetry", "combat_feel.screen_shake", "combat_feel.reduce_flashes"];
+    private static readonly string[] s_toggleLabels = ["settings.show_minimap", "settings.show_combat_numbers", "combat_feel.screen_shake", "combat_feel.reduce_flashes"];
     private static readonly string[] s_zoomLabels = ["settings.zoom.wide", "settings.zoom.standard", "settings.zoom.close"];
     private static readonly string[] s_qualityLabels = ["settings.quality.low", "settings.quality.medium", "settings.quality.high"];
 
@@ -111,9 +111,6 @@ internal sealed class SettingsModalWidget
                         settings.ShowCombatNumbers = !settings.ShowCombatNumbers;
                         break;
                     case 2:
-                        settings.ShowTelemetry = !settings.ShowTelemetry;
-                        break;
-                    case 3:
                         settings.ScreenShake = !settings.ScreenShake;
                         break;
                     default:
@@ -202,7 +199,7 @@ internal sealed class SettingsModalWidget
 
         if (_activeTab == 0)
         {
-            bool[] values = [settings.ShowMinimap, settings.ShowCombatNumbers, settings.ShowTelemetry, settings.ScreenShake, settings.ReduceFlashes];
+            bool[] values = [settings.ShowMinimap, settings.ShowCombatNumbers, settings.ScreenShake, settings.ReduceFlashes];
             for (int r = 0; r < values.Length; r++)
             {
                 RectangleF btn = GetToggleButtonRect(ox, oy, r);
@@ -276,8 +273,7 @@ internal sealed class SettingsModalWidget
                 {
                     0 => settings.ShowMinimap,
                     1 => settings.ShowCombatNumbers,
-                    2 => settings.ShowTelemetry,
-                    3 => settings.ScreenShake,
+                    2 => settings.ScreenShake,
                     _ => settings.ReduceFlashes,
                 };
                 RectangleF toggleRect = GetToggleButtonRect(ox, oy, r);
@@ -353,7 +349,7 @@ internal sealed class SettingsModalWidget
         new(ox + PanelW - 116f, oy + 100f + (row * 32f), 78f, 26f);
 
     private static RectangleF GetLanguageButtonRect(float ox, float oy) =>
-        new(ox + PanelW - 196f, oy + 100f + (5 * 32f), 158f, 26f);
+        new(ox + PanelW - 196f, oy + 100f + (4 * 32f), 158f, 26f);
 
     private static string NextLocaleCode(ILocalizer localizer)
     {

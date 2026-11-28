@@ -215,7 +215,6 @@ public sealed class VectorArtAndArchitectureTests
             {
                 ShowMinimap = false,
                 ShowCombatNumbers = false,
-                ShowTelemetry = false,
                 ShowKeybindHints = true,
                 CameraZoomPreset = 2,
             };
@@ -224,7 +223,6 @@ public sealed class VectorArtAndArchitectureTests
             UiSettings loaded = UiSettings.LoadOrDefault(tempCfg);
             loaded.ShowMinimap.Should().BeFalse();
             loaded.ShowCombatNumbers.Should().BeFalse();
-            loaded.ShowTelemetry.Should().BeFalse();
             loaded.ShowKeybindHints.Should().BeTrue();
             loaded.CameraZoomPreset.Should().Be(2);
         }
@@ -238,7 +236,7 @@ public sealed class VectorArtAndArchitectureTests
     }
 
     [Fact]
-    public void UnifiedPlayerModal_ShouldMaintainEqualTabWidthsAndFixedSizeAcrossAllTabs()
+    public void StandalonePlayerModals_ShouldCenterWithoutTabsOrCloseButtonsAndStayWithinViewport()
     {
         IWorldReadModel fakeWorld = Substitute.For<IWorldReadModel>();
         InventoryModalWidget bag = new(new HudUiState());
@@ -257,37 +255,14 @@ public sealed class VectorArtAndArchitectureTests
         foreach ((int vw, int vh) in viewports)
         {
             PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(vw, vh);
-            (layout.PanelH / vh).Should().BeLessThan(0.76f);
-            (layout.PanelW / vw).Should().BeLessThan(0.60f);
-
-            foreach (int tabCount in new[] { 3, 4 })
-            {
-                RectangleF first = PlayerModalTabs.GetTabRect(in layout, 0, tabCount);
-                RectangleF last = PlayerModalTabs.GetTabRect(in layout, tabCount - 1, tabCount);
-                first.X.Should().Be(layout.Ox);
-                last.Right.Should().Be(layout.Ox + layout.PanelW);
-
-                for (int i = 0; i < tabCount; i++)
-                {
-                    RectangleF tab = PlayerModalTabs.GetTabRect(in layout, i, tabCount);
-                    tab.Height.Should().Be(first.Height);
-                    MathF.Abs(tab.Width - first.Width).Should().BeLessThanOrEqualTo(2f);
-                    if (i > 0)
-                    {
-                        RectangleF prev = PlayerModalTabs.GetTabRect(in layout, i - 1, tabCount);
-                        tab.X.Should().BeGreaterThan(prev.Right);
-                    }
-                }
-            }
+            layout.PanelH.Should().BeLessThanOrEqualTo(vh);
+            layout.PanelW.Should().BeLessThanOrEqualTo(vw);
 
             Vector2 topLeftInside = new(layout.Ox + 4f, layout.Oy + 4f);
             Vector2 bottomRightInside = new(layout.Ox + layout.PanelW - 4f, layout.Oy + layout.PanelH - 4f);
-            Vector2 tabPoint = new(layout.Ox + (layout.PanelW * 0.5f), layout.Oy - 8f);
+            Vector2 aboveTop = new(layout.Ox + (layout.PanelW * 0.5f), layout.Oy - 8f);
             Vector2 outsideLeft = new(layout.Ox - 4f, layout.Oy + (layout.PanelH * 0.5f));
             Vector2 outsideBottom = new(layout.Ox + (layout.PanelW * 0.5f), layout.Oy + layout.PanelH + 4f);
-
-            RectangleF closeRect = PlayerModalTabs.GetCloseButtonRect(in layout);
-            Vector2 closeCenter = new(closeRect.X + (closeRect.Width * 0.5f), closeRect.Y + (closeRect.Height * 0.5f));
 
             Func<Vector2, bool>[] containsChecks =
             [
@@ -297,27 +272,13 @@ public sealed class VectorArtAndArchitectureTests
                 p => skills.ContainsPoint(fakeWorld, p, vw, vh),
             ];
 
-            Func<Vector2, bool>[] closeChecks =
-            [
-                p => bag.TryHitTestCloseButton(p, vw, vh),
-                p => character.TryHitTestCloseButton(p, vw, vh),
-                p => crafting.TryHitTestCloseButton(p, vw, vh),
-                p => skills.TryHitTestCloseButton(p, vw, vh),
-            ];
-
             foreach (Func<Vector2, bool> contains in containsChecks)
             {
                 contains(topLeftInside).Should().BeTrue();
                 contains(bottomRightInside).Should().BeTrue();
-                contains(tabPoint).Should().BeTrue();
+                contains(aboveTop).Should().BeFalse("no tab bar sits above standalone windows");
                 contains(outsideLeft).Should().BeFalse();
                 contains(outsideBottom).Should().BeFalse();
-            }
-
-            foreach (Func<Vector2, bool> hitClose in closeChecks)
-            {
-                hitClose(closeCenter).Should().BeTrue();
-                hitClose(topLeftInside).Should().BeFalse();
             }
 
             RectangleF hotbar0 = InventoryModalWidget.GetSlotRectForTesting(in layout, 0);

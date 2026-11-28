@@ -67,7 +67,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly StatusEffectStripWidget _statusStrip = new();
     private readonly DamageVignetteWidget _vignette = new();
 
-    private float _smoothedFps = 60f;
     private float _animTime;
     private bool _disposed;
 
@@ -217,40 +216,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _buildPalette.TryHandleClick(mousePos, world, _state.BuildPalette, viewportWidth, viewportHeight);
     }
 
-    /// <summary>Hit-tests top-left window tab clicks when the unified player window is open.</summary>
-    public bool TryHitTestPlayerModalTab(
-        IWorldReadModel world,
-        Vector2 mousePos,
-        int viewportWidth,
-        int viewportHeight,
-        out PlayerModalTab tab)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        tab = PlayerModalTab.Inventory;
-        if (!_state.Visible || !_state.ShowPlayerModal || viewportWidth <= 0 || viewportHeight <= 0)
-        {
-            return false;
-        }
-
-        bool hit = _state.ActivePlayerTab switch
-        {
-            PlayerModalTab.Inventory => _bagModal.TryHitTestTab(world, mousePos, viewportWidth, viewportHeight, out tab),
-            PlayerModalTab.Character => _characterModal.TryHitTestTab(world, mousePos, viewportWidth, viewportHeight, out tab),
-            PlayerModalTab.Crafting => _craftModal.TryHitTestTab(world, mousePos, viewportWidth, viewportHeight, out tab),
-            PlayerModalTab.Skills => _skillsModal.TryHitTestTab(world, mousePos, viewportWidth, viewportHeight, out tab),
-            _ => false,
-        };
-
-        if (hit && tab == PlayerModalTab.Skills && !_state.HasAccessibleClassSkills(world))
-        {
-            return false;
-        }
-
-        return hit;
-    }
-
-    /// <summary>Hit-tests clicks inside the Crafting tab of the player modal.</summary>
+    /// <summary>Hit-tests clicks inside the Crafting window.</summary>
     public bool TryHandleCraftingClick(
         Vector2 mousePos,
         IWorldReadModel world,
@@ -309,18 +275,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         if (!_state.Visible || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return false;
-        }
-
-        if (_state.ShowPlayerModal)
-        {
-            return _state.ActivePlayerTab switch
-            {
-                PlayerModalTab.Inventory => _bagModal.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight),
-                PlayerModalTab.Character => _characterModal.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight),
-                PlayerModalTab.Crafting => _craftModal.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight),
-                PlayerModalTab.Skills => _skillsModal.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight),
-                _ => false,
-            };
         }
 
         if (_state.ShowForgeModal)
@@ -413,12 +367,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         return _bagModal.HitTestDialog(mousePos, viewportWidth, viewportHeight);
     }
 
-    /// <summary>Hit-tests the inventory tab's Sort button.</summary>
-    public bool TryHitTestInventorySortButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    /// <summary>Hit-tests the inventory's Details &amp; Points popup button.</summary>
+    public bool TryHitTestInventoryCharacterDetailsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         return _state.Visible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Inventory &&
-            _bagModal.TryHitTestSortButton(mousePos, viewportWidth, viewportHeight);
+            _bagModal.TryHitTestCharacterDetailsButton(mousePos, viewportWidth, viewportHeight);
     }
 
     /// <summary>Hit-tests screen-space coordinates against any of the 42 slots in the Inventory tab.</summary>
@@ -520,11 +474,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _animTime += frameDt;
         _forgeModal.Update(frameDt, world);
         _toasts.Step(frameDt);
-        if (frameDt > 0.0001f)
-        {
-            float instFps = Math.Clamp(1f / frameDt, 1f, 999f);
-            _smoothedFps += (instFps - _smoothedFps) * 0.08f;
-        }
 
         this.EnsureGpuResources();
         this.ReloadFontIfLanguageChanged();
@@ -533,10 +482,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Matrix4x4 screenProj = Matrix4x4.CreateOrthographicOffCenter(0f, windowWidth / _ui.Scale, windowHeight / _ui.Scale, 0f, -1f, 1f);
         _uiSkin.PixelScale = _ui.Scale;
         BitmapFont hudFont = _ui.Font ?? _font;
-        Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
-        float tileSize = world.ChunkWorld.TileSize;
-        int ptx = (int)MathF.Floor(playerPos.X / tileSize);
-        int pty = (int)MathF.Floor(playerPos.Y / tileSize);
         Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
         // The death screen goes on top (ADR-031): while dead the strip draws nothing and takes no clicks.
         _statusStrip.Suppressed = (_state.DeathPreview ?? world.LocalDeath) is not null;
@@ -548,9 +493,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _vignette.DrawGeometry(_geometryBatch, world, viewportWidth, viewportHeight, _animTime);
         _geometryBatch.End();
 
-        // Pass 1: Background HUD (NineSlice Skins -> Vector Geometry & Bars -> Bitmap Text), walked from HudComposition.MainHud.
-        HudFrame frame = new(world, hudFont, viewportWidth, viewportHeight, ptx, pty, bgMouse, feedback);
-        this.DrawElements(HudComposition.MainHud, spriteBatch, screenProj, in frame);
+        HudFrame frame = new(world, hudFont, viewportWidth, viewportHeight, bgMouse, feedback);
+        if (!_state.HasActiveModal)
+        {
+            // Hide the main HUD overlay whenever a modal is open so the workspace fills the screen without clutter.
+            this.DrawElements(HudComposition.MainHud, spriteBatch, screenProj, in frame);
+        }
 
         // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer
         if (_state.ShowSettingsModal)
@@ -585,8 +533,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     _bagModal.DrawText(spriteBatch, hudFont, world, viewportWidth, viewportHeight);
                     spriteBatch.End();
 
-                    this.DrawElements(HudComposition.InventoryHeader, spriteBatch, screenProj, in frame);
-
                     _geometryBatch.Begin(screenProj);
                     _bagModal.DrawTopOverlayGeometry(_geometryBatch, world, _art, viewportWidth, viewportHeight, mouseScreenPos, hoveredModalSlot);
                     _geometryBatch.End();
@@ -606,7 +552,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     _geometryBatch.End();
 
                     spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                    _characterModal.DrawText(spriteBatch, hudFont, world, viewportWidth, viewportHeight, ptx, pty, _smoothedFps, this.Settings.ShowTelemetry);
+                    _characterModal.DrawText(spriteBatch, hudFont, world, viewportWidth, viewportHeight);
                     spriteBatch.End();
                     break;
 
@@ -763,7 +709,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
-            case HudElement.Wallet:
             case HudElement.DeathVeil:
             case HudElement.UnderwaterVeil:
             case HudElement.OxygenBar:
@@ -802,10 +747,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.SkillBar:
                 hoveredSkill = _skillBar.DrawGeometry(_geometryBatch, f.World, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
                 break;
-            case HudElement.Wallet:
-                PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(f.ViewportWidth, f.ViewportHeight);
-                WalletWidget.DrawGeometry(_geometryBatch, _art, in layout);
-                break;
             case HudElement.StatusEffects:
                 _statusStrip.DrawGeometry(_geometryBatch, f.World, _art, f.ViewportWidth);
                 break;
@@ -842,7 +783,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Minimap:
                 if (this.Settings.ShowMinimap)
                 {
-                    _minimap.DrawText(spriteBatch, f.Font, f.ViewportWidth, f.Ptx, f.Pty, f.BackgroundMouse);
+                    _minimap.DrawText(spriteBatch, f.Font, f.ViewportWidth);
                 }
 
                 break;
@@ -873,10 +814,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.StatusEffects:
                 _statusStrip.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth);
                 break;
-            case HudElement.Wallet:
-                PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(f.ViewportWidth, f.ViewportHeight);
-                WalletWidget.DrawText(spriteBatch, f.Font, f.World, in layout);
-                break;
             case HudElement.DeathScreen when f.Death is DeathView death:
                 _deathScreen.DrawText(spriteBatch, f.Font, in death, f.RespawnPending, f.ViewportWidth, f.ViewportHeight);
                 break;
@@ -898,8 +835,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         BitmapFont Font,
         int ViewportWidth,
         int ViewportHeight,
-        int Ptx,
-        int Pty,
         Vector2? BackgroundMouse,
         CombatFeedbackTracker? Feedback,
         DeathView? Death = null,

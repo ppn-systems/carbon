@@ -8,28 +8,34 @@ using Carbon.Items.Catalog;
 namespace Carbon.Desktop.Rendering.Hud.Inventory;
 
 /// <summary>
-/// Screen rectangles of the inventory modal: stage card, paper doll, bag / hotbar / equipment slots, the "Held" mirror
-/// and the Sort button. Pure functions of <see cref="PlayerModalLayout"/>, shared by drawing and hit testing. Extracted
-/// from <see cref="InventoryModalWidget"/> (audit round 2, SRP); behaviour is unchanged.
+/// Screen rectangles of the Minecraft-style inventory modal: 4 vertical armor slots on the far left beside a compact
+/// character preview, 2 accessory/ring slots beside the character, a concise stats &amp; wallet summary card with a
+/// Details &amp; Points popup button on the right, and the 3x9 bag + 1x9 hotbar below.
 /// </summary>
 internal static class InventoryModalLayout
 {
-    internal const float BaseSlotSize = 70f;
+    internal const float BaseSlotSize = 76f;
     internal const float BaseSlotGap = 8f;
+    internal const float BaseStageHeight = 228f;
+    internal const float BaseEquipSlotSize = 50f;
+    internal const float BaseEquipGap = 6f;
+    internal const float BaseDollWidth = 128f;
 
     internal static RectangleF GetStageCardRect(in PlayerModalLayout layout) =>
-        new(layout.ContentX, layout.ContentY, layout.ContentW, MathF.Round(172f * layout.Scale));
+        new(layout.ContentX, layout.ContentY, layout.ContentW, MathF.Round(BaseStageHeight * layout.Scale));
 
     internal static RectangleF GetPaperDollRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
-        float dollW = MathF.Round(264f * s);
-        float dollH = MathF.Round(156f * s);
-        return new RectangleF(
-            layout.Ox + MathF.Floor((layout.PanelW - dollW) * 0.5f),
-            layout.ContentY + MathF.Round(8f * s),
-            dollW,
-            dollH);
+        RectangleF stage = GetStageCardRect(in layout);
+        float equipSize = MathF.Round(BaseEquipSlotSize * s);
+        float equipGap = MathF.Round(BaseEquipGap * s);
+        float equipHeight = (4f * equipSize) + (3f * equipGap);
+        float topY = stage.Y + MathF.Floor((stage.Height - equipHeight) * 0.5f);
+        float armorX = stage.X + MathF.Round(10f * s);
+        float dollX = armorX + equipSize + MathF.Round(8f * s);
+        float dollW = MathF.Round(BaseDollWidth * s);
+        return new RectangleF(dollX, topY, dollW, equipHeight);
     }
 
     internal static RectangleF GetSlotRect(in PlayerModalLayout layout, int slotIndex)
@@ -40,29 +46,28 @@ internal static class InventoryModalLayout
 
         if (slotIndex >= PlayerInventoryLayout.BagLimit)
         {
+            RectangleF stage = GetStageCardRect(in layout);
             RectangleF doll = GetPaperDollRect(in layout);
-            float armorGapX = MathF.Round(22f * s);
-            float leftX = doll.X - armorGapX - slotSize;
-            float rightX = doll.Right + armorGapX;
-            float topY = layout.ContentY + MathF.Round(10f * s);
-            float botY = topY + slotSize + MathF.Round(12f * s);
-            float outerRightX = rightX + slotSize + MathF.Round(12f * s);
-            int armorIdx = slotIndex - PlayerInventoryLayout.BagLimit;
-            return armorIdx switch
+            float equipSize = MathF.Round(BaseEquipSlotSize * s);
+            float equipGap = MathF.Round(BaseEquipGap * s);
+            float armorX = stage.X + MathF.Round(10f * s);
+            float ringX = doll.Right + MathF.Round(8f * s);
+            int equipIdx = slotIndex - PlayerInventoryLayout.BagLimit;
+            if (equipIdx < 4)
             {
-                0 => new RectangleF(leftX, topY, slotSize, slotSize),
-                1 => new RectangleF(leftX, botY, slotSize, slotSize),
-                2 => new RectangleF(rightX, topY, slotSize, slotSize),
-                3 => new RectangleF(rightX, botY, slotSize, slotSize),
-                4 => new RectangleF(outerRightX, topY, slotSize, slotSize),
-                _ => new RectangleF(outerRightX, botY, slotSize, slotSize),
-            };
+                return new RectangleF(armorX, doll.Y + (equipIdx * (equipSize + equipGap)), equipSize, equipSize);
+            }
+
+            int ringIdx = equipIdx - 4;
+            float ringsHeight = (2f * equipSize) + equipGap;
+            float ringTopY = doll.Y + MathF.Floor((doll.Height - ringsHeight) * 0.5f);
+            return new RectangleF(ringX, ringTopY + (ringIdx * (equipSize + equipGap)), equipSize, equipSize);
         }
 
-        float bagStartY = layout.ContentY + MathF.Round(172f * s) + MathF.Round(12f * s);
+        float bagStartY = layout.ContentY + MathF.Round(BaseStageHeight * s) + MathF.Round(12f * s);
         if (slotIndex < 9)
         {
-            float hotbarY = bagStartY + (3f * slotSize) + (2f * slotGap) + MathF.Round(22f * s);
+            float hotbarY = bagStartY + (3f * slotSize) + (2f * slotGap) + MathF.Round(18f * s);
             return new RectangleF(layout.ContentX + (slotIndex * (slotSize + slotGap)), hotbarY, slotSize, slotSize);
         }
 
@@ -76,20 +81,23 @@ internal static class InventoryModalLayout
             slotSize);
     }
 
-    /// <summary>Read-only mirror of the selected hotbar item, left of the helmet (the weapon is what the hotbar holds).</summary>
-    internal static RectangleF GetHeldSlotRect(in PlayerModalLayout layout)
+    internal static RectangleF GetSummaryCardRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
-        RectangleF head = GetSlotRect(in layout, PlayerInventoryLayout.HeadSlot);
-        return new RectangleF(head.X - head.Width - MathF.Round(12f * s), head.Y, head.Width, head.Height);
+        RectangleF stage = GetStageCardRect(in layout);
+        RectangleF ring1 = GetSlotRect(in layout, PlayerInventoryLayout.Accessory1Slot);
+        RectangleF doll = GetPaperDollRect(in layout);
+        float left = ring1.Right + MathF.Round(14f * s);
+        float right = stage.Right - MathF.Round(10f * s);
+        return new RectangleF(left, doll.Y, MathF.Max(120f, right - left), doll.Height);
     }
 
-    internal static RectangleF GetSortButtonRect(in PlayerModalLayout layout)
+    internal static RectangleF GetCharacterDetailsButtonRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
-        RectangleF held = GetHeldSlotRect(in layout);
-        RectangleF chest = GetSlotRect(in layout, PlayerInventoryLayout.ChestSlot);
-        float h = MathF.Round(34f * s);
-        return new RectangleF(held.X, chest.Bottom - h, held.Width, h);
+        RectangleF card = GetSummaryCardRect(in layout);
+        float pad = MathF.Round(12f * s);
+        float h = MathF.Round(38f * s);
+        return new RectangleF(card.X + pad, card.Bottom - pad - h, card.Width - (pad * 2f), h);
     }
 }

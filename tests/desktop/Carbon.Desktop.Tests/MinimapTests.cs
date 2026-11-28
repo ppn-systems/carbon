@@ -259,15 +259,6 @@ public sealed class MinimapTests
         unknown.Y.Should().BeGreaterThan(c.Y, "no facing yet: the arrow points south like the idle character");
     }
 
-    [Theory]
-    [InlineData(-93, -39, "(-93, -39)")]
-    [InlineData(0, 12345, "(0, 12345)")]
-    public void FormatCoordinates_AnyTile_MatchesInvariantText(int x, int y, string expected)
-    {
-        Span<char> buffer = stackalloc char[32];
-        new string(MinimapRadarWidget.FormatCoordinates(x, y, buffer)).Should().Be(expected);
-    }
-
     [Fact]
     public void HudComposition_MainHud_DrawsTheClockAndMinimap() =>
         HudComposition.MainHud.ToArray().Should().Contain([HudElement.Clock, HudElement.Minimap]);

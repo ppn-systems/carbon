@@ -29,6 +29,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets the active tab of the unified player modal window.</summary>
     public PlayerModalTab ActivePlayerTab { get; set; } = PlayerModalTab.Inventory;
 
+    /// <summary>Gets or sets whether closing the Character Details popup returns to Inventory instead of exiting all modals.</summary>
+    public bool ReturnToInventoryOnClose { get; set; }
+
     /// <summary>Gets or sets whether the Blacksmith Forge Anvil modal is open.</summary>
     public bool ShowForgeModal { get; set; }
 
@@ -88,10 +91,12 @@ public sealed class HudUiState
         if (this.ShowPlayerModal && this.ActivePlayerTab == tab)
         {
             this.ShowPlayerModal = false;
+            this.ReturnToInventoryOnClose = false;
             this.CarriedInventorySlot = -1;
             return true;
         }
 
+        this.ReturnToInventoryOnClose = false;
         this.ShowForgeModal = false;
         this.ShowSettingsModal = false;
         this.Repair.Close();
@@ -116,6 +121,7 @@ public sealed class HudUiState
     public void CloseAllModals(bool keepSettings = false)
     {
         this.ShowPlayerModal = false;
+        this.ReturnToInventoryOnClose = false;
         this.ShowForgeModal = false;
         this.Trader = null;
         this.Repair.Close();

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -10,7 +9,6 @@ using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Device;
@@ -202,29 +200,13 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         batch.DrawRectangle(in map, s_mapBorder, 1f);
     }
 
-    /// <summary>Pass 3: the north letter and the footer (coordinates, or the zoom hint while hovered).</summary>
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, int ptx, int pty, Vector2? mouseScreenPos)
+    /// <summary>Pass 3: the north letter on the top edge.</summary>
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth)
     {
         RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth);
-        RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth);
         ColorRgba outline = CarbonUiPalette.TextOutline;
         RectangleF northBox = new(map.X + (map.Width * 0.5f) - 8f, map.Y - 7f, 16f, 16f);
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("minimap.north"), in northBox, CarbonUiPalette.TextWarm, outline);
-
-        Vector2 footer = new(map.X, map.Bottom + 3f);
-        if (mouseScreenPos is Vector2 mouse && map.Contains(mouse))
-        {
-            string hint = GameText.Get("minimap.zoom_hint");
-            TextMeasureResult size = font.MeasureString(hint, TextLayoutOptions.Default, 1f);
-            if (size.Width <= frame.Width - 8f)
-            {
-                spriteBatch.DrawOutlinedString(font, hint, footer, CarbonUiPalette.TextMuted, outline, 1, 1f);
-                return;
-            }
-        }
-
-        Span<char> coords = stackalloc char[32];
-        spriteBatch.DrawOutlinedString(font, FormatCoordinates(ptx, pty, coords), footer, CarbonUiPalette.TextMuted, outline, 1, 1f);
     }
 
     /// <inheritdoc/>
@@ -236,21 +218,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             _atlas = null;
             _disposed = true;
         }
-    }
-
-    /// <summary>Formats <c>(x, y)</c> into <paramref name="buffer"/> without allocating.</summary>
-    internal static ReadOnlySpan<char> FormatCoordinates(int x, int y, Span<char> buffer)
-    {
-        int n = 0;
-        buffer[n++] = '(';
-        _ = x.TryFormat(buffer[n..], out int wx, provider: CultureInfo.InvariantCulture);
-        n += wx;
-        buffer[n++] = ',';
-        buffer[n++] = ' ';
-        _ = y.TryFormat(buffer[n..], out int wy, provider: CultureInfo.InvariantCulture);
-        n += wy;
-        buffer[n++] = ')';
-        return buffer[..n];
     }
 
     /// <summary>Returns the three corners of the player arrow (tip first) for a facing direction; south when unknown.</summary>

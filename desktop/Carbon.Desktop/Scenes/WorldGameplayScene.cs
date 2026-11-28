@@ -37,9 +37,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Topography;
 
 namespace Carbon.Desktop.Scenes;
 
@@ -318,21 +316,19 @@ public sealed class WorldGameplayScene : GameScene
         else if (_hudState.ShowPlayerModal)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
-            if (input.LeftClickPressed &&
-                _hudRenderer.TryHitTestModalCloseButton(mouseScreen, context.WindowWidth, context.WindowHeight))
+            if (_hudState.ActivePlayerTab == PlayerModalTab.Inventory)
             {
-                _hudState.ShowPlayerModal = false;
-                _inventoryInput.ResetDragState();
-            }
-            else if (input.LeftClickPressed &&
-                     _hudRenderer.TryHitTestPlayerModalTab(_session, mouseScreen, context.WindowWidth, context.WindowHeight, out PlayerModalTab nextTab))
-            {
-                _inventoryInput.ResetDragState();
-                _hudState.ActivePlayerTab = nextTab;
-            }
-            else if (_hudState.ActivePlayerTab == PlayerModalTab.Inventory)
-            {
-                _inventoryInput.HandleTabInput(in input, context.WindowWidth, context.WindowHeight);
+                if (input.LeftClickPressed &&
+                    _hudRenderer.TryHitTestInventoryCharacterDetailsButton(mouseScreen, context.WindowWidth, context.WindowHeight))
+                {
+                    _inventoryInput.ResetDragState();
+                    _hudState.ReturnToInventoryOnClose = true;
+                    _hudState.ActivePlayerTab = PlayerModalTab.Character;
+                }
+                else
+                {
+                    _inventoryInput.HandleTabInput(in input, context.WindowWidth, context.WindowHeight);
+                }
             }
             else if (_hudState.ActivePlayerTab == PlayerModalTab.Character)
             {
@@ -340,7 +336,15 @@ public sealed class WorldGameplayScene : GameScene
                 {
                     if (!_hudRenderer.IsPointInActiveModal(_session, mouseScreen, context.WindowWidth, context.WindowHeight))
                     {
-                        _hudState.ShowPlayerModal = false;
+                        if (_hudState.ReturnToInventoryOnClose)
+                        {
+                            _hudState.ReturnToInventoryOnClose = false;
+                            _hudState.ActivePlayerTab = PlayerModalTab.Inventory;
+                        }
+                        else
+                        {
+                            _hudState.ShowPlayerModal = false;
+                        }
                     }
                     else if (_hudRenderer.TryHitTestCharacterStatPlus(mouseScreen, context.WindowWidth, context.WindowHeight, out PrimaryAttributeId statTarget))
                     {
@@ -680,19 +684,13 @@ public sealed class WorldGameplayScene : GameScene
             _lastStructure = StructureType.None;
         }
 
-        TileWalkability walkability = chunkWorld.NavGrid.GetWalkability(ptx, pty);
-        RampDirection currentRamp = chunkWorld.NavGrid.GetRamp(ptx, pty);
-        bool roofed = chunkWorld.Buildings.IsRoofedAt(ptx, pty);
-
-        // The title is rebuilt (and sent to the OS) only when something it shows changes, not every frame
-        // (audit round 2, PERF-6).
-        WindowTitleKey titleKey = new(_session.ConnectionLabel, _session.ActiveCharacterName, biomeDisplayName, currentTile.HeightLevel, walkability, currentRamp, roofed, _session.RemoteEntities.Count);
+        WindowTitleKey titleKey = new(_session.ActiveCharacterName);
         if (titleKey != _lastTitleKey)
         {
             _lastTitleKey = titleKey;
-            string rampText = currentRamp != RampDirection.None ? $" [Ramp: {currentRamp}]" : string.Empty;
-            string roofText = roofed ? " [Roofed Room]" : string.Empty;
-            window.Title = $"Carbon MMORPG ({_session.ConnectionLabel}) | {_session.ActiveCharacterName} | Biome: {biomeDisplayName} | Alt: Lvl {currentTile.HeightLevel} | Nav: {walkability}{rampText}{roofText} | Peers: {_session.RemoteEntities.Count}";
+            window.Title = string.IsNullOrWhiteSpace(_session.ActiveCharacterName)
+                ? GameText.Get("hud.window.app_title")
+                : GameText.Format("hud.window.app_title_character", new TextArg("name", _session.ActiveCharacterName));
         }
 
         int chunkX = Chunk2D.ToChunkCoord(ptx);
@@ -705,13 +703,5 @@ public sealed class WorldGameplayScene : GameScene
         }
     }
 
-    private readonly record struct WindowTitleKey(
-        string? Transport,
-        string? Character,
-        string? Biome,
-        int Height,
-        TileWalkability Walkability,
-        RampDirection Ramp,
-        bool Roofed,
-        int Peers);
+    private readonly record struct WindowTitleKey(string? Character);
 }

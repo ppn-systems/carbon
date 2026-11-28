@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities;
@@ -32,27 +31,13 @@ internal sealed class CharacterSheetModalWidget
 {
     private static readonly ColorRgba s_previewText = new(120, 226, 150, 255);
 
-    private readonly List<SkillDefinition> _skillScratch = new(8);
     private readonly CharacterStatsPreview _preview = new();
 
     public bool ContainsPoint(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         _ = world;
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
-        return PlayerModalTabs.ContainsWindowOrTabs(in layout, mousePos);
-    }
-
-    public bool TryHitTestCloseButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
-        return PlayerModalTabs.GetCloseButtonRect(in layout).Contains(mousePos);
-    }
-
-    public bool TryHitTestTab(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight, out PlayerModalTab tab)
-    {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
-        bool hasSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
-        return PlayerModalTabs.TryHitTestTab(mousePos, in layout, hasSkills, out tab);
+        return PlayerModalTabs.ContainsWindow(in layout, mousePos);
     }
 
     public bool TryHitTestStatPlusButton(Vector2 mousePos, int viewportWidth, int viewportHeight, out PrimaryAttributeId attribute)
@@ -80,8 +65,7 @@ internal sealed class CharacterSheetModalWidget
         Vector2? mouseScreenPos)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
-        bool hasSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
-        PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout, PlayerModalTab.Character, hasSkills, mouseScreenPos);
+        PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout);
 
         RectangleF leftCard = GetLeftCardRect(in layout);
         RectangleF rightCard = GetRightCardRect(in layout);
@@ -185,23 +169,16 @@ internal sealed class CharacterSheetModalWidget
         BitmapFont font,
         IWorldReadModel world,
         int viewportWidth,
-        int viewportHeight,
-        int ptx,
-        int pty,
-        float fps,
-        bool showTelemetry)
+        int viewportHeight)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
         float ts = layout.TextScale;
-        bool hasSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
         ushort unspentAp = world.LocalUnspentStatPoints;
         PlayerModalTabs.DrawWindowChromeText(
             spriteBatch,
             font,
             in layout,
-            PlayerModalTab.Character,
-            hasSkills,
             GameText.Get("character.title"),
             GameText.Format("character.points_badge", new TextArg("count", unspentAp)),
             unspentAp > 0);
@@ -227,17 +204,6 @@ internal sealed class CharacterSheetModalWidget
         spriteBatch.DrawOutlinedString(font, GameText.Format("character.xp", new TextArg("xp", world.LocalPlayerExperience.ToString("N0", CultureInfo.InvariantCulture)), new TextArg("next", world.LocalPlayerXpToNext.ToString("N0", CultureInfo.InvariantCulture))), new Vector2(xpTrack.X, xpTrack.Bottom + MathF.Round(6f * s)), CarbonUiPalette.TextMuted, black, 1, ts);
 
         this.DrawDerivedStatsText(spriteBatch, font, in layout);
-
-        if (showTelemetry)
-        {
-            string telemetry = GameText.Format(
-                "character.telemetry",
-                new TextArg("x", ptx),
-                new TextArg("y", pty),
-                new TextArg("fps", (long)fps),
-                new TextArg("net", world.ConnectionLabel));
-            spriteBatch.DrawOutlinedString(font, telemetry, new Vector2(leftCard.X + MathF.Round(12f * s), leftCard.Bottom - MathF.Round(22f * s)), CarbonUiPalette.TextMuted, black, 1, ts);
-        }
 
         // Attributes card.
         float pad = MathF.Round(18f * s);
@@ -310,7 +276,7 @@ internal sealed class CharacterSheetModalWidget
         RectangleF left = GetLeftCardRect(in layout);
         float pad = MathF.Round(10f * s);
         float top = left.Y + MathF.Round(176f * s);
-        float bottomReserve = MathF.Round(30f * s); // room for the telemetry line under the box
+        float bottomReserve = MathF.Round(10f * s);
         return new RectangleF(left.X + pad, top, left.Width - (pad * 2f), left.Bottom - top - bottomReserve);
     }
 

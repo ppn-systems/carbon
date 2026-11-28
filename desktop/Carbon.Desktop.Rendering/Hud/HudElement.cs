@@ -23,9 +23,6 @@ internal enum HudElement : byte
     /// <summary>Fading notification toasts.</summary>
     Toasts,
 
-    /// <summary>Gold and diamond balances.</summary>
-    Wallet,
-
     /// <summary>The top-right status effect strip and its details panel (ADR-029).</summary>
     StatusEffects,
 
