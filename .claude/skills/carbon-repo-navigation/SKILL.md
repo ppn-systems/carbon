@@ -5,14 +5,14 @@ description: Use to locate code, decide where a new file or project belongs, or 
 
 # Carbon Repository Navigation
 
-Carbon is organized into 10 decoupled directories to maintain clear architectural boundaries and support both Dedicated Server and cross-platform clients.
+Carbon uses decoupled top-level directories to maintain clear architectural boundaries and support both Dedicated Server and cross-platform clients.
 
 ## Directory Map & Responsibilities
 
 ```
 carbon/
-├── analyzer/     # Roslyn incremental analyzers & source generators
-├── contracts/    # Shared networking protocols, DTOs, opcodes, and game event definitions
+├── analyzer/     # Placeholder for Roslyn analyzers & source generators (no projects yet)
+├── contracts/    # Shared networking protocols, DTOs, messages, and game event definitions
 ├── deploy/       # Docker, docker-compose, Kubernetes manifests, and CI/CD pipelines
 ├── desktop/      # Cross-platform native desktop client runner
 ├── docs/         # Architecture specifications, ADRs, execution prompts, and protocol specs
@@ -21,7 +21,9 @@ carbon/
 ├── library/      # Pre-built managed assemblies and dependencies (e.g. Nalix.Observability)
 ├── resources/    # Game configurations, schemas, maps, tilesets, assets, and localization
 ├── server/       # Dedicated game server, gateway multiplexer, world simulation, and auth
-└── wasm/         # WebAssembly client target for browser execution
+├── tests/        # xUnit test suites across all layers and Roslyn architecture guards
+├── tools/        # Asset, audit, and CI helper scripts
+└── wasm/         # Placeholder for WebAssembly client target (no code yet)
 ```
 
 ## Layer Boundaries & References
@@ -57,5 +59,6 @@ carbon/
    `engine/Carbon.Simulation/ECS/Systems/` (`MovementSystem`, `EntityCollisionSystem`).
 5. **Desktop Client**: scenes in `desktop/Carbon.Desktop/Scenes/`, gameplay input and interactions in
    `desktop/Carbon.Desktop/Gameplay/` and `desktop/Carbon.Desktop/Input/`, rendering and HUD in
-   `desktop/Carbon.Desktop.Rendering/`, and the network session in `desktop/Carbon.Desktop.Networking/Session/`.
+   `desktop/Carbon.Desktop.Rendering/`, and network session code in `desktop/Carbon.Desktop.Networking/`
+   (`Session/`, `Configuration/`, `World/`, `Replication/`, `Player/`, `Commerce/`).
    `wasm/` holds no code yet.

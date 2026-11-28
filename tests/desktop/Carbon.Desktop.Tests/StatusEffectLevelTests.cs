@@ -24,6 +24,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>ADR-036 D6: effect levels as Roman numerals on the strip icon, in the tooltip and in the details panel.</summary>
+[Collection("GameText")]
 public sealed class StatusEffectLevelTests
 {
     private static readonly Localizer s_english = CreateLocalizer("en");

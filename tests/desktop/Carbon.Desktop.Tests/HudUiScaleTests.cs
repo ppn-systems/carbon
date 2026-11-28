@@ -5,11 +5,15 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
@@ -29,9 +33,6 @@ using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Testing;
-using FluentAssertions;
-using NSubstitute;
-using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

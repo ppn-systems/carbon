@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using System.Threading.Tasks;
+using Silk.NET.OpenGL;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -39,7 +40,6 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Topography;
-using Silk.NET.OpenGL;
 
 namespace Carbon.Desktop.Scenes;
 

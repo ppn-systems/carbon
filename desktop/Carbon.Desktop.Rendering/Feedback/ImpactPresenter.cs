@@ -6,7 +6,8 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
 
 namespace Carbon.Desktop.Rendering.Feedback;
 

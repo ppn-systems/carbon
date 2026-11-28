@@ -6,6 +6,9 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Text.Json;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -17,6 +20,8 @@ using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.Rendering.VectorArt.Biomes;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
@@ -32,9 +37,6 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 using Carbon.Prediction.Reconciliation;
-using FluentAssertions;
-using NSubstitute;
-using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

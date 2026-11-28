@@ -10,6 +10,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>Behavior of the ADR-023 client localizer: templates, plurals, fallback and language selection.</summary>
+[Collection("GameText")]
 public sealed class LocalizerTests
 {
     [Fact]
@@ -210,6 +211,86 @@ public sealed class LocalizerTests
         new TextArg("cd", 1.5, 1).SameAs(new TextArg("cd", 1.5, 1)).Should().BeTrue();
         new TextArg("cd", 1.5, 1).SameAs(new TextArg("cd", 1.6, 1)).Should().BeFalse();
         new TextArg("cd", 1.5, 1).SameAs(new TextArg("cd", 15)).Should().BeFalse("the scale is part of the value");
+    }
+
+    [Fact]
+    public void DerivedKeys_ResolveHitFallbackAndLongIds_WithoutAllocatingOnLocalizer()
+    {
+        LocaleManifest manifest = new()
+        {
+            DefaultLocale = "en",
+            Locales = [new LocaleInfo { Code = "en", NativeName = "English" }],
+        };
+        Dictionary<string, IReadOnlyDictionary<string, string>> tables = new(StringComparer.Ordinal)
+        {
+            ["en"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["item.wood_axe.name"] = "Wood Axe",
+                ["item.wood_axe.hint"] = "Chop trees",
+                ["monster.slime.name"] = "Green Slime",
+                ["item." + new string('x', 130) + ".name"] = "Very Long Item",
+            },
+        };
+        Localizer localizer = new(LocaleCatalog.FromTables(manifest, tables));
+        ILocalizer previous = GameText.Current;
+        GameText.Current = localizer;
+        try
+        {
+            GameText.ItemName("wood_axe", "Fallback").Should().Be("Wood Axe");
+            GameText.ItemHint("wood_axe", "Fallback Hint").Should().Be("Chop trees");
+            GameText.MonsterName("slime", "Fallback Monster").Should().Be("Green Slime");
+
+            GameText.ItemName("missing_item", "Missing Name").Should().Be("Missing Name");
+            GameText.ItemHint("missing_item", "Missing Hint").Should().Be("Missing Hint");
+            GameText.MonsterName("missing_monster", "Missing Monster").Should().Be("Missing Monster");
+
+            string longId = new('x', 130);
+            GameText.ItemName(longId, "Long Fallback").Should().Be("Very Long Item");
+
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++)
+            {
+                _ = GameText.ItemName("wood_axe", "Fallback");
+                _ = GameText.ItemHint("wood_axe", "Fallback Hint");
+                _ = GameText.MonsterName("slime", "Fallback Monster");
+                _ = GameText.ItemName("missing_item", "Missing Name");
+            }
+
+            long after = GC.GetAllocatedBytesForCurrentThread();
+            (after - before).Should().Be(0, "steady-state derived lookups on Localizer use stackalloc + AlternateLookup");
+
+            GameText.Current = new StubLocalizer();
+            GameText.ItemName("wood_axe", "Fallback").Should().Be("stub:item.wood_axe.name");
+            GameText.ItemName("unknown", "Fallback").Should().Be("Fallback");
+        }
+        finally
+        {
+            GameText.Current = previous;
+        }
+    }
+
+    private sealed class StubLocalizer : ILocalizer
+    {
+        public event Action? LanguageChanged { add { } remove { } }
+        public string Language => "en";
+        public LocaleInfo Locale => new() { Code = "en", NativeName = "English" };
+        public IReadOnlyList<LocaleInfo> Locales => [this.Locale];
+        public int Version => 0;
+        public bool SetLanguage(string code) => false;
+        public string Text(string key) => key;
+        public bool TryGet(string key, out string text)
+        {
+            if (key == "item.wood_axe.name")
+            {
+                text = "stub:" + key;
+                return true;
+            }
+
+            text = key;
+            return false;
+        }
+        public string Format(string key, params ReadOnlySpan<TextArg> args) => key;
+        public string Plural(string key, long count, params ReadOnlySpan<TextArg> args) => key;
     }
 
     private static Localizer CreateLocalizer(out List<string> reports)

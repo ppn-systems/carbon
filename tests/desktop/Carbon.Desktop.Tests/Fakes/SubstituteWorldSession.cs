@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using NSubstitute;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using NSubstitute;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -139,7 +139,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldReadModel.LocalHitFlashTimer => this.Inner.LocalHitFlashTimer;
 
-    global::Carbon.Desktop.Abstractions.World.ActionState global::Carbon.Desktop.Abstractions.World.IWorldReadModel.CurrentAction => this.Inner.CurrentAction;
+    global::Carbon.Desktop.Abstractions.World.Combat.ActionState global::Carbon.Desktop.Abstractions.World.IWorldReadModel.CurrentAction => this.Inner.CurrentAction;
 
     global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.World.RemoteEntityView> global::Carbon.Desktop.Abstractions.World.IWorldReadModel.RemoteEntities => this.Inner.RemoteEntities;
 
@@ -200,7 +200,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     void global::Carbon.Desktop.Abstractions.World.IWorldReadModel.DrainHudNotifications(global::System.Collections.Generic.List<global::System.String> destination) => this.Inner.DrainHudNotifications(destination);
 
-    void global::Carbon.Desktop.Abstractions.World.IWorldReadModel.CopyConstructionMarkers(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.ConstructionMarker> destination) => this.Inner.CopyConstructionMarkers(destination);
+    void global::Carbon.Desktop.Abstractions.World.IWorldReadModel.CopyConstructionMarkers(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.Construction.ConstructionMarker> destination) => this.Inner.CopyConstructionMarkers(destination);
 
     global::Carbon.Maps.Building.Placement.BuildResultCode global::Carbon.Desktop.Abstractions.World.IWorldReadModel.PreviewPlacement(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureType type, global::Carbon.Maps.Building.Structures.StructureRotation rotation, out global::System.Int32 width, out global::System.Int32 height) => this.Inner.PreviewPlacement(tileX, tileY, type, rotation, out width, out height);
 
@@ -208,7 +208,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Desktop.Abstractions.World.IRepairSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Repair => this.Inner.Repair;
 
-    global::Carbon.Desktop.Abstractions.World.ITraderSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Trading => this.Inner.Trading;
+    global::Carbon.Desktop.Abstractions.World.Trading.ITraderSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Trading => this.Inner.Trading;
 
     void global::Carbon.Desktop.Abstractions.World.IGameplayController.Update(global::System.Double dt, global::System.Numerics.Vector2 moveDir, global::System.Boolean sprint) => this.Inner.Update(dt, moveDir, sprint);
 

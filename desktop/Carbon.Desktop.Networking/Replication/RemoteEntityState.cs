@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Prediction.Remote;
 
 namespace Carbon.Desktop.Networking.Replication;

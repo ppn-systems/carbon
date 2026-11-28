@@ -2,6 +2,8 @@
 
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Abstractions.World.Trading;
 
 namespace Carbon.Desktop.Abstractions.World;
 

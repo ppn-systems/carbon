@@ -7,6 +7,7 @@ using System.Numerics;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;

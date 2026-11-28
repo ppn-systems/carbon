@@ -3,14 +3,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Abstractions.World;
+using FluentAssertions;
+using Xunit;
+using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
-using FluentAssertions;
-using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

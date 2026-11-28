@@ -42,13 +42,13 @@ Applies across all C# code in `analyzer/`, `contracts/`, `engine/`, `graphics/`,
 
 | Element | Convention | Example |
 | :--- | :--- | :--- |
-| Classes, Structs, Enums, Interfaces | PascalCase | `WorldSimulation`, `PositionComponent`, `IPacketHandler` |
-| Interfaces | `I` + PascalCase | `IEntitySystem`, `IPacketConnection` |
+| Classes, Structs, Enums, Interfaces | PascalCase | `WorldSimulation`, `Transform2D`, `IWorldOutboundSink` |
+| Interfaces | `I` + PascalCase | `IWorldReadModel`, `ICharacterStore` |
 | Methods, Properties, Constants | PascalCase | `Tick()`, `EntityCount`, `MaxPlayerCapacity` |
 | Parameters, Local Variables | camelCase | `entityId`, `deltaTime`, `packetBuffer` |
 | Private Instance Fields | `_camelCase` | `_connectionHub`, `_worldState` |
 | Private Static Fields | `s_camelCase` | `s_emptySnapshot`, `s_defaultOptions` |
-| `[ThreadStatic]` Fields | `t_camelCase` | `t_tickBuffer` |
+| `[ThreadStatic]` Fields | `s_camelCase` | `s_builder` (`.editorconfig` `IDE1006` enforces `s_` on all private static fields, including `[ThreadStatic]`) |
 
 ## Packet & Message Naming
 
@@ -58,12 +58,12 @@ Applies across all C# code in `analyzer/`, `contracts/`, `engine/`, `graphics/`,
 
 ## Type & Project Naming
 
-`tests/architecture/Carbon.Architecture.Tests/NamingConventionTests.cs` enforces these as positive rules with no allowlist: the project, namespace and interface rules today, and each further rule as its rename batch lands (plan in `docs/audit/2026-11-naming.md`).
+`tests/architecture/Carbon.Architecture.Tests/NamingConventionTests.cs` and `NamingConventionTests.Files.cs` enforce these as positive rules with zero allowlist: project, namespace, interface, forbidden suffix (`Manager`/`Helper`/`Util(s)`), single-type-per-file, and filename-matches-type rules.
 
 - **Projects:** folder, `.csproj` file, `AssemblyName` and `RootNamespace` are one name (`Carbon.Graphics.Fonts`).
 - **Namespaces:** `<RootNamespace>.<Folder>.<SubFolder>`, for product and test code alike. Move the file or rename the folder; never declare another namespace.
 - **Interfaces:** `I` + PascalCase.
-- **Type names say what the type is.** Do not use `Manager`, `Helper` or `Util(s)`. Pick the noun: `EntityManager` → `EntityRegistry`, `SceneManager` → `SceneStack`, `TopographyHelper` → `TopographyRules`, or a plural static class for a set of functions over one type (`CharacterSkillMaskHelper` → `CharacterSkillMasks`). `*Info` / `*Data` are fine for passive records (as in `CultureInfo`).
+- **Type names say what the type is.** Do not use `Manager`, `Helper` or `Util(s)`. Pick the noun: `EntityManager` → `EntityRegistry`, `SceneManager` → `SceneDirector`, `TopographyHelper` → `TopographyRules`, or a plural static class for a set of functions over one type (`CharacterSkillMaskHelper` → `CharacterSkillMasks`). `*Info` / `*Data` are fine for passive records (as in `CultureInfo`).
 - **Role suffixes** carry the layer:
 
 | Suffix | Meaning |
@@ -89,6 +89,6 @@ Applies across all C# code in `analyzer/`, `contracts/`, `engine/`, `graphics/`,
 
 ## File Organization
 
-- One primary type per file. File name must match type name (e.g., `WorldTickLoop.cs`).
+- One primary type per file. File name must match type name (e.g., `WorldSimulation.cs`).
 - Namespace must strictly match folder path (enforced by IDE0130 and `NamingConventionTests`).
 - Split large classes into partial files (`.cs`, `.Systems.cs`, `.Handlers.cs`) only when exceeding ~700 lines.

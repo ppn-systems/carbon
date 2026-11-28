@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Diagnostics.CodeAnalysis;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.Rendering.VectorArt.Biomes;
 
 namespace Carbon.Desktop.Rendering.VectorArt;
 

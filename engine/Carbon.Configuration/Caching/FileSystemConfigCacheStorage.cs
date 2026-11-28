@@ -3,6 +3,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Threading;
 using Carbon.Contracts.Config;
 
 namespace Carbon.Configuration.Caching;
@@ -52,6 +53,7 @@ public sealed class FileSystemConfigCacheStorage : IConfigCacheStorage
 
         // A unique temp name per write: several clients on one machine may share the cache and save the same document.
         string temp = $"{path}.{Guid.NewGuid():N}.tmp";
+        bool moved = false;
         try
         {
             using (FileStream stream = new(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -59,13 +61,41 @@ public sealed class FileSystemConfigCacheStorage : IConfigCacheStorage
                 stream.Write(utf8);
             }
 
-            File.Move(temp, path, overwrite: true);
+            const int maxAttempts = 24;
+            for (int attempt = 0; attempt < maxAttempts; attempt++)
+            {
+                try
+                {
+                    File.Move(temp, path, overwrite: true);
+                    moved = true;
+                    break;
+                }
+                catch (Exception ex) when ((ex is UnauthorizedAccessException or IOException) && attempt < maxAttempts - 1)
+                {
+                    // Windows NTFS denies concurrent overwrite renames onto the same destination with transient sharing/access errors.
+                    if (attempt < 4)
+                    {
+                        _ = Thread.Yield();
+                    }
+                    else
+                    {
+                        Thread.Sleep(Math.Min(attempt, 10));
+                    }
+                }
+            }
         }
         finally
         {
-            if (File.Exists(temp))
+            if (!moved && File.Exists(temp))
             {
-                File.Delete(temp);
+                try
+                {
+                    File.Delete(temp);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // Best-effort cleanup if the temp file was already removed concurrently.
+                }
             }
         }
     }

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Items.Progression;

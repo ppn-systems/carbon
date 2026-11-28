@@ -5,16 +5,16 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.World;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Abstractions.World.Trading;
 
 namespace Carbon.Desktop.Networking.Commerce;
 

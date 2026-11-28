@@ -19,6 +19,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>ADR-036 D9–D10 on the client: telegraph tints, the blindness edge and the new magnitude lines.</summary>
+[Collection("GameText")]
 public sealed class StatusEffectAbilityClientTests
 {
     private static readonly StatusEffectCatalog s_shipped = StatusEffectCatalog.LoadShippedDefaults();

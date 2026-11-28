@@ -3,15 +3,15 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using FluentAssertions;
+using Xunit;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Rendering.Hud.Trade;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using FluentAssertions;
-using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

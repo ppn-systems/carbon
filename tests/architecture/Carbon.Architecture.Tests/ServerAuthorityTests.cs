@@ -74,7 +74,7 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Rendering/Hud/Character/PlayerModalTabs.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Rendering/Hud/Character/SkillBarWidget.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Rendering/Overlays/WorldEntityOverlayRenderer.cs|WorldActorCatalog",
-        "desktop/Carbon.Desktop.Rendering/VectorArt/ModularCharacterOverlays.cs|StarterGameCatalog",
+        "desktop/Carbon.Desktop.Rendering/VectorArt/Characters/ModularCharacterOverlays.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop.Rendering/World/WorldSceneRenderer.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Rendering/World/WorldSceneRenderer.cs|WorldProgression",
         "desktop/Carbon.Desktop/Capture/ArtShowcaseRunner.cs|WorldActorCatalog",
@@ -84,7 +84,7 @@ public sealed partial class ServerAuthorityTests
 
         // NEW after the guard was written: added in #30 (creatures, owned by a parallel agent). Uses archetype id
         // constants only, to pick an attack clip. Audit SA-1c: declare the clip in the monster .cvg.json instead.
-        "desktop/Carbon.Desktop.Rendering/VectorArt/MonsterAttackAnimator.cs|WorldActorCatalog",
+        "desktop/Carbon.Desktop.Rendering/VectorArt/Animation/MonsterAttackAnimator.cs|WorldActorCatalog",
 
         // MOVED, not new (ADR-020): the inventory tooltip's +N stat multiplier and effective max durability were computed
         // in InventoryModalWidget (allowlisted above) and now live in the cached tooltip builder. Same calls. Audit

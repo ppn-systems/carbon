@@ -16,7 +16,7 @@
 
 ```
 carbon/
-├── analyzer/     # Roslyn incremental analyzers & source generators (packets, RPC, ECS)
+├── analyzer/     # Placeholder for Roslyn analyzers & source generators (no projects yet)
 ├── contracts/    # Shared networking protocols, DTOs, messages, and game event definitions
 ├── deploy/       # Docker, docker-compose, Kubernetes manifests, and CI/CD pipelines
 ├── desktop/      # Native desktop client runner (Silk.NET.OpenGL)
@@ -26,7 +26,9 @@ carbon/
 ├── library/      # Pre-built managed assemblies and dependencies (e.g. Nalix.Observability)
 ├── resources/    # Game configurations, schemas, maps, tilesets, assets, and localization
 ├── server/       # Dedicated game server, gateway multiplexer, world simulation, and auth
-└── wasm/         # WebAssembly client target for browser execution
+├── tests/        # xUnit test suites across all layers and Roslyn architecture guards
+├── tools/        # Asset, audit, and CI helper scripts
+└── wasm/         # Placeholder for WebAssembly browser client target (no code yet)
 ```
 
 ## Non-Negotiable Core Rules

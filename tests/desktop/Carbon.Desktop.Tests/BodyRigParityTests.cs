@@ -4,10 +4,11 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Items.Races;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Items.Races;
 
 namespace Carbon.Desktop.Tests;
 

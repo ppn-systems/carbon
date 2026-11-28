@@ -3,16 +3,16 @@
 using System;
 using System.IO;
 using System.Numerics;
+using FluentAssertions;
+using Xunit;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Testing;
-using FluentAssertions;
-using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

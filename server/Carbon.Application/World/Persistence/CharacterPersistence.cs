@@ -187,7 +187,7 @@ internal sealed class CharacterPersistence
             InventoryBlob = blob,
             UpdatedAtUtc = _time.GetUtcNow(),
             UnlockedSkills = state.Progression.UnlockedSkillMask,
-            ProgressionBlob = CharacterProgressionBinaryCodec.Serialize(state.Progression),
+            ProgressionBlob = CharacterProgressionBinaryCodec.GetOrSerializeShared(state.Progression),
             Gold = state.Wallet.Gold,
             Diamonds = state.Wallet.Diamonds,
             WalletSequence = state.Wallet.Sequence,

@@ -23,9 +23,6 @@ public static class GameText
     private static readonly Lock s_gate = new();
     private static readonly string[] s_biomeKeys = BuildBiomeKeys();
     private static readonly string[] s_structureKeys = BuildStructureKeys();
-    private static readonly Dictionary<string, string> s_itemNameKeys = new(StringComparer.Ordinal);
-    private static readonly Dictionary<string, string> s_itemHintKeys = new(StringComparer.Ordinal);
-    private static readonly Dictionary<string, string> s_monsterNameKeys = new(StringComparer.Ordinal);
     private static ILocalizer? s_current;
 
     /// <summary>Gets or sets the active localizer (tests may replace it).</summary>
@@ -98,19 +95,19 @@ public static class GameText
     /// <param name="code">Stable item code from <c>items.json</c>.</param>
     /// <param name="fallbackName">The config <c>name</c> used when no locale has the key.</param>
     /// <returns>The display name.</returns>
-    public static string ItemName(string code, string fallbackName) => Derived(s_itemNameKeys, "item.", code, ".name", fallbackName);
+    public static string ItemName(string code, string fallbackName) => Derived("item.", code, ".name", fallbackName);
 
     /// <summary>Returns the localized usage hint of an item (<c>item.&lt;code&gt;.hint</c>), or <paramref name="fallbackHint"/> when unknown.</summary>
     /// <param name="code">Stable item code from <c>items.json</c>.</param>
     /// <param name="fallbackHint">The config <c>actionHint</c> used when no locale has the key.</param>
     /// <returns>The hint text.</returns>
-    public static string ItemHint(string code, string fallbackHint) => Derived(s_itemHintKeys, "item.", code, ".hint", fallbackHint);
+    public static string ItemHint(string code, string fallbackHint) => Derived("item.", code, ".hint", fallbackHint);
 
     /// <summary>Returns the localized name of a monster (<c>monster.&lt;id&gt;.name</c>), or <paramref name="fallbackName"/> when unknown.</summary>
     /// <param name="monsterId">Stable monster id from <c>monsters.json</c>.</param>
     /// <param name="fallbackName">The config <c>displayName</c> used when no locale has the key.</param>
     /// <returns>The display name.</returns>
-    public static string MonsterName(string monsterId, string fallbackName) => Derived(s_monsterNameKeys, "monster.", monsterId, ".name", fallbackName);
+    public static string MonsterName(string monsterId, string fallbackName) => Derived("monster.", monsterId, ".name", fallbackName);
 
     /// <summary>Returns the localized hero class name (<c>character.class.*</c>; a classless hero is a survivor).</summary>
     /// <param name="heroClass">The class.</param>
@@ -184,20 +181,16 @@ public static class GameText
         return builder.ToString();
     }
 
-    private static string Derived(Dictionary<string, string> keyCache, string prefix, string id, string suffix, string fallback)
+    private static string Derived(string prefix, string id, string suffix, string fallback)
     {
         ArgumentNullException.ThrowIfNull(id);
-        string key;
-        lock (keyCache)
+        ILocalizer current = Current;
+        if (current is Localizer localizer)
         {
-            if (!keyCache.TryGetValue(id, out key!))
-            {
-                key = string.Concat(prefix, id, suffix);
-                keyCache[id] = key;
-            }
+            return localizer.TryGetDerived(prefix, id, suffix, out string text) ? text : fallback;
         }
 
-        return Current.TryGet(key, out string text) ? text : fallback;
+        return current.TryGet(string.Concat(prefix, id, suffix), out string fallbackText) ? fallbackText : fallback;
     }
 
     private static string[] BuildBiomeKeys()

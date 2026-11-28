@@ -3,12 +3,14 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using Silk.NET.OpenGL;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
@@ -17,7 +19,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Abstractions;
-using Silk.NET.OpenGL;
 
 namespace Carbon.Desktop.Capture;
 

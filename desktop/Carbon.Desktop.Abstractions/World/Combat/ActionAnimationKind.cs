@@ -1,0 +1,58 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+
+namespace Carbon.Desktop.Abstractions.World.Combat;
+
+/// <summary>
+/// Semantic visual action kind used by the client renderer to select sprite clips and VFX trails.
+/// </summary>
+public enum ActionAnimationKind : byte
+{
+    /// <summary>No active action.</summary>
+    None = 0,
+
+    /// <summary>Mele weapon cleave/slash.</summary>
+    SwordSlash = 1,
+
+    /// <summary>Woodcutting axe chop against flora.</summary>
+    AxeChop = 2,
+
+    /// <summary>Mining pickaxe strike against ore or stone.</summary>
+    PickaxeMine = 3,
+
+    /// <summary>Enemy strike lunge.</summary>
+    MonsterStrike = 4,
+
+    /// <summary>Consumable use animation.</summary>
+    ConsumeItem = 5,
+
+    /// <summary>Structure placement animation.</summary>
+    PlaceStructure = 6,
+
+    /// <summary>360-degree spinning Whirlwind / melee burst cleave.</summary>
+    SpinSlash = 7,
+
+    /// <summary>Directional crystal Arcane Wave / shockwave.</summary>
+    ArcaneWave = 8,
+
+    /// <summary>Self-targeted restoration / empowerment aura.</summary>
+    SelfAura = 9,
+
+    /// <summary>Ranged physical bow release shot.</summary>
+    BowShot = 10,
+
+    /// <summary>Arcane staff projectile spell cast.</summary>
+    StaffCast = 11,
+
+    /// <summary>Monster ranged bow draw and arrow release.</summary>
+    MonsterBowShot = 12,
+
+    /// <summary>Monster arcane/hex spell cast.</summary>
+    MonsterSpellCast = 13,
+
+    /// <summary>Monster heavy two-handed slam / ground smash.</summary>
+    MonsterHeavySlam = 14,
+
+    /// <summary>Bare-hand punch (no weapon or tool held): jab and hook alternate.</summary>
+    Punch = 15,
+}

@@ -2,18 +2,19 @@
 
 using System;
 using System.Numerics;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.Hud.Minimap;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
-using FluentAssertions;
-using NSubstitute;
-using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

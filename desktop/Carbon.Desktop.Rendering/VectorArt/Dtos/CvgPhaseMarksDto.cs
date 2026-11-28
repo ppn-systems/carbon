@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
+using Carbon.Desktop.Rendering.VectorArt.Animation;
+
 namespace Carbon.Desktop.Rendering.VectorArt.Dtos;
 
 internal sealed class CvgPhaseMarksDto

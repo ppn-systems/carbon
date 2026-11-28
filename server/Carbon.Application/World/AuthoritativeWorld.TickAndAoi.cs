@@ -195,6 +195,7 @@ public sealed partial class AuthoritativeWorld
                 if ((_currentTick % (ulong)(this.TickRate * 2)) == 0UL &&
                     this.HasNearbyFriendlyNpcLocked(obsPos, 110f * 110f))
                 {
+                    bool anyMended = false;
                     for (int sIdx = 0; sIdx < observer.Inventory.Capacity; sIdx++)
                     {
                         ItemSlot curSlot = observer.Inventory.GetSlot(sIdx);
@@ -214,6 +215,11 @@ public sealed partial class AuthoritativeWorld
                         ItemSlot repaired = curSlot with { Durability = mendedDur };
                         observer.Inventory.SetSlot(sIdx, in repaired);
                         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(observer.Session.ConnectionId, (ushort)sIdx, repaired));
+                        anyMended = true;
+                    }
+
+                    if (anyMended)
+                    {
                         this.MarkCharacterDirtyLocked(observer, inventoryChanged: true);
                     }
                 }

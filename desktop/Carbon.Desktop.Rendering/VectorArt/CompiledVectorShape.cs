@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.VectorArt;

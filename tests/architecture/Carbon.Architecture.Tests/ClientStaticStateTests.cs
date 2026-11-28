@@ -22,11 +22,6 @@ public sealed class ClientStaticStateTests
         "Carbon.Desktop.Abstractions.Configuration.SyncedProgressionConfig.s_current",
         "Carbon.Desktop.Abstractions.Localization.GameText.s_current",
 
-        // Lazily filled key caches (ADR-023). Audit: build once per catalog and make them readonly (FrozenDictionary).
-        "Carbon.Desktop.Abstractions.Localization.GameText.s_itemHintKeys",
-        "Carbon.Desktop.Abstractions.Localization.GameText.s_itemNameKeys",
-        "Carbon.Desktop.Abstractions.Localization.GameText.s_monsterNameKeys",
-
         // [ThreadStatic] per-thread StringBuilder scratch (no cross-thread sharing; s_ prefix enforced by .editorconfig IDE1006).
         "Carbon.Desktop.Abstractions.Localization.TextTemplate.s_builder",
     };
