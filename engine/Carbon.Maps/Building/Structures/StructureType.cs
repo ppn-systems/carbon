@@ -111,5 +111,25 @@ public enum StructureType : byte
     /// <summary>
     /// Raised plank deck on stilts used by swamp settlements (floor, +10% movement speed).
     /// </summary>
-    PlankDeck = 20
+    PlankDeck = 20,
+
+    /// <summary>
+    /// Wooden plank bridge constructed over shallow water tiles, enabling dry crossing and construction.
+    /// </summary>
+    WoodBridge = 21,
+
+    /// <summary>
+    /// Low timber perimeter fence providing light cover and slowing movement across the tile.
+    /// </summary>
+    WoodFence = 22,
+
+    /// <summary>
+    /// Reinforced wooden chest-high combat barricade providing cover and slowing advancing foes.
+    /// </summary>
+    Barricade = 23,
+
+    /// <summary>
+    /// Concealed spring-loaded floor spikes dealing trap damage to hostile creatures stepping on it.
+    /// </summary>
+    SpikeTrap = 24
 }

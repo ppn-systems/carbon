@@ -30,6 +30,12 @@ internal enum WorldCommandKind : byte
     /// <summary>Uninstall a minifiable completed structure on the tile.</summary>
     UninstallStructure = 8,
 
+    /// <summary>Marks or clears a tile as an open-sky no-roof zone (<c>Arg0</c> = 1 for no-roof).</summary>
+    ToggleNoRoof = 9,
+
+    /// <summary>Grants or revokes shared build/door access for <see cref="WorldCommand.Payload"/> character name (<c>Arg0</c> = 1 to grant).</summary>
+    UpdateBuildPermission = 18,
+
     /// <summary>Select the active hotbar slot (<c>Arg0</c> = slot).</summary>
     SelectHotbarSlot = 10,
 

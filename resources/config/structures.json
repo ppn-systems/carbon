@@ -472,6 +472,107 @@
         1
       ],
       "moveSpeed": 1.1
+    },
+    {
+      "id": "wood_bridge",
+      "type": "WoodBridge",
+      "category": "Floor",
+      "material": "Wood",
+      "replaceGroup": "floor",
+      "passability": "Standable",
+      "isBridge": true,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 2
+        }
+      ],
+      "work": 60,
+      "hitPoints": 80,
+      "toolTier": 0,
+      "affordance": "None",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "wood_fence",
+      "type": "WoodFence",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "SlowPassThrough",
+      "coverFraction": 0.25,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 2
+        }
+      ],
+      "work": 50,
+      "hitPoints": 90,
+      "toolTier": 1,
+      "affordance": "Medium",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 0.45
+    },
+    {
+      "id": "barricade",
+      "type": "Barricade",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "SlowPassThrough",
+      "coverFraction": 0.55,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 4
+        },
+        {
+          "item": "stone_chunk",
+          "qty": 2
+        }
+      ],
+      "work": 90,
+      "hitPoints": 220,
+      "toolTier": 1,
+      "affordance": "Medium",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 0.45
+    },
+    {
+      "id": "spike_trap",
+      "type": "SpikeTrap",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "trapDamage": 45,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 3
+        },
+        {
+          "item": "iron_ore",
+          "qty": 1
+        }
+      ],
+      "work": 80,
+      "hitPoints": 60,
+      "toolTier": 1,
+      "affordance": "Medium",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
     }
   ],
   "builderWorkPerSecond": 60

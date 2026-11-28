@@ -1070,6 +1070,30 @@ public sealed partial class MultiplayerSession
         return true;
     }
 
+    /// <inheritdoc/>
+    public bool TryToggleNoRoof(int tileX, int tileY, bool noRoof)
+    {
+        if (!this.IsReady || _tcpSession is not { IsConnected: true } || _chunkWorld is null)
+        {
+            return false;
+        }
+
+        _ = this.DispatchRoofToggleAsync(tileX, tileY, noRoof);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryUpdateBuildPermission(string targetCharacterName, bool allow)
+    {
+        if (!this.IsReady || _tcpSession is not { IsConnected: true } || string.IsNullOrWhiteSpace(targetCharacterName))
+        {
+            return false;
+        }
+
+        _ = this.DispatchBuildPermissionUpdateAsync(targetCharacterName, allow);
+        return true;
+    }
+
     private void SendMoveInputAsync(Vector2 moveDir, bool sprint) =>
         _ = this.DispatchMoveInputAsync(_clientTick, moveDir, sprint);
 
@@ -1251,6 +1275,25 @@ public sealed partial class MultiplayerSession
         MapStructureUninstall p = lease.Value;
         p.TileX = tileX;
         p.TileY = tileY;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchRoofToggleAsync(int tileX, int tileY, bool noRoof)
+    {
+        using PacketScope<MapRoofToggle> lease = PacketFactory<MapRoofToggle>.Acquire();
+        MapRoofToggle p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        p.NoRoof = noRoof;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchBuildPermissionUpdateAsync(string targetCharacterName, bool allow)
+    {
+        using PacketScope<MapBuildPermissionUpdate> lease = PacketFactory<MapBuildPermissionUpdate>.Acquire();
+        MapBuildPermissionUpdate p = lease.Value;
+        p.TargetCharacterName = targetCharacterName;
+        p.Allow = allow;
         await this.SendTcpPacketAsync(p).ConfigureAwait(false);
     }
 

@@ -14,6 +14,7 @@ using Carbon.Economy.Enhancement;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Carbon.Maps.Building.Placement;
 
 namespace Carbon.Application.World;
 
@@ -155,7 +156,10 @@ public sealed partial class AuthoritativeWorld
 
             byte newTier = _inventory.ResolveHarvestTier(state.Inventory, state.Session.SelectedHotbarSlot);
             state.Session = state.Session with { SelectedHarvestTier = newTier };
-            this.GrantExperienceLocked(state, (uint)(15 * crafted), out _);
+            int craftTx = (int)MathF.Floor(playerPos.X / this.TileSize);
+            int craftTy = (int)MathF.Floor(playerPos.Y / this.TileSize);
+            float xpScale = RoomRoleClassifier.Classify(_chunkWorld.Buildings, craftTx, craftTy).Role == RoomRole.Workshop ? 1.25f : 1f;
+            this.GrantExperienceLocked(state, (uint)MathF.Round(15 * crafted * xpScale), out _);
             this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
             statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: true);
             cooldowns = this.SnapshotImmediateCooldownsLocked(state);

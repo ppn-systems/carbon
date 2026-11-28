@@ -119,21 +119,28 @@ The server reads the file from its config directory (`ServerGameData.LoadStructu
 - The owner id is derived from the character `Guid`, so ownership survives reconnects and restarts.
 - The builder's tool tier is the highest tier among tools in the inventory.
 - Refunds that do not fit in the inventory drop at the player's feet.
-- Placement and completion check only players for entity overlap; monsters are not checked yet.
+- Placement and completion check all living entities (`IsLivingEntityOnTileLocked`, including players, monsters, and NPCs).
+- **Replace-in-place (ADR-046):** compatible wall/floor upgrades and doors placed directly over walls keep the old structure intact (preserving enclosure and roof) until construction completes, then swap atomically with 75% refund of the old cost.
+- **Smart auto-doors (ADR-046):** `DoorAutomationService` opens closed permitted doors when approached, closes `Open` doors once clear, and respects `DoorState.HoldOpen`.
+- **Repairs & Minifiable uninstall (ADR-046):** `MapStructureRepair` (`0x1108`) heals damaged structures over ticks; `MapStructureUninstall` (`0x1109`) packs `minifiable` furniture/stations back with 100% material refund and kit preservation.
+- **Room roles, bridges, defenses, siege, no-roof, & persisted permissions (ADR-046):**
+  - `RoomRoleClassifier` classifies enclosed `Bedroom` (+25% comfortable sleep stamina regen), `Workshop` (+25% craft XP), `Kitchen` (+15% meal restore), and `Storeroom`.
+  - `WoodBridge` spans `ShallowWater` and allows building/dry walking on top; `WoodFence` / `Barricade` provide tactical cover & slow traversal; `SpikeTrap` triggers damage against stepping monsters.
+  - Chasing monsters periodically damage blocking non-faction player structures (`DamageStructureFromMonster`), always skipping faction settlements.
+  - `MapRoofToggle` (`0x110B`) marks/clears open-sky `NoRoof` tiles synced in `ChunkDelta` v7 & `MapChunkDelta.NoRoofIndices`.
+  - `MapBuildPermissionUpdate` (`0x110A`) updates `BuildPermissionTable` and persists `build_permissions (owner_id, guest_id)` in SQLite & Postgres.
 
 ## Client build UX (desktop)
 
 The client previews and displays; the server decides every outcome.
 
-- **Placement ghost.** When a placeable kit is selected and the aimed tile is within reach, `ConstructionOverlayRenderer` draws the structure's `.cvg.json` art over the footprint. The ghost is green when `IWorldReadModel.PreviewPlacement` returns `Ok`, and red with a cross and the reason label (`BuildResultText`) otherwise. `PreviewPlacement` runs the same `BuildingService.ValidatePlacement` as the server, against the client's world copy, the local player and remote entities.
+- **Placement ghost & architect palette (`B`):** `BuildPaletteWidget` toggles from `Key.B` cleanly separate from skill hotkeys (`1–9`), exposes category filters & order tools (`Demolish`, `Repair`, `Uninstall`, `NoRoof`), supports `Key.R` blueprint rotation (`StructureRotation`), click-and-drag batch placement (`MapStructurePlaceBatch`, `0x1107`), workstation interaction spot markers, and 6-tile roof support overlays.
 - **Sites.** A blueprint is drawn as faded art with a blue dashed outline. A frame fades in as work progresses and gets scaffold hatching. Both show a green progress bar, and nearby ones also show a label (`Building 40% - [Z] cancel`).
 - **Deconstruction.** An orange pulsing outline and an orange progress bar.
 - **Data.** The server pushes `MapConstructionChanged` (S2C `0x1133`) when a stage changes and in 10% progress steps. The client keeps a `ConstructionMarkerBook`, which chunk-delta imports also seed, and mirrors pushed sites into its `ConstructionLedger` with `ImportSite`/`ForgetSite`, so previews see fresh blueprints.
-- **Keys.** Primary action (LMB) with a kit places a blueprint. `Z` or RMB on a blueprint cancels it, and on an owned structure starts deconstruction.
+- **Keys.** `B` opens/closes the architect palette, `R` rotates the active blueprint, LMB (or drag) places/orders, and `Z` / RMB cancels or demolishes.
 
-## Not done yet
+## Remaining limitations
 
-- A UI to choose rotation (the ghost always previews North) and to grant build permissions (`BuildPermissionTable.Grant` is not exposed to clients yet; grants are in memory only).
-- Monsters do not attack structures yet. `BuildingService.ApplyDamage` is ready for it.
-- Deconstruction progress is kept in memory only and resets on restart; construction progress is persisted.
+- Deconstruction progress is kept in memory only and resets on restart; construction progress and build permissions are persisted.
 - Frames do not block movement yet.

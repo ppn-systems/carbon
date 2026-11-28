@@ -112,6 +112,10 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public bool TryUninstallStructure(int tileX, int tileY) => this.Record($"Uninstall({tileX},{tileY})");
 
+    public bool TryToggleNoRoof(int tileX, int tileY, bool noRoof) => this.Record($"NoRoof({tileX},{tileY},{noRoof})");
+
+    public bool TryUpdateBuildPermission(string targetCharacterName, bool allow) => this.Record($"Perm({targetCharacterName},{allow})");
+
     public bool TryPickupLoot(ulong lootNetworkId) => this.Record($"PickUp({lootNetworkId})");
 
     private bool Record(string command)

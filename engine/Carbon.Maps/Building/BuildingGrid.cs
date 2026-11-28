@@ -22,11 +22,13 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 {
     private readonly ConcurrentDictionary<(int X, int Y), StructureTile> _structures = new();
     private readonly ConcurrentDictionary<(int X, int Y), bool> _roofCache = new();
+    private readonly ConcurrentDictionary<(int X, int Y), byte> _noRoofTiles = new();
     private readonly Func<int, int, bool> _isConnectableDelegate;
     private readonly Func<int, int, bool> _supportsRoofDelegate;
     private readonly Func<int, int, bool> _isRoomBoundaryDelegate;
     private readonly Action<int, int, StructureTile>? _onStructureChanged;
     private readonly Action<int, int, WallConnectivityMask>? _onConnectivityUpdated;
+    private readonly Action<int, int, bool>? _onNoRoofChanged;
     private int _revision;
 
     /// <summary>
@@ -44,11 +46,13 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// </summary>
     internal BuildingGrid(
         Action<int, int, StructureTile>? onStructureChanged,
-        Action<int, int, WallConnectivityMask>? onConnectivityUpdated = null)
+        Action<int, int, WallConnectivityMask>? onConnectivityUpdated = null,
+        Action<int, int, bool>? onNoRoofChanged = null)
         : this()
     {
         _onStructureChanged = onStructureChanged;
         _onConnectivityUpdated = onConnectivityUpdated;
+        _onNoRoofChanged = onNoRoofChanged;
     }
 
     /// <inheritdoc/>
@@ -73,9 +77,34 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     public bool IsSolidAt(int worldTileX, int worldTileY) =>
         _structures.TryGetValue((worldTileX, worldTileY), out StructureTile structure) && structure.IsSolid;
 
+    /// <summary>Gets whether the tile is marked as an explicit open-sky no-roof zone (ADR-046).</summary>
+    public bool IsNoRoofAt(int worldTileX, int worldTileY) => _noRoofTiles.ContainsKey((worldTileX, worldTileY));
+
+    /// <summary>Marks or clears an explicit open-sky no-roof zone on the given world tile (ADR-046).</summary>
+    public bool SetNoRoof(int worldTileX, int worldTileY, bool noRoof)
+    {
+        bool changed = noRoof
+            ? _noRoofTiles.TryAdd((worldTileX, worldTileY), 1)
+            : _noRoofTiles.TryRemove((worldTileX, worldTileY), out _);
+        if (!changed)
+        {
+            return false;
+        }
+
+        _roofCache.Clear();
+        _ = Interlocked.Increment(ref _revision);
+        _onNoRoofChanged?.Invoke(worldTileX, worldTileY, noRoof);
+        return true;
+    }
+
     /// <inheritdoc/>
     public bool IsRoofedAt(int worldTileX, int worldTileY)
     {
+        if (this.IsNoRoofAt(worldTileX, worldTileY))
+        {
+            return false;
+        }
+
         if (_roofCache.TryGetValue((worldTileX, worldTileY), out bool cached))
         {
             return cached;
@@ -509,6 +538,32 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         }
     }
 
+    internal void ApplyChunkNoRoof(int chunkX, int chunkY, IReadOnlyCollection<int> noRoofLocalIndices)
+    {
+        int baseX = chunkX * Chunk2D.Size;
+        int baseY = chunkY * Chunk2D.Size;
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                _ = _noRoofTiles.TryRemove((baseX + lx, baseY + ly), out _);
+            }
+        }
+
+        foreach (int idx in noRoofLocalIndices)
+        {
+            if ((uint)idx < Chunk2D.Size * Chunk2D.Size)
+            {
+                int lx = idx % Chunk2D.Size;
+                int ly = idx / Chunk2D.Size;
+                _noRoofTiles[(baseX + lx, baseY + ly)] = 1;
+            }
+        }
+
+        _roofCache.Clear();
+        _ = Interlocked.Increment(ref _revision);
+    }
+
     private bool IsConnectableAt(int x, int y) =>
         _structures.TryGetValue((x, y), out StructureTile neighbor) &&
         !neighbor.IsDestroyed &&
@@ -567,6 +622,13 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         StructureType.WoodShelf => StructureTile.CreateFurniture(type, StructureMaterial.Wood, durability: 70f, harvestTier: 1),
         StructureType.MarketStall => StructureTile.CreateStation(type, StructureMaterial.Wood, durability: 140f, harvestTier: 1),
         StructureType.PlankDeck => StructureTile.CreateFloor(type, StructureMaterial.Wood, moveSpeedMultiplier: 1.10f),
+        StructureType.WoodBridge => StructureTile.CreateFloor(type, StructureMaterial.Wood, moveSpeedMultiplier: 1.0f) with
+        {
+            Destructibility = Props.PropDestructibility.Create(80f, 0)
+        },
+        StructureType.WoodFence => StructureTile.CreateFurniture(type, StructureMaterial.Wood, durability: 90f, harvestTier: 1, moveSpeedMultiplier: 0.45f),
+        StructureType.Barricade => StructureTile.CreateFurniture(type, StructureMaterial.Wood, durability: 220f, harvestTier: 1, moveSpeedMultiplier: 0.45f),
+        StructureType.SpikeTrap => StructureTile.CreateFurniture(type, StructureMaterial.Wood, durability: 60f, harvestTier: 1, moveSpeedMultiplier: 1.0f),
         _ => StructureTile.Empty
     };
 }

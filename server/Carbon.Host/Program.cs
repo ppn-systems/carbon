@@ -86,6 +86,7 @@ public static class Program
         ICharacterStore characterStore;
         IChunkDeltaRepository chunkDeltaRepo;
         ITraderStockRepository traderStockRepo;
+        IBuildPermissionRepository buildPermissionRepo;
         IGameplaySecretStore gameplaySecretStore;
         IRememberTokenStore rememberTokenStore;
 
@@ -96,6 +97,7 @@ public static class Program
             characterStore = new PostgresCharacterStore(postgresSource);
             chunkDeltaRepo = new PostgresChunkDeltaRepository(postgresSource);
             traderStockRepo = new PostgresTraderStockRepository(postgresSource);
+            buildPermissionRepo = new PostgresBuildPermissionRepository(postgresSource);
             gameplaySecretStore = new PostgresGameplaySecretStore(postgresSource);
             rememberTokenStore = new PostgresRememberTokenStore(postgresSource);
         }
@@ -106,6 +108,7 @@ public static class Program
             characterStore = new SqliteCharacterStore(sqliteFactory!);
             chunkDeltaRepo = new SqliteChunkDeltaRepository(sqliteFactory!);
             traderStockRepo = new SqliteTraderStockRepository(sqliteFactory!);
+            buildPermissionRepo = new SqliteBuildPermissionRepository(sqliteFactory!);
             gameplaySecretStore = new SqliteGameplaySecretStore(sqliteFactory!);
             rememberTokenStore = new SqliteRememberTokenStore(sqliteFactory!);
         }
@@ -163,7 +166,9 @@ public static class Program
             statusEffects: gameData.StatusEffects,
             stamina: gameData.Stamina,
             logger: logger,
-            roadPrewarm: new RoadPrewarmOptions(options.RoadPrewarmWorkers));
+            roadPrewarm: new RoadPrewarmOptions(options.RoadPrewarmWorkers),
+            buildPermissions: buildPermissionRepo);
+        world.LoadBuildPermissions(await buildPermissionRepo.LoadAllAsync().ConfigureAwait(false));
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races);
         ServerGameConfig.BindHotReload(config, world);
         using AuthService authService = new(accountStore, characterStore, hasher, time: null, () => world.ItemRules, () => world.Progression, rememberTokenStore, () => world.Races)

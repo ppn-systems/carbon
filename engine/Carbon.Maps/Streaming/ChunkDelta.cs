@@ -95,7 +95,7 @@ public sealed class ChunkDelta
     public ReadOnlyDictionary<int, MapPropType> PlantedProps => _plantedView;
 
     /// <summary>Gets the local tile indices explicitly marked as no-roof zones (ADR-046 D3).</summary>
-    public IReadOnlyCollection<int> NoRoofTiles => _noRoof;
+    public HashSet<int> NoRoofTiles => _noRoof;
 
     /// <summary>Gets whether the tile at local coordinates is marked as a no-roof zone.</summary>
     public bool IsNoRoof(int localX, int localY) => _noRoof.Contains(ToLocalIndex(localX, localY));

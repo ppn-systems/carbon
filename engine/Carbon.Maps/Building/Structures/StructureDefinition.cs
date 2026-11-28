@@ -81,8 +81,22 @@ public sealed class StructureDefinition
     /// <summary>Gets the ticks required to swing this door open manually or automatically.</summary>
     public int DoorOpenTicks { get; init; } = 15;
 
+    /// <summary>Gets the traversal passability rule for completed tiles of this structure.</summary>
+    public StructurePassability Passability { get; init; } = StructurePassability.Impassable;
+
+    /// <summary>Gets the tactical ranged/combat cover fraction provided by this structure (0..1).</summary>
+    public float CoverFraction { get; init; }
+
+    /// <summary>Gets the damage dealt when a hostile actor triggers this structure trap (0 when not a trap).</summary>
+    public float TrapDamage { get; init; }
+
+    /// <summary>Gets a value indicating whether this structure may be built on shallow water as a bridge.</summary>
+    public bool IsBridge { get; init; }
+
     /// <summary>Gets a value indicating whether the completed structure blocks movement.</summary>
-    public bool IsSolid => this.Category is not StructureCategory.Floor and not StructureCategory.None;
+    public bool IsSolid =>
+        this.Passability == StructurePassability.Impassable &&
+        this.Category is not StructureCategory.Floor and not StructureCategory.None;
 
     /// <summary>
     /// Resolves the footprint size after applying <paramref name="rotation"/>.
@@ -128,7 +142,7 @@ public sealed class StructureDefinition
         },
         StructureCategory.Pillar => StructureTile.CreatePillar(this.Material, this.HitPoints),
         StructureCategory.Station => StructureTile.CreateStation(this.Type, this.Material, this.HitPoints, this.ToolTier),
-        StructureCategory.Furniture => StructureTile.CreateFurniture(this.Type, this.Material, this.HitPoints, this.ToolTier),
+        StructureCategory.Furniture => StructureTile.CreateFurniture(this.Type, this.Material, this.HitPoints, this.ToolTier, this.MoveSpeedMultiplier),
         StructureCategory.None => StructureTile.Empty,
         _ => throw new InvalidOperationException($"Unsupported structure category {this.Category}.")
     };

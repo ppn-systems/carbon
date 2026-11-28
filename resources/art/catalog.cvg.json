@@ -1002,6 +1002,38 @@
       "tier": 1,
       "accentColor": "#40916C",
       "file": "items/sapling.cvg.json"
+    },
+    {
+      "itemId": 215,
+      "id": "wood_bridge_kit",
+      "displayName": "Wood Bridge Kit",
+      "tier": 1,
+      "accentColor": "#B4834E",
+      "file": "items/wood_bridge_kit.cvg.json"
+    },
+    {
+      "itemId": 216,
+      "id": "wood_fence_kit",
+      "displayName": "Wood Fence Kit",
+      "tier": 1,
+      "accentColor": "#A87747",
+      "file": "items/wood_fence_kit.cvg.json"
+    },
+    {
+      "itemId": 217,
+      "id": "barricade_kit",
+      "displayName": "Barricade Kit",
+      "tier": 1,
+      "accentColor": "#A8A29E",
+      "file": "items/barricade_kit.cvg.json"
+    },
+    {
+      "itemId": 218,
+      "id": "spike_trap_kit",
+      "displayName": "Spike Trap Kit",
+      "tier": 2,
+      "accentColor": "#CBD5E1",
+      "file": "items/spike_trap_kit.cvg.json"
     }
   ],
   "props": [
@@ -1368,6 +1400,30 @@
       "id": "plank_deck",
       "displayName": "Plank Deck",
       "file": "structures/plank_deck.cvg.json"
+    },
+    {
+      "structureType": 21,
+      "id": "wood_bridge",
+      "displayName": "Wood Bridge",
+      "file": "structures/wood_bridge.cvg.json"
+    },
+    {
+      "structureType": 22,
+      "id": "wood_fence",
+      "displayName": "Wood Fence",
+      "file": "structures/wood_fence.cvg.json"
+    },
+    {
+      "structureType": 23,
+      "id": "barricade",
+      "displayName": "Barricade",
+      "file": "structures/barricade.cvg.json"
+    },
+    {
+      "structureType": 24,
+      "id": "spike_trap",
+      "displayName": "Spike Trap",
+      "file": "structures/spike_trap.cvg.json"
     }
   ],
   "uiIcons": [

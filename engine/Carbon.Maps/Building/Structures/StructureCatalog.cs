@@ -211,11 +211,25 @@ public sealed class StructureCatalog
             throw new FormatException($"Structure '{id}' doorOpenTicks must be positive.");
         }
 
+        StructureCategory category = ReadEnum<StructureCategory>(element, "category", id);
+        StructurePassability defaultPassability = category == StructureCategory.Floor
+            ? StructurePassability.Standable
+            : StructurePassability.Impassable;
+        StructurePassability passability = element.TryGetProperty("passability", out JsonElement passElem) && passElem.ValueKind == JsonValueKind.String
+            ? ReadEnum<StructurePassability>(element, "passability", id)
+            : defaultPassability;
+        float coverFraction = ReadFraction(element, "coverFraction", 0f);
+        float trapDamage = ReadFloat(element, "trapDamage", 0f);
+        if (trapDamage < 0f || float.IsNaN(trapDamage))
+        {
+            throw new FormatException($"Structure '{id}' trapDamage must be non-negative.");
+        }
+
         return new StructureDefinition
         {
             Id = id,
             Type = type,
-            Category = ReadEnum<StructureCategory>(element, "category", id),
+            Category = category,
             Material = ReadEnum<StructureMaterial>(element, "material", id),
             Cost = cost.AsReadOnly(),
             WorkAmount = work,
@@ -235,7 +249,11 @@ public sealed class StructureCatalog
             ReplaceGroup = replaceGroup,
             CanPlaceOverWall = ReadBool(element, "canPlaceOverWall"),
             Minifiable = ReadBool(element, "minifiable"),
-            DoorOpenTicks = doorOpenTicks
+            DoorOpenTicks = doorOpenTicks,
+            Passability = passability,
+            CoverFraction = coverFraction,
+            TrapDamage = trapDamage,
+            IsBridge = ReadBool(element, "isBridge"),
         };
     }
 

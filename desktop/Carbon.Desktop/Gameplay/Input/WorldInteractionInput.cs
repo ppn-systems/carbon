@@ -138,7 +138,7 @@ internal sealed class WorldInteractionInput
                     palette.BeginDrag(clickTileX, clickTileY);
                 }
             }
-            else if (palette.ToolMode is BuildToolMode.Demolish or BuildToolMode.Repair or BuildToolMode.Uninstall)
+            else if (palette.ToolMode is BuildToolMode.Demolish or BuildToolMode.Repair or BuildToolMode.Uninstall or BuildToolMode.NoRoof)
             {
                 Vector2 aimWorld = _camera.ScreenToWorld(in mouseScreen);
                 int clickTileX = (int)MathF.Floor(aimWorld.X / tileSize);
@@ -148,7 +148,8 @@ internal sealed class WorldInteractionInput
                     BuildToolMode.Demolish => _session.TryDemolishStructure(aimWorld, out _),
                     BuildToolMode.Repair => _session.TryRepairStructure(clickTileX, clickTileY),
                     BuildToolMode.Uninstall => _session.TryUninstallStructure(clickTileX, clickTileY),
-                    BuildToolMode.None or BuildToolMode.Place or BuildToolMode.NoRoof or _ => false,
+                    BuildToolMode.NoRoof => _session.TryToggleNoRoof(clickTileX, clickTileY, !_session.ChunkWorld.Buildings.IsNoRoofAt(clickTileX, clickTileY)),
+                    BuildToolMode.None or BuildToolMode.Place or _ => false,
                 };
             }
             else

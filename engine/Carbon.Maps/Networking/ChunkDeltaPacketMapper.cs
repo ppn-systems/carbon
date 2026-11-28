@@ -282,6 +282,16 @@ public static class ChunkDeltaPacketMapper
             delta.SetStructureRecord(idx % Chunk2D.Size, idx / Chunk2D.Size, record);
         }
 
+        ReadOnlySpan<ushort> noRoofIndices = packet.NoRoofIndices.Span;
+        for (int i = 0; i < noRoofIndices.Length; i++)
+        {
+            int idx = noRoofIndices[i];
+            if ((uint)idx <= (uint)maxLocalIndex)
+            {
+                delta.SetNoRoof(idx % Chunk2D.Size, idx / Chunk2D.Size, noRoof: true);
+            }
+        }
+
         delta.RestoreRevision(packet.Revision);
         return delta;
     }

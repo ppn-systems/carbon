@@ -44,6 +44,8 @@ public static class BuildingFoundation
         StructureType.WoodTable or StructureType.WoodShelf or StructureType.MarketStall => TerrainAffordance.Medium,
         StructureType.PlankDeck => TerrainAffordance.Light,
         StructureType.SandstoneWall => TerrainAffordance.Medium,
+        StructureType.WoodBridge => TerrainAffordance.None,
+        StructureType.WoodFence or StructureType.Barricade or StructureType.SpikeTrap => TerrainAffordance.Medium,
         _ => TerrainAffordance.Heavy
     };
 

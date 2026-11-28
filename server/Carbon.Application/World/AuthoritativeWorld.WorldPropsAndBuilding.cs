@@ -63,6 +63,17 @@ public sealed partial class AuthoritativeWorld
         _commands.SubmitAsync(WorldCommandKind.ToggleDoor, connectionId, tileX, tileY);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitToggleNoRoofAsync(ulong connectionId, int tileX, int tileY, bool noRoof) =>
+        _commands.SubmitTileFlagAsync(WorldCommandKind.ToggleNoRoof, connectionId, tileX, tileY, noRoof);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow)
+    {
+        ArgumentNullException.ThrowIfNull(targetCharacterName);
+        return _commands.SubmitPayloadFlagAsync(WorldCommandKind.UpdateBuildPermission, connectionId, targetCharacterName, allow);
+    }
+
+    /// <inheritdoc/>
     public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
 
     /// <summary>
@@ -428,6 +439,88 @@ public sealed partial class AuthoritativeWorld
         return new WorldMutationOutcome(OpStatus.Ok, revision);
     }
 
+    /// <summary>Marks or clears an open-sky no-roof zone at the tile (ADR-046 D1).</summary>
+    public WorldMutationOutcome TryToggleNoRoof(ulong connectionId, int tileX, int tileY, bool noRoof)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
+                !this.TryGetBuildActorLocked(state, out BuildActor actor))
+            {
+                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+            }
+
+            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
+                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
+            {
+                return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+            }
+
+            BuildResultCode code = _construction.SetNoRoof(actor, tileX, tileY, noRoof);
+            return ConstructionService.ToOutcome(BuildMutationResult.Fail(code) with
+            {
+                Code = code,
+                AnchorX = tileX,
+                AnchorY = tileY,
+                Width = 1,
+                Height = 1,
+            }, _construction.ChunkRevision(tileX, tileY));
+        }
+    }
+
+    /// <summary>Grants or revokes shared building and door access for another character by name (ADR-046 D3).</summary>
+    public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow)
+    {
+        if (string.IsNullOrWhiteSpace(targetCharacterName))
+        {
+            return OpStatus.Invalid;
+        }
+
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? ownerState) ||
+                ownerState.IsDead)
+            {
+                return OpStatus.Forbidden;
+            }
+
+            PlayerState? guestState = null;
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+            {
+                if (string.Equals(kvp.Value.SourceCharacter.Name, targetCharacterName, StringComparison.OrdinalIgnoreCase))
+                {
+                    guestState = kvp.Value;
+                    break;
+                }
+            }
+
+            if (guestState is null)
+            {
+                return OpStatus.NotFound;
+            }
+
+            if (guestState.SourceCharacter.Id == ownerState.SourceCharacter.Id)
+            {
+                return OpStatus.Invalid;
+            }
+
+            ulong ownerId = ConstructionService.OwnerIdOf(ownerState.SourceCharacter.Id);
+            ulong guestId = ConstructionService.OwnerIdOf(guestState.SourceCharacter.Id);
+            if (allow)
+            {
+                _construction.Permissions.Grant(ownerId, guestId);
+            }
+            else
+            {
+                _ = _construction.Permissions.Revoke(ownerId, guestId);
+            }
+
+            _pendingPermissionWrites.Add((ownerId, guestId, allow));
+            return OpStatus.Ok;
+        }
+    }
+
     /// <inheritdoc/>
     public bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet)
     {
@@ -630,11 +723,30 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Gets the structure definitions used by the server.</summary>
     public StructureCatalog StructureCatalog => _construction.Catalog;
 
+    /// <summary>Loads persisted shared build/door permission rows on world startup (ADR-046 D3).</summary>
+    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants)
+    {
+        ArgumentNullException.ThrowIfNull(grants);
+        lock (_gate)
+        {
+            _construction.LoadBuildPermissions(grants);
+        }
+    }
+
+    internal BuildResultCode DamageStructureFromMonster(int tileX, int tileY, float damage)
+    {
+        lock (_gate)
+        {
+            return _construction.DamageStructureFromMonster(tileX, tileY, damage);
+        }
+    }
+
     private bool TryGetBuildActorLocked(PlayerState state, out BuildActor actor) =>
         _construction.TryCreateActor(state.Entity, state.SourceCharacter.Id, state.Inventory.Slots, out actor);
 
-    private bool IsPlayerOnTileLocked(int tileX, int tileY)
+    private bool IsLivingEntityOnTileLocked(int tileX, int tileY)
     {
+        float invTile = 1f / this.TileSize;
         foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
             Entity entity = kvp.Value.Entity;
@@ -644,7 +756,23 @@ public sealed partial class AuthoritativeWorld
             }
 
             Vector2 pos = _simulation.Entities.GetTransform(entity).Position;
-            if ((int)MathF.Floor(pos.X / this.TileSize) == tileX && (int)MathF.Floor(pos.Y / this.TileSize) == tileY)
+            if ((int)MathF.Floor(pos.X * invTile) == tileX && (int)MathF.Floor(pos.Y * invTile) == tileY)
+            {
+                return true;
+            }
+        }
+
+        foreach (KeyValuePair<ulong, Actors.NpcActorMeta> kvp in _actorsByNetworkId)
+        {
+            if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity actorEntity) ||
+                !_simulation.Entities.IsAlive(actorEntity) ||
+                !_simulation.Entities.HasTransform(actorEntity))
+            {
+                continue;
+            }
+
+            Vector2 pos = _simulation.Entities.GetTransform(actorEntity).Position;
+            if ((int)MathF.Floor(pos.X * invTile) == tileX && (int)MathF.Floor(pos.Y * invTile) == tileY)
             {
                 return true;
             }
@@ -694,7 +822,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     private bool IsDoorTileBlockedLocked(int tileX, int tileY) =>
-        this.IsPlayerOnTileLocked(tileX, tileY) || _groundLoot.HasLootAtTile(tileX, tileY, this.TileSize);
+        this.IsLivingEntityOnTileLocked(tileX, tileY) || _groundLoot.HasLootAtTile(tileX, tileY, this.TileSize);
 
     private void StepAutoDoorsLocked()
     {

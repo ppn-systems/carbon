@@ -51,6 +51,10 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.RepairStructure => _handlers.TryRepairStructure(command.ConnectionId, command.TileX, command.TileY),
         WorldCommandKind.UninstallStructure => _handlers.TryUninstallStructure(command.ConnectionId, command.TileX, command.TileY),
         WorldCommandKind.ToggleDoor => _handlers.TryToggleDoor(command.ConnectionId, command.TileX, command.TileY),
+        WorldCommandKind.ToggleNoRoof => _handlers.TryToggleNoRoof(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0),
+        WorldCommandKind.UpdateBuildPermission => command.Payload is string targetCharacterName
+            ? new WorldMutationOutcome(_handlers.TryUpdateBuildPermission(command.ConnectionId, targetCharacterName, command.Arg0 != 0), 0)
+            : new WorldMutationOutcome(OpStatus.Invalid, 0),
         WorldCommandKind.SetResting => new(_handlers.TrySetResting(command.ConnectionId, command.Arg0 != 0), 0),
         WorldCommandKind.SelectHotbarSlot => new(_handlers.TrySelectHotbarSlot(command.ConnectionId, (byte)command.Arg0), 0),
         WorldCommandKind.CraftRecipe => new(_handlers.TryCraftRecipe(command.ConnectionId, command.Arg0, command.Arg1), 0),

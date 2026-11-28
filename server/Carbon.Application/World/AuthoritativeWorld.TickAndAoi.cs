@@ -13,7 +13,9 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Items.Progression;
+using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
@@ -62,13 +64,20 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 bool isMoving = inputMoving || this.IsPlayerMovingLocked(state);
+                float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity);
+                if (state.RestMode == RestMode.SleepingComfortable &&
+                    RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom)
+                {
+                    staminaRegenMult *= 1.25f;
+                }
+
                 StaminaTickResult staminaStep = _stamina.StepTick(
                     state,
                     dt,
                     wantsSprint,
                     isSwimming: state.SwimState >= SwimState.Swimming,
                     isMoving: isMoving,
-                    _statusEffects.GetStaminaRegenMultiplier(state.Entity));
+                    staminaRegenMult);
                 bool isSprinting = staminaStep.IsSprinting;
 
                 if (state.HasPendingInput)
@@ -129,6 +138,7 @@ public sealed partial class AuthoritativeWorld
 
             this.ProcessBuildJobsLocked(dt);
             this.StepAutoDoorsLocked();
+            this.ProcessMonsterStructureInteractionsLocked();
             this.ProcessDespawnedEntitiesLocked();
 
             if ((_currentTick % this.TickRate) == 0UL)
@@ -254,6 +264,7 @@ public sealed partial class AuthoritativeWorld
 
         List<PersistedChunkDelta> chunkBatch = [];
         List<CharacterRecord> characterBatch = [];
+        List<(ulong OwnerId, ulong GuestId, bool Allow)> permissionBatch = [];
         DateTimeOffset now = _time.GetUtcNow();
 
         lock (_gate)
@@ -279,6 +290,11 @@ public sealed partial class AuthoritativeWorld
             }
 
             _persistence.CollectBatch(_players.Values, characterBatch);
+            if (_pendingPermissionWrites.Count > 0)
+            {
+                permissionBatch.AddRange(_pendingPermissionWrites);
+                _pendingPermissionWrites.Clear();
+            }
         }
 
         if (chunkBatch.Count > 0)
@@ -322,6 +338,34 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
+        if (_buildPermissionRepo is not null && permissionBatch.Count > 0)
+        {
+            for (int i = 0; i < permissionBatch.Count; i++)
+            {
+                (ulong ownerId, ulong guestId, bool allow) = permissionBatch[i];
+                try
+                {
+                    if (allow)
+                    {
+                        await _buildPermissionRepo.GrantAsync(ownerId, guestId, ct).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await _buildPermissionRepo.RevokeAsync(ownerId, guestId, ct).ConfigureAwait(false);
+                    }
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    lock (_gate)
+                    {
+                        _pendingPermissionWrites.Add((ownerId, guestId, allow));
+                    }
+
+                    (failures ??= []).Add(ex);
+                }
+            }
+        }
+
         if (failures is null)
         {
             return;
@@ -337,6 +381,89 @@ public sealed partial class AuthoritativeWorld
     }
 
     private void DispatchPendingTickOutputs() => _outbound.Dispatch(_outboundSink);
+
+    private void ProcessMonsterStructureInteractionsLocked()
+    {
+        if (_actorsByNetworkId.Count == 0)
+        {
+            return;
+        }
+
+        _killedByTrapScratch.Clear();
+        bool checkSiegeThisTick = (_currentTick % this.TickRate) == 0UL;
+        float invTile = 1f / this.TileSize;
+
+        foreach (KeyValuePair<ulong, NpcActorMeta> kvp in _actorsByNetworkId)
+        {
+            NpcActorMeta meta = kvp.Value;
+            if (meta.Kind != EntityKind.Monster)
+            {
+                continue;
+            }
+
+            if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity ent) ||
+                !_simulation.Entities.IsAlive(ent) ||
+                !_simulation.Entities.HasTransform(ent))
+            {
+                continue;
+            }
+
+            Vector2 pos = _simulation.Entities.GetTransform(ent).Position;
+            int mtx = (int)MathF.Floor(pos.X * invTile);
+            int mty = (int)MathF.Floor(pos.Y * invTile);
+
+            if (_construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
+                _simulation.Entities.HasHealth(ent))
+            {
+                HealthComponent hp = _simulation.Entities.GetHealth(ent);
+                if (!hp.IsDead)
+                {
+                    HealthComponent damaged = new(MathF.Max(0f, hp.Current - trapDamage), hp.Max);
+                    _simulation.Entities.SetHealth(ent, in damaged);
+                    _simulation.MarkDirty(ent, EntityDirtyMask.Health);
+                    this.QueueCombatHitLocked(pos, kvp.Key, kvp.Key, trapDamage, damaged.Current, isCritical: false, isKilled: damaged.IsDead);
+                    _ = _construction.DamageStructureFromMonster(mtx, mty, 1_000f);
+                    if (damaged.IsDead)
+                    {
+                        _killedByTrapScratch.Add(kvp.Key);
+                        continue;
+                    }
+                }
+            }
+
+            if (checkSiegeThisTick &&
+                _simulation.Entities.TryGetComponent(ent, out AiBrainComponent brain) &&
+                brain.State == AiState.Chase &&
+                brain.TargetEntity.IsValid &&
+                _simulation.Entities.HasTransform(brain.TargetEntity))
+            {
+                Vector2 targetPos = _simulation.Entities.GetTransform(brain.TargetEntity).Position;
+                Vector2 delta = targetPos - pos;
+                int stepX = MathF.Abs(delta.X) >= MathF.Abs(delta.Y) ? Math.Sign(delta.X) : 0;
+                int stepY = MathF.Abs(delta.Y) > MathF.Abs(delta.X) ? Math.Sign(delta.Y) : 0;
+                if (stepX != 0 || stepY != 0)
+                {
+                    int targetTileX = mtx + stepX;
+                    int targetTileY = mty + stepY;
+                    if (_chunkWorld.Buildings.IsSolidAt(targetTileX, targetTileY))
+                    {
+                        _ = _construction.DamageStructureFromMonster(targetTileX, targetTileY, MathF.Max(10f, meta.AttackDamage));
+                    }
+                }
+            }
+        }
+
+        for (int i = 0; i < _killedByTrapScratch.Count; i++)
+        {
+            ulong netId = _killedByTrapScratch[i];
+            if (_simulation.TryGetEntityByNetworkId(netId, out Entity deadEnt))
+            {
+                _simulation.DespawnEntity(deadEnt);
+            }
+
+            _ = _actorsByNetworkId.Remove(netId);
+        }
+    }
 
     /// <returns>The damage dealt after mitigation; 0 when the hit was avoided or the target cannot be damaged.</returns>
     private float ApplyDamageToPlayerLocked(

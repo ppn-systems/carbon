@@ -408,6 +408,21 @@ public sealed class SqliteSchemaMigrator : IDatabaseMigrator
         // ADR-042: the packed appearance byte becomes a versioned look blob (race, body type, option choices).
         await MigrateCharacterLookAsync(conn, tx, ct).ConfigureAwait(false);
 
+        // ADR-046: persisted shared build/door permissions.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0025_build_permissions",
+            """
+            CREATE TABLE IF NOT EXISTS build_permissions (
+                owner_id       INTEGER NOT NULL,
+                guest_id       INTEGER NOT NULL,
+                updated_at_utc INTEGER NOT NULL,
+                PRIMARY KEY (owner_id, guest_id)
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

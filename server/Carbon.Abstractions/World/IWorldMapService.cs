@@ -72,4 +72,10 @@ public interface IWorldMapService
 
     /// <summary>Queues toggling the door on the tile; completes after the next tick has processed it (ADR-017).</summary>
     ValueTask<WorldMutationOutcome> SubmitToggleDoorAsync(ulong connectionId, int tileX, int tileY);
+
+    /// <summary>Queues marking or clearing an open-sky no-roof zone on the tile (ADR-046 D1).</summary>
+    ValueTask<WorldMutationOutcome> SubmitToggleNoRoofAsync(ulong connectionId, int tileX, int tileY, bool noRoof);
+
+    /// <summary>Queues granting or revoking shared building and door access for another character by name (ADR-046 D1/D3).</summary>
+    ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow);
 }

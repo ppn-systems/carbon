@@ -70,6 +70,9 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
     private byte[] _recordRotations = [];
     private byte[] _recordFloorsBeneath = [];
 
+    private int _noRoofCount;
+    private ushort[] _noRoofIndices = [];
+
     /// <inheritdoc/>
     ref int IPoolStateTracked.PoolState => ref _poolState;
 
@@ -230,6 +233,21 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
                 ri++;
             }
         }
+
+        _noRoofCount = delta.NoRoofTiles.Count;
+        if (_noRoofCount > 0)
+        {
+            if (_noRoofIndices.Length < _noRoofCount)
+            {
+                _noRoofIndices = new ushort[ComputeCapacity(_noRoofCount)];
+            }
+
+            int ni = 0;
+            foreach (int idx in delta.NoRoofTiles)
+            {
+                _noRoofIndices[ni++] = (ushort)idx;
+            }
+        }
     }
 
     /// <summary>Assigns exact-length slices from these columns onto <paramref name="target"/>.</summary>
@@ -278,6 +296,7 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
         target.RecordAnchorOffsets = _recordAnchorOffsets.AsMemory(0, _recordCount);
         target.RecordRotations = _recordRotations.AsMemory(0, _recordCount);
         target.RecordFloorsBeneath = _recordFloorsBeneath.AsMemory(0, _recordCount);
+        target.NoRoofIndices = _noRoofIndices.AsMemory(0, _noRoofCount);
     }
 
     /// <summary>Detaches all slice references from <paramref name="target"/> before returning columns to the pool.</summary>
@@ -318,6 +337,7 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
         target.RecordAnchorOffsets = ReadOnlyMemory<byte>.Empty;
         target.RecordRotations = ReadOnlyMemory<byte>.Empty;
         target.RecordFloorsBeneath = ReadOnlyMemory<byte>.Empty;
+        target.NoRoofIndices = ReadOnlyMemory<ushort>.Empty;
     }
 
     /// <inheritdoc/>
@@ -379,6 +399,12 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
             _recordAnchorOffsets = [];
             _recordRotations = [];
             _recordFloorsBeneath = [];
+        }
+
+        _noRoofCount = 0;
+        if (_noRoofIndices.Length > MaxRetainedCapacity)
+        {
+            _noRoofIndices = [];
         }
     }
 

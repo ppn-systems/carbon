@@ -326,32 +326,34 @@ internal sealed class PlayerActionService
     }
 
     /// <summary>Applies a consumable's HP/MP/stamina restores; returns false when nothing could be restored.</summary>
-    public bool ApplyConsumableRestores(PlayerState state, ItemArchetype def)
+    public bool ApplyConsumableRestores(PlayerState state, ItemArchetype def, float restoreScale = 1f)
     {
         bool used = false;
         float combatTextAmount = 0f;
         float resultingHealth = 0f;
+        float scale = restoreScale > 0f ? restoreScale : 1f;
 
         if (def.HealHealth > 0f && _simulation.Entities.HasHealth(state.Entity))
         {
             HealthComponent currentHp = _simulation.Entities.GetHealth(state.Entity);
             if (currentHp.Current < currentHp.Max)
             {
-                HealthComponent healed = HealthMath.Heal(in currentHp, def.HealHealth);
+                float heal = def.HealHealth * scale;
+                HealthComponent healed = HealthMath.Heal(in currentHp, heal);
                 _simulation.Entities.SetHealth(state.Entity, in healed);
                 _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-                combatTextAmount = -def.HealHealth;
+                combatTextAmount = -heal;
                 resultingHealth = healed.Current;
                 used = true;
             }
         }
 
-        if (state.RestoreMana(def.RestoreMana))
+        if (state.RestoreMana(def.RestoreMana * scale))
         {
             used = true;
         }
 
-        if (state.RestoreStamina(def.RestoreStamina))
+        if (state.RestoreStamina(def.RestoreStamina * scale))
         {
             used = true;
         }

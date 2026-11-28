@@ -24,6 +24,10 @@ internal interface IWorldCommandHandlers
 
     WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY);
 
+    WorldMutationOutcome TryToggleNoRoof(ulong connectionId, int tileX, int tileY, bool noRoof);
+
+    OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow);
+
     OpStatus TrySetResting(ulong connectionId, bool rest);
 
     OpStatus TrySelectHotbarSlot(ulong connectionId, byte slotIndex);

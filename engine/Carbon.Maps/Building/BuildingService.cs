@@ -615,8 +615,14 @@ public sealed class BuildingService
     {
         tileReplacement = false;
         MapTile terrain = _environment.GetTerrain(x, y);
+        bool hasBridgeFloor = _grid.TryGetStructure(x, y, out StructureTile bridgeCandidate) &&
+            bridgeCandidate.IsOccupied &&
+            !bridgeCandidate.IsDestroyed &&
+            bridgeCandidate.Type == StructureType.WoodBridge;
         TerrainAffordance affordance = BuildingFoundation.GetAffordance(terrain.Biome);
-        if (affordance == TerrainAffordance.None)
+        if (affordance == TerrainAffordance.None &&
+            !hasBridgeFloor &&
+            !(definition.IsBridge && terrain.Biome == Biomes.BiomeType.ShallowWater))
         {
             return BuildResultCode.BlockedByWater;
         }
@@ -626,7 +632,9 @@ public sealed class BuildingService
             return BuildResultCode.BlockedByCliff;
         }
 
-        if (affordance < definition.Affordance)
+        if (!hasBridgeFloor &&
+            !(definition.IsBridge && terrain.Biome == Biomes.BiomeType.ShallowWater) &&
+            affordance < definition.Affordance)
         {
             return BuildResultCode.InsufficientAffordance;
         }

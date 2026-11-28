@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 2,
+  "structureType": 24,
+  "id": "spike_trap",
+  "displayName": "Spike Trap",
+  "palette": {
+    "base": "#5C4024",
+    "metal": "#CBD5E1",
+    "tip": "#E2E8F0",
+    "trim": "#1E293B"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 19,
+      "w": 26,
+      "h": 10,
+      "color": "$base",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [ 7, 22 ],
+        [ 11, 7 ],
+        [ 15, 22 ]
+      ],
+      "color": "$metal",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [ 17, 22 ],
+        [ 21, 7 ],
+        [ 25, 22 ]
+      ],
+      "color": "$tip",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    }
+  ]
+}

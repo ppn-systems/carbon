@@ -227,4 +227,42 @@ public sealed partial class MapHandlers
         WorldMutationOutcome outcome = await _world.SubmitUninstallStructureAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
         await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureUninstall).ConfigureAwait(false);
     }
+
+    /// <summary>Opcode <c>0x110A</c>. Grants or revokes shared building and door access for a named character.</summary>
+    [PacketOpcode(MapOpCode.BuildPermissionUpdate)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    public async ValueTask HandleBuildPermissionUpdateAsync(IPacketContext<MapBuildPermissionUpdate> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        MapBuildPermissionUpdate req = context.Packet;
+        IPacketSender sender = context.Sender;
+        IConnection connection = context.Connection;
+        string targetName = req.TargetCharacterName ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(targetName) || targetName.Length > 32)
+        {
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.BuildPermissionUpdate).ConfigureAwait(false);
+            return;
+        }
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
+        WorldMutationOutcome outcome = await _world.SubmitBuildPermissionUpdateAsync(connectionId, targetName, req.Allow).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.BuildPermissionUpdate).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x110B</c>. Marks or clears an open-sky no-roof zone on a constructed tile within range.</summary>
+    [PacketOpcode(MapOpCode.RoofToggle)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    public async ValueTask HandleRoofToggleAsync(IPacketContext<MapRoofToggle> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        MapRoofToggle req = context.Packet;
+        IPacketSender sender = context.Sender;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        WorldMutationOutcome outcome = await _world.SubmitToggleNoRoofAsync(connectionId, req.TileX, req.TileY, req.NoRoof).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.RoofToggle).ConfigureAwait(false);
+    }
 }

@@ -105,6 +105,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly AoiReplicator _replication;
     private readonly IChunkDeltaRepository _chunkDeltaRepo;
     private readonly ICharacterStore _characterStore;
+    private readonly IBuildPermissionRepository? _buildPermissionRepo;
     private readonly IWorldOutboundSink _outboundSink;
     private readonly TimeProvider _time;
     private readonly NeedsService _needs;
@@ -134,6 +135,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly List<CooldownEntry> _immediateCooldownScratch = new(16);
     private readonly List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> _respawnedPropsScratch = new(16);
     private readonly List<DoorActor> _doorActorsScratch = new(8);
+    private readonly List<(ulong OwnerId, ulong GuestId, bool Allow)> _pendingPermissionWrites = [];
+    private readonly List<ulong> _killedByTrapScratch = new(4);
     private readonly Func<int, int, bool> _isPropTileBlocked;
     private readonly Func<int, int, bool> _isPropTileWatched;
     private readonly Func<int, int, bool> _isDoorBlocked;
@@ -174,6 +177,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <param name="logger">Diagnostics (chunk delta rows dropped at boot, ADR-039); defaults to none.</param>
     /// <param name="propRegrowth">Natural prop regrowth (<c>props.json</c>, ADR-040); defaults to the shipped copy.</param>
     /// <param name="roadPrewarm">How road sites are planned ahead of players (ADR-045); the defaults when <see langword="null"/>.</param>
+    /// <param name="buildPermissions">Optional build/door permission repository (ADR-046 D6); defaults to in-memory only.</param>
     public AuthoritativeWorld(
         ulong worldSeed,
         float tileSize,
@@ -195,7 +199,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         StaminaConfig? stamina = null,
         ILogger? logger = null,
         PropRegrowthRules? propRegrowth = null,
-        RoadPrewarmOptions? roadPrewarm = null)
+        RoadPrewarmOptions? roadPrewarm = null,
+        IBuildPermissionRepository? buildPermissions = null)
     {
         ArgumentNullException.ThrowIfNull(chunkDeltaRepo);
         ArgumentNullException.ThrowIfNull(characterStore);
@@ -211,6 +216,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _chunkDeltaRepo = chunkDeltaRepo;
         _characterStore = characterStore;
+        _buildPermissionRepo = buildPermissions;
         _outboundSink = outboundSink;
         _time = time ?? TimeProvider.System;
         _economy = economy;
@@ -242,7 +248,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _construction = new ConstructionService(
             _chunkWorld,
             structures,
-            this.IsPlayerOnTileLocked,
+            this.IsLivingEntityOnTileLocked,
             _simulation,
             this.TileSize,
             () => _itemRules,

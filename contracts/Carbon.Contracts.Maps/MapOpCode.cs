@@ -47,6 +47,12 @@ public static class MapOpCode
     /// <summary>Client requests uninstalling a minifiable structure back into its kit item.</summary>
     public const ushort StructureUninstall = 0x1109;
 
+    /// <summary>Client grants or revokes shared building and door access for another character by name.</summary>
+    public const ushort BuildPermissionUpdate = 0x110A;
+
+    /// <summary>Client marks or clears a tile as a no-roof zone.</summary>
+    public const ushort RoofToggle = 0x110B;
+
     // ── S2C: Server → Client request-response (0x1110–0x111F) ───────────────
 
     // 0x1110 was WorldInfo, the answer to WorldInfoRequest, retired by ADR-038: never reuse it.

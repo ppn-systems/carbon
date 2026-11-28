@@ -141,6 +141,10 @@ public sealed class WorldCommandExecutorTests
 
         public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY) => this.Tile($"ToggleDoor {connectionId} {tileX} {tileY}");
 
+        public WorldMutationOutcome TryToggleNoRoof(ulong connectionId, int tileX, int tileY, bool noRoof) => this.Tile($"ToggleNoRoof {connectionId} {tileX} {tileY} {noRoof}");
+
+        public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow) => this.Slot($"UpdateBuildPermission {connectionId} {targetCharacterName} {allow}");
+
         public OpStatus TrySetResting(ulong connectionId, bool rest) => this.Slot($"SetResting {connectionId} {rest}");
 
         public OpStatus TrySelectHotbarSlot(ulong connectionId, byte slotIndex) => this.Slot($"SelectHotbarSlot {connectionId} {slotIndex}");

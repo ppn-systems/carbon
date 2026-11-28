@@ -139,7 +139,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _tileSize = tileSize ?? generator.Settings.TileSize;
         _frequency = frequency ?? generator.Settings.Frequency;
         _streamer = new ChunkStreamer(generator, _deltas, _gate, _frequency, _tileSize);
-        _buildings = new BuildingGrid(this.OnStructureChanged, this.OnStructureConnectivityUpdated);
+        _buildings = new BuildingGrid(this.OnStructureChanged, this.OnStructureConnectivityUpdated, this.OnNoRoofChanged);
         _construction = new ConstructionLedger(this.OnConstructionSiteChanged, this.OnStructureRecordChanged);
 
         ProceduralWorldGenerator genRef = _generator;
@@ -195,6 +195,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             delta = delta.MigrateTo(ProceduralWorldGenerator.GeneratorVersion);
             _deltas.Set(delta);
             _buildings.ApplyChunkStructures(delta.ChunkX, delta.ChunkY, delta.Structures);
+            _buildings.ApplyChunkNoRoof(delta.ChunkX, delta.ChunkY, delta.NoRoofTiles);
             _construction.ApplyChunk(delta.ChunkX, delta.ChunkY, delta.Sites, delta.StructureRecords);
             _streamer.RebuildIfResident(delta.ChunkX, delta.ChunkY);
         }
@@ -804,6 +805,13 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// </summary>
     public bool IsBridgeAtWorld(int worldTileX, int worldTileY)
     {
+        if (_buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile st) &&
+            !st.IsDestroyed &&
+            st.Type == StructureType.WoodBridge)
+        {
+            return true;
+        }
+
         int cx = Chunk2D.ToChunkCoord(worldTileX);
         int cy = Chunk2D.ToChunkCoord(worldTileY);
         if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
@@ -1053,6 +1061,20 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             {
                 delta.RefreshStructureConnectivity(lx, ly, connectivity);
             }
+        }
+    }
+
+    private void OnNoRoofChanged(int worldTileX, int worldTileY, bool noRoof)
+    {
+        int cx = Chunk2D.ToChunkCoord(worldTileX);
+        int cy = Chunk2D.ToChunkCoord(worldTileY);
+        int lx = Chunk2D.ToLocalCoord(worldTileX);
+        int ly = Chunk2D.ToLocalCoord(worldTileY);
+
+        lock (_gate)
+        {
+            ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
+            delta.SetNoRoof(lx, ly, noRoof);
         }
     }
 }

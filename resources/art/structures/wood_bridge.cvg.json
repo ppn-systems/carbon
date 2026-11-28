@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 2,
+  "structureType": 21,
+  "id": "wood_bridge",
+  "displayName": "Wood Bridge",
+  "palette": {
+    "post": "#5C4024",
+    "plankLight": "#B4834E",
+    "plankDark": "#8D6237",
+    "trim": "#3B2816"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32,
+      "color": "$plankDark"
+    },
+    {
+      "kind": "rect",
+      "x": 1,
+      "y": 2,
+      "w": 30,
+      "h": 6,
+      "color": "$plankLight",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 1,
+      "y": 10,
+      "w": 30,
+      "h": 6,
+      "color": "$plankLight",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 1,
+      "y": 18,
+      "w": 30,
+      "h": 6,
+      "color": "$plankLight",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 1,
+      "y": 25,
+      "w": 30,
+      "h": 5,
+      "color": "$post",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    }
+  ]
+}

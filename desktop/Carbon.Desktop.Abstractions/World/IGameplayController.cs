@@ -60,6 +60,12 @@ public interface IGameplayController
     /// <summary>Requests uninstalling a minifiable structure at the tile, returning its materials and kit.</summary>
     bool TryUninstallStructure(int tileX, int tileY) => false;
 
+    /// <summary>Requests marking or clearing a no-roof zone at the tile.</summary>
+    bool TryToggleNoRoof(int tileX, int tileY, bool noRoof) => false;
+
+    /// <summary>Requests granting or revoking shared build/door access for another character.</summary>
+    bool TryUpdateBuildPermission(string targetCharacterName, bool allow) => false;
+
     /// <summary>Casts active skill <paramref name="skillId"/> toward <paramref name="aimWorldPosition"/>.</summary>
     bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition);
 

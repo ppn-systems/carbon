@@ -291,6 +291,7 @@ internal sealed class RoofRenderer
         int stoveY = int.MinValue;
         int doorX = int.MinValue;
         int doorY = int.MinValue;
+        bool hasNoRoof = false;
 
         while (_queue.Count > 0)
         {
@@ -302,6 +303,11 @@ internal sealed class RoofRenderer
             }
 
             _roomTiles.Add((cx, cy));
+            if (grid.IsNoRoofAt(cx, cy))
+            {
+                hasNoRoof = true;
+            }
+
             minX = Math.Min(minX, cx);
             maxX = Math.Max(maxX, cx);
             minY = Math.Min(minY, cy);
@@ -332,6 +338,11 @@ internal sealed class RoofRenderer
                 int ny = cy + s_cardinal[i].Y;
                 if (grid.IsRoomBoundaryAt(nx, ny))
                 {
+                    if (grid.IsNoRoofAt(nx, ny))
+                    {
+                        hasNoRoof = true;
+                    }
+
                     if (grid.TryGetStructure(nx, ny, out StructureTile w))
                     {
                         if (wall == StructureType.None && w.Category == StructureCategory.Wall)
@@ -364,7 +375,7 @@ internal sealed class RoofRenderer
         // The roof spans the interior plus the walls around it.
         RoofStyle style = ResolveStyle(wall, floor);
         RoofEmblem emblem = forge ? RoofEmblem.Anvil : shelves >= 3 ? RoofEmblem.Goods : RoofEmblem.None;
-        bool rectangular = count == (maxX - minX + 1) * (maxY - minY + 1);
+        bool rectangular = !hasNoRoof && count == (maxX - minX + 1) * (maxY - minY + 1);
         _rooms.Add(new RoofRoom(minX - 1, minY - 1, maxX + 1, maxY + 1, tileStart, count, style, emblem, rectangular, stoveX, stoveY, doorX, doorY));
     }
 
@@ -555,7 +566,7 @@ internal sealed class RoofRenderer
                     int wx = tx + dx;
                     int wy = ty + dy;
                     bool boundary = grid.IsRoomBoundaryAt(wx, wy);
-                    if ((dx != 0 || dy != 0) && !boundary)
+                    if (((dx != 0 || dy != 0) && !boundary) || grid.IsNoRoofAt(wx, wy))
                     {
                         continue;
                     }

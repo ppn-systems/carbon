@@ -267,6 +267,82 @@ internal sealed class ConstructionService
     /// <summary>Temporarily suppresses auto-open after a player manually closes a door.</summary>
     public void SuppressDoorAutoOpen(int tileX, int tileY) => _doorAutomation.SuppressAutoOpen(tileX, tileY);
 
+    /// <summary>Loads persisted shared build/door permission pairs on world startup (ADR-046 D3).</summary>
+    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants)
+    {
+        ArgumentNullException.ThrowIfNull(grants);
+        for (int i = 0; i < grants.Count; i++)
+        {
+            _permissions.Grant(grants[i].OwnerId, grants[i].GuestId);
+        }
+    }
+
+    /// <summary>Marks or clears an open-sky no-roof zone at the tile after ownership verification (ADR-046).</summary>
+    public BuildResultCode SetNoRoof(in BuildActor actor, int tileX, int tileY, bool noRoof)
+    {
+        if (_building.IsFactionProtected(tileX, tileY))
+        {
+            return BuildResultCode.ProtectedSettlement;
+        }
+
+        if (_building.Ledger.TryGetRecord(tileX, tileY, out StructureRecord record) &&
+            !_permissions.CanModify(actor.ActorId, record.OwnerId))
+        {
+            return BuildResultCode.PermissionDenied;
+        }
+
+        if (_chunkWorld.Buildings.SetNoRoof(tileX, tileY, noRoof))
+        {
+            _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+        }
+
+        return BuildResultCode.Ok;
+    }
+
+    /// <summary>
+    /// Inflicts monster siege or trap trigger damage against a player structure; generated faction settlement
+    /// structures are always skipped with <see cref="BuildResultCode.ProtectedSettlement"/> (ADR-046 D4).
+    /// </summary>
+    public BuildResultCode DamageStructureFromMonster(int tileX, int tileY, float damage)
+    {
+        if (_building.IsFactionProtected(tileX, tileY))
+        {
+            return BuildResultCode.ProtectedSettlement;
+        }
+
+        _groundDrops.Position = new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
+        BuildMutationResult result = _building.ApplyDamage(tileX, tileY, damage, _groundDrops);
+        if (result.IsSuccess)
+        {
+            this.MarkFootprintDirty(result);
+            this.QueueFootprintStructureChanges(result);
+            if (result.Stage == ConstructionStage.Removed)
+            {
+                this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureType.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: true);
+            }
+        }
+
+        return result.Code;
+    }
+
+    /// <summary>Checks whether a non-destroyed spike trap stands on the tile and outputs its damage.</summary>
+    public bool TryGetTrapDamage(int tileX, int tileY, out float trapDamage)
+    {
+        if (_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) &&
+            st.IsOccupied &&
+            !st.IsDestroyed &&
+            st.Type == StructureType.SpikeTrap &&
+            _building.Catalog.TryGet(st.Type, out StructureDefinition def) &&
+            def.TrapDamage > 0f)
+        {
+            trapDamage = def.TrapDamage;
+            return true;
+        }
+
+        trapDamage = 0f;
+        return false;
+    }
+
     /// <summary>Gets the builder work done in <paramref name="seconds"/>.</summary>
     public float WorkFor(float seconds) => _building.Catalog.Rules.BuilderWorkPerSecond * seconds;
 

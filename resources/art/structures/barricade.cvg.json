@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "structureType": 23,
+  "id": "barricade",
+  "displayName": "Barricade",
+  "palette": {
+    "beam": "#78716C",
+    "cap": "#A8A29E",
+    "brace": "#44403C",
+    "trim": "#292524"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 13,
+      "w": 28,
+      "h": 14,
+      "color": "$beam",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 10,
+      "w": 26,
+      "h": 5,
+      "color": "$cap",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 7,
+      "y": 15,
+      "w": 4,
+      "h": 11,
+      "color": "$brace"
+    },
+    {
+      "kind": "rect",
+      "x": 21,
+      "y": 15,
+      "w": 4,
+      "h": 11,
+      "color": "$brace"
+    }
+  ]
+}

@@ -15,6 +15,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Survival.Components;
@@ -213,7 +214,19 @@ public sealed partial class AuthoritativeWorld
 
         if (_itemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def))
         {
-            _ = _actions.ApplyConsumableRestores(state, def);
+            float restoreScale = 1f;
+            if (_simulation.Entities.HasTransform(state.Entity))
+            {
+                Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+                int tx = (int)MathF.Floor(pos.X / this.TileSize);
+                int ty = (int)MathF.Floor(pos.Y / this.TileSize);
+                if (RoomRoleClassifier.Classify(_chunkWorld.Buildings, tx, ty).Role == RoomRole.Kitchen)
+                {
+                    restoreScale = 1.15f;
+                }
+            }
+
+            _ = _actions.ApplyConsumableRestores(state, def, restoreScale);
         }
 
         _ = state.Inventory.ConsumeOne(slotIndex, out ItemSlot updated);

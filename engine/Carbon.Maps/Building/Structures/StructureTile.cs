@@ -32,17 +32,19 @@ public readonly record struct StructureTile(
     /// <summary>
     /// Gets a value indicating whether this structure acts as an impassable physical collision obstacle on Layer 2.
     /// </summary>
-    public bool IsSolid => this.Category switch
-    {
-        StructureCategory.Wall => !this.Destructibility.IsDestroyed,
-        StructureCategory.Door => this.DoorState is DoorState.Closed && !this.Destructibility.IsDestroyed,
-        StructureCategory.Pillar => !this.Destructibility.IsDestroyed,
-        StructureCategory.Station => !this.Destructibility.IsDestroyed,
-        StructureCategory.Furniture => !this.Destructibility.IsDestroyed,
-        StructureCategory.Floor => false,
-        StructureCategory.None => false,
-        _ => false
-    };
+    public bool IsSolid =>
+        this.Type is not (StructureType.WoodFence or StructureType.Barricade or StructureType.SpikeTrap) &&
+        this.Category switch
+        {
+            StructureCategory.Wall => !this.Destructibility.IsDestroyed,
+            StructureCategory.Door => this.DoorState is DoorState.Closed && !this.Destructibility.IsDestroyed,
+            StructureCategory.Pillar => !this.Destructibility.IsDestroyed,
+            StructureCategory.Station => !this.Destructibility.IsDestroyed,
+            StructureCategory.Furniture => !this.Destructibility.IsDestroyed,
+            StructureCategory.Floor => false,
+            StructureCategory.None => false,
+            _ => false
+        };
 
     /// <summary>
     /// Gets a value indicating whether this structure can support overhead roof tiles within its support span.
@@ -126,8 +128,8 @@ public readonly record struct StructureTile(
         new(type, material, StructureCategory.Station, PropDestructibility.Create(durability, harvestTier), DoorState.Closed, WallConnectivityMask.None, false, 0f);
 
     /// <summary>
-    /// Creates a solid furniture tile instance (e.g. chest, bed).
+    /// Creates a furniture or defense tile instance (e.g. chest, bed, barricade, spike trap).
     /// </summary>
-    public static StructureTile CreateFurniture(StructureType type, StructureMaterial material, float durability = 80f, byte harvestTier = 1) =>
-        new(type, material, StructureCategory.Furniture, PropDestructibility.Create(durability, harvestTier), DoorState.Closed, WallConnectivityMask.None, false, 0f);
+    public static StructureTile CreateFurniture(StructureType type, StructureMaterial material, float durability = 80f, byte harvestTier = 1, float moveSpeedMultiplier = 0f) =>
+        new(type, material, StructureCategory.Furniture, PropDestructibility.Create(durability, harvestTier), DoorState.Closed, WallConnectivityMask.None, false, moveSpeedMultiplier);
 }

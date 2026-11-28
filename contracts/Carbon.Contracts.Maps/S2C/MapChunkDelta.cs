@@ -151,4 +151,8 @@ public sealed partial class MapChunkDelta : PacketBase<MapChunkDelta>, IPacketSt
     /// <summary>Tree type per planted tree (<c>Carbon.Maps.Props.MapPropType</c>), parallel to <see cref="PlantedIndices"/>.</summary>
     [SerializeOrder(32)]
     public ReadOnlyMemory<byte> PlantedTypes { get; set; }
+
+    /// <summary>Local tile indices explicitly marked as no-roof zones (ADR-046 D3).</summary>
+    [SerializeOrder(33)]
+    public ReadOnlyMemory<ushort> NoRoofIndices { get; set; }
 }
