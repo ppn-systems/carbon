@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -200,13 +201,42 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         batch.DrawRectangle(in map, s_mapBorder, 1f);
     }
 
-    /// <summary>Pass 3: the north letter on the top edge.</summary>
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth)
+    /// <summary>Pass 3: the north letter on the top edge and tile coordinates in the footer.</summary>
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, int viewportWidth)
     {
+        ArgumentNullException.ThrowIfNull(world);
+        RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth);
         RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth);
         ColorRgba outline = CarbonUiPalette.TextOutline;
         RectangleF northBox = new(map.X + (map.Width * 0.5f) - 8f, map.Y - 7f, 16f, 16f);
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("minimap.north"), in northBox, CarbonUiPalette.TextWarm, outline);
+
+        float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
+        Vector2 pos = world.LocalPlayerInterpolatedPosition;
+        int tileX = (int)MathF.Floor(pos.X / tileSize);
+        int tileY = (int)MathF.Floor(pos.Y / tileSize);
+        Span<char> coordBuf = stackalloc char[32];
+        ReadOnlySpan<char> coords = FormatCoordinates(tileX, tileY, coordBuf);
+        if (!coords.IsEmpty)
+        {
+            RectangleF footerBox = new(map.X, map.Bottom + 1f, map.Width, frame.Bottom - map.Bottom - 2f);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, font, coords, in footerBox, CarbonUiPalette.TextMuted, outline);
+        }
+    }
+
+    /// <summary>Formats tile coordinates as <c>"X, Y"</c> into <paramref name="buffer"/> without allocating.</summary>
+    internal static ReadOnlySpan<char> FormatCoordinates(int tileX, int tileY, Span<char> buffer)
+    {
+        if (!tileX.TryFormat(buffer, out int xLen, provider: CultureInfo.InvariantCulture) || xLen + 2 >= buffer.Length)
+        {
+            return [];
+        }
+
+        buffer[xLen] = ',';
+        buffer[xLen + 1] = ' ';
+        return tileY.TryFormat(buffer[(xLen + 2)..], out int yLen, provider: CultureInfo.InvariantCulture)
+            ? buffer[..(xLen + 2 + yLen)]
+            : [];
     }
 
     /// <inheritdoc/>

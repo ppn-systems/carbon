@@ -791,7 +791,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Minimap:
                 if (this.Settings.ShowMinimap)
                 {
-                    _minimap.DrawText(spriteBatch, f.Font, f.ViewportWidth);
+                    _minimap.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth);
                 }
 
                 break;

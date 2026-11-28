@@ -263,6 +263,16 @@ public sealed class MinimapTests
     public void HudComposition_MainHud_DrawsTheClockAndMinimap() =>
         HudComposition.MainHud.ToArray().Should().Contain([HudElement.Clock, HudElement.Minimap]);
 
+    [Theory]
+    [InlineData(0, 0, "0, 0")]
+    [InlineData(42, -17, "42, -17")]
+    [InlineData(-120, 305, "-120, 305")]
+    public void FormatCoordinates_FormatsTilePairsWithoutAllocating(int tileX, int tileY, string expected)
+    {
+        Span<char> buffer = stackalloc char[32];
+        MinimapRadarWidget.FormatCoordinates(tileX, tileY, buffer).ToString().Should().Be(expected);
+    }
+
     private static RemoteEntityView Actor(ulong id, EntityKind kind, Vector2 position, ushort archetype = 0) =>
         new(id, kind, string.Empty, position, Vector2.Zero, 8f, 10f, 10f, ArchetypeId: archetype);
 

@@ -34,12 +34,15 @@ internal static class HudLayout
     /// <summary>Inner padding of the square minimap frame.</summary>
     internal const float MapPadding = 8f;
 
+    /// <summary>Footer strip below the map reserved for tile coordinates.</summary>
+    internal const float MapFooterHeight = 12f;
+
     /// <summary>Vertical gap between stacked panels.</summary>
     internal const float Gap = 6f;
 
     /// <summary>Gets the minimap frame at the top-right corner.</summary>
     internal static RectangleF GetMinimapFrameRect(int viewportWidth) =>
-        new(viewportWidth - EdgeMargin - ColumnWidth, TopMargin, ColumnWidth, MapSize + (MapPadding * 2f));
+        new(viewportWidth - EdgeMargin - ColumnWidth, TopMargin, ColumnWidth, MapSize + (MapPadding * 2f) + MapFooterHeight);
 
     /// <summary>Gets the square map viewport inside <see cref="GetMinimapFrameRect"/>.</summary>
     internal static RectangleF GetMinimapMapRect(int viewportWidth)
