@@ -987,15 +987,17 @@ public sealed partial class MultiplayerSession
             _pendingServerVelocity = Vector2.Zero;
             _hasServerReconcile = true;
 
-            int count = pkt.NetworkIds.Length;
+            ReadOnlySpan<ulong> networkIds = pkt.NetworkIds.Span;
+            ReadOnlySpan<float> healths = pkt.CurrentHealths.Span;
+            int count = networkIds.Length;
             for (int i = 0; i < count; i++)
             {
-                ulong netId = pkt.NetworkIds[i];
+                ulong netId = networkIds[i];
                 if (netId == _localNetworkId)
                 {
-                    if (i < pkt.CurrentHealths.Length)
+                    if (i < healths.Length)
                     {
-                        _local.Health = pkt.CurrentHealths[i];
+                        _local.Health = healths[i];
                     }
 
                     continue;

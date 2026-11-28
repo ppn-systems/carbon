@@ -257,11 +257,11 @@ public sealed class RemoteEntityStateTests
     {
         RemoteEntityState state = Spawned();
         using EntityDeltaBatch first = Batch(rows: 1);
-        first.PositionsX = [0f];
-        first.PositionsY = [0f];
+        first.PositionsX = new float[] { 0f };
+        first.PositionsY = new float[] { 0f };
         using EntityDeltaBatch second = Batch(rows: 1);
-        second.PositionsX = [10f];
-        second.PositionsY = [20f];
+        second.PositionsX = new float[] { 10f };
+        second.PositionsY = new float[] { 20f };
 
         state.ApplyDelta(first, index: 0, snapshotTime: 1.0);
         state.ApplyDelta(second, index: 0, snapshotTime: 2.0);
@@ -277,8 +277,8 @@ public sealed class RemoteEntityStateTests
         RemoteEntityState state = Spawned();
         Vector2 facing = state.FacingDir;
         using EntityDeltaBatch batch = Batch(rows: 1);
-        batch.VelocitiesX = [1.5f];
-        batch.VelocitiesY = [1.3f];
+        batch.VelocitiesX = new float[] { 1.5f };
+        batch.VelocitiesY = new float[] { 1.3f };
 
         state.ApplyDelta(batch, index: 0, snapshotTime: 1.0);
 
@@ -294,9 +294,9 @@ public sealed class RemoteEntityStateTests
         Vector2 velocity = state.Velocity;
         int before = state.Interpolation.Count;
         using EntityDeltaBatch batch = Batch(rows: 2);
-        batch.PositionsY = [1f];
-        batch.VelocitiesX = [1f];
-        batch.CurrentHealths = [];
+        batch.PositionsY = new float[] { 1f };
+        batch.VelocitiesX = new float[] { 1f };
+        batch.CurrentHealths = ReadOnlyMemory<float>.Empty;
 
         state.ApplyDelta(batch, index: 1, snapshotTime: 3.0);
 
@@ -353,25 +353,30 @@ public sealed class RemoteEntityStateTests
 
     private static EntityDeltaBatch Batch(int rows)
     {
-        EntityDeltaBatch batch = new()
-        {
-            NetworkIds = new ulong[rows],
-            PositionsX = new float[rows],
-            PositionsY = new float[rows],
-            VelocitiesX = new float[rows],
-            VelocitiesY = new float[rows],
-            CurrentHealths = new float[rows],
-        };
+        ulong[] networkIds = new ulong[rows];
+        float[] positionsX = new float[rows];
+        float[] positionsY = new float[rows];
+        float[] velocitiesX = new float[rows];
+        float[] velocitiesY = new float[rows];
+        float[] currentHealths = new float[rows];
         for (int i = 0; i < rows; i++)
         {
-            batch.NetworkIds[i] = 100UL + (ulong)i;
-            batch.PositionsX[i] = 10f + i;
-            batch.PositionsY[i] = 20f + i;
-            batch.VelocitiesX[i] = 0f;
-            batch.VelocitiesY[i] = -3f;
-            batch.CurrentHealths[i] = 80f + i;
+            networkIds[i] = 100UL + (ulong)i;
+            positionsX[i] = 10f + i;
+            positionsY[i] = 20f + i;
+            velocitiesX[i] = 0f;
+            velocitiesY[i] = -3f;
+            currentHealths[i] = 80f + i;
         }
 
-        return batch;
+        return new EntityDeltaBatch
+        {
+            NetworkIds = networkIds,
+            PositionsX = positionsX,
+            PositionsY = positionsY,
+            VelocitiesX = velocitiesX,
+            VelocitiesY = velocitiesY,
+            CurrentHealths = currentHealths,
+        };
     }
 }

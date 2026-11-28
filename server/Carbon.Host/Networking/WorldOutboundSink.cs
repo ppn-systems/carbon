@@ -16,6 +16,7 @@ using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
+using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
 using Nalix.Network.Connections;
 using Nalix.Runtime.Extensions;
@@ -30,7 +31,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
 {
     private readonly SessionTransportRegistry _transportRegistry;
     private readonly ILogger<WorldOutboundSink> _logger;
-    private readonly DeltaColumnPool _deltaColumns = new();
+    private readonly TypedObjectPool<DeltaColumns> _deltaColumns;
     private readonly StatusEffectColumnPool _statusEffectColumns = new();
     private volatile IConnectionHub? _hub;
 
@@ -43,6 +44,8 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     {
         _transportRegistry = transportRegistry ?? throw new ArgumentNullException(nameof(transportRegistry));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _ = ObjectPool.Default.SetMaxCapacity<DeltaColumns>(256);
+        _deltaColumns = ObjectPool.Default.CreateTypedPool<DeltaColumns>();
     }
 
     /// <summary>Binds the live connection hub created by the host builder.</summary>
@@ -94,8 +97,17 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             return;
         }
 
-        // PERF-3: exact-length columns come from a per-count pool and go back once the send completes.
-        DeltaColumns columns = _deltaColumns.Rent(entries);
+        DeltaColumns columns;
+        if (entries.Length == 0)
+        {
+            columns = DeltaColumns.Empty;
+        }
+        else
+        {
+            columns = _deltaColumns.Get();
+            columns.CopyFrom(entries);
+        }
+
         if (dgram is not null)
         {
             _ = DispatchEntityDeltaBatchDatagramAsync(dgram, serverTick, lastProcessedClientTick, selfX, selfY, columns, _deltaColumns, _logger);
@@ -583,7 +595,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         float selfX,
         float selfY,
         DeltaColumns columns,
-        DeltaColumnPool pool,
+        TypedObjectPool<DeltaColumns> pool,
         ILogger logger)
     {
         try
@@ -605,7 +617,10 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         }
         finally
         {
-            pool.Return(columns);
+            if (!ReferenceEquals(columns, DeltaColumns.Empty))
+            {
+                pool.Return(columns);
+            }
         }
     }
 
@@ -616,7 +631,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         float selfX,
         float selfY,
         DeltaColumns columns,
-        DeltaColumnPool pool,
+        TypedObjectPool<DeltaColumns> pool,
         ILogger logger)
     {
         try
@@ -638,7 +653,10 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         }
         finally
         {
-            pool.Return(columns);
+            if (!ReferenceEquals(columns, DeltaColumns.Empty))
+            {
+                pool.Return(columns);
+            }
         }
     }
 
@@ -665,12 +683,12 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     // The columns go back to the pool after the send; the (possibly pooled) packet must not keep pointing at them.
     internal static void ClearColumns(EntityDeltaBatch pkt)
     {
-        pkt.NetworkIds = [];
-        pkt.PositionsX = [];
-        pkt.PositionsY = [];
-        pkt.VelocitiesX = [];
-        pkt.VelocitiesY = [];
-        pkt.CurrentHealths = [];
+        pkt.NetworkIds = ReadOnlyMemory<ulong>.Empty;
+        pkt.PositionsX = ReadOnlyMemory<float>.Empty;
+        pkt.PositionsY = ReadOnlyMemory<float>.Empty;
+        pkt.VelocitiesX = ReadOnlyMemory<float>.Empty;
+        pkt.VelocitiesY = ReadOnlyMemory<float>.Empty;
+        pkt.CurrentHealths = ReadOnlyMemory<float>.Empty;
     }
 
     /// <inheritdoc/>

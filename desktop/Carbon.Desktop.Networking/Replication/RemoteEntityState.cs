@@ -154,23 +154,28 @@ internal sealed class RemoteEntityState
     /// <param name="snapshotTime">Server time of the batch, in seconds.</param>
     public void ApplyDelta(EntityDeltaBatch pkt, int index, double snapshotTime)
     {
-        if (index < pkt.PositionsX.Length && index < pkt.PositionsY.Length)
+        ReadOnlySpan<float> posX = pkt.PositionsX.Span;
+        ReadOnlySpan<float> posY = pkt.PositionsY.Span;
+        if (index < posX.Length && index < posY.Length)
         {
-            this.Position = new Vector2(pkt.PositionsX[index], pkt.PositionsY[index]);
+            this.Position = new Vector2(posX[index], posY[index]);
         }
 
-        if (index < pkt.VelocitiesX.Length && index < pkt.VelocitiesY.Length)
+        ReadOnlySpan<float> velX = pkt.VelocitiesX.Span;
+        ReadOnlySpan<float> velY = pkt.VelocitiesY.Span;
+        if (index < velX.Length && index < velY.Length)
         {
-            this.Velocity = new Vector2(pkt.VelocitiesX[index], pkt.VelocitiesY[index]);
+            this.Velocity = new Vector2(velX[index], velY[index]);
             if (this.Velocity.LengthSquared() > 4f)
             {
                 this.FacingDir = Vector2.Normalize(this.Velocity);
             }
         }
 
-        if (index < pkt.CurrentHealths.Length)
+        ReadOnlySpan<float> healths = pkt.CurrentHealths.Span;
+        if (index < healths.Length)
         {
-            this.CurrentHealth = pkt.CurrentHealths[index];
+            this.CurrentHealth = healths[index];
         }
 
         _ = this.Interpolation.PushSnapshot(new TransformSnapshot(snapshotTime, this.Position, this.Velocity));

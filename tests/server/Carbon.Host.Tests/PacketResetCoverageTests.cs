@@ -189,6 +189,18 @@ public sealed partial class PacketResetCoverageTests
             return array;
         }
 
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ReadOnlyMemory<>))
+        {
+            Type element = type.GetGenericArguments()[0];
+            Array array = Array.CreateInstance(element, 3);
+            for (int i = 0; i < array.Length; i++)
+            {
+                array.SetValue(Sample(element, null), i);
+            }
+
+            return Activator.CreateInstance(type, array)!;
+        }
+
         throw new NotSupportedException($"Add a sample for {type} so its reset is covered.");
     }
 

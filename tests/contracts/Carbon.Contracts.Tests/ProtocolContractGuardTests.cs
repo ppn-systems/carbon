@@ -214,17 +214,17 @@ public sealed class ProtocolContractGuardTests
             LastProcessedClientTick = 42,
             SelfPositionX = 10f,
             SelfPositionY = 20f,
-            NetworkIds = [1001UL, 1002UL],
-            PositionsX = [11f, 22f],
-            PositionsY = [33f, 44f],
-            VelocitiesX = [1f, -1f],
-            VelocitiesY = [0f, 2f],
-            CurrentHealths = [100f, 80f],
+            NetworkIds = new ulong[] { 1001UL, 1002UL },
+            PositionsX = new float[] { 11f, 22f },
+            PositionsY = new float[] { 33f, 44f },
+            VelocitiesX = new float[] { 1f, -1f },
+            VelocitiesY = new float[] { 0f, 2f },
+            CurrentHealths = new float[] { 100f, 80f },
         };
         using EntityDeltaBatch batchCopy = EntityDeltaBatch.Deserialize(batch.Serialize());
         Assert.Equal(900UL, batchCopy.ServerTick);
-        Assert.Equal(batch.NetworkIds, batchCopy.NetworkIds);
-        Assert.Equal(batch.CurrentHealths, batchCopy.CurrentHealths);
+        Assert.Equal(batch.NetworkIds.ToArray(), batchCopy.NetworkIds.ToArray());
+        Assert.Equal(batch.CurrentHealths.ToArray(), batchCopy.CurrentHealths.ToArray());
 
         using InventorySlotItem slot = new()
         {
