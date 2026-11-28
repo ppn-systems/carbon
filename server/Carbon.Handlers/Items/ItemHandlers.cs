@@ -13,6 +13,7 @@ using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
+using Nalix.Framework.Memory.Pools;
 
 namespace Carbon.Handlers.Items;
 
@@ -44,25 +45,32 @@ public sealed partial class ItemHandlers
 
         // Captured before the first await: the pooled context may be recycled while it is suspended (audit TS-4).
         IPacketSender sender = context.Sender;
-        List<(ushort SlotIndex, ItemSlot Slot)> snapshot = [];
+        List<(ushort SlotIndex, ItemSlot Slot)> snapshot = ListPool<(ushort SlotIndex, ItemSlot Slot)>.Instance.Rent(32);
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        if (_world.GetInventorySnapshot(connectionId, snapshot))
+        try
         {
-            for (int i = 0; i < snapshot.Count; i++)
+            if (_world.GetInventorySnapshot(connectionId, snapshot))
             {
-                (ushort slotIndex, ItemSlot slot) = snapshot[i];
-                using PacketScope<InventorySlotItem> lease = PacketFactory<InventorySlotItem>.Acquire();
-                InventorySlotItem pkt = lease.Value;
-                pkt.IsEndOfStream = false;
-                pkt.IsTerminator = false;
-                pkt.SlotIndex = slotIndex;
-                pkt.ItemId = (ushort)slot.ItemId;
-                pkt.Count = slot.Quantity;
-                pkt.Durability = slot.Durability;
-                pkt.UpgradeLevel = slot.UpgradeLevel;
-                pkt.FreshnessSeconds = slot.FreshnessSeconds;
-                await sender.ReplyAsync(pkt).ConfigureAwait(false);
+                for (int i = 0; i < snapshot.Count; i++)
+                {
+                    (ushort slotIndex, ItemSlot slot) = snapshot[i];
+                    using PacketScope<InventorySlotItem> lease = PacketFactory<InventorySlotItem>.Acquire();
+                    InventorySlotItem pkt = lease.Value;
+                    pkt.IsEndOfStream = false;
+                    pkt.IsTerminator = false;
+                    pkt.SlotIndex = slotIndex;
+                    pkt.ItemId = (ushort)slot.ItemId;
+                    pkt.Count = slot.Quantity;
+                    pkt.Durability = slot.Durability;
+                    pkt.UpgradeLevel = slot.UpgradeLevel;
+                    pkt.FreshnessSeconds = slot.FreshnessSeconds;
+                    await sender.ReplyAsync(pkt).ConfigureAwait(false);
+                }
             }
+        }
+        finally
+        {
+            ListPool<(ushort SlotIndex, ItemSlot Slot)>.Instance.Return(snapshot, true);
         }
 
         using PacketScope<InventorySlotItem> termLease = PacketFactory<InventorySlotItem>.Acquire();

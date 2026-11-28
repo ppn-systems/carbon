@@ -47,53 +47,12 @@ public sealed partial class MapHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         int chunkX = req.ChunkX;
         int chunkY = req.ChunkY;
+        uint knownRevision = req.KnownRevision;
 
-        MapChunkDelta? snapshot = null;
-        try
+        using PacketScope<MapChunkDelta> lease = PacketFactory<MapChunkDelta>.Acquire();
+        if (_world.TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, lease.Value, isEndOfStream: false))
         {
-            if (_world.TryCreateChunkDeltaPacket(connectionId, chunkX, chunkY, req.KnownRevision, out snapshot) && snapshot is not null)
-            {
-                using PacketScope<MapChunkDelta> lease = PacketFactory<MapChunkDelta>.Acquire();
-                MapChunkDelta row = lease.Value;
-                row.IsEndOfStream = false;
-                row.IsTerminator = false;
-                row.ChunkX = snapshot.ChunkX;
-                row.ChunkY = snapshot.ChunkY;
-                row.Revision = snapshot.Revision;
-                row.TileIndices = snapshot.TileIndices;
-                row.TileBiomes = snapshot.TileBiomes;
-                row.TileHeightLevels = snapshot.TileHeightLevels;
-                row.TileVariants = snapshot.TileVariants;
-                row.TileTraits = snapshot.TileTraits;
-                row.PropIndices = snapshot.PropIndices;
-                row.PropDurabilities = snapshot.PropDurabilities;
-                row.PropDestroyed = snapshot.PropDestroyed;
-                row.PropGrowthStages = snapshot.PropGrowthStages;
-                row.PlantedIndices = snapshot.PlantedIndices;
-                row.PlantedTypes = snapshot.PlantedTypes;
-                row.StructureIndices = snapshot.StructureIndices;
-                row.StructureTypes = snapshot.StructureTypes;
-                row.StructureDurabilities = snapshot.StructureDurabilities;
-                row.StructureDoorStates = snapshot.StructureDoorStates;
-                row.StructureConnectivities = snapshot.StructureConnectivities;
-                row.SiteIndices = snapshot.SiteIndices;
-                row.SiteTypes = snapshot.SiteTypes;
-                row.SiteRotations = snapshot.SiteRotations;
-                row.SiteStages = snapshot.SiteStages;
-                row.SiteSizes = snapshot.SiteSizes;
-                row.SiteWorkDone = snapshot.SiteWorkDone;
-                row.SiteOwnerIds = snapshot.SiteOwnerIds;
-                row.RecordIndices = snapshot.RecordIndices;
-                row.RecordOwnerIds = snapshot.RecordOwnerIds;
-                row.RecordAnchorOffsets = snapshot.RecordAnchorOffsets;
-                row.RecordRotations = snapshot.RecordRotations;
-                row.RecordFloorsBeneath = snapshot.RecordFloorsBeneath;
-                await sender.ReplyAsync(row).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            snapshot?.Dispose();
+            await sender.ReplyAsync(lease.Value).ConfigureAwait(false);
         }
 
         using PacketScope<MapChunkDelta> termLease = PacketFactory<MapChunkDelta>.Acquire();

@@ -25,6 +25,20 @@ public interface IWorldMapService
     bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet);
 
     /// <summary>
+    /// Populates a caller-owned (typically pooled) <see cref="MapChunkDelta"/> packet directly for the requested chunk
+    /// when its revision exceeds <paramref name="knownRevision"/>, avoiding intermediate DTO allocation and field copying.
+    /// Applies the same requester reach guard as <see cref="TryCreateChunkDeltaPacket"/>.
+    /// </summary>
+    /// <param name="connectionId">The requesting connection.</param>
+    /// <param name="chunkX">Chunk X.</param>
+    /// <param name="chunkY">Chunk Y.</param>
+    /// <param name="knownRevision">The client's cached revision of the chunk.</param>
+    /// <param name="target">Destination pooled packet to populate.</param>
+    /// <param name="isEndOfStream">Whether this packet concludes the stream batch.</param>
+    /// <returns>Whether a newer delta was populated into <paramref name="target"/>.</returns>
+    bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true);
+
+    /// <summary>
     /// Queues a harvest of the natural prop on the tile; completes after the next tick has processed it (ADR-017).
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(ulong connectionId, int tileX, int tileY);

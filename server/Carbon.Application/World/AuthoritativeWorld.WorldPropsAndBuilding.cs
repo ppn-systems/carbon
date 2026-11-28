@@ -276,6 +276,29 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
+    /// <inheritdoc/>
+    public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+
+        lock (_gate)
+        {
+            if (!this.IsChunkInRequestReachLocked(connectionId, chunkX, chunkY))
+            {
+                this.NoteRefusedChunkRequestLocked(connectionId, chunkX, chunkY);
+                return false;
+            }
+
+            if (this.TryGetReadyChunkDeltaLocked(chunkX, chunkY, knownRevision, out ChunkDelta? delta) && delta is not null)
+            {
+                ChunkDeltaPacketMapper.PopulatePacket(delta, target, isEndOfStream);
+                return true;
+            }
+
+            return false;
+        }
+    }
+
     /// <summary>Reads a chunk's delta with no requester check, for tests that inspect the world from outside.</summary>
     internal bool TryReadChunkDelta(int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet)
     {
@@ -320,14 +343,26 @@ public sealed partial class AuthoritativeWorld
         _nextChunkRefusalLogTick = _currentTick + (this.TickRate * 60UL);
     }
 
-    private bool TryCreateChunkDeltaPacketLocked(int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet)
+    private bool TryGetReadyChunkDeltaLocked(int chunkX, int chunkY, uint knownRevision, out ChunkDelta? delta)
     {
         // A village chunk is never served before its buildings exist (ADR-025).
         _settlements.EnsureVillageBuilt(chunkX, chunkY);
-        if (_chunkWorld.TryGetDelta(chunkX, chunkY, out ChunkDelta? delta) &&
-            delta is not null &&
-            !delta.IsEmpty &&
-            delta.Revision > knownRevision)
+        if (_chunkWorld.TryGetDelta(chunkX, chunkY, out ChunkDelta? found) &&
+            found is not null &&
+            !found.IsEmpty &&
+            found.Revision > knownRevision)
+        {
+            delta = found;
+            return true;
+        }
+
+        delta = null;
+        return false;
+    }
+
+    private bool TryCreateChunkDeltaPacketLocked(int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet)
+    {
+        if (this.TryGetReadyChunkDeltaLocked(chunkX, chunkY, knownRevision, out ChunkDelta? delta) && delta is not null)
         {
             packet = ChunkDeltaPacketMapper.ToPacket(delta, isEndOfStream: true);
             return true;

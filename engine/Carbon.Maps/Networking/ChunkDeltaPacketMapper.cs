@@ -28,7 +28,22 @@ public static class ChunkDeltaPacketMapper
     /// <returns>Populated <see cref="MapChunkDelta"/> wire DTO.</returns>
     public static MapChunkDelta ToPacket(ChunkDelta delta, bool isEndOfStream = true)
     {
+        MapChunkDelta packet = new();
+        PopulatePacket(delta, packet, isEndOfStream);
+        return packet;
+    }
+
+    /// <summary>
+    /// Populates an existing (typically pooled) <see cref="MapChunkDelta"/> packet directly from a domain
+    /// <see cref="ChunkDelta"/> snapshot without allocating an intermediate DTO wrapper.
+    /// </summary>
+    /// <param name="delta">Source chunk delta.</param>
+    /// <param name="target">Destination wire packet to populate.</param>
+    /// <param name="isEndOfStream">Whether this packet concludes the stream batch.</param>
+    public static void PopulatePacket(ChunkDelta delta, MapChunkDelta target, bool isEndOfStream = true)
+    {
         ArgumentNullException.ThrowIfNull(delta);
+        ArgumentNullException.ThrowIfNull(target);
 
         int tileCount = delta.Tiles.Count;
         ushort[] tileIndices = tileCount == 0 ? [] : new ushort[tileCount];
@@ -133,42 +148,39 @@ public static class ChunkDeltaPacketMapper
             ri++;
         }
 
-        return new MapChunkDelta
-        {
-            IsEndOfStream = isEndOfStream,
-            IsTerminator = false,
-            ChunkX = delta.ChunkX,
-            ChunkY = delta.ChunkY,
-            Revision = delta.Revision,
-            TileIndices = tileIndices,
-            TileBiomes = tileBiomes,
-            TileHeightLevels = tileHeightLevels,
-            TileVariants = tileVariants,
-            TileTraits = tileTraits,
-            PropIndices = propIndices,
-            PropDurabilities = propDurabilities,
-            PropDestroyed = propDestroyed,
-            PropGrowthStages = propStages,
-            PlantedIndices = plantedIndices,
-            PlantedTypes = plantedTypes,
-            StructureIndices = structIndices,
-            StructureTypes = structTypes,
-            StructureDurabilities = structDurabilities,
-            StructureDoorStates = structDoorStates,
-            StructureConnectivities = structConnectivities,
-            SiteIndices = siteIndices,
-            SiteTypes = siteTypes,
-            SiteRotations = siteRotations,
-            SiteStages = siteStages,
-            SiteSizes = siteSizes,
-            SiteWorkDone = siteWorkDone,
-            SiteOwnerIds = siteOwners,
-            RecordIndices = recordIndices,
-            RecordOwnerIds = recordOwners,
-            RecordAnchorOffsets = recordOffsets,
-            RecordRotations = recordRotations,
-            RecordFloorsBeneath = recordFloors
-        };
+        target.IsEndOfStream = isEndOfStream;
+        target.IsTerminator = false;
+        target.ChunkX = delta.ChunkX;
+        target.ChunkY = delta.ChunkY;
+        target.Revision = delta.Revision;
+        target.TileIndices = tileIndices;
+        target.TileBiomes = tileBiomes;
+        target.TileHeightLevels = tileHeightLevels;
+        target.TileVariants = tileVariants;
+        target.TileTraits = tileTraits;
+        target.PropIndices = propIndices;
+        target.PropDurabilities = propDurabilities;
+        target.PropDestroyed = propDestroyed;
+        target.PropGrowthStages = propStages;
+        target.PlantedIndices = plantedIndices;
+        target.PlantedTypes = plantedTypes;
+        target.StructureIndices = structIndices;
+        target.StructureTypes = structTypes;
+        target.StructureDurabilities = structDurabilities;
+        target.StructureDoorStates = structDoorStates;
+        target.StructureConnectivities = structConnectivities;
+        target.SiteIndices = siteIndices;
+        target.SiteTypes = siteTypes;
+        target.SiteRotations = siteRotations;
+        target.SiteStages = siteStages;
+        target.SiteSizes = siteSizes;
+        target.SiteWorkDone = siteWorkDone;
+        target.SiteOwnerIds = siteOwners;
+        target.RecordIndices = recordIndices;
+        target.RecordOwnerIds = recordOwners;
+        target.RecordAnchorOffsets = recordOffsets;
+        target.RecordRotations = recordRotations;
+        target.RecordFloorsBeneath = recordFloors;
     }
 
     /// <summary>
