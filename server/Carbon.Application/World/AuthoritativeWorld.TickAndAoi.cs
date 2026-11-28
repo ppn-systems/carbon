@@ -21,10 +21,12 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.Events;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
+using Carbon.Survival.Stamina;
 
 namespace Carbon.Application.World;
 
@@ -46,19 +48,35 @@ public sealed partial class AuthoritativeWorld
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
                 PlayerState state = kvp.Value;
-                bool isMoving;
-                bool isSprinting = false;
+                bool inputMoving = false;
+                bool wantsSprint = false;
                 if (state.HasPendingInput)
                 {
-                    isMoving = state.PendingDirection.LengthSquared() > 1e-4f;
-                    if (isMoving)
+                    inputMoving = state.PendingDirection.LengthSquared() > 1e-4f;
+                    if (inputMoving)
                     {
                         this.WakeLocked(state);
                     }
-                    // ADR-033: sprint drains stamina and is off while exhausted.
-                    isSprinting = isMoving && state.PendingSprint && _stamina.TrySprint(state, dt);
 
-                    float speed = (isSprinting ? SprintSpeed : BaseWalkSpeed) * state.Stats.MoveSpeedMultiplier * _needs.GetMoveScale(state.Entity)
+                    wantsSprint = inputMoving && state.PendingSprint;
+                }
+
+                bool isMoving = inputMoving || this.IsPlayerMovingLocked(state);
+                StaminaTickResult staminaStep = _stamina.StepTick(
+                    state,
+                    dt,
+                    wantsSprint,
+                    isSwimming: state.SwimState >= SwimState.Swimming,
+                    isMoving: isMoving,
+                    _statusEffects.GetStaminaRegenMultiplier(state.Entity));
+                bool isSprinting = staminaStep.IsSprinting;
+
+                if (state.HasPendingInput)
+                {
+                    // ADR-033: sprint drains stamina and is off while exhausted.
+                    float speed = (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
+                        * state.Stats.MoveSpeedMultiplier
+                        * _needs.GetMoveScale(state.Entity)
                         * _statusEffects.GetMoveScale(state.Entity);
                     _simulation.EnqueueCommand(SimulationCommand.MoveInput(
                         state.Entity,
@@ -66,14 +84,6 @@ public sealed partial class AuthoritativeWorld
                         speed,
                         state.LastClientTick));
                     state.HasPendingInput = false;
-                }
-
-                // ADR-032 on the ADR-033 seam: swimming and diving strokes cost stamina like sprinting.
-                bool isSwimStroke = !isSprinting && state.SwimState >= SwimState.Swimming && this.IsPlayerMovingLocked(state) &&
-                    _stamina.DrainSwim(state, dt);
-                if (!isSprinting && !isSwimStroke)
-                {
-                    _stamina.Regenerate(state, dt, this.IsPlayerMovingLocked(state), _statusEffects.GetStaminaRegenMultiplier(state.Entity));
                 }
 
                 state.RegenerateMana(dt);

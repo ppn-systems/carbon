@@ -99,10 +99,6 @@ public sealed partial class ServerAuthorityTests
     /// </summary>
     private static readonly HashSet<string> s_numericConstantAllowlist = new(StringComparer.Ordinal)
     {
-        // Client-side movement speeds duplicated from the server for prediction. Audit: sync via config packet.
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|SprintSpeed",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WalkSpeed",
-
         // Visual only: terrain apron mesh extent ("reach" is a false positive).
         "desktop/Carbon.Desktop.Rendering/World/ChunkGeometryBaker.cs|apronReach",
     };

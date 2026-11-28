@@ -28,6 +28,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     private readonly SessionTransportRegistry _transportRegistry;
     private readonly ILogger<WorldOutboundSink> _logger;
     private readonly DeltaColumnPool _deltaColumns = new();
+    private readonly StatusEffectColumnPool _statusEffectColumns = new();
     private readonly PacketPool _packets;
     private volatile IConnectionHub? _hub;
 
@@ -274,8 +275,9 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             return;
         }
 
-        // Change-driven (ADR-029 D9), never per tick: the entries are copied because the span does not outlive the call.
-        _ = DispatchStatusEffectsAsync(conn, entries.ToArray(), _packets, _logger);
+        // Change-driven (ADR-029 D9), never per tick: exact-length columns are rented and returned after async send completes (ALLOC-6).
+        StatusEffectColumns columns = _statusEffectColumns.Rent(entries);
+        _ = DispatchStatusEffectsAsync(conn, columns, _statusEffectColumns, _packets, _logger);
     }
 
     /// <inheritdoc/>
@@ -1009,51 +1011,70 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     /// <summary>Copies the owner's effect list (ADR-029 D9, with levels per ADR-036 D4) into the packet's parallel arrays.</summary>
     internal static void PopulateStatusEffectSync(StatusEffectSync pkt, ReadOnlySpan<StatusEffectEntry> entries)
     {
-        ushort[] ids = new ushort[entries.Length];
-        byte[] stacks = new byte[entries.Length];
-        uint[] remaining = new uint[entries.Length];
-        uint[] duration = new uint[entries.Length];
-        float[] magnitudes = new float[entries.Length];
-        byte[] sourceKinds = new byte[entries.Length];
-        ushort[] sourceIds = new ushort[entries.Length];
-        byte[] levels = new byte[entries.Length];
-        for (int i = 0; i < entries.Length; i++)
+        if (entries.Length == 0)
         {
-            StatusEffectEntry entry = entries[i];
-            ids[i] = entry.EffectId;
-            stacks[i] = entry.Stacks;
-            remaining[i] = entry.RemainingMs;
-            duration[i] = entry.DurationMs;
-            magnitudes[i] = entry.Magnitude;
-            sourceKinds[i] = entry.SourceKind;
-            sourceIds[i] = entry.SourceId;
-            levels[i] = entry.Level;
+            PopulateStatusEffectSync(pkt, StatusEffectColumns.Empty);
+            return;
         }
 
-        pkt.EffectIds = ids;
-        pkt.Stacks = stacks;
-        pkt.RemainingMs = remaining;
-        pkt.DurationMs = duration;
-        pkt.Magnitudes = magnitudes;
-        pkt.SourceKinds = sourceKinds;
-        pkt.SourceIds = sourceIds;
-        pkt.Levels = levels;
+        StatusEffectColumns columns = new(entries.Length);
+        columns.CopyFrom(entries);
+        PopulateStatusEffectSync(pkt, columns);
     }
 
-    private static async Task DispatchStatusEffectsAsync(IConnection connection, StatusEffectEntry[] entries, PacketPool packets, ILogger logger)
+    /// <summary>Assigns pre-populated <paramref name="columns"/> to the packet's parallel arrays.</summary>
+    internal static void PopulateStatusEffectSync(StatusEffectSync pkt, StatusEffectColumns columns)
+    {
+        pkt.EffectIds = columns.EffectIds;
+        pkt.Stacks = columns.Stacks;
+        pkt.RemainingMs = columns.RemainingMs;
+        pkt.DurationMs = columns.DurationMs;
+        pkt.Magnitudes = columns.Magnitudes;
+        pkt.SourceKinds = columns.SourceKinds;
+        pkt.SourceIds = columns.SourceIds;
+        pkt.Levels = columns.Levels;
+    }
+
+    internal static void ClearStatusEffectColumns(StatusEffectSync pkt)
+    {
+        pkt.EffectIds = [];
+        pkt.Stacks = [];
+        pkt.RemainingMs = [];
+        pkt.DurationMs = [];
+        pkt.Magnitudes = [];
+        pkt.SourceKinds = [];
+        pkt.SourceIds = [];
+        pkt.Levels = [];
+    }
+
+    private static async Task DispatchStatusEffectsAsync(
+        IConnection connection,
+        StatusEffectColumns columns,
+        StatusEffectColumnPool pool,
+        PacketPool packets,
+        ILogger logger)
     {
         try
         {
             using PacketLease<StatusEffectSync> lease = packets.Rent<StatusEffectSync>();
-            StatusEffectSync pkt = lease.Value;
-            PopulateStatusEffectSync(pkt, entries);
-
-            bool encrypt = connection.Algorithm != CipherSuiteType.None;
-            await connection.SendAsync(pkt, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            PopulateStatusEffectSync(lease.Value, columns);
+            try
+            {
+                bool encrypt = connection.Algorithm != CipherSuiteType.None;
+                await connection.SendAsync(lease.Value, enableEncrypt: encrypt, CancellationToken.None).ConfigureAwait(false);
+            }
+            finally
+            {
+                ClearStatusEffectColumns(lease.Value);
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(StatusEffectSync), ex);
+        }
+        finally
+        {
+            pool.Return(columns);
         }
     }
 

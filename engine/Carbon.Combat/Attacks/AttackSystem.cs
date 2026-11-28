@@ -32,11 +32,12 @@ public sealed class AttackSystem : ISimulationSystem
     /// Initializes a new instance of the <see cref="AttackSystem"/> class with an immutable profile table.
     /// </summary>
     /// <param name="profiles">Attack profiles indexed by <see cref="AttackStateComponent.ProfileId"/>.</param>
-    /// <param name="effects">Hit / projectile side effects (defaults to <see cref="DefaultAttackEffects"/>).</param>
+    /// <param name="effects">Hit / projectile side effects.</param>
     /// <exception cref="ArgumentException">Thrown when a profile fails <see cref="AttackProfile.Validate"/>.</exception>
-    public AttackSystem(ReadOnlySpan<AttackProfile> profiles, IAttackEffects? effects = null)
+    public AttackSystem(ReadOnlySpan<AttackProfile> profiles, IAttackEffects effects)
     {
-        _effects = effects ?? DefaultAttackEffects.Instance;
+        ArgumentNullException.ThrowIfNull(effects);
+        _effects = effects;
         ArgumentOutOfRangeException.ThrowIfGreaterThan(profiles.Length, ushort.MaxValue + 1);
         for (int i = 0; i < profiles.Length; i++)
         {

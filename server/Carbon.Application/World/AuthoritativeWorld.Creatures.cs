@@ -55,8 +55,8 @@ public sealed partial class AuthoritativeWorld
             new ChunkWorldSpawnSurface(chunkWorld),
             chunkWorld.SpawnWorldPosition,
             entropy,
-            new AiBehaviorSystem(chunkWorld.NavGrid, tileSize),
             effects,
+            new AiBehaviorSystem(chunkWorld.NavGrid, tileSize),
             content.Spawning.BossLairs is { } lairs ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance) : null);
     }
 

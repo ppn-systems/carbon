@@ -7,7 +7,6 @@ namespace Carbon.Combat.Attacks;
 
 /// <summary>
 /// Published by <see cref="AttackSystem"/> when a <see cref="AttackKind.Projectile"/> attack releases its projectile.
-/// The projectile itself is a regular simulated entity resolved by <see cref="Projectiles.ProjectileSystem"/>;
 /// <see cref="ArcHeight"/> and <see cref="FlightTicks"/> let clients draw a visual arc.
 /// </summary>
 /// <param name="Owner">Attacking entity.</param>

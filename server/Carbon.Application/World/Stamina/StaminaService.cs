@@ -142,6 +142,40 @@ internal sealed class StaminaService
     }
 
     /// <summary>
+    /// Advances one fixed tick using shared <see cref="StaminaTick.Step"/> rules (ADR-032, ADR-033, DUP-5):
+    /// sprint drain takes priority over swimming strokes, otherwise regenerates after the delay.
+    /// </summary>
+    public StaminaTickResult StepTick(
+        PlayerState state,
+        float deltaSeconds,
+        bool wantsSprint,
+        bool isSwimming,
+        bool isMoving,
+        float effectScale = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        (RestState fatigue, HungerState hunger) = this.ReadNeedsState(state);
+        StaminaTickInput input = new(
+            deltaSeconds,
+            state.Stats.MaxStamina,
+            wantsSprint,
+            isSwimming,
+            isMoving,
+            state.RestMode != Contracts.Entities.RestMode.None,
+            fatigue,
+            hunger,
+            effectScale,
+            state.IsDead);
+        StaminaTickResult result = StaminaTick.Step(ref state.Stamina, this.Config, in input);
+        if (result.Drained)
+        {
+            state.StatsDirty = true;
+        }
+
+        return result;
+    }
+
+    /// <summary>
     /// Regenerates one tick: nothing during the regen delay, then the still or moving rate scaled by rest, fatigue and
     /// hunger and
     /// status effects. A dead player does not regenerate; respawn refills the meter.
@@ -158,16 +192,19 @@ internal sealed class StaminaService
             return;
         }
 
-        RestState fatigue = RestState.Rested;
-        HungerState hunger = HungerState.Fed;
-        if (_simulation.Entities.TryGetComponent(state.Entity, out NeedsComponent needs))
-        {
-            fatigue = needs.Fatigue;
-            hunger = needs.Hunger;
-        }
-
+        (RestState fatigue, HungerState hunger) = this.ReadNeedsState(state);
         StaminaRegenContext context = new(isMoving, state.RestMode != Contracts.Entities.RestMode.None, fatigue, hunger, effectScale);
         state.Stamina.Regenerate(deltaSeconds, state.Stats.MaxStamina, this.Config.GetRegenPerSecond(in context), this.Config);
+    }
+
+    private (RestState Fatigue, HungerState Hunger) ReadNeedsState(PlayerState state)
+    {
+        if (_simulation.Entities.TryGetComponent(state.Entity, out NeedsComponent needs))
+        {
+            return (needs.Fatigue, needs.Hunger);
+        }
+
+        return (RestState.Rested, HungerState.Fed);
     }
 
     /// <summary>Queues a <c>StaminaStatusSync</c> when exhaustion or the refusal count changed since the last push.</summary>

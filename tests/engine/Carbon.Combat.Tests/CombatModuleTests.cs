@@ -7,7 +7,6 @@ using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Damage;
 using Carbon.Combat.Events;
 using Carbon.Combat.Hitboxes;
-using Carbon.Combat.Projectiles;
 using Carbon.Combat.Stats;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS;
@@ -90,23 +89,15 @@ public sealed class CombatModuleTests
     }
 
     [Fact]
-    public void ProjectileSystem_HitsTarget_PublishesDamageAndKillEventsAndDespawns()
+    public void CombatDamage_Apply_PublishesDamageAndKillEvents()
     {
         WorldSimulation world = new(tickRate: 20);
-        world.RegisterSystem(new ProjectileSystem());
-
         Entity attacker = world.SpawnEntity(new Vector2(0f, 0f), radius: 5f);
         Entity enemy = world.SpawnEntity(new Vector2(40f, 0f), radius: 10f);
         world.Entities.SetHealth(enemy, new HealthComponent(25f, 25f));
 
-        Entity bolt = world.SpawnEntity(new Vector2(10f, 0f), radius: 2f);
-        world.Entities.SetCollider(bolt, Collider2D.CreateCircle(2f, isTrigger: true));
-        world.Entities.SetVelocity(bolt, new Velocity2D(600f, 0f)); // Moves 30u in 1 tick (10 -> 40)
-        world.Entities.SetComponent(bolt, new ProjectileComponent(attacker, Damage: 30f, TargetLayerMask: uint.MaxValue, RemainingTicks: 20, IsCritical: true));
+        CombatDamage.Apply(world, attacker, enemy, rawDamage: 30f, isCritical: true).Should().BeTrue();
 
-        _ = world.Update(0.05);
-
-        world.Entities.IsAlive(bolt).Should().BeFalse();
         world.Entities.GetHealth(enemy).IsDead.Should().BeTrue();
         world.GetDirtyFlags(enemy).HasFlag(EntityDirtyMask.Health).Should().BeTrue();
 
@@ -184,37 +175,23 @@ public sealed class CombatModuleTests
     }
 
     [Fact]
-    public void ProjectileSystem_HonorsDefenseStatAndInvulnerability()
+    public void CombatDamage_Apply_HonorsDefenseStatAndInvulnerability()
     {
         WorldSimulation world = new(tickRate: 20);
-        world.RegisterSystem(new ProjectileSystem());
-
         Entity attacker = world.SpawnEntity(Vector2.Zero, radius: 5f);
         Entity armoredTarget = world.SpawnEntity(new Vector2(30f, 0f), radius: 6f);
-        world.Entities.SetCollider(armoredTarget, Collider2D.CreateCircle(6f) with { Layer = 2 });
         world.Entities.SetHealth(armoredTarget, new HealthComponent(100f, 100f));
 
         StatSheet stats = world.Entities.GetAttachmentStore<StatSheet>().GetOrAdd(armoredTarget, static () => new StatSheet());
         stats.SetBase(StatType.Defense, 100f); // 100 / (100 + 100) = 50% mitigation -> 40 * 0.5 = 20
 
-        Entity bolt = world.SpawnEntity(new Vector2(10f, 0f), radius: 2f);
-        world.Entities.SetCollider(bolt, Collider2D.CreateCircle(2f, isTrigger: true));
-        world.Entities.SetVelocity(bolt, new Velocity2D(600f, 0f));
-        world.Entities.SetComponent(bolt, new ProjectileComponent(attacker, Damage: 40f, TargetLayerMask: 2, RemainingTicks: 10));
-
-        _ = world.Update(0.05);
+        CombatDamage.Apply(world, attacker, armoredTarget, rawDamage: 40f).Should().BeTrue();
         world.Entities.GetHealth(armoredTarget).Current.Should().BeApproximately(80f, 0.001f);
 
-        // Mark invulnerable -> next projectile deals 0 damage
+        // Mark invulnerable -> next hit deals 0 damage
         world.Entities.SetComponent(armoredTarget, new CombatStateComponent(CrowdControlMask.Invulnerable, 1f));
-        Entity secondBolt = world.SpawnEntity(new Vector2(10f, 0f), radius: 2f);
-        world.Entities.SetCollider(secondBolt, Collider2D.CreateCircle(2f, isTrigger: true));
-        world.Entities.SetVelocity(secondBolt, new Velocity2D(600f, 0f));
-        world.Entities.SetComponent(secondBolt, new ProjectileComponent(attacker, Damage: 40f, TargetLayerMask: 2, RemainingTicks: 10));
-
-        _ = world.Update(0.05);
+        CombatDamage.Apply(world, attacker, armoredTarget, rawDamage: 40f).Should().BeFalse();
         world.Entities.GetHealth(armoredTarget).Current.Should().BeApproximately(80f, 0.001f);
-        world.Entities.IsAlive(secondBolt).Should().BeFalse();
     }
 
     [Fact]

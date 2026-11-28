@@ -70,9 +70,6 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldCommandHandlers
 {
-    private const float BaseWalkSpeed = 250f;
-    private const float SprintSpeed = 450f;
-
     /// <summary>Chunks streamed around each player, on each axis (the client requests the same ring).</summary>
     private const int StreamChunkRadius = 2;
 

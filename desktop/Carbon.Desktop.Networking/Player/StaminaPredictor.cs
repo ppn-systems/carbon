@@ -48,15 +48,16 @@ internal sealed class StaminaPredictor
     }
 
     /// <summary>
-    /// Predicts one frame: drains sprint when <paramref name="wantsSprint"/> and the meter allows it, otherwise regenerates.
+    /// Predicts one frame: sprint drain takes priority over swim strokes, otherwise regenerates.
     /// Without a synced config nothing is predicted and sprint follows the meter only.
     /// </summary>
     /// <param name="deltaSeconds">Frame seconds.</param>
     /// <param name="wantsSprint">Whether the player holds sprint while moving.</param>
     /// <param name="context">What the body is doing, for the regen rate.</param>
     /// <param name="max">The maximum stamina.</param>
+    /// <param name="isSwimming">Whether the player is in swimming or diving depth.</param>
     /// <returns>Whether the player sprints.</returns>
-    public bool Tick(float deltaSeconds, bool wantsSprint, in StaminaRegenContext context, float max)
+    public bool Tick(float deltaSeconds, bool wantsSprint, in StaminaRegenContext context, float max, bool isSwimming = false)
     {
         if (_flashTimer > 0f)
         {
@@ -69,13 +70,17 @@ internal sealed class StaminaPredictor
             return wantsSprint && _meter.CanSprint;
         }
 
-        if (wantsSprint && _meter.TryDrain(config.SprintDrainPerSecond * deltaSeconds, config))
-        {
-            return true;
-        }
-
-        _meter.Regenerate(deltaSeconds, max, config.GetRegenPerSecond(in context), config);
-        return false;
+        StaminaTickInput input = new(
+            deltaSeconds,
+            max,
+            wantsSprint,
+            isSwimming,
+            context.IsMoving,
+            context.IsResting,
+            context.Fatigue,
+            context.Hunger,
+            context.EffectScale);
+        return StaminaTick.Step(ref _meter, config, in input).IsSprinting;
     }
 
     /// <summary>Predicts paying <paramref name="cost"/>. Does not flash; the caller does that with the message.</summary>

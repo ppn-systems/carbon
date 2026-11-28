@@ -234,6 +234,23 @@ public sealed class StaminaPredictionTests : IDisposable
         _session.Flash.Should().Be(1f, "after a reset any count above zero is new");
     }
 
+    [Fact]
+    public void Tick_SwimmingAndStatusRegenMultiplier_FollowSharedStaminaTickRules()
+    {
+        StaminaPredictor predictor = new();
+        byte[] json = Encoding.UTF8.GetBytes(Config);
+        predictor.Config.Apply(new ConfigCatalog(1, [new ConfigCatalogEntry(StaminaConfig.DocumentName, ConfigContentHash.Compute(json), 1, json)]));
+        predictor.Reset(50f);
+
+        StaminaRegenContext chilled = new(IsMoving: false, IsResting: false, RestState.Rested, HungerState.Fed, EffectScale: 0.5f);
+        predictor.Tick(1f, wantsSprint: false, in chilled, max: 100f).Should().BeFalse();
+        predictor.Current.Should().Be(55f, "status regen multiplier scales client prediction just like the server");
+
+        StaminaRegenContext swimming = new(IsMoving: true, IsResting: false, RestState.Rested, HungerState.Fed);
+        predictor.Tick(1f, wantsSprint: false, in swimming, max: 100f, isSwimming: true).Should().BeFalse();
+        predictor.Current.Should().Be(50f, "swimming strokes drain 5/s when moving in water");
+    }
+
     /// <summary>Drives the session's private stamina members (the wrappers that call the prediction).</summary>
     private sealed class SessionStaminaDriver : IDisposable
     {

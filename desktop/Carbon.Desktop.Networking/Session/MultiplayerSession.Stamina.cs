@@ -5,6 +5,7 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Hydrology;
 using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
 
@@ -34,8 +35,10 @@ public sealed partial class MultiplayerSession
             isMoving,
             _local.RestMode != RestMode.None,
             (RestState)_local.RestState,
-            (HungerState)_local.HungerState);
-        return _stamina.Tick(deltaSeconds, wantsSprint, in context, _local.MaxStamina);
+            (HungerState)_local.HungerState,
+            this.GetLocalStatusStaminaRegenMultiplier());
+        bool isSwimming = this.LocalWater.SwimState >= SwimState.Swimming;
+        return _stamina.Tick(deltaSeconds, wantsSprint, in context, _local.MaxStamina, isSwimming);
     }
 
     /// <summary>Predicts paying <paramref name="cost"/>; flashes and tells the player when it would be refused.</summary>

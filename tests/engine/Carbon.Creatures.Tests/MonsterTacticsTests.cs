@@ -9,7 +9,6 @@ using Carbon.AI.Navigation;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
 using Carbon.Combat.Attacks;
-using Carbon.Combat.Projectiles;
 using Carbon.Combat.Stats;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
@@ -678,8 +677,8 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
                 new FixedBiomeSampler(BiomeType.LushPlains),
                 Vector2.Zero,
                 entropy: TestGameplayKeys.Entropy(7UL),
+                effects: new TestCreatureAttackEffects(),
                 ai: this.Ai);
-            this.World.RegisterSystem(new ProjectileSystem());
         }
 
         public MonsterCatalog Catalog { get; } = CreatureTestData.LoadCatalog();

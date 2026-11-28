@@ -27,6 +27,7 @@ using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Progression;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -35,6 +36,7 @@ using Carbon.Prediction.Reconciliation;
 using Carbon.Prediction.Remote;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
 
 namespace Carbon.Desktop.Networking.Session;
@@ -47,8 +49,6 @@ namespace Carbon.Desktop.Networking.Session;
 /// </summary>
 public sealed partial class MultiplayerSession : IWorldSession
 {
-    private const float WalkSpeed = 250f;
-    private const float SprintSpeed = 450f;
     private const double InterpolationDelaySeconds = 0.065;
     private const float IdleKeepAliveSeconds = 2.5f;
 
@@ -729,9 +729,12 @@ public sealed partial class MultiplayerSession : IWorldSession
 
             bool isMoving = moveDir.LengthSquared() > 0.001f;
             bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving, isMoving);
-            float speed = canSprint ? SprintSpeed : WalkSpeed;
+            this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
+            float speed = (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
+                * moveSpeedMultiplier
+                * this.GetLocalStatusMoveScale();
 
-            _local.RegenerateMana(fdt);
+            _local.RegenerateMana(fdt, manaRegenPerSecond);
 
             if (isMoving)
             {
@@ -770,6 +773,67 @@ public sealed partial class MultiplayerSession : IWorldSession
             _chunkWorld!.UpdateAroundPosition(pos, chunkRadius: 4, evictionRadius: 7);
             this.RequestMissingChunkDeltasAround(pos);
         }
+    }
+
+    internal void ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond)
+    {
+        if (_progression.Current is { } progression)
+        {
+            StatBlock? raceModifiers = _races.Current?.GetStatModifiers(_local.Look);
+            DerivedCharacterStats stats = CharacterStatCalculator.Compute(
+                _items.Rules,
+                progression,
+                _local.Level,
+                _inventory,
+                _selectedSlot,
+                _local.Progression,
+                raceModifiers);
+            moveSpeedMultiplier = stats.MoveSpeedMultiplier;
+            manaRegenPerSecond = stats.ManaRegenPerSecond;
+            return;
+        }
+
+        moveSpeedMultiplier = 1f;
+        manaRegenPerSecond = 6f;
+    }
+
+    internal float GetLocalStatusMoveScale()
+    {
+        LocalStatusEffect[] effects = _localStatusEffects;
+        StatusEffectCatalog definitions = _statusEffectDefinitions;
+        float scale = 1f;
+        for (int i = 0; i < effects.Length; i++)
+        {
+            if (!definitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def))
+            {
+                continue;
+            }
+
+            if (def.Stun)
+            {
+                return 0f;
+            }
+
+            scale *= def.MoveSpeedMultiplierAt(effects[i].Level);
+        }
+
+        return scale;
+    }
+
+    internal float GetLocalStatusStaminaRegenMultiplier()
+    {
+        LocalStatusEffect[] effects = _localStatusEffects;
+        StatusEffectCatalog definitions = _statusEffectDefinitions;
+        float scale = 1f;
+        for (int i = 0; i < effects.Length; i++)
+        {
+            if (definitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def))
+            {
+                scale *= def.StaminaRegenMultiplierAt(effects[i].Level);
+            }
+        }
+
+        return scale;
     }
 
     /// <summary>Tears down only the UDP datagram transport cleanly so unit tests can verify automatic UDP recovery.</summary>
