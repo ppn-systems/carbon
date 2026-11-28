@@ -346,6 +346,11 @@ public sealed class WorldGameplayScene : GameScene
                             _hudState.ShowPlayerModal = false;
                         }
                     }
+                    else if (_hudRenderer.TryHitTestCharacterBackToInventoryButton(mouseScreen, context.WindowWidth, context.WindowHeight))
+                    {
+                        _hudState.ReturnToInventoryOnClose = false;
+                        _hudState.ActivePlayerTab = PlayerModalTab.Inventory;
+                    }
                     else if (_hudRenderer.TryHitTestCharacterStatPlus(mouseScreen, context.WindowWidth, context.WindowHeight, out PrimaryAttributeId statTarget))
                     {
                         _ = _session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)statTarget, input.ShiftHeld ? (byte)5 : (byte)1); // Shift: 5 (server clamps)

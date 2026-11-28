@@ -25,6 +25,61 @@ internal static class PlayerModalTabs
     private const float BaseHotbarGap = 18f;
     private const float BaseBottomPad = 20f;
 
+    private const float CompactSlotSize = 56f;
+    private const float CompactSlotGap = 5f;
+    private const float CompactSidePad = 18f;
+    private const float CompactHeaderBandH = 38f;
+    private const float CompactDollStageH = 192f;
+    private const float CompactSectionGap = 10f;
+    private const float CompactHotbarGap = 14f;
+    private const float CompactBottomPad = 16f;
+
+    public static PlayerModalLayout ComputeCompactLayout(int viewportWidth, int viewportHeight)
+    {
+        const float unscaledContentW = (9f * CompactSlotSize) + (8f * CompactSlotGap); // 544
+        const float unscaledPanelW = unscaledContentW + (CompactSidePad * 2f); // 580
+        const float unscaledBagH = (3f * CompactSlotSize) + (2f * CompactSlotGap); // 178
+        const float unscaledContentH = CompactDollStageH + CompactSectionGap + unscaledBagH + CompactHotbarGap + CompactSlotSize; // 450
+        const float unscaledPanelH = CompactHeaderBandH + unscaledContentH + CompactBottomPad; // 504
+
+        float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / unscaledPanelW) : 1f;
+        float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / unscaledPanelH) : 1f;
+        float scale = Math.Clamp(MathF.Min(fitW, fitH), 0.72f, 1.0f);
+        const float textScale = 1.0f;
+        const float titleScale = 1.15f;
+
+        float slotSize = MathF.Round(CompactSlotSize * scale);
+        float slotGap = MathF.Round(CompactSlotGap * scale);
+        float contentW = (9f * slotSize) + (8f * slotGap);
+        float sidePad = MathF.Round(CompactSidePad * scale);
+        float panelW = contentW + (sidePad * 2f);
+
+        float headerBandH = MathF.Round(CompactHeaderBandH * scale);
+        float dollH = MathF.Round(CompactDollStageH * scale);
+        float sectionGap = MathF.Round(CompactSectionGap * scale);
+        float bagH = (3f * slotSize) + (2f * slotGap);
+        float hotbarGap = MathF.Round(CompactHotbarGap * scale);
+        float contentH = dollH + sectionGap + bagH + hotbarGap + slotSize;
+        float bottomPad = MathF.Round(CompactBottomPad * scale);
+        float panelH = headerBandH + contentH + bottomPad;
+
+        float ox = MathF.Floor((viewportWidth - panelW) * 0.5f);
+        float oy = MathF.Max(8f, MathF.Floor((viewportHeight - panelH) * 0.5f));
+
+        return new PlayerModalLayout(
+            scale,
+            textScale,
+            titleScale,
+            ox,
+            oy,
+            panelW,
+            panelH,
+            ox + sidePad,
+            oy + headerBandH,
+            contentW,
+            contentH);
+    }
+
     public static PlayerModalLayout ComputeLayout(int viewportWidth, int viewportHeight)
     {
         const float unscaledContentW = (9f * BaseSlotSize) + (8f * BaseSlotGap); // 748

@@ -186,13 +186,20 @@ public sealed class InventoryUiModelTests
     [InlineData(1024, 600)]
     public void InventoryLayout_AllSlotsDollSummaryAndDetailsButton_FitThePanelWithoutOverlapping(int width, int height)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(width, height);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(width, height);
         RectangleF panel = new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
         List<RectangleF> rects = [];
         for (int i = 0; i < PlayerInventoryLayout.TotalCapacity; i++)
         {
             rects.Add(InventoryModalWidget.GetSlotRectForTesting(in layout, i));
         }
+
+        RectangleF head = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.HeadSlot);
+        RectangleF chest = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.ChestSlot);
+        RectangleF ring1 = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.Accessory1Slot);
+        RectangleF ring2 = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.Accessory2Slot);
+        ring1.Y.Should().Be(head.Y, "first ring slot aligns flush to the top with the helmet slot");
+        ring2.Y.Should().Be(chest.Y, "second ring slot aligns directly beneath the first with the chest slot");
 
         rects.Add(InventoryModalLayout.GetPaperDollRect(in layout));
         RectangleF summary = InventoryModalLayout.GetSummaryCardRect(in layout);

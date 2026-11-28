@@ -466,7 +466,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ShowPlayerModal.Should().BeTrue();
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
 
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(1280, 720);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
         RectangleF detailsBtn = InventoryModalWidget.GetCharacterDetailsButtonRectForTesting(in layout);
         this.Click(MouseButton.Left, new Vector2(detailsBtn.X + (detailsBtn.Width * 0.5f), detailsBtn.Y + (detailsBtn.Height * 0.5f)));
 
@@ -482,6 +482,22 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 
         this.Press(Key.Escape);
         this.Hud.ShowPlayerModal.Should().BeFalse();
+    }
+
+    [Fact]
+    public void CharacterInfo_BackToInventoryButton_SwitchesToInventory()
+    {
+        this.Press(Key.Y);
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Character);
+
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
+        RectangleF backBtn = CharacterSheetModalWidget.GetBackToInventoryButtonRectForTesting(in layout);
+        this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
+
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
+        this.Hud.ReturnToInventoryOnClose.Should().BeFalse();
     }
 
     private static RemoteEntityView Npc(ulong id, ushort archetype, Vector2 position) =>

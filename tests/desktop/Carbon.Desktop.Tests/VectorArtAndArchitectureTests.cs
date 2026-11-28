@@ -254,38 +254,46 @@ public sealed class VectorArtAndArchitectureTests
 
         foreach ((int vw, int vh) in viewports)
         {
-            PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(vw, vh);
-            layout.PanelH.Should().BeLessThanOrEqualTo(vh);
-            layout.PanelW.Should().BeLessThanOrEqualTo(vw);
+            PlayerModalLayout compact = PlayerModalTabs.ComputeCompactLayout(vw, vh);
+            PlayerModalLayout wide = PlayerModalTabs.ComputeLayout(vw, vh);
+            compact.PanelH.Should().BeLessThanOrEqualTo(vh);
+            compact.PanelW.Should().BeLessThanOrEqualTo(vw);
+            wide.PanelH.Should().BeLessThanOrEqualTo(vh);
+            wide.PanelW.Should().BeLessThanOrEqualTo(vw);
 
-            Vector2 topLeftInside = new(layout.Ox + 4f, layout.Oy + 4f);
-            Vector2 bottomRightInside = new(layout.Ox + layout.PanelW - 4f, layout.Oy + layout.PanelH - 4f);
-            Vector2 aboveTop = new(layout.Ox + (layout.PanelW * 0.5f), layout.Oy - 8f);
-            Vector2 outsideLeft = new(layout.Ox - 4f, layout.Oy + (layout.PanelH * 0.5f));
-            Vector2 outsideBottom = new(layout.Ox + (layout.PanelW * 0.5f), layout.Oy + layout.PanelH + 4f);
-
-            Func<Vector2, bool>[] containsChecks =
+            Func<Vector2, bool>[] compactChecks =
             [
                 p => bag.ContainsPoint(fakeWorld, p, vw, vh),
                 p => character.ContainsPoint(fakeWorld, p, vw, vh),
+            ];
+            foreach (Func<Vector2, bool> contains in compactChecks)
+            {
+                contains(new Vector2(compact.Ox + 4f, compact.Oy + 4f)).Should().BeTrue();
+                contains(new Vector2(compact.Ox + compact.PanelW - 4f, compact.Oy + compact.PanelH - 4f)).Should().BeTrue();
+                contains(new Vector2(compact.Ox + (compact.PanelW * 0.5f), compact.Oy - 8f)).Should().BeFalse("no tab bar sits above standalone windows");
+                contains(new Vector2(compact.Ox - 4f, compact.Oy + (compact.PanelH * 0.5f))).Should().BeFalse();
+                contains(new Vector2(compact.Ox + (compact.PanelW * 0.5f), compact.Oy + compact.PanelH + 4f)).Should().BeFalse();
+            }
+
+            Func<Vector2, bool>[] wideChecks =
+            [
                 p => crafting.ContainsPoint(fakeWorld, p, vw, vh),
                 p => skills.ContainsPoint(fakeWorld, p, vw, vh),
             ];
-
-            foreach (Func<Vector2, bool> contains in containsChecks)
+            foreach (Func<Vector2, bool> contains in wideChecks)
             {
-                contains(topLeftInside).Should().BeTrue();
-                contains(bottomRightInside).Should().BeTrue();
-                contains(aboveTop).Should().BeFalse("no tab bar sits above standalone windows");
-                contains(outsideLeft).Should().BeFalse();
-                contains(outsideBottom).Should().BeFalse();
+                contains(new Vector2(wide.Ox + 4f, wide.Oy + 4f)).Should().BeTrue();
+                contains(new Vector2(wide.Ox + wide.PanelW - 4f, wide.Oy + wide.PanelH - 4f)).Should().BeTrue();
+                contains(new Vector2(wide.Ox + (wide.PanelW * 0.5f), wide.Oy - 8f)).Should().BeFalse("no tab bar sits above standalone windows");
+                contains(new Vector2(wide.Ox - 4f, wide.Oy + (wide.PanelH * 0.5f))).Should().BeFalse();
+                contains(new Vector2(wide.Ox + (wide.PanelW * 0.5f), wide.Oy + wide.PanelH + 4f)).Should().BeFalse();
             }
 
-            RectangleF hotbar0 = InventoryModalWidget.GetSlotRectForTesting(in layout, 0);
-            RectangleF hotbar8 = InventoryModalWidget.GetSlotRectForTesting(in layout, 8);
-            hotbar0.X.Should().Be(layout.ContentX);
-            hotbar8.Right.Should().Be(layout.ContentX + layout.ContentW);
-            hotbar0.Bottom.Should().Be(layout.ContentY + layout.ContentH);
+            RectangleF hotbar0 = InventoryModalWidget.GetSlotRectForTesting(in compact, 0);
+            RectangleF hotbar8 = InventoryModalWidget.GetSlotRectForTesting(in compact, 8);
+            hotbar0.X.Should().Be(compact.ContentX);
+            hotbar8.Right.Should().Be(compact.ContentX + compact.ContentW);
+            hotbar0.Bottom.Should().Be(compact.ContentY + compact.ContentH);
         }
     }
 

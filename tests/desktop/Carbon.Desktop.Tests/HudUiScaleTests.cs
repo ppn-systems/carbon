@@ -54,6 +54,7 @@ public sealed class HudUiScaleTests : IDisposable
     {
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtRepository>(), _state, _ui);
         _ui.Choice = null; // Auto, whatever the machine's settings.ini says
+        _hud.Settings.ShowMinimap = true; // Deterministic regardless of the machine's settings.ini
     }
 
     public void Dispose()

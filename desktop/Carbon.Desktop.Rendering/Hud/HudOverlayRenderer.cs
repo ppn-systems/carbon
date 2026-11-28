@@ -259,6 +259,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _skillsModal.TryHitTestUpgradeButton(world, mousePos, viewportWidth, viewportHeight, out skillId);
     }
 
+    /// <summary>Hit-tests the header <c>Back to Inventory</c> button inside the Character Info modal (<c>[Y]</c>).</summary>
+    public bool TryHitTestCharacterBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.Visible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
+            _characterModal.TryHitTestBackToInventoryButton(mousePos, viewportWidth, viewportHeight);
+    }
+
     /// <summary>Hit-tests <c>+</c> attribute allocation buttons inside the Character Info tab (<c>[Y]</c>).</summary>
     public bool TryHitTestCharacterStatPlus(Vector2 mousePos, int viewportWidth, int viewportHeight, out PrimaryAttributeId attribute)
     {
@@ -355,7 +363,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public Vector2 GetInventorySlotCenter(int slotIndex, int viewportWidth, int viewportHeight)
     {
         (_, viewportWidth, viewportHeight) = this.ToCanvas(Vector2.Zero, viewportWidth, viewportHeight);
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         RectangleF rect = InventoryModalWidget.GetSlotRectForTesting(in layout, slotIndex);
         return _ui.ToWindow(new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f)));
     }
@@ -548,7 +556,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     spriteBatch.End();
 
                     _geometryBatch.Begin(screenProj);
-                    _characterModal.DrawGeometry(_geometryBatch, world, _art, viewportWidth, viewportHeight, _animTime);
+                    _characterModal.DrawGeometry(_geometryBatch, world, viewportWidth, viewportHeight);
                     _geometryBatch.End();
 
                     spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
