@@ -399,21 +399,47 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     {
         try
         {
-            for (int i = 0; i < targets.Count; i++)
+            if (targets.Count == 1)
             {
-                try
+                await SendSingleStreamAsync(targets[0], packet, packetName, logger).ConfigureAwait(false);
+                return;
+            }
+
+            List<Task> pending = ListPool<Task>.Instance.Rent(targets.Count);
+            try
+            {
+                for (int i = 0; i < targets.Count; i++)
                 {
-                    await SendStreamAsync(targets[i], packet).ConfigureAwait(false);
+                    pending.Add(SendSingleStreamAsync(targets[i], packet, packetName, logger));
                 }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    LogSendFailure(logger, packetName, ex);
-                }
+
+                await Task.WhenAll(pending).ConfigureAwait(false);
+            }
+            finally
+            {
+                ListPool<Task>.Instance.Return(pending, clearItems: true);
             }
         }
         finally
         {
             ListPool<IConnection>.Instance.Return(targets);
+        }
+    }
+
+    private static async Task SendSingleStreamAsync<TPacket>(
+        IConnection connection,
+        TPacket packet,
+        string packetName,
+        ILogger logger)
+        where TPacket : IPacket
+    {
+        try
+        {
+            await SendStreamAsync(connection, packet).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, packetName, ex);
         }
     }
 

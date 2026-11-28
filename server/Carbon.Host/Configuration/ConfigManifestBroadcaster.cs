@@ -10,6 +10,7 @@ using Carbon.Host.Networking;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Security;
+using Nalix.Framework.Injection;
 using Nalix.Network.Connections;
 using Nalix.Runtime.Extensions;
 
@@ -24,13 +25,19 @@ internal sealed class ConfigManifestBroadcaster
     private readonly ConfigRepository _config;
     private readonly SessionTransportRegistry _transportRegistry;
     private readonly ILogger _logger;
+    private readonly Func<IConnectionGroupRegistry?> _groupRegistryResolver;
 
     /// <summary>Initializes a new instance of the <see cref="ConfigManifestBroadcaster"/> class.</summary>
-    public ConfigManifestBroadcaster(ConfigRepository config, SessionTransportRegistry transportRegistry, ILogger logger)
+    public ConfigManifestBroadcaster(
+        ConfigRepository config,
+        SessionTransportRegistry transportRegistry,
+        ILogger logger,
+        Func<IConnectionGroupRegistry?>? groupRegistryResolver = null)
     {
         _config = config ?? throw new ArgumentNullException(nameof(config));
         _transportRegistry = transportRegistry ?? throw new ArgumentNullException(nameof(transportRegistry));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _groupRegistryResolver = groupRegistryResolver ?? (static () => InstanceManager.Instance.GetExistingInstance<IConnectionGroupRegistry>());
     }
 
     /// <summary>Handles <see cref="ConfigRepository.ManifestChanged"/>.</summary>
@@ -63,6 +70,13 @@ internal sealed class ConfigManifestBroadcaster
             using ConfigManifest manifest = _config.CreateManifest();
             if (hub is IConnectionBroadcaster broadcaster)
             {
+                if (_groupRegistryResolver() is { } groups &&
+                    groups.GetGroupMembers(ConnectionGroupNames.Authenticated).Count > 0)
+                {
+                    await broadcaster.MulticastAsync(groups, ConnectionGroupNames.Authenticated, manifest, enableEncrypt: true, CancellationToken.None).ConfigureAwait(false);
+                    return;
+                }
+
                 await broadcaster.BroadcastAsync(manifest, new AuthenticatedManifestSender(_logger), CancellationToken.None).ConfigureAwait(false);
                 return;
             }

@@ -22,6 +22,7 @@ using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Extensions;
 using Nalix.Codec.Pooling;
+using Nalix.Framework.Injection;
 
 namespace Carbon.Handlers.Identity;
 
@@ -35,22 +36,26 @@ public sealed partial class IdentityHandlers
     private readonly IWorldSessionGateway _world;
     private readonly ISessionTransportRegistry _transports;
     private readonly ConfigRepository _config;
+    private readonly Func<IConnectionGroupRegistry?> _groupRegistryResolver;
 
     /// <summary>Initializes a new instance of the <see cref="IdentityHandlers"/> class.</summary>
     /// <param name="authService">Authentication and character repository service.</param>
     /// <param name="world">World session gateway.</param>
     /// <param name="transports">Session transport registry.</param>
     /// <param name="config">Authoritative config repository.</param>
+    /// <param name="groupRegistryResolver">Optional resolver for Nalix <see cref="IConnectionGroupRegistry"/>.</param>
     public IdentityHandlers(
         IAuthService authService,
         IWorldSessionGateway world,
         ISessionTransportRegistry transports,
-        ConfigRepository config)
+        ConfigRepository config,
+        Func<IConnectionGroupRegistry?>? groupRegistryResolver = null)
     {
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
         _config = config ?? throw new ArgumentNullException(nameof(config));
+        _groupRegistryResolver = groupRegistryResolver ?? (static () => InstanceManager.Instance.GetExistingInstance<IConnectionGroupRegistry>());
     }
 
     /// <summary>Opcode <c>0x0101</c>. Registers a new account and elevates the session upon success.</summary>
@@ -83,6 +88,7 @@ public sealed partial class IdentityHandlers
 
             connection.SetAccountId(outcome.AccountId);
             connection.Level = PermissionLevel.USER;
+            await this.AddAuthenticatedGroupMemberAsync(connection, ct).ConfigureAwait(false);
         }
 
         await SendAuthResultAsync(sender, outcome).ConfigureAwait(false);
@@ -122,6 +128,7 @@ public sealed partial class IdentityHandlers
 
             connection.SetAccountId(outcome.AccountId);
             connection.Level = PermissionLevel.USER;
+            await this.AddAuthenticatedGroupMemberAsync(connection, ct).ConfigureAwait(false);
         }
 
         await SendAuthResultAsync(sender, outcome).ConfigureAwait(false);
@@ -274,18 +281,32 @@ public sealed partial class IdentityHandlers
     /// <summary>Opcode <c>0x0106</c>. Logs out, removes world session, and clears connection identity.</summary>
     [PacketOpcode(IdentityOpCode.Logout)]
     [PacketPermission(PermissionLevel.USER)]
-    public ValueTask HandleLogoutAsync(IPacketContext<AuthLogout> context)
+    public async ValueTask HandleLogoutAsync(IPacketContext<AuthLogout> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        // Captured before the first await: the pooled context may be recycled once we suspend (audit TS-4).
+        IConnection connection = context.Connection;
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         _transports.DisconnectPairedDatagram(connectionId);
         _ = _world.LeaveWorld(connectionId);
-        context.Connection.ClearAccountId();
-        context.Connection.Level = PermissionLevel.NONE;
+        connection.ClearAccountId();
+        connection.Level = PermissionLevel.NONE;
 
-        return PacketReplies.SendMutationAsync(context, OpStatus.Ok, IdentityOpCode.Logout);
+        if (_groupRegistryResolver() is { } groups)
+        {
+            await groups.RemoveFromGroupAsync(ConnectionGroupNames.Authenticated, connection, ct).ConfigureAwait(false);
+        }
+
+        await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, IdentityOpCode.Logout).ConfigureAwait(false);
     }
+
+    private ValueTask AddAuthenticatedGroupMemberAsync(IConnection connection, CancellationToken ct) =>
+        _groupRegistryResolver() is { } groups
+            ? new ValueTask(groups.AddToGroupAsync(ConnectionGroupNames.Authenticated, connection, ct))
+            : ValueTask.CompletedTask;
 
     private static ValueTask SendAuthResultAsync(IPacketSender sender, AuthOutcome outcome)
     {

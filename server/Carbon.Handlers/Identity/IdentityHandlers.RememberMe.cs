@@ -80,6 +80,7 @@ public sealed partial class IdentityHandlers
 
             connection.SetAccountId(outcome.AccountId);
             connection.Level = PermissionLevel.USER;
+            await this.AddAuthenticatedGroupMemberAsync(connection, ct).ConfigureAwait(false);
         }
 
         await SendAuthResultAsync(sender, outcome).ConfigureAwait(false);
