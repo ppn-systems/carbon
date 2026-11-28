@@ -174,7 +174,7 @@ public static class Program
                     "Boot verification succeeded (Provider={Provider}, Seed={Seed}, GeneratorVersion={Version}).",
                     options.Provider,
                     world.WorldSeed,
-                    world.GeneratorVersion);
+                    AuthoritativeWorld.GeneratorVersion);
             }
 
             return 0;

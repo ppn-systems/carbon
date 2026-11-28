@@ -108,9 +108,9 @@ public sealed class FileSystemConfigCacheStorage : IConfigCacheStorage
         {
             File.Delete(path);
         }
-        catch (DirectoryNotFoundException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Nothing cached yet.
+            // Nothing cached yet, or another client is concurrently reading/replacing the shared cache file.
         }
     }
 

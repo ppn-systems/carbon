@@ -497,8 +497,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <inheritdoc/>
     public ulong WorldSeed { get; }
 
-    /// <inheritdoc/>
-    public ushort GeneratorVersion => ProceduralWorldGenerator.GeneratorVersion;
+    /// <summary>Gets the world generator version.</summary>
+    public static ushort GeneratorVersion => ProceduralWorldGenerator.GeneratorVersion;
 
     /// <summary>Gets the world generator (tests: villages are planned with the served <c>structures.json</c>).</summary>
     internal ProceduralWorldGenerator Generator => _generator;
@@ -512,7 +512,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <inheritdoc/>
     public float TileSize { get; }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the macro terrain noise frequency.</summary>
     public float Frequency { get; }
 
     /// <inheritdoc/>
@@ -533,7 +533,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <inheritdoc/>
     public Vector2 DefaultSpawnWorldPosition => _chunkWorld.SpawnWorldPosition;
 
-    /// <inheritdoc/>
+    /// <summary>Hydrates persisted chunk deltas and trader state from storage into the world before accepting players.</summary>
     public async Task InitializeFromStoreAsync(CancellationToken ct = default)
     {
         IReadOnlyList<PersistedChunkDelta> deltas = await _chunkDeltaRepo.LoadAllAsync(ct).ConfigureAwait(false);
@@ -689,7 +689,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 OpStatus.Ok,
                 networkId,
                 this.WorldSeed,
-                this.GeneratorVersion,
+                GeneratorVersion,
                 this.TileSize,
                 this.Frequency,
                 spawnPos.X,
@@ -724,7 +724,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Resolves the active session bound to a transport connection.</summary>
     public bool TryGetSessionByConnection(ulong connectionId, out ConnectedPlayerSession? session)
     {
         lock (_gate)

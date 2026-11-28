@@ -174,7 +174,9 @@ public sealed class AuthService : IAuthService, IDisposable
             : new AuthOutcome(AuthStatus.AccountExists, Guid.Empty);
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Authenticates an existing account by username and password without client-address throttling.
+    /// </summary>
     public Task<AuthOutcome> LoginAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default) =>
         this.LoginAsync(username, password, protocolVersion, clientAddress: null, ct);
 

@@ -154,8 +154,6 @@ public sealed class WorldTickHostedRunnerTests
 
         public bool WaitForTicks(int count) => SpinWait.SpinUntil(() => Volatile.Read(ref _ticks) >= count, TimeSpan.FromSeconds(30));
 
-        public Task InitializeFromStoreAsync(CancellationToken ct = default) => Task.CompletedTask;
-
         public void StepFixedTick()
         {
             int tick = Interlocked.Increment(ref _ticks);

@@ -93,8 +93,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldReadModel.LocalPlayerStaminaFlash => this.Inner.LocalPlayerStaminaFlash;
 
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldReadModel.LocalPlayerDefense => this.Inner.LocalPlayerDefense;
-
     global::System.Int64 global::Carbon.Desktop.Abstractions.World.IWorldReadModel.LocalPlayerGold => this.Inner.LocalPlayerGold;
 
     global::System.Int64 global::Carbon.Desktop.Abstractions.World.IWorldReadModel.LocalPlayerDiamonds => this.Inner.LocalPlayerDiamonds;
@@ -104,10 +102,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldReadModel.LocalPlayerMaxFood => this.Inner.LocalPlayerMaxFood;
 
     global::System.Byte global::Carbon.Desktop.Abstractions.World.IWorldReadModel.LocalPlayerHungerState => this.Inner.LocalPlayerHungerState;
-
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldReadModel.LocalPlayerMalnutrition => this.Inner.LocalPlayerMalnutrition;
-
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldReadModel.LocalPlayerMood => this.Inner.LocalPlayerMood;
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldReadModel.LocalPlayerFoodPoisoned => this.Inner.LocalPlayerFoodPoisoned;
 
@@ -259,10 +253,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRequestRespawn() => this.Inner.TryRequestRespawn();
 
     global::Carbon.Configuration.Catalog.ConfigCatalog? global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.GameConfig => this.Inner.GameConfig;
-
-    event global::System.Action<global::Carbon.Configuration.Catalog.ConfigCatalog>? global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.GameConfigChanged { add => this.Inner.GameConfigChanged += value; remove => this.Inner.GameConfigChanged -= value; }
-
-    global::System.Threading.Tasks.Task<global::Carbon.Configuration.Catalog.ConfigCatalog> global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.WaitForGameConfigAsync(global::System.Threading.CancellationToken ct) => this.Inner.WaitForGameConfigAsync(ct);
 
     global::Carbon.Maps.Generators.ProceduralWorldGenerator? global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.TryCreateWorldGenerator(ulong seed) => this.Inner.TryCreateWorldGenerator(seed);
 

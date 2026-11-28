@@ -18,7 +18,7 @@ PR #18 added `engine/Carbon.Economy`. It has a capped, overflow-safe `Wallet` wi
    - SQLite uses `INTEGER`.
    - PostgreSQL uses `BIGINT`/`INTEGER`.
    - Each migrator gets a reusable `AddCharacterColumnsAsync(migrationId, (column, definition)[])` step. It is idempotent, additive and recorded in `schema_migrations`. Later column migrations, such as survival needs, call the same helper with the next id.
-2. **D2 — Authority.** On world entry, `AuthoritativeWorld` restores the wallet from the record, clamped to the configured caps, and restores the pity counter. `BuildUpdatedRecordLocked` writes both back, and every wallet mutation marks the character dirty. Clients never send balances.
+2. **D2 — Authority.** On world entry, `AuthoritativeWorld` restores the wallet from the record, clamped to the configured caps, and restores the pity counter. `CharacterPersistence.BuildRecord` (originally `BuildUpdatedRecordLocked`) writes both back, and every wallet mutation marks the character dirty. Clients never send balances.
 3. **D3 — Sync packet (`contracts/`).** Add `WalletSync` (S2C, `EntityOpCode.WalletSync = 0x1237`, in `Carbon.Contracts.Entities`) with `long Gold`, `long Diamonds` and `ulong Sequence`.
    - Sent on world entry, after each kill that changed the wallet, and after each vendor or repair operation.
    - Clients apply only a `Sequence` newer than the last one applied, which drops stale out-of-order pushes.

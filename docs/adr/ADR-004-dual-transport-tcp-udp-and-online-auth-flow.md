@@ -1,6 +1,6 @@
 # ADR-004: Dual-Transport TCP + Nalix Authenticated UDP (NDP) & Luồng Đăng nhập Online
 
-- **Trạng thái:** Accepted
+- **Status**: Accepted
 - **Ngày:** 2026-11-26
 - **Phạm vi:** `server/`, `desktop/`, `tests/desktop/`, `docs/adr/`
 

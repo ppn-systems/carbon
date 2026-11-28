@@ -44,25 +44,25 @@ public sealed class CarbonVectorArtLibrary : IVectorArtRepository
     {
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded character body rigs.</summary>
     public int CharacterCount => _characterRigs.Count;
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded monster rigs.</summary>
     public int MonsterCount => _monsterCount;
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded NPC rigs.</summary>
     public int NpcCount => _npcCount;
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded item vector definitions.</summary>
     public int ItemCount => _itemCount;
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded world prop/tree blueprints.</summary>
     public int PropCount => _propCount;
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded biome visual blueprints.</summary>
     public int BiomeCount => _biomeCount;
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded structure blueprints.</summary>
     public int StructureCount => _structureCount;
 
     /// <summary>

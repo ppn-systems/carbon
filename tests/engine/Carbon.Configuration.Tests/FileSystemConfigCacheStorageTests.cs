@@ -63,6 +63,19 @@ public sealed class FileSystemConfigCacheStorageTests : IDisposable
         act.Should().Throw<ArgumentException>();
     }
 
+    [Fact]
+    public void Delete_WhenFileIsLocked_DoesNotThrow()
+    {
+        FileSystemConfigCacheStorage storage = new(_directory);
+        storage.Write("items", ConfigTestServer.Utf8("{\"a\":1}"));
+        string path = Path.Combine(_directory, "items.json");
+
+        using FileStream lockStream = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        Action act = () => storage.Delete("items");
+
+        act.Should().NotThrow("evicting a shared cache entry must tolerate concurrent locks from another client");
+    }
+
     private sealed class ThrowingStorage : IConfigCacheStorage
     {
         public bool TryRead(string name, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out byte[]? utf8)

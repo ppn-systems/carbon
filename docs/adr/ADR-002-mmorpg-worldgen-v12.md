@@ -1,6 +1,6 @@
 # ADR-002: Nâng cấp Thuật toán Sinh Bản Đồ MMORPG v12
 
-**Status:** Accepted
+- **Status**: Accepted
 
 ## Context
 

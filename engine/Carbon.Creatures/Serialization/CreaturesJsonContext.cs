@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
@@ -14,8 +13,6 @@ namespace Carbon.Creatures.Serialization;
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UseStringEnumConverter = true,
-    ReadCommentHandling = JsonCommentHandling.Skip,
-    AllowTrailingCommas = true,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(MonsterCatalogDocument))]
 [JsonSerializable(typeof(SpawningConfig))]

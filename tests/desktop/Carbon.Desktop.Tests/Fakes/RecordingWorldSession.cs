@@ -144,14 +144,11 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool LocalPlayerStaminaExhausted => Unused<bool>();
 
     public float LocalPlayerStaminaFlash => Unused<float>();
-    public float LocalPlayerDefense => Unused<float>();
     public long LocalPlayerGold => Unused<long>();
     public long LocalPlayerDiamonds => Unused<long>();
     public float LocalPlayerFood => Unused<float>();
     public float LocalPlayerMaxFood => Unused<float>();
     public byte LocalPlayerHungerState => Unused<byte>();
-    public float LocalPlayerMalnutrition => Unused<float>();
-    public float LocalPlayerMood => Unused<float>();
     public bool LocalPlayerFoodPoisoned => Unused<bool>();
     public float LocalPlayerEatProgress => Unused<float>();
     public float LocalPlayerRest => Unused<float>();
@@ -176,12 +173,6 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool LastForgeSucceeded => Unused<bool>();
     public ConfigCatalog? GameConfig => Unused<ConfigCatalog?>();
 
-    public event Action<ConfigCatalog>? GameConfigChanged
-    {
-        add => Unused<bool>();
-        remove => Unused<bool>();
-    }
-
     public float GetSkillCooldown(ushort skillId) => Unused<float>();
     public ushort GetAttributePoints(PrimaryAttributeId attribute) => Unused<ushort>();
     public byte GetSkillRank(ushort skillId) => Unused<byte>();
@@ -202,7 +193,6 @@ internal sealed class RecordingWorldSession : IWorldSession
     public Task<IReadOnlyList<CharacterRosterEntry>> ListCharactersAsync(CancellationToken ct = default) => Unused<Task<IReadOnlyList<CharacterRosterEntry>>>();
     public Task<(bool Succeeded, string Message)> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default) => Unused<Task<(bool, string)>>();
     public Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CancellationToken ct = default) => Unused<Task<(bool, string)>>();
-    public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => Unused<Task<ConfigCatalog>>();
 
     public ProceduralWorldGenerator? TryCreateWorldGenerator(ulong seed) => null;
     public void Update(double dt, Vector2 moveDir, bool sprint) => Unused<bool>();

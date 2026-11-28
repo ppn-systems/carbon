@@ -21,12 +21,7 @@ public interface IAuthService
     Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default);
 
     /// <summary>
-    /// Authenticates an existing account by username and password.
-    /// </summary>
-    Task<AuthOutcome> LoginAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default);
-
-    /// <summary>
-    /// Verifies credentials as <see cref="LoginAsync(string, string, ushort, CancellationToken)"/>, also counting failed
+    /// Authenticates an existing account by username and password, also counting failed
     /// attempts per <paramref name="clientAddress"/> (normalized IP, no port) so one address cannot spray usernames.
     /// </summary>
     Task<AuthOutcome> LoginAsync(string username, string password, ushort protocolVersion, string? clientAddress, CancellationToken ct = default);

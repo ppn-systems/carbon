@@ -138,7 +138,7 @@
     - **Repair quotes.** `TraderStock` gains `RepairSlots` and `RepairCosts` (`SerializeOrder` 11 and 12). These are the
       server's `PriceBook.GetRepairCost` quote for each worn bag item, sent only by a blacksmith. The window's Repair mode
       shows the quotes and sends `RepairInventoryItem`, then refreshes. The client never prices a repair.
-    - **Enhancement.** It belongs to the enhancement work (`ItemEnhancementPolicy`, its own forge window, ADR-022/024).
+    - **Enhancement.** It belongs to the enhancement work (`ItemEnhancementPolicy`, its own forge window, [ADR-024](ADR-024-forge-enhancement-outcomes.md)).
       The trade window's Enhance button calls the existing forge entry point, `WorldGameplayScene.OpenForgeWindow`. It
       adds no enhancement UI and no new controller method.
 

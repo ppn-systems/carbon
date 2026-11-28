@@ -88,9 +88,6 @@ public interface IWorldReadModel : IConnectionStatus, ICharacterProfile, INpcCap
     /// <summary>Gets the stamina bar flash after a refused action, from 1 (just refused) down to 0.</summary>
     float LocalPlayerStaminaFlash { get; }
 
-    /// <summary>Gets derived armor defense rating.</summary>
-    float LocalPlayerDefense { get; }
-
     /// <summary>Gets the server-authoritative gold balance from the last <c>WalletSync</c>.</summary>
     long LocalPlayerGold { get; }
 
@@ -105,12 +102,6 @@ public interface IWorldReadModel : IConnectionStatus, ICharacterProfile, INpcCap
 
     /// <summary>Gets the hunger state: <c>0</c>=Fed, <c>1</c>=Hungry, <c>2</c>=UrgentlyHungry, <c>3</c>=Starving.</summary>
     byte LocalPlayerHungerState { get; }
-
-    /// <summary>Gets malnutrition severity, <c>0..1</c>.</summary>
-    float LocalPlayerMalnutrition { get; }
-
-    /// <summary>Gets the local player's mood, <c>0..100</c>.</summary>
-    float LocalPlayerMood { get; }
 
     /// <summary>Gets a value indicating whether the local player has food poisoning.</summary>
     bool LocalPlayerFoodPoisoned { get; }

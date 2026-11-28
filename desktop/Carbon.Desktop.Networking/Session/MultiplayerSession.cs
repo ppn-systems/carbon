@@ -226,9 +226,6 @@ public sealed partial class MultiplayerSession : IWorldSession
     public float LocalPlayerMaxStamina => _local.MaxStamina;
 
     /// <inheritdoc/>
-    public float LocalPlayerDefense => _local.Defense;
-
-    /// <inheritdoc/>
     public long LocalPlayerGold => _local.Gold;
 
     /// <inheritdoc/>
@@ -242,12 +239,6 @@ public sealed partial class MultiplayerSession : IWorldSession
 
     /// <inheritdoc/>
     public byte LocalPlayerHungerState => _local.HungerState;
-
-    /// <inheritdoc/>
-    public float LocalPlayerMalnutrition => _local.Malnutrition;
-
-    /// <inheritdoc/>
-    public float LocalPlayerMood => _local.Mood;
 
     /// <inheritdoc/>
     public bool LocalPlayerFoodPoisoned => _local.FoodPoisoned;

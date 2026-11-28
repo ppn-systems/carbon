@@ -11,27 +11,6 @@ namespace Carbon.Desktop.Rendering.VectorArt;
 /// </summary>
 public interface IVectorArtRepository
 {
-    /// <summary>Gets total loaded character body rigs.</summary>
-    int CharacterCount { get; }
-
-    /// <summary>Gets total loaded monster rigs.</summary>
-    int MonsterCount { get; }
-
-    /// <summary>Gets total loaded NPC rigs.</summary>
-    int NpcCount { get; }
-
-    /// <summary>Gets total loaded item vector definitions.</summary>
-    int ItemCount { get; }
-
-    /// <summary>Gets total loaded world prop/tree blueprints.</summary>
-    int PropCount { get; }
-
-    /// <summary>Gets total loaded biome visual blueprints.</summary>
-    int BiomeCount { get; }
-
-    /// <summary>Gets total loaded structure blueprints.</summary>
-    int StructureCount { get; }
-
     /// <summary>Gets the first playable character rig of the catalog, drawn when a look names no loaded rig.</summary>
     CompiledVectorRig? DefaultCharacterRig { get; }
 

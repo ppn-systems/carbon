@@ -93,11 +93,7 @@ public sealed class StructureCatalog
     {
         ArgumentNullException.ThrowIfNull(json);
 
-        using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions
-        {
-            AllowTrailingCommas = true,
-            CommentHandling = JsonCommentHandling.Skip
-        });
+        using JsonDocument document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;
 
         BuildingRules rules = new()

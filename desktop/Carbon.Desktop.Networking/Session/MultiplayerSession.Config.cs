@@ -18,7 +18,7 @@ public sealed partial class MultiplayerSession
 {
     private readonly SessionConfigSync _config;
 
-    /// <inheritdoc/>
+    /// <summary>Raised on the network thread whenever a sync completes with a new verified config.</summary>
     public event Action<ConfigCatalog>? GameConfigChanged
     {
         add => _config.Changed += value;
@@ -40,7 +40,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public SyncedRaceCatalog Races => _races;
 
-    /// <inheritdoc/>
+    /// <summary>Waits until the config of the current server connection is verified.</summary>
     public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => _config.WaitForGameConfigAsync(ct);
 
     private SessionConfigSync CreateConfigSync() =>

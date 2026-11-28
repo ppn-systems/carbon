@@ -1,6 +1,6 @@
 # ADR-005: DDD/SOLID Client Architecture, Declarative Vector-Rig Engine (.cvg.json), and RPG UI Upgrade
 
-- **Trạng thái**: Accepted
+- **Status**: Accepted
 - **Ngày**: 2026-11-26
 - **Phạm vi**: `resources/art/`, `contracts/`, `server/`, `desktop/`
 
