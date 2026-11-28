@@ -16,6 +16,7 @@ public sealed class SqliteConnectionFactory : IDisposable
 {
     private readonly string _connectionString;
     private readonly SqliteConnection? _memoryKeepAlive;
+    private int _walInitialized;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SqliteConnectionFactory"/> class.
@@ -24,18 +25,22 @@ public sealed class SqliteConnectionFactory : IDisposable
     public SqliteConnectionFactory(string connectionString)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
-        _connectionString = connectionString;
+        SqliteConnectionStringBuilder builder = new(connectionString)
+        {
+            ForeignKeys = true,
+        };
+        _connectionString = builder.ConnectionString;
 
         if (connectionString.Contains(":memory:", StringComparison.OrdinalIgnoreCase) ||
             connectionString.Contains("Mode=Memory", StringComparison.OrdinalIgnoreCase))
         {
-            _memoryKeepAlive = new SqliteConnection(connectionString);
+            _memoryKeepAlive = new SqliteConnection(_connectionString);
             _memoryKeepAlive.Open();
         }
     }
 
     /// <summary>
-    /// Opens a configured connection asynchronously with WAL mode and foreign keys enabled.
+    /// Opens a configured connection asynchronously with WAL mode (applied once per factory) and foreign keys enabled.
     /// </summary>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>An open <see cref="SqliteConnection"/>.</returns>
@@ -46,8 +51,16 @@ public sealed class SqliteConnectionFactory : IDisposable
 
         SqliteCommand pragma = conn.CreateCommand();
         await using ConfiguredAsyncDisposable pragmaScope = pragma.ConfigureAwait(false);
-        pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;";
+        bool initializeWal = _memoryKeepAlive is null && Volatile.Read(ref _walInitialized) == 0;
+        pragma.CommandText = initializeWal
+            ? "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;"
+            : "PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;";
         _ = await pragma.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        if (initializeWal)
+        {
+            Volatile.Write(ref _walInitialized, 1);
+        }
+
         return conn;
     }
 

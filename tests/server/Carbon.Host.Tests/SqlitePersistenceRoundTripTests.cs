@@ -101,4 +101,45 @@ public sealed class SqlitePersistenceRoundTripTests
             }
         }
     }
+
+    [Fact]
+    public async Task SqliteConnectionFactory_EnablesWalAndForeignKeys_AcrossRepeatedOpens()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-wal-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory fileFactory = new($"Data Source={dbPath}");
+            for (int i = 0; i < 3; i++)
+            {
+                using SqliteConnection conn = await fileFactory.OpenAsync().ConfigureAwait(true);
+                using SqliteCommand walCmd = conn.CreateCommand();
+                walCmd.CommandText = "PRAGMA journal_mode;";
+                string? journalMode = (string?)await walCmd.ExecuteScalarAsync().ConfigureAwait(true);
+                _ = journalMode.Should().BeEquivalentTo("wal");
+
+                using SqliteCommand fkCmd = conn.CreateCommand();
+                fkCmd.CommandText = "PRAGMA foreign_keys;";
+                long fkEnabled = (long)(await fkCmd.ExecuteScalarAsync().ConfigureAwait(true) ?? 0L);
+                _ = fkEnabled.Should().Be(1L);
+            }
+
+            using SqliteConnectionFactory memFactory = new("Data Source=carbon_mem_test;Mode=Memory;Cache=Shared");
+            for (int i = 0; i < 2; i++)
+            {
+                using SqliteConnection conn = await memFactory.OpenAsync().ConfigureAwait(true);
+                using SqliteCommand fkCmd = conn.CreateCommand();
+                fkCmd.CommandText = "PRAGMA foreign_keys;";
+                long fkEnabled = (long)(await fkCmd.ExecuteScalarAsync().ConfigureAwait(true) ?? 0L);
+                _ = fkEnabled.Should().Be(1L);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
 }
