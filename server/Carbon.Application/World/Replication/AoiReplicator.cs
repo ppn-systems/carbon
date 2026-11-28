@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Carbon.Abstractions.World;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS;
@@ -29,7 +28,6 @@ internal sealed class AoiReplicator
     private readonly List<ulong> _entered = new(64);
     private readonly List<ulong> _visible = new(128);
     private readonly List<ulong> _exited = new(64);
-    private readonly List<Entity> _dirtyReset = new(256);
 
     /// <summary>Initializes a new instance of the <see cref="AoiReplicator"/> class.</summary>
     public AoiReplicator(
@@ -126,20 +124,7 @@ internal sealed class AoiReplicator
     }
 
     /// <summary>Clears the dirty flags of every active entity once all observers were replicated.</summary>
-    public void ClearDirtyFlags()
-    {
-        _dirtyReset.Clear();
-        ReadOnlySpan<Entity> activeEntities = CollectionsMarshal.AsSpan((List<Entity>)_simulation.Entities.ActiveEntities);
-        for (int i = 0; i < activeEntities.Length; i++)
-        {
-            _dirtyReset.Add(activeEntities[i]);
-        }
-
-        for (int i = 0; i < _dirtyReset.Count; i++)
-        {
-            _simulation.ClearDirtyFlags(_dirtyReset[i]);
-        }
-    }
+    public void ClearDirtyFlags() => _simulation.ClearAllDirtyFlags();
 
     /// <summary>Builds the spawn snapshot of a replicated entity: its physical state plus its <see cref="SpawnIdentity"/>.</summary>
     public bool TryBuildSpawnSnapshot(ulong networkId, out EntitySpawnSnapshot snapshot)

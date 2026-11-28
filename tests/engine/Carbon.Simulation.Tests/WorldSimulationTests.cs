@@ -292,6 +292,31 @@ public sealed class WorldSimulationTests
     }
 
     [Fact]
+    public void ClearAllDirtyFlags_ResetsAllDirtyEntities()
+    {
+        WorldSimulation world = new(tickRate: 20, cellSize: 32f);
+        Entity e1 = world.SpawnNetworkEntity(9101UL, new Vector2(16f, 16f), radius: 5f);
+        Entity e2 = world.SpawnNetworkEntity(9102UL, new Vector2(48f, 16f), radius: 5f);
+        Entity e3 = world.SpawnNetworkEntity(9103UL, new Vector2(80f, 16f), radius: 5f);
+
+        world.ClearDirtyFlags(e3);
+        _ = world.GetDirtyFlags(e1).Should().Be(EntityDirtyMask.Spawned);
+        _ = world.GetDirtyFlags(e2).Should().Be(EntityDirtyMask.Spawned);
+        _ = world.GetDirtyFlags(e3).Should().Be(EntityDirtyMask.None);
+
+        world.ClearAllDirtyFlags();
+
+        _ = world.GetDirtyFlags(e1).Should().Be(EntityDirtyMask.None);
+        _ = world.GetDirtyFlags(e2).Should().Be(EntityDirtyMask.None);
+        _ = world.GetDirtyFlags(e3).Should().Be(EntityDirtyMask.None);
+
+        // Subsequent MarkDirty continues working cleanly after ClearAllDirtyFlags().
+        world.MarkDirty(e2, EntityDirtyMask.Health);
+        _ = world.GetDirtyFlags(e1).Should().Be(EntityDirtyMask.None);
+        _ = world.GetDirtyFlags(e2).Should().Be(EntityDirtyMask.Health);
+    }
+
+    [Fact]
     public void RaycastAndOverlapCircle_FindsClosestEntityAndRespectsStaticObstacles()
     {
         WorldSimulation world = new(tickRate: 20, cellSize: 32f);

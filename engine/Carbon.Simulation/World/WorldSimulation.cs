@@ -666,6 +666,11 @@ public sealed class WorldSimulation
     }
 
     /// <summary>
+    /// Clears pending replication dirty flags for all currently dirty entities in O(dirty) time.
+    /// </summary>
+    public void ClearAllDirtyFlags() => _entities.GetPool<EntityDirtyMask>().Clear();
+
+    /// <summary>
     /// Despawns and cleans up an entity from the simulation world, unbinding any network identity and publishing
     /// <see cref="EntityDespawnedEvent"/>.
     /// </summary>
