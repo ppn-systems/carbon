@@ -49,10 +49,6 @@ public sealed class CodeHygieneTests
         "Carbon.Maps.Building.Placement.RoomDetector.s_enclosureScratch",
         "Carbon.Maps.Generators.ProceduralWorldGenerator.s_chunkSamples",
         "Carbon.Maps.Generators.Stages.RoadStage.s_links",
-
-        // --- Debt (see docs/audit/2026-11-codebase-audit.md) ---
-        // Process-wide authentication map. Audit: injected singleton or connection attribute.
-        "Carbon.Handlers.Session.ConnectionAuthRegistry.s_accountsByConnection",
     };
 
     /// <summary>

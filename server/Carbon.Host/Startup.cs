@@ -10,7 +10,6 @@ using Carbon.Handlers.Entities;
 using Carbon.Handlers.Identity;
 using Carbon.Handlers.Items;
 using Carbon.Handlers.Maps;
-using Carbon.Handlers.Session;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
@@ -105,10 +104,7 @@ internal static class Startup
         }
 
         transportRegistry.ConfigureStreamClosedCallback(streamConnectionId =>
-        {
-            _ = world.LeaveWorld(streamConnectionId);
-            _ = ConnectionAuthRegistry.Clear(streamConnectionId);
-        });
+            _ = world.LeaveWorld(streamConnectionId));
 
         return builder.Build();
     }

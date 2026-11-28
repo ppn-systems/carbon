@@ -73,12 +73,12 @@ public sealed partial class IdentityHandlers
 
         if (outcome.Status == AuthStatus.Ok)
         {
-            if (ConnectionAuthRegistry.TryGetAccountId(connectionId, out _))
+            if (connection.TryGetAccountId(out _))
             {
                 _ = _world.LeaveWorld(connectionId);
             }
 
-            ConnectionAuthRegistry.SetAuthenticated(connectionId, outcome.AccountId);
+            connection.SetAccountId(outcome.AccountId);
             connection.Level = PermissionLevel.USER;
         }
 
@@ -109,12 +109,12 @@ public sealed partial class IdentityHandlers
 
         if (outcome.Status == AuthStatus.Ok)
         {
-            if (ConnectionAuthRegistry.TryGetAccountId(connectionId, out _))
+            if (connection.TryGetAccountId(out _))
             {
                 _ = _world.LeaveWorld(connectionId);
             }
 
-            ConnectionAuthRegistry.SetAuthenticated(connectionId, outcome.AccountId);
+            connection.SetAccountId(outcome.AccountId);
             connection.Level = PermissionLevel.USER;
         }
 
@@ -135,8 +135,7 @@ public sealed partial class IdentityHandlers
         // Captured before the first await: the pooled context may be recycled while the store runs (audit TS-4).
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        if (ConnectionAuthRegistry.TryGetAccountId(connectionId, out Guid accountId))
+        if (context.Connection.TryGetAccountId(out Guid accountId))
         {
             IReadOnlyList<CharacterRecord> characters = await _authService
                 .ListCharactersAsync(accountId, ct)
@@ -191,8 +190,7 @@ public sealed partial class IdentityHandlers
         string characterName = context.Packet.CharacterName;
         CharacterCreate request = context.Packet;
         bool lookFits = CharacterLook.TryCreate(request.RaceId, request.BodyType, request.AppearanceOptions, out CharacterLook look);
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        if (!ConnectionAuthRegistry.TryGetAccountId(connectionId, out Guid accountId))
+        if (!context.Connection.TryGetAccountId(out Guid accountId))
         {
             await PacketReplies.SendMutationAsync(sender, OpStatus.Forbidden, IdentityOpCode.CharacterCreate).ConfigureAwait(false);
             return;
@@ -239,7 +237,7 @@ public sealed partial class IdentityHandlers
         CancellationToken ct = context.CancellationToken;
         Guid characterId = context.Packet.CharacterId;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        if (!ConnectionAuthRegistry.TryGetAccountId(connectionId, out Guid accountId))
+        if (!context.Connection.TryGetAccountId(out Guid accountId))
         {
             await SendEnterWorldAsync(sender, new EnterWorldResult(OpStatus.Forbidden, 0, 0, 0, 0, 0, 0, 0, 0, 0)).ConfigureAwait(false);
             return;
@@ -274,7 +272,7 @@ public sealed partial class IdentityHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         _transports.DisconnectPairedDatagram(connectionId);
         _ = _world.LeaveWorld(connectionId);
-        _ = ConnectionAuthRegistry.Clear(connectionId);
+        context.Connection.ClearAccountId();
         context.Connection.Level = PermissionLevel.NONE;
 
         return PacketReplies.SendMutationAsync(context, OpStatus.Ok, IdentityOpCode.Logout);

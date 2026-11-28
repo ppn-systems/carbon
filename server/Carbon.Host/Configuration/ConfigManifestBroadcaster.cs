@@ -57,7 +57,7 @@ internal sealed class ConfigManifestBroadcaster
         {
             if (connection is DatagramConnection
                 || connection.Level < PermissionLevel.USER
-                || !ConnectionAuthRegistry.TryGetAccountId(connection.ConnectionId, out _))
+                || !connection.TryGetAccountId(out _))
             {
                 continue;
             }
