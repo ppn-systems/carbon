@@ -57,7 +57,10 @@ internal sealed class GameplayHotkeyRouter
             }
             else if (_state.ShowSettingsModal)
             {
-                _state.ShowSettingsModal = false;
+                if (!_hud.HandleSettingsEscape())
+                {
+                    _state.ShowSettingsModal = false;
+                }
             }
             else if (_state.ShowPlayerModal &&
                      _state.ActivePlayerTab == PlayerModalTab.Character &&
@@ -89,7 +92,7 @@ internal sealed class GameplayHotkeyRouter
             }
             else
             {
-                _state.ShowSettingsModal = true;
+                _hud.OpenSettings(0);
             }
         }
     }

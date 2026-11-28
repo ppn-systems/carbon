@@ -71,7 +71,7 @@ public sealed class CharacterSelectScene : GameScene
     private readonly MenuButton _randomizeBtn = new(GameText.Get("character.randomize"), MenuButtonStyle.NeutralSlate);
     private readonly MenuPicker[] _rows = CreatePickers();
     private readonly MenuToggle _bodyToggle = new(string.Empty, string.Empty);
-    private readonly MenuButton _logoutButton = new(GameText.Get("character.logout"), MenuButtonStyle.DangerRed);
+    private readonly MenuButton _logoutButton = new(GameText.Get("character.back"), MenuButtonStyle.NeutralSlate);
     private readonly RectangleF[] _slotBounds = new RectangleF[CharacterRoster.MaxHeroes];
     private RectangleF _appearanceCard;
     private RectangleF _loreStrip;
@@ -96,7 +96,6 @@ public sealed class CharacterSelectScene : GameScene
     private float _backspaceRepeatTime;
     private readonly MenuSceneCapture _capture;
     private readonly CachedText _headerText = new();
-    private readonly CachedText _netText = new();
     private readonly CachedText[] _optionRowText = [new(), new(), new(), new(), new(), new()];
     private readonly CachedText _dossierText = new();
     private readonly CachedText _positionText = new();
@@ -112,7 +111,7 @@ public sealed class CharacterSelectScene : GameScene
     {
         _flow = flow ?? throw new ArgumentNullException(nameof(flow));
         _session = flow.Session;
-        _requests = new CharacterRosterRequests(_session, flow.SignOutAsync, _roster);
+        _requests = new CharacterRosterRequests(_session, flow.ReturnToTitleAsync, _roster);
         DesktopOptions options = flow.Options;
         _capture = new MenuSceneCapture(options, string.Equals(options.CaptureScene, RosterCapture.SceneName, StringComparison.Ordinal) ? RosterCapture.SceneName : "characters");
         _turntable = new HeroTurntable(options.MenuMotion);
@@ -590,10 +589,6 @@ public sealed class CharacterSelectScene : GameScene
             ? GameText.Get("character.header.creator")
             : _headerText.Format("character.header.roster", new TextArg("count", _roster.Count), new TextArg("max", CharacterRoster.MaxHeroes));
         spriteBatch.DrawOutlinedString(font, header, new Vector2(ox + 22f, oy + 18f), CarbonUiPalette.TextWarm, black, 2, 1.5f);
-        // Right-aligned against Log out so a longer translation never runs under the button.
-        string connection = _netText.Format("character.connection", new TextArg("status", _session.ConnectionLabel));
-        TextMeasureResult connectionSize = font.MeasureString(connection, TextLayoutOptions.Default, 1f);
-        spriteBatch.DrawOutlinedString(font, connection, new Vector2(MathF.Floor(_logoutButton.Bounds.X - 14f - connectionSize.Width), oy + 22f), CarbonUiPalette.TextMuted, black, 1, 1f);
 
         string stageTitle = GameText.Get("character.stage");
         TextMeasureResult stSize = font.MeasureString(stageTitle, TextLayoutOptions.Default, 1f);
@@ -640,9 +635,11 @@ public sealed class CharacterSelectScene : GameScene
                 {
                     CharacterRosterEntry c = _roster.Heroes[i];
                     ColorRgba nc = i == _roster.SelectedIndex ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary;
-                    string clsLabel = GameText.ClassName(c.Class);
                     spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, c.Name, b.Width - 82f, 1.25f), new Vector2(b.X + 70f, b.Y + 14f), nc, black, 1, 1.25f);
-                    spriteBatch.DrawOutlinedString(font, _rosterRowText[i].Format("character.roster_row", new TextArg("class", clsLabel), new TextArg("level", c.Level)), new Vector2(b.X + 70f, b.Y + 42f), CarbonUiPalette.TextMuted, black, 1, 1f);
+                    string rowSubtitle = c.Class == HeroArchetypeClass.None
+                        ? _rosterRowText[i].Format("hud.level", new TextArg("level", c.Level))
+                        : _rosterRowText[i].Format("character.roster_row", new TextArg("class", GameText.ClassName(c.Class)), new TextArg("level", c.Level));
+                    spriteBatch.DrawOutlinedString(font, rowSubtitle, new Vector2(b.X + 70f, b.Y + 42f), CarbonUiPalette.TextMuted, black, 1, 1f);
                 }
                 else
                 {
@@ -654,9 +651,11 @@ public sealed class CharacterSelectScene : GameScene
             if (_roster.HasSelection)
             {
                 CharacterRosterEntry sel = _roster.Heroes[_roster.SelectedIndex];
-                string selCls = GameText.ClassName(sel.Class);
                 spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, sel.Name.ToUpperInvariant(), rightCard.Width - 32f, 1.5f), new Vector2(rightCard.X + 16f, rightCard.Y + 44f), CarbonUiPalette.TextPrimary, black, 1, 1.5f);
-                spriteBatch.DrawOutlinedString(font, _dossierText.Format("character.dossier_line", new TextArg("class", selCls), new TextArg("level", sel.Level), new TextArg("tier", sel.ZoneTier)), new Vector2(rightCard.X + 16f, rightCard.Y + 78f), CarbonUiPalette.TextWarm, black, 1, 1f);
+                string dossierLine = sel.Class == HeroArchetypeClass.None
+                    ? _dossierText.Format("character.dossier_line_basic", new TextArg("level", sel.Level), new TextArg("tier", sel.ZoneTier))
+                    : _dossierText.Format("character.dossier_line", new TextArg("class", GameText.ClassName(sel.Class)), new TextArg("level", sel.Level), new TextArg("tier", sel.ZoneTier));
+                spriteBatch.DrawOutlinedString(font, dossierLine, new Vector2(rightCard.X + 16f, rightCard.Y + 78f), CarbonUiPalette.TextWarm, black, 1, 1f);
                 spriteBatch.DrawOutlinedString(font, _positionText.Format("character.position", new TextArg("x", (int)sel.PositionX), new TextArg("y", (int)sel.PositionY)), new Vector2(rightCard.X + 16f, rightCard.Y + 102f), CarbonUiPalette.TextMuted, black, 1, 1f);
             }
 
@@ -675,10 +674,6 @@ public sealed class CharacterSelectScene : GameScene
         ColorRgba statusColor = _requests.StatusIsError ? MenuPalette.ErrorText : CarbonUiPalette.TextPrimary;
         string status = CarbonUiSkin.TruncateToWidth(font, _requests.StatusMessage, statusPill.Width - 20f, 1f);
         spriteBatch.DrawOutlinedString(font, status, new Vector2(statusPill.X + 10f, statusPill.Y + 7f), statusColor, black, 1, 1f);
-
-        string footer = CarbonUiSkin.TruncateToWidth(font, GameText.Get(_isCreatorMode ? "character.footer.creator" : "character.footer.roster"), width - 32f, 1f);
-        TextMeasureResult footerSize = font.MeasureString(footer, TextLayoutOptions.Default, 1f);
-        spriteBatch.DrawOutlinedString(font, footer, new Vector2(MathF.Floor((width - footerSize.Width) * 0.5f), height - 30f), CarbonUiPalette.TextMuted, black, 1, 1f);
         spriteBatch.End();
 
         base.Render(context, spriteBatch, dt);

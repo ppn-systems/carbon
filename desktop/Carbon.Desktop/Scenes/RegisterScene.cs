@@ -43,7 +43,7 @@ internal sealed class RegisterScene : MenuScene
     public RegisterScene(MenuFlow flow)
         : base(nameof(RegisterScene), flow, "register")
     {
-        _usernameField = new MenuTextField(GameText.Get("login.field.username"), GameText.Get("login.hint.username"), string.Empty, isPassword: false, maxLength: AccountRules.MaxUsername)
+        _usernameField = new MenuTextField(GameText.Get("login.field.username"), string.Empty, string.Empty, isPassword: false, maxLength: AccountRules.MaxUsername)
         {
             CharacterFilter = AccountRules.IsUsernameChar,
             Icon = MenuFieldIcon.User,
@@ -59,7 +59,6 @@ internal sealed class RegisterScene : MenuScene
             Icon = MenuFieldIcon.Lock,
             CapsLockMessage = capsMessage,
         };
-        this.SetStatus(GameText.Get("login.status.register_hint"), isError: false);
         if (this.IsFormFeedbackPreview)
         {
             // Screenshot preview: a too-short username, a typed password (strength meter) and a confirm that differs.
@@ -80,7 +79,7 @@ internal sealed class RegisterScene : MenuScene
     internal RegisterFocus Focus => _form.Focus;
 
     /// <inheritdoc/>
-    protected override string? FooterHint => GameText.Get("login.footer.form");
+    protected override string? FooterHint => null;
 
     /// <inheritdoc/>
     protected override string? Header => GameText.Get("login.header.register");
@@ -89,7 +88,7 @@ internal sealed class RegisterScene : MenuScene
     protected override RectangleF Layout(int width, int height)
     {
         const float panelW = 500f;
-        const float panelH = 520f;
+        float panelH = 472f + (this.StatusMessage.Length > 0 ? 48f : 0f);
         float px = MathF.Floor((width - panelW) * 0.5f);
         float py = PanelTop(height, panelH);
         _card = new RectangleF(px, py, panelW, panelH);

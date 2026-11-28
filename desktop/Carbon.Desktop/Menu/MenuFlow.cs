@@ -88,6 +88,9 @@ internal sealed class MenuFlow
             : this.Session.RevokeRememberTokenAsync(account.ServerHost, account.ServerPort, account.Token);
     }
 
+    /// <summary>Disconnects the active game session cleanly without forgetting the remembered login token.</summary>
+    public Task ReturnToTitleAsync() => this.Session.LogoutAsync();
+
     /// <summary>Logs out of the session and forgets any remembered account (in-game and character-screen LOGOUT).</summary>
     public async Task SignOutAsync()
     {

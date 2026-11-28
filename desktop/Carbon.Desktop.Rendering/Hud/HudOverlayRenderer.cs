@@ -233,6 +233,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _craftModal.TryHandleClick(mousePos, world, viewportWidth, viewportHeight, out craftRecipeId, out craftQuantity);
     }
 
+    /// <summary>Steps back inside the Pause/Options hierarchy on Escape; returns false when the root menu should close.</summary>
+    public bool HandleSettingsEscape() => _settingsModal.HandleEscape();
+
     /// <summary>Hit-tests clicks inside the System Settings &amp; Controls modal.</summary>
     public SettingsModalAction HandleSettingsClick(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {

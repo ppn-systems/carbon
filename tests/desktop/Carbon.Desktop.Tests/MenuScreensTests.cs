@@ -12,6 +12,7 @@ using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Server;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Abstractions;
@@ -163,6 +164,24 @@ public sealed class MenuScreensTests : IDisposable
         start.Update(_context, 0.016);
 
         _changes.Should().ContainSingle().Which.Scene.Should().BeOfType<RegisterScene>("Enter opens the focused button, not always the first");
+    }
+
+    [Fact]
+    public void StartSceneButtons_AllShareUniformWidthHeightAndPitchIncludingQuit()
+    {
+        using StartScene start = new(_flow);
+        start.Enter(_context);
+        start.Update(_context, 0.016);
+
+        RectangleF login = start.ButtonBounds(StartMenuAction.Login);
+        RectangleF register = start.ButtonBounds(StartMenuAction.Register);
+        RectangleF server = start.ButtonBounds(StartMenuAction.Server);
+        RectangleF quit = start.ButtonBounds(StartMenuAction.Quit);
+
+        quit.Width.Should().Be(login.Width);
+        quit.Height.Should().Be(login.Height);
+        (register.Y - login.Y).Should().Be(server.Y - register.Y);
+        (quit.Y - server.Y).Should().Be(server.Y - register.Y);
     }
 
     [Theory]

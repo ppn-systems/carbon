@@ -31,9 +31,6 @@ namespace Carbon.Desktop.Rendering.Hud.Inventory;
 /// </summary>
 internal sealed class HotbarAndItemWidget
 {
-    // Hotbar key labels "1".."9", built once instead of formatted per slot per frame (audit round 2, PERF-7).
-    private static readonly string[] s_slotNumbers = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-
     private const int SlotCount = 9;
     private const float SlotSize = 54f;
     private const float Gap = 5f;
@@ -227,14 +224,6 @@ internal sealed class HotbarAndItemWidget
             float sx = startX + (i * (SlotSize + Gap));
             bool active = i == world.SelectedHotbarSlot;
             float sy = active ? hotbarY - 3f : hotbarY;
-            spriteBatch.DrawOutlinedString(
-                font,
-                s_slotNumbers[i],
-                new Vector2(sx + 4f, sy + 2f),
-                active ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted,
-                black,
-                1,
-                1f);
 
             ItemSlot item = slots[i];
             RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);

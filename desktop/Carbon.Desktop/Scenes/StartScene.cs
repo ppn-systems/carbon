@@ -50,7 +50,6 @@ internal sealed class StartScene : MenuScene
     private string _initial = string.Empty;
 
     private readonly MenuButton _quitButton = new(GameText.Get("login.quit"), MenuButtonStyle.DangerRed);
-    private readonly CachedText _serverLine = new();
 
     private Task<AuthOutcome>? _pendingSignIn;
     private Task? _pendingAutoEnter;
@@ -78,7 +77,7 @@ internal sealed class StartScene : MenuScene
         action == StartMenuAction.Quit ? _quitButton.Bounds : _buttons[action].Bounds;
 
     /// <inheritdoc/>
-    protected override string? FooterHint => GameText.Get("login.footer.start");
+    protected override string? FooterHint => null;
 
     private bool Busy => _pendingSignIn is not null || _pendingAutoEnter is not null;
 
@@ -128,17 +127,21 @@ internal sealed class StartScene : MenuScene
     protected override RectangleF Layout(int width, int height)
     {
         const float panelW = 460f;
+        const float buttonW = panelW - 112f;
+        const float buttonH = 46f;
+        const float buttonPitch = 58f;
         bool signedIn = _model.SignedInName is not null;
-        float headH = signedIn ? 146f : 132f;
-        float panelH = headH + (_model.Actions.Count * 58f) + 48f + (this.StatusMessage.Length > 0 ? 56f : 16f);
+        float topPad = signedIn ? 116f : 28f;
+        int buttonCount = _model.Actions.Count + 1;
+        float buttonsH = (buttonCount * buttonH) + ((buttonCount - 1) * (buttonPitch - buttonH));
+        float panelH = topPad + buttonsH + (this.StatusMessage.Length > 0 ? 64f : 28f);
         float px = MathF.Floor((width - panelW) * 0.5f);
         float py = PanelTop(height, panelH);
         _card = new RectangleF(px, py, panelW, panelH);
-        _identity = new RectangleF(px + 32f, py + 26f, panelW - 64f, signedIn ? 74f : 60f);
+        _identity = signedIn ? new RectangleF(px + 32f, py + 24f, panelW - 64f, 74f) : default;
 
         float bx = px + 56f;
-        float bw = panelW - 112f;
-        float by = py + headH;
+        float by = py + topPad;
         foreach (MenuButton button in _buttons.Values)
         {
             button.Bounds = default;
@@ -146,11 +149,11 @@ internal sealed class StartScene : MenuScene
 
         foreach (StartMenuAction action in _model.Actions)
         {
-            _buttons[action].Bounds = new RectangleF(bx, by, bw, 46f);
-            by += 58f;
+            _buttons[action].Bounds = new RectangleF(bx, by, buttonW, buttonH);
+            by += buttonPitch;
         }
 
-        _quitButton.Bounds = new RectangleF(MathF.Floor(px + ((panelW - 128f) * 0.5f)), by + 2f, 128f, 32f);
+        _quitButton.Bounds = new RectangleF(bx, by, buttonW, buttonH);
         return _card;
     }
 
@@ -252,7 +255,11 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawSkins(SpriteBatch spriteBatch, CarbonUiSkin skin)
     {
-        skin.DrawInset(spriteBatch, in _identity, CarbonUiPalette.SlotFill, _model.SignedInName is null ? CarbonUiPalette.BorderSubtle : CarbonUiPalette.BorderActive);
+        if (_model.SignedInName is not null)
+        {
+            skin.DrawInset(spriteBatch, in _identity, CarbonUiPalette.SlotFill, CarbonUiPalette.BorderActive);
+        }
+
         foreach (StartMenuAction action in _model.Actions)
         {
             _buttons[action].DrawSkin(spriteBatch, skin);
@@ -271,12 +278,7 @@ internal sealed class StartScene : MenuScene
             geometry.FillCircle(centre, 24f, new ColorRgba(52, 44, 30, 255), segments: 28);
             geometry.DrawCircle(centre, 24f, CarbonUiPalette.BorderActive, segments: 28, thickness: 2f);
         }
-        else
-        {
-            MenuIcons.DrawDiamond(geometry, new Vector2(_identity.X + 22f, _identity.Y + 20f), 4f, CarbonUiPalette.BorderActive);
-        }
 
-        MenuIcons.DrawField(geometry, MenuFieldIcon.Globe, new Vector2(_identity.X + 12f, _identity.Bottom + 19f), MenuPalette.Icon);
         foreach (StartMenuAction action in _model.Actions)
         {
             _buttons[action].DrawOverlay(geometry);
@@ -308,15 +310,6 @@ internal sealed class StartScene : MenuScene
             spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, name, tw, 1f), new Vector2(tx, _identity.Y + 29f), CarbonUiPalette.TextWarm, black, 1, 1f);
             spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, GameText.Get("login.remembered_note"), tw, 1f), new Vector2(tx, _identity.Y + 49f), MenuPalette.SuccessText, black, 1, 1f);
         }
-        else
-        {
-            spriteBatch.DrawOutlinedString(font, GameText.Get("login.welcome"), new Vector2(_identity.X + 36f, _identity.Y + 12f), CarbonUiPalette.TextWarm, black, 1, 1f);
-            spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, GameText.Get("login.tagline"), _identity.Width - 48f, 1f), new Vector2(_identity.X + 36f, _identity.Y + 34f), CarbonUiPalette.TextMuted, black, 1, 1f);
-        }
-
-        string server = _serverLine.Format("login.server_line", new TextArg("name", ServerSelectScene.DisplayName(this.Flow.SelectedServer)));
-        string fitted = CarbonUiSkin.TruncateToWidth(font, server, _identity.Width - 30f, 1f);
-        spriteBatch.DrawOutlinedString(font, fitted, new Vector2(_identity.X + 26f, _identity.Bottom + 11f), CarbonUiPalette.TextMuted, black, 1, 1f);
 
         foreach (StartMenuAction action in _model.Actions)
         {

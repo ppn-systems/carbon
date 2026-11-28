@@ -235,13 +235,9 @@ public sealed class WorldGameplayScene : GameScene
                     {
                         _hudState.ShowSettingsModal = false;
                     }
-                    else if (act == SettingsModalAction.Logout)
+                    else if (act == SettingsModalAction.ReturnToTitle)
                     {
-                        _pendingLogoutTask = _flow.SignOutAsync();
-                    }
-                    else if (act == SettingsModalAction.Quit)
-                    {
-                        context.Window.Close();
+                        _pendingLogoutTask = _flow.ReturnToTitleAsync();
                     }
                     else if (act == SettingsModalAction.ZoomChanged && !_options.MacroView)
                     {

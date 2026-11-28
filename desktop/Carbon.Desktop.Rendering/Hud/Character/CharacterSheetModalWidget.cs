@@ -4,6 +4,7 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.UiSkin;
@@ -177,7 +178,10 @@ internal sealed class CharacterSheetModalWidget
         float idPad = MathF.Round(10f * s);
         float idW = leftCard.Width - (idPad * 2f);
         string heroName = string.IsNullOrWhiteSpace(world.ActiveCharacterName) ? GameText.Get("character.hero") : world.ActiveCharacterName;
-        string identity = $"{heroName} · {GameText.ClassName(world.LocalPlayerClass)} · {GameText.Format("hud.level", new TextArg("level", world.LocalPlayerLevel))}";
+        string levelText = GameText.Format("hud.level", new TextArg("level", world.LocalPlayerLevel));
+        string identity = world.LocalPlayerClass == HeroArchetypeClass.None
+            ? $"{heroName} · {levelText}"
+            : $"{heroName} · {GameText.ClassName(world.LocalPlayerClass)} · {levelText}";
         spriteBatch.DrawOutlinedString(
             font,
             CarbonUiSkin.TruncateToWidth(font, identity, idW, ts),

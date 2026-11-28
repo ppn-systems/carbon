@@ -44,7 +44,7 @@ internal sealed class LoginScene : MenuScene
     public LoginScene(MenuFlow flow)
         : base("Login", flow, "login")
     {
-        _usernameField = new MenuTextField(GameText.Get("login.field.username"), GameText.Get("login.hint.username"), string.Empty, isPassword: false, maxLength: AccountRules.MaxUsername)
+        _usernameField = new MenuTextField(GameText.Get("login.field.username"), string.Empty, string.Empty, isPassword: false, maxLength: AccountRules.MaxUsername)
         {
             CharacterFilter = AccountRules.IsUsernameChar,
             Icon = MenuFieldIcon.User,
@@ -55,7 +55,6 @@ internal sealed class LoginScene : MenuScene
             CapsLockMessage = GameText.Get("login.caps_lock_on"),
         };
         _signedInServer = flow.SelectedServer;
-        this.SetStatus(GameText.Get("login.status.sign_in_hint"), isError: false);
         if (this.IsFormFeedbackPreview)
         {
             // Screenshot preview: a send with no username, then the password typed with caps lock on.
@@ -77,7 +76,7 @@ internal sealed class LoginScene : MenuScene
     internal MenuTextField PasswordField => _passwordField;
 
     /// <inheritdoc/>
-    protected override string? FooterHint => GameText.Get("login.footer.form");
+    protected override string? FooterHint => null;
 
     /// <inheritdoc/>
     protected override string? Header => GameText.Get("login.header.login");
@@ -88,7 +87,7 @@ internal sealed class LoginScene : MenuScene
     protected override RectangleF Layout(int width, int height)
     {
         const float panelW = 500f;
-        const float panelH = 494f;
+        float panelH = 446f + (this.StatusMessage.Length > 0 ? 48f : 0f);
         float px = MathF.Floor((width - panelW) * 0.5f);
         float py = PanelTop(height, panelH);
         _card = new RectangleF(px, py, panelW, panelH);

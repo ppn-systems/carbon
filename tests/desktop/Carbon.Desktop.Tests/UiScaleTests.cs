@@ -302,19 +302,23 @@ public sealed class UiScaleTests : IDisposable
         string fontsDirectory = GameFontLoader.TryFindFontsDirectory()!;
         using BitmapFont font = Bake(GameFontLoader.LoadFaces(locale, fontsDirectory), 1f);
         IniDocument strings = IniDocument.Load(Path.Combine(Path.GetDirectoryName(fontsDirectory)!, "localization", code + ".ini"));
+        strings.TryGetValue("settings.ui_scale", out string scaleLabel).Should().BeTrue("settings.ui_scale");
+        strings.TryGetValue("settings.option_pair", out string pairTemplate).Should().BeTrue("settings.option_pair");
         string[] keys = ["settings.ui_scale.auto", "settings.ui_scale.x1", "settings.ui_scale.x1_25", "settings.ui_scale.x1_5", "settings.ui_scale.x2"];
+        RectangleF button = SettingsModalWidget.GetOptionButtonRect(0f, 0f, 3, 0);
+        float? choice = null;
         for (int i = 0; i < keys.Length; i++)
         {
             strings.TryGetValue(keys[i], out string label).Should().BeTrue(keys[i]);
-            RectangleF button = SettingsModalWidget.GetUiScaleButtonRect(0f, 0f, i);
-            font.MeasureString(label, TextLayoutOptions.Default, 1f).Width.Should().BeLessThanOrEqualTo(button.Width - 8f, $"'{label}' fits its button");
-            SettingsModalWidget.UiScaleChoiceAt(i).Should().Be(i == 0 ? null : UiScale.Presets[i - 1]);
+            string combined = pairTemplate.Replace("{label}", scaleLabel, StringComparison.Ordinal).Replace("{value}", label, StringComparison.Ordinal);
+            font.MeasureString(combined, TextLayoutOptions.Default, 1f).Width.Should().BeLessThanOrEqualTo(button.Width - 12f, $"'{combined}' fits its option button");
+            SettingsModalWidget.UiScaleLabelKey(choice).Should().Be(keys[i]);
+            choice = SettingsModalWidget.NextUiScaleChoice(choice);
         }
 
-        RectangleF last = SettingsModalWidget.GetUiScaleButtonRect(0f, 0f, keys.Length - 1);
-        RectangleF quality = SettingsModalWidget.GetQualityButtonRect(0f, 0f, 2);
-        last.Right.Should().Be(quality.Right, "the row lines up with the rows above it");
-        last.Y.Should().BeGreaterThanOrEqualTo(quality.Bottom + 4f);
+        choice.Should().BeNull("cycling UI scale wraps back to Auto");
+        RectangleF rightCol = SettingsModalWidget.GetOptionButtonRect(0f, 0f, 3, 1);
+        rightCol.X.Should().BeGreaterThanOrEqualTo(button.Right + 12f);
     }
 
     [Theory]

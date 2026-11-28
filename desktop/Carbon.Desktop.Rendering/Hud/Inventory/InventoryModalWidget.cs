@@ -163,7 +163,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
                 ItemEnhancementPolicy.GetUpgradeLevel(in activeItem));
 
             float pedR = MathF.Round(19f * s);
-            Vector2 pedPos = new(dollRect.X + (dollRect.Width * 0.5f), dollRect.Bottom - MathF.Round(14f * s));
+            Vector2 pedPos = new(dollRect.X + (dollRect.Width * 0.5f), dollRect.Bottom - MathF.Round(38f * s));
             batch.FillCircle(pedPos + new Vector2(0f, -3f * s), pedR, new ColorRgba(6, 9, 14, 150), 16);
             batch.DrawCircle(pedPos + new Vector2(0f, -3f * s), pedR + 1f, CarbonUiPalette.BorderSubtle, 16, 1.2f);
             VectorRigRenderer.DrawEntityRig(
@@ -174,7 +174,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
                 "idle",
                 animTime,
                 isNormalized: false,
-                targetHeightOverride: MathF.Round(86f * s),
+                targetHeightOverride: MathF.Round(96f * s),
                 hitFlash: 0f,
                 equippedItem: weaponArt,
                 action: default,
@@ -274,18 +274,6 @@ internal sealed class InventoryModalWidget(HudUiState state)
         {
             RectangleF rect = InventoryModalLayout.GetSlotRect(in layout, idx);
             ItemSlot item = slots[idx];
-
-            if (idx < 9)
-            {
-                spriteBatch.DrawOutlinedString(
-                    font,
-                    $"{idx + 1}",
-                    new Vector2(rect.X + MathF.Round(4f * s), rect.Y + MathF.Round(2f * s)),
-                    CarbonUiPalette.TextMuted,
-                    black,
-                    1,
-                    layout.TextScale);
-            }
 
             if (!item.IsEmpty && idx != this.CarriedSlot)
             {
