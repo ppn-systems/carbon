@@ -744,7 +744,22 @@ internal sealed class VillagePlanner(VillageStyle style) : ILandmarkPlanner
 
         public StructureCatalog Structures => context.Structures;
 
-        public int Houses => this.Plots.FindAll(static p => p.Role == VillageBuildingRole.House).Count;
+        public int Houses
+        {
+            get
+            {
+                int count = 0;
+                foreach (VillagePlot p in this.Plots)
+                {
+                    if (p.Role == VillageBuildingRole.House)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
 
         // Enough homes first, then as many buildings as possible.
         public int Rank => (this.Houses >= MinHousesWanted ? 1000 : 0) + this.Plots.Count;

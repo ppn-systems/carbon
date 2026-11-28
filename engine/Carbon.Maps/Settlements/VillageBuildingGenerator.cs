@@ -296,6 +296,9 @@ public static class VillageBuildingGenerator
         private readonly bool[] _inside;
         private readonly bool[] _blocked;
         private readonly bool[] _reserved;
+        private readonly bool[] _bfsSeen;
+        private readonly Queue<int> _bfsQueue = new();
+        private readonly List<(int X, int Y)> _anchorScratch = [];
         private readonly StructureCatalog _structures;
         private int[] _room = [];
         private int _doorX;
@@ -310,6 +313,7 @@ public static class VillageBuildingGenerator
             _inside = new bool[width * this.Height];
             _blocked = new bool[width * this.Height];
             _reserved = new bool[width * this.Height];
+            _bfsSeen = new bool[width * this.Height];
             Array.Fill(this.Cells, VillageBuildingTemplate.EmptyCell);
             for (int y = 0; y < bodyHeight; y++)
             {
@@ -629,8 +633,8 @@ public static class VillageBuildingGenerator
         // Apron tiles reachable on foot from outside: the open bottom row and the open sides of the apron.
         private bool EveryFreeApronReachable()
         {
-            bool[] seen = new bool[this.Cells.Length];
-            Queue<int> queue = new();
+            Array.Clear(_bfsSeen);
+            _bfsQueue.Clear();
             for (int y = this.BodyHeight; y < this.Height; y++)
             {
                 for (int x = 0; x < this.Width; x++)
@@ -639,15 +643,15 @@ public static class VillageBuildingGenerator
                     int k = this.Index(x, y);
                     if (edge && this.IsOpenApron(k))
                     {
-                        seen[k] = true;
-                        queue.Enqueue(k);
+                        _bfsSeen[k] = true;
+                        _bfsQueue.Enqueue(k);
                     }
                 }
             }
 
-            while (queue.Count > 0)
+            while (_bfsQueue.Count > 0)
             {
-                int k = queue.Dequeue();
+                int k = _bfsQueue.Dequeue();
                 foreach ((int dx, int dy) in s_steps)
                 {
                     int nx = (k % this.Width) + dx;
@@ -658,17 +662,17 @@ public static class VillageBuildingGenerator
                     }
 
                     int n = this.Index(nx, ny);
-                    if (!seen[n] && this.IsOpenApron(n))
+                    if (!_bfsSeen[n] && this.IsOpenApron(n))
                     {
-                        seen[n] = true;
-                        queue.Enqueue(n);
+                        _bfsSeen[n] = true;
+                        _bfsQueue.Enqueue(n);
                     }
                 }
             }
 
             for (int k = this.BodyHeight * this.Width; k < this.Cells.Length; k++)
             {
-                if (this.IsOpenApron(k) && !seen[k])
+                if (this.IsOpenApron(k) && !_bfsSeen[k])
                 {
                     return false;
                 }
@@ -822,23 +826,30 @@ public static class VillageBuildingGenerator
 
         private int FloorReachableWithoutDoors(int x, int y)
         {
-            bool[] seen = new bool[this.Cells.Length];
-            Queue<(int X, int Y)> queue = new();
-            seen[this.Index(x, y)] = true;
-            queue.Enqueue((x, y));
+            Array.Clear(_bfsSeen);
+            _bfsQueue.Clear();
+            int start = this.Index(x, y);
+            _bfsSeen[start] = true;
+            _bfsQueue.Enqueue(start);
             int count = 0;
-            while (queue.Count > 0)
+            while (_bfsQueue.Count > 0)
             {
-                (int cx, int cy) = queue.Dequeue();
+                int cur = _bfsQueue.Dequeue();
+                int cx = cur % this.Width;
+                int cy = cur / this.Width;
                 count++;
                 foreach ((int ddx, int ddy) in s_steps)
                 {
                     int nx = cx + ddx;
                     int ny = cy + ddy;
-                    if (this.At(nx, ny) == VillageBuildingTemplate.FloorCell && !seen[this.Index(nx, ny)])
+                    if (this.At(nx, ny) == VillageBuildingTemplate.FloorCell)
                     {
-                        seen[this.Index(nx, ny)] = true;
-                        queue.Enqueue((nx, ny));
+                        int ni = this.Index(nx, ny);
+                        if (!_bfsSeen[ni])
+                        {
+                            _bfsSeen[ni] = true;
+                            _bfsQueue.Enqueue(ni);
+                        }
                     }
                 }
             }
@@ -861,7 +872,7 @@ public static class VillageBuildingGenerator
 
         private List<(int X, int Y)> Anchors(int room, int fw, int fh, bool againstWall)
         {
-            List<(int X, int Y)> anchors = [];
+            _anchorScratch.Clear();
             for (int y = 0; y < this.BodyHeight; y++)
             {
                 for (int x = 0; x < this.Width; x++)
@@ -884,12 +895,12 @@ public static class VillageBuildingGenerator
 
                     if (fits && (!againstWall || touchesWall))
                     {
-                        anchors.Add((x, y));
+                        _anchorScratch.Add((x, y));
                     }
                 }
             }
 
-            return anchors;
+            return _anchorScratch;
         }
 
         private bool TouchesWall(int x, int y)
@@ -964,19 +975,19 @@ public static class VillageBuildingGenerator
         // Floor and doors reachable on foot from the tile inside the entrance.
         private bool[] ReachableSet()
         {
-            bool[] seen = new bool[this.Cells.Length];
-            Queue<int> queue = new();
+            Array.Clear(_bfsSeen);
+            _bfsQueue.Clear();
             int start = this.Index(this.InsideEntrance.X, this.InsideEntrance.Y);
             if (_blocked[start])
             {
-                return seen;
+                return _bfsSeen;
             }
 
-            seen[start] = true;
-            queue.Enqueue(start);
-            while (queue.Count > 0)
+            _bfsSeen[start] = true;
+            _bfsQueue.Enqueue(start);
+            while (_bfsQueue.Count > 0)
             {
-                int i = queue.Dequeue();
+                int i = _bfsQueue.Dequeue();
                 foreach ((int dx, int dy) in s_steps)
                 {
                     int nx = (i % this.Width) + dx;
@@ -988,18 +999,18 @@ public static class VillageBuildingGenerator
 
                     int n = this.Index(nx, ny);
                     char c = this.Cells[n];
-                    if (seen[n] || _blocked[n] || c is not (VillageBuildingTemplate.FloorCell or VillageBuildingTemplate.DoorCell) ||
+                    if (_bfsSeen[n] || _blocked[n] || c is not (VillageBuildingTemplate.FloorCell or VillageBuildingTemplate.DoorCell) ||
                         (c == VillageBuildingTemplate.DoorCell && ny == this.BodyHeight - 1))
                     {
                         continue;
                     }
 
-                    seen[n] = true;
-                    queue.Enqueue(n);
+                    _bfsSeen[n] = true;
+                    _bfsQueue.Enqueue(n);
                 }
             }
 
-            return seen;
+            return _bfsSeen;
         }
 
         private bool IsFreeFloor(int x, int y, int room)
@@ -1015,20 +1026,27 @@ public static class VillageBuildingGenerator
 
         private void Flood(int x, int y, int room)
         {
-            Queue<(int X, int Y)> queue = new();
-            _room[this.Index(x, y)] = room;
-            queue.Enqueue((x, y));
-            while (queue.Count > 0)
+            _bfsQueue.Clear();
+            int start = this.Index(x, y);
+            _room[start] = room;
+            _bfsQueue.Enqueue(start);
+            while (_bfsQueue.Count > 0)
             {
-                (int cx, int cy) = queue.Dequeue();
+                int cur = _bfsQueue.Dequeue();
+                int cx = cur % this.Width;
+                int cy = cur / this.Width;
                 foreach ((int dx, int dy) in s_steps)
                 {
                     int nx = cx + dx;
                     int ny = cy + dy;
-                    if (this.At(nx, ny) == VillageBuildingTemplate.FloorCell && _room[this.Index(nx, ny)] < 0)
+                    if (this.At(nx, ny) == VillageBuildingTemplate.FloorCell)
                     {
-                        _room[this.Index(nx, ny)] = room;
-                        queue.Enqueue((nx, ny));
+                        int ni = this.Index(nx, ny);
+                        if (_room[ni] < 0)
+                        {
+                            _room[ni] = room;
+                            _bfsQueue.Enqueue(ni);
+                        }
                     }
                 }
             }

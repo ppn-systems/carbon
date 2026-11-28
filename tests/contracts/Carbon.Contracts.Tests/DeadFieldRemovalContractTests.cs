@@ -265,13 +265,14 @@ public sealed class DeadFieldRemovalContractTests
     [Fact]
     public void MapStructurePlace_RoundTrip_KeepsTileAndType()
     {
-        using MapStructurePlace packet = new() { TileX = -100, TileY = 250, StructureType = 3 };
+        using MapStructurePlace packet = new() { TileX = -100, TileY = 250, StructureType = 3, Rotation = 2 };
         using MapStructurePlace copy = MapStructurePlace.Deserialize(packet.Serialize());
 
         Assert.Equal(-100, copy.TileX);
         Assert.Equal(250, copy.TileY);
         Assert.Equal((byte)3, copy.StructureType);
-        Assert.Equal((2 * sizeof(int)) + sizeof(byte), PayloadLength(packet.Serialize()));
+        Assert.Equal((byte)2, copy.Rotation);
+        Assert.Equal((2 * sizeof(int)) + (2 * sizeof(byte)), PayloadLength(packet.Serialize()));
     }
 
     [Fact]

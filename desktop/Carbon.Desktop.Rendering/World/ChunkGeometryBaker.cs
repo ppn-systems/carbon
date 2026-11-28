@@ -164,14 +164,14 @@ internal sealed partial class ChunkGeometryBaker
     // Splash pool drawn on the lower tile right below a waterfall (the falling tile's own cell cannot draw
     // there: the next row of tiles is drawn after it and would cover the splash).
     private void BakeTileWaterfallSplash(
-        ChunkMeshBuilder builder, int wtx, int wty, float x, float y, in MapTile tile, ChunkWorld2D world, float tileSize)
+        ChunkMeshBuilder builder, int lx, int ly, int wtx, int wty, float x, float y, in MapTile tile, float tileSize)
     {
         if (tile.Biome != BiomeType.ShallowWater)
         {
             return;
         }
 
-        MapTile north = world.PeekTileAtWorld(wtx, wty - 1);
+        ref readonly MapTile north = ref this.BakeTile(lx, ly - 1);
         if (north.Biome != BiomeType.ShallowWater || north.HeightLevel <= tile.HeightLevel)
         {
             return;
@@ -193,7 +193,8 @@ internal sealed partial class ChunkGeometryBaker
 
     private void BakeTileCliffFaces(
         ChunkMeshBuilder builder,
-        Chunk2D chunk,
+        int lx,
+        int ly,
         int wtx,
         int wty,
         float x,
@@ -208,19 +209,12 @@ internal sealed partial class ChunkGeometryBaker
             return;
         }
 
-        CliffFaceMask mask = CliffAutotiler.ComputeCliffMask(wtx, wty, (tx, ty) =>
-        {
-            int tcx = Chunk2D.ToChunkCoord(tx);
-            int tcy = Chunk2D.ToChunkCoord(ty);
-            if (tcx == chunk.ChunkX && tcy == chunk.ChunkY)
-            {
-                int tlx = Chunk2D.ToLocalCoord(tx);
-                int tly = Chunk2D.ToLocalCoord(ty);
-                return chunk.GetTile(tlx, tly).HeightLevel;
-            }
-
-            return world.PeekTileAtWorld(tx, ty).HeightLevel;
-        });
+        CliffFaceMask mask = CliffAutotiler.ComputeCliffMask(
+            tile.HeightLevel,
+            this.BakeTile(lx, ly - 1).HeightLevel,
+            this.BakeTile(lx + 1, ly).HeightLevel,
+            this.BakeTile(lx, ly + 1).HeightLevel,
+            this.BakeTile(lx - 1, ly).HeightLevel);
 
         if (mask == CliffFaceMask.None)
         {
@@ -248,9 +242,7 @@ internal sealed partial class ChunkGeometryBaker
         // so a diagonal cliff (or waterfall) reads as one straight slope instead of a staircase.
         if (south && (east ^ west))
         {
-            MapTile below = world.PeekTileAtWorld(wtx, wty + 1);
-            int lx = wtx - (chunk.ChunkX * Chunk2D.Size);
-            int ly = wty - (chunk.ChunkY * Chunk2D.Size);
+            ref readonly MapTile below = ref this.BakeTile(lx, ly + 1);
             ColorRgba nw = this.CornerColor(lx, ly, in below, art);
             ColorRgba ne = this.CornerColor(lx + 1, ly, in below, art);
             ColorRgba se = this.CornerColor(lx + 1, ly + 1, in below, art);

@@ -41,12 +41,12 @@ internal sealed partial class ChunkGeometryBaker
     private const float WetBankDarkening = 0.24f;
 
     /// <summary>
-    /// Bakes the complete static geometry of one chunk (ground, decals, cliffs, ramps, structures, bridges and
-    /// roads) into <paramref name="builder"/>. Pure CPU work: no GPU calls, so it can be measured headless.
+    /// Bakes the complete static geometry of one chunk (ground, decals, cliffs, ramps, and structures) into
+    /// <paramref name="builder"/>. Pure CPU work: no GPU calls, so it can be measured headless.
     /// </summary>
     /// <param name="builder">Destination builder (not cleared).</param>
     /// <param name="chunk">The chunk.</param>
-    /// <param name="world">The streaming world (neighbour tiles, nav grid, buildings, roads).</param>
+    /// <param name="world">The streaming world (neighbour tiles, nav grid, buildings).</param>
     /// <param name="art">Vector art repository (biome blueprints), or <c>null</c> for flat fallbacks.</param>
     public void Bake(ChunkMeshBuilder builder, Chunk2D chunk, ChunkWorld2D world, IVectorArtRepository? art)
     {
@@ -124,10 +124,10 @@ internal sealed partial class ChunkGeometryBaker
                 }
 
                 // 2.5D Cliff Drop Faces & Drop Shadows
-                this.BakeTileCliffFaces(builder, chunk, wtx, wty, tileWorldX, tileWorldY, in tile, world, tileSize, art);
+                this.BakeTileCliffFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, world, tileSize, art);
 
                 // Foam and spray at the foot of waterfalls
-                this.BakeTileWaterfallSplash(builder, wtx, wty, tileWorldX, tileWorldY, in tile, world, tileSize);
+                this.BakeTileWaterfallSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);
 
                 // Ramps (Incline passages connecting height levels)
                 this.BakeTileRamps(builder, wtx, wty, tileWorldX, tileWorldY, in tile, world, tileSize, art);
