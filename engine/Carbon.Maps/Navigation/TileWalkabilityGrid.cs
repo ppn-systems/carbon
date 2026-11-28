@@ -67,11 +67,6 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             return direction;
         }
 
-        if (_world.Generator.Roads.TryGetRoadRamp(worldTileX, worldTileY, out RampDirection roadRamp))
-        {
-            return roadRamp;
-        }
-
         MapTile tile = _world.PeekTileAtWorld(worldTileX, worldTileY);
         if (tile.HeightLevel == 0 || tile.Biome is BiomeType.DeepOcean or BiomeType.ShallowWater)
         {
@@ -132,8 +127,8 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             return TileWalkability.Impassable;
         }
 
-        // 3. Bridges over rivers and walkable wooden harbor piers
-        if (_world.IsBridgeAtWorld(worldTileX, worldTileY) || _world.Generator.Landmarks.IsWalkablePierTile(worldTileX, worldTileY))
+        // 3. Player bridges over rivers
+        if (_world.IsBridgeAtWorld(worldTileX, worldTileY))
         {
             return TileWalkability.WalkableFast;
         }
@@ -144,17 +139,12 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             return TileWalkability.WalkableRamp;
         }
 
-        // 5. Natural terrain & roads
+        // 5. Natural terrain
         MapTile tile = _world.PeekTileAtWorld(worldTileX, worldTileY);
 
         if (tile.IsSolid || tile.Biome is BiomeType.DeepOcean)
         {
             return TileWalkability.Impassable;
-        }
-
-        if (_world.IsRoadAtWorld(worldTileX, worldTileY))
-        {
-            return TileWalkability.WalkableFast;
         }
 
         if (tile.Biome is BiomeType.ShallowWater or BiomeType.MistySwamp)

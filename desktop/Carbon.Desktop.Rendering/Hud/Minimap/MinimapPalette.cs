@@ -11,13 +11,10 @@ namespace Carbon.Desktop.Rendering.Hud.Minimap;
 
 /// <summary>
 /// Minimap tile colours: the biome's <c>minimapColor</c> from its <c>.cvg.json</c>, shaded by terrain height (higher
-/// is lighter, a cliff edge facing north casts a dark line), with roads and bridges drawn over it.
+/// is lighter, a cliff edge facing north casts a dark line).
 /// </summary>
 internal static class MinimapPalette
 {
-    private static readonly ColorRgba s_road = new(200, 168, 120, 255);
-    private static readonly ColorRgba s_bridge = new(138, 106, 66, 255);
-
     /// <summary>Returns the biome base colour (the art library's, or a built-in fallback when art is missing).</summary>
     internal static ColorRgba GetBiomeColor(BiomeType biome, IVectorArtRepository? art)
     {
@@ -49,21 +46,9 @@ internal static class MinimapPalette
     /// <summary>Returns the shaded colour of one tile.</summary>
     /// <param name="tile">The tile.</param>
     /// <param name="northHeightLevel">Height level of the tile to the north (same as the tile when unknown).</param>
-    /// <param name="isRoad">Whether a road crosses the tile.</param>
-    /// <param name="isBridge">Whether a bridge crosses the tile.</param>
     /// <param name="art">Art library for biome colours.</param>
-    internal static ColorRgba GetTileColor(in MapTile tile, byte northHeightLevel, bool isRoad, bool isBridge, IVectorArtRepository? art)
+    internal static ColorRgba GetTileColor(in MapTile tile, byte northHeightLevel, IVectorArtRepository? art)
     {
-        if (isBridge)
-        {
-            return s_bridge;
-        }
-
-        if (isRoad)
-        {
-            return s_road;
-        }
-
         ColorRgba baseColor = GetBiomeColor(tile.Biome, art);
         float shade = 0.92f + (0.05f * Math.Min((int)tile.HeightLevel, 3));
         if (northHeightLevel < tile.HeightLevel)

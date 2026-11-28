@@ -53,9 +53,6 @@ public static class WorldActorCatalog
     /// <summary>Village Guard NPC archetype identifier.</summary>
     public const ushort VillageGuard = 201;
 
-    /// <summary>Harbour Master NPC archetype identifier.</summary>
-    public const ushort HarbourMaster = 202;
-
     /// <summary>Shrine Keeper NPC archetype identifier.</summary>
     public const ushort ShrineKeeper = 203;
 
@@ -82,7 +79,6 @@ public static class WorldActorCatalog
     private static readonly NpcArchetypeSpec[] s_npcs =
     [
         new(VillageGuard, "Village Guard", Level: 10, Radius: 8f, NpcCapabilities.TownGuard),
-        new(HarbourMaster, "Harbour Master", Level: 8, Radius: 8f, NpcCapabilities.Harbour),
         new(ShrineKeeper, "Shrine Keeper", Level: 12, Radius: 8f, NpcCapabilities.Shrine),
         new(MasterBlacksmith, "Master Blacksmith", Level: 15, Radius: 8.5f, NpcCapabilities.ForgeArtisan | NpcCapabilities.Trader),
         new(VillageMerchant, "Village Merchant", Level: 8, Radius: 8f, NpcCapabilities.Trader),

@@ -68,7 +68,6 @@ public sealed class EntityNameKeysTests
 
     [Theory]
     [InlineData("Village Guard", "npc.village_guard.name")]
-    [InlineData("Harbour Master", "npc.harbour_master.name")]
     public void NpcKey_SnakeCasesTheCatalogName(string specName, string expected) =>
         EntityNameKeys.NpcKey(specName).Should().Be(expected);
 

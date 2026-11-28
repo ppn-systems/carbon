@@ -139,7 +139,7 @@ internal sealed class WorldCollision
             {
                 MapTile tile = _world.PeekTileAtWorld(tx, ty);
                 bool waterBound = TerrainMask.IsWaterBound(terrainMask);
-                bool hasDeck = !waterBound && (_world.IsBridgeAtWorld(tx, ty) || _world.Generator.Landmarks.IsWalkablePierTile(tx, ty));
+                bool hasDeck = !waterBound && _world.IsBridgeAtWorld(tx, ty);
                 bool swimsHere = WaterWading.IsWater(tile.Biome) && TerrainMask.AllowsWaterTier(terrainMask, (int)WaterDepth.TierOf(tile));
                 bool isImpassable = waterBound ? !swimsHere : !hasDeck && tile.IsSolid && !swimsHere;
 
@@ -284,7 +284,7 @@ internal sealed class WorldCollision
             for (int tx = minTileX; tx <= maxTileX; tx++)
             {
                 MapTile tile = _world.PeekTileAtWorld(tx, ty);
-                bool hasDeck = _world.IsBridgeAtWorld(tx, ty) || _world.Generator.Landmarks.IsWalkablePierTile(tx, ty);
+                bool hasDeck = _world.IsBridgeAtWorld(tx, ty);
                 bool isImpassable = !hasDeck && tile.IsSolid;
 
                 if (!isImpassable && !hasDeck && (tx != currentTileX || ty != currentTileY))

@@ -10,7 +10,6 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Roads;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Topography;
 using static Carbon.Desktop.Rendering.World.ChunkTerrainRenderer;
@@ -18,7 +17,7 @@ using static Carbon.Desktop.Rendering.World.ChunkTerrainRenderer;
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
-/// Bakes the static geometry of one terrain chunk (ground, decals, cliffs, ramps, structures, bridges, roads) into a
+/// Bakes the static geometry of one terrain chunk (ground, decals, cliffs, ramps, structures, player bridges) into a
 /// <see cref="ChunkMeshBuilder"/>. Pure CPU work with no GPU calls, so it runs headless in tests. Owns its scratch
 /// buffers, so two renderers never share bake state (audit TS-11). Not thread-safe: one bake at a time per instance.
 /// </summary>
@@ -33,137 +32,6 @@ internal sealed partial class ChunkGeometryBaker
 
     /// <summary>Gets the ripple spots found by the last <see cref="Bake"/>.</summary>
     public IReadOnlyList<RippleSpot> Ripples => _ripples;
-
-    private void BakeBridges(ChunkMeshBuilder builder, Chunk2D chunk, float tileSize)
-    {
-        ColorRgba plankShadow = new(0, 0, 0, 65);
-        ColorRgba railColor = new(96, 62, 34, 255);
-        ColorRgba plankLight = new(156, 110, 66, 255);
-        ColorRgba plankDark = new(132, 90, 50, 255);
-
-        for (int ly = 0; ly < Chunk2D.Size; ly++)
-        {
-            for (int lx = 0; lx < Chunk2D.Size; lx++)
-            {
-                if (!chunk.IsBridge(lx, ly))
-                {
-                    continue;
-                }
-
-                float wx = ((chunk.ChunkX * Chunk2D.Size) + lx) * tileSize;
-                float wy = ((chunk.ChunkY * Chunk2D.Size) + ly) * tileSize;
-                bool northBridge = ly > 0 && chunk.IsBridge(lx, ly - 1);
-                bool southBridge = ly + 1 < Chunk2D.Size && chunk.IsBridge(lx, ly + 1);
-                bool horizontal = !northBridge && !southBridge;
-
-                builder.AddRectangle(new RectangleF(wx + 2f, wy + 4f, tileSize, tileSize), plankShadow);
-                if (horizontal)
-                {
-                    builder.AddRectangle(new RectangleF(wx, wy + 2f, tileSize, tileSize - 4f), plankDark);
-                    for (int p = 0; p < 3; p++)
-                    {
-                        float px = wx + (p * (tileSize / 3f)) + 1f;
-                        builder.AddRectangle(new RectangleF(px, wy + 4f, (tileSize / 3f) - 2f, tileSize - 8f), (p & 1) == 0 ? plankLight : plankDark);
-                    }
-
-                    builder.AddRectangle(new RectangleF(wx, wy + 1f, tileSize, 3f), railColor);
-                    builder.AddRectangle(new RectangleF(wx, wy + tileSize - 4f, tileSize, 3f), railColor);
-                }
-                else
-                {
-                    builder.AddRectangle(new RectangleF(wx + 2f, wy, tileSize - 4f, tileSize), plankDark);
-                    for (int p = 0; p < 3; p++)
-                    {
-                        float py = wy + (p * (tileSize / 3f)) + 1f;
-                        builder.AddRectangle(new RectangleF(wx + 4f, py, tileSize - 8f, (tileSize / 3f) - 2f), (p & 1) == 0 ? plankLight : plankDark);
-                    }
-
-                    builder.AddRectangle(new RectangleF(wx + 1f, wy, 3f, tileSize), railColor);
-                    builder.AddRectangle(new RectangleF(wx + tileSize - 4f, wy, 3f, tileSize), railColor);
-                }
-            }
-        }
-    }
-
-    private readonly List<RoadLink> _roadLinks = new();
-
-    // Dirt roads: overlapping discs stamped every half tile along each road curve, on the road tiles of this
-    // chunk only (water, cliffs and other levels stay as they are). A darker rim, a lighter worn centre and a
-    // few pebbles keep the path soft-edged and organic.
-    private void BakeRoads(ChunkMeshBuilder builder, Chunk2D chunk, ChunkWorld2D world, float tileSize)
-    {
-        int x0 = chunk.ChunkX * Chunk2D.Size;
-        int y0 = chunk.ChunkY * Chunk2D.Size;
-        _roadLinks.Clear();
-        world.Generator.Roads.Query(x0, y0, x0 + Chunk2D.Size - 1, y0 + Chunk2D.Size - 1, _roadLinks);
-        if (_roadLinks.Count == 0)
-        {
-            return;
-        }
-
-        for (int pass = 0; pass < 3; pass++)
-        {
-            foreach (RoadLink link in _roadLinks)
-            {
-                float[] p = link.Points;
-                for (int i = 0; i + 3 < p.Length; i += 2)
-                {
-                    float ax = p[i];
-                    float ay = p[i + 1];
-                    float bx = p[i + 2];
-                    float by = p[i + 3];
-                    int steps = Math.Max(1, (int)(MathF.Sqrt(((bx - ax) * (bx - ax)) + ((by - ay) * (by - ay))) * 2f));
-                    for (int k = 0; k < steps; k++)
-                    {
-                        float t = k / (float)steps;
-                        float x = ax + ((bx - ax) * t);
-                        float y = ay + ((by - ay) * t);
-                        int lx = (int)MathF.Floor(x) - x0;
-                        int ly = (int)MathF.Floor(y) - y0;
-                        if (!chunk.IsRoad(lx, ly))
-                        {
-                            continue;
-                        }
-
-                        Vector2 c = new(x * tileSize, y * tileSize);
-                        int h = ((int)(x * 7.3f) * 73856093) ^ ((int)(y * 7.3f) * 19349663);
-                        switch (pass)
-                        {
-                            case 0:
-                                this.AddDisc(builder, c, tileSize * 0.86f, new ColorRgba(120, 92, 58, 255));
-                                break;
-                            case 1:
-                                this.AddDisc(builder, c, tileSize * 0.66f, new ColorRgba(168, 134, 90, 255));
-                                break;
-                            default:
-                                this.AddDisc(builder, c + new Vector2(0f, tileSize * 0.05f), tileSize * 0.34f, new ColorRgba(188, 156, 110, 255));
-                                if (((uint)h % 9u) == 0u)
-                                {
-                                    float ox = ((((uint)h >> 8) % 100u / 100f) - 0.5f) * tileSize;
-                                    float oy = ((((uint)h >> 16) % 100u / 100f) - 0.5f) * tileSize * 0.8f;
-                                    this.AddDisc(builder, c + new Vector2(ox, oy), tileSize * 0.07f, new ColorRgba(132, 120, 104, 255));
-                                }
-
-                                break;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private void AddDisc(ChunkMeshBuilder builder, Vector2 c, float r, ColorRgba color)
-    {
-        const int Segments = 12;
-        Vector2 prev = c + new Vector2(r, 0f);
-        for (int i = 1; i <= Segments; i++)
-        {
-            float a = i * (MathF.Tau / Segments);
-            Vector2 next = c + new Vector2(MathF.Cos(a) * r, MathF.Sin(a) * r * 0.85f);
-            builder.AddTriangle(c, prev, next, color);
-            prev = next;
-        }
-    }
 
     private (ColorRgba rockBase, ColorRgba rockStrata, ColorRgba rockHighlight, ColorRgba rockShadow) GetCliffPalette(
         BiomeType biome,

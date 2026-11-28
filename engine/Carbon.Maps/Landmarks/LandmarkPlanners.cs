@@ -19,15 +19,7 @@ public static class LandmarkPlanners
         [PointOfInterestType.DesertVillage] = new VillagePlanner(VillageStyle.Desert, withFields: false),
         [PointOfInterestType.SnowVillage] = new VillagePlanner(VillageStyle.Snow, withFields: false),
         [PointOfInterestType.SwampVillage] = new VillagePlanner(VillageStyle.Swamp, withFields: false),
-        [PointOfInterestType.Harbor] = new HarborPlanner(),
-        [PointOfInterestType.LakesideCamp] = new CampPlanner(),
-        [PointOfInterestType.WorldTree] = new WorldTreePlanner(),
         [PointOfInterestType.MountainShrine] = new ShrinePlanner(),
-        [PointOfInterestType.MineEntrance] = new MinePlanner(),
-        [PointOfInterestType.AncientRuins] = new AncientRuinsPlanner(),
-        [PointOfInterestType.BanditCamp] = new BanditCampPlanner(),
-        [PointOfInterestType.Watchtower] = new WatchtowerPlanner(),
-        [PointOfInterestType.BossArena] = new BossArenaPlanner(),
     }.ToFrozenDictionary();
 
     /// <summary>Gets the planner of a kind of point of interest, or <c>null</c>.</summary>

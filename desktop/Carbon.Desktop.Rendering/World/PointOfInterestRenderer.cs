@@ -49,43 +49,8 @@ internal sealed class PointOfInterestRenderer
                 this.DrawFields(batch, layout);
                 break;
 
-            case PointOfInterestType.Harbor:
-                DrawPlaza(batch, c, r * 0.35f);
-                this.DrawPiers(batch, poi, c, r, time);
-                break;
-
-            case PointOfInterestType.LakesideCamp:
-                batch.FillCircle(c, r * 0.55f, new ColorRgba(150, 128, 88, 150), 28);
-                batch.FillCircle(c, r * 0.40f, new ColorRgba(170, 146, 100, 170), 28);
-                break;
-
             case PointOfInterestType.MountainShrine:
                 DrawShrinePlatform(batch, c, r * 0.62f);
-                break;
-
-            case PointOfInterestType.WorldTree:
-                DrawWorldTreeGround(batch, c + new Vector2(0f, _tileSize), r, time);
-                break;
-
-            case PointOfInterestType.MineEntrance:
-                DrawMineYard(batch, c, r);
-                break;
-
-            case PointOfInterestType.AncientRuins:
-                DrawShrinePlatform(batch, c, r * 0.85f);
-                break;
-
-            case PointOfInterestType.BanditCamp:
-                batch.FillCircle(c, r * 0.72f, new ColorRgba(110, 86, 62, 130), 24);
-                break;
-
-            case PointOfInterestType.Watchtower:
-                batch.FillCircle(c, r * 0.65f, new ColorRgba(136, 128, 114, 150), 20);
-                break;
-
-            case PointOfInterestType.BossArena:
-                DrawShrinePlatform(batch, c, r * 0.92f);
-                batch.FillCircle(c, r * 0.48f, new ColorRgba(110, 44, 48, 120), 24);
                 break;
 
             case PointOfInterestType.None:
@@ -142,34 +107,17 @@ internal sealed class PointOfInterestRenderer
                 case LandmarkPieceKind.Altar:
                     lights.Add(new PointLight(foot + new Vector2(0f, -36f), 130f, new ColorRgba(140, 210, 255), 0.9f));
                     break;
-                case LandmarkPieceKind.WorldTree:
-                    // One broad spirit glow around the base and a soft one in the crown; the mushroom ring
-                    // reads as a single faint halo instead of many overlapping lights.
-                    lights.Add(new PointLight(foot + new Vector2(0f, -50f), 240f, spirit, 0.55f));
-                    lights.Add(new PointLight(foot + new Vector2(0f, -340f), 260f, new ColorRgba(170, 255, 210), 0.25f));
-                    for (int i = 0; i < 14; i += 2)
-                    {
-                        float a = i * (MathF.Tau / 14f);
-                        lights.Add(new PointLight(foot + new Vector2(MathF.Cos(a) * 170f, (MathF.Sin(a) * 74f) - 4f), 34f, spirit, 0.35f));
-                    }
-
-                    break;
-                case LandmarkPieceKind.MineEntrance:
-                    lights.Add(new PointLight(foot + new Vector2(0f, -14f), 90f, warm, 0.5f * flicker)); // lamps inside the adit
-                    break;
-                case LandmarkPieceKind.Watchtower:
-                    lights.Add(new PointLight(foot + new Vector2(0f, -72f), 170f, warm, 0.85f * flicker));
-                    break;
-                case LandmarkPieceKind.RuinedPillar:
-                    lights.Add(new PointLight(foot + new Vector2(0f, -20f), 85f, spirit, 0.35f));
-                    break;
                 case LandmarkPieceKind.Well:
                     lights.Add(new PointLight(foot + new Vector2(0f, -26f), 120f, warm, 0.85f * flicker)); // lantern under the well roof
                     break;
                 case LandmarkPieceKind.Tent:
                 case LandmarkPieceKind.ShrineGate:
                 case LandmarkPieceKind.Barrel:
+                case LandmarkPieceKind.WorldTree:
+                case LandmarkPieceKind.MineEntrance:
                 case LandmarkPieceKind.OreCart:
+                case LandmarkPieceKind.RuinedPillar:
+                case LandmarkPieceKind.Watchtower:
                 default:
                     break;
             }
@@ -249,27 +197,17 @@ internal sealed class PointOfInterestRenderer
                 }
 
                 break;
-            case LandmarkPieceKind.WorldTree:
-                DrawWorldTreeTrunk(batch, position, time);
-                break;
             case LandmarkPieceKind.Altar:
                 DrawAltar(batch, position, time);
                 break;
             case LandmarkPieceKind.Barrel:
                 DrawBarrels(batch, position);
                 break;
+            case LandmarkPieceKind.WorldTree:
             case LandmarkPieceKind.MineEntrance:
-                DrawMineEntrance(batch, position, width, piece.Variant);
-                break;
             case LandmarkPieceKind.OreCart:
-                DrawOreCart(batch, position, piece.Variant);
-                break;
             case LandmarkPieceKind.RuinedPillar:
-                DrawRuinedPillar(batch, position, piece.Variant);
-                break;
             case LandmarkPieceKind.Watchtower:
-                DrawWatchtower(batch, position, width, piece.Variant);
-                break;
             default:
                 break;
         }
@@ -816,26 +754,6 @@ internal sealed class PointOfInterestRenderer
         batch.DrawRectangle(new RectangleF(topLeft.X, topLeft.Y, size, size), new ColorRgba(100, 66, 36), 2f);
         batch.DrawLine(topLeft, topLeft + new Vector2(size, size), new ColorRgba(100, 66, 36), 2f);
     }
-
-    // ── World Tree ───────────────────────────────────────────────────────────
-
-    /// <summary>Draws the World Tree crown above everything else (see <see cref="WorldTreeArt"/>).</summary>
-    public void DrawWorldTreeCanopy(GeometryBatch batch, in PointOfInterest poi, float time, Vector2 playerWorld)
-    {
-        foreach (LandmarkPiece p in this.GetLayout(poi).Pieces)
-        {
-            if (p.Kind == LandmarkPieceKind.WorldTree)
-            {
-                WorldTreeArt.DrawCanopy(batch, this.ToWorld(p), time, playerWorld);
-            }
-        }
-    }
-
-    private static void DrawWorldTreeGround(GeometryBatch batch, Vector2 foot, float radius, float time) =>
-        WorldTreeArt.DrawGround(batch, foot, radius, time);
-
-    private static void DrawWorldTreeTrunk(GeometryBatch batch, Vector2 foot, float time) =>
-        WorldTreeArt.DrawTrunk(batch, foot, time);
 
     private static void DrawRuneStone(GeometryBatch batch, Vector2 foot, float time)
     {

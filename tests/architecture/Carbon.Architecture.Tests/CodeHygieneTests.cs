@@ -48,7 +48,6 @@ public sealed class CodeHygieneTests
         // [ThreadStatic] per-thread scratch buffers for world generation (no cross-thread sharing; s_ prefix enforced by .editorconfig IDE1006).
         "Carbon.Maps.Building.Placement.RoomDetector.s_enclosureScratch",
         "Carbon.Maps.Generators.ProceduralWorldGenerator.s_chunkSamples",
-        "Carbon.Maps.Generators.Stages.RoadStage.s_links",
     };
 
     /// <summary>

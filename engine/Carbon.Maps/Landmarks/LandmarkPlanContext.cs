@@ -18,20 +18,16 @@ public sealed class LandmarkPlanContext
     public const float Px = 1f / 32f;
 
     private readonly ITileSource _tiles;
-    private readonly Func<int, int, bool>? _isRoad;
-    private readonly Roads.RoadNetwork? _roads;
     private readonly List<LandmarkPiece> _pieces = new();
     private readonly List<LandmarkField> _fields = new();
     private readonly List<VillagePlot> _plots = new();
     private readonly List<LandmarkPath> _paths = new();
     private readonly List<(int X, int Y)> _paved = new();
 
-    internal LandmarkPlanContext(in PointOfInterest poi, ITileSource tiles, StructureCatalog structures, Func<int, int, bool>? isRoad = null, Roads.RoadNetwork? roads = null)
+    internal LandmarkPlanContext(in PointOfInterest poi, ITileSource tiles, StructureCatalog structures)
     {
         _tiles = tiles;
         this.Structures = structures;
-        _isRoad = isRoad;
-        _roads = roads;
         this.Poi = poi;
         this.CenterX = poi.TileX + 0.5f;
         this.CenterY = poi.TileY + 0.5f;
@@ -106,30 +102,6 @@ public sealed class LandmarkPlanContext
 
     /// <summary>Samples the pure terrain at a world tile.</summary>
     public MapTile SampleTile(int tileX, int tileY) => _tiles.SampleTile(tileX, tileY);
-
-    /// <summary>Returns whether a road or bridge runs over a world tile (always <c>false</c> without a road network).</summary>
-    public bool IsRoad(int tileX, int tileY) => _isRoad?.Invoke(tileX, tileY) ?? false;
-
-    /// <summary>
-    /// Marks the road and bridge tiles of a rectangle (row-major, <paramref name="width"/> per row). Uses the road network
-    /// in one pass when there is one, else <see cref="IsRoad"/> per tile.
-    /// </summary>
-    public void RasterizeRoads(int minX, int minY, int width, int height, Span<bool> output)
-    {
-        if (_roads is not null)
-        {
-            _roads.Rasterize(minX, minY, width, height, output);
-            return;
-        }
-
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                output[(y * width) + x] = this.IsRoad(minX + x, minY + y);
-            }
-        }
-    }
 
     /// <summary>Returns whether a world tile is dry, flat ground at the site's level.</summary>
     public bool IsBuildableTile(int tileX, int tileY)

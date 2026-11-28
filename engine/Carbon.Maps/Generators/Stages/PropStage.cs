@@ -41,18 +41,18 @@ public sealed class PropStage : IChunkStage
             int lx = i % Chunk2D.Size;
             int ly = i / Chunk2D.Size;
 
-            // Settlement footprints, bridges, and roads stay clear.
-            if (chunk.IsRoad(lx, ly) || chunk.IsBridge(lx, ly) || _landmarks.TryGetAt(s.WorldX, s.WorldY, out _))
+            // Settlement footprints stay clear.
+            if (_landmarks.TryGetAt(s.WorldX, s.WorldY, out _))
             {
                 continue;
             }
 
-            // 1-tile clearance buffer along roads, bridges, and cliff edges so props never block navigation.
+            // 1-tile clearance buffer along cliff edges so props never block navigation.
             bool keepClear =
-                (lx > 0 && (chunk.IsRoad(lx - 1, ly) || chunk.IsBridge(lx - 1, ly) || tiles[i - 1].Tile.HeightLevel != s.Tile.HeightLevel)) ||
-                (lx + 1 < Chunk2D.Size && (chunk.IsRoad(lx + 1, ly) || chunk.IsBridge(lx + 1, ly) || tiles[i + 1].Tile.HeightLevel != s.Tile.HeightLevel)) ||
-                (ly > 0 && (chunk.IsRoad(lx, ly - 1) || chunk.IsBridge(lx, ly - 1) || tiles[i - Chunk2D.Size].Tile.HeightLevel != s.Tile.HeightLevel)) ||
-                (ly + 1 < Chunk2D.Size && (chunk.IsRoad(lx, ly + 1) || chunk.IsBridge(lx, ly + 1) || tiles[i + Chunk2D.Size].Tile.HeightLevel != s.Tile.HeightLevel));
+                (lx > 0 && tiles[i - 1].Tile.HeightLevel != s.Tile.HeightLevel) ||
+                (lx + 1 < Chunk2D.Size && tiles[i + 1].Tile.HeightLevel != s.Tile.HeightLevel) ||
+                (ly > 0 && tiles[i - Chunk2D.Size].Tile.HeightLevel != s.Tile.HeightLevel) ||
+                (ly + 1 < Chunk2D.Size && tiles[i + Chunk2D.Size].Tile.HeightLevel != s.Tile.HeightLevel);
 
             if (keepClear)
             {

@@ -95,9 +95,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// </summary>
     public (int X, int Y) SpawnTile => _spawn.Value;
 
-    /// <summary>ADR-045 D1 <c>K</c>: chunks beyond the load radius whose road sites are planned ahead (one step's travel).</summary>
-    internal const int RoadPrewarmMarginChunks = 1;
-
     /// <summary>
     /// Gets a zero-allocation read-only span of currently resident active chunks.
     /// </summary>
@@ -566,7 +563,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             planted = default;
             MapTile tile = chunk.GetTile(lx, ly);
             // Water biomes grow no trees, so the biome check also refuses water.
-            if (tile.IsSolid || chunk.IsRoad(lx, ly) || chunk.IsBridge(lx, ly) ||
+            if (tile.IsSolid ||
                 !BiomePropTables.TryGetPlantedTree(tile.Biome, out PropRule tree))
             {
                 return PlantResult.UnsuitableGround;
@@ -687,33 +684,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             (chunkRadius + 8) * Chunk2D.Size,
             stream);
 
-        // 0b. ADR-045 D1: plan, in the background, the road sites of the loaded chunks and of a one-chunk margin, so the
-        // chunks the next step loads (a player moves at most one chunk per step) find their sites queued a step ahead.
-        (int roadMinX, int roadMinY, int roadMaxX, int roadMaxY) = RoadPrewarmTiles(centerChunkX, centerChunkY, chunkRadius);
-        _generator.PrewarmRoads(roadMinX, roadMinY, roadMaxX, roadMaxY, stream);
-
         // 1. Load the chunks in range; recycle those far away (their edits stay in the delta store).
         // A chunk another stream (player) still keeps is not evicted by this one.
         _streamer.Stream(centerChunkX, centerChunkY, chunkRadius, evictionRadius, stream);
-    }
-
-    /// <summary>
-    /// The tile rectangle whose road sites <see cref="UpdateAroundPosition"/> plans ahead (ADR-045 D1): the load radius
-    /// plus <see cref="RoadPrewarmMarginChunks"/>. Without the margin, a step that crosses a road site boundary loads edge
-    /// chunks whose query reads a site row the previous step never queued.
-    /// </summary>
-    /// <param name="centerChunkX">Centre chunk X.</param>
-    /// <param name="centerChunkY">Centre chunk Y.</param>
-    /// <param name="chunkRadius">Load radius in chunks.</param>
-    /// <returns>The inclusive tile rectangle.</returns>
-    internal static (int MinX, int MinY, int MaxX, int MaxY) RoadPrewarmTiles(int centerChunkX, int centerChunkY, int chunkRadius)
-    {
-        int reach = chunkRadius + RoadPrewarmMarginChunks;
-        return (
-            (centerChunkX - reach) * Chunk2D.Size,
-            (centerChunkY - reach) * Chunk2D.Size,
-            ((centerChunkX + reach + 1) * Chunk2D.Size) - 1,
-            ((centerChunkY + reach + 1) * Chunk2D.Size) - 1);
     }
 
     /// <summary>
@@ -800,45 +773,12 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _collision.Resolve(ref position, radius, out pushNormal);
 
     /// <summary>
-    /// Checks whether a terrain road occupies <paramref name="worldTileX"/>, <paramref name="worldTileY"/> without generating chunks.
+    /// Checks whether a player-built wooden bridge spans <paramref name="worldTileX"/>, <paramref name="worldTileY"/> without generating chunks.
     /// </summary>
-    public bool IsRoadAtWorld(int worldTileX, int worldTileY)
-    {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
-        {
-            return chunk.IsRoad(Chunk2D.ToLocalCoord(worldTileX), Chunk2D.ToLocalCoord(worldTileY));
-        }
-
-        MapTile tile = this.PeekTileAtWorld(worldTileX, worldTileY);
-        return !tile.IsSolid && tile.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean) &&
-            _generator.Roads.IsRoadOrBridgeAtTile(worldTileX, worldTileY, bridgeOnly: false);
-    }
-
-    /// <summary>
-    /// Checks whether a wooden bridge spans <paramref name="worldTileX"/>, <paramref name="worldTileY"/> without generating chunks.
-    /// </summary>
-    public bool IsBridgeAtWorld(int worldTileX, int worldTileY)
-    {
-        if (_buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile st) &&
-            !st.IsDestroyed &&
-            st.Type == StructureType.WoodBridge)
-        {
-            return true;
-        }
-
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
-        {
-            return chunk.IsBridge(Chunk2D.ToLocalCoord(worldTileX), Chunk2D.ToLocalCoord(worldTileY));
-        }
-
-        MapTile tile = this.PeekTileAtWorld(worldTileX, worldTileY);
-        return tile.Biome is BiomeType.ShallowWater or BiomeType.DeepOcean &&
-            _generator.Roads.IsRoadOrBridgeAtTile(worldTileX, worldTileY, bridgeOnly: true);
-    }
+    public bool IsBridgeAtWorld(int worldTileX, int worldTileY) =>
+        _buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile st) &&
+        !st.IsDestroyed &&
+        st.Type == StructureType.WoodBridge;
 
     /// <inheritdoc/>
     public float GetMoveSpeedMultiplier(Vector2 worldPosition, uint terrainMask) =>
@@ -854,7 +794,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             return structure.MoveSpeedMultiplier;
         }
 
-        if (this.IsBridgeAtWorld(tx, ty) || _generator.Landmarks.IsWalkablePierTile(tx, ty) || this.IsRoadAtWorld(tx, ty))
+        if (this.IsBridgeAtWorld(tx, ty))
         {
             return 1.20f;
         }
@@ -918,11 +858,11 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     public SwimState GetSwimStateAt(Vector2 worldPosition) => WaterRules.SwimStateOf(this.GetWaterTierAt(worldPosition));
 
     private bool IsDeckAtWorld(int worldTileX, int worldTileY) =>
-        this.IsBridgeAtWorld(worldTileX, worldTileY) || _generator.Landmarks.IsWalkablePierTile(worldTileX, worldTileY);
+        this.IsBridgeAtWorld(worldTileX, worldTileY);
 
     /// <summary>
     /// Gets the normalized wading depth of shallow water at <paramref name="worldPosition"/> (see <see cref="WaterWading"/>).
-    /// Dry land, bridges, piers and deep (impassable) water all report 0. Allocation-free; reads at most 25 tiles.
+    /// Dry land, bridges and deep (impassable) water all report 0. Allocation-free; reads at most 25 tiles.
     /// </summary>
     /// <param name="worldPosition">Position in world units.</param>
     /// <returns>Depth in [0, 1]: near 0 at the waterline, 1 at full wading depth.</returns>
@@ -931,7 +871,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
         if (this.PeekTileAtWorld(tx, ty).Biome != BiomeType.ShallowWater ||
-            this.IsBridgeAtWorld(tx, ty) || _generator.Landmarks.IsWalkablePierTile(tx, ty))
+            this.IsBridgeAtWorld(tx, ty))
         {
             return 0f;
         }

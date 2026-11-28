@@ -145,7 +145,7 @@ public sealed class ChunkEditRaceTests
                         MapProp? prop = index >= 0 ? chunk.Props[index] : null;
                         int x = (cx * Chunk2D.Size) + lx;
                         int y = (cy * Chunk2D.Size) + ly;
-                        if (!chunk.IsRoad(lx, ly) && !chunk.IsBridge(lx, ly) && !scout.Buildings.TryGetStructure(x, y, out _) &&
+                        if (!scout.Buildings.TryGetStructure(x, y, out _) &&
                             match(chunk.GetTile(lx, ly), prop))
                         {
                             return (x, y);

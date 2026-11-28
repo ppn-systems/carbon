@@ -158,12 +158,9 @@ public sealed class TreePlantingWorldTests
 
                     int x = cx + dx;
                     int y = cy + dy;
-                    Chunk2D chunk = mirror.GetOrCreateChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
-                    int lx = Chunk2D.ToLocalCoord(x);
-                    int ly = Chunk2D.ToLocalCoord(y);
                     MapProp? prop = mirror.TryGetPropAt(x, y, out MapProp p) ? p : null;
-                    if (!chunk.IsRoad(lx, ly) && !chunk.IsBridge(lx, ly) && !mirror.Buildings.TryGetStructure(x, y, out _) &&
-                        match(chunk.GetTile(lx, ly), prop))
+                    if (!mirror.Buildings.TryGetStructure(x, y, out _) &&
+                        match(mirror.GetTileAtWorld(x, y), prop))
                     {
                         return (x, y);
                     }

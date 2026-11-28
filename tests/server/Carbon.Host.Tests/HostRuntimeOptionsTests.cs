@@ -73,7 +73,6 @@ public sealed class HostRuntimeOptionsTests
                 TileSize = 16
                 Frequency = 0.0015
                 TickRate = 60
-                RoadPrewarmWorkers = 4
                 UdpPort = 60008
                 EnableWebSocket = False
                 ConfigDirectory = /srv/cfg
@@ -90,7 +89,6 @@ public sealed class HostRuntimeOptionsTests
             options.TileSize.Should().Be(16f);
             options.Frequency.Should().Be(0.0015f);
             options.TickRate.Should().Be(60);
-            options.RoadPrewarmWorkers.Should().Be(4);
             options.UdpPort.Should().Be(60008);
             options.EnableWebSocket.Should().BeFalse();
             options.ConfigDirectory.Should().Be("/srv/cfg");

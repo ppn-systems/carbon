@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -18,12 +20,13 @@ namespace Carbon.Maps.Tests;
 
 public sealed class MmorpgWorldGenV12Tests
 {
-    private static readonly PointOfInterestType[] s_expectedNewPois =
+    private static readonly PointOfInterestType[] s_expectedPois =
     [
-        PointOfInterestType.AncientRuins,
-        PointOfInterestType.BanditCamp,
-        PointOfInterestType.Watchtower,
-        PointOfInterestType.BossArena,
+        PointOfInterestType.RiverVillage,
+        PointOfInterestType.MountainShrine,
+        PointOfInterestType.DesertVillage,
+        PointOfInterestType.SnowVillage,
+        PointOfInterestType.SwampVillage,
     ];
 
     [Fact]
@@ -196,19 +199,20 @@ public sealed class MmorpgWorldGenV12Tests
 
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
         _ = chunk.RemoveProps(static p => p.LocalTileX == 10 && p.LocalTileY == 10);
-        chunk.SetTile(10, 10, new MapTile(BiomeType.DeepOcean, 0.10f, 0.5f, 0.5f, true, 0));
-        chunk.SetBridge(10, 10);
+        chunk.SetTile(10, 10, new MapTile(BiomeType.ShallowWater, 0.10f, 0.5f, 0.5f, false, 0));
+        StructureTile bridge = BuildingGrid.CreateBlueprint(StructureType.WoodBridge);
+        world.Buildings.PlaceStructure(10, 10, in bridge);
 
         Assert.True(world.IsBridgeAtWorld(10, 10));
         Assert.Equal(TileWalkability.WalkableFast, world.NavGrid.GetWalkability(10, 10));
 
         Vector2 bridgeCenter = new(10.5f * 32f, 10.5f * 32f);
-        Assert.Equal(1.20f, world.GetMoveSpeedMultiplier(bridgeCenter));
+        Assert.Equal(1.0f, world.GetMoveSpeedMultiplier(bridgeCenter));
         Assert.False(world.ResolveEntityCollision(ref bridgeCenter, 8f, out _));
     }
 
     [Fact]
-    public void WorldProgression_ScalesStarterToEndgameAndPlansNewLandmarks()
+    public void WorldProgression_ScalesStarterToEndgameAndPlansActiveLandmarks()
     {
         Assert.True(WorldProgression.GetStarterWeight(42UL, 0, 0) > 0.90f);
         Assert.Equal((byte)0, WorldProgression.GetZoneTier(42UL, 0, 0));
@@ -216,28 +220,28 @@ public sealed class MmorpgWorldGenV12Tests
         Assert.Equal((byte)2, WorldProgression.GetZoneTier(42UL, 2000, 0));
         Assert.Equal((byte)3, WorldProgression.GetZoneTier(42UL, 3600, 3600));
 
-        for (int i = 0; i < s_expectedNewPois.Length; i++)
+        for (int i = 0; i < s_expectedPois.Length; i++)
         {
-            Assert.NotNull(LandmarkPlanners.Get(s_expectedNewPois[i]));
+            Assert.NotNull(LandmarkPlanners.Get(s_expectedPois[i]));
         }
 
         ProceduralWorldGenerator generator = new(42UL);
-        bool sawNewPoiWithPieces = false;
-        for (int sy = -10; sy <= 10 && !sawNewPoiWithPieces; sy++)
+        bool sawPoi = false;
+        for (int sy = -10; sy <= 10 && !sawPoi; sy++)
         {
             for (int sx = -10; sx <= 10; sx++)
             {
                 PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
-                if (Array.IndexOf(s_expectedNewPois, poi.Type) >= 0)
+                if (Array.IndexOf(s_expectedPois, poi.Type) >= 0)
                 {
                     LandmarkLayout layout = generator.Landmarks.GetLayout(sx, sy);
-                    Assert.True(layout.Pieces.Length > 0);
-                    sawNewPoiWithPieces = true;
+                    Assert.True(layout.Pieces.Length > 0 || layout.Plots.Length > 0);
+                    sawPoi = true;
                     break;
                 }
             }
         }
 
-        Assert.True(sawNewPoiWithPieces, "Expected at least one new MMORPG POI in [-10..10] sites.");
+        Assert.True(sawPoi, "Expected at least one functional POI in [-10..10] sites.");
     }
 }

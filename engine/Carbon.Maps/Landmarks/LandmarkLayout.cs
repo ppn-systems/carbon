@@ -57,15 +57,7 @@ public sealed class LandmarkLayout
     /// <param name="tileAt">Pure terrain sampler.</param>
     /// <param name="structures">Building catalog whose footprints size village furniture.</param>
     /// <returns>The layout.</returns>
-    public static LandmarkLayout Build(in PointOfInterest poi, ITileSource tileAt, StructureCatalog structures) => Build(poi, tileAt, structures, isRoad: null);
-
-    /// <summary>Builds the layout of a point of interest, keeping village buildings off roads.</summary>
-    /// <param name="poi">The point of interest.</param>
-    /// <param name="tileAt">Pure terrain sampler.</param>
-    /// <param name="structures">Building catalog whose footprints size village furniture.</param>
-    /// <param name="isRoad">Pure road query, or <see langword="null"/>.</param>
-    /// <returns>The layout.</returns>
-    public static LandmarkLayout Build(in PointOfInterest poi, ITileSource tileAt, StructureCatalog structures, Func<int, int, bool>? isRoad)
+    public static LandmarkLayout Build(in PointOfInterest poi, ITileSource tileAt, StructureCatalog structures)
     {
         ArgumentNullException.ThrowIfNull(tileAt);
         ArgumentNullException.ThrowIfNull(structures);
@@ -74,25 +66,7 @@ public sealed class LandmarkLayout
             return Empty;
         }
 
-        LandmarkPlanContext context = new(poi, tileAt, structures, isRoad);
-        LandmarkPlanners.Get(poi.Type)?.Plan(context);
-        return context.ToLayout();
-    }
-
-    /// <summary>Builds the layout of a point of interest with the world's road network.</summary>
-    internal static LandmarkLayout Build(in PointOfInterest poi, ITileSource tileAt, StructureCatalog structures, Roads.RoadNetwork? roads)
-    {
-        ArgumentNullException.ThrowIfNull(tileAt);
-        ArgumentNullException.ThrowIfNull(structures);
-        if (poi.Type == PointOfInterestType.None)
-        {
-            return Empty;
-        }
-
-        Func<int, int, bool>? isRoad = roads is null
-            ? null
-            : (x, y) => roads.IsRoadOrBridgeAtTile(x, y, bridgeOnly: false) || roads.IsRoadOrBridgeAtTile(x, y, bridgeOnly: true);
-        LandmarkPlanContext context = new(poi, tileAt, structures, isRoad, roads);
+        LandmarkPlanContext context = new(poi, tileAt, structures);
         LandmarkPlanners.Get(poi.Type)?.Plan(context);
         return context.ToLayout();
     }

@@ -268,7 +268,8 @@ public sealed class InventoryCodecAndCatalogTests
         s_rules.Items.TryGet(StarterGameCatalog.ShamanStaff, out ItemArchetype? shamanStaff).Should().BeTrue();
         shamanStaff!.Capabilities.HasFlag(ToolCapabilities.MagicFocus).Should().BeTrue();
         WorldActorCatalog.GetNpcSpec(WorldActorCatalog.MasterBlacksmith).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeTrue();
-        WorldActorCatalog.GetNpcSpec(WorldActorCatalog.HarbourMaster).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeFalse();
+        WorldActorCatalog.GetNpcSpec(WorldActorCatalog.VillageGuard).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeFalse();
+        WorldActorCatalog.GetNpcSpec(WorldActorCatalog.ShrineKeeper).Capabilities.HasFlag(NpcCapabilities.Shrine).Should().BeTrue();
         WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.OrcShaman).ProjectileSpeed.Should().BeGreaterThan(0f);
         WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.CrimsonDemon).BaseAttackDamage.Should().BeGreaterThan(25f);
 

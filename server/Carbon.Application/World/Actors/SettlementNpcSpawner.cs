@@ -142,9 +142,7 @@ internal sealed class SettlementNpcSpawner
     private void SpawnSettlementNpcs(in PointOfInterest poi, long chunkKey)
     {
         if (poi.Type is not (PointOfInterestType.RiverVillage or
-            PointOfInterestType.Harbor or
             PointOfInterestType.MountainShrine or
-            PointOfInterestType.LakesideCamp or
             PointOfInterestType.DesertVillage or
             PointOfInterestType.SnowVillage or
             PointOfInterestType.SwampVillage))
@@ -156,11 +154,9 @@ internal sealed class SettlementNpcSpawner
         int npcTy = poi.TileY + 1;
         if (this.IsStandable(npcTx, npcTy))
         {
-            ushort npcArchetype = poi.Type == PointOfInterestType.Harbor
-                ? WorldActorCatalog.HarbourMaster
-                : poi.Type == PointOfInterestType.MountainShrine
-                    ? WorldActorCatalog.ShrineKeeper
-                    : WorldActorCatalog.VillageGuard;
+            ushort npcArchetype = poi.Type == PointOfInterestType.MountainShrine
+                ? WorldActorCatalog.ShrineKeeper
+                : WorldActorCatalog.VillageGuard;
             NpcArchetypeSpec npcSpec = WorldActorCatalog.GetNpcSpec(npcArchetype);
             this.SpawnActor(new NpcActorMeta(
                 EntityKind.Npc,
@@ -243,11 +239,7 @@ internal sealed class SettlementNpcSpawner
         PointOfInterestType.DesertVillage => (byte)VillageStyle.Desert,
         PointOfInterestType.SnowVillage => (byte)VillageStyle.Snow,
         PointOfInterestType.SwampVillage => (byte)VillageStyle.Swamp,
-        PointOfInterestType.None or PointOfInterestType.RiverVillage or PointOfInterestType.Harbor or
-        PointOfInterestType.MountainShrine or PointOfInterestType.LakesideCamp or PointOfInterestType.WorldTree or
-        PointOfInterestType.MineEntrance or PointOfInterestType.AncientRuins or PointOfInterestType.BanditCamp or
-        PointOfInterestType.Watchtower or PointOfInterestType.BossArena => (byte)VillageStyle.Temperate,
-        _ => (byte)VillageStyle.Temperate,
+        PointOfInterestType.RiverVillage or PointOfInterestType.MountainShrine or PointOfInterestType.None or _ => (byte)VillageStyle.Temperate,
     };
 
     // A trader stands at its building's NPC spot (behind the market stall, at the store counter) and barely moves.

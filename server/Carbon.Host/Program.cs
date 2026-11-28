@@ -19,7 +19,6 @@ using Carbon.Infrastructure.Persistence.Caching;
 using Carbon.Infrastructure.Persistence.Postgres;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
-using Carbon.Maps.Roads;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 using Nalix.Hosting;
@@ -166,7 +165,6 @@ public static class Program
             statusEffects: gameData.StatusEffects,
             stamina: gameData.Stamina,
             logger: logger,
-            roadPrewarm: new RoadPrewarmOptions(options.RoadPrewarmWorkers),
             buildPermissions: buildPermissionRepo);
         world.LoadBuildPermissions(await buildPermissionRepo.LoadAllAsync().ConfigureAwait(false));
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races);

@@ -80,7 +80,6 @@ public sealed class WorldSceneRenderer : IDisposable
     private readonly List<CanopyRenderItem> _canopySortList = new(1024);
     private readonly List<DestroyedPropRenderItem> _remnantList = new(512);
     private readonly List<DamagedPropHudMarker> _damagedProps = new(64);
-    private readonly List<PointOfInterest> _visibleWorldTrees = new(4);
     private readonly List<(int TileX, int TileY)> _drawnPois = new(16);
 
     private PointOfInterestResolver? _landmarks;
@@ -407,12 +406,6 @@ public sealed class WorldSceneRenderer : IDisposable
             }
         }
 
-        for (int i = 0; i < _visibleWorldTrees.Count; i++)
-        {
-            PointOfInterest tree = _visibleWorldTrees[i];
-            _poiRenderer?.DrawWorldTreeCanopy(_geometryBatch, in tree, _animTime, playerPos);
-        }
-
         _feedback.DrawDebrisParticles(_geometryBatch);
         this.DrawActionTrails(world, playerPos);
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
@@ -551,7 +544,6 @@ public sealed class WorldSceneRenderer : IDisposable
         _canopySortList.Clear();
         _remnantList.Clear();
         _damagedProps.Clear();
-        _visibleWorldTrees.Clear();
         _drawnPois.Clear();
 
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
@@ -576,10 +568,6 @@ public sealed class WorldSceneRenderer : IDisposable
 
                 _poiRenderer.DrawGround(_geometryBatch, in poi, _animTime, playerPos);
                 _poiRenderer.CollectLights(in poi, _lights, _animTime);
-                if (poi.Type == PointOfInterestType.WorldTree)
-                {
-                    _visibleWorldTrees.Add(poi);
-                }
 
                 ReadOnlySpan<LandmarkPiece> pieces = _poiRenderer.GetLayout(in poi).Pieces;
                 for (int k = 0; k < pieces.Length; k++)

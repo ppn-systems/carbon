@@ -193,7 +193,7 @@ public sealed class MinimapTests
             for (int lx = 0; lx < Chunk2D.Size; lx += 5)
             {
                 MapTile tile = chunk!.GetTile(lx, ly);
-                ColorRgba expected = MinimapPalette.GetTileColor(in tile, chunk.GetTile(lx, ly - 1).HeightLevel, chunk.IsRoad(lx, ly), chunk.IsBridge(lx, ly), null);
+                ColorRgba expected = MinimapPalette.GetTileColor(in tile, chunk.GetTile(lx, ly - 1).HeightLevel, null);
                 int o = ((ly * Chunk2D.Size) + lx) * 4;
                 new ColorRgba(sink.Last[o], sink.Last[o + 1], sink.Last[o + 2], sink.Last[o + 3]).Should().Be(expected, $"tile ({lx},{ly})");
             }

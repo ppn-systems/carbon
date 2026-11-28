@@ -119,7 +119,7 @@ internal sealed class MinimapTerrainCache
             {
                 ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
                 byte north = ly > 0 ? chunk.GetTile(lx, ly - 1).HeightLevel : tile.HeightLevel;
-                ColorRgba c = MinimapPalette.GetTileColor(in tile, north, chunk.IsRoad(lx, ly), chunk.IsBridge(lx, ly), art);
+                ColorRgba c = MinimapPalette.GetTileColor(in tile, north, art);
                 int o = ((ly * Chunk2D.Size) + lx) * 4;
                 px[o] = c.R;
                 px[o + 1] = c.G;

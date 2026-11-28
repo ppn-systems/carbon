@@ -19,9 +19,8 @@ namespace Carbon.Maps.Tests;
 public sealed class VillageGenerationTests
 {
     // Pins every village plot (generated footprint, furniture, origin, turns) and every paved tile of seed 42 over a 13x13
-    // site window (generator version 21: streets pruned to the buildings they serve and paved with a buildable floor,
-    // ADR-027 revision 3). Update it only together with GeneratorVersion.
-    private const ulong GoldenVillagePlotFingerprint = 4882946201328673321UL;
+    // site window (generator version 23: roads and decorative POIs removed). Update it only together with GeneratorVersion.
+    private const ulong GoldenVillagePlotFingerprint = 11585313518436930495UL;
 
     private readonly ITestOutputHelper _output;
 
@@ -214,10 +213,6 @@ public sealed class VillageGenerationTests
                         MapTile t = gen.SampleTile(x, y);
                         bool dry = !t.IsSolid && t.HeightLevel == level && t.Biome is not (Biomes.BiomeType.ShallowWater or Biomes.BiomeType.DeepOcean);
                         Assert.True(dry, $"{plot.Template.Id} at {poi.TileX},{poi.TileY} stands on water or a cliff at {x},{y}");
-                        if (plot.Contains(x, y))
-                        {
-                            Assert.False(gen.Roads.IsRoadOrBridgeAtTile(x, y, bridgeOnly: false), $"{plot.Template.Id} is built over a road at {x},{y}");
-                        }
                     }
                 }
 
@@ -418,32 +413,6 @@ public sealed class VillageGenerationTests
         }
 
         Assert.True(checkedTiles > 10_000, $"only {checkedTiles} tiles checked");
-    }
-
-    // The owner asked for the roads between villages to go: no road or bridge crosses any village (ADR-027).
-    [Theory]
-    [InlineData(42UL)]
-    [InlineData(1UL)]
-    [InlineData(1337UL)]
-    public void Plan_Villages_HaveNoRoadOrBridgeTiles(ulong seed)
-    {
-        int villages = 0;
-        foreach ((ProceduralWorldGenerator gen, PointOfInterest poi, _) in Villages(seed))
-        {
-            int r = poi.Radius;
-            bool[] roads = new bool[((2 * r) + 1) * ((2 * r) + 1)];
-            gen.Roads.Rasterize(poi.TileX - r, poi.TileY - r, (2 * r) + 1, (2 * r) + 1, roads);
-            for (int i = 0; i < roads.Length; i++)
-            {
-                int x = poi.TileX - r + (i % ((2 * r) + 1));
-                int y = poi.TileY - r + (i / ((2 * r) + 1));
-                Assert.False(roads[i] && poi.Contains(x, y), $"a road crosses the {poi.Type} at {poi.TileX},{poi.TileY} at tile {x},{y}");
-            }
-
-            villages++;
-        }
-
-        Assert.True(villages >= 30, $"only {villages} villages");
     }
 
     // Homes get kitchen gardens beside them, on dry ground, clear of every building and street.

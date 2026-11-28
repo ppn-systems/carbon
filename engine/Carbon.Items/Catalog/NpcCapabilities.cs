@@ -17,9 +17,6 @@ public enum NpcCapabilities : byte
     /// <summary>Master artisan unlocking nearby Gear Enhancement Forging.</summary>
     ForgeArtisan = 1 << 1,
 
-    /// <summary>Harbour logistics NPC.</summary>
-    Harbour = 1 << 2,
-
     /// <summary>Sanctuary healing shrine keeper.</summary>
     Shrine = 1 << 3,
 

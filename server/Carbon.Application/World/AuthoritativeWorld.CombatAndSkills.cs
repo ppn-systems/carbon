@@ -120,7 +120,7 @@ public sealed partial class AuthoritativeWorld
         _actions.WearActiveTool(state, in activeSlot, loss, out updatedSlot);
 
     private bool HasNearbyFriendlyNpcLocked(Vector2 worldPos, float radiusSq) =>
-        this.HasNearbyNpcWithCapabilityLocked(worldPos, radiusSq, NpcCapabilities.TownGuard | NpcCapabilities.Shrine | NpcCapabilities.Harbour | NpcCapabilities.ForgeArtisan);
+        this.HasNearbyNpcWithCapabilityLocked(worldPos, radiusSq, NpcCapabilities.TownGuard | NpcCapabilities.Shrine | NpcCapabilities.ForgeArtisan);
 
     private bool HasNearbyNpcWithCapabilityLocked(Vector2 worldPos, float radiusSq, NpcCapabilities requiredCapabilities)
     {

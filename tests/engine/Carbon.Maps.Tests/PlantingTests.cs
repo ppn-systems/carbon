@@ -147,11 +147,6 @@ public sealed class PlantingTests
                 {
                     for (int lx = 0; lx < Chunk2D.Size; lx++)
                     {
-                        if (chunk.IsRoad(lx, ly) || chunk.IsBridge(lx, ly))
-                        {
-                            continue;
-                        }
-
                         int index = chunk.FindPropIndexAt(lx, ly);
                         MapProp? prop = index >= 0 ? chunk.Props[index] : null;
                         int x = (cx * Chunk2D.Size) + lx;

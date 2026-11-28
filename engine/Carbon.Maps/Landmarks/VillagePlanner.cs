@@ -311,7 +311,7 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
     }
 
     private static bool CanPave(SiteTerrain terrain, Draft draft, int x, int y) =>
-        terrain.IsBuildable(x, y) && !terrain.IsRoad(x, y) &&
+        terrain.IsBuildable(x, y) &&
         !draft.OverlapsPlot(x, y, x, y, margin: 0) && !draft.OverlapsGarden(x, y, x, y, margin: 0);
 
     // Paving, or a building's porch, paved yard or frontage.
@@ -592,7 +592,7 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
             {
                 for (int x = x0; x <= x1; x++)
                 {
-                    if (!terrain.IsBuildable(x, y) || terrain.IsPath(x, y) || terrain.IsPlot(x, y) || terrain.IsRoad(x, y))
+                    if (!terrain.IsBuildable(x, y) || terrain.IsPath(x, y) || terrain.IsPlot(x, y))
                     {
                         clear = false;
                         break;
@@ -715,17 +715,6 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
             }
         }
 
-        for (int y = minY; y <= maxY; y++)
-        {
-            for (int x = minX; x <= maxX; x++)
-            {
-                if (terrain.IsRoad(x, y))
-                {
-                    return false;
-                }
-            }
-        }
-
         for (int k = 0; k <= steps; k++)
         {
             float t = k / (float)steps;
@@ -809,14 +798,12 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
     private readonly record struct Candidate(VillagePlot Plot, int FrontX, int FrontY, float StreetX, float StreetY, float Score, int Index);
 
     /// <summary>
-    /// Terrain, roads, paths and plots of the site. Roads are rasterized once for the whole site (a per-tile road query
-    /// costs about a hundred microseconds); terrain is sampled lazily and remembered.
+    /// Terrain, paths and plots of the site. Terrain is sampled lazily and remembered.
     /// </summary>
     private sealed class SiteTerrain
     {
         private const byte BuildableKnown = 1;
         private const byte Buildable = 2;
-        private const byte Road = 8;
         private const byte PathFlag = 16;
         private const byte PlotFlag = 32;
 
@@ -834,12 +821,6 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
             _y0 = context.Poi.TileY - r;
             _size = (2 * r) + 1;
             _cells = new byte[_size * _size];
-            bool[] roads = new bool[_cells.Length];
-            context.RasterizeRoads(_x0, _y0, _size, _size, roads);
-            for (int i = 0; i < roads.Length; i++)
-            {
-                _cells[i] = roads[i] ? Road : (byte)0;
-            }
         }
 
         public int MinX => _x0 + 1;
@@ -864,12 +845,6 @@ internal sealed class VillagePlanner(VillageStyle style, bool withFields) : ILan
             }
 
             return (_cells[i] & Buildable) != 0;
-        }
-
-        public bool IsRoad(int x, int y)
-        {
-            int i = this.IndexOf(x, y);
-            return i < 0 ? _context.IsRoad(x, y) : (_cells[i] & Road) != 0;
         }
 
         public void ClearMarks()

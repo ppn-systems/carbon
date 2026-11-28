@@ -136,9 +136,6 @@ internal sealed partial class ChunkGeometryBaker
                 BakeTileBuildings(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
             }
         }
-
-        this.BakeBridges(builder, chunk, tileSize);
-        this.BakeRoads(builder, chunk, world, tileSize);
     }
 
     private ref readonly MapTile BakeTile(int lx, int ly) => ref _bakeTiles[((ly + BakeBorder) * BakeStride) + lx + BakeBorder];

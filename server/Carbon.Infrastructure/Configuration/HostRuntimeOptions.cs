@@ -49,13 +49,6 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     [IniComment("Fixed authoritative simulation tick rate in Hz.")]
     public ushort TickRate { get; set; } = 30;
 
-    /// <summary>
-    /// Gets or sets the road sites planned at once in the background ahead of players (<c>CARBON_ROAD_PREWARM_WORKERS</c>,
-    /// default 2; 0 turns the prewarm off). Tuning only: the roads are the same either way (ADR-045 D5).
-    /// </summary>
-    [IniComment("Background road prewarm workers (0 disables prewarm).")]
-    public int RoadPrewarmWorkers { get; set; } = 2;
-
     /// <summary>Gets or sets the authenticated UDP (NDP) listen port.</summary>
     [IniComment("Authenticated UDP (NDP) listen port (1-65535).")]
     public ushort UdpPort { get; set; } = 57208;
@@ -192,11 +185,6 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         if (ushort.TryParse(readEnv("CARBON_TICK_RATE"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort tickRate) && tickRate > 0)
         {
             copy.TickRate = tickRate;
-        }
-
-        if (int.TryParse(readEnv("CARBON_ROAD_PREWARM_WORKERS"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int roadWorkers) && roadWorkers >= 0)
-        {
-            copy.RoadPrewarmWorkers = roadWorkers;
         }
 
         if (ushort.TryParse(readEnv("CARBON_TCP_PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort tcpPort) && tcpPort > 0)
@@ -353,7 +341,6 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             TileSize = this.TileSize,
             Frequency = this.Frequency,
             TickRate = this.TickRate,
-            RoadPrewarmWorkers = this.RoadPrewarmWorkers,
             UdpPort = this.UdpPort,
             EnableWebSocket = this.EnableWebSocket,
             ConfigDirectory = this.ConfigDirectory,
@@ -388,11 +375,6 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         if (target.TickRate == 0)
         {
             throw new InvalidOperationException("HostRuntime.TickRate must be greater than 0.");
-        }
-
-        if (target.RoadPrewarmWorkers < 0)
-        {
-            throw new InvalidOperationException("HostRuntime.RoadPrewarmWorkers must be >= 0.");
         }
 
         if (target.TcpPort is 0)

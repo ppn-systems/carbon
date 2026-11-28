@@ -9,9 +9,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
-using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
-using Carbon.Maps.Roads;
 using Carbon.Maps.Streaming;
 using Xunit;
 
@@ -19,43 +17,6 @@ namespace Carbon.Maps.Tests;
 
 public sealed class WorldFeatureStageTests
 {
-    [Fact]
-    public void Roads_MarkDryTilesAlongLinks_AndStayClearOfSolidProps()
-    {
-        ProceduralWorldGenerator generator = new(7UL);
-        List<RoadLink> links = new();
-        generator.Roads.Query(-4 * 224, -4 * 224, 4 * 224, 4 * 224, links);
-        Assert.NotEmpty(links);
-
-        RoadLink link = links[0];
-        int roadTiles = 0;
-        for (int i = 0; i + 1 < link.Points.Length; i += 8)
-        {
-            int tx = (int)MathF.Floor(link.Points[i]);
-            int ty = (int)MathF.Floor(link.Points[i + 1]);
-            Chunk2D chunk = generator.GenerateChunk(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
-            for (int y = 0; y < Chunk2D.Size; y++)
-            {
-                for (int x = 0; x < Chunk2D.Size; x++)
-                {
-                    if (!chunk.IsRoad(x, y))
-                    {
-                        continue;
-                    }
-
-                    roadTiles++;
-                    MapTile tile = chunk.GetTile(x, y);
-                    Assert.False(tile.IsSolid);
-                    Assert.NotEqual(BiomeType.ShallowWater, tile.Biome);
-                    Assert.Equal(link.Level, tile.HeightLevel);
-                    Assert.False(chunk.HasSolidPropAt(x, y), "Roads are kept clear of trees and rocks.");
-                }
-            }
-        }
-
-        Assert.True(roadTiles > 0, "The chunks along a road link contain road tiles.");
-    }
-
     [Fact]
     public void SpawnClearing_LeavesClearingEmptyOfPropsAroundSpawn()
     {
@@ -165,30 +126,5 @@ public sealed class WorldFeatureStageTests
 
         props.Sort();
         return props;
-    }
-
-    [Fact]
-    public void MineEntrance_SitsOnPlateauRock_WithPortal()
-    {
-        ProceduralWorldGenerator generator = new(42UL);
-        int mines = 0;
-        for (int sy = -6; sy < 6; sy++)
-        {
-            for (int sx = -6; sx < 6; sx++)
-            {
-                PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
-                if (poi.Type != PointOfInterestType.MineEntrance)
-                {
-                    continue;
-                }
-
-                mines++;
-                Assert.Equal(1, generator.SampleTile(poi.TileX, poi.TileY).HeightLevel);
-                LandmarkLayout layout = generator.Landmarks.GetLayout(sx, sy);
-                Assert.Equal(LandmarkPieceKind.MineEntrance, layout.Pieces[0].Kind);
-            }
-        }
-
-        Assert.True(mines > 0, "A 12x12 site area of seed 42 holds a mine.");
     }
 }
