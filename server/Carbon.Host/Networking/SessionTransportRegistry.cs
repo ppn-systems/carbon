@@ -104,6 +104,8 @@ internal sealed class SessionTransportRegistry : ISessionTransportRegistry
             {
                 cached.Disconnect("stream_closed");
             }
+
+            return;
         }
 
         IConnectionHub? hub = this.ResolveHub();
