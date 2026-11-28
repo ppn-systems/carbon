@@ -64,7 +64,7 @@ public sealed partial class ConfigHandlers
         terminator.Version = 0;
         terminator.TotalLength = 0;
         terminator.Offset = 0;
-        terminator.Payload = [];
+        terminator.Payload = ReadOnlyMemory<byte>.Empty;
         await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
     }
 

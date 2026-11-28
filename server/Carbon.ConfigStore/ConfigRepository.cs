@@ -209,8 +209,16 @@ public sealed class ConfigRepository
                 chunk.Version = document.Version;
                 chunk.TotalLength = total;
                 chunk.Offset = offset;
-                chunk.Payload = document.Utf8.Slice(offset, length).ToArray();
-                await send(chunk, cancellationToken).ConfigureAwait(false);
+                chunk.Payload = document.Utf8.Slice(offset, length);
+                try
+                {
+                    await send(chunk, cancellationToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    chunk.Payload = ReadOnlyMemory<byte>.Empty;
+                }
+
                 offset += length;
             }
             while (offset < total);
@@ -226,7 +234,7 @@ public sealed class ConfigRepository
             terminator.Version = 0;
             terminator.TotalLength = 0;
             terminator.Offset = 0;
-            terminator.Payload = [];
+            terminator.Payload = ReadOnlyMemory<byte>.Empty;
             await send(terminator, cancellationToken).ConfigureAwait(false);
         }
 
