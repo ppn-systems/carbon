@@ -9,16 +9,17 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
+using Carbon.ConfigStore;
 using Carbon.Economy;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Caching;
 using Carbon.Infrastructure.Persistence.Postgres;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Maps.Roads;
-using Carbon.ConfigStore;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 using Nalix.Hosting;
@@ -108,6 +109,11 @@ public static class Program
             gameplaySecretStore = new SqliteGameplaySecretStore(sqliteFactory!);
             rememberTokenStore = new SqliteRememberTokenStore(sqliteFactory!);
         }
+
+        using PersistenceMemoryCache persistenceCache = new();
+        accountStore = new CachedAccountStore(accountStore, persistenceCache.Cache);
+        characterStore = new CachedCharacterStore(characterStore, persistenceCache.Cache);
+        rememberTokenStore = new CachedRememberTokenStore(rememberTokenStore, persistenceCache.Cache);
 
         await migrator.MigrateAsync().ConfigureAwait(false);
 

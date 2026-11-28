@@ -1,0 +1,326 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Infrastructure.Persistence.Caching;
+using FluentAssertions;
+using Nalix.Abstractions.Primitives;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+public sealed class PersistenceCacheTests
+{
+    private static readonly DateTimeOffset s_fixedUtc = new(2026, 5, 1, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task AccountStore_FindByUsername_CachesHitAndWarmsIdLookup()
+    {
+        Guid accountId = Guid.NewGuid();
+        AccountRecord record = new(
+            accountId,
+            "Hero",
+            "hero",
+            default,
+            [1, 2, 3],
+            s_fixedUtc,
+            false);
+
+        RecordingAccountStore inner = new(record);
+        using PersistenceMemoryCache cache = new();
+        CachedAccountStore store = new(inner, cache.Cache);
+
+        AccountRecord? first = await store.FindByUsernameAsync("hero");
+        AccountRecord? second = await store.FindByUsernameAsync("hero");
+        AccountRecord? byId = await store.FindByIdAsync(accountId);
+
+        _ = first.Should().BeSameAs(record);
+        _ = second.Should().BeSameAs(record);
+        _ = byId.Should().BeSameAs(record);
+        _ = inner.FindByUsernameCalls.Should().Be(1);
+        _ = inner.FindByIdCalls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AccountStore_NullMiss_IsNotCached()
+    {
+        RecordingAccountStore inner = new(null);
+        using PersistenceMemoryCache cache = new();
+        CachedAccountStore store = new(inner, cache.Cache);
+
+        AccountRecord? first = await store.FindByUsernameAsync("missing");
+        AccountRecord? second = await store.FindByUsernameAsync("missing");
+        AccountRecord? byIdFirst = await store.FindByIdAsync(Guid.NewGuid());
+        AccountRecord? byIdSecond = await store.FindByIdAsync(Guid.NewGuid());
+
+        _ = first.Should().BeNull();
+        _ = second.Should().BeNull();
+        _ = byIdFirst.Should().BeNull();
+        _ = byIdSecond.Should().BeNull();
+        _ = inner.FindByUsernameCalls.Should().Be(2);
+        _ = inner.FindByIdCalls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task AccountStore_TryCreate_WarmsBothCacheKeys()
+    {
+        Guid accountId = Guid.NewGuid();
+        AccountRecord record = new(
+            accountId,
+            "Alice",
+            "alice",
+            default,
+            [4, 5],
+            s_fixedUtc,
+            false);
+
+        RecordingAccountStore inner = new(null);
+        using PersistenceMemoryCache cache = new();
+        CachedAccountStore store = new(inner, cache.Cache);
+
+        bool created = await store.TryCreateAsync(record);
+        AccountRecord? byUsername = await store.FindByUsernameAsync("alice");
+        AccountRecord? byId = await store.FindByIdAsync(accountId);
+
+        _ = created.Should().BeTrue();
+        _ = byUsername.Should().BeSameAs(record);
+        _ = byId.Should().BeSameAs(record);
+        _ = inner.TryCreateCalls.Should().Be(1);
+        _ = inner.FindByUsernameCalls.Should().Be(0);
+        _ = inner.FindByIdCalls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task CharacterStore_ListByAccount_WarmsRosterAndCharacterById()
+    {
+        Guid accountId = Guid.NewGuid();
+        Guid charId = Guid.NewGuid();
+        CharacterRecord character = new(charId, accountId, "Knight", 1, default, 10, 20, 100f, 100f, 0, [], s_fixedUtc);
+
+        RecordingCharacterStore inner = new([character]);
+        using PersistenceMemoryCache cache = new();
+        CachedCharacterStore store = new(inner, cache.Cache);
+
+        IReadOnlyList<CharacterRecord> firstList = await store.ListByAccountAsync(accountId);
+        IReadOnlyList<CharacterRecord> secondList = await store.ListByAccountAsync(accountId);
+        CharacterRecord? byId = await store.FindByIdAsync(charId);
+
+        _ = firstList.Should().ContainSingle().Which.Should().BeSameAs(character);
+        _ = secondList.Should().ContainSingle().Which.Should().BeSameAs(character);
+        _ = byId.Should().BeSameAs(character);
+        _ = inner.ListByAccountCalls.Should().Be(1);
+        _ = inner.FindByIdCalls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task CharacterStore_TryCreateAndSaveBatch_UpdateCharacterAndInvalidateRoster()
+    {
+        Guid accountId = Guid.NewGuid();
+        Guid charId = Guid.NewGuid();
+        CharacterRecord initial = new(charId, accountId, "Mage", 1, default, 0, 0, 80f, 80f, 0, [], s_fixedUtc);
+        CharacterRecord updated = initial with { Level = 2 };
+
+        RecordingCharacterStore inner = new([]);
+        using PersistenceMemoryCache cache = new();
+        CachedCharacterStore store = new(inner, cache.Cache);
+
+        // Prime empty roster cache.
+        IReadOnlyList<CharacterRecord> emptyRoster = await store.ListByAccountAsync(accountId);
+        _ = emptyRoster.Should().BeEmpty();
+        _ = inner.ListByAccountCalls.Should().Be(1);
+
+        // TryCreate warms char:id and invalidates char:acct.
+        bool created = await store.TryCreateAsync(initial);
+        _ = created.Should().BeTrue();
+        _ = (await store.FindByIdAsync(charId)).Should().BeSameAs(initial);
+        _ = inner.FindByIdCalls.Should().Be(0);
+
+        IReadOnlyList<CharacterRecord> rosterAfterCreate = await store.ListByAccountAsync(accountId);
+        _ = rosterAfterCreate.Should().ContainSingle().Which.Should().BeSameAs(initial);
+        _ = inner.ListByAccountCalls.Should().Be(2);
+
+        // SaveBatch refreshes char:id and invalidates char:acct.
+        await store.SaveBatchAsync([updated]);
+        _ = (await store.FindByIdAsync(charId)).Should().BeSameAs(updated);
+        _ = inner.FindByIdCalls.Should().Be(0);
+
+        IReadOnlyList<CharacterRecord> rosterAfterSave = await store.ListByAccountAsync(accountId);
+        _ = rosterAfterSave.Should().ContainSingle().Which.Level.Should().Be(2);
+        _ = inner.ListByAccountCalls.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task RememberTokenStore_CachesFindEvictsOldestAndDeletes()
+    {
+        Guid accountId = Guid.NewGuid();
+        Bytes32 hash1 = CreateTokenHash(1);
+        Bytes32 hash2 = CreateTokenHash(2);
+        Bytes32 hash3 = CreateTokenHash(3);
+
+        RememberTokenRecord token1 = new(hash1, accountId, s_fixedUtc.AddDays(7));
+        RememberTokenRecord token2 = new(hash2, accountId, s_fixedUtc.AddDays(7));
+        RememberTokenRecord token3 = new(hash3, accountId, s_fixedUtc.AddDays(7));
+
+        RecordingRememberTokenStore inner = new();
+        using PersistenceMemoryCache cache = new();
+        CachedRememberTokenStore store = new(inner, cache.Cache);
+
+        await store.InsertAsync(token1, keepPerAccount: 2);
+        await store.InsertAsync(token2, keepPerAccount: 2);
+
+        // Cache hit for token1 and token2.
+        _ = (await store.FindAsync(hash1)).Should().BeSameAs(token1);
+        _ = (await store.FindAsync(hash2)).Should().BeSameAs(token2);
+        _ = inner.FindCalls.Should().Be(0);
+
+        // Inserting token3 with keepPerAccount = 2 evicts hash1 from cache.
+        await store.InsertAsync(token3, keepPerAccount: 2);
+        _ = (await store.FindAsync(hash3)).Should().BeSameAs(token3);
+        _ = (await store.FindAsync(hash2)).Should().BeSameAs(token2);
+        _ = inner.FindCalls.Should().Be(0);
+
+        _ = (await store.FindAsync(hash1)).Should().BeNull();
+        _ = inner.FindCalls.Should().Be(1);
+
+        // Deleting token2 invalidates it from cache.
+        bool deleted = await store.DeleteAsync(hash2);
+        _ = deleted.Should().BeTrue();
+        _ = (await store.FindAsync(hash2)).Should().BeNull();
+        _ = inner.FindCalls.Should().Be(2);
+    }
+
+    private static Bytes32 CreateTokenHash(byte seed)
+    {
+        Span<byte> bytes = stackalloc byte[32];
+        bytes.Fill(seed);
+        return new Bytes32(bytes);
+    }
+
+    private sealed class RecordingAccountStore : IAccountStore
+    {
+        private AccountRecord? _record;
+
+        public RecordingAccountStore(AccountRecord? initial) => this._record = initial;
+
+        public int FindByUsernameCalls { get; private set; }
+        public int FindByIdCalls { get; private set; }
+        public int TryCreateCalls { get; private set; }
+
+        public Task<AccountRecord?> FindByUsernameAsync(string normalizedUsername, CancellationToken ct = default)
+        {
+            this.FindByUsernameCalls++;
+            return Task.FromResult(
+                this._record is not null && this._record.NormalizedUsername == normalizedUsername
+                    ? this._record
+                    : null);
+        }
+
+        public Task<AccountRecord?> FindByIdAsync(Guid accountId, CancellationToken ct = default)
+        {
+            this.FindByIdCalls++;
+            return Task.FromResult(
+                this._record is not null && this._record.Id == accountId
+                    ? this._record
+                    : null);
+        }
+
+        public Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default)
+        {
+            this.TryCreateCalls++;
+            this._record = account;
+            return Task.FromResult(true);
+        }
+    }
+
+    private sealed class RecordingCharacterStore : ICharacterStore
+    {
+        private readonly Dictionary<Guid, CharacterRecord> _records = [];
+
+        public RecordingCharacterStore(IEnumerable<CharacterRecord> initial)
+        {
+            foreach (CharacterRecord record in initial)
+            {
+                this._records[record.Id] = record;
+            }
+        }
+
+        public int ListByAccountCalls { get; private set; }
+        public int FindByIdCalls { get; private set; }
+
+        public Task<IReadOnlyList<CharacterRecord>> ListByAccountAsync(Guid accountId, CancellationToken ct = default)
+        {
+            this.ListByAccountCalls++;
+            List<CharacterRecord> list = [];
+            foreach (CharacterRecord record in this._records.Values)
+            {
+                if (record.AccountId == accountId)
+                {
+                    list.Add(record);
+                }
+            }
+
+            return Task.FromResult<IReadOnlyList<CharacterRecord>>(list);
+        }
+
+        public Task<CharacterRecord?> FindByIdAsync(Guid characterId, CancellationToken ct = default)
+        {
+            this.FindByIdCalls++;
+            return Task.FromResult(this._records.GetValueOrDefault(characterId));
+        }
+
+        public Task<bool> TryCreateAsync(CharacterRecord character, CancellationToken ct = default)
+        {
+            bool added = this._records.TryAdd(character.Id, character);
+            return Task.FromResult(added);
+        }
+
+        public Task SaveBatchAsync(IReadOnlyList<CharacterRecord> characters, CancellationToken ct = default)
+        {
+            for (int i = 0; i < characters.Count; i++)
+            {
+                CharacterRecord character = characters[i];
+                this._records[character.Id] = character;
+            }
+
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class RecordingRememberTokenStore : IRememberTokenStore
+    {
+        private readonly Dictionary<Bytes32, RememberTokenRecord> _tokens = [];
+        private readonly Dictionary<Guid, Queue<Bytes32>> _byAccount = [];
+
+        public int FindCalls { get; private set; }
+
+        public Task InsertAsync(RememberTokenRecord record, int keepPerAccount, CancellationToken ct = default)
+        {
+            this._tokens[record.TokenHash] = record;
+            if (!this._byAccount.TryGetValue(record.AccountId, out Queue<Bytes32>? queue))
+            {
+                queue = new Queue<Bytes32>();
+                this._byAccount[record.AccountId] = queue;
+            }
+
+            queue.Enqueue(record.TokenHash);
+            while (queue.Count > keepPerAccount && queue.TryDequeue(out Bytes32 evicted))
+            {
+                _ = this._tokens.Remove(evicted);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task<RememberTokenRecord?> FindAsync(Bytes32 tokenHash, CancellationToken ct = default)
+        {
+            this.FindCalls++;
+            return Task.FromResult(this._tokens.GetValueOrDefault(tokenHash));
+        }
+
+        public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default)
+            => Task.FromResult(this._tokens.Remove(tokenHash));
+    }
+}

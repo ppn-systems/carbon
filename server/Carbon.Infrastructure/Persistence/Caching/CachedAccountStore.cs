@@ -1,0 +1,89 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Microsoft.Extensions.Caching.Memory;
+
+namespace Carbon.Infrastructure.Persistence.Caching;
+
+/// <summary>
+/// Read-through <see cref="IMemoryCache"/> decorator for <see cref="IAccountStore"/>.
+/// </summary>
+public sealed class CachedAccountStore : IAccountStore
+{
+    private static readonly MemoryCacheEntryOptions s_entryOptions = new()
+    {
+        Size = 1,
+        SlidingExpiration = TimeSpan.FromMinutes(10),
+        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30),
+    };
+
+    private readonly IAccountStore _inner;
+    private readonly IMemoryCache _cache;
+
+    /// <summary>
+    /// Initializes a new <see cref="CachedAccountStore"/> wrapping <paramref name="inner"/>.
+    /// </summary>
+    public CachedAccountStore(IAccountStore inner, IMemoryCache cache)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        ArgumentNullException.ThrowIfNull(cache);
+        _inner = inner;
+        _cache = cache;
+    }
+
+    /// <inheritdoc />
+    public async Task<AccountRecord?> FindByUsernameAsync(string normalizedUsername, CancellationToken ct = default)
+    {
+        if (_cache.TryGetValue(("acct:u", normalizedUsername), out AccountRecord? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        AccountRecord? record = await _inner.FindByUsernameAsync(normalizedUsername, ct).ConfigureAwait(false);
+        if (record is not null)
+        {
+            this.SetEntries(record);
+        }
+
+        return record;
+    }
+
+    /// <inheritdoc />
+    public async Task<AccountRecord?> FindByIdAsync(Guid accountId, CancellationToken ct = default)
+    {
+        if (_cache.TryGetValue(("acct:id", accountId), out AccountRecord? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        AccountRecord? record = await _inner.FindByIdAsync(accountId, ct).ConfigureAwait(false);
+        if (record is not null)
+        {
+            this.SetEntries(record);
+        }
+
+        return record;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        bool created = await _inner.TryCreateAsync(account, ct).ConfigureAwait(false);
+        if (created)
+        {
+            this.SetEntries(account);
+        }
+
+        return created;
+    }
+
+    private void SetEntries(AccountRecord record)
+    {
+        _ = _cache.Set(("acct:u", record.NormalizedUsername), record, s_entryOptions);
+        _ = _cache.Set(("acct:id", record.Id), record, s_entryOptions);
+    }
+}
