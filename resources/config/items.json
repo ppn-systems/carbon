@@ -147,7 +147,7 @@
       "rarity": "common",
       "tier": 0,
       "maxStack": 99,
-      "basePrice": 3,
+      "basePrice": 4,
       "maxDurability": 0,
       "vendorBuyable": true,
       "tags": [
@@ -1356,7 +1356,7 @@
       "rarity": "legendary",
       "tier": 5,
       "maxStack": 1,
-      "basePrice": 2500,
+      "basePrice": 1800,
       "maxDurability": 400,
       "vendorBuyable": false,
       "tags": [
@@ -1392,7 +1392,7 @@
       "rarity": "common",
       "tier": 1,
       "maxStack": 50,
-      "basePrice": 9,
+      "basePrice": 6,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -1412,6 +1412,7 @@
       "maxDurability": 0,
       "vendorBuyable": true,
       "tags": [
+        "generic",
         "enhancement"
       ],
       "actionHint": "Forge Protection | Spent on an attempt from +5: a failure never drops a level"

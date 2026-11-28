@@ -132,6 +132,10 @@
         {
           "item": "bone_shard",
           "qty": 2
+        },
+        {
+          "item": "wolf_fang",
+          "qty": 1
         }
       ],
       "outputs": [
@@ -151,7 +155,11 @@
       "ingredients": [
         {
           "item": "bone",
-          "qty": 6
+          "qty": 4
+        },
+        {
+          "item": "wolf_fang",
+          "qty": 1
         },
         {
           "item": "rope",
@@ -567,7 +575,11 @@
       "ingredients": [
         {
           "item": "iron_ingot",
-          "qty": 7
+          "qty": 6
+        },
+        {
+          "item": "iron_nails",
+          "qty": 4
         },
         {
           "item": "leather",
@@ -591,7 +603,11 @@
       "ingredients": [
         {
           "item": "iron_ingot",
-          "qty": 5
+          "qty": 4
+        },
+        {
+          "item": "iron_nails",
+          "qty": 4
         },
         {
           "item": "leather",
@@ -695,14 +711,18 @@
       "ingredients": [
         {
           "item": "iron_ingot",
-          "qty": 6
-        },
-        {
-          "item": "ember_shard",
           "qty": 5
         },
         {
+          "item": "ember_shard",
+          "qty": 4
+        },
+        {
           "item": "demon_horn",
+          "qty": 1
+        },
+        {
+          "item": "ash_essence",
           "qty": 1
         }
       ],
@@ -900,6 +920,10 @@
         {
           "item": "slime_gel",
           "qty": 1
+        },
+        {
+          "item": "bone_dust",
+          "qty": 2
         }
       ],
       "outputs": [
@@ -919,10 +943,14 @@
       "ingredients": [
         {
           "item": "berry_herb",
-          "qty": 2
+          "qty": 1
         },
         {
           "item": "mana_crystal",
+          "qty": 1
+        },
+        {
+          "item": "bone_dust",
           "qty": 1
         }
       ],
@@ -1036,6 +1064,14 @@
         {
           "item": "mana_crystal",
           "qty": 6
+        },
+        {
+          "item": "ash_essence",
+          "qty": 4
+        },
+        {
+          "item": "stone_core",
+          "qty": 2
         }
       ],
       "outputs": [
@@ -1079,11 +1115,15 @@
       "ingredients": [
         {
           "item": "mana_crystal",
-          "qty": 6
+          "qty": 5
         },
         {
           "item": "cloth",
           "qty": 4
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 2
         }
       ],
       "outputs": [
@@ -1127,10 +1167,14 @@
       "ingredients": [
         {
           "item": "mana_crystal",
-          "qty": 6
+          "qty": 5
         },
         {
           "item": "iron_ingot",
+          "qty": 2
+        },
+        {
+          "item": "ectoplasm",
           "qty": 2
         },
         {
@@ -1342,6 +1386,10 @@
           "qty": 3
         },
         {
+          "item": "iron_nails",
+          "qty": 2
+        },
+        {
           "item": "wood_plank",
           "qty": 2
         }
@@ -1367,7 +1415,11 @@
         },
         {
           "item": "iron_ingot",
-          "qty": 4
+          "qty": 2
+        },
+        {
+          "item": "stone_core",
+          "qty": 1
         },
         {
           "item": "wood_plank",
@@ -1377,6 +1429,66 @@
       "outputs": [
         {
           "item": "crystal_hammer",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 74,
+      "code": "desert_rope",
+      "station": "none",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "cactus_fiber",
+          "qty": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "rope",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 75,
+      "code": "cactus_cloth",
+      "station": "workbench",
+      "unlockLevel": 1,
+      "skill": "tailoring",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "cactus_fiber",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "cloth",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 76,
+      "code": "wolf_leather",
+      "station": "workbench",
+      "unlockLevel": 3,
+      "skill": "tailoring",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "wolf_pelt",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "leather",
           "qty": 1
         }
       ]

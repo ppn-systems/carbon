@@ -62,7 +62,8 @@ public sealed class TraderWorldTests
             stock.CanRepair.Should().BeFalse("only the blacksmith repairs");
             stock.ItemIds.IsEmpty.Should().BeFalse();
             stock.SecondsUntilRestock.Should().BeInRange(1, 30 * 60);
-            int slot = Array.FindIndex(stock.Remaining.ToArray(), r => r >= 2);
+            int slot = Enumerable.Range(0, stock.Remaining.Length)
+                .First(i => stock.Remaining.Span[i] >= 2 && stock.UnitPrices.Span[i] >= 4);
             slot.Should().BeGreaterThanOrEqualTo(0);
 
             long goldBefore = sink.WalletSyncs.Count > 0 ? sink.WalletSyncs.Last().Gold : 5_000L;
@@ -386,7 +387,8 @@ public sealed class TraderWorldTests
             ulong merchant = sink.Spawns.First(s => s.Snapshot.Kind == EntityKind.Npc && s.Snapshot.ArchetypeId == WorldActorCatalog.VillageMerchant).Snapshot.NetworkId;
             (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn, merchant))).Should().Be(OpStatus.Ok);
             TraderStockSnapshot stock = sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock;
-            int slot = Array.FindIndex(stock.Remaining.ToArray(), r => r >= 2);
+            int slot = Enumerable.Range(0, stock.Remaining.Length)
+                .First(i => stock.Remaining.Span[i] >= 2 && stock.UnitPrices.Span[i] >= 4);
             (await Run(world, BuyLine(world, merchant, stock, slot, 2, stock.Epoch))).Should().Be(OpStatus.Ok);
 
             Func<Task> failingFlush = () => world.FlushDirtyPersistenceAsync();
