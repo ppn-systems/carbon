@@ -161,8 +161,8 @@ internal sealed class RegrowthWorldFixture : IDisposable
             }
 
             int local = (Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x);
-            int index = Array.IndexOf(packet.PropIndices, (ushort)local);
-            return index < 0 ? (false, TreeGrowthStage.Mature) : (packet.PropDestroyed[index], (TreeGrowthStage)packet.PropGrowthStages[index]);
+            int index = packet.PropIndices.Span.IndexOf((ushort)local);
+            return index < 0 ? (false, TreeGrowthStage.Mature) : (packet.PropDestroyed.Span[index], (TreeGrowthStage)packet.PropGrowthStages.Span[index]);
         }
         finally
         {
@@ -179,7 +179,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
         try
         {
             return world.TryReadChunkDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0U, out packet) && packet is not null &&
-                Array.IndexOf(packet.PlantedIndices, (ushort)((Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x))) >= 0;
+                packet.PlantedIndices.Span.IndexOf((ushort)((Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x))) >= 0;
         }
         finally
         {

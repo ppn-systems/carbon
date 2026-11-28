@@ -277,7 +277,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <inheritdoc/>
-    public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true)
+    public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null)
     {
         ArgumentNullException.ThrowIfNull(target);
 
@@ -291,7 +291,15 @@ public sealed partial class AuthoritativeWorld
 
             if (this.TryGetReadyChunkDeltaLocked(chunkX, chunkY, knownRevision, out ChunkDelta? delta) && delta is not null)
             {
-                ChunkDeltaPacketMapper.PopulatePacket(delta, target, isEndOfStream);
+                if (columns is not null)
+                {
+                    ChunkDeltaPacketMapper.PopulatePacket(delta, target, columns, isEndOfStream);
+                }
+                else
+                {
+                    ChunkDeltaPacketMapper.PopulatePacket(delta, target, isEndOfStream);
+                }
+
                 return true;
             }
 

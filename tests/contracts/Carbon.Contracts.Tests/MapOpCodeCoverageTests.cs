@@ -61,34 +61,34 @@ public sealed class MapOpCodeCoverageTests
             ChunkX = -3,
             ChunkY = 7,
             Revision = 42,
-            TileIndices = [1, 1023],
-            TileBiomes = [2, 5],
-            TileHeightLevels = [0, 2],
-            TileVariants = [3, 1],
-            TileTraits = [(byte)MapTileTraits.Solid, 0],
-            PropIndices = [17],
-            PropDurabilities = [12.5f],
-            PropDestroyed = [true],
-            StructureIndices = [42, 43],
-            StructureTypes = [1, 3],
-            StructureDurabilities = [150f, 100f],
-            StructureDoorStates = [0, 1],
-            StructureConnectivities = [2, 0],
-            SiteIndices = [5],
-            SiteTypes = [11],
-            SiteRotations = [1],
-            SiteStages = [2],
-            SiteSizes = [0x21],
-            SiteWorkDone = [37.5f],
-            SiteOwnerIds = [ulong.MaxValue],
-            RecordIndices = [42],
-            RecordOwnerIds = [9],
-            RecordAnchorOffsets = [0x10],
-            RecordRotations = [3],
-            RecordFloorsBeneath = [5],
-            PropGrowthStages = [1],
-            PlantedIndices = [300],
-            PlantedTypes = [5],
+            TileIndices = new ushort[] { 1, 1023 },
+            TileBiomes = new byte[] { 2, 5 },
+            TileHeightLevels = new byte[] { 0, 2 },
+            TileVariants = new byte[] { 3, 1 },
+            TileTraits = new byte[] { (byte)MapTileTraits.Solid, 0 },
+            PropIndices = new ushort[] { 17 },
+            PropDurabilities = new float[] { 12.5f },
+            PropDestroyed = new bool[] { true },
+            StructureIndices = new ushort[] { 42, 43 },
+            StructureTypes = new byte[] { 1, 3 },
+            StructureDurabilities = new float[] { 150f, 100f },
+            StructureDoorStates = new byte[] { 0, 1 },
+            StructureConnectivities = new byte[] { 2, 0 },
+            SiteIndices = new ushort[] { 5 },
+            SiteTypes = new byte[] { 11 },
+            SiteRotations = new byte[] { 1 },
+            SiteStages = new byte[] { 2 },
+            SiteSizes = "!"u8.ToArray(),
+            SiteWorkDone = new float[] { 37.5f },
+            SiteOwnerIds = new ulong[] { ulong.MaxValue },
+            RecordIndices = new ushort[] { 42 },
+            RecordOwnerIds = new ulong[] { 9 },
+            RecordAnchorOffsets = new byte[] { 0x10 },
+            RecordRotations = new byte[] { 3 },
+            RecordFloorsBeneath = new byte[] { 5 },
+            PropGrowthStages = new byte[] { 1 },
+            PlantedIndices = new ushort[] { 300 },
+            PlantedTypes = new byte[] { 5 },
         };
 
         byte[] bytes = original.Serialize();
@@ -97,30 +97,30 @@ public sealed class MapOpCodeCoverageTests
         Assert.Equal(original.ChunkX, copy.ChunkX);
         Assert.Equal(original.ChunkY, copy.ChunkY);
         Assert.Equal(original.Revision, copy.Revision);
-        Assert.Equal(original.TileIndices, copy.TileIndices);
-        Assert.Equal(original.TileTraits, copy.TileTraits);
-        Assert.Equal(original.PropDurabilities, copy.PropDurabilities);
-        Assert.Equal(original.PropDestroyed, copy.PropDestroyed);
-        Assert.Equal(original.PropGrowthStages, copy.PropGrowthStages);
-        Assert.Equal(original.PlantedIndices, copy.PlantedIndices);
-        Assert.Equal(original.PlantedTypes, copy.PlantedTypes);
-        Assert.Equal(original.StructureIndices, copy.StructureIndices);
-        Assert.Equal(original.StructureTypes, copy.StructureTypes);
-        Assert.Equal(original.StructureDurabilities, copy.StructureDurabilities);
-        Assert.Equal(original.StructureDoorStates, copy.StructureDoorStates);
-        Assert.Equal(original.StructureConnectivities, copy.StructureConnectivities);
-        Assert.Equal(original.SiteIndices, copy.SiteIndices);
-        Assert.Equal(original.SiteTypes, copy.SiteTypes);
-        Assert.Equal(original.SiteRotations, copy.SiteRotations);
-        Assert.Equal(original.SiteStages, copy.SiteStages);
-        Assert.Equal(original.SiteSizes, copy.SiteSizes);
-        Assert.Equal(original.SiteWorkDone, copy.SiteWorkDone);
-        Assert.Equal(original.SiteOwnerIds, copy.SiteOwnerIds);
-        Assert.Equal(original.RecordIndices, copy.RecordIndices);
-        Assert.Equal(original.RecordOwnerIds, copy.RecordOwnerIds);
-        Assert.Equal(original.RecordAnchorOffsets, copy.RecordAnchorOffsets);
-        Assert.Equal(original.RecordRotations, copy.RecordRotations);
-        Assert.Equal(original.RecordFloorsBeneath, copy.RecordFloorsBeneath);
+        Assert.Equal(original.TileIndices.ToArray(), copy.TileIndices.ToArray());
+        Assert.Equal(original.TileTraits.ToArray(), copy.TileTraits.ToArray());
+        Assert.Equal(original.PropDurabilities.ToArray(), copy.PropDurabilities.ToArray());
+        Assert.Equal(original.PropDestroyed.ToArray(), copy.PropDestroyed.ToArray());
+        Assert.Equal(original.PropGrowthStages.ToArray(), copy.PropGrowthStages.ToArray());
+        Assert.Equal(original.PlantedIndices.ToArray(), copy.PlantedIndices.ToArray());
+        Assert.Equal(original.PlantedTypes.ToArray(), copy.PlantedTypes.ToArray());
+        Assert.Equal(original.StructureIndices.ToArray(), copy.StructureIndices.ToArray());
+        Assert.Equal(original.StructureTypes.ToArray(), copy.StructureTypes.ToArray());
+        Assert.Equal(original.StructureDurabilities.ToArray(), copy.StructureDurabilities.ToArray());
+        Assert.Equal(original.StructureDoorStates.ToArray(), copy.StructureDoorStates.ToArray());
+        Assert.Equal(original.StructureConnectivities.ToArray(), copy.StructureConnectivities.ToArray());
+        Assert.Equal(original.SiteIndices.ToArray(), copy.SiteIndices.ToArray());
+        Assert.Equal(original.SiteTypes.ToArray(), copy.SiteTypes.ToArray());
+        Assert.Equal(original.SiteRotations.ToArray(), copy.SiteRotations.ToArray());
+        Assert.Equal(original.SiteStages.ToArray(), copy.SiteStages.ToArray());
+        Assert.Equal(original.SiteSizes.ToArray(), copy.SiteSizes.ToArray());
+        Assert.Equal(original.SiteWorkDone.ToArray(), copy.SiteWorkDone.ToArray());
+        Assert.Equal(original.SiteOwnerIds.ToArray(), copy.SiteOwnerIds.ToArray());
+        Assert.Equal(original.RecordIndices.ToArray(), copy.RecordIndices.ToArray());
+        Assert.Equal(original.RecordOwnerIds.ToArray(), copy.RecordOwnerIds.ToArray());
+        Assert.Equal(original.RecordAnchorOffsets.ToArray(), copy.RecordAnchorOffsets.ToArray());
+        Assert.Equal(original.RecordRotations.ToArray(), copy.RecordRotations.ToArray());
+        Assert.Equal(original.RecordFloorsBeneath.ToArray(), copy.RecordFloorsBeneath.ToArray());
     }
 
     [Fact]

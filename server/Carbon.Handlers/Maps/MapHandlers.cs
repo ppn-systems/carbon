@@ -8,9 +8,12 @@ using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Handlers.Internal;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
+using Nalix.Framework.Memory.Objects;
+using Nalix.Framework.Memory.Pools;
 
 namespace Carbon.Handlers.Maps;
 
@@ -22,6 +25,7 @@ public sealed partial class MapHandlers
 {
     private readonly IWorldMapService _world;
     private readonly ISessionTransportRegistry _transports;
+    private readonly TypedObjectPool<ChunkDeltaColumns> _chunkColumns;
 
     /// <summary>Initializes a new instance of the <see cref="MapHandlers"/> class.</summary>
     /// <param name="world">World map service.</param>
@@ -30,6 +34,8 @@ public sealed partial class MapHandlers
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+        _ = ObjectPool.Default.SetMaxCapacity<ChunkDeltaColumns>(64);
+        _chunkColumns = ObjectPool.Default.CreateTypedPool<ChunkDeltaColumns>();
     }
 
     /// <summary>Opcode <c>0x1102</c>. Streams chunk delta state when newer than the client's cached revision.</summary>
@@ -49,10 +55,25 @@ public sealed partial class MapHandlers
         int chunkY = req.ChunkY;
         uint knownRevision = req.KnownRevision;
 
-        using PacketScope<MapChunkDelta> lease = PacketFactory<MapChunkDelta>.Acquire();
-        if (_world.TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, lease.Value, isEndOfStream: false))
+        ChunkDeltaColumns columns = _chunkColumns.Get();
+        try
         {
-            await sender.ReplyAsync(lease.Value).ConfigureAwait(false);
+            using PacketScope<MapChunkDelta> lease = PacketFactory<MapChunkDelta>.Acquire();
+            if (_world.TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, lease.Value, isEndOfStream: false, columns))
+            {
+                try
+                {
+                    await sender.ReplyAsync(lease.Value).ConfigureAwait(false);
+                }
+                finally
+                {
+                    ChunkDeltaColumns.ClearPacket(lease.Value);
+                }
+            }
+        }
+        finally
+        {
+            _chunkColumns.Return(columns);
         }
 
         using PacketScope<MapChunkDelta> termLease = PacketFactory<MapChunkDelta>.Acquire();

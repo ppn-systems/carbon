@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Biomes;
@@ -16,7 +15,7 @@ namespace Carbon.Maps.Networking;
 
 /// <summary>
 /// Maps server-side <see cref="ChunkDelta"/> persistence/simulation diffs to and from <see cref="MapChunkDelta"/>
-/// wire packets without reflection or runtime allocations beyond the wire arrays themselves.
+/// wire packets without reflection, and supports pooled <see cref="ChunkDeltaColumns"/> staging.
 /// </summary>
 public static class ChunkDeltaPacketMapper
 {
@@ -40,147 +39,25 @@ public static class ChunkDeltaPacketMapper
     /// <param name="delta">Source chunk delta.</param>
     /// <param name="target">Destination wire packet to populate.</param>
     /// <param name="isEndOfStream">Whether this packet concludes the stream batch.</param>
-    public static void PopulatePacket(ChunkDelta delta, MapChunkDelta target, bool isEndOfStream = true)
+    public static void PopulatePacket(ChunkDelta delta, MapChunkDelta target, bool isEndOfStream = true) =>
+        PopulatePacket(delta, target, new ChunkDeltaColumns(), isEndOfStream);
+
+    /// <summary>
+    /// Populates <paramref name="target"/> using caller-rented <see cref="ChunkDeltaColumns"/> so steady-state chunk
+    /// streaming allocates no backing column arrays.
+    /// </summary>
+    /// <param name="delta">Source chunk delta.</param>
+    /// <param name="target">Destination wire packet to populate.</param>
+    /// <param name="columns">Pooled staging columns owned by the caller.</param>
+    /// <param name="isEndOfStream">Whether this packet concludes the stream batch.</param>
+    public static void PopulatePacket(ChunkDelta delta, MapChunkDelta target, ChunkDeltaColumns columns, bool isEndOfStream = true)
     {
         ArgumentNullException.ThrowIfNull(delta);
         ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(columns);
 
-        int tileCount = delta.Tiles.Count;
-        ushort[] tileIndices = tileCount == 0 ? [] : new ushort[tileCount];
-        byte[] tileBiomes = tileCount == 0 ? [] : new byte[tileCount];
-        byte[] tileHeightLevels = tileCount == 0 ? [] : new byte[tileCount];
-        byte[] tileVariants = tileCount == 0 ? [] : new byte[tileCount];
-        byte[] tileTraits = tileCount == 0 ? [] : new byte[tileCount];
-
-        int ti = 0;
-        foreach (KeyValuePair<int, MapTile> kvp in delta.Tiles)
-        {
-            tileIndices[ti] = (ushort)kvp.Key;
-            tileBiomes[ti] = (byte)kvp.Value.Biome;
-            tileHeightLevels[ti] = kvp.Value.HeightLevel;
-            tileVariants[ti] = kvp.Value.Variant;
-            tileTraits[ti] = (byte)(kvp.Value.IsSolid ? MapTileTraits.Solid : MapTileTraits.None);
-            ti++;
-        }
-
-        int propCount = delta.PropStates.Count;
-        ushort[] propIndices = propCount == 0 ? [] : new ushort[propCount];
-        float[] propDurabilities = propCount == 0 ? [] : new float[propCount];
-        bool[] propDestroyed = propCount == 0 ? [] : new bool[propCount];
-        byte[] propStages = propCount == 0 ? [] : new byte[propCount];
-
-        int pi = 0;
-        foreach (KeyValuePair<int, PropDestructibility> kvp in delta.PropStates)
-        {
-            propIndices[pi] = (ushort)kvp.Key;
-            propDurabilities[pi] = kvp.Value.CurrentDurability;
-            propDestroyed[pi] = kvp.Value.IsDestroyed;
-            propStages[pi] = (byte)delta.GrowthStageAt(kvp.Key);
-            pi++;
-        }
-
-        int plantedCount = delta.PlantedProps.Count;
-        ushort[] plantedIndices = plantedCount == 0 ? [] : new ushort[plantedCount];
-        byte[] plantedTypes = plantedCount == 0 ? [] : new byte[plantedCount];
-        int pl = 0;
-        foreach (KeyValuePair<int, MapPropType> kvp in delta.PlantedProps)
-        {
-            plantedIndices[pl] = (ushort)kvp.Key;
-            plantedTypes[pl] = (byte)kvp.Value;
-            pl++;
-        }
-
-        int structCount = delta.Structures.Count;
-        ushort[] structIndices = structCount == 0 ? [] : new ushort[structCount];
-        byte[] structTypes = structCount == 0 ? [] : new byte[structCount];
-        float[] structDurabilities = structCount == 0 ? [] : new float[structCount];
-        byte[] structDoorStates = structCount == 0 ? [] : new byte[structCount];
-        byte[] structConnectivities = structCount == 0 ? [] : new byte[structCount];
-
-        int si = 0;
-        foreach (KeyValuePair<int, StructureTile> kvp in delta.Structures)
-        {
-            structIndices[si] = (ushort)kvp.Key;
-            structTypes[si] = (byte)kvp.Value.Type;
-            structDurabilities[si] = kvp.Value.CurrentDurability;
-            structDoorStates[si] = (byte)kvp.Value.DoorState;
-            structConnectivities[si] = (byte)kvp.Value.Connectivity;
-            si++;
-        }
-
-        int siteCount = delta.Sites.Count;
-        ushort[] siteIndices = siteCount == 0 ? [] : new ushort[siteCount];
-        byte[] siteTypes = siteCount == 0 ? [] : new byte[siteCount];
-        byte[] siteRotations = siteCount == 0 ? [] : new byte[siteCount];
-        byte[] siteStages = siteCount == 0 ? [] : new byte[siteCount];
-        byte[] siteSizes = siteCount == 0 ? [] : new byte[siteCount];
-        float[] siteWorkDone = siteCount == 0 ? [] : new float[siteCount];
-        ulong[] siteOwners = siteCount == 0 ? [] : new ulong[siteCount];
-        int ci = 0;
-        foreach (KeyValuePair<int, ConstructionSite> kvp in delta.Sites)
-        {
-            ConstructionSite site = kvp.Value;
-            siteIndices[ci] = (ushort)kvp.Key;
-            siteTypes[ci] = (byte)site.Type;
-            siteRotations[ci] = (byte)site.Rotation;
-            siteStages[ci] = (byte)site.Stage;
-            siteSizes[ci] = (byte)(site.Width | (site.Height << 4));
-            siteWorkDone[ci] = site.WorkDone;
-            siteOwners[ci] = site.OwnerId;
-            ci++;
-        }
-
-        int recordCount = delta.StructureRecords.Count;
-        ushort[] recordIndices = recordCount == 0 ? [] : new ushort[recordCount];
-        ulong[] recordOwners = recordCount == 0 ? [] : new ulong[recordCount];
-        byte[] recordOffsets = recordCount == 0 ? [] : new byte[recordCount];
-        byte[] recordRotations = recordCount == 0 ? [] : new byte[recordCount];
-        byte[] recordFloors = recordCount == 0 ? [] : new byte[recordCount];
-        int ri = 0;
-        foreach (KeyValuePair<int, StructureRecord> kvp in delta.StructureRecords)
-        {
-            StructureRecord record = kvp.Value;
-            recordIndices[ri] = (ushort)kvp.Key;
-            recordOwners[ri] = record.OwnerId;
-            recordOffsets[ri] = (byte)((record.AnchorOffsetX & 0x0F) | ((record.AnchorOffsetY & 0x0F) << 4));
-            recordRotations[ri] = (byte)record.Rotation;
-            recordFloors[ri] = (byte)record.FloorBeneath;
-            ri++;
-        }
-
-        target.IsEndOfStream = isEndOfStream;
-        target.IsTerminator = false;
-        target.ChunkX = delta.ChunkX;
-        target.ChunkY = delta.ChunkY;
-        target.Revision = delta.Revision;
-        target.TileIndices = tileIndices;
-        target.TileBiomes = tileBiomes;
-        target.TileHeightLevels = tileHeightLevels;
-        target.TileVariants = tileVariants;
-        target.TileTraits = tileTraits;
-        target.PropIndices = propIndices;
-        target.PropDurabilities = propDurabilities;
-        target.PropDestroyed = propDestroyed;
-        target.PropGrowthStages = propStages;
-        target.PlantedIndices = plantedIndices;
-        target.PlantedTypes = plantedTypes;
-        target.StructureIndices = structIndices;
-        target.StructureTypes = structTypes;
-        target.StructureDurabilities = structDurabilities;
-        target.StructureDoorStates = structDoorStates;
-        target.StructureConnectivities = structConnectivities;
-        target.SiteIndices = siteIndices;
-        target.SiteTypes = siteTypes;
-        target.SiteRotations = siteRotations;
-        target.SiteStages = siteStages;
-        target.SiteSizes = siteSizes;
-        target.SiteWorkDone = siteWorkDone;
-        target.SiteOwnerIds = siteOwners;
-        target.RecordIndices = recordIndices;
-        target.RecordOwnerIds = recordOwners;
-        target.RecordAnchorOffsets = recordOffsets;
-        target.RecordRotations = recordRotations;
-        target.RecordFloorsBeneath = recordFloors;
+        columns.PopulateFrom(delta);
+        columns.ApplyTo(target, isEndOfStream);
     }
 
     /// <summary>
@@ -192,51 +69,84 @@ public static class ChunkDeltaPacketMapper
     {
         ArgumentNullException.ThrowIfNull(packet);
 
-        int tileCount = packet.TileIndices.Length;
-        if (packet.TileBiomes.Length != tileCount ||
-            packet.TileHeightLevels.Length != tileCount ||
-            packet.TileVariants.Length != tileCount ||
-            packet.TileTraits.Length != tileCount)
+        ReadOnlySpan<ushort> tileIndices = packet.TileIndices.Span;
+        ReadOnlySpan<byte> tileBiomes = packet.TileBiomes.Span;
+        ReadOnlySpan<byte> tileHeightLevels = packet.TileHeightLevels.Span;
+        ReadOnlySpan<byte> tileVariants = packet.TileVariants.Span;
+        ReadOnlySpan<byte> tileTraits = packet.TileTraits.Span;
+
+        int tileCount = tileIndices.Length;
+        if (tileBiomes.Length != tileCount ||
+            tileHeightLevels.Length != tileCount ||
+            tileVariants.Length != tileCount ||
+            tileTraits.Length != tileCount)
         {
             throw new ArgumentException("Tile array lengths in MapChunkDelta must match TileIndices.", nameof(packet));
         }
 
-        int propCount = packet.PropIndices.Length;
-        if (packet.PropDurabilities.Length != propCount || packet.PropDestroyed.Length != propCount || packet.PropGrowthStages.Length != propCount)
+        ReadOnlySpan<ushort> propIndices = packet.PropIndices.Span;
+        ReadOnlySpan<float> propDurabilities = packet.PropDurabilities.Span;
+        ReadOnlySpan<bool> propDestroyed = packet.PropDestroyed.Span;
+        ReadOnlySpan<byte> propGrowthStages = packet.PropGrowthStages.Span;
+
+        int propCount = propIndices.Length;
+        if (propDurabilities.Length != propCount || propDestroyed.Length != propCount || propGrowthStages.Length != propCount)
         {
             throw new ArgumentException("Prop array lengths in MapChunkDelta must match PropIndices.", nameof(packet));
         }
 
-        if (packet.PlantedTypes.Length != packet.PlantedIndices.Length)
+        ReadOnlySpan<ushort> plantedIndices = packet.PlantedIndices.Span;
+        ReadOnlySpan<byte> plantedTypes = packet.PlantedTypes.Span;
+        if (plantedTypes.Length != plantedIndices.Length)
         {
             throw new ArgumentException("Planted array lengths in MapChunkDelta must match PlantedIndices.", nameof(packet));
         }
 
-        int structCount = packet.StructureIndices.Length;
-        if (packet.StructureTypes.Length != structCount ||
-            packet.StructureDurabilities.Length != structCount ||
-            packet.StructureDoorStates.Length != structCount ||
-            packet.StructureConnectivities.Length != structCount)
+        ReadOnlySpan<ushort> structIndices = packet.StructureIndices.Span;
+        ReadOnlySpan<byte> structTypes = packet.StructureTypes.Span;
+        ReadOnlySpan<float> structDurabilities = packet.StructureDurabilities.Span;
+        ReadOnlySpan<byte> structDoorStates = packet.StructureDoorStates.Span;
+        ReadOnlySpan<byte> structConnectivities = packet.StructureConnectivities.Span;
+
+        int structCount = structIndices.Length;
+        if (structTypes.Length != structCount ||
+            structDurabilities.Length != structCount ||
+            structDoorStates.Length != structCount ||
+            structConnectivities.Length != structCount)
         {
             throw new ArgumentException("Structure array lengths in MapChunkDelta must match StructureIndices.", nameof(packet));
         }
 
-        int siteCount = packet.SiteIndices.Length;
-        if (packet.SiteTypes.Length != siteCount ||
-            packet.SiteRotations.Length != siteCount ||
-            packet.SiteStages.Length != siteCount ||
-            packet.SiteSizes.Length != siteCount ||
-            packet.SiteWorkDone.Length != siteCount ||
-            packet.SiteOwnerIds.Length != siteCount)
+        ReadOnlySpan<ushort> siteIndices = packet.SiteIndices.Span;
+        ReadOnlySpan<byte> siteTypes = packet.SiteTypes.Span;
+        ReadOnlySpan<byte> siteRotations = packet.SiteRotations.Span;
+        ReadOnlySpan<byte> siteStages = packet.SiteStages.Span;
+        ReadOnlySpan<byte> siteSizes = packet.SiteSizes.Span;
+        ReadOnlySpan<float> siteWorkDone = packet.SiteWorkDone.Span;
+        ReadOnlySpan<ulong> siteOwnerIds = packet.SiteOwnerIds.Span;
+
+        int siteCount = siteIndices.Length;
+        if (siteTypes.Length != siteCount ||
+            siteRotations.Length != siteCount ||
+            siteStages.Length != siteCount ||
+            siteSizes.Length != siteCount ||
+            siteWorkDone.Length != siteCount ||
+            siteOwnerIds.Length != siteCount)
         {
             throw new ArgumentException("Site array lengths in MapChunkDelta must match SiteIndices.", nameof(packet));
         }
 
-        int recordCount = packet.RecordIndices.Length;
-        if (packet.RecordOwnerIds.Length != recordCount ||
-            packet.RecordAnchorOffsets.Length != recordCount ||
-            packet.RecordRotations.Length != recordCount ||
-            packet.RecordFloorsBeneath.Length != recordCount)
+        ReadOnlySpan<ushort> recordIndices = packet.RecordIndices.Span;
+        ReadOnlySpan<ulong> recordOwnerIds = packet.RecordOwnerIds.Span;
+        ReadOnlySpan<byte> recordAnchorOffsets = packet.RecordAnchorOffsets.Span;
+        ReadOnlySpan<byte> recordRotations = packet.RecordRotations.Span;
+        ReadOnlySpan<byte> recordFloorsBeneath = packet.RecordFloorsBeneath.Span;
+
+        int recordCount = recordIndices.Length;
+        if (recordOwnerIds.Length != recordCount ||
+            recordAnchorOffsets.Length != recordCount ||
+            recordRotations.Length != recordCount ||
+            recordFloorsBeneath.Length != recordCount)
         {
             throw new ArgumentException("Record array lengths in MapChunkDelta must match RecordIndices.", nameof(packet));
         }
@@ -246,7 +156,7 @@ public static class ChunkDeltaPacketMapper
 
         for (int i = 0; i < tileCount; i++)
         {
-            int idx = packet.TileIndices[i];
+            int idx = tileIndices[i];
             if ((uint)idx > (uint)maxLocalIndex)
             {
                 continue;
@@ -254,22 +164,22 @@ public static class ChunkDeltaPacketMapper
 
             int lx = idx % Chunk2D.Size;
             int ly = idx / Chunk2D.Size;
-            bool isSolid = ((MapTileTraits)packet.TileTraits[i] & MapTileTraits.Solid) != 0;
+            bool isSolid = ((MapTileTraits)tileTraits[i] & MapTileTraits.Solid) != 0;
             MapTile tile = new(
-                (BiomeType)packet.TileBiomes[i],
+                (BiomeType)tileBiomes[i],
                 Elevation: 0f,
                 Temperature: 0f,
                 Moisture: 0f,
                 IsSolid: isSolid,
-                Variant: packet.TileVariants[i],
-                HeightLevel: packet.TileHeightLevels[i]);
+                Variant: tileVariants[i],
+                HeightLevel: tileHeightLevels[i]);
             delta.SetTile(lx, ly, in tile);
         }
 
-        for (int i = 0; i < packet.PlantedIndices.Length; i++)
+        for (int i = 0; i < plantedIndices.Length; i++)
         {
-            int idx = packet.PlantedIndices[i];
-            MapPropType type = (MapPropType)packet.PlantedTypes[i];
+            int idx = plantedIndices[i];
+            MapPropType type = (MapPropType)plantedTypes[i];
             if ((uint)idx <= (uint)maxLocalIndex && MapProp.IsTree(type))
             {
                 delta.SetPlanted(idx % Chunk2D.Size, idx / Chunk2D.Size, type);
@@ -278,7 +188,7 @@ public static class ChunkDeltaPacketMapper
 
         for (int i = 0; i < propCount; i++)
         {
-            int idx = packet.PropIndices[i];
+            int idx = propIndices[i];
             if ((uint)idx > (uint)maxLocalIndex)
             {
                 continue;
@@ -286,15 +196,15 @@ public static class ChunkDeltaPacketMapper
 
             int lx = idx % Chunk2D.Size;
             int ly = idx / Chunk2D.Size;
-            float durability = MathF.Max(0f, packet.PropDurabilities[i]);
-            bool destroyed = packet.PropDestroyed[i] || durability <= 0f;
+            float durability = MathF.Max(0f, propDurabilities[i]);
+            bool destroyed = propDestroyed[i] || durability <= 0f;
             PropDestructibility state = new(
                 IsDestructible: true,
                 MaxDurability: MathF.Max(1f, durability),
                 CurrentDurability: destroyed ? 0f : durability,
                 HarvestTier: 1,
                 IsDestroyed: destroyed);
-            TreeGrowthStage stage = (TreeGrowthStage)packet.PropGrowthStages[i];
+            TreeGrowthStage stage = (TreeGrowthStage)propGrowthStages[i];
             if (stage is not (TreeGrowthStage.Mature or TreeGrowthStage.Stump or TreeGrowthStage.Sapling or TreeGrowthStage.Young))
             {
                 stage = TreeGrowthStage.Mature;
@@ -306,7 +216,7 @@ public static class ChunkDeltaPacketMapper
 
         for (int i = 0; i < structCount; i++)
         {
-            int idx = packet.StructureIndices[i];
+            int idx = structIndices[i];
             if ((uint)idx > (uint)maxLocalIndex)
             {
                 continue;
@@ -314,8 +224,8 @@ public static class ChunkDeltaPacketMapper
 
             int lx = idx % Chunk2D.Size;
             int ly = idx / Chunk2D.Size;
-            StructureTile blueprint = BuildingGrid.CreateBlueprint((StructureType)packet.StructureTypes[i]);
-            float durability = MathF.Max(0f, packet.StructureDurabilities[i]);
+            StructureTile blueprint = BuildingGrid.CreateBlueprint((StructureType)structTypes[i]);
+            float durability = MathF.Max(0f, structDurabilities[i]);
             bool destroyed = durability <= 0f;
             PropDestructibility destructibility = new(
                 blueprint.Destructibility.IsDestructible,
@@ -327,18 +237,18 @@ public static class ChunkDeltaPacketMapper
             StructureTile structure = blueprint with
             {
                 Destructibility = destructibility,
-                DoorState = (DoorState)packet.StructureDoorStates[i],
-                Connectivity = (WallConnectivityMask)packet.StructureConnectivities[i]
+                DoorState = (DoorState)structDoorStates[i],
+                Connectivity = (WallConnectivityMask)structConnectivities[i]
             };
             delta.SetStructure(lx, ly, in structure);
         }
 
         for (int i = 0; i < siteCount; i++)
         {
-            int idx = packet.SiteIndices[i];
-            int width = packet.SiteSizes[i] & 0x0F;
-            int height = packet.SiteSizes[i] >> 4;
-            ConstructionStage stage = (ConstructionStage)packet.SiteStages[i];
+            int idx = siteIndices[i];
+            int width = siteSizes[i] & 0x0F;
+            int height = siteSizes[i] >> 4;
+            ConstructionStage stage = (ConstructionStage)siteStages[i];
             if ((uint)idx > (uint)maxLocalIndex || width == 0 || height == 0 ||
                 stage is not (ConstructionStage.Blueprint or ConstructionStage.Frame))
             {
@@ -346,29 +256,29 @@ public static class ChunkDeltaPacketMapper
             }
 
             // Delivered quantities stay server-side; clients only render stage and progress.
-            ConstructionSite site = new((StructureType)packet.SiteTypes[i], (StructureRotation)packet.SiteRotations[i], packet.SiteOwnerIds[i], width, height, costEntries: 0)
+            ConstructionSite site = new((StructureType)siteTypes[i], (StructureRotation)siteRotations[i], siteOwnerIds[i], width, height, costEntries: 0)
             {
                 Stage = stage,
-                WorkDone = MathF.Max(0f, packet.SiteWorkDone[i])
+                WorkDone = MathF.Max(0f, siteWorkDone[i])
             };
             delta.SetSite(idx % Chunk2D.Size, idx / Chunk2D.Size, site);
         }
 
         for (int i = 0; i < recordCount; i++)
         {
-            int idx = packet.RecordIndices[i];
+            int idx = recordIndices[i];
             if ((uint)idx > (uint)maxLocalIndex)
             {
                 continue;
             }
 
-            byte offsets = packet.RecordAnchorOffsets[i];
+            byte offsets = recordAnchorOffsets[i];
             StructureRecord record = new(
-                packet.RecordOwnerIds[i],
+                recordOwnerIds[i],
                 (byte)(offsets & 0x0F),
                 (byte)(offsets >> 4),
-                (StructureRotation)packet.RecordRotations[i],
-                (StructureType)packet.RecordFloorsBeneath[i]);
+                (StructureRotation)recordRotations[i],
+                (StructureType)recordFloorsBeneath[i]);
             delta.SetStructureRecord(idx % Chunk2D.Size, idx / Chunk2D.Size, record);
         }
 

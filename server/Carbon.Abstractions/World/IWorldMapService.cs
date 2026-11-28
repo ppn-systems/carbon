@@ -3,6 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Networking;
 
 namespace Carbon.Abstractions.World;
 
@@ -35,8 +36,9 @@ public interface IWorldMapService
     /// <param name="knownRevision">The client's cached revision of the chunk.</param>
     /// <param name="target">Destination pooled packet to populate.</param>
     /// <param name="isEndOfStream">Whether this packet concludes the stream batch.</param>
+    /// <param name="columns">Optional caller-rented staging columns for zero-allocation population.</param>
     /// <returns>Whether a newer delta was populated into <paramref name="target"/>.</returns>
-    bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true);
+    bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null);
 
     /// <summary>
     /// Queues a harvest of the natural prop on the tile; completes after the next tick has processed it (ADR-017).
