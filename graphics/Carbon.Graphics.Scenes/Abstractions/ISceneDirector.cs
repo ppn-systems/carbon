@@ -9,7 +9,7 @@ namespace Carbon.Graphics.Scenes.Abstractions;
 /// <summary>
 /// Defines the state machine contract for orchestrating scene stack transitions, lifecycle dispatches, and modal scene nesting.
 /// </summary>
-public interface ISceneManager : IDisposable
+public interface ISceneDirector : IDisposable
 {
     /// <summary>
     /// Gets the current active top-level presentation scene, or null if no scene has been mounted.

@@ -15,7 +15,7 @@
         <ProjectReference Include="..\..\contracts\Carbon.Contracts.Maps\Carbon.Contracts.Maps.csproj" />
         <ProjectReference Include="..\..\engine\Carbon.Maps\Carbon.Maps.csproj" />
         <ProjectReference Include="..\Carbon.Abstractions\Carbon.Abstractions.csproj" />
-        <ProjectReference Include="..\Carbon.Server.Configuration\Carbon.Server.Configuration.csproj" />
+        <ProjectReference Include="..\Carbon.ConfigStore\Carbon.ConfigStore.csproj" />
     </ItemGroup>
 
     <ItemGroup>

@@ -18,7 +18,7 @@ using Carbon.Items.Races;
 using Carbon.Maps.Building;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
-using Carbon.Server.Configuration;
+using Carbon.ConfigStore;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
@@ -38,7 +38,7 @@ namespace Carbon.Host;
 /// <param name="Water">Water movement and oxygen rules (ADR-032).</param>
 /// <param name="Props">Natural prop regrowth rules (ADR-040).</param>
 /// <param name="Races">Playable races, bodies and appearance options (ADR-042).</param>
-internal sealed record ServerGameData(
+internal sealed record ServerGameConfig(
     GameEconomy Economy,
     NeedsConfig Needs,
     FoodCatalog Food,
@@ -61,7 +61,7 @@ internal sealed record ServerGameData(
     /// <param name="catalog">Config snapshot.</param>
     /// <returns>The validated domains.</returns>
     /// <exception cref="InvalidDataException">Thrown when a document is missing, malformed or inconsistent.</exception>
-    public static ServerGameData Load(ConfigCatalog catalog)
+    public static ServerGameConfig Load(ConfigCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         try
@@ -82,7 +82,7 @@ internal sealed record ServerGameData(
 
             PropRegrowthRules props = PropRegrowthRules.LoadFromJson(Read(catalog, PropRegrowthRules.DocumentName + ".json"));
             RaceCatalog races = RaceCatalog.LoadFromJson(Read(catalog, RaceCatalog.DocumentName + ".json"));
-            return new ServerGameData(economy, needs, food, progression, statusEffects, stamina, water, props, races);
+            return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or ArgumentException or FormatException)
         {
@@ -128,7 +128,7 @@ internal sealed record ServerGameData(
                 }
             }
 
-            ServerGameData data = Load(next);
+            ServerGameConfig data = Load(next);
             data.Races.RequireCompatibleWith(world.Races);
             // Item stats and recipes (GameEconomy.ItemRules) swap with the economy, matching what clients re-sync.
             return () => world.ApplyGameData(data.Economy, data.Needs, data.Food, data.Progression, data.StatusEffects, data.Stamina, data.Water, data.Props, data.Races);

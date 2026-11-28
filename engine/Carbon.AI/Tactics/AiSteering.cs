@@ -44,7 +44,7 @@ public static class AiSteering
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         Vector2 bearing = selfPos - targetPos;
         float lenSq = bearing.LengthSquared();
         Vector2 u = lenSq > StackedEpsilonSq ? bearing / MathF.Sqrt(lenSq) : TieBreakDirection(self.Id);

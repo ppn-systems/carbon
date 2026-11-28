@@ -354,7 +354,7 @@ public sealed class WorldSimulationTests
     [Fact]
     public void EntityAttachmentStore_AutomaticallyClears_WhenEntityDestroyed()
     {
-        EntityManager manager = new(16);
+        EntityRegistry manager = new(16);
         Entity e1 = manager.CreateEntity();
         EntityAttachmentStore<List<int>> store = manager.GetAttachmentStore<List<int>>();
 

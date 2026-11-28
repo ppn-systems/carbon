@@ -6,7 +6,7 @@ using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
-namespace Carbon.Server.Configuration;
+namespace Carbon.ConfigStore;
 
 /// <summary>
 /// Validates a config file as strict JSON and rewrites it in canonical form (no insignificant whitespace,

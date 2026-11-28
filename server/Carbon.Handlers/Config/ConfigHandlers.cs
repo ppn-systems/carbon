@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Config;
 using Carbon.Contracts.Config.C2S;
 using Carbon.Contracts.Config.S2C;
-using Carbon.Server.Configuration;
+using Carbon.ConfigStore;
 using Nalix.Abstractions.Injection;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;

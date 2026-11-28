@@ -69,7 +69,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         ComponentPool<MonsterComponent> pool = entities.GetPool<MonsterComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
         ReadOnlySpan<MonsterComponent> monsters = pool.AsSpan();
@@ -217,7 +217,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
     private static bool IsCrowded(WorldSimulation world, Entity entity, Vector2 pos, in AiBrainComponent brain, Span<Entity> scratch)
     {
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         float radius = entities.HasCollider(entity) ? entities.GetCollider(entity).Radius : 8f;
         world.OverlapCircle(pos, radius * CrowdRadiusFactor, scratch, out int count);
         for (int i = 0; i < count; i++)
@@ -297,7 +297,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         return toSlot * (speed / MathF.Sqrt(lenSq));
     }
 
-    private static bool IsTargetable(EntityManager entities, Entity target) =>
+    private static bool IsTargetable(EntityRegistry entities, Entity target) =>
         target.IsValid &&
         entities.IsAlive(target) &&
         entities.HasTransform(target) &&

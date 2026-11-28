@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 
-namespace Carbon.Server.Configuration.Tests;
+namespace Carbon.ConfigStore.Tests;
 
 /// <summary>Disposable scratch config directory.</summary>
 internal sealed class TempConfigDirectory : IDisposable

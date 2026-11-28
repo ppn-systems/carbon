@@ -220,7 +220,7 @@ public static class SkillCatalog
         CharacterSkillMask unlockedMask)
     {
         ArgumentNullException.ThrowIfNull(skill);
-        if (CharacterSkillMaskHelper.HasSkill(unlockedMask, skill.Id))
+        if (CharacterSkillMasks.HasSkill(unlockedMask, skill.Id))
         {
             return true;
         }

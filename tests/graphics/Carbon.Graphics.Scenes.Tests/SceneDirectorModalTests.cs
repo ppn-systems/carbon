@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Carbon.Graphics.Scenes.Tests;
 
-public sealed class SceneManagerModalTests
+public sealed class SceneDirectorModalTests
 {
     private sealed class DummyScene : GameScene
     {
@@ -48,42 +48,42 @@ public sealed class SceneManagerModalTests
     }
 
     [Fact]
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Disposed by SceneManager")]
+    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Disposed by SceneDirector")]
     public void PushAndPopScene_ShouldManageModalHierarchyCorrectly()
     {
         IGameWindow fakeWindow = Substitute.For<IGameWindow>();
         Camera2D camera = new(800f, 600f);
 
-        using SceneManager manager = new(fakeWindow, camera);
+        using SceneDirector stack = new(fakeWindow, camera);
 
         DummyScene baseScene = new("BaseWorld");
         DummyScene inventoryModal = new("InventoryModal");
 
         // Push base scene
-        manager.PushScene(baseScene);
-        manager.SceneCount.Should().Be(1);
-        manager.CurrentScene.Should().BeSameAs(baseScene);
+        stack.PushScene(baseScene);
+        stack.SceneCount.Should().Be(1);
+        stack.CurrentScene.Should().BeSameAs(baseScene);
         baseScene.Loaded.Should().BeTrue();
         baseScene.Entered.Should().BeTrue();
 
         // Push modal inventory on top
-        manager.PushScene(inventoryModal);
-        manager.SceneCount.Should().Be(2);
-        manager.CurrentScene.Should().BeSameAs(inventoryModal);
+        stack.PushScene(inventoryModal);
+        stack.SceneCount.Should().Be(2);
+        stack.CurrentScene.Should().BeSameAs(inventoryModal);
         inventoryModal.Loaded.Should().BeTrue();
         inventoryModal.Entered.Should().BeTrue();
 
         // Pop modal inventory
-        bool popped = manager.PopScene();
+        bool popped = stack.PopScene();
         popped.Should().BeTrue();
-        manager.SceneCount.Should().Be(1);
-        manager.CurrentScene.Should().BeSameAs(baseScene);
+        stack.SceneCount.Should().Be(1);
+        stack.CurrentScene.Should().BeSameAs(baseScene);
         inventoryModal.Left.Should().BeTrue();
         inventoryModal.Unloaded.Should().BeTrue();
 
         // Cannot pop the root/last remaining scene
-        bool popRoot = manager.PopScene();
+        bool popRoot = stack.PopScene();
         popRoot.Should().BeFalse();
-        manager.SceneCount.Should().Be(1);
+        stack.SceneCount.Should().Be(1);
     }
 }

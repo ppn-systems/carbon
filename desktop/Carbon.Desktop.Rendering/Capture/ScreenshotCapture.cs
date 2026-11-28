@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Rendering.Capture;
 /// <summary>
 /// Utility for capturing OpenGL framebuffer pixels and exporting uncompressed standard BMP image files.
 /// </summary>
-public static class ScreenshotHelper
+public static class ScreenshotCapture
 {
     /// <summary>
     /// Reads pixels directly from the active OpenGL framebuffer and saves to a 24-bit uncompressed BMP file.

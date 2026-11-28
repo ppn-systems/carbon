@@ -183,9 +183,9 @@ internal sealed class RecordingWorldSession : IWorldSession
     public void DrainHudNotifications(List<string> destination) => Unused<bool>();
     public void CopyConstructionMarkers(List<ConstructionMarker> destination) => Unused<bool>();
     public BuildResultCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
-    public Task<AuthenticationResult> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationResult>>();
-    public Task<AuthenticationResult> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationResult>>();
-    public Task<AuthenticationResult> LoginWithTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task<AuthenticationResult>>();
+    public Task<AuthOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();
+    public Task<AuthOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();
+    public Task<AuthOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();
     public Task<RememberTokenGrant?> RequestRememberTokenAsync(CancellationToken ct = default) => Unused<Task<RememberTokenGrant?>>();
     public Task RevokeRememberTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task>();
     public Task LogoutAsync(CancellationToken ct = default) => Unused<Task>();

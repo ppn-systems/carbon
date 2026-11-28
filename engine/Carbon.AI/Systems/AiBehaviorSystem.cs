@@ -103,7 +103,7 @@ public sealed class AiBehaviorSystem : ISimulationSystem
         _pathSearchesThisTick = 0;
         _pathSearchesDeferredThisTick = 0;
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         ComponentPool<AiBrainComponent> pool = entities.GetPool<AiBrainComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
         Span<AiBrainComponent> brains = pool.AsSpan();
@@ -408,7 +408,7 @@ public sealed class AiBehaviorSystem : ISimulationSystem
 
     private void StepAttack(WorldSimulation world, Entity aiEntity, Vector2 pos, float entityRadius, ref AiBrainComponent brain)
     {
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         Vector2 atkTargetPos = entities.GetTransform(brain.TargetEntity).Position;
         float disengageRange = brain.AttackRange * 1.18f;
         bool inDisengageRange = Vector2.DistanceSquared(pos, atkTargetPos) <= (disengageRange * disengageRange);
@@ -732,7 +732,7 @@ public sealed class AiBehaviorSystem : ISimulationSystem
 
     private Entity SelectTarget(
         WorldSimulation world,
-        EntityManager entities,
+        EntityRegistry entities,
         EntityAttachmentStore<ThreatTable> threatStore,
         Entity aiEntity,
         Vector2 origin,
@@ -752,7 +752,7 @@ public sealed class AiBehaviorSystem : ISimulationSystem
     }
 
     private static Entity SelectThreatTarget(
-        EntityManager entities,
+        EntityRegistry entities,
         EntityAttachmentStore<ThreatTable> threatStore,
         Entity aiEntity,
         Entity current,
@@ -906,7 +906,7 @@ public sealed class AiBehaviorSystem : ISimulationSystem
         return true;
     }
 
-    private static bool IsValidLivingTarget(EntityManager entities, Entity target) =>
+    private static bool IsValidLivingTarget(EntityRegistry entities, Entity target) =>
         target.IsValid &&
         entities.IsAlive(target) &&
         entities.HasTransform(target) &&

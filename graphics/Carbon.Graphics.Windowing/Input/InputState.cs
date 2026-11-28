@@ -10,7 +10,7 @@ namespace Carbon.Graphics.Windowing.Input;
 /// <summary>
 /// Manages and listens to hardware input devices from Silk.NET, buffering states for zero-allocation tick querying.
 /// </summary>
-public sealed class InputManager : IInputManager, IDisposable
+public sealed class InputState : IInputState, IDisposable
 {
     private const int MaxKeys = 512;
     private const int MaxMouseButtons = 16;
@@ -47,10 +47,10 @@ public sealed class InputManager : IInputManager, IDisposable
     public event Action<char>? CharacterReceived;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="InputManager"/> class wrapping a Silk.NET input context.
+    /// Initializes a new instance of the <see cref="InputState"/> class wrapping a Silk.NET input context.
     /// </summary>
     /// <param name="silkInput">The Silk.NET input context.</param>
-    public InputManager(Silk.NET.Input.IInputContext silkInput)
+    public InputState(Silk.NET.Input.IInputContext silkInput)
     {
         _silkInput = silkInput ?? throw new ArgumentNullException(nameof(silkInput));
 

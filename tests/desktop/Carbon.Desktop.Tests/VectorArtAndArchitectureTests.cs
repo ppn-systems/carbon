@@ -323,7 +323,7 @@ public sealed class VectorArtAndArchitectureTests
     }
 
     [Fact]
-    public void SceneManagerAndCameraRig_ShouldKeepViewportAndWorldToScreenAlignedAfterResizeAndSceneSwap()
+    public void SceneDirectorAndCameraRig_ShouldKeepViewportAndWorldToScreenAlignedAfterResizeAndSceneSwap()
     {
         int width = 1280;
         int height = 720;
@@ -332,19 +332,19 @@ public sealed class VectorArtAndArchitectureTests
         fakeWindow.Height.Returns(_ => height);
 
         Camera2D camera = new(1280f, 720f);
-        using SceneManager sceneManager = new(fakeWindow, camera);
+        using SceneDirector sceneStack = new(fakeWindow, camera);
         using StubScene initialScene = new();
-        sceneManager.ChangeScene(initialScene);
+        sceneStack.ChangeScene(initialScene);
 
         // Simulate window maximize while still on Login / Character Select (scenes that do not override Resize).
         width = 1920;
         height = 1017;
-        sceneManager.Resize(width, height);
+        sceneStack.Resize(width, height);
         camera.ViewportSize.Should().Be(new Vector2(1920f, 1017f));
 
         // Swap to a new scene and verify Camera2D retains synchronized framebuffer dimensions.
         using StubScene worldScene = new();
-        sceneManager.ChangeScene(worldScene);
+        sceneStack.ChangeScene(worldScene);
         CameraRig2D rig = new(camera, macroView: false);
         rig.Update(new Vector2(3600f, 15900f), insideBuilding: false, default, 0.016f);
 

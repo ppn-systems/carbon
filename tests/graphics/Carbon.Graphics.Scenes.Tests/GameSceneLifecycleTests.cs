@@ -24,8 +24,8 @@ public sealed class GameSceneLifecycleTests
     {
         IGameWindow fakeWindow = Substitute.For<IGameWindow>();
         Camera2D camera = new(800f, 600f);
-        ISceneManager fakeManager = Substitute.For<ISceneManager>();
-        _context = new SceneContext(fakeWindow, camera, fakeManager);
+        ISceneDirector fakeStack = Substitute.For<ISceneDirector>();
+        _context = new SceneContext(fakeWindow, camera, fakeStack);
     }
 
     [Fact]

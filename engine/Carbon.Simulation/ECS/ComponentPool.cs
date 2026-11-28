@@ -5,7 +5,7 @@ using System;
 namespace Carbon.Simulation.ECS;
 
 /// <summary>
-/// Non-generic pool contract allowing <see cref="EntityManager"/> to manage heterogeneous component pools
+/// Non-generic pool contract allowing <see cref="EntityRegistry"/> to manage heterogeneous component pools
 /// without runtime reflection or boxing.
 /// </summary>
 internal interface IComponentPool

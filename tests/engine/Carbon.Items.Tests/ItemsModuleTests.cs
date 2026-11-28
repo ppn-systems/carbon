@@ -61,9 +61,9 @@ public sealed class ItemsModuleTests
     }
 
     [Fact]
-    public void EntityManager_WithLootDropComponent_StoresUnmanagedComponent()
+    public void EntityRegistry_WithLootDropComponent_StoresUnmanagedComponent()
     {
-        EntityManager entities = new(16);
+        EntityRegistry entities = new(16);
         Entity e = entities.CreateEntity();
         entities.SetComponent(e, new LootDropComponent(new ItemSlot(1, 5), OwnerEntityId: e.Id, DespawnAtTick: 600));
 

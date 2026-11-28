@@ -35,7 +35,7 @@ public sealed class WorldSimulation
     private static int s_nextEventTypeId;
 
     private readonly FixedTickClock _clock;
-    private readonly EntityManager _entities;
+    private readonly EntityRegistry _entities;
     private readonly SpatialHashGrid2D _spatialGrid;
     private readonly ConcurrentQueue<SimulationCommand> _commandQueue = new();
     private readonly List<ISimulationSystem> _systems = new();
@@ -62,7 +62,7 @@ public sealed class WorldSimulation
     /// <summary>
     /// Gets the entity manager tracking active entities and components.
     /// </summary>
-    public EntityManager Entities => _entities;
+    public EntityRegistry Entities => _entities;
 
     /// <summary>
     /// Gets the 2D spatial hash grid managing entity AoI and broadphase buckets.
@@ -101,7 +101,7 @@ public sealed class WorldSimulation
     public WorldSimulation(int tickRate = 30, float cellSize = 32f)
     {
         _clock = new FixedTickClock(tickRate);
-        _entities = new EntityManager();
+        _entities = new EntityRegistry();
         _spatialGrid = new SpatialHashGrid2D(cellSize);
         _markDirtyCallback = this.MarkDirty;
         _tickCallback = this.Tick;
@@ -501,7 +501,7 @@ public sealed class WorldSimulation
         Entity entity = _entities.CreateEntity();
         Transform2D transform = new(position);
         Collider2D collider = Collider2D.CreateCircle(radius);
-        AABB2D bounds = collider.GetWorldAabb(position);
+        AABB2D bounds = Collider2DMath.GetWorldAabb(in collider, position);
         _entities.SetTransform(entity, in transform);
         _entities.SetPreviousTransform(entity, new PreviousTransform2D(transform.Position, transform.Rotation));
         _entities.SetCollider(entity, in collider);
@@ -785,7 +785,7 @@ public sealed class WorldSimulation
                         _entities.SetPreviousTransform(cmd.Entity, new PreviousTransform2D(cmd.Vector, transform.Rotation));
                         if (_entities.HasCollider(cmd.Entity))
                         {
-                            AABB2D bounds = _entities.GetCollider(cmd.Entity).GetWorldAabb(cmd.Vector);
+                            AABB2D bounds = Collider2DMath.GetWorldAabb(in _entities.GetCollider(cmd.Entity), cmd.Vector);
                             _ = _spatialGrid.Update(cmd.Entity.Id, in bounds);
                         }
 

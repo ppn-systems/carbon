@@ -276,7 +276,7 @@ public sealed class LoginFlowTests : IDisposable
 
                 // Restart: the start screen's Continue signs in on another session with the stored token alone.
                 RememberedAccount remembered = new FileRememberedAccountStore(this.AccountFile).Load()!;
-                AuthenticationResult continued = await second.LoginWithTokenAsync(remembered.ServerHost, remembered.ServerPort, remembered.Token).ConfigureAwait(true);
+                AuthOutcome continued = await second.LoginWithTokenAsync(remembered.ServerHost, remembered.ServerPort, remembered.Token).ConfigureAwait(true);
                 continued.Succeeded.Should().BeTrue("the server validates the remembered token");
                 second.IsAuthenticated.Should().BeTrue();
                 (await second.ListCharactersAsync().ConfigureAwait(true)).Should().BeEmpty("the token signs in the right, freshly registered account");
@@ -285,7 +285,7 @@ public sealed class LoginFlowTests : IDisposable
                 await new MenuFlow(second, options, new Camera2D(1280f, 720f), new FileRememberedAccountStore(this.AccountFile), ServerDirectory.FromIni(null, "127.0.0.1", tcpPort))
                     .SignOutAsync().ConfigureAwait(true);
                 File.Exists(this.AccountFile).Should().BeFalse();
-                AuthenticationResult replay = await first.LoginWithTokenAsync("127.0.0.1", tcpPort, remembered.Token).ConfigureAwait(true);
+                AuthOutcome replay = await first.LoginWithTokenAsync("127.0.0.1", tcpPort, remembered.Token).ConfigureAwait(true);
                 replay.Succeeded.Should().BeFalse("a logged-out token is revoked server-side and cannot be replayed");
                 replay.CredentialsRejected.Should().BeTrue();
             }

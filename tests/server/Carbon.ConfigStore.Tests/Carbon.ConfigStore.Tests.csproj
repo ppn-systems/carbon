@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Carbon.ConfigStore.Tests</RootNamespace>
+        <AssemblyName>Carbon.ConfigStore.Tests</AssemblyName>
+        <!-- Test packets are plain instances that only live for one assertion. -->
+        <NoWarn>$(NoWarn);CA2000</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\server\Carbon.ConfigStore\Carbon.ConfigStore.csproj" />
+    </ItemGroup>
+</Project>

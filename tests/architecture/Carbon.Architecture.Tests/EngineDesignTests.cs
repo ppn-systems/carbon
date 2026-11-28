@@ -24,21 +24,6 @@ public sealed class EngineDesignTests
     };
 
     /// <summary>
-    /// Existing ECS component types that carry instance methods (behavior).
-    /// Entry format: <c>Namespace.Type.Method</c>. Do NOT add new entries: move logic into a system or a static helper.
-    /// </summary>
-    private static readonly HashSet<string> s_componentBehaviorAllowlist = new(StringComparer.Ordinal)
-    {
-        // Pure geometry helper (position + offset -> AABB). Audit: move to a static Collider2DMath helper.
-        "Carbon.Simulation.ECS.Components.Collider2D.GetWorldAabb",
-
-        // Fixed-capacity mood-memory buffer accessors, added in #14 (survival, owned by a parallel agent).
-        // Audit: move to a static NeedsMemory helper operating on ref NeedsComponent.
-        "Carbon.Survival.Components.NeedsComponent.AddMemory",
-        "Carbon.Survival.Components.NeedsComponent.GetMemory",
-    };
-
-    /// <summary>
     /// Existing public, non-sealed, non-abstract engine classes that are not inherited anywhere.
     /// Entry format: full type name. Do NOT add new entries: seal the class (or make it abstract/static).
     /// </summary>
@@ -53,7 +38,7 @@ public sealed class EngineDesignTests
             .Where(t => !t.IsValueType || IsReferenceOrContainsReferences(t))
             .Select(t => $"{t.FullName} ({(t.IsValueType ? "struct containing managed references" : "reference type")})")];
 
-        Violations.ShouldBeEmpty(violations, "ECS components must be unmanaged structs (EntityManager stores them in ComponentPool<T> where T : unmanaged)");
+        Violations.ShouldBeEmpty(violations, "ECS components must be unmanaged structs (EntityRegistry stores them in ComponentPool<T> where T : unmanaged)");
     }
 
     [Fact]
@@ -69,11 +54,7 @@ public sealed class EngineDesignTests
                     continue;
                 }
 
-                string key = $"{type.FullName}.{method.Name}";
-                if (!s_componentBehaviorAllowlist.Contains(key))
-                {
-                    violations.Add(key);
-                }
+                violations.Add($"{type.FullName}.{method.Name}");
             }
         }
 

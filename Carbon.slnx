@@ -44,7 +44,7 @@
     <Project Path="server/Carbon.Handlers/Carbon.Handlers.csproj" />
     <Project Path="server/Carbon.Host/Carbon.Host.csproj" />
     <Project Path="server/Carbon.Infrastructure/Carbon.Infrastructure.csproj" />
-    <Project Path="server/Carbon.Server.Configuration/Carbon.Server.Configuration.csproj" />
+    <Project Path="server/Carbon.ConfigStore/Carbon.ConfigStore.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/contracts/">
@@ -80,6 +80,6 @@
   </Folder>
   <Folder Name="/tests/server/">
     <Project Path="tests/server/Carbon.Host.Tests/Carbon.Host.Tests.csproj" />
-    <Project Path="tests/server/Carbon.Server.Configuration.Tests/Carbon.Server.Configuration.Tests.csproj" />
+    <Project Path="tests/server/Carbon.ConfigStore.Tests/Carbon.ConfigStore.Tests.csproj" />
   </Folder>
 </Solution>

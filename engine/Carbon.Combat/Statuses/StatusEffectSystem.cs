@@ -30,7 +30,7 @@ public sealed class StatusEffectSystem : ISimulationSystem
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         EntityAttachmentStore<StatusEffectBuffer> store = entities.GetAttachmentStore<StatusEffectBuffer>();
         ReadOnlySpan<Entity> active = entities.ActiveEntitiesSpan;
         Span<StatusPulseEvent> pulses = stackalloc StatusPulseEvent[MaxPulsesPerEntity];

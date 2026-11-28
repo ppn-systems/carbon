@@ -38,7 +38,7 @@
         <ProjectReference Include="..\..\..\server\Carbon.Handlers\Carbon.Handlers.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Host\Carbon.Host.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Infrastructure\Carbon.Infrastructure.csproj" />
-        <ProjectReference Include="..\..\..\server\Carbon.Server.Configuration\Carbon.Server.Configuration.csproj" />
+        <ProjectReference Include="..\..\..\server\Carbon.ConfigStore\Carbon.ConfigStore.csproj" />
     </ItemGroup>
 
     <!-- Roslyn syntax parsing for the hardcoded UI literal guard (ADR-023 D7). -->

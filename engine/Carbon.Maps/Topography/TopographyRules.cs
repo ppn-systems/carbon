@@ -10,7 +10,7 @@ namespace Carbon.Maps.Topography;
 /// Domain helper mapping procedural noise elevation and biomes to discrete 2.5D topographical height levels
 /// and procedural mountain passes / ramp inclines.
 /// </summary>
-public static class TopographyHelper
+public static class TopographyRules
 {
     /// <summary>
     /// Resolves the discrete height level (0: Lowland, 1: Plateau, 2: Mountain) of a tile.

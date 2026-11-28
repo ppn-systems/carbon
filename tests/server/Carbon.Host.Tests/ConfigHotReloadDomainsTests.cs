@@ -15,7 +15,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
-using Carbon.Server.Configuration;
+using Carbon.ConfigStore;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using NSubstitute;
@@ -47,7 +47,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
 
         _db = new SqliteConnectionFactory($"Data Source={Path.Combine(_root, "world.db")}");
         _config = ConfigRepository.Load(_configDir);
-        ServerGameData data = ServerGameData.Load(_config.Catalog);
+        ServerGameConfig data = ServerGameConfig.Load(_config.Catalog);
         _world = new AuthoritativeWorld(
             1337UL,
             32f,
@@ -60,11 +60,11 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
             data.Needs,
             data.Food,
             data.Economy,
-            ServerGameData.LoadStructures(_config.Catalog),
-            ServerGameData.LoadCreatures(_config.Catalog),
+            ServerGameConfig.LoadStructures(_config.Catalog),
+            ServerGameConfig.LoadCreatures(_config.Catalog),
             data.Progression,
             entropy: TestGameplayEntropy.Create(1337UL));
-        ServerGameData.BindHotReload(_config, _world);
+        ServerGameConfig.BindHotReload(_config, _world);
     }
 
     [Fact]

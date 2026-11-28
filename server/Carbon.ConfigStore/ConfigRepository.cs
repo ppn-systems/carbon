@@ -13,7 +13,7 @@ using Carbon.Contracts.Config.C2S;
 using Carbon.Contracts.Config.S2C;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Server.Configuration;
+namespace Carbon.ConfigStore;
 
 /// <summary>
 /// The authoritative source of gameplay config: loads every <c>*.json</c> in the config directory

@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <RootNamespace>Carbon.Server.Configuration</RootNamespace>
-        <AssemblyName>Carbon.Server.Configuration</AssemblyName>
+        <RootNamespace>Carbon.ConfigStore</RootNamespace>
+        <AssemblyName>Carbon.ConfigStore</AssemblyName>
         <IsPackable>false</IsPackable>
     </PropertyGroup>
 

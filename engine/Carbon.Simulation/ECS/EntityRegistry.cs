@@ -12,7 +12,7 @@ namespace Carbon.Simulation.ECS;
 /// High-throughput, zero-allocation entity and component manager backed by generic sparse-set
 /// <see cref="ComponentPool{T}"/> containers. Supports arbitrary unmanaged struct components without runtime reflection.
 /// </summary>
-public sealed class EntityManager
+public sealed class EntityRegistry
 {
     private const int InitialCapacity = 4096;
 
@@ -64,10 +64,10 @@ public sealed class EntityManager
     public ReadOnlySpan<Entity> ActiveEntitiesSpan => CollectionsMarshal.AsSpan(_activeEntities);
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="EntityManager"/> class.
+    /// Initializes a new instance of the <see cref="EntityRegistry"/> class.
     /// </summary>
     /// <param name="initialCapacity">Initial entity capacity.</param>
-    public EntityManager(int initialCapacity = InitialCapacity)
+    public EntityRegistry(int initialCapacity = InitialCapacity)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(initialCapacity, nameof(initialCapacity));
 

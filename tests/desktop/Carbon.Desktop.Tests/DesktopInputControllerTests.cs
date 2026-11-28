@@ -115,7 +115,7 @@ public sealed class DesktopInputControllerTests
         frame.DeletePressed.Should().BeFalse();
     }
 
-    private sealed class Input(KeyboardSnapshot keyboard, MouseSnapshot mouse) : IInputManager
+    private sealed class Input(KeyboardSnapshot keyboard, MouseSnapshot mouse) : IInputState
     {
         private const int KeySlots = 512;
         private const int ButtonSlots = 16;

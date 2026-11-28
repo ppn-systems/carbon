@@ -63,8 +63,8 @@ public sealed class CharacterSelectSceneTests : IDisposable
     private static readonly string s_twoRaceJson = TwoRaceJson();
 
     private readonly IWorldSession _session = Substitute.For<IWorldSession>();
-    private readonly IInputManager _input = Substitute.For<IInputManager>();
-    private readonly ISceneManager _scenes = Substitute.For<ISceneManager>();
+    private readonly IInputState _input = Substitute.For<IInputState>();
+    private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
     private readonly List<IScene> _changedTo = [];
     private readonly SceneContext _context;
     private readonly CharacterSelectScene _scene;

@@ -29,7 +29,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Data;
-using Carbon.Server.Configuration;
+using Carbon.ConfigStore;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -134,11 +134,11 @@ public sealed class MultiplayerSessionTests
             try
             {
                 // 1. Unknown user login must fail cleanly over encrypted TCP.
-                AuthenticationResult badLogin = await clientA.LoginAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
+                AuthOutcome badLogin = await clientA.LoginAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
                 badLogin.Succeeded.Should().BeFalse();
 
                 // 2. Register both accounts + create hero rosters.
-                AuthenticationResult regA = await clientA.RegisterAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
+                AuthOutcome regA = await clientA.RegisterAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
                 regA.Succeeded.Should().BeTrue();
                 clientA.IsAuthenticated.Should().BeTrue();
 
@@ -155,7 +155,7 @@ public sealed class MultiplayerSessionTests
                 IReadOnlyList<CharacterRosterEntry> rosterA = await clientA.ListCharactersAsync().ConfigureAwait(true);
                 rosterA.Should().ContainSingle(c => c.Name == "HeroA" && c.Look == lookA, "the roster carries the stored look");
 
-                AuthenticationResult regB = await clientB.RegisterAsync("127.0.0.1", tcpPort, "playerB", "password123").ConfigureAwait(true);
+                AuthOutcome regB = await clientB.RegisterAsync("127.0.0.1", tcpPort, "playerB", "password123").ConfigureAwait(true);
                 regB.Succeeded.Should().BeTrue();
                 (bool createdB, _) = await clientB.CreateCharacterAsync("HeroB", lookB).ConfigureAwait(true);
                 createdB.Should().BeTrue();
@@ -383,7 +383,7 @@ public sealed class MultiplayerSessionTests
                 clientA.IsUdpActive.Should().BeFalse();
                 clientA.IsAuthenticated.Should().BeFalse();
 
-                AuthenticationResult relogin = await clientA.LoginAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
+                AuthOutcome relogin = await clientA.LoginAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
                 relogin.Succeeded.Should().BeTrue();
             }
             finally

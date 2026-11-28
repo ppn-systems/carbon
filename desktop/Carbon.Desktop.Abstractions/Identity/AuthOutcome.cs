@@ -14,4 +14,4 @@ namespace Carbon.Desktop.Abstractions.Identity;
 /// Whether the server answered that the credentials (password or remember-me token) are not valid, as opposed to the
 /// server being unreachable or refusing for another reason.
 /// </param>
-public readonly record struct AuthenticationResult(bool Succeeded, string Message, Guid AccountId = default, bool CredentialsRejected = false);
+public readonly record struct AuthOutcome(bool Succeeded, string Message, Guid AccountId = default, bool CredentialsRejected = false);

@@ -21,7 +21,7 @@ public static class MovementSystem
     /// <param name="entities">The entity manager.</param>
     /// <param name="dt">Simulation delta time in seconds.</param>
     /// <param name="worldPhysics">Optional static obstacle / world physics provider.</param>
-    public static void Update(EntityManager entities, float dt, IWorldPhysics2D? worldPhysics = null) =>
+    public static void Update(EntityRegistry entities, float dt, IWorldPhysics2D? worldPhysics = null) =>
         Update(entities, dt, worldPhysics, markDirty: null);
 
     /// <summary>
@@ -33,7 +33,7 @@ public static class MovementSystem
     /// <param name="worldPhysics">Optional static obstacle / world physics provider.</param>
     /// <param name="markDirty">Optional callback invoked when an entity's transform changes.</param>
     public static void Update(
-        EntityManager entities,
+        EntityRegistry entities,
         float dt,
         IWorldPhysics2D? worldPhysics,
         Action<Entity, EntityDirtyMask>? markDirty)

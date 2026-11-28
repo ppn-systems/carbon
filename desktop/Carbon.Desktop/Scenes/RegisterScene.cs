@@ -35,7 +35,7 @@ internal sealed class RegisterScene : MenuScene
     private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.NeutralSlate);
     private readonly CachedText _strengthText = new();
 
-    private Task<AuthenticationResult>? _pendingRegister;
+    private Task<AuthOutcome>? _pendingRegister;
     private RectangleF _card;
 
     public RegisterScene(MenuFlow flow)
@@ -359,7 +359,7 @@ internal sealed class RegisterScene : MenuScene
         _pendingRegister = null;
         try
         {
-            AuthenticationResult result = register.GetAwaiter().GetResult();
+            AuthOutcome result = register.GetAwaiter().GetResult();
             if (result.Succeeded)
             {
                 ChangeTo(context, () => new CharacterSelectScene(this.Flow));

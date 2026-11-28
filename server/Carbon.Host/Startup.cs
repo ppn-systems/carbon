@@ -10,7 +10,7 @@ using Carbon.Handlers.Items;
 using Carbon.Handlers.Maps;
 using Carbon.Handlers.Session;
 using Carbon.Infrastructure.Configuration;
-using Carbon.Server.Configuration;
+using Carbon.ConfigStore;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Options;
 using Nalix.Framework.Injection;

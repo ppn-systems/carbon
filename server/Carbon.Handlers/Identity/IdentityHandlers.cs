@@ -176,13 +176,13 @@ public static partial class IdentityHandlers
         ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
         if (!ConnectionAuthRegistry.TryGetAccountId(connectionId, out Guid accountId))
         {
-            await PacketReplyHelper.SendMutationAsync(sender, OpStatus.Forbidden, IdentityOpCode.CharacterCreate).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Forbidden, IdentityOpCode.CharacterCreate).ConfigureAwait(false);
             return;
         }
 
         if (!lookFits)
         {
-            await PacketReplyHelper.SendMutationAsync(sender, OpStatus.Invalid, IdentityOpCode.CharacterCreate).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, IdentityOpCode.CharacterCreate).ConfigureAwait(false);
             return;
         }
 
@@ -206,7 +206,7 @@ public static partial class IdentityHandlers
                 _ => OpStatus.Conflict,
             };
 
-        await PacketReplyHelper.SendMutationAsync(sender, status, IdentityOpCode.CharacterCreate).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, status, IdentityOpCode.CharacterCreate).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x0105</c>. Spawns an owned character into the authoritative world simulation.</summary>
@@ -259,7 +259,7 @@ public static partial class IdentityHandlers
         _ = ConnectionAuthRegistry.Clear(connectionId);
         context.Connection.Level = PermissionLevel.NONE;
 
-        return PacketReplyHelper.SendMutationAsync(context, OpStatus.Ok, IdentityOpCode.Logout);
+        return PacketReplies.SendMutationAsync(context, OpStatus.Ok, IdentityOpCode.Logout);
     }
 
     private static ValueTask SendAuthResultAsync(IPacketSender sender, AuthOutcome outcome)

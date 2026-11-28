@@ -9,7 +9,7 @@ using Carbon.Contracts.Config.S2C;
 using FluentAssertions;
 using Xunit;
 
-namespace Carbon.Server.Configuration.Tests;
+namespace Carbon.ConfigStore.Tests;
 
 public sealed class ConfigSyncEndToEndTests : System.IDisposable
 {

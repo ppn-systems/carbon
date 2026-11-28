@@ -10,7 +10,7 @@ namespace Carbon.Graphics.Windowing.Abstractions;
 /// <summary>
 /// Defines the contract for polling and querying keyboard, mouse, and text character input states.
 /// </summary>
-public interface IInputManager
+public interface IInputState
 {
     /// <summary>
     /// Gets the current frame keyboard snapshot.

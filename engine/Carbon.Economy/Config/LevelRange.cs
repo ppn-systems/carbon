@@ -5,7 +5,7 @@ namespace Carbon.Economy.Config;
 /// <summary>
 /// Inclusive monster level range with an accepted <c>[Min, Max]</c> value window (design target).
 /// </summary>
-public sealed record LevelBand
+public sealed record LevelRange
 {
     /// <summary>Gets the first level of the band.</summary>
     public int MinLevel { get; set; }

@@ -76,7 +76,7 @@ public sealed class NeedsSystem : ISimulationSystem
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         ComponentPool<NeedsComponent> pool = entities.GetPool<NeedsComponent>();
         ComponentPool<EatingComponent> meals = entities.GetPool<EatingComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;

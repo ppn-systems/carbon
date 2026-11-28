@@ -8,7 +8,7 @@ using Nalix.Codec.Pooling;
 
 namespace Carbon.Handlers.Internal;
 
-internal static class PacketReplyHelper
+internal static class PacketReplies
 {
     internal static ValueTask SendMutationAsync<TReq>(
         IPacketContext<TReq> context,

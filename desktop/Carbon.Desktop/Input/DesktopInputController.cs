@@ -50,11 +50,11 @@ internal readonly record struct DesktopInputFrame(
     bool ToggleRepairPressed = false);
 
 /// <summary>
-/// Decodes raw keyboard and mouse state from <see cref="IInputManager"/> into game actions.
+/// Decodes raw keyboard and mouse state from <see cref="IInputState"/> into game actions.
 /// </summary>
 internal static class DesktopInputController
 {
-    public static DesktopInputFrame Poll(IInputManager input)
+    public static DesktopInputFrame Poll(IInputState input)
     {
         ArgumentNullException.ThrowIfNull(input);
 

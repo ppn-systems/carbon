@@ -46,7 +46,7 @@ public sealed class EconomySimulationTests
     {
         LootTable table = Table(tableId);
         DesignTargets targets = ShippedConfig.Economy.DesignTargets;
-        LevelBand band = targets.GoldPerHour.Single(b => b.MinLevel <= level && level <= b.MaxLevel);
+        LevelRange band = targets.GoldPerHour.Single(b => b.MinLevel <= level && level <= b.MaxLevel);
         CurrencyLedgerBuffer ledger = new();
         Wallet wallet = new(ownerId: 1, ShippedConfig.Economy.Currencies.GoldCap, ShippedConfig.Economy.Currencies.DiamondCap, ledger);
         LootContext context = new(level, PlayerLevel: level);
@@ -75,7 +75,7 @@ public sealed class EconomySimulationTests
     {
         LootTable table = Table(tableId);
         DesignTargets targets = ShippedConfig.Economy.DesignTargets;
-        LevelBand band = targets.DiamondsPerHour.Single(b => b.MinLevel <= level && level <= b.MaxLevel);
+        LevelRange band = targets.DiamondsPerHour.Single(b => b.MinLevel <= level && level <= b.MaxLevel);
         LootContext context = new(level, PlayerLevel: level);
         LootPityState pity = default;
         Span<LootDrop> drops = stackalloc LootDrop[16];

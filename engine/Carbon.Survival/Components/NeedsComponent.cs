@@ -101,48 +101,4 @@ public struct NeedsComponent
             AttackSpeedScale = 1f,
         };
     }
-
-    /// <summary>
-    /// Reads a timed mood memory slot.
-    /// </summary>
-    /// <param name="index">Slot index, 0..<see cref="MoodMemoryCapacity"/>-1.</param>
-    /// <returns>The memory in that slot; inactive slots have <see cref="MoodThought.None"/>.</returns>
-    public readonly MoodMemory GetMemory(int index)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(index);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, MoodMemoryCapacity);
-        return this.Memories[index];
-    }
-
-    /// <summary>
-    /// Adds or refreshes a timed mood memory. A memory of the same kind is replaced; otherwise an empty slot
-    /// is used, or the slot closest to expiring is overwritten.
-    /// </summary>
-    /// <param name="memory">Memory to add.</param>
-    public void AddMemory(MoodMemory memory)
-    {
-        int target = -1;
-        int weakest = 0;
-        for (int i = 0; i < MoodMemoryCapacity; i++)
-        {
-            MoodMemory slot = this.Memories[i];
-            if (slot.Thought == memory.Thought && slot.IsActive)
-            {
-                target = i;
-                break;
-            }
-
-            if (target < 0 && !slot.IsActive)
-            {
-                target = i;
-            }
-
-            if (slot.RemainingSeconds < this.Memories[weakest].RemainingSeconds)
-            {
-                weakest = i;
-            }
-        }
-
-        this.Memories[target >= 0 ? target : weakest] = memory;
-    }
 }

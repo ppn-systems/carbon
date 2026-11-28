@@ -142,7 +142,7 @@ public sealed class PredictionReconciler
 
         if (hasCol)
         {
-            AABB2D bounds = col.GetWorldAabb(pos);
+            AABB2D bounds = Collider2DMath.GetWorldAabb(in col, pos);
             _ = simulation.SpatialGrid.Update(localEntity.Id, in bounds);
         }
 

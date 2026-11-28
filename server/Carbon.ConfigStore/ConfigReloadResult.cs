@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 
-namespace Carbon.Server.Configuration;
+namespace Carbon.ConfigStore;
 
 /// <summary>Outcome of a <see cref="ConfigRepository.Reload"/>.</summary>
 /// <param name="ManifestVersion">Manifest version after the reload.</param>

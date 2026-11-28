@@ -28,8 +28,8 @@ namespace Carbon.Desktop.Tests;
 /// </summary>
 public sealed class MenuScreensTests : IDisposable
 {
-    private readonly IInputManager _input = Substitute.For<IInputManager>();
-    private readonly ISceneManager _scenes = Substitute.For<ISceneManager>();
+    private readonly IInputState _input = Substitute.For<IInputState>();
+    private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
     private readonly List<(IScene Scene, float Duration)> _changes = [];
     private readonly SceneContext _context;
     private readonly FakeProbe _probe = new();

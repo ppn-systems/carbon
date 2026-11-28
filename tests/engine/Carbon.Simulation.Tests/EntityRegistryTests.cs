@@ -9,12 +9,12 @@ using Xunit;
 
 namespace Carbon.Simulation.Tests;
 
-public sealed class EntityManagerTests
+public sealed class EntityRegistryTests
 {
     [Fact]
     public void CreateEntity_ShouldProduceUniqueValidGenerationalHandles()
     {
-        EntityManager manager = new(64);
+        EntityRegistry manager = new(64);
 
         Entity e1 = manager.CreateEntity();
         Entity e2 = manager.CreateEntity();
@@ -31,7 +31,7 @@ public sealed class EntityManagerTests
     [Fact]
     public void ComponentAccess_ShouldStoreAndMutateValues()
     {
-        EntityManager manager = new(64);
+        EntityRegistry manager = new(64);
         Entity entity = manager.CreateEntity();
 
         manager.SetTransform(entity, new Transform2D(100f, 200f));
@@ -52,7 +52,7 @@ public sealed class EntityManagerTests
     [Fact]
     public void DestroyEntity_ShouldInvalidateHandleAndRecycleSlot()
     {
-        EntityManager manager = new(64);
+        EntityRegistry manager = new(64);
         Entity e1 = manager.CreateEntity();
         int slotId = e1.Id;
         int origGen = e1.Generation;
@@ -73,7 +73,7 @@ public sealed class EntityManagerTests
     [Fact]
     public void DestroyEntity_SwapBackRemoval_MaintainsDenseListConsistency()
     {
-        EntityManager manager = new(64);
+        EntityRegistry manager = new(64);
         Entity e1 = manager.CreateEntity();
         Entity e2 = manager.CreateEntity();
         Entity e3 = manager.CreateEntity();
@@ -104,7 +104,7 @@ public sealed class EntityManagerTests
     [Fact]
     public void GenericComponentPool_SetGetSpanAndDestroy_WorksAcrossArbitraryStructTypes()
     {
-        EntityManager manager = new(initialCapacity: 2);
+        EntityRegistry manager = new(initialCapacity: 2);
         Entity e1 = manager.CreateEntity();
         Entity e2 = manager.CreateEntity();
         Entity e3 = manager.CreateEntity(); // Triggers capacity growth beyond 2

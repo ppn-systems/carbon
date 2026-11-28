@@ -32,7 +32,7 @@ public static partial class ItemHandlers
         WorldMutationOutcome outcome = await s_world.Trade.SubmitTraderOpenAsync(connectionId, trader).ConfigureAwait(false);
         if (outcome.Status != OpStatus.Ok)
         {
-            await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, ItemOpCode.TraderOpen).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.TraderOpen).ConfigureAwait(false);
         }
     }
 

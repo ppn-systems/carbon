@@ -33,7 +33,7 @@ internal sealed class LoginScene : MenuScene
     private readonly MenuButton _submitButton = new(GameText.Get("login.login"), MenuButtonStyle.SecondaryEmerald);
     private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.NeutralSlate);
 
-    private Task<AuthenticationResult>? _pendingAuth;
+    private Task<AuthOutcome>? _pendingAuth;
     private Task<bool>? _pendingRemember;
     private string _signedInUser = string.Empty;
     private GameServer _signedInServer;
@@ -292,7 +292,7 @@ internal sealed class LoginScene : MenuScene
     /// Signs in. Without "Remember me", an account remembered earlier is forgotten first (its token revoked), one request
     /// at a time on the session.
     /// </summary>
-    private async Task<AuthenticationResult> SignInAsync(GameServer server, string username, string password, bool remember)
+    private async Task<AuthOutcome> SignInAsync(GameServer server, string username, string password, bool remember)
     {
         if (!remember)
         {
@@ -308,7 +308,7 @@ internal sealed class LoginScene : MenuScene
         if (_pendingAuth is { IsCompleted: true } auth)
         {
             _pendingAuth = null;
-            AuthenticationResult result;
+            AuthOutcome result;
             try
             {
                 result = auth.GetAwaiter().GetResult();

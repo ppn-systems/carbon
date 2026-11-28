@@ -93,7 +93,7 @@ public sealed class BossLairSystem : ISimulationSystem
             return;
         }
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         Span<Vector2> anchors = stackalloc Vector2[MaxAnchors];
         int anchorCount = CollectAnchors(entities, anchors);
         ulong now = tick.TickIndex;
@@ -140,7 +140,7 @@ public sealed class BossLairSystem : ISimulationSystem
         }
     }
 
-    private static int CollectAnchors(EntityManager entities, Span<Vector2> anchors)
+    private static int CollectAnchors(EntityRegistry entities, Span<Vector2> anchors)
     {
         ComponentPool<SpawnAnchorComponent> pool = entities.GetPool<SpawnAnchorComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
@@ -170,7 +170,7 @@ public sealed class BossLairSystem : ISimulationSystem
 
     private void StepLair(WorldSimulation world, ref Lair lair, ReadOnlySpan<Vector2> anchors, ulong now)
     {
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         bool near = lair.Near;
         lair.Near = false;
 
@@ -210,7 +210,7 @@ public sealed class BossLairSystem : ISimulationSystem
     }
 
     // A fight: the boss has a target or lost health since the last scan, and a player stands in its chunk.
-    private bool IsFoughtInItsChunk(EntityManager entities, ref Lair lair, ReadOnlySpan<Vector2> anchors)
+    private bool IsFoughtInItsChunk(EntityRegistry entities, ref Lair lair, ReadOnlySpan<Vector2> anchors)
     {
         float health = entities.HasHealth(lair.Boss) ? entities.GetHealth(lair.Boss).Current : lair.LastHealth;
         bool wounded = health < lair.LastHealth;

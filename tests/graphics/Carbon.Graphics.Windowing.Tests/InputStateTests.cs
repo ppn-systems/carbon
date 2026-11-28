@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Carbon.Graphics.Windowing.Tests;
 
-public sealed class InputManagerTests
+public sealed class InputStateTests
 {
     private static (IInputContext Context, IKeyboard Keyboard, IMouse Mouse) CreateFakeInputContext()
     {
@@ -30,9 +30,9 @@ public sealed class InputManagerTests
     {
         // Arrange
         (IInputContext context, IKeyboard keyboard, _) = CreateFakeInputContext();
-        using InputManager input = new(context);
+        using InputState input = new(context);
 
-        // Act - simulate Silk.NET delivering KeyDown before GameWindow.OnUpdate calls InputManager.Update()
+        // Act - simulate Silk.NET delivering KeyDown before GameWindow.OnUpdate calls InputState.Update()
         keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, Key.Number1, 0);
         input.Update();
 
@@ -63,7 +63,7 @@ public sealed class InputManagerTests
     {
         // Arrange
         (IInputContext context, IKeyboard keyboard, _) = CreateFakeInputContext();
-        using InputManager input = new(context);
+        using InputState input = new(context);
 
         // Act - both press and release arrive before a single Update()
         keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, Key.Space, 0);
@@ -88,7 +88,7 @@ public sealed class InputManagerTests
     {
         // Arrange
         (IInputContext context, _, IMouse mouse) = CreateFakeInputContext();
-        using InputManager input = new(context);
+        using InputState input = new(context);
 
         // Act
         mouse.MouseMove += Raise.Event<Action<IMouse, Vector2>>(mouse, new Vector2(120f, 80f));

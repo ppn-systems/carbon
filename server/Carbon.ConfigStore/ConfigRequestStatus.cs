@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Server.Configuration;
+namespace Carbon.ConfigStore;
 
 /// <summary>Outcome of <see cref="ConfigRepository.HandleRequestAsync"/>.</summary>
 public enum ConfigRequestStatus : byte

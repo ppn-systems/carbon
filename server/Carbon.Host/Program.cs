@@ -15,7 +15,7 @@ using Carbon.Infrastructure.Persistence.Postgres;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Maps.Roads;
-using Carbon.Server.Configuration;
+using Carbon.ConfigStore;
 using Microsoft.Extensions.Logging;
 using Nalix.Hosting;
 using Npgsql;
@@ -122,7 +122,7 @@ public static class Program
                 config.ManifestVersion);
         }
 
-        ServerGameData gameData = ServerGameData.Load(config.Catalog);
+        ServerGameConfig gameData = ServerGameConfig.Load(config.Catalog);
 
         AuthoritativeWorld world = new(
             options.WorldSeed,
@@ -136,8 +136,8 @@ public static class Program
             gameData.Needs,
             gameData.Food,
             gameData.Economy,
-            ServerGameData.LoadStructures(config.Catalog),
-            ServerGameData.LoadCreatures(config.Catalog),
+            ServerGameConfig.LoadStructures(config.Catalog),
+            ServerGameConfig.LoadCreatures(config.Catalog),
             gameData.Progression,
             traderStock: traderStockRepo,
             entropy: entropy,
@@ -146,7 +146,7 @@ public static class Program
             logger: logger,
             roadPrewarm: new RoadPrewarmOptions(options.RoadPrewarmWorkers));
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races);
-        ServerGameData.BindHotReload(config, world);
+        ServerGameConfig.BindHotReload(config, world);
         using AuthService authService = new(accountStore, characterStore, hasher, time: null, () => world.ItemRules, () => world.Progression, rememberTokenStore, () => world.Races)
         {
             DebugForgeKit = options.DebugOverrides.ForgeKit,
@@ -180,7 +180,7 @@ public static class Program
             return 0;
         }
 
-        // Hot reload swaps the served manifest and the running domains together (ServerGameData.BindHotReload).
+        // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
         NetworkApplication app = Startup.Build(options, authService, world, outboundSink, transportRegistry, logger, config);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);

@@ -106,7 +106,7 @@ public sealed class AttackSystem : ISimulationSystem
         ArgumentNullException.ThrowIfNull(world);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(profileId, _profiles.Length);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         if (!entities.IsAlive(attacker) || !entities.HasTransform(attacker) || !IsReady(world, attacker, profileId, currentTick))
         {
             return false;
@@ -185,7 +185,7 @@ public sealed class AttackSystem : ISimulationSystem
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         ComponentPool<AttackStateComponent> pool = entities.GetPool<AttackStateComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
         Span<AttackStateComponent> states = pool.AsSpan();
@@ -238,7 +238,7 @@ public sealed class AttackSystem : ISimulationSystem
         in AttackProfile profile,
         float deltaTime)
     {
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         Vector2 pos = entities.GetTransform(attacker).Position;
 
         switch (state.Phase)
@@ -359,7 +359,7 @@ public sealed class AttackSystem : ISimulationSystem
         Vector2 pos,
         float deltaTime)
     {
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         float attackerRadius = entities.HasCollider(attacker) ? entities.GetCollider(attacker).Radius : 0f;
         Vector2 spawn = pos + (state.Direction * (attackerRadius + profile.ProjectileRadius + 1f));
         Vector2 velocity = state.Direction * profile.ProjectileSpeed;

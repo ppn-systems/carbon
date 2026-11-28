@@ -78,7 +78,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             return RampDirection.None;
         }
 
-        return TopographyHelper.ResolveProceduralRamp(
+        return TopographyRules.ResolveProceduralRamp(
             worldTileX,
             worldTileY,
             tile.HeightLevel,

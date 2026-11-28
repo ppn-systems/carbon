@@ -162,6 +162,6 @@ internal static class HeroBodySheet
         }
 
         sprites.End();
-        ScreenshotHelper.Capture(window.Device.Gl, window.Width, window.Height, path);
+        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
     }
 }

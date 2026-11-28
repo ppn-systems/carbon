@@ -96,7 +96,7 @@ public static partial class IdentityHandlers
         CancellationToken ct = context.CancellationToken;
         await s_authService.RevokeRememberTokenAsync(token, ct).ConfigureAwait(false);
         Bytes32.Wipe(ref token);
-        await PacketReplyHelper.SendMutationAsync(sender, OpStatus.Ok, ItemOpCode.RememberTokenRevoke).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, ItemOpCode.RememberTokenRevoke).ConfigureAwait(false);
     }
 
     private static ValueTask SendRememberTokenAsync(IPacketSender sender, OpStatus status, Bytes32 token, long expiresAtUnixSeconds)

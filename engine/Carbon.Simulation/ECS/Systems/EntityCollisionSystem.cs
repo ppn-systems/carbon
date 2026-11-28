@@ -28,7 +28,7 @@ public static class EntityCollisionSystem
     /// </summary>
     /// <param name="entities">The entity manager.</param>
     /// <param name="spatialGrid">The spatial partitioning grid.</param>
-    public static void Update(EntityManager entities, SpatialHashGrid2D spatialGrid) =>
+    public static void Update(EntityRegistry entities, SpatialHashGrid2D spatialGrid) =>
         Update(entities, spatialGrid, triggerEvents: null, markDirty: null);
 
     /// <summary>
@@ -44,7 +44,7 @@ public static class EntityCollisionSystem
     /// and separation must not push them back in. <see langword="null"/> separates without world geometry.
     /// </param>
     public static void Update(
-        EntityManager entities,
+        EntityRegistry entities,
         SpatialHashGrid2D spatialGrid,
         SimulationEventBuffer<TriggerOverlapEvent>? triggerEvents,
         Action<Entity, EntityDirtyMask>? markDirty = null,
@@ -67,7 +67,7 @@ public static class EntityCollisionSystem
                 continue;
             }
 
-            AABB2D worldBounds = colSpan[i].GetWorldAabb(transforms.Get(slot).Position);
+            AABB2D worldBounds = Collider2DMath.GetWorldAabb(in colSpan[i], transforms.Get(slot).Position);
             _ = spatialGrid.Update(slot, in worldBounds);
         }
 
@@ -97,7 +97,7 @@ public static class EntityCollisionSystem
                 }
 
                 ref Transform2D transA = ref transforms.Get(slotA);
-                AABB2D worldBoundsA = colA.GetWorldAabb(transA.Position);
+                AABB2D worldBoundsA = Collider2DMath.GetWorldAabb(in colA, transA.Position);
                 CellCoord minCell = spatialGrid.WorldToCell(worldBoundsA.Min);
                 CellCoord maxCell = spatialGrid.WorldToCell(worldBoundsA.Max);
                 CellCoord queryMin = new(minCell.X - 1, minCell.Y - 1);
@@ -161,8 +161,8 @@ public static class EntityCollisionSystem
                         transA.Position = posA;
                         transB.Position = posB;
 
-                        AABB2D updatedBoundsA = colA.GetWorldAabb(posA);
-                        AABB2D updatedBoundsB = colB.GetWorldAabb(posB);
+                        AABB2D updatedBoundsA = Collider2DMath.GetWorldAabb(in colA, posA);
+                        AABB2D updatedBoundsB = Collider2DMath.GetWorldAabb(in colB, posB);
                         _ = spatialGrid.Update(slotA, in updatedBoundsA);
                         _ = spatialGrid.Update(otherId, in updatedBoundsB);
 

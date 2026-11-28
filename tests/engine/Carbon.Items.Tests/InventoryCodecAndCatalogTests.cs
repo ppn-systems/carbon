@@ -192,13 +192,6 @@ public sealed class InventoryCodecAndCatalogTests
         v2Restored.GetSlot(2).UpgradeLevel.Should().Be(7);
         v2Restored.GetSlot(2).InstanceId.Should().Be(42UL);
 
-        // Zone scaling produces monotonically stronger monster stats for deeper tiers.
-        ScaledMonsterStats scaled = WorldActorCatalog.ScaleMonsterForZone(WorldActorCatalog.RockGolem, 3);
-        scaled.Level.Should().BeGreaterThan(3);
-        scaled.MaxHealth.Should().BeGreaterThan(150f);
-        scaled.AttackDamage.Should().BeGreaterThan(16f);
-        scaled.ExperienceReward.Should().BeGreaterThan(25U);
-
         // Class starter loadouts grant Vanguard sword, Ranger HuntingBow, Arcanist ArcaneStaff (+MaxMP), and armor slots across all 3 classes.
         InventoryContainer vanguardBag = new(PlayerInventoryLayout.TotalCapacity);
         StarterGameCatalog.GrantStarterLoadout(vanguardBag, startingClass: 0);
@@ -224,7 +217,7 @@ public sealed class InventoryCodecAndCatalogTests
         ItemSlot bowSlot = rangerBag.GetSlot(2);
         ToolUsagePolicy.EvaluatePropStrike(s_rules, in bowSlot, ToolTargetKind.Mineral, 1).Outcome.Should().Be(ToolStrikeOutcome.BladeBluntOnStone);
 
-        ScaledMonsterStats archer = WorldActorCatalog.ScaleMonsterForZone(WorldActorCatalog.SkeletonArcher, 1);
+        MonsterArchetypeSpec archer = WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.SkeletonArcher);
         archer.AttackRange.Should().BeGreaterThan(200f);
         archer.ProjectileSpeed.Should().BeGreaterThan(0f);
 
@@ -255,9 +248,9 @@ public sealed class InventoryCodecAndCatalogTests
         decodedProg.GetAttribute(PrimaryAttributeId.Power).Should().Be(4);
         decodedProg.GetSkillRank(SkillCatalog.WhirlwindId).Should().Be(2);
         decodedProg.GetSkillRank(SkillCatalog.ArcaneNovaId).Should().Be(1);
-        CharacterSkillMaskHelper.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.WhirlwindId).Should().BeTrue();
-        CharacterSkillMaskHelper.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.ArcaneNovaId).Should().BeTrue();
-        CharacterSkillMaskHelper.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.VitalSurgeId).Should().BeFalse();
+        CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.WhirlwindId).Should().BeTrue();
+        CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.ArcaneNovaId).Should().BeTrue();
+        CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.VitalSurgeId).Should().BeFalse();
 
         DerivedCharacterStats boosted = CharacterStatCalculator.Compute(s_rules, s_progression, 5, mageBag, 2, allocated);
         DerivedCharacterStats unboosted = CharacterStatCalculator.Compute(s_rules, s_progression, 5, mageBag, 2, null);
@@ -273,8 +266,8 @@ public sealed class InventoryCodecAndCatalogTests
         shamanStaff!.Capabilities.HasFlag(ToolCapabilities.MagicFocus).Should().BeTrue();
         WorldActorCatalog.GetNpcSpec(WorldActorCatalog.MasterBlacksmith).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeTrue();
         WorldActorCatalog.GetNpcSpec(WorldActorCatalog.HarbourMaster).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeFalse();
-        WorldActorCatalog.ScaleMonsterForZone(WorldActorCatalog.OrcShaman, 1).ProjectileSpeed.Should().BeGreaterThan(0f);
-        WorldActorCatalog.ScaleMonsterForZone(WorldActorCatalog.CrimsonDemon, 1).AttackDamage.Should().BeGreaterThan(25f);
+        WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.OrcShaman).ProjectileSpeed.Should().BeGreaterThan(0f);
+        WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.CrimsonDemon).BaseAttackDamage.Should().BeGreaterThan(25f);
 
         // TryCraftInBag must NOT consume equipped armor (36..39) or forge-enhanced (+1+) ingredients
         s_rules.Recipes.TryGet(15, out CraftingRecipe? ironHelmRecipe).Should().BeTrue();
@@ -284,7 +277,7 @@ public sealed class InventoryCodecAndCatalogTests
     }
 
     [Fact]
-    public void All_StructureTypes_Are_Craftable_And_Monster_Scaling_Grows_With_Distance_And_Night()
+    public void All_StructureTypes_Are_Craftable_And_Monster_Drops_Are_Valid_Items()
     {
         for (byte structureType = 1; structureType <= 8; structureType++)
         {
@@ -305,21 +298,6 @@ public sealed class InventoryCodecAndCatalogTests
 
             hasRecipe.Should().BeTrue($"StructureType {structureType} kit {kitId} must have a crafting recipe");
         }
-
-        // Distance-from-spawn scaling & night empowerment
-        ScaledMonsterStats nearDay = WorldActorCatalog.ScaleMonster(WorldActorCatalog.FrostWolf, 0, distanceTilesFromSpawn: 15f, isNight: false);
-        ScaledMonsterStats farDay = WorldActorCatalog.ScaleMonster(WorldActorCatalog.FrostWolf, 0, distanceTilesFromSpawn: 250f, isNight: false);
-        ScaledMonsterStats farNight = WorldActorCatalog.ScaleMonster(WorldActorCatalog.FrostWolf, 0, distanceTilesFromSpawn: 250f, isNight: true);
-
-        farDay.Level.Should().BeGreaterThan(nearDay.Level);
-        farDay.MaxHealth.Should().BeGreaterThan(nearDay.MaxHealth);
-        farDay.AttackDamage.Should().BeGreaterThan(nearDay.AttackDamage);
-        farDay.ExperienceReward.Should().BeGreaterThan(nearDay.ExperienceReward);
-
-        farNight.MaxHealth.Should().BeGreaterThan(farDay.MaxHealth);
-        farNight.AttackDamage.Should().BeGreaterThan(farDay.AttackDamage);
-        farNight.MoveSpeed.Should().BeGreaterThan(farDay.MoveSpeed);
-        farNight.ExperienceReward.Should().BeGreaterThan(farDay.ExperienceReward);
 
         // Monster economy drops must all be valid catalog items
         ushort[] monsters =

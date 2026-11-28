@@ -839,7 +839,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             reloaded.Should().NotBeNull();
             reloaded!.Class.Should().Be(HeroArchetypeClass.Arcanist);
             reloaded.Flags.Should().HaveFlag(CharacterTraits.StarterLoadoutGranted);
-            CharacterSkillMaskHelper.HasSkill(reloaded.UnlockedSkills, SkillCatalog.ArcaneNovaId).Should().BeTrue();
+            CharacterSkillMasks.HasSkill(reloaded.UnlockedSkills, SkillCatalog.ArcaneNovaId).Should().BeTrue();
 
             CharacterProgressionState reloadedProg = new();
             CharacterProgressionBinaryCodec.TryDeserializeInto(reloaded.ProgressionBlob ?? [], reloadedProg).Should().BeTrue();

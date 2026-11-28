@@ -35,8 +35,8 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 {
     private readonly SubstituteWorldSession _fake = new();
     private readonly IWorldSession _session;
-    private readonly IInputManager _input = Substitute.For<IInputManager>();
-    private readonly ISceneManager _scenes = Substitute.For<ISceneManager>();
+    private readonly IInputState _input = Substitute.For<IInputState>();
+    private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
     private readonly SceneContext _context;
     private readonly WorldGameplayScene _scene;
     private readonly Vector2 _player;

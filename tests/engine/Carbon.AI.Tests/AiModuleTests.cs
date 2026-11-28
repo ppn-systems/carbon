@@ -25,7 +25,7 @@ public sealed class AiModuleTests
     [Fact]
     public void ThreatTable_SelectHighestThreatTarget_PrunesDeadAndReturnsTopTarget()
     {
-        EntityManager entities = new(16);
+        EntityRegistry entities = new(16);
         Entity low = entities.CreateEntity();
         Entity high = entities.CreateEntity();
         entities.SetHealth(high, new HealthComponent(0f, 100f)); // Already dead
@@ -41,7 +41,7 @@ public sealed class AiModuleTests
     [Fact]
     public void ThreatTable_SelectTarget_AppliesSwitchMarginAndTauntWindow()
     {
-        EntityManager entities = new(16);
+        EntityRegistry entities = new(16);
         Entity tank = entities.CreateEntity();
         Entity dps = entities.CreateEntity();
         ThreatTable table = new();

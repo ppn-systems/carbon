@@ -19,7 +19,7 @@ namespace Carbon.Graphics.Scenes.Management;
 /// Orchestrates the active scene hierarchy, modal stack, transition sequencing, and frame dispatches.
 /// Zero heap allocation during normal frame simulation and rendering.
 /// </summary>
-public sealed class SceneManager : ISceneManager
+public sealed class SceneDirector : ISceneDirector
 {
     private readonly List<IScene> _sceneStack = [];
     private readonly SceneTransition _transition = new();
@@ -39,11 +39,11 @@ public sealed class SceneManager : ISceneManager
     public SceneContext Context => _context;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="SceneManager"/> class.
+    /// Initializes a new instance of the <see cref="SceneDirector"/> class.
     /// </summary>
     /// <param name="window">The client game window.</param>
     /// <param name="camera">The primary 2D world camera.</param>
-    public SceneManager(IGameWindow window, Camera2D camera)
+    public SceneDirector(IGameWindow window, Camera2D camera)
     {
         ArgumentNullException.ThrowIfNull(window, nameof(window));
         ArgumentNullException.ThrowIfNull(camera, nameof(camera));

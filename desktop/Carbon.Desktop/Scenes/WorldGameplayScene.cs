@@ -178,7 +178,7 @@ public sealed class WorldGameplayScene : GameScene
                 try
                 {
                     next = new StartScene(_flow);
-                    context.SceneManager.ChangeScene(next, transitionDuration: 0.16f);
+                    context.Scenes.ChangeScene(next, transitionDuration: 0.16f);
                     next = null;
                 }
                 finally

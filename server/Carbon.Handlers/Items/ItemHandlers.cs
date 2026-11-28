@@ -73,7 +73,7 @@ public static partial class ItemHandlers
         IPacketSender sender = context.Sender;
         ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await s_world.SubmitSelectHotbarSlotAsync(connectionId, context.Packet.SlotIndex).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, ItemOpCode.SelectHotbarSlot).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SelectHotbarSlot).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4003</c>. Validates and executes a crafting recipe request.</summary>
@@ -89,7 +89,7 @@ public static partial class ItemHandlers
             connectionId,
             context.Packet.RecipeId,
             context.Packet.Quantity).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, ItemOpCode.CraftItem).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.CraftItem).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4004</c>. Moves, swaps, merges, or equips items between slots (<c>0..39</c>).</summary>
@@ -106,7 +106,7 @@ public static partial class ItemHandlers
             context.Packet.FromSlot,
             context.Packet.ToSlot,
             context.Packet.ExpectedItemId).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, ItemOpCode.MoveInventorySlot).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.MoveInventorySlot).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4005</c>. Queues a forge enhancement attempt and answers with <see cref="EnhancementResult"/> (ADR-024).</summary>
@@ -152,7 +152,7 @@ public static partial class ItemHandlers
             context.Packet.SlotIndex,
             context.Packet.Quantity,
             context.Packet.ExpectedItemId).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, ItemOpCode.DropInventoryItem).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.DropInventoryItem).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x400A</c>. Moves part of a bag stack into another bag slot (ADR-020).</summary>
@@ -171,7 +171,7 @@ public static partial class ItemHandlers
             packet.ToSlot,
             packet.Quantity,
             packet.ExpectedItemId).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, ItemOpCode.SplitInventorySlot).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SplitInventorySlot).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x400B</c>. Merges and sorts the backpack on the server (ADR-020).</summary>
@@ -184,7 +184,7 @@ public static partial class ItemHandlers
         IPacketSender sender = context.Sender;
         ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await s_world.SubmitSortInventoryAsync(connectionId).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, ItemOpCode.SortInventory).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SortInventory).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x400C</c>. Destroys items in a slot permanently (ADR-020).</summary>
@@ -202,7 +202,7 @@ public static partial class ItemHandlers
             packet.SlotIndex,
             packet.Quantity,
             packet.ExpectedItemId).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, ItemOpCode.DestroyInventoryItem).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.DestroyInventoryItem).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4050</c>. Queues repairing one item for materials and answers with <see cref="RepairItemResult"/> (ADR-028).</summary>

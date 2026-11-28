@@ -151,7 +151,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
 
         this.ReapDead(world, tick.TickIndex);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         ComponentPool<SpawnAnchorComponent> anchorPool = entities.GetPool<SpawnAnchorComponent>();
         ReadOnlySpan<int> anchorSlots = anchorPool.EntitySlots;
         Span<Vector2> anchors = stackalloc Vector2[MaxAnchors];
@@ -313,7 +313,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
 
     private void ReapDead(WorldSimulation world, ulong tickIndex)
     {
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         for (int i = _tracked.Count - 1; i >= 0; i--)
         {
             TrackedMonster tracked = _tracked[i];

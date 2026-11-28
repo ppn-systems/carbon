@@ -137,7 +137,7 @@ internal static class HeroImpactFilmstrip
         }
 
         sprites.End();
-        ScreenshotHelper.Capture(window.Device.Gl, window.Width, window.Height, path);
+        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
     }
 
     // Steps the real presenter at 120 Hz through one swing and records, at each column's real time, the displayed clip

@@ -45,8 +45,8 @@ namespace Carbon.Desktop.Tests;
 /// </summary>
 public sealed class UiScaleTests : IDisposable
 {
-    private readonly IInputManager _input = Substitute.For<IInputManager>();
-    private readonly ISceneManager _scenes = Substitute.For<ISceneManager>();
+    private readonly IInputState _input = Substitute.For<IInputState>();
+    private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
     private readonly IGameWindow _window = Substitute.For<IGameWindow>();
     private readonly IWorldSession _session = Substitute.For<IWorldSession>();
     private readonly List<IScene> _changes = [];

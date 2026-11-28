@@ -77,7 +77,7 @@ public sealed class CharacterSelectScene : GameScene
     private GeometryBatch? _geometryBatch;
     private CarbonUiSkin? _uiSkin;
     private IVectorArtRepository? _vectorArt;
-    private IInputManager? _boundInput;
+    private IInputState? _boundInput;
 
     private bool _enteringWorld;
     private int _optionScroll;
@@ -837,7 +837,7 @@ public sealed class CharacterSelectScene : GameScene
             try
             {
                 next = new StartScene(_flow);
-                context.SceneManager.ChangeScene(next, transitionDuration: 0.15f);
+                context.Scenes.ChangeScene(next, transitionDuration: 0.15f);
                 next = null;
             }
             finally
@@ -854,7 +854,7 @@ public sealed class CharacterSelectScene : GameScene
             try
             {
                 next = new WorldGameplayScene(_flow);
-                context.SceneManager.ChangeScene(next, transitionDuration: 0.18f);
+                context.Scenes.ChangeScene(next, transitionDuration: 0.18f);
                 _enteringWorld = true;
                 next = null;
             }
@@ -1010,7 +1010,7 @@ public sealed class CharacterSelectScene : GameScene
         }
     }
 
-    private void AttachInput(IInputManager input)
+    private void AttachInput(IInputState input)
     {
         this.DetachInput();
         _boundInput = input;

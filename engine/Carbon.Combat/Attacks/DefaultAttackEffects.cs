@@ -28,7 +28,7 @@ public sealed class DefaultAttackEffects : IAttackEffects
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         Entity projectile = world.SpawnEntity(request.Origin, request.Radius);
         entities.SetCollider(projectile, Collider2D.CreateCircle(request.Radius, isTrigger: true));
         entities.SetVelocity(projectile, new Velocity2D(request.Velocity));

@@ -204,7 +204,7 @@ internal static class ArtShowcaseRunner
             }
 
             sprites.End();
-            ScreenshotHelper.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "monsters_showcase.bmp"));
+            ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "monsters_showcase.bmp"));
             CaptureWaterCreatures(window, art, geom, sprites, font, ortho, outputDir);
 
             // Sheet 2: All 39 Items Grid
@@ -242,7 +242,7 @@ internal static class ArtShowcaseRunner
             }
 
             sprites.End();
-            ScreenshotHelper.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "items_showcase.bmp"));
+            ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "items_showcase.bmp"));
 
             RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_attackLineup, "MONSTER ATTACK PHASE TIMELINES (SERVER PHASE -> CLIP TIME, ADR-013)", Path.Combine(outputDir, "monsters_attack_phases.bmp"));
             RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_bossAttackLineup, "ABYSS LEVIATHAN ATTACK PATTERNS AND TELEGRAPHS (ADR-032 D15)", Path.Combine(outputDir, "boss_attack_phases.bmp"));
@@ -340,7 +340,7 @@ internal static class ArtShowcaseRunner
         }
 
         sprites.End();
-        ScreenshotHelper.Capture(window.Device.Gl, window.Width, window.Height, path);
+        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
     }
 
     private static void RenderAttackPhaseSheet(
@@ -430,7 +430,7 @@ internal static class ArtShowcaseRunner
         }
 
         sprites.End();
-        ScreenshotHelper.Capture(window.Device.Gl, window.Width, window.Height, path);
+        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
     }
 
     private static void CaptureWaterCreatures(
@@ -482,6 +482,6 @@ internal static class ArtShowcaseRunner
         }
 
         sprites.End();
-        ScreenshotHelper.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "water_creatures.bmp"));
+        ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "water_creatures.bmp"));
     }
 }

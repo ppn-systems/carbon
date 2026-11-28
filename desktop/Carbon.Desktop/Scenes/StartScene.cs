@@ -51,7 +51,7 @@ internal sealed class StartScene : MenuScene
     private readonly MenuButton _quitButton = new(GameText.Get("login.quit"), MenuButtonStyle.DangerRed);
     private readonly CachedText _serverLine = new();
 
-    private Task<AuthenticationResult>? _pendingSignIn;
+    private Task<AuthOutcome>? _pendingSignIn;
     private Task? _pendingAutoEnter;
     private Task? _pendingRevoke;
     private bool _autoStarted;
@@ -355,7 +355,7 @@ internal sealed class StartScene : MenuScene
             _pendingSignIn = null;
             try
             {
-                AuthenticationResult result = signIn.GetAwaiter().GetResult();
+                AuthOutcome result = signIn.GetAwaiter().GetResult();
                 if (result.Succeeded)
                 {
                     ChangeTo(context, () => new CharacterSelectScene(this.Flow));

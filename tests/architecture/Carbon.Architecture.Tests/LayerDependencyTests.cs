@@ -37,6 +37,17 @@ public sealed class LayerDependencyTests
         ("Nalix.Network", ["server"]),
     ];
 
+    /// <summary>Allowed server-layer project references within <c>server/</c> (audit LAY-4).</summary>
+    private static readonly Dictionary<string, string[]> s_allowedServerProjectReferences = new(StringComparer.Ordinal)
+    {
+        ["Carbon.Abstractions"] = [],
+        ["Carbon.ConfigStore"] = [],
+        ["Carbon.Application"] = ["Carbon.Abstractions"],
+        ["Carbon.Infrastructure"] = ["Carbon.Abstractions"],
+        ["Carbon.Handlers"] = ["Carbon.Abstractions", "Carbon.ConfigStore"],
+        ["Carbon.Host"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.ConfigStore", "Carbon.Handlers", "Carbon.Infrastructure"],
+    };
+
     [Fact]
     public void ProductionProjects_ShouldBeDiscovered()
     {
@@ -121,5 +132,38 @@ public sealed class LayerDependencyTests
         }
 
         Violations.ShouldBeEmpty(violations, "rendering, windowing, database, and hosting packages belong to specific layers");
+    }
+
+    [Fact]
+    public void ServerProjects_ShouldRespectIntraLayerDirection()
+    {
+        Dictionary<string, string> assemblyByPath = RepositoryLayout.Projects
+            .ToDictionary(p => Path.GetFullPath(p.ProjectPath), p => p.AssemblyName, StringComparer.OrdinalIgnoreCase);
+
+        List<string> violations = [];
+        foreach (ProductionProject project in RepositoryLayout.Projects.Where(p => p.Layer == "server"))
+        {
+            if (!s_allowedServerProjectReferences.TryGetValue(project.AssemblyName, out string[]? allowed))
+            {
+                violations.Add($"{project.AssemblyName} is not registered in {nameof(s_allowedServerProjectReferences)}");
+                continue;
+            }
+
+            foreach (string reference in project.ProjectReferences)
+            {
+                if (RepositoryLayout.LayerOf(reference) != "server")
+                {
+                    continue;
+                }
+
+                string targetName = assemblyByPath[Path.GetFullPath(reference)];
+                if (!allowed.Contains(targetName, StringComparer.Ordinal))
+                {
+                    violations.Add($"{project.AssemblyName} -> {targetName}");
+                }
+            }
+        }
+
+        Violations.ShouldBeEmpty(violations, "server projects must point inward toward Abstractions/ConfigStore, never across or from Abstractions outward");
     }
 }

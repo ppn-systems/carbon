@@ -47,25 +47,6 @@ public readonly record struct MonsterArchetypeSpec(
     uint RareDropItemId = 0,
     float RareDropChance = 0f);
 
-/// <summary>
-/// Zone-scaled monster combat parameters computed cleanly without hardcoded server switches.
-/// </summary>
-public readonly record struct ScaledMonsterStats(
-    ushort ArchetypeId,
-    string Name,
-    ushort Level,
-    float MaxHealth,
-    float MoveSpeed,
-    float Radius,
-    float AttackDamage,
-    uint WindupTicks,
-    uint DropItemId,
-    int DropQuantity,
-    uint ExperienceReward,
-    float AttackRange = 44f,
-    float ProjectileSpeed = 0f,
-    byte ProjectileArchetype = 0);
-
 /// <summary>Capability flags governing NPC services such as forging and healing shrines.</summary>
 [Flags]
 public enum NpcCapabilities : byte
@@ -211,62 +192,5 @@ public static class WorldActorCatalog
         }
 
         return s_npcs[0];
-    }
-
-    /// <summary>Computes level, HP, attack, loot quantity, and XP reward scaled by <paramref name="zoneTier"/>.</summary>
-    public static ScaledMonsterStats ScaleMonsterForZone(ushort archetypeId, byte zoneTier) =>
-        ScaleMonster(archetypeId, zoneTier, distanceTilesFromSpawn: 0f, isNight: false);
-
-    /// <summary>
-    /// Computes level, HP, speed, attack, loot quantity, and XP reward scaled by
-    /// <paramref name="zoneTier"/>, distance in tiles from initial player spawn, and night empowerment.
-    /// </summary>
-    public static ScaledMonsterStats ScaleMonster(
-        ushort archetypeId,
-        byte zoneTier,
-        float distanceTilesFromSpawn,
-        bool isNight)
-    {
-        MonsterArchetypeSpec baseSpec = GetMonsterSpec(archetypeId);
-        float distanceTier = Math.Clamp(distanceTilesFromSpawn / 110f, 0f, 12f);
-        float effectiveTier = MathF.Max(Math.Clamp((int)zoneTier, 0, 20), distanceTier);
-        int tierInt = (int)MathF.Floor(effectiveTier);
-
-        ushort level = (ushort)Math.Clamp(baseSpec.BaseLevel + (tierInt * 2), 1, CharacterProgressionPolicy.MaxLevel);
-        float hpMult = 1f + (effectiveTier * 0.25f);
-        float dmgMult = 1f + (effectiveTier * 0.17f);
-        float speed = baseSpec.MoveSpeed;
-
-        if (isNight)
-        {
-            hpMult *= 1.25f;
-            dmgMult *= 1.28f;
-            speed *= 1.12f;
-        }
-
-        float maxHp = MathF.Round(baseSpec.BaseMaxHealth * hpMult);
-        float atk = MathF.Round(baseSpec.BaseAttackDamage * dmgMult);
-        int qty = Math.Min(baseSpec.DropMaxQuantity + (isNight ? 1 : 0), baseSpec.DropMinQuantity + (tierInt >= 2 ? 1 : 0) + (isNight ? 1 : 0));
-        uint xp = (uint)Math.Clamp((int)(maxHp * 0.45f) + (level * 4), 25, 650);
-        if (isNight)
-        {
-            xp = (uint)MathF.Round(xp * 1.35f);
-        }
-
-        return new ScaledMonsterStats(
-            baseSpec.ArchetypeId,
-            baseSpec.Name,
-            level,
-            maxHp,
-            speed,
-            baseSpec.Radius,
-            atk,
-            baseSpec.WindupTicks,
-            baseSpec.DropItemId,
-            qty,
-            xp,
-            baseSpec.AttackRange,
-            baseSpec.ProjectileSpeed,
-            baseSpec.ProjectileArchetype);
     }
 }

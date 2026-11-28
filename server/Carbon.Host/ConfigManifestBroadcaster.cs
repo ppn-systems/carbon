@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Handlers.Session;
-using Carbon.Server.Configuration;
+using Carbon.ConfigStore;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Security;

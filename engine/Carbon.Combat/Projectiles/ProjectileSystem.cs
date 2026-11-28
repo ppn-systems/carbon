@@ -30,7 +30,7 @@ public sealed class ProjectileSystem : ISimulationSystem
         ArgumentNullException.ThrowIfNull(world);
 
         _toDespawn.Clear();
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         ComponentPool<ProjectileComponent> pool = entities.GetPool<ProjectileComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
         Span<ProjectileComponent> values = pool.AsSpan();

@@ -59,7 +59,7 @@ public static partial class EntityHandlers
             req.AbilitySlot);
 
         return req.SequenceId != 0
-            ? PacketReplyHelper.SendMutationAsync(context, status, EntityOpCode.AttackInput)
+            ? PacketReplies.SendMutationAsync(context, status, EntityOpCode.AttackInput)
             : ValueTask.CompletedTask;
     }
 
@@ -72,7 +72,7 @@ public static partial class EntityHandlers
 
         ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
         OpStatus status = s_world.EnqueuePickupLoot(connectionId, context.Packet.LootNetworkId);
-        return PacketReplyHelper.SendMutationAsync(context, status, EntityOpCode.PickupLoot);
+        return PacketReplies.SendMutationAsync(context, status, EntityOpCode.PickupLoot);
     }
 
     /// <summary>Opcode <c>0x1204</c>. Allocates an unspent attribute or skill mastery point.</summary>
@@ -89,7 +89,7 @@ public static partial class EntityHandlers
             context.Packet.Kind,
             context.Packet.TargetId,
             context.Packet.Amount).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, EntityOpCode.AllocateCharacterPoint).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.AllocateCharacterPoint).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1205</c>. Starts resting (bed sleep or sitting) or stands the player up (ADR-018).</summary>
@@ -103,7 +103,7 @@ public static partial class EntityHandlers
         IPacketSender sender = context.Sender;
         ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await s_world.SubmitSetRestingAsync(connectionId, rest).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, EntityOpCode.RestRequest).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.RestRequest).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4079</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
@@ -116,6 +116,6 @@ public static partial class EntityHandlers
         IPacketSender sender = context.Sender;
         ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await s_world.SubmitRespawnAsync(connectionId).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, ItemOpCode.RespawnRequest).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.RespawnRequest).ConfigureAwait(false);
     }
 }

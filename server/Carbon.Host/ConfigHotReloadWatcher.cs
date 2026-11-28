@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using System.Threading;
-using Carbon.Server.Configuration;
+using Carbon.ConfigStore;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host;

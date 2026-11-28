@@ -37,7 +37,7 @@ internal abstract class MenuScene : GameScene
 
     private readonly MenuSceneCapture _capture;
     private readonly MenuTransition _transition;
-    private IInputManager? _boundInput;
+    private IInputState? _boundInput;
     private float _backspaceHoldTime;
     private float _backspaceRepeatTime;
     private bool _shiftDown;
@@ -305,7 +305,7 @@ internal abstract class MenuScene : GameScene
             pending = create();
 
             // Menu to menu: no fade to black, the shared backdrop and title stay and the new panel slides in.
-            context.SceneManager.ChangeScene(pending, transitionDuration: pending is MenuScene ? 0f : 0.15f);
+            context.Scenes.ChangeScene(pending, transitionDuration: pending is MenuScene ? 0f : 0.15f);
             pending = null;
         }
         finally

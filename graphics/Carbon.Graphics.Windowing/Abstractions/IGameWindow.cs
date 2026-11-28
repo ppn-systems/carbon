@@ -17,10 +17,10 @@ public interface IGameWindow : IDisposable
     IGraphicsDevice Device { get; }
 
     /// <summary>
-    /// Gets the input manager polling keyboard, mouse, and text inputs for this window.
+    /// Gets the input state polling keyboard, mouse, and text inputs for this window.
     /// Available after <see cref="Load"/> has fired.
     /// </summary>
-    IInputManager Input { get; }
+    IInputState Input { get; }
 
     /// <summary>
     /// Gets the current framebuffer client width in pixels.
