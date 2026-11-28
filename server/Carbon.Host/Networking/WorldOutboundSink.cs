@@ -33,6 +33,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     private readonly ILogger<WorldOutboundSink> _logger;
     private readonly TypedObjectPool<DeltaColumns> _deltaColumns;
     private readonly TypedObjectPool<StatusEffectColumns> _statusEffectColumns;
+    private readonly TypedObjectPool<CooldownColumns> _cooldownColumns;
     private volatile IConnectionHub? _hub;
 
     /// <summary>
@@ -48,6 +49,8 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         _deltaColumns = ObjectPool.Default.CreateTypedPool<DeltaColumns>();
         _ = ObjectPool.Default.SetMaxCapacity<StatusEffectColumns>(128);
         _statusEffectColumns = ObjectPool.Default.CreateTypedPool<StatusEffectColumns>();
+        _ = ObjectPool.Default.SetMaxCapacity<CooldownColumns>(128);
+        _cooldownColumns = ObjectPool.Default.CreateTypedPool<CooldownColumns>();
     }
 
     /// <summary>Binds the live connection hub created by the host builder.</summary>
@@ -225,12 +228,25 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot)
+    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (!this.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
         {
-            _ = DispatchPlayerStatsSyncAsync(conn, snapshot, _logger);
+            return;
         }
+
+        CooldownColumns columns;
+        if (cooldowns.IsEmpty)
+        {
+            columns = CooldownColumns.Empty;
+        }
+        else
+        {
+            columns = _cooldownColumns.Get();
+            columns.CopyFrom(cooldowns);
+        }
+
+        _ = DispatchPlayerStatsSyncAsync(conn, snapshot, columns, _cooldownColumns, _logger);
     }
 
     /// <inheritdoc/>
@@ -884,48 +900,79 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     private static async Task DispatchPlayerStatsSyncAsync(
         IConnection connection,
         PlayerStatsSnapshot snapshot,
+        CooldownColumns cooldowns,
+        TypedObjectPool<CooldownColumns> pool,
         ILogger logger)
     {
         try
         {
             using PacketScope<PlayerStatsSync> lease = PacketFactory<PlayerStatsSync>.Acquire();
             PlayerStatsSync pkt = lease.Value;
-            pkt.Level = snapshot.Level;
-            pkt.Experience = snapshot.Experience;
-            pkt.XpToNextLevel = snapshot.XpToNextLevel;
-            pkt.CurrentHealth = snapshot.CurrentHealth;
-            pkt.MaxHealth = snapshot.MaxHealth;
-            pkt.CurrentMana = snapshot.CurrentMana;
-            pkt.MaxMana = snapshot.MaxMana;
-            pkt.CurrentStamina = snapshot.CurrentStamina;
-            pkt.MaxStamina = snapshot.MaxStamina;
-            pkt.Defense = snapshot.Defense;
-            pkt.LeveledUp = snapshot.LeveledUp;
-            pkt.Traits = snapshot.Traits;
-            pkt.UnlockedSkillMask = snapshot.UnlockedSkillMask;
-            pkt.UnspentStatPoints = snapshot.UnspentStatPoints;
-            pkt.UnspentSkillPoints = snapshot.UnspentSkillPoints;
-            pkt.ProgressionBlob = snapshot.ProgressionBlob;
-            pkt.CooldownSkillIds = snapshot.CooldownSkillIds;
-            pkt.CooldownRemainingSeconds = snapshot.CooldownRemainingSeconds;
-            pkt.Food = snapshot.Needs.Food;
-            pkt.MaxFood = snapshot.Needs.MaxFood;
-            pkt.HungerState = snapshot.Needs.HungerState;
-            pkt.Malnutrition = snapshot.Needs.Malnutrition;
-            pkt.Mood = snapshot.Needs.Mood;
-            pkt.FoodPoisoned = snapshot.Needs.FoodPoisoned;
-            pkt.EatProgress = snapshot.Needs.EatProgress;
-            pkt.Rest = snapshot.Needs.Rest;
-            pkt.MaxRest = snapshot.Needs.MaxRest;
-            pkt.RestState = snapshot.Needs.RestState;
-            pkt.RestMode = snapshot.Needs.RestMode;
+            PopulatePlayerStatsSync(pkt, in snapshot, cooldowns);
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            try
+            {
+                await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            }
+            finally
+            {
+                ClearPlayerStatsColumns(pkt);
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(PlayerStatsSync), ex);
         }
+        finally
+        {
+            if (!ReferenceEquals(cooldowns, CooldownColumns.Empty))
+            {
+                pool.Return(cooldowns);
+            }
+        }
+    }
+
+    internal static void PopulatePlayerStatsSync(
+        PlayerStatsSync pkt,
+        in PlayerStatsSnapshot snapshot,
+        CooldownColumns cooldowns)
+    {
+        pkt.Level = snapshot.Level;
+        pkt.Experience = snapshot.Experience;
+        pkt.XpToNextLevel = snapshot.XpToNextLevel;
+        pkt.CurrentHealth = snapshot.CurrentHealth;
+        pkt.MaxHealth = snapshot.MaxHealth;
+        pkt.CurrentMana = snapshot.CurrentMana;
+        pkt.MaxMana = snapshot.MaxMana;
+        pkt.CurrentStamina = snapshot.CurrentStamina;
+        pkt.MaxStamina = snapshot.MaxStamina;
+        pkt.Defense = snapshot.Defense;
+        pkt.LeveledUp = snapshot.LeveledUp;
+        pkt.Traits = snapshot.Traits;
+        pkt.UnlockedSkillMask = snapshot.UnlockedSkillMask;
+        pkt.UnspentStatPoints = snapshot.UnspentStatPoints;
+        pkt.UnspentSkillPoints = snapshot.UnspentSkillPoints;
+        pkt.ProgressionBlob = snapshot.ProgressionBlob;
+        pkt.CooldownSkillIds = cooldowns.SkillIds;
+        pkt.CooldownRemainingSeconds = cooldowns.RemainingSeconds;
+        pkt.Food = snapshot.Needs.Food;
+        pkt.MaxFood = snapshot.Needs.MaxFood;
+        pkt.HungerState = snapshot.Needs.HungerState;
+        pkt.Malnutrition = snapshot.Needs.Malnutrition;
+        pkt.Mood = snapshot.Needs.Mood;
+        pkt.FoodPoisoned = snapshot.Needs.FoodPoisoned;
+        pkt.EatProgress = snapshot.Needs.EatProgress;
+        pkt.Rest = snapshot.Needs.Rest;
+        pkt.MaxRest = snapshot.Needs.MaxRest;
+        pkt.RestState = snapshot.Needs.RestState;
+        pkt.RestMode = snapshot.Needs.RestMode;
+    }
+
+    internal static void ClearPlayerStatsColumns(PlayerStatsSync pkt)
+    {
+        pkt.ProgressionBlob = ReadOnlyMemory<byte>.Empty;
+        pkt.CooldownSkillIds = ReadOnlyMemory<ushort>.Empty;
+        pkt.CooldownRemainingSeconds = ReadOnlyMemory<float>.Empty;
     }
 
     private static async Task DispatchWalletSyncAsync(IConnection connection, long gold, long diamonds, ulong sequence, ILogger logger)

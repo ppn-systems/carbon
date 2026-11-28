@@ -1,13 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 
 namespace Carbon.Abstractions.World;
 
 /// <summary>
-/// Immutable per-player vitals, traits, binary progression payload, and active cooldown snapshot
-/// dispatched via <see cref="IWorldOutboundSink"/>.
+/// Immutable per-player vitals, traits, and binary progression payload
+/// dispatched via <see cref="IWorldOutboundSink"/> alongside active cooldowns.
 /// </summary>
 public readonly record struct PlayerStatsSnapshot(
     ushort Level,
@@ -25,7 +26,5 @@ public readonly record struct PlayerStatsSnapshot(
     CharacterSkillMask UnlockedSkillMask,
     ushort UnspentStatPoints,
     ushort UnspentSkillPoints,
-    byte[] ProgressionBlob,
-    ushort[] CooldownSkillIds,
-    float[] CooldownRemainingSeconds,
+    ReadOnlyMemory<byte> ProgressionBlob,
     PlayerNeedsSnapshot Needs = default);

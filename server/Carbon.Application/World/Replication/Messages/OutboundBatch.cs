@@ -35,6 +35,8 @@ internal sealed class OutboundBatch
 
     public List<OutboundStatsSync> StatsSyncs { get; } = new(32);
 
+    public List<CooldownEntry> CooldownEntries { get; } = new(64);
+
     public List<OutboundWalletSync> WalletSyncs { get; } = new(16);
 
     public List<OutboundStatusSync> StatusSyncs { get; } = new(16);
@@ -71,6 +73,7 @@ internal sealed class OutboundBatch
         this.ConstructionChanges.Clear();
         this.EquipmentChanges.Clear();
         this.StatsSyncs.Clear();
+        this.CooldownEntries.Clear();
         this.StaminaStatuses.Clear();
         this.WalletSyncs.Clear();
         this.StatusSyncs.Clear();

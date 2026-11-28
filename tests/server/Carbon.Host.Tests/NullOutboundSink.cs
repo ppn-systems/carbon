@@ -45,7 +45,7 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
-    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot)
+    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
     {
     }
 

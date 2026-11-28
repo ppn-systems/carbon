@@ -88,6 +88,7 @@ public sealed partial class AuthoritativeWorld
         EquipmentLook look;
         ulong[]? recipients;
         PlayerStatsSnapshot statsSnap;
+        CooldownEntry[]? cooldowns;
 
         lock (_gate)
         {
@@ -101,11 +102,12 @@ public sealed partial class AuthoritativeWorld
             this.RecomputeDerivedStatsLocked(state);
             this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+            cooldowns = this.SnapshotImmediateCooldownsLocked(state);
             look = EquipmentLook.Of(state);
             recipients = this.CopyNearbyRecipientsLocked(state);
         }
 
-        _outboundSink.SendPlayerStatsSync(connectionId, in statsSnap);
+        _outboundSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
         if (recipients is not null)
         {
             look.SendTo(_outboundSink, recipients);
@@ -128,6 +130,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         PlayerStatsSnapshot statsSnap;
+        CooldownEntry[]? cooldowns;
         (ushort SlotIndex, ItemSlot Slot)[] modifiedCopy;
         bool walletChanged;
         long gold;
@@ -154,6 +157,7 @@ public sealed partial class AuthoritativeWorld
             this.GrantExperienceLocked(state, (uint)(15 * crafted), out _);
             this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
             statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: true);
+            cooldowns = this.SnapshotImmediateCooldownsLocked(state);
             modifiedCopy = [.. _mutationSlotScratch];
             walletChanged = state.Wallet.Sequence != sequenceBefore;
             gold = state.Wallet.Gold;
@@ -162,7 +166,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         this.SendSlotsOutbound(connectionId, modifiedCopy);
-        _outboundSink.SendPlayerStatsSync(connectionId, in statsSnap);
+        _outboundSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
         if (walletChanged)
         {
             _outboundSink.SendWalletSync(connectionId, gold, diamonds, walletSequence);
@@ -194,6 +198,7 @@ public sealed partial class AuthoritativeWorld
     public WorldMutationOutcome TryEnhanceInventoryItem(ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U)
     {
         PlayerStatsSnapshot statsSnap;
+        CooldownEntry[]? cooldowns;
         ForgeAttempt attempt;
         EquipmentLook look;
         ulong[]? recipients = null;
@@ -222,6 +227,7 @@ public sealed partial class AuthoritativeWorld
 
             this.RecomputeDerivedStatsLocked(state);
             statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: true);
+            cooldowns = this.SnapshotImmediateCooldownsLocked(state);
             look = EquipmentLook.Of(state);
             if (attempt.Outcome != EnhancementOutcome.NoChange && (slotIndex >= PlayerInventoryLayout.BagLimit || slotIndex == state.Session.SelectedHotbarSlot))
             {
@@ -233,7 +239,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         this.SendSlotsOutbound(connectionId, modifiedCopy);
-        _outboundSink.SendPlayerStatsSync(connectionId, in statsSnap);
+        _outboundSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
         if (recipients is not null)
         {
             look.SendTo(_outboundSink, recipients);
@@ -253,6 +259,7 @@ public sealed partial class AuthoritativeWorld
     private OpStatus ExecuteSlotCommand(ulong connectionId, in InventorySlotCommand command)
     {
         PlayerStatsSnapshot? statsSnap = null;
+        CooldownEntry[]? cooldowns = null;
         EquipmentLook look = default;
         ulong[]? recipients = null;
         (ushort SlotIndex, ItemSlot Slot)[] modifiedCopy;
@@ -285,6 +292,7 @@ public sealed partial class AuthoritativeWorld
             {
                 this.RecomputeDerivedStatsLocked(state);
                 statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+                cooldowns = this.SnapshotImmediateCooldownsLocked(state);
             }
 
             if (gearChanged)
@@ -301,7 +309,7 @@ public sealed partial class AuthoritativeWorld
         if (statsSnap.HasValue)
         {
             PlayerStatsSnapshot s = statsSnap.Value;
-            _outboundSink.SendPlayerStatsSync(connectionId, in s);
+            _outboundSink.SendPlayerStatsSync(connectionId, in s, cooldowns);
         }
 
         if (recipients is not null)

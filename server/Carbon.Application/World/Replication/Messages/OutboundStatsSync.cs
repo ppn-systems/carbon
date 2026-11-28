@@ -4,4 +4,8 @@ using Carbon.Abstractions.World;
 
 namespace Carbon.Application.World.Replication.Messages;
 
-internal readonly record struct OutboundStatsSync(ulong ConnectionId, PlayerStatsSnapshot Snapshot);
+internal readonly record struct OutboundStatsSync(
+    ulong ConnectionId,
+    PlayerStatsSnapshot Snapshot,
+    int CooldownOffset,
+    int CooldownCount);

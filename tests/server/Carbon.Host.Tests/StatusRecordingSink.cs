@@ -78,7 +78,7 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
 
     public Dictionary<ulong, PlayerStatsSnapshot> LastStats { get; } = [];
 
-    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot) =>
+    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default) =>
         this.LastStats[connectionId] = snapshot;
 
     public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence)

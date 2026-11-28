@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Common;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
@@ -81,15 +82,15 @@ public sealed partial class PlayerStatsSync : PacketBase<PlayerStatsSync>, IPack
 
     /// <summary>Versioned binary progression payload encoding attribute points and skill ranks.</summary>
     [SerializeOrder(15)]
-    public byte[] ProgressionBlob { get; set; } = [];
+    public ReadOnlyMemory<byte> ProgressionBlob { get; set; }
 
     /// <summary>Skill IDs currently on cooldown (parallel to <see cref="CooldownRemainingSeconds"/>).</summary>
     [SerializeOrder(16)]
-    public ushort[] CooldownSkillIds { get; set; } = [];
+    public ReadOnlyMemory<ushort> CooldownSkillIds { get; set; }
 
     /// <summary>Remaining cooldown duration in seconds matching <see cref="CooldownSkillIds"/>.</summary>
     [SerializeOrder(17)]
-    public float[] CooldownRemainingSeconds { get; set; } = [];
+    public ReadOnlyMemory<float> CooldownRemainingSeconds { get; set; }
 
     /// <summary>Current food level (hunger meter), <c>0..MaxFood</c>.</summary>
     [SerializeOrder(18)]

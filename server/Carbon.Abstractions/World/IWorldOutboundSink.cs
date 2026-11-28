@@ -98,8 +98,8 @@ public interface IWorldOutboundSink
         ushort level,
         float maxHealth = 0f);
 
-    /// <summary>Synchronizes the owning player's RPG vitals, flags, progression blob, and cooldown arrays.</summary>
-    void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot);
+    /// <summary>Synchronizes the owning player's RPG vitals, flags, progression blob, and active cooldowns.</summary>
+    void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default);
 
     /// <summary>
     /// Pushes the owning player's stamina exhaustion and refused-action count (ADR-033). Sinks without a client ignore it.

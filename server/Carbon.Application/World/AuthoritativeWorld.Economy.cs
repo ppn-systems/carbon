@@ -62,6 +62,7 @@ public sealed partial class AuthoritativeWorld
     public WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue)
     {
         PlayerStatsSnapshot statsSnap;
+        CooldownEntry[]? cooldowns;
         RepairAttempt attempt;
         (ushort SlotIndex, ItemSlot Slot)[] modifiedCopy;
         lock (_gate)
@@ -82,12 +83,13 @@ public sealed partial class AuthoritativeWorld
 
             this.RecomputeDerivedStatsLocked(state);
             statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+            cooldowns = this.SnapshotImmediateCooldownsLocked(state);
             this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
             modifiedCopy = [.. _mutationSlotScratch];
         }
 
         this.SendSlotsOutbound(connectionId, modifiedCopy);
-        _outboundSink.SendPlayerStatsSync(connectionId, in statsSnap);
+        _outboundSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
         return new WorldMutationOutcome(OpStatus.Ok, new RepairReceipt(RepairError.None, (byte)attempt.Steps).Pack());
     }
 }

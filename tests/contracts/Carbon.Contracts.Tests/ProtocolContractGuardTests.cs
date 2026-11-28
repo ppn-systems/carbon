@@ -263,8 +263,8 @@ public sealed class ProtocolContractGuardTests
             LeveledUp = true,
             Traits = CharacterTraits.StarterLoadoutGranted,
             UnlockedSkillMask = CharacterSkillMask.Whirlwind | CharacterSkillMask.VitalSurge,
-            CooldownSkillIds = [1, 3],
-            CooldownRemainingSeconds = [1.5f, 4.2f],
+            CooldownSkillIds = new ushort[] { 1, 3 },
+            CooldownRemainingSeconds = new float[] { 1.5f, 4.2f },
             Food = 42.5f,
             MaxFood = 100f,
             HungerState = 1,
@@ -300,8 +300,8 @@ public sealed class ProtocolContractGuardTests
         Assert.True(statsCopy.LeveledUp);
         Assert.Equal(CharacterTraits.StarterLoadoutGranted, statsCopy.Traits);
         Assert.Equal(CharacterSkillMask.Whirlwind | CharacterSkillMask.VitalSurge, statsCopy.UnlockedSkillMask);
-        Assert.Equal([1, 3], statsCopy.CooldownSkillIds);
-        Assert.Equal([1.5f, 4.2f], statsCopy.CooldownRemainingSeconds);
+        Assert.Equal([1, 3], statsCopy.CooldownSkillIds.ToArray());
+        Assert.Equal([1.5f, 4.2f], statsCopy.CooldownRemainingSeconds.ToArray());
 
         using EntityEquipmentChanged eq = new()
         {
@@ -442,15 +442,15 @@ public sealed class ProtocolContractGuardTests
             UnlockedSkillMask = CharacterSkillMask.Whirlwind | CharacterSkillMask.ArcaneNova,
             UnspentStatPoints = 16,
             UnspentSkillPoints = 3,
-            ProgressionBlob = [1, 3, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 2, 0, 1, 0, 2],
-            CooldownSkillIds = [1],
-            CooldownRemainingSeconds = [2.5f],
+            ProgressionBlob = new byte[] { 1, 3, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 2, 0, 1, 0, 2 },
+            CooldownSkillIds = new ushort[] { 1 },
+            CooldownRemainingSeconds = new float[] { 2.5f },
         };
         using PlayerStatsSync advStatsCopy = PlayerStatsSync.Deserialize(advStats.Serialize());
         Assert.Equal((ushort)16, advStatsCopy.UnspentStatPoints);
         Assert.Equal((ushort)3, advStatsCopy.UnspentSkillPoints);
         Assert.Equal(CharacterSkillMask.Whirlwind | CharacterSkillMask.ArcaneNova, advStatsCopy.UnlockedSkillMask);
-        Assert.Equal(advStats.ProgressionBlob, advStatsCopy.ProgressionBlob);
+        Assert.Equal(advStats.ProgressionBlob.ToArray(), advStatsCopy.ProgressionBlob.ToArray());
     }
 
     [Fact]

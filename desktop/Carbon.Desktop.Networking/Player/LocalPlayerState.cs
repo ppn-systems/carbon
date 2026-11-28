@@ -223,12 +223,12 @@ internal sealed class LocalPlayerState
         this.Traits = pkt.Traits;
         this.UnspentStatPoints = pkt.UnspentStatPoints;
         this.UnspentSkillPoints = pkt.UnspentSkillPoints;
-        _ = CharacterProgressionBinaryCodec.TryDeserializeInto(pkt.ProgressionBlob ?? [], this.Progression);
+        _ = CharacterProgressionBinaryCodec.TryDeserializeInto(pkt.ProgressionBlob.Span, this.Progression);
         this.Progression.SetUnlockedSkillMask(this.Progression.UnlockedSkillMask | pkt.UnlockedSkillMask);
 
         this.SkillCooldowns.Clear();
-        ushort[] cdIds = pkt.CooldownSkillIds ?? [];
-        float[] cdSecs = pkt.CooldownRemainingSeconds ?? [];
+        ReadOnlySpan<ushort> cdIds = pkt.CooldownSkillIds.Span;
+        ReadOnlySpan<float> cdSecs = pkt.CooldownRemainingSeconds.Span;
         int cdLen = Math.Min(cdIds.Length, cdSecs.Length);
         for (int cIdx = 0; cIdx < cdLen; cIdx++)
         {

@@ -34,8 +34,8 @@ public sealed class LocalPlayerStateTests
             RestMode = RestMode.Sitting,
             UnspentStatPoints = 3,
             UnspentSkillPoints = 2,
-            CooldownSkillIds = [1],
-            CooldownRemainingSeconds = [4.5f],
+            CooldownSkillIds = new ushort[] { 1 },
+            CooldownRemainingSeconds = new float[] { 4.5f },
         };
         _ = local.ApplyStatsSync(sync);
 

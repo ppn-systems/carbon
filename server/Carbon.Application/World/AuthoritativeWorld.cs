@@ -131,6 +131,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly List<ulong> _aoiRecipientsScratch = new(64);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _mutationSlotScratch = new(8);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _spoiledSlotsScratch = new(8);
+    private readonly List<CooldownEntry> _immediateCooldownScratch = new(16);
     private readonly List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> _respawnedPropsScratch = new(16);
     private readonly Func<int, int, bool> _isPropTileBlocked;
     private readonly Func<int, int, bool> _isPropTileWatched;
@@ -801,6 +802,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         int requested = Math.Clamp((int)amount, 1, 10);
         PlayerStatsSnapshot immediateSync;
+        CooldownEntry[]? cooldowns;
 
         lock (_gate)
         {
@@ -855,9 +857,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             {
                 return OpStatus.Invalid;
             }
+
+            cooldowns = this.SnapshotImmediateCooldownsLocked(state);
         }
 
-        _outboundSink.SendPlayerStatsSync(connectionId, in immediateSync);
+        _outboundSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
         return OpStatus.Ok;
     }
 
@@ -964,31 +968,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             state.LeveledUpPending = false;
         }
 
-        ReadOnlySpan<SkillDefinition> skills = SkillCatalog.Skills.All;
-        int activeCdCount = 0;
-        for (int i = 0; i < skills.Length; i++)
-        {
-            if (this.GetCooldownSecondsRemaining(state.Cooldowns, SkillAbilityIdBase + skills[i].Id) > 0f)
-            {
-                activeCdCount++;
-            }
-        }
-
-        ushort[] cdIds = activeCdCount == 0 ? [] : new ushort[activeCdCount];
-        float[] cdSecs = activeCdCount == 0 ? [] : new float[activeCdCount];
-        int cdWrite = 0;
-        for (int i = 0; i < skills.Length && cdWrite < activeCdCount; i++)
-        {
-            ushort sid = skills[i].Id;
-            float rem = this.GetCooldownSecondsRemaining(state.Cooldowns, SkillAbilityIdBase + sid);
-            if (rem > 0f)
-            {
-                cdIds[cdWrite] = sid;
-                cdSecs[cdWrite] = rem;
-                cdWrite++;
-            }
-        }
-
         ushort unspentStats = _progressionService.Config.GetUnspentStatPoints(state.Level, state.Progression);
         ushort unspentSkills = CharacterProgressionPolicy.GetUnspentSkillPoints(state.Level, state.Progression);
         byte[] progBlob = CharacterProgressionBinaryCodec.GetOrSerializeShared(state.Progression);
@@ -1010,9 +989,28 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             unspentStats,
             unspentSkills,
             progBlob,
-            cdIds,
-            cdSecs,
             _needs.BuildSnapshot(state.Entity, state.RestMode));
+    }
+
+    private void CollectCooldownsLocked(PlayerState state, List<CooldownEntry> sink)
+    {
+        ReadOnlySpan<SkillDefinition> skills = SkillCatalog.Skills.All;
+        for (int i = 0; i < skills.Length; i++)
+        {
+            ushort sid = skills[i].Id;
+            float rem = this.GetCooldownSecondsRemaining(state.Cooldowns, SkillAbilityIdBase + sid);
+            if (rem > 0f)
+            {
+                sink.Add(new CooldownEntry(sid, rem));
+            }
+        }
+    }
+
+    private CooldownEntry[]? SnapshotImmediateCooldownsLocked(PlayerState state)
+    {
+        _immediateCooldownScratch.Clear();
+        this.CollectCooldownsLocked(state, _immediateCooldownScratch);
+        return _immediateCooldownScratch.Count == 0 ? null : [.. _immediateCooldownScratch];
     }
 
     private void EnqueueStatsSyncLocked(PlayerState state, bool leveledUp)
@@ -1023,7 +1021,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             snap = snap with { LeveledUp = true };
         }
 
-        _outbound.Pending.StatsSyncs.Add(new OutboundStatsSync(state.Session.ConnectionId, snap));
+        int cooldownOffset = _outbound.Pending.CooldownEntries.Count;
+        this.CollectCooldownsLocked(state, _outbound.Pending.CooldownEntries);
+        int cooldownCount = _outbound.Pending.CooldownEntries.Count - cooldownOffset;
+        _outbound.Pending.StatsSyncs.Add(new OutboundStatsSync(state.Session.ConnectionId, snap, cooldownOffset, cooldownCount));
     }
 
     private float GetCooldownSecondsRemaining(CooldownTracker tracker, uint abilityId)

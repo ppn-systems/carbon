@@ -1898,12 +1898,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f) =>
             this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, level));
 
-        public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot)
+        public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
         {
             this.LatestStats[connectionId] = snapshot;
             this.NeedsSyncs.Add((connectionId, snapshot.Needs));
             CharacterProgressionState prog = new();
-            _ = CharacterProgressionBinaryCodec.TryDeserializeInto(snapshot.ProgressionBlob ?? [], prog);
+            _ = CharacterProgressionBinaryCodec.TryDeserializeInto(snapshot.ProgressionBlob.Span, prog);
             this.StatsSyncs.Add((
                 connectionId,
                 snapshot.Level,

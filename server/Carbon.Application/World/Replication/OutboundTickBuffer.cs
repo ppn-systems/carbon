@@ -138,11 +138,12 @@ internal sealed class OutboundTickBuffer
                 eq.MaxHealth);
         }
 
+        Span<CooldownEntry> cooldownSpan = CollectionsMarshal.AsSpan(batch.CooldownEntries);
         for (int i = 0; i < batch.StatsSyncs.Count; i++)
         {
             OutboundStatsSync sync = batch.StatsSyncs[i];
             PlayerStatsSnapshot statsSnap = sync.Snapshot;
-            sink.SendPlayerStatsSync(sync.ConnectionId, in statsSnap);
+            sink.SendPlayerStatsSync(sync.ConnectionId, in statsSnap, cooldownSpan.Slice(sync.CooldownOffset, sync.CooldownCount));
         }
 
         for (int i = 0; i < batch.StaminaStatuses.Count; i++)
