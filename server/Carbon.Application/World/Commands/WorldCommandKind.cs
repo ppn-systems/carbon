@@ -24,6 +24,12 @@ internal enum WorldCommandKind : byte
     /// <summary>Place a batch of construction blueprints (<see cref="WorldCommand.Payload"/> holds <c>(int X, int Y)[]</c>).</summary>
     PlaceStructureBatch = 6,
 
+    /// <summary>Repair a damaged completed structure on the tile.</summary>
+    RepairStructure = 7,
+
+    /// <summary>Uninstall a minifiable completed structure on the tile.</summary>
+    UninstallStructure = 8,
+
     /// <summary>Select the active hotbar slot (<c>Arg0</c> = slot).</summary>
     SelectHotbarSlot = 10,
 

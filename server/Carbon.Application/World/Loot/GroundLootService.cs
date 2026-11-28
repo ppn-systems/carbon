@@ -85,6 +85,34 @@ internal sealed class GroundLootService
     /// <summary>Gets the tracked stack for <paramref name="networkId"/>.</summary>
     public bool TryGet(ulong networkId, out GroundLootEntry entry) => _byNetworkId.TryGetValue(networkId, out entry);
 
+    /// <summary>Gets whether any live ground loot stack currently rests on the given world tile.</summary>
+    public bool HasLootAtTile(int tileX, int tileY, float tileSize)
+    {
+        if (_byNetworkId.Count == 0)
+        {
+            return false;
+        }
+
+        float invTile = 1f / tileSize;
+        foreach (KeyValuePair<ulong, GroundLootEntry> kvp in _byNetworkId)
+        {
+            if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity ent) ||
+                !_simulation.Entities.IsAlive(ent) ||
+                !_simulation.Entities.HasTransform(ent))
+            {
+                continue;
+            }
+
+            Vector2 pos = _simulation.Entities.GetTransform(ent).Position;
+            if ((int)MathF.Floor(pos.X * invTile) == tileX && (int)MathF.Floor(pos.Y * invTile) == tileY)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Drops <paramref name="item"/> at <paramref name="worldPos"/>, topping up a nearby stack of the same stackable item
     /// first and spawning a new loot entity for whatever does not fit.

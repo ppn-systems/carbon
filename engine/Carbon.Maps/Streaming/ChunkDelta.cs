@@ -26,6 +26,7 @@ public sealed class ChunkDelta
     private readonly Dictionary<int, TreeGrowth> _propStages = new();
     private readonly Dictionary<int, MapPropType> _planted = new();
     private readonly ReadOnlyDictionary<int, MapPropType> _plantedView;
+    private readonly HashSet<int> _noRoof = new();
     private readonly Dictionary<int, StructureTile> _structures = new();
     private readonly Dictionary<int, ConstructionSite> _sites = new();
     private readonly Dictionary<int, StructureRecord> _records = new();
@@ -85,13 +86,30 @@ public sealed class ChunkDelta
 
     /// <summary>Gets a value indicating whether the delta holds no changes.</summary>
     public bool IsEmpty => _tiles.Count == 0 && _propStates.Count == 0 && _structures.Count == 0 && _sites.Count == 0 && _records.Count == 0 &&
-        _planted.Count == 0;
+        _planted.Count == 0 && _noRoof.Count == 0;
 
     /// <summary>
     /// Gets the trees players planted on tiles that had no prop (ADR-040 D1), keyed by local tile index. They are added to
     /// the chunk when it is built; their growth is an ordinary prop state.
     /// </summary>
     public ReadOnlyDictionary<int, MapPropType> PlantedProps => _plantedView;
+
+    /// <summary>Gets the local tile indices explicitly marked as no-roof zones (ADR-046 D3).</summary>
+    public IReadOnlyCollection<int> NoRoofTiles => _noRoof;
+
+    /// <summary>Gets whether the tile at local coordinates is marked as a no-roof zone.</summary>
+    public bool IsNoRoof(int localX, int localY) => _noRoof.Contains(ToLocalIndex(localX, localY));
+
+    /// <summary>Marks or clears a tile as a no-roof zone within this chunk delta.</summary>
+    public void SetNoRoof(int localX, int localY, bool noRoof)
+    {
+        int key = ToLocalIndex(localX, localY);
+        bool changed = noRoof ? _noRoof.Add(key) : _noRoof.Remove(key);
+        if (changed)
+        {
+            this.Revision++;
+        }
+    }
 
     /// <summary>Records a tree a player planted on a tile that had no prop.</summary>
     /// <param name="localX">Local tile X.</param>
@@ -373,6 +391,11 @@ public sealed class ChunkDelta
             }
         }
 
+        foreach (int key in _noRoof)
+        {
+            _ = migrated._noRoof.Add(key);
+        }
+
         migrated.Revision = this.Revision + 1;
         return migrated;
     }
@@ -380,11 +403,13 @@ public sealed class ChunkDelta
     // Storage format (little-endian): format, generator version, chunk X/Y, revision, tile edits, prop states, structures,
     // construction sites and structure records. Each prop state carries the ticks left until it respawns (0 = permanent),
     // relative to the world tick at save time, because the world tick restarts at 0 with the server. v5 appends the tree
-    // growth stage and tree type (ADR-040 D1). v6 appends the planted trees (index, type) at the end. Formats 1 to 3 are
-    // retired and refused (ADR-039).
+    // growth stage and tree type (ADR-040 D1). v6 appends the planted trees (index, type) at the end. v7 adds
+    // DoorState.HoldOpen flag bit, ConstructionSite.IsReplacement stage bit, and NoRoofIndices (ADR-046 D3).
+    // Formats 1 to 3 are retired and refused (ADR-039).
     private const byte TimersFormatVersion = 4;
     private const byte StagesFormatVersion = 5;
-    private const byte FormatVersion = 6;
+    private const byte PlantedFormatVersion = 6;
+    private const byte FormatVersion = 7;
     private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
     private const int TileSize = 2 + 1 + 4 + 4 + 4 + 1 + 1 + 1;
     private const int TimersPropSize = 2 + 1 + 4 + 4 + 1 + 4;
@@ -409,7 +434,7 @@ public sealed class ChunkDelta
         }
 
         int totalSize = HeaderSize + 2 + (_tiles.Count * TileSize) + 2 + (_propStates.Count * PropSize) + 2 + (_structures.Count * StructureSize) +
-            2 + siteBytes + 2 + (_records.Count * RecordSize) + 2 + (_planted.Count * PlantedSize);
+            2 + siteBytes + 2 + (_records.Count * RecordSize) + 2 + (_planted.Count * PlantedSize) + 2 + (_noRoof.Count * 2);
         byte[] buffer = new byte[totalSize];
         Span<byte> span = buffer;
         span[0] = FormatVersion;
@@ -480,7 +505,8 @@ public sealed class ChunkDelta
                 (s.Destructibility.IsDestructible ? 1 : 0) |
                 (s.Destructibility.IsDestroyed ? 2 : 0) |
                 (s.HasRoof ? 4 : 0) |
-                (s.DoorState == DoorState.Open ? 8 : 0));
+                (s.DoorState == DoorState.Open ? 8 : 0) |
+                (s.DoorState == DoorState.HoldOpen ? 16 : 0));
             span[o + 6] = s.Destructibility.HarvestTier;
             span[o + 7] = (byte)s.Connectivity;
             BinaryPrimitives.WriteSingleLittleEndian(span[(o + 8)..], s.Destructibility.MaxDurability);
@@ -499,7 +525,7 @@ public sealed class ChunkDelta
             BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
             span[o + 2] = (byte)site.Type;
             span[o + 3] = (byte)site.Rotation;
-            span[o + 4] = (byte)site.Stage;
+            span[o + 4] = (byte)((byte)site.Stage | (site.IsReplacement ? 0x80 : 0));
             span[o + 5] = (byte)site.Width;
             span[o + 6] = (byte)site.Height;
             BinaryPrimitives.WriteUInt64LittleEndian(span[(o + 7)..], site.OwnerId);
@@ -539,6 +565,16 @@ public sealed class ChunkDelta
             o += PlantedSize;
         }
 
+        keys = [.. _noRoof];
+        keys.Sort();
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Count);
+        o += 2;
+        foreach (int key in keys)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            o += 2;
+        }
+
         return buffer;
     }
 
@@ -551,7 +587,7 @@ public sealed class ChunkDelta
     /// </exception>
     public static ChunkDelta Deserialize(ReadOnlySpan<byte> data, ulong currentTick)
     {
-        if (data.Length < HeaderSize + 4 || data[0] is not (TimersFormatVersion or StagesFormatVersion or FormatVersion))
+        if (data.Length < HeaderSize + 4 || data[0] is not (TimersFormatVersion or StagesFormatVersion or PlantedFormatVersion or FormatVersion))
         {
             throw new FormatException(data.Length > 0 && data[0] is > 0 and < TimersFormatVersion
                 ? $"Chunk delta format {data[0]} is retired."
@@ -638,7 +674,7 @@ public sealed class ChunkDelta
                 (StructureMaterial)data[o + 3],
                 (StructureCategory)data[o + 4],
                 destructibility,
-                (flags & 8) != 0 ? DoorState.Open : DoorState.Closed,
+                (flags & 16) != 0 ? DoorState.HoldOpen : (flags & 8) != 0 ? DoorState.Open : DoorState.Closed,
                 (WallConnectivityMask)data[o + 7],
                 (flags & 4) != 0,
                 BinaryPrimitives.ReadSingleLittleEndian(data[(o + 16)..]));
@@ -646,7 +682,7 @@ public sealed class ChunkDelta
 
         o = DeserializeConstruction(delta, data, o);
 
-        if (format >= FormatVersion)
+        if (format >= PlantedFormatVersion)
         {
             Require(data, o + 2);
             int planted = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
@@ -658,6 +694,18 @@ public sealed class ChunkDelta
                 delta._planted[ReadIndex(data[o..])] = MapProp.IsTree(type)
                     ? type
                     : throw new FormatException("Chunk delta planted prop is not a tree.");
+            }
+        }
+
+        if (format >= FormatVersion)
+        {
+            Require(data, o + 2);
+            int noRoof = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+            o += 2;
+            Require(data, o + (noRoof * 2));
+            for (int i = 0; i < noRoof; i++, o += 2)
+            {
+                _ = delta._noRoof.Add(ReadIndex(data[o..]));
             }
         }
 
@@ -677,8 +725,11 @@ public sealed class ChunkDelta
             int width = data[o + 5];
             int height = data[o + 6];
             int costEntries = data[o + 19];
+            byte rawStage = data[o + 4];
+            ConstructionStage stage = (ConstructionStage)(rawStage & 0x7F);
+            bool isReplacement = (rawStage & 0x80) != 0;
             if (width is < 1 or > ConstructionSite.MaxFootprintSide || height is < 1 or > ConstructionSite.MaxFootprintSide ||
-                data[o + 4] is not ((byte)ConstructionStage.Blueprint or (byte)ConstructionStage.Frame))
+                stage is not (ConstructionStage.Blueprint or ConstructionStage.Frame))
             {
                 throw new FormatException("Chunk delta construction site is malformed.");
             }
@@ -691,7 +742,8 @@ public sealed class ChunkDelta
                 height,
                 costEntries)
             {
-                Stage = (ConstructionStage)data[o + 4],
+                Stage = stage,
+                IsReplacement = isReplacement,
                 WorkDone = BinaryPrimitives.ReadSingleLittleEndian(data[(o + 15)..])
             };
             o += SiteBaseSize;

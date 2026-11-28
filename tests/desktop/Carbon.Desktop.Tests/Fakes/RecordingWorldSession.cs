@@ -108,6 +108,10 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public bool TryToggleDoor(int tileX, int tileY) => this.Record($"Door({tileX},{tileY})");
 
+    public bool TryRepairStructure(int tileX, int tileY) => this.Record($"Repair({tileX},{tileY})");
+
+    public bool TryUninstallStructure(int tileX, int tileY) => this.Record($"Uninstall({tileX},{tileY})");
+
     public bool TryPickupLoot(ulong lootNetworkId) => this.Record($"PickUp({lootNetworkId})");
 
     private bool Record(string command)

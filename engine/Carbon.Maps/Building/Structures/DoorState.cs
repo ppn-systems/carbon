@@ -14,7 +14,12 @@ public enum DoorState : byte
     Closed = 0,
 
     /// <summary>
-    /// Door is open, permitting unhindered movement through the threshold.
+    /// Door is open temporarily and auto-closes once empty.
     /// </summary>
-    Open = 1
+    Open = 1,
+
+    /// <summary>
+    /// Door is pinned open by the player and will not auto-close.
+    /// </summary>
+    HoldOpen = 2
 }

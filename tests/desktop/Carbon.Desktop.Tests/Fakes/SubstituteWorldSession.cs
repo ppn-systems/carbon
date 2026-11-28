@@ -228,6 +228,10 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryDemolishStructure(global::System.Numerics.Vector2 aimWorldPosition, out (global::System.Int32, global::System.Int32) modifiedChunk) => this.Inner.TryDemolishStructure(aimWorldPosition, out modifiedChunk);
 
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRepairStructure(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.TryRepairStructure(tileX, tileY);
+
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryUninstallStructure(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.TryUninstallStructure(tileX, tileY);
+
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryCastSkill(global::System.UInt16 skillId, global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryCastSkill(skillId, aimWorldPosition);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryMoveInventorySlot(global::System.UInt16 fromSlot, global::System.UInt16 toSlot) => this.Inner.TryMoveInventorySlot(fromSlot, toSlot);

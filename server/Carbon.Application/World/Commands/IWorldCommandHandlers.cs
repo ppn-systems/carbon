@@ -18,6 +18,10 @@ internal interface IWorldCommandHandlers
 
     WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY);
 
+    WorldMutationOutcome TryRepairStructure(ulong connectionId, int tileX, int tileY);
+
+    WorldMutationOutcome TryUninstallStructure(ulong connectionId, int tileX, int tileY);
+
     WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY);
 
     OpStatus TrySetResting(ulong connectionId, bool rest);

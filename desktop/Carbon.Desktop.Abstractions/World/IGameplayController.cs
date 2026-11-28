@@ -54,6 +54,12 @@ public interface IGameplayController
         return false;
     }
 
+    /// <summary>Requests starting or continuing repairs on the owned structure at the tile.</summary>
+    bool TryRepairStructure(int tileX, int tileY) => false;
+
+    /// <summary>Requests uninstalling a minifiable structure at the tile, returning its materials and kit.</summary>
+    bool TryUninstallStructure(int tileX, int tileY) => false;
+
     /// <summary>Casts active skill <paramref name="skillId"/> toward <paramref name="aimWorldPosition"/>.</summary>
     bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition);
 

@@ -9,4 +9,5 @@ internal enum BuildJobKind : byte
     None = 0,
     Construct = 1,
     Deconstruct = 2,
+    Repair = 3,
 }

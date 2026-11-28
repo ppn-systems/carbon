@@ -135,6 +135,10 @@ public sealed class WorldCommandExecutorTests
 
         public WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY) => this.Tile($"DemolishStructure {connectionId} {tileX} {tileY}");
 
+        public WorldMutationOutcome TryRepairStructure(ulong connectionId, int tileX, int tileY) => this.Tile($"RepairStructure {connectionId} {tileX} {tileY}");
+
+        public WorldMutationOutcome TryUninstallStructure(ulong connectionId, int tileX, int tileY) => this.Tile($"UninstallStructure {connectionId} {tileX} {tileY}");
+
         public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY) => this.Tile($"ToggleDoor {connectionId} {tileX} {tileY}");
 
         public OpStatus TrySetResting(ulong connectionId, bool rest) => this.Slot($"SetResting {connectionId} {rest}");

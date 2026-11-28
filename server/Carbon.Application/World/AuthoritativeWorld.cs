@@ -133,8 +133,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _spoiledSlotsScratch = new(8);
     private readonly List<CooldownEntry> _immediateCooldownScratch = new(16);
     private readonly List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> _respawnedPropsScratch = new(16);
+    private readonly List<DoorActor> _doorActorsScratch = new(8);
     private readonly Func<int, int, bool> _isPropTileBlocked;
     private readonly Func<int, int, bool> _isPropTileWatched;
+    private readonly Func<int, int, bool> _isDoorBlocked;
     private PropRegrowthRules _propRegrowth;
     private RaceCatalog _races = RaceCatalog.LoadShippedDefaults();
     private readonly Entity[] _combatHitScratch = new Entity[32];
@@ -267,6 +269,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick);
         _isPropTileBlocked = this.IsPropTileBlockedLocked;
         _isPropTileWatched = this.IsPropTileWatchedLocked;
+        _isDoorBlocked = this.IsDoorTileBlockedLocked;
         _props = new PropHarvestService(
             _simulation,
             _chunkWorld,

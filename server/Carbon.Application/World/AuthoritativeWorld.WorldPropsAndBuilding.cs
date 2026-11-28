@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System;
 using Carbon.Abstractions.World;
@@ -48,6 +49,14 @@ public sealed partial class AuthoritativeWorld
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitDemolishStructureAsync(ulong connectionId, int tileX, int tileY) =>
         _commands.SubmitAsync(WorldCommandKind.DemolishStructure, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitRepairStructureAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.RepairStructure, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitUninstallStructureAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.UninstallStructure, connectionId, tileX, tileY);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitToggleDoorAsync(ulong connectionId, int tileX, int tileY) =>
@@ -296,6 +305,63 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
+    /// <summary>Starts or continues repair work on the owned structure at the tile (ADR-046).</summary>
+    public WorldMutationOutcome TryRepairStructure(ulong connectionId, int tileX, int tileY)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
+                !this.TryGetBuildActorLocked(state, out BuildActor actor))
+            {
+                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+            }
+
+            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
+                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
+            {
+                return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+            }
+
+            _playerMaterials.Bind(state);
+            BuildMutationResult result = _construction.Repair(actor, state.Build, _playerMaterials, tileX, tileY, _construction.WorkPerTick(this.TickRate));
+            return ConstructionService.ToOutcome(result, _construction.ChunkRevision(tileX, tileY));
+        }
+    }
+
+    /// <summary>Uninstalls a minifiable structure at the tile, refunding its materials and kit item (ADR-046).</summary>
+    public WorldMutationOutcome TryUninstallStructure(ulong connectionId, int tileX, int tileY)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
+                !this.TryGetBuildActorLocked(state, out BuildActor actor))
+            {
+                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+            }
+
+            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
+                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
+            {
+                return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+            }
+
+            _playerMaterials.Bind(state);
+            BuildMutationResult result = _construction.Uninstall(actor, state.Build, _playerMaterials, tileX, tileY, out StructureType uninstalledType);
+            if (result.IsSuccess && uninstalledType != StructureType.None)
+            {
+                uint kitItemId = _itemRules.ResolveStructureKitItemId((byte)uninstalledType);
+                if (kitItemId != 0U && state.Inventory.CountItem(kitItemId) == 0)
+                {
+                    _playerMaterials.TryGiveSingleItem(kitItemId, _itemRules.GetMaxStackSize(kitItemId));
+                }
+            }
+
+            return ConstructionService.ToOutcome(result, _construction.ChunkRevision(tileX, tileY));
+        }
+    }
+
     /// <summary>Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
     public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY)
     {
@@ -317,9 +383,21 @@ public sealed partial class AuthoritativeWorld
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
 
-            if (!_chunkWorld.Buildings.ToggleDoor(tileX, tileY, out updated))
+            if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) ||
+                existing.Category != StructureCategory.Door)
             {
                 return new WorldMutationOutcome(OpStatus.NotFound, 0);
+            }
+
+            DoorState targetState = existing.DoorState == DoorState.HoldOpen ? DoorState.Closed : DoorState.HoldOpen;
+            if (!_chunkWorld.Buildings.SetDoorState(tileX, tileY, targetState, out updated))
+            {
+                return new WorldMutationOutcome(OpStatus.NotFound, 0);
+            }
+
+            if (targetState == DoorState.Closed)
+            {
+                _construction.SuppressDoorAutoOpen(tileX, tileY);
             }
 
             int cx = Chunk2D.ToChunkCoord(tileX);
@@ -615,6 +693,33 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
+    private bool IsDoorTileBlockedLocked(int tileX, int tileY) =>
+        this.IsPlayerOnTileLocked(tileX, tileY) || _groundLoot.HasLootAtTile(tileX, tileY, this.TileSize);
+
+    private void StepAutoDoorsLocked()
+    {
+        _doorActorsScratch.Clear();
+        float invTile = 1f / this.TileSize;
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+        {
+            PlayerState state = kvp.Value;
+            if (state.IsDead || !_simulation.Entities.IsAlive(state.Entity) || !_simulation.Entities.HasTransform(state.Entity))
+            {
+                continue;
+            }
+
+            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+            _doorActorsScratch.Add(new DoorActor(
+                ConstructionService.OwnerIdOf(state.SourceCharacter.Id),
+                (int)MathF.Floor(pos.X * invTile),
+                (int)MathF.Floor(pos.Y * invTile),
+                pos.X,
+                pos.Y));
+        }
+
+        _construction.StepDoors(CollectionsMarshal.AsSpan(_doorActorsScratch), _isDoorBlocked);
+    }
+
     /// <summary>
     /// <see cref="IMaterialSource"/> over one player's inventory. Rebound per call so ticks do not allocate; slot changes
     /// are queued for the owning client and refunds that do not fit drop as ground loot.
@@ -650,7 +755,17 @@ public sealed partial class AuthoritativeWorld
 
         public void Add(string itemId, int quantity)
         {
-            if (_state is null || quantity <= 0 || !world._construction.TryResolveItemId(itemId, out uint id, out int maxStack))
+            if (quantity > 0 && world._construction.TryResolveItemId(itemId, out uint id, out int maxStack))
+            {
+                this.TryGiveItem(id, quantity, maxStack);
+            }
+        }
+
+        public void TryGiveSingleItem(uint itemId, int maxStack) => this.TryGiveItem(itemId, 1, maxStack);
+
+        private void TryGiveItem(uint id, int quantity, int maxStack)
+        {
+            if (_state is null || quantity <= 0)
             {
                 return;
             }

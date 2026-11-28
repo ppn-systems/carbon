@@ -1044,6 +1044,32 @@ public sealed partial class MultiplayerSession
         return true;
     }
 
+    /// <inheritdoc/>
+    public bool TryRepairStructure(int tileX, int tileY)
+    {
+        if (!this.IsReady || _tcpSession is not { IsConnected: true } || _chunkWorld is null ||
+            !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
+        {
+            return false;
+        }
+
+        _ = this.DispatchStructureRepairAsync(tileX, tileY);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryUninstallStructure(int tileX, int tileY)
+    {
+        if (!this.IsReady || _tcpSession is not { IsConnected: true } || _chunkWorld is null ||
+            !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
+        {
+            return false;
+        }
+
+        _ = this.DispatchStructureUninstallAsync(tileX, tileY);
+        return true;
+    }
+
     private void SendMoveInputAsync(Vector2 moveDir, bool sprint) =>
         _ = this.DispatchMoveInputAsync(_clientTick, moveDir, sprint);
 
@@ -1205,6 +1231,24 @@ public sealed partial class MultiplayerSession
     {
         using PacketScope<MapDoorToggle> lease = PacketFactory<MapDoorToggle>.Acquire();
         MapDoorToggle p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchStructureRepairAsync(int tileX, int tileY)
+    {
+        using PacketScope<MapStructureRepair> lease = PacketFactory<MapStructureRepair>.Acquire();
+        MapStructureRepair p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchStructureUninstallAsync(int tileX, int tileY)
+    {
+        using PacketScope<MapStructureUninstall> lease = PacketFactory<MapStructureUninstall>.Acquire();
+        MapStructureUninstall p = lease.Value;
         p.TileX = tileX;
         p.TileY = tileY;
         await this.SendTcpPacketAsync(p).ConfigureAwait(false);

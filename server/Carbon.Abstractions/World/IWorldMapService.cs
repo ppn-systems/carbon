@@ -64,6 +64,12 @@ public interface IWorldMapService
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitDemolishStructureAsync(ulong connectionId, int tileX, int tileY);
 
+    /// <summary>Queues starting or continuing repairs on the owned structure at the tile (ADR-046).</summary>
+    ValueTask<WorldMutationOutcome> SubmitRepairStructureAsync(ulong connectionId, int tileX, int tileY);
+
+    /// <summary>Queues uninstalling a minifiable structure at the tile, refunding its materials and kit item (ADR-046).</summary>
+    ValueTask<WorldMutationOutcome> SubmitUninstallStructureAsync(ulong connectionId, int tileX, int tileY);
+
     /// <summary>Queues toggling the door on the tile; completes after the next tick has processed it (ADR-017).</summary>
     ValueTask<WorldMutationOutcome> SubmitToggleDoorAsync(ulong connectionId, int tileX, int tileY);
 }

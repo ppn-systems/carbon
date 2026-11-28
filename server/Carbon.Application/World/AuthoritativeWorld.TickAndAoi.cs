@@ -128,6 +128,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             this.ProcessBuildJobsLocked(dt);
+            this.StepAutoDoorsLocked();
             this.ProcessDespawnedEntitiesLocked();
 
             if ((_currentTick % this.TickRate) == 0UL)

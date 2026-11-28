@@ -31,9 +31,9 @@ Hệ thống xây dựng hiện tại (`docs/building.md`) đã có vòng đời
   - `passability` (`Standable` / `SlowPassThrough` / `Impassable`), `coverFraction`, `trapDamage`, `isBridge`, `doorOpenTicks`.
 - Thêm `StructureType` `21..24`: `WoodBridge` (`21`), `WoodFence` (`22`), `Barricade` (`23`), `SpikeTrap` (`24`).
 
-### D3 — Trạng thái cửa, `ChunkDelta` v4, & Persist phân quyền
+### D3 — Trạng thái cửa, `ChunkDelta` v7, & Persist phân quyền
 - `DoorState` thêm `HoldOpen = 2` (giữ mở cố định, bỏ qua tự đóng).
-- `ChunkDelta` nâng định dạng nhị phân lên **v4** (vẫn đọc đầy đủ v1, v2, v3):
+- `ChunkDelta` nâng định dạng nhị phân lên **v7** (vẫn đọc đầy đủ v4, v5, v6):
   - Ghi thêm cờ `IsReplacement` trên mỗi `ConstructionSite`.
   - Ghi thêm danh sách `NoRoofIndices` trong chunk.
 - `MapChunkDelta` bổ sung cột `NoRoofIndices` (`ReadOnlyMemory<ushort>`).
@@ -46,4 +46,4 @@ Hệ thống xây dựng hiện tại (`docs/building.md`) đã có vòng đời
 
 ## Consequences
 - Người chơi có trải nghiệm xây dựng liền mạch chuẩn RimWorld (Architect Palette phím `B`, xoay `R`, kéo chuột vẽ tường/sàn, thay tường không mất mái, cửa tự động, phòng chức năng, cầu/bẫy và chia sẻ quyền xây dựng lâu dài).
-- Tuân thủ ADR-039: client và server dùng chung layout packet v4; reader của `ChunkDelta` giữ tương thích ngược với dữ liệu v1–v3 đang lưu trong SQLite/Postgres.
+- Tuân thủ ADR-039: client và server dùng chung layout packet v7; reader của `ChunkDelta` giữ tương thích ngược với dữ liệu v4–v6 đang lưu trong SQLite/Postgres.

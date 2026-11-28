@@ -48,6 +48,8 @@ internal sealed class WorldCommandExecutor
             ? _handlers.TryPlaceStructureBatch(command.ConnectionId, tiles, command.StructureType, command.Rotation, requireKit: true)
             : new WorldMutationOutcome(OpStatus.Invalid, 0),
         WorldCommandKind.DemolishStructure => _handlers.TryDemolishStructure(command.ConnectionId, command.TileX, command.TileY),
+        WorldCommandKind.RepairStructure => _handlers.TryRepairStructure(command.ConnectionId, command.TileX, command.TileY),
+        WorldCommandKind.UninstallStructure => _handlers.TryUninstallStructure(command.ConnectionId, command.TileX, command.TileY),
         WorldCommandKind.ToggleDoor => _handlers.TryToggleDoor(command.ConnectionId, command.TileX, command.TileY),
         WorldCommandKind.SetResting => new(_handlers.TrySetResting(command.ConnectionId, command.Arg0 != 0), 0),
         WorldCommandKind.SelectHotbarSlot => new(_handlers.TrySelectHotbarSlot(command.ConnectionId, (byte)command.Arg0), 0),

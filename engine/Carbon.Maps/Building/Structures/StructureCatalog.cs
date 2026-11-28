@@ -202,6 +202,15 @@ public sealed class StructureCatalog
             throw new FormatException($"Structure '{id}' supportOverlayRadius must be non-negative.");
         }
 
+        string? replaceGroup = element.TryGetProperty("replaceGroup", out JsonElement rg) && rg.ValueKind == JsonValueKind.String
+            ? rg.GetString()
+            : null;
+        int doorOpenTicks = ReadInt(element, "doorOpenTicks", 15);
+        if (doorOpenTicks < 1)
+        {
+            throw new FormatException($"Structure '{id}' doorOpenTicks must be positive.");
+        }
+
         return new StructureDefinition
         {
             Id = id,
@@ -222,7 +231,11 @@ public sealed class StructureCatalog
             HasInteractionCell = hasInteractionCell,
             InteractionOffsetX = interactionDx,
             InteractionOffsetY = interactionDy,
-            SupportOverlayRadius = supportOverlayRadius
+            SupportOverlayRadius = supportOverlayRadius,
+            ReplaceGroup = replaceGroup,
+            CanPlaceOverWall = ReadBool(element, "canPlaceOverWall"),
+            Minifiable = ReadBool(element, "minifiable"),
+            DoorOpenTicks = doorOpenTicks
         };
     }
 

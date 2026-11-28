@@ -69,6 +69,18 @@ public sealed class StructureDefinition
     /// <summary>Gets the optional roof-support preview radius in tiles (e.g. 6 for roof pillars).</summary>
     public int SupportOverlayRadius { get; init; }
 
+    /// <summary>Gets the optional replacement group (e.g. <c>wall</c>, <c>floor</c>, <c>door</c>) permitting replace-in-place upgrades.</summary>
+    public string? ReplaceGroup { get; init; }
+
+    /// <summary>Gets a value indicating whether blueprints of this structure may be placed directly over existing walls (doors).</summary>
+    public bool CanPlaceOverWall { get; init; }
+
+    /// <summary>Gets a value indicating whether a completed structure can be uninstalled back into its kit item.</summary>
+    public bool Minifiable { get; init; }
+
+    /// <summary>Gets the ticks required to swing this door open manually or automatically.</summary>
+    public int DoorOpenTicks { get; init; } = 15;
+
     /// <summary>Gets a value indicating whether the completed structure blocks movement.</summary>
     public bool IsSolid => this.Category is not StructureCategory.Floor and not StructureCategory.None;
 

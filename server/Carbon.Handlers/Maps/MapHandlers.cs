@@ -197,4 +197,34 @@ public sealed partial class MapHandlers
         WorldMutationOutcome outcome = await _world.SubmitToggleDoorAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
         await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.DoorToggle).ConfigureAwait(false);
     }
+
+    /// <summary>Opcode <c>0x1108</c>. Starts or continues repair work on a damaged constructed structure within range.</summary>
+    [PacketOpcode(MapOpCode.StructureRepair)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    public async ValueTask HandleStructureRepairAsync(IPacketContext<MapStructureRepair> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        MapStructureRepair req = context.Packet;
+        IPacketSender sender = context.Sender;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        WorldMutationOutcome outcome = await _world.SubmitRepairStructureAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureRepair).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x1109</c>. Uninstalls a minifiable constructed structure within range and refunds its kit.</summary>
+    [PacketOpcode(MapOpCode.StructureUninstall)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    public async ValueTask HandleStructureUninstallAsync(IPacketContext<MapStructureUninstall> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        MapStructureUninstall req = context.Packet;
+        IPacketSender sender = context.Sender;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        WorldMutationOutcome outcome = await _world.SubmitUninstallStructureAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureUninstall).ConfigureAwait(false);
+    }
 }

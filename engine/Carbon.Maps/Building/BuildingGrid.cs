@@ -286,6 +286,33 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         return true;
     }
 
+    /// <summary>
+    /// Restores up to <paramref name="healAmount"/> durability points on a non-destroyed structure tile.
+    /// </summary>
+    public bool RepairStructure(int worldTileX, int worldTileY, float healAmount, out StructureTile updatedStructure)
+    {
+        if (healAmount <= 0f || !_structures.TryGetValue((worldTileX, worldTileY), out StructureTile current))
+        {
+            updatedStructure = StructureTile.Empty;
+            return false;
+        }
+
+        if (current.IsDestroyed || current.CurrentDurability >= current.MaxDurability)
+        {
+            updatedStructure = current;
+            return false;
+        }
+
+        float restored = MathF.Min(current.MaxDurability, current.CurrentDurability + healAmount);
+        updatedStructure = current with
+        {
+            Destructibility = current.Destructibility with { CurrentDurability = restored }
+        };
+        _structures[(worldTileX, worldTileY)] = updatedStructure;
+        _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
+        return true;
+    }
+
     /// <inheritdoc/>
     public bool ToggleDoor(int worldTileX, int worldTileY, out StructureTile updatedStructure)
     {
@@ -295,7 +322,28 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
             return false;
         }
 
-        DoorState nextState = current.DoorState is DoorState.Closed ? DoorState.Open : DoorState.Closed;
+        DoorState nextState = current.DoorState == DoorState.Closed ? DoorState.Open : DoorState.Closed;
+        updatedStructure = current.WithDoorState(nextState);
+        _structures[(worldTileX, worldTileY)] = updatedStructure;
+        _ = Interlocked.Increment(ref _revision);
+        _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
+        return true;
+    }
+
+    /// <summary>
+    /// Explicitly sets a door's operational state (used by server auto-door open/close without toggling HoldOpen).
+    /// </summary>
+    public bool SetDoorState(int worldTileX, int worldTileY, DoorState nextState, out StructureTile updatedStructure)
+    {
+        if (!_structures.TryGetValue((worldTileX, worldTileY), out StructureTile current) ||
+            current.Category != StructureCategory.Door ||
+            current.IsDestroyed ||
+            current.DoorState == nextState)
+        {
+            updatedStructure = current;
+            return false;
+        }
+
         updatedStructure = current.WithDoorState(nextState);
         _structures[(worldTileX, worldTileY)] = updatedStructure;
         _ = Interlocked.Increment(ref _revision);

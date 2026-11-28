@@ -62,6 +62,9 @@ public sealed class ConstructionSite
     /// <summary>Gets the accumulated construction work points.</summary>
     public float WorkDone { get; internal set; }
 
+    /// <summary>Gets or sets a value indicating whether this site replaces an existing structure atomically on completion.</summary>
+    public bool IsReplacement { get; internal set; }
+
     /// <summary>Gets the number of tracked material cost entries.</summary>
     public int CostEntryCount => _delivered.Length;
 
@@ -87,7 +90,8 @@ public sealed class ConstructionSite
     internal bool TryCopyFrom(ConstructionSite other)
     {
         if (other.Type != this.Type || other.Rotation != this.Rotation || other.OwnerId != this.OwnerId ||
-            other.Width != this.Width || other.Height != this.Height || other._delivered.Length != _delivered.Length)
+            other.Width != this.Width || other.Height != this.Height || other._delivered.Length != _delivered.Length ||
+            other.IsReplacement != this.IsReplacement)
         {
             return false;
         }
@@ -105,7 +109,8 @@ public sealed class ConstructionSite
         ConstructionSite copy = new(this.Type, this.Rotation, this.OwnerId, this.Width, this.Height, _delivered.Length)
         {
             Stage = this.Stage,
-            WorkDone = this.WorkDone
+            WorkDone = this.WorkDone,
+            IsReplacement = this.IsReplacement
         };
         _delivered.CopyTo(copy._delivered, 0);
         return copy;

@@ -79,8 +79,24 @@ public sealed class BuildingService
     /// <param name="type">Structure type.</param>
     /// <param name="rotation">Placement rotation.</param>
     /// <returns><see cref="BuildResultCode.Ok"/> or the first violated rule.</returns>
-    public BuildResultCode ValidatePlacement(int worldTileX, int worldTileY, StructureType type, StructureRotation rotation)
+    public BuildResultCode ValidatePlacement(int worldTileX, int worldTileY, StructureType type, StructureRotation rotation) =>
+        this.ValidatePlacementCore(worldTileX, worldTileY, type, rotation, actorId: null, out _);
+
+    /// <summary>
+    /// Validates a placement for a specific acting player (enforcing replace-in-place ownership), without mutating state.
+    /// </summary>
+    public BuildResultCode ValidatePlacement(ulong actorId, int worldTileX, int worldTileY, StructureType type, StructureRotation rotation) =>
+        this.ValidatePlacementCore(worldTileX, worldTileY, type, rotation, actorId, out _);
+
+    private BuildResultCode ValidatePlacementCore(
+        int worldTileX,
+        int worldTileY,
+        StructureType type,
+        StructureRotation rotation,
+        ulong? actorId,
+        out bool isReplacement)
     {
+        isReplacement = false;
         if (!_catalog.TryGet(type, out StructureDefinition definition))
         {
             return BuildResultCode.UnknownStructure;
@@ -97,11 +113,13 @@ public sealed class BuildingService
         {
             for (int dx = 0; dx < width; dx++)
             {
-                BuildResultCode code = this.ValidateTile(definition, worldTileX + dx, worldTileY + dy, anchorHeight);
+                BuildResultCode code = this.ValidateTile(definition, worldTileX + dx, worldTileY + dy, anchorHeight, width, height, actorId, out bool tileReplacement);
                 if (code != BuildResultCode.Ok)
                 {
                     return code;
                 }
+
+                isReplacement |= tileReplacement;
             }
         }
 
@@ -124,7 +142,7 @@ public sealed class BuildingService
     /// <returns>The result; <see cref="ConstructionStage.Blueprint"/> on success (or Frame for free structures).</returns>
     public BuildMutationResult PlaceBlueprint(in BuildActor actor, int worldTileX, int worldTileY, StructureType type, StructureRotation rotation)
     {
-        BuildResultCode code = this.ValidatePlacement(worldTileX, worldTileY, type, rotation);
+        BuildResultCode code = this.ValidatePlacementCore(worldTileX, worldTileY, type, rotation, actor.ActorId, out bool isReplacement);
         if (code != BuildResultCode.Ok)
         {
             return BuildMutationResult.Fail(code);
@@ -137,7 +155,10 @@ public sealed class BuildingService
             return BuildMutationResult.Fail(BuildResultCode.OutOfReach);
         }
 
-        ConstructionSite site = new(type, rotation, actor.ActorId, width, height, definition.Cost.Count);
+        ConstructionSite site = new(type, rotation, actor.ActorId, width, height, definition.Cost.Count)
+        {
+            IsReplacement = isReplacement,
+        };
         if (definition.Cost.Count == 0)
         {
             site.Stage = ConstructionStage.Frame;
@@ -209,7 +230,20 @@ public sealed class BuildingService
     /// <param name="worldTileY">Any footprint tile Y.</param>
     /// <param name="workPoints">Work added this tick (positive).</param>
     /// <returns>The result; <see cref="ConstructionStage.Complete"/> when the structure was finished.</returns>
-    public BuildMutationResult ApplyConstructionWork(in BuildActor actor, int worldTileX, int worldTileY, float workPoints)
+    public BuildMutationResult ApplyConstructionWork(in BuildActor actor, int worldTileX, int worldTileY, float workPoints) =>
+        this.ApplyConstructionWork(actor, worldTileX, worldTileY, workPoints, replaceRefundSink: null);
+
+    /// <summary>
+    /// Adds construction work to a frame; on replace-in-place completion, atomically replaces the old structure while
+    /// preserving any floor beneath and refunding <see cref="BuildingRules.DeconstructRefundFraction"/> into
+    /// <paramref name="replaceRefundSink"/>.
+    /// </summary>
+    public BuildMutationResult ApplyConstructionWork(
+        in BuildActor actor,
+        int worldTileX,
+        int worldTileY,
+        float workPoints,
+        IMaterialSink? replaceRefundSink)
     {
         if (!(workPoints > 0f))
         {
@@ -252,9 +286,31 @@ public sealed class BuildingService
             {
                 int tx = ax + dx;
                 int ty = ay + dy;
-                StructureType floorBeneath = _grid.TryGetStructure(tx, ty, out StructureTile existing) && existing.Category == StructureCategory.Floor
-                    ? existing.Type
-                    : StructureType.None;
+                StructureType floorBeneath = StructureType.None;
+                if (site.IsReplacement && _grid.TryGetStructure(tx, ty, out StructureTile replacedTile) && replacedTile.IsOccupied)
+                {
+                    if (definition.Category != StructureCategory.Floor && _ledger.TryGetRecord(tx, ty, out StructureRecord prevRecord))
+                    {
+                        floorBeneath = prevRecord.FloorBeneath;
+                    }
+
+                    if (replaceRefundSink is not null && _catalog.TryGet(replacedTile.Type, out StructureDefinition oldDefinition))
+                    {
+                        foreach (MaterialCost cost in oldDefinition.Cost)
+                        {
+                            int quantity = (int)MathF.Floor(cost.Quantity * _catalog.Rules.DeconstructRefundFraction);
+                            if (quantity > 0)
+                            {
+                                replaceRefundSink.Add(cost.ItemId, quantity);
+                            }
+                        }
+                    }
+                }
+                else if (_grid.TryGetStructure(tx, ty, out StructureTile existing) && existing.Category == StructureCategory.Floor)
+                {
+                    floorBeneath = existing.Type;
+                }
+
                 _grid.PlaceStructure(tx, ty, in tile);
                 _ledger.SetRecord(tx, ty, new StructureRecord(site.OwnerId, (byte)dx, (byte)dy, site.Rotation, floorBeneath));
             }
@@ -348,6 +404,116 @@ public sealed class BuildingService
     }
 
     /// <summary>
+    /// Repairs a damaged structure over time without dismantling it (ADR-046). Returns <see cref="BuildMutationResult.Progress"/>
+    /// equal to the updated hit point fraction (1.0 when completely repaired).
+    /// </summary>
+    public BuildMutationResult ApplyRepairWork(
+        in BuildActor actor,
+        int worldTileX,
+        int worldTileY,
+        float workPoints,
+        IMaterialSource? materials = null)
+    {
+        _ = materials;
+        if (!(workPoints > 0f))
+        {
+            return BuildMutationResult.Fail(BuildResultCode.InvalidArgument);
+        }
+
+        if (!this.TryResolveStructure(worldTileX, worldTileY, out ResolvedStructure resolved))
+        {
+            return BuildMutationResult.Fail(BuildResultCode.NotFound);
+        }
+
+        if (StructureOwners.IsFaction(resolved.Record.OwnerId) && actor.ActorId != resolved.Record.OwnerId)
+        {
+            return resolved.Result(BuildResultCode.ProtectedSettlement, ConstructionStage.Complete, 1f);
+        }
+
+        if (!_permissions.CanModify(actor.ActorId, resolved.Record.OwnerId))
+        {
+            return resolved.Result(BuildResultCode.PermissionDenied, ConstructionStage.Complete, 1f);
+        }
+
+        if (!IsWithinReach(actor, resolved.AnchorX, resolved.AnchorY, resolved.Width, resolved.Height, _catalog.Rules.BuilderReachTiles))
+        {
+            return resolved.Result(BuildResultCode.OutOfReach, ConstructionStage.Complete, 1f);
+        }
+
+        if (!_grid.TryGetStructure(resolved.AnchorX, resolved.AnchorY, out StructureTile anchorTile) || !anchorTile.Destructibility.IsDestructible)
+        {
+            return resolved.Result(BuildResultCode.InvalidArgument, ConstructionStage.Complete, 1f);
+        }
+
+        if (anchorTile.CurrentDurability >= anchorTile.MaxDurability)
+        {
+            return resolved.Result(BuildResultCode.Ok, ConstructionStage.Complete, 1f);
+        }
+
+        float workCost = resolved.Definition is not null && resolved.Definition.WorkAmount > 0f ? resolved.Definition.WorkAmount : 20f;
+        float healAmount = MathF.Max(1f, anchorTile.MaxDurability * (workPoints / MathF.Max(1f, workCost * 0.5f)));
+        StructureTile updatedAnchor = anchorTile;
+        for (int dy = 0; dy < resolved.Height; dy++)
+        {
+            for (int dx = 0; dx < resolved.Width; dx++)
+            {
+                if (_grid.RepairStructure(resolved.AnchorX + dx, resolved.AnchorY + dy, healAmount, out StructureTile updated) && dx == 0 && dy == 0)
+                {
+                    updatedAnchor = updated;
+                }
+            }
+        }
+
+        float fraction = updatedAnchor.MaxDurability > 0f
+            ? Math.Clamp(updatedAnchor.CurrentDurability / updatedAnchor.MaxDurability, 0f, 1f)
+            : 1f;
+        return resolved.Result(BuildResultCode.Ok, ConstructionStage.Complete, fraction);
+    }
+
+    /// <summary>
+    /// Uninstalls a <see cref="StructureDefinition.Minifiable"/> structure in place, restoring any covered floor,
+    /// refunding 100% of its material cost to <paramref name="refundSink"/>, and outputting the uninstalled
+    /// <see cref="StructureType"/> so the server can ensure its kit item is returned (ADR-046).
+    /// </summary>
+    public BuildMutationResult TryUninstallStructure(
+        in BuildActor actor,
+        int worldTileX,
+        int worldTileY,
+        IMaterialSink? refundSink,
+        out StructureType uninstalledType)
+    {
+        uninstalledType = StructureType.None;
+        if (!this.TryResolveStructure(worldTileX, worldTileY, out ResolvedStructure resolved))
+        {
+            return BuildMutationResult.Fail(BuildResultCode.NotFound);
+        }
+
+        if (StructureOwners.IsFaction(resolved.Record.OwnerId) && actor.ActorId != resolved.Record.OwnerId)
+        {
+            return resolved.Result(BuildResultCode.ProtectedSettlement, ConstructionStage.Complete, 0f);
+        }
+
+        if (!_permissions.CanModify(actor.ActorId, resolved.Record.OwnerId))
+        {
+            return resolved.Result(BuildResultCode.PermissionDenied, ConstructionStage.Complete, 0f);
+        }
+
+        if (!IsWithinReach(actor, resolved.AnchorX, resolved.AnchorY, resolved.Width, resolved.Height, _catalog.Rules.BuilderReachTiles))
+        {
+            return resolved.Result(BuildResultCode.OutOfReach, ConstructionStage.Complete, 0f);
+        }
+
+        if (resolved.Definition is null || !resolved.Definition.Minifiable)
+        {
+            return resolved.Result(BuildResultCode.InvalidArgument, ConstructionStage.Complete, 0f);
+        }
+
+        uninstalledType = resolved.Definition.Type;
+        this.RemoveStructure(resolved, refundSink, refundFraction: 1f);
+        return resolved.Result(BuildResultCode.Ok, ConstructionStage.Removed, 1f);
+    }
+
+    /// <summary>
     /// Damages every tile of a completed structure (monster attacks, explosions). When it is destroyed the footprint
     /// is removed, a covered floor is restored and <see cref="BuildingRules.DestroyedDropFraction"/> of each material
     /// is dropped into <paramref name="dropSink"/>.
@@ -437,8 +603,17 @@ public sealed class BuildingService
             ? definition
             : throw new InvalidOperationException($"Structure type {type} has no definition.");
 
-    private BuildResultCode ValidateTile(StructureDefinition definition, int x, int y, byte anchorHeight)
+    private BuildResultCode ValidateTile(
+        StructureDefinition definition,
+        int x,
+        int y,
+        byte anchorHeight,
+        int width,
+        int height,
+        ulong? actorId,
+        out bool tileReplacement)
     {
+        tileReplacement = false;
         MapTile terrain = _environment.GetTerrain(x, y);
         TerrainAffordance affordance = BuildingFoundation.GetAffordance(terrain.Biome);
         if (affordance == TerrainAffordance.None)
@@ -472,7 +647,20 @@ public sealed class BuildingService
             hasFloor = existing.Category == StructureCategory.Floor && !existing.IsDestroyed;
             if (!hasFloor || definition.Category == StructureCategory.Floor)
             {
-                return BuildResultCode.BlockedByExistingStructure;
+                if (width == 1 && height == 1 && existing.Type != definition.Type &&
+                    this.CanReplaceExisting(definition, existing, x, y, actorId, out BuildResultCode denyCode))
+                {
+                    if (denyCode != BuildResultCode.Ok)
+                    {
+                        return denyCode;
+                    }
+
+                    tileReplacement = true;
+                }
+                else
+                {
+                    return BuildResultCode.BlockedByExistingStructure;
+                }
             }
         }
 
@@ -481,7 +669,7 @@ public sealed class BuildingService
             return BuildResultCode.BlockedByNaturalObstacle;
         }
 
-        if (definition.IsSolid && _environment.IsOccupiedByEntity(x, y))
+        if (definition.IsSolid && !tileReplacement && _environment.IsOccupiedByEntity(x, y))
         {
             return BuildResultCode.BlockedByEntity;
         }
@@ -492,6 +680,32 @@ public sealed class BuildingService
         }
 
         return BuildResultCode.Ok;
+    }
+
+    private bool CanReplaceExisting(
+        StructureDefinition incoming,
+        in StructureTile existing,
+        int x,
+        int y,
+        ulong? actorId,
+        out BuildResultCode denyCode)
+    {
+        denyCode = BuildResultCode.Ok;
+        bool compatible = (incoming.CanPlaceOverWall && existing.Category == StructureCategory.Wall) ||
+            (!string.IsNullOrEmpty(incoming.ReplaceGroup) &&
+             _catalog.TryGet(existing.Type, out StructureDefinition existingDef) &&
+             string.Equals(incoming.ReplaceGroup, existingDef.ReplaceGroup, StringComparison.Ordinal));
+        if (!compatible)
+        {
+            return false;
+        }
+
+        if (actorId is ulong actor && _ledger.TryGetRecord(x, y, out StructureRecord rec) && !_permissions.CanModify(actor, rec.OwnerId))
+        {
+            denyCode = BuildResultCode.PermissionDenied;
+        }
+
+        return true;
     }
 
     private bool HasWallsOnOppositeSides(int anchorX, int anchorY, int width, int height)
