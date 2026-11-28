@@ -11,11 +11,13 @@ using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.S2C;
 using Microsoft.Extensions.Logging;
+using Nalix.Abstractions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
+using Nalix.Framework.Injection;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
 using Nalix.Network.Connections;
@@ -35,6 +37,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     private readonly TypedObjectPool<StatusEffectColumns> _statusEffectColumns;
     private readonly TypedObjectPool<CooldownColumns> _cooldownColumns;
     private volatile IConnectionHub? _hub;
+    private volatile IBufferPoolManager? _bufferPool;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorldOutboundSink"/> class.
@@ -115,7 +118,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
 
         if (dgram is not null)
         {
-            _ = DispatchEntityDeltaBatchDatagramAsync(dgram, serverTick, lastProcessedClientTick, selfX, selfY, columns, _deltaColumns, _logger);
+            _ = DispatchEntityDeltaBatchDatagramAsync(dgram, serverTick, lastProcessedClientTick, selfX, selfY, columns, _deltaColumns, this.ResolveBufferPool(), _logger);
             return;
         }
 
@@ -196,6 +199,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             isKilled,
             statusEffectId,
             statusEffectLevel,
+            this.ResolveBufferPool(),
             _logger);
     }
 
@@ -704,6 +708,24 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         }
     }
 
+    private IBufferPoolManager? ResolveBufferPool() =>
+        _bufferPool ??= InstanceManager.Instance.GetExistingInstance<IBufferPoolManager>();
+
+    private static byte[] RentBuffer(IBufferPoolManager? bufferPool, int length) =>
+        bufferPool is not null ? bufferPool.Rent(length) : ArrayPool<byte>.Shared.Rent(length);
+
+    private static void ReturnBuffer(IBufferPoolManager? bufferPool, byte[] buffer)
+    {
+        if (bufferPool is not null)
+        {
+            bufferPool.Return(buffer);
+        }
+        else
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
     private static async Task DispatchEntityDeltaBatchDatagramAsync(
         IDatagramTransport transport,
         ulong serverTick,
@@ -712,6 +734,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         float selfY,
         DeltaColumns columns,
         TypedObjectPool<DeltaColumns> pool,
+        IBufferPoolManager? bufferPool,
         ILogger logger)
     {
         try
@@ -720,7 +743,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             PopulateEntityDeltaBatch(lease.Value, serverTick, lastProcessedClientTick, selfX, selfY, columns);
             try
             {
-                await SendSerializedDatagramAsync(transport, lease.Value, DeliveryMethod.UnreliableSequenced, channel: 1).ConfigureAwait(false);
+                await SendSerializedDatagramAsync(transport, lease.Value, DeliveryMethod.UnreliableSequenced, channel: 1, bufferPool).ConfigureAwait(false);
             }
             finally
             {
@@ -800,6 +823,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         bool isKilled,
         ushort statusEffectId,
         byte statusEffectLevel,
+        IBufferPoolManager? bufferPool,
         ILogger logger)
     {
         try
@@ -808,48 +832,89 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
             CombatHit pkt = lease.Value;
             PopulateCombatHit(pkt, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
 
+            int totalTargets = datagramTargets.Count + streamTargets.Count;
             if (datagramTargets.Count > 0)
             {
                 int length = pkt.Length;
-                byte[] buffer = ArrayPool<byte>.Shared.Rent(length);
+                byte[] buffer = RentBuffer(bufferPool, length);
                 try
                 {
                     int written = pkt.Serialize(buffer.AsSpan(0, length));
                     ReadOnlyMemory<byte> payload = buffer.AsMemory(0, written);
-                    for (int i = 0; i < datagramTargets.Count; i++)
+                    if (totalTargets == 1)
                     {
-                        try
-                        {
-                            await datagramTargets[i].SendAsync(payload, DeliveryMethod.ReliableUnordered, channel: 2, CancellationToken.None).ConfigureAwait(false);
-                        }
-                        catch (Exception ex) when (ex is not OutOfMemoryException)
-                        {
-                            LogSendFailure(logger, nameof(CombatHit), ex);
-                        }
+                        await SendSingleDatagramAsync(datagramTargets[0], payload, nameof(CombatHit), logger).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await FanOutCombatHitAsync(datagramTargets, streamTargets, payload, pkt, logger).ConfigureAwait(false);
                     }
                 }
                 finally
                 {
-                    ArrayPool<byte>.Shared.Return(buffer);
+                    ReturnBuffer(bufferPool, buffer);
                 }
+
+                return;
             }
 
-            for (int i = 0; i < streamTargets.Count; i++)
+            if (totalTargets == 1)
             {
-                try
-                {
-                    await SendStreamAsync(streamTargets[i], pkt).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    LogSendFailure(logger, nameof(CombatHit), ex);
-                }
+                await SendSingleStreamAsync(streamTargets[0], pkt, nameof(CombatHit), logger).ConfigureAwait(false);
+            }
+            else
+            {
+                await FanOutCombatHitAsync(datagramTargets, streamTargets, ReadOnlyMemory<byte>.Empty, pkt, logger).ConfigureAwait(false);
             }
         }
         finally
         {
             ListPool<IDatagramTransport>.Instance.Return(datagramTargets);
             ListPool<IConnection>.Instance.Return(streamTargets);
+        }
+    }
+
+    private static async Task FanOutCombatHitAsync(
+        List<IDatagramTransport> datagramTargets,
+        List<IConnection> streamTargets,
+        ReadOnlyMemory<byte> datagramPayload,
+        CombatHit pkt,
+        ILogger logger)
+    {
+        List<Task> pending = ListPool<Task>.Instance.Rent(datagramTargets.Count + streamTargets.Count);
+        try
+        {
+            for (int i = 0; i < datagramTargets.Count; i++)
+            {
+                pending.Add(SendSingleDatagramAsync(datagramTargets[i], datagramPayload, nameof(CombatHit), logger));
+            }
+
+            for (int i = 0; i < streamTargets.Count; i++)
+            {
+                pending.Add(SendSingleStreamAsync(streamTargets[i], pkt, nameof(CombatHit), logger));
+            }
+
+            await Task.WhenAll(pending).ConfigureAwait(false);
+        }
+        finally
+        {
+            ListPool<Task>.Instance.Return(pending, clearItems: true);
+        }
+    }
+
+    private static async Task SendSingleDatagramAsync(
+        IDatagramTransport transport,
+        ReadOnlyMemory<byte> payload,
+        string packetName,
+        ILogger logger)
+    {
+        try
+        {
+            await transport.SendAsync(payload, DeliveryMethod.ReliableUnordered, channel: 2, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, packetName, ex);
         }
     }
 
@@ -879,10 +944,11 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         IDatagramTransport transport,
         IPacket packet,
         DeliveryMethod method,
-        byte channel)
+        byte channel,
+        IBufferPoolManager? bufferPool)
     {
         int length = packet.Length;
-        byte[] buffer = ArrayPool<byte>.Shared.Rent(length);
+        byte[] buffer = RentBuffer(bufferPool, length);
         try
         {
             int written = packet.Serialize(buffer.AsSpan(0, length));
@@ -890,7 +956,7 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
         }
         finally
         {
-            ArrayPool<byte>.Shared.Return(buffer);
+            ReturnBuffer(bufferPool, buffer);
         }
     }
 
