@@ -503,7 +503,7 @@ internal sealed class CraftingModalWidget
             1 => def.Category == ItemCategory.Weapon,
             2 => def.Category == ItemCategory.Armor,
             3 => def.Category == ItemCategory.Tool,
-            4 => def.Category == ItemCategory.Placeable,
+            4 => def.Category == ItemCategory.Placeable || (def.Category == ItemCategory.Tool && (def.Capabilities & ToolCapabilities.Build) != 0),
             5 => def.Category == ItemCategory.Consumable,
             _ => true,
         };

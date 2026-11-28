@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -16,8 +17,8 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Rendering.Hud.Crafting;
 
@@ -27,8 +28,6 @@ namespace Carbon.Desktop.Rendering.Hud.Crafting;
 /// </summary>
 internal sealed class ForgeAnvilModalWidget
 {
-    private const string AnvilItemCode = "forge_anvil";
-
     private readonly List<ushort> _eligibleScratch = new(24);
     private int _selectedSlot = -1;
     private int _scrollOffset;
@@ -279,10 +278,18 @@ internal sealed class ForgeAnvilModalWidget
         CompiledItemVectorArt? targetArt = null;
         _ = shownItem != 0U && art is not null && art.TryGetItem(shownItem, out targetArt);
         if (art is not null &&
-            world.Items.Rules.ItemCatalog.TryGetByCode(AnvilItemCode, out ItemCatalogEntry? anvilItem) &&
-            art.TryGetItem(anvilItem.Id, out CompiledItemVectorArt? anvilArt))
+            art.TryGetStructure((byte)StructureType.ForgeAnvil, out CompiledStructureArt? anvilArt) &&
+            anvilArt.Shapes.Length > 0)
         {
-            VectorRigRenderer.DrawItemIcon(batch, anvilArt, new Vector2(itemCenter.X, stage.Bottom - 24f), 64f);
+            float scale = 64f / 32f;
+            Vector2 center = new(itemCenter.X, stage.Bottom - 24f);
+            Vector2 origin = center - new Vector2(16f * scale, 16f * scale);
+            BonePose pose = BonePose.Identity;
+            CompiledVectorShape[] shapes = anvilArt.Shapes;
+            for (int s = 0; s < shapes.Length; s++)
+            {
+                VectorRigRenderer.DrawShapeAt(batch, in shapes[s], in pose, origin, scale, scale, hitFlash: 0f, alpha: 255);
+            }
         }
 
         this.Vfx.DrawBehind(batch, itemCenter, stage);

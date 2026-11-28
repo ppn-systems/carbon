@@ -564,40 +564,68 @@ internal sealed partial class ChunkGeometryBaker
         }
 
         float s = tileSize;
-        if (art is not null && art.TryGetStructure((byte)structure.Type, out CompiledStructureArt? structArt))
+        bool hasRecord = world.Construction.TryGetRecord(wtx, wty, out StructureRecord record);
+        if (hasRecord && record.FloorBeneath != StructureType.None && structure.Category != StructureCategory.Floor)
         {
-            ReadOnlySpan<CompiledVectorShape> shapes = structure.DoorState == DoorState.Open && structArt.OpenShapes.Length > 0
-                ? structArt.OpenShapes
-                : structArt.Shapes;
-            if (structArt.IsMultiTile && world.Construction.TryGetRecord(wtx, wty, out StructureRecord record))
-            {
-                // Multi-tile art (beds, workbenches, market stalls) is drawn once across the footprint, at its anchor.
-                if (record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0)
-                {
-                    VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, (int)record.Rotation);
-                }
-            }
-            else
-            {
-                VectorMeshBaker.StampTileShapes(builder, shapes, x, y, s);
-            }
+            SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, record.FloorBeneath, world, s);
         }
-        else
+
+        switch (structure.Category)
         {
-            ColorRgba fallbackCol = structure.Category switch
-            {
-                StructureCategory.Floor => new ColorRgba(150, 130, 100, 255),
-                StructureCategory.Wall => new ColorRgba(120, 115, 110, 255),
-                StructureCategory.Door => new ColorRgba(135, 95, 60, 255),
-                StructureCategory.Pillar => new ColorRgba(120, 125, 135, 255),
-                StructureCategory.Station => new ColorRgba(72, 82, 98, 255),
-                StructureCategory.Furniture => new ColorRgba(140, 100, 70, 255),
-                StructureCategory.None or _ => default,
-            };
-            if (fallbackCol.A > 0)
-            {
-                builder.AddRectangle(new RectangleF(x + 1f, y + 1f, s - 2f, s - 2f), fallbackCol);
-            }
+            case StructureCategory.Floor:
+                SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, structure.Type, world, s);
+                break;
+
+            case StructureCategory.Wall:
+                SmartStructureBaker.BakeWall(builder, wtx, wty, x, y, structure.Type, world, s);
+                break;
+
+            case StructureCategory.Door:
+                SmartStructureBaker.BakeDoor(builder, wtx, wty, x, y, in structure, hasRecord ? record.Rotation : StructureRotation.North, world, s);
+                break;
+
+            case StructureCategory.Pillar:
+            case StructureCategory.Station:
+            case StructureCategory.Furniture:
+            case StructureCategory.None:
+            default:
+                if (art is not null && art.TryGetStructure((byte)structure.Type, out CompiledStructureArt? structArt))
+                {
+                    ReadOnlySpan<CompiledVectorShape> shapes = structure.DoorState == DoorState.Open && structArt.OpenShapes.Length > 0
+                        ? structArt.OpenShapes
+                        : structArt.Shapes;
+                    if (structArt.IsMultiTile && hasRecord)
+                    {
+                        // Multi-tile art (beds, workbenches, market stalls) is drawn once across the footprint, at its anchor.
+                        if (record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0)
+                        {
+                            VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, (int)record.Rotation);
+                        }
+                    }
+                    else
+                    {
+                        VectorMeshBaker.StampTileShapes(builder, shapes, x, y, s);
+                    }
+                }
+                else
+                {
+                    ColorRgba fallbackCol = structure.Category switch
+                    {
+                        StructureCategory.Floor => new ColorRgba(150, 130, 100, 255),
+                        StructureCategory.Wall => new ColorRgba(120, 115, 110, 255),
+                        StructureCategory.Door => new ColorRgba(135, 95, 60, 255),
+                        StructureCategory.Pillar => new ColorRgba(120, 125, 135, 255),
+                        StructureCategory.Station => new ColorRgba(72, 82, 98, 255),
+                        StructureCategory.Furniture => new ColorRgba(140, 100, 70, 255),
+                        StructureCategory.None or _ => default,
+                    };
+                    if (fallbackCol.A > 0)
+                    {
+                        builder.AddRectangle(new RectangleF(x + 1f, y + 1f, s - 2f, s - 2f), fallbackCol);
+                    }
+                }
+
+                break;
         }
 
         if (world.Buildings.IsRoofedAt(wtx, wty))

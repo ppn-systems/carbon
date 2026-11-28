@@ -42,15 +42,13 @@ public sealed class RimWorldPhase1BuildTests
         int tx = (int)MathF.Floor(pos.X / TileSize);
         int ty = (int)MathF.Floor(pos.Y / TileSize);
 
-        uint wallKit = world.ItemRules.ResolveStructureKitItemId((byte)StructureType.WoodWall);
         byte[] inv = SerializeBag(
-            new ItemSlot(StarterGameCatalog.CrystalPickaxe, 1),
-            new ItemSlot(wallKit, 1),
+            new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f),
             new ItemSlot(StarterGameCatalog.WoodLog, 20));
         world.TryEnterWorld(Conn, Character("BatchBuilder", pos.X, pos.Y, inv)).Status.Should().Be(OpStatus.Ok);
 
         (int X, int Y)[] line = FindThreeFreeAdjacentTiles(world, tx, ty);
-        world.TryPlaceStructureBatch(Conn, line, StructureType.WoodWall, StructureRotation.North, requireKit: true)
+        world.TryPlaceStructureBatch(Conn, line, StructureType.WoodWall, StructureRotation.North, requireBuildTool: true)
             .Status.Should().Be(OpStatus.Ok);
 
         // WoodWall costs 120 work; 3 walls at 60 work/s = 6s = 180 ticks; step generously for exhaustion/regen.
@@ -74,10 +72,8 @@ public sealed class RimWorldPhase1BuildTests
         int tx = (int)MathF.Floor(pos.X / TileSize);
         int ty = (int)MathF.Floor(pos.Y / TileSize);
 
-        uint benchKit = world.ItemRules.ResolveStructureKitItemId((byte)StructureType.Workbench);
         byte[] inv = SerializeBag(
-            new ItemSlot(StarterGameCatalog.CrystalPickaxe, 1),
-            new ItemSlot(benchKit, 1),
+            new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f),
             new ItemSlot(StarterGameCatalog.WoodLog, 20));
         world.TryEnterWorld(Conn, Character("Rotator", pos.X, pos.Y, inv)).Status.Should().Be(OpStatus.Ok);
 

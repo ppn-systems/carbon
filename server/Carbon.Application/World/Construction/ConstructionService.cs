@@ -105,18 +105,7 @@ internal sealed class ConstructionService
         }
 
         Vector2 pos = _simulation.Entities.GetTransform(entity).Position;
-        ItemRules rules = _itemRules();
-        byte toolTier = 0;
-        foreach (ItemSlot slot in inventory)
-        {
-            if (!slot.IsEmpty &&
-                rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) &&
-                def.Category == ItemCategory.Tool &&
-                def.HarvestTier > toolTier)
-            {
-                toolTier = def.HarvestTier;
-            }
-        }
+        byte toolTier = _itemRules().GetBestBuildToolTier(inventory);
 
         actor = new BuildActor(
             OwnerIdOf(characterId),

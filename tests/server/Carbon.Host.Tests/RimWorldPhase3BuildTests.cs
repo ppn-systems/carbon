@@ -71,8 +71,7 @@ public sealed class RimWorldPhase3BuildTests
             int originY = (int)MathF.Floor(spawn.Y / TileSize);
             (int wallX, int wallY) = FindValidTile(world2, originX, originY, StructureType.WoodWall);
             EnterPlayer(world2, OwnerConn, s_ownerId, "OwnerHero", spawn,
-                new ItemSlot(StarterGameCatalog.StonePickaxe, 1),
-                new ItemSlot(StarterGameCatalog.WoodWallKit, 1),
+                new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f),
                 new ItemSlot(StarterGameCatalog.WoodLog, 10));
             EnterPlayer(world2, GuestConn, s_guestId, "GuestHero", spawn,
                 new ItemSlot(StarterGameCatalog.StonePickaxe, 1));

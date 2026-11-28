@@ -27,4 +27,7 @@ public enum ToolCapabilities : byte
 
     /// <summary>Arcane staff / spell focus firing mana projectiles.</summary>
     MagicFocus = 1 << 4,
+
+    /// <summary>Construction hammer enabling blueprint placement, upgrades, and repairs up to its harvest tier.</summary>
+    Build = 1 << 5,
 }

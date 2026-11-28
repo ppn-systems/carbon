@@ -142,6 +142,20 @@ public sealed class BuildingService
     /// <returns>The result; <see cref="ConstructionStage.Blueprint"/> on success (or Frame for free structures).</returns>
     public BuildMutationResult PlaceBlueprint(in BuildActor actor, int worldTileX, int worldTileY, StructureType type, StructureRotation rotation)
     {
+        if (_catalog.TryGet(type, out StructureDefinition doorDef) && doorDef.Category == StructureCategory.Door)
+        {
+            bool hasNS = this.IsWallLike(worldTileX, worldTileY - 1) && this.IsWallLike(worldTileX, worldTileY + 1);
+            bool hasEW = this.IsWallLike(worldTileX - 1, worldTileY) && this.IsWallLike(worldTileX + 1, worldTileY);
+            if (hasNS && !hasEW && rotation is StructureRotation.North or StructureRotation.South)
+            {
+                rotation = StructureRotation.East;
+            }
+            else if (hasEW && !hasNS && rotation is StructureRotation.East or StructureRotation.West)
+            {
+                rotation = StructureRotation.North;
+            }
+        }
+
         BuildResultCode code = this.ValidatePlacementCore(worldTileX, worldTileY, type, rotation, actor.ActorId, out bool isReplacement);
         if (code != BuildResultCode.Ok)
         {

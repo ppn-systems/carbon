@@ -43,9 +43,9 @@ internal sealed class WorldCommandExecutor
     private WorldMutationOutcome Run(WorldCommand command) => command.Kind switch
     {
         WorldCommandKind.HarvestProp => _handlers.TryHarvestProp(command.ConnectionId, command.TileX, command.TileY),
-        WorldCommandKind.PlaceStructure => _handlers.TryPlaceStructure(command.ConnectionId, command.TileX, command.TileY, command.StructureType, command.Rotation, requireKit: true),
+        WorldCommandKind.PlaceStructure => _handlers.TryPlaceStructure(command.ConnectionId, command.TileX, command.TileY, command.StructureType, command.Rotation, requireBuildTool: true),
         WorldCommandKind.PlaceStructureBatch => command.Payload is (int X, int Y)[] tiles
-            ? _handlers.TryPlaceStructureBatch(command.ConnectionId, tiles, command.StructureType, command.Rotation, requireKit: true)
+            ? _handlers.TryPlaceStructureBatch(command.ConnectionId, tiles, command.StructureType, command.Rotation, requireBuildTool: true)
             : new WorldMutationOutcome(OpStatus.Invalid, 0),
         WorldCommandKind.DemolishStructure => _handlers.TryDemolishStructure(command.ConnectionId, command.TileX, command.TileY),
         WorldCommandKind.RepairStructure => _handlers.TryRepairStructure(command.ConnectionId, command.TileX, command.TileY),

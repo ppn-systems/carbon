@@ -91,6 +91,7 @@
         1,
         1
       ],
+      "rotatable": true,
       "requiresWallsOnSides": true
     },
     {
@@ -119,6 +120,7 @@
         1,
         1
       ],
+      "rotatable": true,
       "requiresWallsOnSides": true
     },
     {
@@ -143,6 +145,7 @@
         1,
         1
       ],
+      "rotatable": true,
       "requiresWallsOnSides": true
     },
     {

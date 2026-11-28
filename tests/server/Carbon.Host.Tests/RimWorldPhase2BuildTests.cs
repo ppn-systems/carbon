@@ -117,15 +117,11 @@ public sealed class RimWorldPhase2BuildTests
     {
         RecordingOutboundSink sink = new();
         AuthoritativeWorld world = CreateEmptyWorld(sink);
-        uint workbenchKitId = world.ItemRules.ResolveStructureKitItemId((byte)StructureType.Workbench);
-        workbenchKitId.Should().NotBe(0U);
 
         EnterPlayer(
             world,
             "HandyBuilder",
-            new ItemSlot(StarterGameCatalog.StonePickaxe, 1),
-            new ItemSlot(StarterGameCatalog.WoodWallKit, 1),
-            new ItemSlot(workbenchKitId, 1),
+            new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f),
             new ItemSlot(StarterGameCatalog.WoodLog, 30));
 
         Vector2 pos = world.DefaultSpawnWorldPosition;
@@ -154,7 +150,7 @@ public sealed class RimWorldPhase2BuildTests
         world.Chunks.Buildings.TryGetStructure(wallX, wallY, out StructureTile repaired).Should().BeTrue();
         repaired.CurrentDurability.Should().Be(repaired.MaxDurability);
 
-        // 2. Place and complete a minifiable Workbench (2x1), then uninstall it and verify full material refund without kit duplication.
+        // 2. Place and complete a minifiable Workbench (2x1), then uninstall it and verify full material refund without kit creation.
         (int benchX, int benchY) = FindValidTile(world, originX, originY, StructureType.Workbench);
         world.TryPlaceStructure(BuilderConn, benchX, benchY, StructureType.Workbench, StructureRotation.North).Status.Should().Be(OpStatus.Ok);
         for (int i = 0; i < 180; i++)
@@ -166,7 +162,6 @@ public sealed class RimWorldPhase2BuildTests
         builtBench.Type.Should().Be(StructureType.Workbench);
 
         int logsBeforeUninstall = sink.SlotChanges.Last(s => s.ConnectionId == BuilderConn && s.ItemId == StarterGameCatalog.WoodLog).Quantity;
-        int kitSlotEventsBefore = sink.SlotChanges.Count(s => s.ConnectionId == BuilderConn && s.ItemId == workbenchKitId);
 
         world.TryUninstallStructure(BuilderConn, benchX, benchY).Status.Should().Be(OpStatus.Ok);
         world.StepFixedTick();
@@ -174,8 +169,6 @@ public sealed class RimWorldPhase2BuildTests
 
         int logsAfterUninstall = sink.SlotChanges.Last(s => s.ConnectionId == BuilderConn && s.ItemId == StarterGameCatalog.WoodLog).Quantity;
         logsAfterUninstall.Should().Be(logsBeforeUninstall + 6);
-        sink.SlotChanges.Count(s => s.ConnectionId == BuilderConn && s.ItemId == workbenchKitId).Should().Be(kitSlotEventsBefore,
-            "carried kit must not be duplicated on uninstall");
     }
 
     [Fact]

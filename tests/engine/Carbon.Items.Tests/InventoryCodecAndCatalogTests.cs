@@ -90,7 +90,10 @@ public sealed class InventoryCodecAndCatalogTests
         axe.Capabilities.Should().Be(ToolCapabilities.ChopFlora);
         axe.FloraHarvestDamage.Should().Be(40f);
         s_rules.Items.GetRequired(StarterGameCatalog.HuntingBow).ProjectileSpeed.Should().Be(520f);
-        s_rules.Items.GetRequired(StarterGameCatalog.WoodWallKit).PlaceableStructureType.Should().Be(1);
+        ItemArchetype woodHammer = s_rules.Items.GetRequired(StarterGameCatalog.WoodHammer);
+        woodHammer.Category.Should().Be(ItemCategory.Tool);
+        woodHammer.Capabilities.Should().HaveFlag(ToolCapabilities.Build);
+        woodHammer.HarvestTier.Should().Be(1);
         s_rules.Items.TryGet(s_rules.ItemCatalog.ResolveId("ember_blade"), out ItemArchetype? blade).Should().BeTrue("items beyond the starter set are simulated too");
         blade!.Capabilities.Should().HaveFlag(ToolCapabilities.MeleeWeapon);
     }
@@ -179,8 +182,8 @@ public sealed class InventoryCodecAndCatalogTests
         }
 
         fullBag.SetSlot(PlayerInventoryLayout.BagLimit - 1, new ItemSlot(StarterGameCatalog.WoodLog, 10));
-        s_rules.Recipes.TryGet(1, out CraftingRecipe? wallRecipe).Should().BeTrue();
-        PlayerInventoryLayout.TryCraftInBag(fullBag, wallRecipe!, s_rules.GetMaxStackSize(StarterGameCatalog.WoodWallKit)).Should().BeFalse();
+        s_rules.Recipes.TryGet(1, out CraftingRecipe? plankRecipe).Should().BeTrue();
+        PlayerInventoryLayout.TryCraftInBag(fullBag, plankRecipe!, s_rules.GetMaxStackSize(StarterGameCatalog.WoodHammer)).Should().BeFalse();
         fullBag.GetSlot(PlayerInventoryLayout.HeadSlot).IsEmpty.Should().BeTrue();
 
         // The codec preserves UpgradeLevel and an explicit InstanceId.
@@ -277,27 +280,35 @@ public sealed class InventoryCodecAndCatalogTests
     }
 
     [Fact]
-    public void All_StructureTypes_Are_Craftable_And_Monster_Drops_Are_Valid_Items()
+    public void All_BuildHammers_Are_Craftable_And_Monster_Drops_Are_Valid_Items()
     {
-        for (byte structureType = 1; structureType <= 8; structureType++)
+        uint[] hammers = [StarterGameCatalog.WoodHammer, StarterGameCatalog.IronHammer, StarterGameCatalog.CrystalHammer];
+        for (int i = 0; i < hammers.Length; i++)
         {
-            uint kitId = s_rules.ResolveStructureKitItemId(structureType);
-            kitId.Should().NotBe(0U, $"StructureType {structureType} must have a placeable kit item");
-            s_rules.Items.TryGet(kitId, out ItemArchetype? kitDef).Should().BeTrue();
-            kitDef!.Category.Should().Be(ItemCategory.Placeable);
+            uint hammerId = hammers[i];
+            byte expectedTier = (byte)(i + 1);
+            s_rules.Items.TryGet(hammerId, out ItemArchetype? hammerDef).Should().BeTrue($"hammer {hammerId} must exist");
+            hammerDef!.Category.Should().Be(ItemCategory.Tool);
+            hammerDef.Capabilities.Should().HaveFlag(ToolCapabilities.Build);
+            hammerDef.HarvestTier.Should().Be(expectedTier);
 
             bool hasRecipe = false;
             foreach (CraftingRecipe rec in s_rules.Recipes.All)
             {
-                if (rec.Output.ItemId == kitId)
+                if (rec.Output.ItemId == hammerId)
                 {
                     hasRecipe = true;
                     break;
                 }
             }
 
-            hasRecipe.Should().BeTrue($"StructureType {structureType} kit {kitId} must have a crafting recipe");
+            hasRecipe.Should().BeTrue($"Builder's Hammer {hammerId} must have a crafting recipe");
         }
+
+        ItemSlot[] tier1Bag = [new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f)];
+        s_rules.HasBuildToolForTier(tier1Bag, 0).Should().BeTrue();
+        s_rules.HasBuildToolForTier(tier1Bag, 1).Should().BeTrue();
+        s_rules.HasBuildToolForTier(tier1Bag, 2).Should().BeFalse();
 
         // Monster economy drops must all be valid catalog items
         ushort[] monsters =

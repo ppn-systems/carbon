@@ -14,11 +14,10 @@ public sealed class VillageStructureKitTests
 {
     private static readonly StructureCatalog s_structures = StructureCatalog.LoadEmbedded();
 
-    // Villages are built from what players can build (ADR-025, ADR-027): every structure a village can emit, in any
-    // style and role, has a placeable kit item that selects it in the build tool. Positive check: the emitted types come
-    // from the generator itself, so a new furniture piece or palette entry without a kit fails here.
+    // Villages are built from what players can build (ADR-025, ADR-027, ADR-047): every structure a village can emit,
+    // in any style and role, has a valid StructureCatalog entry and a craftable Builder's Hammer covering its ToolTier.
     [Fact]
-    public void EveryStructureAVillageCanEmit_HasAPlaceableKit()
+    public void EveryStructureAVillageCanEmit_IsSupportedByBuildersHammers()
     {
         ItemRules rules = ItemRules.LoadShippedDefaults();
         StructureCatalog structures = StructureCatalog.LoadEmbedded();
@@ -43,13 +42,21 @@ public sealed class VillageStructureKitTests
             }
         }
 
+        byte maxHammerTier = 0;
+        foreach (ItemArchetype item in rules.Items.All)
+        {
+            if (item.Category == ItemCategory.Tool && (item.Capabilities & ToolCapabilities.Build) != 0 && item.HarvestTier > maxHammerTier)
+            {
+                maxHammerTier = item.HarvestTier;
+            }
+        }
+
+        Assert.True(maxHammerTier >= 3, "shipped item rules must provide Builder's Hammers up to tier 3");
         Assert.True(emitted.Count >= 10, $"only {emitted.Count} structure types seen");
         foreach (StructureType type in emitted)
         {
-            uint kit = rules.ResolveStructureKitItemId((byte)type);
-            Assert.True(kit != 0U, $"villages build {type}, but no placeable kit item places it");
-            Assert.True(rules.Items.TryGet(kit, out ItemArchetype? item) && item.Category == ItemCategory.Placeable, $"the kit of {type} is not a placeable item");
             Assert.True(structures.TryGet(type, out StructureDefinition def) && def.Cost.Count > 0, $"{type} has no build cost in structures.json");
+            Assert.True(ItemRules.RequiredBuildToolTier(def.ToolTier) <= maxHammerTier, $"no Builder's Hammer reaches tier {def.ToolTier} for {type}");
         }
     }
 }

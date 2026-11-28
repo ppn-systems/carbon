@@ -191,7 +191,7 @@ public sealed partial class AuthoritativeWorld
         int tileY,
         StructureType structureType,
         StructureRotation rotation = StructureRotation.North,
-        bool requireKit = false)
+        bool requireBuildTool = false)
     {
         if (structureType == StructureType.None)
         {
@@ -207,7 +207,7 @@ public sealed partial class AuthoritativeWorld
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (requireKit && !this.HasStructureKitLocked(state, structureType))
+            if (requireBuildTool && !this.HasBuildToolForLocked(state, structureType))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
@@ -229,7 +229,7 @@ public sealed partial class AuthoritativeWorld
         (int X, int Y)[] tiles,
         StructureType structureType,
         StructureRotation rotation = StructureRotation.North,
-        bool requireKit = false)
+        bool requireBuildTool = false)
     {
         ArgumentNullException.ThrowIfNull(tiles);
         if (structureType == StructureType.None || tiles.Length == 0 || tiles.Length > 32)
@@ -246,7 +246,7 @@ public sealed partial class AuthoritativeWorld
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (requireKit && !this.HasStructureKitLocked(state, structureType))
+            if (requireBuildTool && !this.HasBuildToolForLocked(state, structureType))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
@@ -286,11 +286,9 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private bool HasStructureKitLocked(PlayerState state, StructureType structureType)
-    {
-        uint kitItemId = _itemRules.ResolveStructureKitItemId((byte)structureType);
-        return kitItemId != 0U && state.Inventory.CountItem(kitItemId) > 0;
-    }
+    private bool HasBuildToolForLocked(PlayerState state, StructureType structureType) =>
+        _construction.Catalog.TryGet(structureType, out StructureDefinition def) &&
+        _itemRules.HasBuildToolForTier(state.Inventory.Slots, def.ToolTier);
 
     /// <summary>Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
     public WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY)
@@ -359,15 +357,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             _playerMaterials.Bind(state);
-            BuildMutationResult result = _construction.Uninstall(actor, state.Build, _playerMaterials, tileX, tileY, out StructureType uninstalledType);
-            if (result.IsSuccess && uninstalledType != StructureType.None)
-            {
-                uint kitItemId = _itemRules.ResolveStructureKitItemId((byte)uninstalledType);
-                if (kitItemId != 0U && state.Inventory.CountItem(kitItemId) == 0)
-                {
-                    _playerMaterials.TryGiveSingleItem(kitItemId, _itemRules.GetMaxStackSize(kitItemId));
-                }
-            }
+            BuildMutationResult result = _construction.Uninstall(actor, state.Build, _playerMaterials, tileX, tileY, out _);
 
             return ConstructionService.ToOutcome(result, _construction.ChunkRevision(tileX, tileY));
         }

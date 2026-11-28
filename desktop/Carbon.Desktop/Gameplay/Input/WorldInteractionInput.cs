@@ -184,7 +184,11 @@ internal sealed class WorldInteractionInput
 
                 if (!openedForgeNpc)
                 {
-                    if (TryGetHeldPlaceableType(_session, out StructureType heldStructure) && palette.Rotation != StructureRotation.North)
+                    if (IsHoldingBuildHammer(_session) && !palette.IsOpen)
+                    {
+                        palette.IsOpen = true;
+                    }
+                    else if (TryGetHeldPlaceableType(_session, out StructureType heldStructure) && palette.Rotation != StructureRotation.North)
                     {
                         int clickTileX = (int)MathF.Floor(aimWorld.X / tileSize);
                         int clickTileY = (int)MathF.Floor(aimWorld.Y / tileSize);
@@ -277,6 +281,10 @@ internal sealed class WorldInteractionInput
             {
                 palette.ClearTool();
             }
+            else if (input.RightClickPressed && IsHoldingBuildHammer(_session) && !palette.IsOpen)
+            {
+                palette.IsOpen = true;
+            }
             else
             {
                 _ = _session.TryDemolishStructure(mouseWorld, out _);
@@ -304,5 +312,16 @@ internal sealed class WorldInteractionInput
 
         structureType = StructureType.None;
         return false;
+    }
+
+    private static bool IsHoldingBuildHammer(IWorldSession session)
+    {
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        session.CopyInventorySlots(slots);
+        ItemSlot active = session.SelectedHotbarSlot < slots.Length ? slots[session.SelectedHotbarSlot] : ItemSlot.Empty;
+        return !active.IsEmpty &&
+            session.Items.Rules.Items.TryGet(active.ItemId, out ItemArchetype? def) &&
+            def.Category == ItemCategory.Tool &&
+            (def.Capabilities & ToolCapabilities.Build) != 0;
     }
 }

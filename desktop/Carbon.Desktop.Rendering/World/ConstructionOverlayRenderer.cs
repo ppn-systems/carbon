@@ -126,7 +126,16 @@ internal sealed class ConstructionOverlayRenderer
             }
 
             bool valid = code == BuildResultCode.Ok;
-            DrawFootprintArt(batch, art, type, tx, ty, width, height, tileSize, valid ? (byte)130 : (byte)90);
+            byte previewAlpha = valid ? (byte)130 : (byte)90;
+            if (type is StructureType.WoodDoor or StructureType.StoneDoor or StructureType.MetalDoor &&
+                world.ChunkWorld is { } chunkWorld)
+            {
+                SmartStructureBaker.DrawDoorPreview(batch, chunkWorld, type, tx, ty, rotation, tileSize, isOpen: false, previewAlpha);
+            }
+            else
+            {
+                DrawFootprintArt(batch, art, type, tx, ty, width, height, tileSize, previewAlpha);
+            }
 
             RectangleF area = new(tx * tileSize, ty * tileSize, width * tileSize, height * tileSize);
             batch.FillRectangle(Inset(area, 2f), valid ? s_validFill : s_invalidFill);

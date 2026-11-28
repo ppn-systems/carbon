@@ -155,13 +155,15 @@ public sealed class ConstructionServiceTests
             ItemArchetype? best = null;
             foreach (ItemArchetype item in _rules.Items.All)
             {
-                if (item.Category == ItemCategory.Tool && (best is null || item.HarvestTier > best.HarvestTier))
+                if (item.Category == ItemCategory.Tool &&
+                    (item.Capabilities & ToolCapabilities.Build) != 0 &&
+                    (best is null || item.HarvestTier > best.HarvestTier))
                 {
                     best = item;
                 }
             }
 
-            return best ?? throw new InvalidOperationException("The shipped catalog has no tools.");
+            return best ?? throw new InvalidOperationException("The shipped catalog has no builder hammers.");
         }
     }
 

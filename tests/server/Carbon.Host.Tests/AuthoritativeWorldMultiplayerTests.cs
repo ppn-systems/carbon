@@ -268,12 +268,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Gold: 5_000);
 
             world.TryEnterWorld(connectionId: 101UL, scout).Status.Should().Be(OpStatus.Ok);
-            // recipes.json: planks are hand-crafted anywhere; walls need a built workbench nearby.
+            // recipes.json: planks are hand-crafted anywhere; stone pickaxe needs a built workbench nearby.
             world.ItemRules.RecipeCatalog.TryGetByCode("wood_plank", out CraftingRecipe? plankRecipe).Should().BeTrue();
-            world.ItemRules.RecipeCatalog.TryGetByCode("wood_wall", out CraftingRecipe? wallRecipe).Should().BeTrue();
+            world.ItemRules.RecipeCatalog.TryGetByCode("stone_pickaxe", out CraftingRecipe? pickRecipe).Should().BeTrue();
             world.TryCraftRecipe(101UL, recipeId: (ushort)plankRecipe!.Id, quantity: 2).Should().Be(OpStatus.Ok);
             sink.SlotChanges.Should().NotBeEmpty();
-            world.TryCraftRecipe(101UL, recipeId: (ushort)wallRecipe!.Id, quantity: 1).Should().Be(OpStatus.OutOfRange, "wood walls are crafted at a workbench");
+            world.TryCraftRecipe(101UL, recipeId: (ushort)pickRecipe!.Id, quantity: 1).Should().Be(OpStatus.OutOfRange, "stone pickaxe is crafted at a workbench");
             world.TryCraftRecipe(101UL, recipeId: 9999, quantity: 1).Should().Be(OpStatus.NotFound);
 
             List<(ushort SlotIndex, ItemSlot Slot)> invSnapshot = [];
@@ -512,7 +512,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             InventoryContainer scoutInv = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(scoutInv, startingClass: 1);
             scoutInv.SetSlot(3, new ItemSlot(StarterGameCatalog.ArcaneStaff, 1, 0UL, 190f));
-            scoutInv.SetSlot(4, new ItemSlot(StarterGameCatalog.ForgeAnvilKit, 2));
+            scoutInv.SetSlot(4, new ItemSlot(StarterGameCatalog.IronHammer, 1, 0UL, 220f));
             scoutInv.SetSlot(9, new ItemSlot(StarterGameCatalog.IronOre, 30));
             scoutInv.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 30));
             scoutInv.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 30));

@@ -99,9 +99,9 @@ public sealed class TickQueuedWorldCommandTests
     {
         using WorldFixture f = await WorldFixture.CreateAsync().ConfigureAwait(true);
 
-        // Starter loadout: slot 4 holds 6 wood wall kits.
+        // Starter loadout: slot 7 holds 18 wood logs.
         Task<WorldMutationOutcome> pending = f.World
-            .SubmitSplitInventorySlotAsync(ConnectionId, 4, 20, 2, (ushort)StarterGameCatalog.WoodWallKit)
+            .SubmitSplitInventorySlotAsync(ConnectionId, 7, 20, 6, (ushort)StarterGameCatalog.WoodLog)
             .AsTask();
         pending.IsCompleted.Should().BeFalse("splits run inside the tick (ADR-020, ADR-017)");
 
@@ -109,8 +109,8 @@ public sealed class TickQueuedWorldCommandTests
 
         (await pending.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         InventoryContainer saved = LoadSavedInventory(f);
-        saved.GetSlot(4).Should().Be(new ItemSlot(StarterGameCatalog.WoodWallKit, 4));
-        saved.GetSlot(20).Should().Be(new ItemSlot(StarterGameCatalog.WoodWallKit, 2));
+        saved.GetSlot(7).Should().Be(new ItemSlot(StarterGameCatalog.WoodLog, 12));
+        saved.GetSlot(20).Should().Be(new ItemSlot(StarterGameCatalog.WoodLog, 6));
     }
 
     [Fact]
@@ -118,19 +118,19 @@ public sealed class TickQueuedWorldCommandTests
     {
         using WorldFixture f = await WorldFixture.CreateAsync().ConfigureAwait(true);
 
-        Task<WorldMutationOutcome> move = f.World.SubmitMoveInventorySlotAsync(ConnectionId, 4, 5, (ushort)StarterGameCatalog.WoodWallKit).AsTask();
+        Task<WorldMutationOutcome> move = f.World.SubmitMoveInventorySlotAsync(ConnectionId, 3, 4, (ushort)StarterGameCatalog.BerryHerb).AsTask();
         Task<WorldMutationOutcome> destroy = f.World
-            .SubmitDestroyInventoryItemAsync(ConnectionId, 4, -1, (ushort)StarterGameCatalog.WoodWallKit)
+            .SubmitDestroyInventoryItemAsync(ConnectionId, 3, -1, (ushort)StarterGameCatalog.BerryHerb)
             .AsTask();
 
         f.World.StepFixedTick();
 
         (await move.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         (await destroy.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status
-            .Should().Be(OpStatus.Conflict, "the move ran first in the same tick and put the door kit in slot 4");
+            .Should().Be(OpStatus.Conflict, "the move ran first in the same tick and swapped the hammer into slot 3");
         InventoryContainer saved = LoadSavedInventory(f);
-        saved.GetSlot(4).ItemId.Should().Be(StarterGameCatalog.WoodDoorKit);
-        saved.GetSlot(5).ItemId.Should().Be(StarterGameCatalog.WoodWallKit);
+        saved.GetSlot(3).ItemId.Should().Be(StarterGameCatalog.WoodHammer);
+        saved.GetSlot(4).ItemId.Should().Be(StarterGameCatalog.BerryHerb);
     }
 
     [Fact]

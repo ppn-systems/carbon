@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using Carbon.Data.Registry;
+using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
@@ -120,6 +121,38 @@ public sealed class ItemRules
         this.Items.TryGet(itemId, out ItemArchetype? def) && !string.IsNullOrEmpty(def.ActionHint)
             ? def.ActionHint
             : "Empty Hand | Forage Bushes & Punch (12 dmg)";
+
+    /// <summary>Returns the normalized minimum Builder's Hammer tier required for a structure (<c>1</c> when <paramref name="structureToolTier"/> is <c>0</c>).</summary>
+    public static byte RequiredBuildToolTier(byte structureToolTier) => structureToolTier < 1 ? (byte)1 : structureToolTier;
+
+    /// <summary>Returns the highest <c>HarvestTier</c> among carried <see cref="ToolCapabilities.Build"/> tools in bag/hotbar slots (<c>0..35</c>), or <c>0</c> when none is carried.</summary>
+    public byte GetBestBuildToolTier(ReadOnlySpan<ItemSlot> slots)
+    {
+        byte best = 0;
+        int bagCount = Math.Min(PlayerInventoryLayout.BagLimit, slots.Length);
+        for (int i = 0; i < bagCount; i++)
+        {
+            ItemSlot slot = slots[i];
+            if (slot.IsEmpty || slot.Quantity <= 0)
+            {
+                continue;
+            }
+
+            if (this.Items.TryGet(slot.ItemId, out ItemArchetype? def) &&
+                def.Category == ItemCategory.Tool &&
+                (def.Capabilities & ToolCapabilities.Build) != 0 &&
+                def.HarvestTier > best)
+            {
+                best = def.HarvestTier;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Returns whether <paramref name="slots"/> carries a Builder's Hammer meeting <see cref="RequiredBuildToolTier(byte)"/>.</summary>
+    public bool HasBuildToolForTier(ReadOnlySpan<ItemSlot> slots, byte structureToolTier) =>
+        this.GetBestBuildToolTier(slots) >= RequiredBuildToolTier(structureToolTier);
 
     /// <summary>Resolves the inventory placeable kit item ID corresponding to <paramref name="structureType"/>.</summary>
     /// <param name="structureType">Structure type byte.</param>

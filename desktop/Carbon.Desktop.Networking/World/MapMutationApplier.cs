@@ -154,7 +154,28 @@ internal sealed class MapMutationApplier
     /// <param name="doorState">The authoritative door state for a door structure.</param>
     public void ApplyStructureChanged(ChunkWorld2D world, int tileX, int tileY, byte structureType, byte doorState)
     {
-        _dirtyChunks.Add((Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+        int cx = Chunk2D.ToChunkCoord(tileX);
+        int cy = Chunk2D.ToChunkCoord(tileY);
+        int lx = tileX - (cx * Chunk2D.Size);
+        int ly = tileY - (cy * Chunk2D.Size);
+        _dirtyChunks.Add((cx, cy));
+        if (lx == 0)
+        {
+            _dirtyChunks.Add((cx - 1, cy));
+        }
+        else if (lx == Chunk2D.Size - 1)
+        {
+            _dirtyChunks.Add((cx + 1, cy));
+        }
+
+        if (ly == 0)
+        {
+            _dirtyChunks.Add((cx, cy - 1));
+        }
+        else if (ly == Chunk2D.Size - 1)
+        {
+            _dirtyChunks.Add((cx, cy + 1));
+        }
 
         if (structureType == 0)
         {

@@ -274,44 +274,47 @@ public sealed class MultiplayerSessionTests
                     await Task.Delay(10).ConfigureAwait(true);
                 }
 
-                // 5. Place wood wall using hotbar slot 4 via Authenticated UDP primary action.
+                clientA.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
+
+                // 5. Place wood wall via Architect Build Palette + Builder's Hammer (slot 4) over encrypted TCP.
                 Vector2 posA = clientA.LocalPlayerInterpolatedPosition;
                 int ptx = (int)MathF.Floor(posA.X / 32f);
                 int pty = (int)MathF.Floor(posA.Y / 32f);
-                int placeX = ptx + 2;
+                int placeX = ptx + 1;
                 int placeY = pty;
                 bool foundPlaceTile = false;
-                for (int dy = -2; dy <= 2 && !foundPlaceTile; dy++)
+                for (int radius = 1; radius <= 2 && !foundPlaceTile; radius++)
                 {
-                    for (int dx = -2; dx <= 2; dx++)
+                    for (int dy = -radius; dy <= radius && !foundPlaceTile; dy++)
                     {
-                        if (dx == 0 && dy == 0)
+                        for (int dx = -radius; dx <= radius; dx++)
                         {
-                            continue;
-                        }
+                            if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius)
+                            {
+                                continue;
+                            }
 
-                        int tx = ptx + dx;
-                        int ty = pty + dy;
-                        MapTile tile = clientA.ChunkWorld.GetTileAtWorld(tx, ty);
-                        if (tile.Biome is not BiomeType.DeepOcean and not BiomeType.ShallowWater &&
-                            !clientA.ChunkWorld.HasActivePropAt(tx, ty) &&
-                            !clientA.ChunkWorld.Buildings.TryGetStructure(tx, ty, out _))
-                        {
-                            placeX = tx;
-                            placeY = ty;
-                            foundPlaceTile = true;
-                            break;
+                            int tx = ptx + dx;
+                            int ty = pty + dy;
+                            MapTile tile = clientA.ChunkWorld.GetTileAtWorld(tx, ty);
+                            if (tile.Biome is not BiomeType.DeepOcean and not BiomeType.ShallowWater &&
+                                !clientA.ChunkWorld.HasActivePropAt(tx, ty) &&
+                                !clientA.ChunkWorld.Buildings.TryGetStructure(tx, ty, out _))
+                            {
+                                placeX = tx;
+                                placeY = ty;
+                                foundPlaceTile = true;
+                                break;
+                            }
                         }
                     }
                 }
 
-                clientA.SelectHotbarSlot(4);
                 clientA.PreviewPlacement(placeX, placeY, StructureType.WoodWall, StructureRotation.North, out _, out _)
                     .Should().Be(BuildResultCode.Ok, "the client preview runs the same rules as the server");
-                Vector2 placeAim = new((placeX + 0.5f) * 32f, (placeY + 0.5f) * 32f);
-                clientA.TriggerPrimaryAction(placeAim, out _).Should().BeTrue();
+                clientA.TryPlaceStructure(placeX, placeY, StructureType.WoodWall, StructureRotation.North).Should().BeTrue();
 
-                // The kit places a blueprint; the 3 starter wood logs are delivered and 120 work takes 60 ticks.
+                // The Builder's Hammer places a blueprint; the 3 starter wood logs are delivered and 120 work takes 60 ticks.
                 // Meanwhile both clients receive the site and its progress as MapConstructionChanged pushes.
                 List<ConstructionMarker> markers = [];
                 bool sawSite = false;

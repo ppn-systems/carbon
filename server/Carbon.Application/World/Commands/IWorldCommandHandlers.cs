@@ -12,9 +12,9 @@ internal interface IWorldCommandHandlers
 {
     WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY);
 
-    WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation, bool requireKit = false);
+    WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation, bool requireBuildTool = false);
 
-    WorldMutationOutcome TryPlaceStructureBatch(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation, bool requireKit = false);
+    WorldMutationOutcome TryPlaceStructureBatch(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation, bool requireBuildTool = false);
 
     WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY);
 

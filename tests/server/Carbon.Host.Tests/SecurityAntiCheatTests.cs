@@ -37,16 +37,16 @@ public sealed class SecurityAntiCheatTests
     private const ulong Conn = 4_200UL;
 
     [Fact]
-    public async Task SubmitPlaceStructureAsync_WithoutKit_ReturnsForbidden_AndWithKit_Succeeds()
+    public async Task SubmitPlaceStructureAsync_WithoutBuildHammer_ReturnsForbidden_AndEnforcesHammerTier()
     {
         AuthoritativeWorld world = CreateWorld(new RecordingOutboundSink());
         Vector2 pos = world.DefaultSpawnWorldPosition;
         int tx = (int)MathF.Floor(pos.X / TileSize);
         int ty = (int)MathF.Floor(pos.Y / TileSize);
 
-        // Hero has only wood logs (materials), NO WoodWall kit.
-        byte[] invWithoutKit = SerializeBag(new ItemSlot(StarterGameCatalog.WoodLog, 10));
-        world.TryEnterWorld(Conn, Character("NoKit", pos.X, pos.Y, invWithoutKit)).Status.Should().Be(OpStatus.Ok);
+        // Hero has only materials (wood logs + stone), NO Builder's Hammer.
+        byte[] invWithoutHammer = SerializeBag(new ItemSlot(StarterGameCatalog.WoodLog, 10), new ItemSlot(StarterGameCatalog.StoneChunk, 10));
+        world.TryEnterWorld(Conn, Character("NoHammer", pos.X, pos.Y, invWithoutHammer)).Status.Should().Be(OpStatus.Ok);
 
         (int buildTx, int buildTy) = FindFreeAdjacentTile(world, tx, ty);
         ValueTask<WorldMutationOutcome> refusedTask = world.SubmitPlaceStructureAsync(Conn, buildTx, buildTy, StructureType.WoodWall);
@@ -54,11 +54,16 @@ public sealed class SecurityAntiCheatTests
         WorldMutationOutcome refused = await refusedTask.ConfigureAwait(true);
         _ = refused.Status.Should().Be(OpStatus.Forbidden);
 
-        // Re-enter with matching WoodWall kit + wood logs.
-        uint woodWallKitId = world.ItemRules.ResolveStructureKitItemId((byte)StructureType.WoodWall);
-        _ = woodWallKitId.Should().NotBe(0U);
-        byte[] invWithKit = SerializeBag(new ItemSlot(woodWallKitId, 1), new ItemSlot(StarterGameCatalog.WoodLog, 10));
-        world.TryEnterWorld(Conn, Character("WithKit", pos.X, pos.Y, invWithKit)).Status.Should().Be(OpStatus.Ok);
+        // Enter with Tier 1 WoodHammer: WoodWall (T1) succeeds, StoneWall (T2) is Forbidden.
+        byte[] invWithTier1Hammer = SerializeBag(
+            new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f),
+            new ItemSlot(StarterGameCatalog.WoodLog, 10),
+            new ItemSlot(StarterGameCatalog.StoneChunk, 10));
+        world.TryEnterWorld(Conn, Character("WithWoodHammer", pos.X, pos.Y, invWithTier1Hammer)).Status.Should().Be(OpStatus.Ok);
+
+        ValueTask<WorldMutationOutcome> stoneRefusedTask = world.SubmitPlaceStructureAsync(Conn, buildTx, buildTy, StructureType.StoneWall);
+        world.StepFixedTick();
+        _ = (await stoneRefusedTask.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
 
         ValueTask<WorldMutationOutcome> acceptedTask = world.SubmitPlaceStructureAsync(Conn, buildTx, buildTy, StructureType.WoodWall);
         world.StepFixedTick();

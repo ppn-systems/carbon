@@ -179,6 +179,30 @@ public sealed class ConstructionLifecycleTests
     }
 
     [Fact]
+    public void PlaceBlueprint_DoorBetweenNorthSouthWalls_AutoOrientsEastAndSupportsExplicitRotation()
+    {
+        // Vertical wall run at x=4: walls at (4,0) and (4,2); door placed at (4,1) with North snaps to East.
+        this.BuildComplete(4, 0, StructureType.WoodWall, actorX: 4, actorY: 1);
+        this.BuildComplete(4, 2, StructureType.WoodWall, actorX: 4, actorY: 1);
+
+        BuildMutationResult nsDoor = _service.PlaceBlueprint(Owner(4, 1), 4, 1, StructureType.WoodDoor, StructureRotation.North);
+        nsDoor.Code.Should().Be(BuildResultCode.Ok);
+        _ledger.TryGetSiteAt(4, 1, out _, out _, out ConstructionSite nsSite).Should().BeTrue();
+        nsSite.Rotation.Should().Be(StructureRotation.East, "N-S doorway auto-aligns vertically");
+
+        // Four-way junction at (10,10): explicit West rotation is preserved because WoodDoor is rotatable.
+        this.BuildComplete(10, 9, StructureType.WoodWall, actorX: 10, actorY: 10);
+        this.BuildComplete(10, 11, StructureType.WoodWall, actorX: 10, actorY: 10);
+        this.BuildComplete(9, 10, StructureType.WoodWall, actorX: 10, actorY: 10);
+        this.BuildComplete(11, 10, StructureType.WoodWall, actorX: 10, actorY: 10);
+
+        BuildMutationResult junctionDoor = _service.PlaceBlueprint(Owner(10, 10), 10, 10, StructureType.WoodDoor, StructureRotation.West);
+        junctionDoor.Code.Should().Be(BuildResultCode.Ok);
+        _ledger.TryGetSiteAt(10, 10, out _, out _, out ConstructionSite junctionSite).Should().BeTrue();
+        junctionSite.Rotation.Should().Be(StructureRotation.West);
+    }
+
+    [Fact]
     public void ApplyDeconstructionWork_CompletedWallOfRoom_RefundsFractionAndUpdatesAutotileAndRooms()
     {
         // 3x3 ring of wood walls around the interior tile (1,1).

@@ -111,7 +111,7 @@ The server reads the file from its config directory (`ServerGameData.LoadStructu
 
 | Request | Behaviour |
 | :--- | :--- |
-| `MapStructurePlace` (type, tile, `Rotation`) and the primary action with a placeable kit selected | Places a blueprint owned by the character, delivers what the inventory holds, and makes it the player's build job. Kits select a blueprint and are not consumed. |
+| `MapStructurePlace` (type, tile, `Rotation`) via `[B]` Architect Palette | Requires carrying a **Builder's Hammer** (`ToolCapabilities.Build`, T1/T2/T3 matching `Math.Max(1, def.ToolTier)`, ADR-047). Places a blueprint owned by the character, delivers what the inventory holds, and makes it the player's build job (replaces the old 23 non-consumed structure kit items). |
 | Fixed tick | Each player's job tops up deliveries and adds `builderWorkPerSecond / tickRate` work. It pauses while the player is out of reach, short of materials, lacks a tool tier, or someone stands in the frame. When the structure completes or is removed, `MapStructureChanged` is pushed for every footprint tile. |
 | `MapStructureDemolish` | Cancels a blueprint (100% refund) or starts deconstruction. Only the owner, or players the owner granted, may deconstruct (`Forbidden` otherwise). |
 | Tool strike on a structure | `BuildingService.ApplyDamage`, gated by the tool's harvest tier. A destroyed structure drops 25% of its materials as ground loot. |
@@ -122,7 +122,8 @@ The server reads the file from its config directory (`ServerGameData.LoadStructu
 - Placement and completion check all living entities (`IsLivingEntityOnTileLocked`, including players, monsters, and NPCs).
 - **Replace-in-place (ADR-046):** compatible wall/floor upgrades and doors placed directly over walls keep the old structure intact (preserving enclosure and roof) until construction completes, then swap atomically with 75% refund of the old cost.
 - **Smart auto-doors (ADR-046):** `DoorAutomationService` opens closed permitted doors when approached, closes `Open` doors once clear, and respects `DoorState.HoldOpen`.
-- **Repairs & Minifiable uninstall (ADR-046):** `MapStructureRepair` (`0x1108`) heals damaged structures over ticks; `MapStructureUninstall` (`0x1109`) packs `minifiable` furniture/stations back with 100% material refund and kit preservation.
+- **Repairs & Minifiable uninstall (ADR-046):** `MapStructureRepair` (`0x1108`) heals damaged structures over ticks; `MapStructureUninstall` (`0x1109`) packs `minifiable` furniture/stations back with 100% material refund (no kit item needed, ADR-047).
+- **Smart walls, doors & floors (ADR-047):** `SmartStructureBaker` bakes seamless 16-state 2.5D autotiled walls, auto-aligned & `[R]`-rotatable horizontal/vertical doors, full-bleed floors with exposed-edge trim, and `FloorBeneath` underlay beneath doors/furniture/stations.
 - **Room roles, bridges, defenses, siege, no-roof, & persisted permissions (ADR-046):**
   - `RoomRoleClassifier` classifies enclosed `Bedroom` (+25% comfortable sleep stamina regen), `Workshop` (+25% craft XP), `Kitchen` (+15% meal restore), and `Storeroom`.
   - `WoodBridge` spans `ShallowWater` and allows building/dry walking on top; `WoodFence` / `Barricade` provide tactical cover & slow traversal; `SpikeTrap` triggers damage against stepping monsters.

@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -15,8 +16,8 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Items.Repair;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Rendering.Hud.Repair;
 
@@ -28,8 +29,6 @@ namespace Carbon.Desktop.Rendering.Hud.Repair;
 /// </summary>
 public sealed class RepairModalWidget
 {
-    private const string AnvilItemCode = "forge_anvil";
-
     private static readonly ColorRgba s_barBack = new(10, 14, 22, 235);
     private static readonly ColorRgba s_barNow = new(234, 179, 8, 255);
     private static readonly ColorRgba s_barGain = new(74, 222, 128, 150);
@@ -169,12 +168,7 @@ public sealed class RepairModalWidget
 
         RectangleF stage = RepairLayout.StageRect(ox, oy);
         Vector2 center = new(stage.X + (stage.Width * 0.5f), stage.Y + 40f);
-        if (art is not null &&
-            world.Items.Rules.ItemCatalog.TryGetByCode(AnvilItemCode, out ItemCatalogEntry? anvilItem) &&
-            art.TryGetItem(anvilItem.Id, out CompiledItemVectorArt? anvilArt))
-        {
-            VectorRigRenderer.DrawItemIcon(batch, anvilArt, new Vector2(center.X, stage.Bottom - 22f), 60f);
-        }
+        DrawAnvilStructureIcon(batch, art, new Vector2(center.X, stage.Bottom - 22f), 60f);
 
         state.Vfx.DrawBehind(batch, center, stage);
         if (plan.HasItem && art is not null && art.TryGetItem(plan.ItemId, out CompiledItemVectorArt? itemArt))
@@ -216,12 +210,14 @@ public sealed class RepairModalWidget
             {
                 icon = coin;
             }
-            else if (art is not null)
+            else if (art is not null && rows[i].Kind == RepairRequirementKind.Material)
             {
-                uint iconItem = rows[i].Kind == RepairRequirementKind.Material ? rows[i].ItemId
-                    : world.Items.Rules.ItemCatalog.TryGetByCode(AnvilItemCode, out ItemCatalogEntry? kit) ? kit.Id
-                    : 0U;
-                _ = art.TryGetItem(iconItem, out icon);
+                _ = art.TryGetItem(rows[i].ItemId, out icon);
+            }
+            else if (rows[i].Kind != RepairRequirementKind.Gold)
+            {
+                DrawAnvilStructureIcon(batch, art, at, 16f);
+                continue;
             }
 
             if (icon is not null)
@@ -386,6 +382,23 @@ public sealed class RepairModalWidget
         table.TryQuote(in item, 1, RepairVenue.Station, out RepairQuote quote) == RepairError.None ? quote.MaxDurability : 0f;
 
     private static long Whole(float value) => (long)MathF.Round(value);
+
+    private static void DrawAnvilStructureIcon(GeometryBatch batch, IVectorArtRepository? art, Vector2 center, float sizePx)
+    {
+        if (art is null || !art.TryGetStructure((byte)StructureType.ForgeAnvil, out CompiledStructureArt? anvilArt) || anvilArt.Shapes.Length == 0)
+        {
+            return;
+        }
+
+        float scale = sizePx / 32f;
+        Vector2 origin = center - new Vector2(16f * scale, 16f * scale);
+        BonePose pose = BonePose.Identity;
+        CompiledVectorShape[] shapes = anvilArt.Shapes;
+        for (int s = 0; s < shapes.Length; s++)
+        {
+            VectorRigRenderer.DrawShapeAt(batch, in shapes[s], in pose, origin, scale, scale, hitFlash: 0f, alpha: 255);
+        }
+    }
 
     private static ColorRgba DurabilityColor(float share) =>
         share < 0.25f ? new ColorRgba(239, 68, 68, 255) : share < 0.75f ? s_barNow : new ColorRgba(74, 222, 128, 255);

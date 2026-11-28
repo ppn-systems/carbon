@@ -208,6 +208,7 @@ public sealed class StaminaWorldTests
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
             inv.SetSlot(0, new ItemSlot(StarterGameCatalog.WoodAxe, 1, 0, 120f));
             inv.SetSlot(1, new ItemSlot(StarterGameCatalog.WoodLog, 12));
+            inv.SetSlot(2, new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0, 120f));
             CharacterRecord hero = new(
                 Guid.NewGuid(),
                 Guid.NewGuid(),

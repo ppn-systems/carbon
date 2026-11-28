@@ -978,15 +978,14 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        uint kitItemId = _items.Rules.ResolveStructureKitItemId((byte)structureType);
-        if (kitItemId == 0U)
+        if (_structures.Current is not { } catalog || !catalog.TryGet(structureType, out StructureDefinition def))
         {
             return false;
         }
 
         lock (_worldGate)
         {
-            if (_inventory.CountItem(kitItemId) <= 0)
+            if (!_items.Rules.HasBuildToolForTier(_inventory.Slots, def.ToolTier))
             {
                 return false;
             }
@@ -1005,15 +1004,14 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        uint kitItemId = _items.Rules.ResolveStructureKitItemId((byte)structureType);
-        if (kitItemId == 0U)
+        if (_structures.Current is not { } catalog || !catalog.TryGet(structureType, out StructureDefinition def))
         {
             return false;
         }
 
         lock (_worldGate)
         {
-            if (_inventory.CountItem(kitItemId) <= 0)
+            if (!_items.Rules.HasBuildToolForTier(_inventory.Slots, def.ToolTier))
             {
                 return false;
             }

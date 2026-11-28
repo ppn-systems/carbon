@@ -127,10 +127,10 @@ public sealed class WorldCommandExecutorTests
 
         public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => this.Tile($"HarvestProp {connectionId} {tileX} {tileY}");
 
-        public WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation, bool requireKit = false) =>
+        public WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation, bool requireBuildTool = false) =>
             this.Tile($"PlaceStructure {connectionId} {tileX} {tileY} {structureType} {rotation}");
 
-        public WorldMutationOutcome TryPlaceStructureBatch(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation, bool requireKit = false) =>
+        public WorldMutationOutcome TryPlaceStructureBatch(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation, bool requireBuildTool = false) =>
             this.Tile($"PlaceStructureBatch {connectionId} {tiles.Length} {structureType} {rotation}");
 
         public WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY) => this.Tile($"DemolishStructure {connectionId} {tileX} {tileY}");

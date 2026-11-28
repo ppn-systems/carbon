@@ -46,11 +46,8 @@
         { "item": "greater_health_potion", "weight": 1, "min": 1, "max": 2 },
         { "item": "wood_axe", "weight": 2, "min": 1, "max": 2 },
         { "item": "stone_pickaxe", "weight": 2, "min": 1, "max": 2 },
-        { "item": "workbench_kit", "weight": 2, "min": 1, "max": 1 },
-        { "item": "stove_kit", "weight": 1, "min": 1, "max": 1 },
-        { "item": "wood_wall", "weight": 2, "min": 4, "max": 12 },
-        { "item": "wood_door", "weight": 1, "min": 1, "max": 3 },
-        { "item": "wood_floor", "weight": 2, "min": 6, "max": 16 }
+        { "item": "wood_hammer", "weight": 2, "min": 1, "max": 1 },
+        { "item": "iron_hammer", "weight": 1, "min": 1, "max": 1 }
       ]
     },
     {

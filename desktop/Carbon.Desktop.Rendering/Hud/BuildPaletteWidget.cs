@@ -245,11 +245,11 @@ internal sealed class BuildPaletteWidget
 
                 StructureDefinition def = _categoryItems[i];
                 bool selected = state.ToolMode == BuildToolMode.Place && state.SelectedStructure == def.Type;
-                bool hasKit = HasStructureKit(world, def.Type);
+                bool hasHammer = HasRequiredHammer(world, def.ToolTier);
                 ColorRgba fill = selected ? CarbonUiPalette.SlotSelectedFill : CarbonUiPalette.SlotFill;
                 ColorRgba border = selected
                     ? CarbonUiPalette.BorderActive
-                    : (hasKit ? CarbonUiPalette.BorderSubtle : CarbonUiPalette.DangerBorder);
+                    : (hasHammer ? CarbonUiPalette.BorderSubtle : CarbonUiPalette.DangerBorder);
                 skin.DrawSlot(spriteBatch, in slotRect, fill, border);
             }
         }
@@ -300,8 +300,8 @@ internal sealed class BuildPaletteWidget
             }
 
             StructureDefinition def = _categoryItems[i];
-            bool hasKit = HasStructureKit(world, def.Type);
-            byte alpha = hasKit ? (byte)255 : (byte)110;
+            bool hasHammer = HasRequiredHammer(world, def.ToolTier);
+            byte alpha = hasHammer ? (byte)255 : (byte)110;
             if (art is not null && art.TryGetStructure((byte)def.Type, out CompiledStructureArt? structArt) && structArt.Shapes.Length > 0)
             {
                 Vector2 origin = new(slotRect.X + ((slotRect.Width - 32f) * 0.5f), slotRect.Y + ((slotRect.Height - 32f) * 0.5f));
@@ -371,10 +371,11 @@ internal sealed class BuildPaletteWidget
                 }
 
                 StructureDefinition def = _categoryItems[i];
-                if (!HasStructureKit(world, def.Type))
+                if (!HasRequiredHammer(world, def.ToolTier))
                 {
-                    string noKit = CarbonUiSkin.TruncateToWidth(font, GameText.Get("build.palette.no_kit"), slotRect.Width - 4f, 0.65f);
-                    CarbonUiSkin.DrawCenteredText(spriteBatch, font, noKit, new RectangleF(slotRect.X, slotRect.Y + slotRect.Height - 14f, slotRect.Width, 12f), CarbonUiPalette.DangerBorder, CarbonUiPalette.TextOutline, 0.65f);
+                    byte requiredTier = ItemRules.RequiredBuildToolTier(def.ToolTier);
+                    string needHammer = CarbonUiSkin.TruncateToWidth(font, GameText.Format("build.palette.need_hammer", new TextArg("tier", requiredTier)), slotRect.Width - 4f, 0.62f);
+                    CarbonUiSkin.DrawCenteredText(spriteBatch, font, needHammer, new RectangleF(slotRect.X, slotRect.Y + slotRect.Height - 14f, slotRect.Width, 12f), CarbonUiPalette.DangerBorder, CarbonUiPalette.TextOutline, 0.62f);
                 }
             }
         }
@@ -402,25 +403,11 @@ internal sealed class BuildPaletteWidget
         return new RectangleF(x, y, PanelWidth, PanelHeight);
     }
 
-    internal static bool HasStructureKit(IWorldReadModel world, StructureType structureType)
+    internal static bool HasRequiredHammer(IWorldReadModel world, byte structureToolTier)
     {
-        uint kitId = world.Items.Rules.ResolveStructureKitItemId((byte)structureType);
-        if (kitId == 0U)
-        {
-            return false;
-        }
-
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
-        for (int i = 0; i < slots.Length; i++)
-        {
-            if (slots[i].ItemId == kitId && slots[i].Quantity > 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return world.Items.Rules.HasBuildToolForTier(slots, structureToolTier);
     }
 
     private static void CollectCategoryDefinitions(StructureCatalog catalog, StructureCategory category, List<StructureDefinition> output)
