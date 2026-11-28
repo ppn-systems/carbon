@@ -478,7 +478,7 @@ public sealed partial class MultiplayerSession
             Vector2 rejoinPos = new(enter.PositionX, enter.PositionY);
             ulong worldSeed = enter.WorldSeed;
             float frequency = enter.Frequency;
-            this.PostWorldMutation(() => this.RebuildWorldForRejoin(rejoinPos, worldSeed, frequency));
+            this.PostWorldMutation(WorldInboxEvent.ForRejoin(rejoinPos, worldSeed, frequency));
         }
     }
 
@@ -766,16 +766,7 @@ public sealed partial class MultiplayerSession
                 receivedDelta = true;
 
                 // Imported on the main thread so the renderer never reads a chunk mid-import (audit TS-2).
-                this.PostWorldMutation(() =>
-                {
-                    if (_chunkWorld is not null)
-                    {
-                        _chunkWorld.ImportDelta(domainDelta);
-                        this.OnChunkDeltaImportedLocked(domainDelta);
-                    }
-
-                    _dirtyChunks.Add((cx, cy));
-                });
+                this.PostWorldMutation(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta));
             }
 
             _chunkRequests.Completed(key, receivedDelta ? ChunkRequestResult.Delta : ChunkRequestResult.NoDelta);
@@ -1251,7 +1242,7 @@ public sealed partial class MultiplayerSession
         float durability = pkt.Durability;
         bool isDestroyed = pkt.IsDestroyed;
         TreeGrowthStage stage = pkt.GrowthStage <= (byte)TreeGrowthStage.Young ? (TreeGrowthStage)pkt.GrowthStage : TreeGrowthStage.Mature;
-        this.PostWorldMutation(() => this.ApplyMapPropChanged(tileX, tileY, durability, isDestroyed, stage));
+        this.PostWorldMutation(WorldInboxEvent.ForPropChanged(tileX, tileY, durability, isDestroyed, stage));
     }
 
     private void ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)
@@ -1281,7 +1272,7 @@ public sealed partial class MultiplayerSession
         int tileY = pkt.TileY;
         byte structureType = pkt.StructureType;
         byte doorState = pkt.DoorState;
-        this.PostWorldMutation(() => this.ApplyMapStructureChanged(tileX, tileY, structureType, doorState));
+        this.PostWorldMutation(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState));
     }
 
     private void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState)

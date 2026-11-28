@@ -1,0 +1,86 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Maps.Props;
+using Carbon.Maps.Streaming;
+
+namespace Carbon.Desktop.Networking.Session;
+
+/// <summary>
+/// Allocation-free tagged value union queued on <c>_worldInbox</c> from network threads and drained on the main thread.
+/// </summary>
+internal readonly struct WorldInboxEvent
+{
+    public WorldInboxEventKind Kind { get; init; }
+
+    public Vector2 RejoinPosition { get; init; }
+
+    public ulong WorldSeed { get; init; }
+
+    public float Frequency { get; init; }
+
+    public ChunkDelta? Delta { get; init; }
+
+    public int TileX { get; init; }
+
+    public int TileY { get; init; }
+
+    public float Durability { get; init; }
+
+    public bool IsDestroyed { get; init; }
+
+    public TreeGrowthStage GrowthStage { get; init; }
+
+    public byte StructureType { get; init; }
+
+    public byte DoorState { get; init; }
+
+    public ConstructionMarker Marker { get; init; }
+
+    public static WorldInboxEvent ForRejoin(Vector2 rejoinPosition, ulong worldSeed, float frequency) =>
+        new()
+        {
+            Kind = WorldInboxEventKind.RebuildForRejoin,
+            RejoinPosition = rejoinPosition,
+            WorldSeed = worldSeed,
+            Frequency = frequency,
+        };
+
+    public static WorldInboxEvent ForChunkDelta(int chunkX, int chunkY, ChunkDelta delta) =>
+        new()
+        {
+            Kind = WorldInboxEventKind.ImportChunkDelta,
+            TileX = chunkX,
+            TileY = chunkY,
+            Delta = delta,
+        };
+
+    public static WorldInboxEvent ForPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage growthStage) =>
+        new()
+        {
+            Kind = WorldInboxEventKind.MapPropChanged,
+            TileX = tileX,
+            TileY = tileY,
+            Durability = durability,
+            IsDestroyed = isDestroyed,
+            GrowthStage = growthStage,
+        };
+
+    public static WorldInboxEvent ForStructureChanged(int tileX, int tileY, byte structureType, byte doorState) =>
+        new()
+        {
+            Kind = WorldInboxEventKind.MapStructureChanged,
+            TileX = tileX,
+            TileY = tileY,
+            StructureType = structureType,
+            DoorState = doorState,
+        };
+
+    public static WorldInboxEvent ForConstructionMarker(ConstructionMarker marker) =>
+        new()
+        {
+            Kind = WorldInboxEventKind.ConstructionMarker,
+            Marker = marker,
+        };
+}

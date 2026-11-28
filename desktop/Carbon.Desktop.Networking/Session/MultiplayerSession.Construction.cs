@@ -158,7 +158,7 @@ public sealed partial class MultiplayerSession
             pkt.IsDeconstruction);
 
         // The marker is a copy, so the mutation can run later on the main thread (audit TS-2).
-        this.PostWorldMutation(() => this.ApplyConstructionMarker(marker));
+        this.PostWorldMutation(WorldInboxEvent.ForConstructionMarker(marker));
     }
 
     private void ApplyConstructionMarker(ConstructionMarker marker)

@@ -87,7 +87,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// World mutations received on network threads, applied on the main thread at the start of <see cref="Update"/> so
     /// the renderer never reads <see cref="ChunkWorld"/> while a packet is changing it (audit TS-2).
     /// </summary>
-    private readonly ConcurrentQueue<Action> _worldInbox = new();
+    private readonly ConcurrentQueue<WorldInboxEvent> _worldInbox = new();
     private IReadOnlyList<RemoteEntityView> _cachedRemoteViews = [];
     private bool _remoteViewsDirty = true;
     private int _remoteViewsTextVersion;
@@ -578,7 +578,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     }
 
     /// <summary>Queues a world mutation from a network thread; it runs on the main thread in <see cref="Update"/>.</summary>
-    private void PostWorldMutation(Action mutation) => _worldInbox.Enqueue(mutation);
+    private void PostWorldMutation(in WorldInboxEvent evt) => _worldInbox.Enqueue(evt);
 
     /// <summary>Applies queued network world mutations on the calling (main) thread, under the world lock.</summary>
     private void DrainWorldInbox()
@@ -590,9 +590,34 @@ public sealed partial class MultiplayerSession : IWorldSession
 
         lock (_worldGate)
         {
-            while (_worldInbox.TryDequeue(out Action? mutation))
+            while (_worldInbox.TryDequeue(out WorldInboxEvent evt))
             {
-                mutation();
+                switch (evt.Kind)
+                {
+                    case WorldInboxEventKind.RebuildForRejoin:
+                        this.RebuildWorldForRejoin(evt.RejoinPosition, evt.WorldSeed, evt.Frequency);
+                        break;
+                    case WorldInboxEventKind.ImportChunkDelta:
+                        if (_chunkWorld is not null && evt.Delta is not null)
+                        {
+                            _chunkWorld.ImportDelta(evt.Delta);
+                            this.OnChunkDeltaImportedLocked(evt.Delta);
+                        }
+
+                        _dirtyChunks.Add((evt.TileX, evt.TileY));
+                        break;
+                    case WorldInboxEventKind.MapPropChanged:
+                        this.ApplyMapPropChanged(evt.TileX, evt.TileY, evt.Durability, evt.IsDestroyed, evt.GrowthStage);
+                        break;
+                    case WorldInboxEventKind.MapStructureChanged:
+                        this.ApplyMapStructureChanged(evt.TileX, evt.TileY, evt.StructureType, evt.DoorState);
+                        break;
+                    case WorldInboxEventKind.ConstructionMarker:
+                        this.ApplyConstructionMarker(evt.Marker);
+                        break;
+                    default:
+                        break;
+                }
             }
         }
     }
