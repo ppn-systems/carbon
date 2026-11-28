@@ -17,6 +17,8 @@ using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Window;
 using Carbon.Desktop.Networking.Session;
+using Nalix.Codec.DataFrames;
+using Nalix.Framework.Memory.Objects;
 
 namespace Carbon.Desktop;
 
@@ -36,6 +38,9 @@ public static class Program
         }
 
         DesktopOptions options = DesktopOptions.FromEnvironment();
+        using ObjectPoolManager packetPool = new();
+        ObjectPoolManager.Configure(packetPool);
+        PacketRegistry.Configure(ObjectPoolManager.Shared);
         MultiplayerSession session = new(options);
 
         try
@@ -46,6 +51,7 @@ public static class Program
         finally
         {
             await session.DisposeAsync().ConfigureAwait(false);
+            PacketRegistry.Configure(null);
         }
     }
 

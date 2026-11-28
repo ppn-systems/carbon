@@ -18,8 +18,7 @@ Applies to all network packet contracts defined in `contracts/`.
   - Every packet carries a distinct `ushort` Opcode via `public static ushort StaticOpCode => (ushort)GameOpCode.X;`.
   - Duplicate opcodes must fail the build.
 - **Zero-Allocation Pooling**:
-  - Server sends on the tick path lease packets from `PacketPool.Rent<T>()` (`server/Carbon.Host/PacketPool.cs`, ADR-043) inside a `using` scope around the awaited send, so the packet returns only after the send completes and is reset (`ResetForPool`) for the next recipient. Never `new` a packet on the hot path.
-  - `PacketFactory<T>.Acquire()` allocates a new packet on every call in our setup (ADR-043). Use it only on cold paths, such as handler replies.
+  - Server and client sends lease pooled packets from `PacketFactory<T>.Acquire()` (`PacketScope<T>`, ADR-043), backed by Nalix's `ObjectPoolManager.Shared` / `PacketRegistry.Configure(...)` (auto-configured by `NetworkApplication.RunAsync()` on the server and at startup in `Carbon.Desktop/Program.cs`), inside a `using` scope around the awaited send so the packet returns only after the send completes and is reset (`ResetForPool`) for the next recipient. Never `new` a packet on the hot path.
   - A field with an initializer (`Level = 1`, `EatProgress = -1`) resets to the type default, not the initializer: the sender must set it on every send (`PacketResetCoverageTests` checks this).
 
 ## Packet Definition Blueprint

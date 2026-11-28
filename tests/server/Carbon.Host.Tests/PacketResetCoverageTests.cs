@@ -123,7 +123,7 @@ public sealed partial class PacketResetCoverageTests
             }
         }
 
-        rented.Should().HaveCountGreaterThan(15, "the sink leases its packets with Rent<T>()");
+        rented.Should().HaveCountGreaterThan(15, "the sink leases its packets with PacketFactory<T>.Acquire()");
         unset.Should().BeEmpty("a pooled packet would send the type default instead of the field's initializer");
     }
 
@@ -214,6 +214,6 @@ public sealed partial class PacketResetCoverageTests
         return directory?.FullName ?? throw new InvalidOperationException("Carbon.slnx not found above the test output.");
     }
 
-    [GeneratedRegex(@"Rent<(\w+)>\(\)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"PacketFactory<(\w+)>\.Acquire\(\)", RegexOptions.CultureInvariant)]
     private static partial Regex RentedType();
 }
