@@ -1,0 +1,59 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Abstractions.Configuration;
+using Carbon.Infrastructure.Persistence.Caching;
+using Carbon.Infrastructure.Persistence.Postgres;
+using Carbon.Infrastructure.Persistence.Sqlite;
+using Npgsql;
+
+namespace Carbon.Infrastructure.Persistence;
+
+/// <summary>
+/// Creates the configured SQLite or PostgreSQL persistence stores wrapped with the shared memory cache.
+/// </summary>
+public static class PersistenceStoreFactory
+{
+    /// <summary>
+    /// Creates and wires the persistence stores for <paramref name="provider"/> and <paramref name="connectionString"/>.
+    /// </summary>
+    /// <param name="provider">Database provider.</param>
+    /// <param name="connectionString">Provider connection string.</param>
+    /// <returns>An owning <see cref="PersistenceStores"/> bundle.</returns>
+    public static PersistenceStores Create(DatabaseProvider provider, string connectionString)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+
+        PersistenceMemoryCache cache = new();
+        if (provider == DatabaseProvider.Postgres)
+        {
+            NpgsqlDataSource postgresSource = PostgresDataSourceFactory.Create(connectionString);
+            return new PersistenceStores(
+                cache,
+                postgresSource,
+                sqliteFactory: null,
+                new PostgresSchemaMigrator(postgresSource),
+                new CachedAccountStore(new PostgresAccountStore(postgresSource), cache.Cache),
+                new CachedCharacterStore(new PostgresCharacterStore(postgresSource), cache.Cache),
+                new PostgresChunkDeltaStore(postgresSource),
+                new PostgresTraderStockStore(postgresSource),
+                new PostgresBuildPermissionStore(postgresSource),
+                new PostgresGameplaySecretStore(postgresSource),
+                new CachedRememberTokenStore(new PostgresRememberTokenStore(postgresSource), cache.Cache));
+        }
+
+        SqliteConnectionFactory sqliteFactory = new(connectionString);
+        return new PersistenceStores(
+            cache,
+            postgresSource: null,
+            sqliteFactory,
+            new SqliteSchemaMigrator(sqliteFactory),
+            new CachedAccountStore(new SqliteAccountStore(sqliteFactory), cache.Cache),
+            new CachedCharacterStore(new SqliteCharacterStore(sqliteFactory), cache.Cache),
+            new SqliteChunkDeltaStore(sqliteFactory),
+            new SqliteTraderStockStore(sqliteFactory),
+            new SqliteBuildPermissionStore(sqliteFactory),
+            new SqliteGameplaySecretStore(sqliteFactory),
+            new CachedRememberTokenStore(new SqliteRememberTokenStore(sqliteFactory), cache.Cache));
+    }
+}

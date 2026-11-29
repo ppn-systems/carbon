@@ -11,7 +11,6 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Graphics.UI.NineSlice;
 
@@ -40,10 +39,6 @@ public sealed class CarbonUiSkin : IDisposable
     public static CarbonUiSkin Load(IGraphicsDevice device)
     {
         ArgumentNullException.ThrowIfNull(device);
-        if (device is not GraphicsDevice concrete)
-        {
-            throw new ArgumentException("Requires concrete GraphicsDevice to upload UI skin textures.", nameof(device));
-        }
 
         string? panelDir = TryFindPanelDirectory();
         PanelSpec[] specs =
@@ -75,7 +70,7 @@ public sealed class CarbonUiSkin : IDisposable
         }
 
         PanelAtlasLayout atlasLayout = PanelAtlasLayout.Pack(ordered);
-        Texture2D atlas = CreateTexture(concrete, (uint)atlasLayout.Width, (uint)atlasLayout.Height, atlasLayout.Pixels);
+        Texture2D atlas = CreateTexture(device, (uint)atlasLayout.Width, (uint)atlasLayout.Height, atlasLayout.Pixels);
         PanelSkinEntry[] entries = new PanelSkinEntry[specs.Length];
         for (int i = 0; i < specs.Length; i++)
         {
@@ -504,7 +499,7 @@ public sealed class CarbonUiSkin : IDisposable
         }
     }
 
-    private static Texture2D CreateTexture(GraphicsDevice device, uint width, uint height, byte[] rgba)
+    private static Texture2D CreateTexture(IGraphicsDevice device, uint width, uint height, byte[] rgba)
     {
         Texture2D? tex = null;
         try

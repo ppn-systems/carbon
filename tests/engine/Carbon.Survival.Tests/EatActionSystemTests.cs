@@ -11,6 +11,7 @@ using Carbon.Survival.Config;
 using Carbon.Survival.Events;
 using Carbon.Survival.Food;
 using Carbon.Survival.Systems;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

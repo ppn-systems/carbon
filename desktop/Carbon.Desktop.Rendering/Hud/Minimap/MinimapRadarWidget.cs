@@ -12,7 +12,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -46,7 +45,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
 
     private readonly MinimapTerrainCache _cache = new();
     private readonly MinimapIcon[] _icons = new MinimapIcon[MaxIcons];
-    private readonly GraphicsDevice? _device;
+    private readonly IGraphicsDevice _device;
     private Texture2D? _atlas;
     private ChunkWorld2D? _boundWorld;
     private IVectorArtStore? _boundArt;
@@ -55,7 +54,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private int _zoomLevel = MinimapView.DefaultZoomLevel;
     private bool _disposed;
 
-    public MinimapRadarWidget(IGraphicsDevice device) => _device = device as GraphicsDevice;
+    public MinimapRadarWidget(IGraphicsDevice device) => _device = device ?? throw new ArgumentNullException(nameof(device));
 
     /// <summary>Gets the current zoom preset (<c>0</c> is the closest).</summary>
     public int ZoomLevel => _zoomLevel;
@@ -87,7 +86,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         _atlas?.SetData(rgba, slotX * Chunk2D.Size, slotY * Chunk2D.Size, Chunk2D.Size, Chunk2D.Size);
 
     /// <summary>Pass 1: frame, map background and the cached terrain chunks.</summary>
-    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, IWorldReadModel world, IVectorArtStore? art, int viewportWidth)
+    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, IWorldTerrainView world, IVectorArtStore? art, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(world);
         RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth);
@@ -145,11 +144,18 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     }
 
     /// <summary>Pass 2: markers, the player's facing arrow, the north badge and the map border.</summary>
-    public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtStore? art, int viewportWidth)
+    public void DrawGeometry(
+        GeometryBatch batch,
+        IWorldTerrainView world,
+        INpcCapabilityLookup npcs,
+        ulong lockedTargetNetworkId,
+        IVectorArtStore? art,
+        int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(npcs);
         RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth);
-        _iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, world, world.LockedTargetNetworkId, in _view, world.ChunkWorld.TileSize, _icons);
+        _iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, npcs, lockedTargetNetworkId, in _view, world.ChunkWorld.TileSize, _icons);
 
         CompiledItemVectorArt? village = null;
         CompiledItemVectorArt? trader = null;
@@ -202,7 +208,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     }
 
     /// <summary>Pass 3: the north letter on the top edge and tile coordinates in the footer.</summary>
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, int viewportWidth)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldTerrainView world, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(world);
         RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth);
@@ -284,7 +290,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
 
     private void EnsureAtlas()
     {
-        if (_atlas is not null || _device is null || _disposed)
+        if (_atlas is not null || _device.Gl is null || _disposed)
         {
             return;
         }

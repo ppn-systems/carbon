@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,11 +16,6 @@ namespace Carbon.Infrastructure.Persistence.Postgres;
 /// </summary>
 public sealed class PostgresChunkDeltaStore : IChunkDeltaStore
 {
-    private const string LoadAllSql = """
-        SELECT chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc
-        FROM world_chunk_deltas;
-        """;
-
     private const string UpsertSql = """
         INSERT INTO world_chunk_deltas (chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc)
         VALUES (@cx, @cy, @rev, @ver, @payload, @updated)
@@ -47,26 +41,10 @@ public sealed class PostgresChunkDeltaStore : IChunkDeltaStore
         NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
 
-        NpgsqlCommand cmd = new(LoadAllSql, conn);
+        NpgsqlCommand cmd = new(PersistenceStoreSql.ChunkDeltaLoadAllSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
 
-        List<PersistedChunkDelta> results = [];
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            byte[] payload = await reader.GetFieldValueAsync<byte[]>(4, ct).ConfigureAwait(false);
-            DateTimeOffset updated = await reader.GetFieldValueAsync<DateTimeOffset>(5, ct).ConfigureAwait(false);
-            results.Add(new PersistedChunkDelta(
-                reader.GetInt32(0),
-                reader.GetInt32(1),
-                (uint)reader.GetInt64(2),
-                (ushort)reader.GetInt32(3),
-                payload,
-                updated));
-        }
-
-        return results;
+        return await PersistenceStoreSql.ReadChunkDeltasAsync(cmd, isSqlite: false, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>

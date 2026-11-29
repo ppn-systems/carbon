@@ -70,7 +70,7 @@ public sealed class HudUiState
         this.ShowPlayerModal || this.ShowForgeModal || this.ShowSettingsModal || this.Trader is not null || this.Repair.IsOpen;
 
     /// <summary>Returns whether <paramref name="world"/> currently has at least one accessible class skill.</summary>
-    public bool HasAccessibleClassSkills(IWorldReadModel world)
+    public bool HasAccessibleClassSkills(IWorldCombatView world)
     {
         ArgumentNullException.ThrowIfNull(world);
         return PlayerModalTabs.HasClassSkills(world, _skillScratch);
@@ -80,7 +80,7 @@ public sealed class HudUiState
     /// Opens or switches to <paramref name="tab"/>, or closes the player modal if already viewing <paramref name="tab"/>.
     /// Returns <see langword="false"/> if <paramref name="tab"/> is <see cref="PlayerModalTab.Skills"/> and the character has no class skills.
     /// </summary>
-    public bool OpenOrTogglePlayerTab(IWorldReadModel world, PlayerModalTab tab)
+    public bool OpenOrTogglePlayerTab(IWorldCombatView world, PlayerModalTab tab)
     {
         ArgumentNullException.ThrowIfNull(world);
         if (tab == PlayerModalTab.Skills && !this.HasAccessibleClassSkills(world))

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Buffers;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -86,35 +87,82 @@ public sealed partial class AuthoritativeWorld
             return OpStatus.Invalid;
         }
 
-        EquipmentLook look;
-        ulong[]? recipients;
-        PlayerStatsSnapshot statsSnap;
-        CooldownEntry[]? cooldowns;
+        EquipmentLook look = default;
+        PlayerStatsSnapshot statsSnap = default;
+        Span<CooldownEntry> cooldownStack = stackalloc CooldownEntry[StackCooldownCap];
+        CooldownEntry[]? cooldownRented = null;
+        int cooldownCount = 0;
+        Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
+        ulong[]? recipientRented = null;
+        int recipientCount = 0;
+        bool dispatchImmediate = false;
 
-        lock (_gate)
+        try
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead)
+            lock (_gate)
             {
-                return OpStatus.Forbidden;
+                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead)
+                {
+                    return OpStatus.Forbidden;
+                }
+
+                byte tier = _inventory.ResolveHarvestTier(state.Inventory, slotIndex);
+                if (state.Session.SelectedHotbarSlot != slotIndex || state.Session.SelectedHarvestTier != tier)
+                {
+                    state.Session = state.Session with { SelectedHotbarSlot = slotIndex, SelectedHarvestTier = tier };
+                }
+                this.RecomputeDerivedStatsLocked(state);
+                this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
+
+                if (_isTickDraining)
+                {
+                    this.EnqueueStatsSyncLocked(state, leveledUp: false);
+                    if (_simulation.Entities.HasTransform(state.Entity))
+                    {
+                        this.EnqueueEquipmentBroadcastLocked(state, _simulation.Entities.GetTransform(state.Entity).Position);
+                    }
+                }
+                else
+                {
+                    statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+                    cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
+                    look = EquipmentLook.Of(state);
+                    recipientCount = this.SnapshotNearbyRecipientsLocked(state, recipientStack, out recipientRented);
+                    dispatchImmediate = true;
+                }
             }
 
-            byte tier = _inventory.ResolveHarvestTier(state.Inventory, slotIndex);
-            state.Session = state.Session with { SelectedHotbarSlot = slotIndex, SelectedHarvestTier = tier };
-            this.RecomputeDerivedStatsLocked(state);
-            this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
-            statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
-            cooldowns = this.SnapshotImmediateCooldownsLocked(state);
-            look = EquipmentLook.Of(state);
-            recipients = this.CopyNearbyRecipientsLocked(state);
-        }
+            if (dispatchImmediate)
+            {
+                ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
+                    ? cooldownRented.AsSpan(0, cooldownCount)
+                    : cooldownStack[..cooldownCount];
+                IPlayerStateSink playerSink = _outboundSink;
+                playerSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
 
-        _outboundSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
-        if (recipients is not null)
+                if (recipientCount > 0)
+                {
+                    ReadOnlySpan<ulong> recipients = recipientRented is not null
+                        ? recipientRented.AsSpan(0, recipientCount)
+                        : recipientStack[..recipientCount];
+                    look.SendTo(_outboundSink, recipients);
+                }
+            }
+
+            return OpStatus.Ok;
+        }
+        finally
         {
-            look.SendTo(_outboundSink, recipients);
-        }
+            if (cooldownRented is not null)
+            {
+                ArrayPool<CooldownEntry>.Shared.Return(cooldownRented);
+            }
 
-        return OpStatus.Ok;
+            if (recipientRented is not null)
+            {
+                ArrayPool<ulong>.Shared.Return(recipientRented);
+            }
+        }
     }
 
     /// <summary>Validates and executes a crafting recipe on the player's general bag storage. Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
@@ -125,59 +173,110 @@ public sealed partial class AuthoritativeWorld
             return OpStatus.Invalid;
         }
 
-        PlayerStatsSnapshot statsSnap;
-        CooldownEntry[]? cooldowns;
-        (ushort SlotIndex, ItemSlot Slot)[] modifiedCopy;
-        bool walletChanged;
-        long gold;
-        long diamonds;
-        ulong walletSequence;
-        lock (_gate)
+        PlayerStatsSnapshot statsSnap = default;
+        Span<CooldownEntry> cooldownStack = stackalloc CooldownEntry[StackCooldownCap];
+        CooldownEntry[]? cooldownRented = null;
+        int cooldownCount = 0;
+        Span<(ushort SlotIndex, ItemSlot Slot)> slotStack = stackalloc (ushort, ItemSlot)[StackSlotCap];
+        (ushort SlotIndex, ItemSlot Slot)[]? slotRented = null;
+        int slotCount = 0;
+        bool walletChanged = false;
+        long gold = 0L;
+        long diamonds = 0L;
+        ulong walletSequence = 0UL;
+        bool dispatchImmediate = false;
+
+        try
         {
-            if (!_itemRules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
+            lock (_gate)
             {
-                return OpStatus.NotFound;
+                if (!_itemRules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
+                {
+                    return OpStatus.NotFound;
+                }
+
+                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                    state.IsDead ||
+                    !_simulation.Entities.HasTransform(state.Entity))
+                {
+                    return OpStatus.Forbidden;
+                }
+
+                Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
+                ulong sequenceBefore = state.Wallet.Sequence;
+                OpStatus status = _inventory.Craft(state, recipe, quantity, playerPos, _mutationSlotScratch, out int crafted);
+                if (status != OpStatus.Ok)
+                {
+                    return status;
+                }
+
+                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, state.Session.SelectedHotbarSlot);
+                if (state.Session.SelectedHarvestTier != newTier)
+                {
+                    state.Session = state.Session with { SelectedHarvestTier = newTier };
+                }
+                int craftTx = (int)MathF.Floor(playerPos.X / this.TileSize);
+                int craftTy = (int)MathF.Floor(playerPos.Y / this.TileSize);
+                float xpScale = RoomRoleClassifier.Classify(_chunkWorld.Buildings, craftTx, craftTy).Role == RoomRole.Workshop ? 1.25f : 1f;
+                this.GrantExperienceLocked(state, (uint)MathF.Round(15 * crafted * xpScale), out _);
+                this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+                walletChanged = state.Wallet.Sequence != sequenceBefore;
+                gold = state.Wallet.Gold;
+                diamonds = state.Wallet.Diamonds;
+                walletSequence = state.Wallet.Sequence;
+
+                if (_isTickDraining)
+                {
+                    this.StageMutationSlotsLocked(connectionId);
+                    this.EnqueueStatsSyncLocked(state, leveledUp: state.LeveledUpPending);
+                    if (walletChanged)
+                    {
+                        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, gold, diamonds, walletSequence));
+                    }
+                }
+                else
+                {
+                    statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: true);
+                    cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
+                    slotCount = CopyScratch(_mutationSlotScratch, slotStack, out slotRented);
+                    dispatchImmediate = true;
+                }
             }
 
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_simulation.Entities.HasTransform(state.Entity))
+            if (dispatchImmediate)
             {
-                return OpStatus.Forbidden;
+                ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotRented is not null
+                    ? slotRented.AsSpan(0, slotCount)
+                    : slotStack[..slotCount];
+                SendSlotsOutbound(_outboundSink, connectionId, slots);
+
+                ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
+                    ? cooldownRented.AsSpan(0, cooldownCount)
+                    : cooldownStack[..cooldownCount];
+                IPlayerStateSink playerSink = _outboundSink;
+                playerSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
+
+                if (walletChanged)
+                {
+                    ICommerceOutboundSink commerceSink = _outboundSink;
+                    commerceSink.SendWalletSync(connectionId, gold, diamonds, walletSequence);
+                }
             }
 
-            Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
-            ulong sequenceBefore = state.Wallet.Sequence;
-            OpStatus status = _inventory.Craft(state, recipe, quantity, playerPos, _mutationSlotScratch, out int crafted);
-            if (status != OpStatus.Ok)
-            {
-                return status;
-            }
-
-            byte newTier = _inventory.ResolveHarvestTier(state.Inventory, state.Session.SelectedHotbarSlot);
-            state.Session = state.Session with { SelectedHarvestTier = newTier };
-            int craftTx = (int)MathF.Floor(playerPos.X / this.TileSize);
-            int craftTy = (int)MathF.Floor(playerPos.Y / this.TileSize);
-            float xpScale = RoomRoleClassifier.Classify(_chunkWorld.Buildings, craftTx, craftTy).Role == RoomRole.Workshop ? 1.25f : 1f;
-            this.GrantExperienceLocked(state, (uint)MathF.Round(15 * crafted * xpScale), out _);
-            this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
-            statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: true);
-            cooldowns = this.SnapshotImmediateCooldownsLocked(state);
-            modifiedCopy = [.. _mutationSlotScratch];
-            walletChanged = state.Wallet.Sequence != sequenceBefore;
-            gold = state.Wallet.Gold;
-            diamonds = state.Wallet.Diamonds;
-            walletSequence = state.Wallet.Sequence;
+            return OpStatus.Ok;
         }
-
-        this.SendSlotsOutbound(connectionId, modifiedCopy);
-        _outboundSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
-        if (walletChanged)
+        finally
         {
-            _outboundSink.SendWalletSync(connectionId, gold, diamonds, walletSequence);
-        }
+            if (cooldownRented is not null)
+            {
+                ArrayPool<CooldownEntry>.Shared.Return(cooldownRented);
+            }
 
-        return OpStatus.Ok;
+            if (slotRented is not null)
+            {
+                ArrayPool<(ushort SlotIndex, ItemSlot Slot)>.Shared.Return(slotRented);
+            }
+        }
     }
 
     /// <summary>Moves, swaps, merges or equips an inventory slot, enforcing armor slot constraints. Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
@@ -202,56 +301,114 @@ public sealed partial class AuthoritativeWorld
     /// </summary>
     public WorldMutationOutcome TryEnhanceInventoryItem(ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U)
     {
-        PlayerStatsSnapshot statsSnap;
-        CooldownEntry[]? cooldowns;
+        PlayerStatsSnapshot statsSnap = default;
+        Span<CooldownEntry> cooldownStack = stackalloc CooldownEntry[StackCooldownCap];
+        CooldownEntry[]? cooldownRented = null;
+        int cooldownCount = 0;
         ForgeAttempt attempt;
-        EquipmentLook look;
-        ulong[]? recipients = null;
-        (ushort SlotIndex, ItemSlot Slot)[] modifiedCopy;
+        EquipmentLook look = default;
+        Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
+        ulong[]? recipientRented = null;
+        int recipientCount = 0;
+        Span<(ushort SlotIndex, ItemSlot Slot)> slotStack = stackalloc (ushort, ItemSlot)[StackSlotCap];
+        (ushort SlotIndex, ItemSlot Slot)[]? slotRented = null;
+        int slotCount = 0;
+        bool dispatchImmediate = false;
 
-        lock (_gate)
+        try
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_simulation.Entities.HasTransform(state.Entity))
+            lock (_gate)
             {
-                return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
+                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                    state.IsDead ||
+                    !_simulation.Entities.HasTransform(state.Entity))
+                {
+                    return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
+                }
+
+                Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
+                OpStatus status = _inventory.Upgrade(
+                    state, slotIndex, protectionItemId, playerPos, deterministicRollSeed, _players.ConnectionIds, _mutationSlotScratch, out attempt, out uint experience);
+                if (status != OpStatus.Ok)
+                {
+                    return new WorldMutationOutcome(status, 0U);
+                }
+
+                if (experience > 0U)
+                {
+                    this.GrantExperienceLocked(state, experience, out _);
+                }
+
+                this.RecomputeDerivedStatsLocked(state);
+                this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+                bool equipmentVisible = attempt.Outcome != EnhancementOutcome.NoChange &&
+                    (slotIndex >= PlayerInventoryLayout.BagLimit || slotIndex == state.Session.SelectedHotbarSlot);
+
+                if (_isTickDraining)
+                {
+                    this.StageMutationSlotsLocked(connectionId);
+                    this.EnqueueStatsSyncLocked(state, leveledUp: state.LeveledUpPending);
+                    if (equipmentVisible)
+                    {
+                        this.EnqueueEquipmentBroadcastLocked(state, playerPos);
+                    }
+                }
+                else
+                {
+                    statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: true);
+                    cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
+                    look = EquipmentLook.Of(state);
+                    if (equipmentVisible)
+                    {
+                        recipientCount = this.SnapshotNearbyRecipientsLocked(state, recipientStack, out recipientRented);
+                    }
+
+                    slotCount = CopyScratch(_mutationSlotScratch, slotStack, out slotRented);
+                    dispatchImmediate = true;
+                }
             }
 
-            Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
-            OpStatus status = _inventory.Upgrade(
-                state, slotIndex, protectionItemId, playerPos, deterministicRollSeed, _players.ConnectionIds, _mutationSlotScratch, out attempt, out uint experience);
-            if (status != OpStatus.Ok)
+            if (dispatchImmediate)
             {
-                return new WorldMutationOutcome(status, 0U);
+                ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotRented is not null
+                    ? slotRented.AsSpan(0, slotCount)
+                    : slotStack[..slotCount];
+                SendSlotsOutbound(_outboundSink, connectionId, slots);
+
+                ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
+                    ? cooldownRented.AsSpan(0, cooldownCount)
+                    : cooldownStack[..cooldownCount];
+                IPlayerStateSink playerSink = _outboundSink;
+                playerSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
+
+                if (recipientCount > 0)
+                {
+                    ReadOnlySpan<ulong> recipients = recipientRented is not null
+                        ? recipientRented.AsSpan(0, recipientCount)
+                        : recipientStack[..recipientCount];
+                    look.SendTo(_outboundSink, recipients);
+                }
             }
 
-            if (experience > 0U)
-            {
-                this.GrantExperienceLocked(state, experience, out _);
-            }
-
-            this.RecomputeDerivedStatsLocked(state);
-            statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: true);
-            cooldowns = this.SnapshotImmediateCooldownsLocked(state);
-            look = EquipmentLook.Of(state);
-            if (attempt.Outcome != EnhancementOutcome.NoChange && (slotIndex >= PlayerInventoryLayout.BagLimit || slotIndex == state.Session.SelectedHotbarSlot))
-            {
-                recipients = this.CopyNearbyRecipientsLocked(state);
-            }
-
-            this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
-            modifiedCopy = [.. _mutationSlotScratch];
+            return new WorldMutationOutcome(OpStatus.Ok, new ForgeEnhancementReceipt(attempt.Outcome, (ushort)attempt.ItemId, attempt.PreviousLevel, attempt.NewLevel, attempt.ProtectionConsumed).Pack());
         }
-
-        this.SendSlotsOutbound(connectionId, modifiedCopy);
-        _outboundSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
-        if (recipients is not null)
+        finally
         {
-            look.SendTo(_outboundSink, recipients);
-        }
+            if (cooldownRented is not null)
+            {
+                ArrayPool<CooldownEntry>.Shared.Return(cooldownRented);
+            }
 
-        return new WorldMutationOutcome(OpStatus.Ok, new ForgeEnhancementReceipt(attempt.Outcome, (ushort)attempt.ItemId, attempt.PreviousLevel, attempt.NewLevel, attempt.ProtectionConsumed).Pack());
+            if (recipientRented is not null)
+            {
+                ArrayPool<ulong>.Shared.Return(recipientRented);
+            }
+
+            if (slotRented is not null)
+            {
+                ArrayPool<(ushort SlotIndex, ItemSlot Slot)>.Shared.Return(slotRented);
+            }
+        }
     }
 
     /// <summary>Drops items from the slot onto the ground as loot. Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
@@ -264,68 +421,137 @@ public sealed partial class AuthoritativeWorld
     /// </summary>
     private OpStatus ExecuteSlotCommand(ulong connectionId, in InventorySlotCommand command)
     {
-        PlayerStatsSnapshot? statsSnap = null;
-        CooldownEntry[]? cooldowns = null;
+        PlayerStatsSnapshot statsSnap = default;
+        bool hasStats = false;
+        Span<CooldownEntry> cooldownStack = stackalloc CooldownEntry[StackCooldownCap];
+        CooldownEntry[]? cooldownRented = null;
+        int cooldownCount = 0;
         EquipmentLook look = default;
-        ulong[]? recipients = null;
-        (ushort SlotIndex, ItemSlot Slot)[] modifiedCopy;
+        Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
+        ulong[]? recipientRented = null;
+        int recipientCount = 0;
+        Span<(ushort SlotIndex, ItemSlot Slot)> slotStack = stackalloc (ushort, ItemSlot)[StackSlotCap];
+        (ushort SlotIndex, ItemSlot Slot)[]? slotRented = null;
+        int slotCount = 0;
+        bool dispatchImmediate = false;
 
-        lock (_gate)
+        try
         {
-            bool needsTransform = command.Kind == InventorySlotCommandKind.Drop;
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                (needsTransform && !_simulation.Entities.HasTransform(state.Entity)))
+            lock (_gate)
             {
-                return OpStatus.Forbidden;
+                bool needsTransform = command.Kind == InventorySlotCommandKind.Drop;
+                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                    state.IsDead ||
+                    (needsTransform && !_simulation.Entities.HasTransform(state.Entity)))
+                {
+                    return OpStatus.Forbidden;
+                }
+
+                Vector2 playerPos = needsTransform ? _simulation.Entities.GetTransform(state.Entity).Position : Vector2.Zero;
+                OpStatus status = _inventory.Execute(state, in command, playerPos, _mutationSlotScratch);
+                if (status != OpStatus.Ok)
+                {
+                    return status;
+                }
+
+                if (_mutationSlotScratch.Count == 0)
+                {
+                    return OpStatus.Ok;
+                }
+
+                byte selected = state.Session.SelectedHotbarSlot;
+                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, selected);
+                if (state.Session.SelectedHarvestTier != newTier)
+                {
+                    state.Session = state.Session with { SelectedHarvestTier = newTier };
+                }
+                bool gearChanged = InventoryService.TouchesGear(_mutationSlotScratch, selected);
+                bool statsChanged = gearChanged || command.Kind is InventorySlotCommandKind.Drop or InventorySlotCommandKind.Destroy;
+
+                if (statsChanged)
+                {
+                    this.RecomputeDerivedStatsLocked(state);
+                }
+
+                this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+
+                if (_isTickDraining)
+                {
+                    this.StageMutationSlotsLocked(connectionId);
+                    if (statsChanged)
+                    {
+                        this.EnqueueStatsSyncLocked(state, leveledUp: false);
+                    }
+
+                    if (gearChanged && _simulation.Entities.HasTransform(state.Entity))
+                    {
+                        this.EnqueueEquipmentBroadcastLocked(state, _simulation.Entities.GetTransform(state.Entity).Position);
+                    }
+                }
+                else
+                {
+                    if (statsChanged)
+                    {
+                        statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+                        cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
+                        hasStats = true;
+                    }
+
+                    if (gearChanged)
+                    {
+                        look = EquipmentLook.Of(state);
+                        recipientCount = this.SnapshotNearbyRecipientsLocked(state, recipientStack, out recipientRented);
+                    }
+
+                    slotCount = CopyScratch(_mutationSlotScratch, slotStack, out slotRented);
+                    dispatchImmediate = true;
+                }
             }
 
-            Vector2 playerPos = needsTransform ? _simulation.Entities.GetTransform(state.Entity).Position : Vector2.Zero;
-            OpStatus status = _inventory.Execute(state, in command, playerPos, _mutationSlotScratch);
-            if (status != OpStatus.Ok)
+            if (dispatchImmediate)
             {
-                return status;
+                ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotRented is not null
+                    ? slotRented.AsSpan(0, slotCount)
+                    : slotStack[..slotCount];
+                SendSlotsOutbound(_outboundSink, connectionId, slots);
+
+                if (hasStats)
+                {
+                    ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
+                        ? cooldownRented.AsSpan(0, cooldownCount)
+                        : cooldownStack[..cooldownCount];
+                    IPlayerStateSink playerSink = _outboundSink;
+                    playerSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
+                }
+
+                if (recipientCount > 0)
+                {
+                    ReadOnlySpan<ulong> recipients = recipientRented is not null
+                        ? recipientRented.AsSpan(0, recipientCount)
+                        : recipientStack[..recipientCount];
+                    look.SendTo(_outboundSink, recipients);
+                }
             }
 
-            if (_mutationSlotScratch.Count == 0)
-            {
-                return OpStatus.Ok;
-            }
-
-            byte selected = state.Session.SelectedHotbarSlot;
-            state.Session = state.Session with { SelectedHarvestTier = _inventory.ResolveHarvestTier(state.Inventory, selected) };
-            bool gearChanged = InventoryService.TouchesGear(_mutationSlotScratch, selected);
-
-            if (gearChanged || command.Kind is InventorySlotCommandKind.Drop or InventorySlotCommandKind.Destroy)
-            {
-                this.RecomputeDerivedStatsLocked(state);
-                statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
-                cooldowns = this.SnapshotImmediateCooldownsLocked(state);
-            }
-
-            if (gearChanged)
-            {
-                look = EquipmentLook.Of(state);
-                recipients = this.CopyNearbyRecipientsLocked(state);
-            }
-
-            this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
-            modifiedCopy = [.. _mutationSlotScratch];
+            return OpStatus.Ok;
         }
-
-        this.SendSlotsOutbound(connectionId, modifiedCopy);
-        if (statsSnap.HasValue)
+        finally
         {
-            PlayerStatsSnapshot s = statsSnap.Value;
-            _outboundSink.SendPlayerStatsSync(connectionId, in s, cooldowns);
-        }
+            if (cooldownRented is not null)
+            {
+                ArrayPool<CooldownEntry>.Shared.Return(cooldownRented);
+            }
 
-        if (recipients is not null)
-        {
-            look.SendTo(_outboundSink, recipients);
-        }
+            if (recipientRented is not null)
+            {
+                ArrayPool<ulong>.Shared.Return(recipientRented);
+            }
 
-        return OpStatus.Ok;
+            if (slotRented is not null)
+            {
+                ArrayPool<(ushort SlotIndex, ItemSlot Slot)>.Shared.Return(slotRented);
+            }
+        }
     }
 
     /// <inheritdoc/>
@@ -343,12 +569,21 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private void SendSlotsOutbound(ulong connectionId, (ushort SlotIndex, ItemSlot Slot)[] slots)
+    private void StageMutationSlotsLocked(ulong connectionId)
+    {
+        for (int i = 0; i < _mutationSlotScratch.Count; i++)
+        {
+            (ushort idx, ItemSlot slot) = _mutationSlotScratch[i];
+            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, idx, slot));
+        }
+    }
+
+    private static void SendSlotsOutbound(IPlayerStateSink sink, ulong connectionId, ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots)
     {
         for (int i = 0; i < slots.Length; i++)
         {
             (ushort idx, ItemSlot slot) = slots[i];
-            _outboundSink.SendInventorySlotChanged(
+            sink.SendInventorySlotChanged(
                 connectionId,
                 idx,
                 slot.ItemId,
@@ -377,15 +612,16 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    /// <summary>Copies the connections near the player (for a reply sent after the lock), or <see langword="null"/> when none.</summary>
-    private ulong[]? CopyNearbyRecipientsLocked(PlayerState state)
+    /// <summary>Copies the connections near the player into a stack or pooled buffer (zero steady-state allocation).</summary>
+    private int SnapshotNearbyRecipientsLocked(PlayerState state, Span<ulong> stackBuffer, out ulong[]? rented)
     {
         if (!_simulation.Entities.HasTransform(state.Entity))
         {
-            return null;
+            rented = null;
+            return 0;
         }
 
         this.CollectNearbyConnectionsAroundWorldLocked(_simulation.Entities.GetTransform(state.Entity).Position, _aoiRecipientsScratch);
-        return _aoiRecipientsScratch.Count > 0 ? [.. _aoiRecipientsScratch] : null;
+        return CopyScratch(_aoiRecipientsScratch, stackBuffer, out rented);
     }
 }

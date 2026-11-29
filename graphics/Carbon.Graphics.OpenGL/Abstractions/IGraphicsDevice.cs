@@ -2,6 +2,8 @@
 
 using System;
 using System.Numerics;
+using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
 
 namespace Carbon.Graphics.OpenGL.Abstractions;
@@ -15,6 +17,21 @@ public interface IGraphicsDevice : IDisposable
     /// Gets the underlying Silk.NET OpenGL API instance.
     /// </summary>
     GL Gl { get; }
+
+    /// <summary>
+    /// Gets the state cache eliminating redundant GPU driver calls.
+    /// </summary>
+    GlStateCache StateCache { get; }
+
+    /// <summary>
+    /// Gets the queried hardware capabilities of this graphics device.
+    /// </summary>
+    GraphicsCapabilities Capabilities { get; }
+
+    /// <summary>
+    /// Gets the number of draw calls issued through this device since it was created.
+    /// </summary>
+    long DrawCallCount { get; }
 
     /// <summary>
     /// Gets a value indicating whether the graphics device and GL context are active and valid.
@@ -41,6 +58,28 @@ public interface IGraphicsDevice : IDisposable
     /// </summary>
     /// <param name="mask">The buffer bitmask specifying color, depth, and/or stencil buffers.</param>
     void Clear(ClearBufferMask mask);
+
+    /// <summary>
+    /// Applies a blend state configuration to the pipeline.
+    /// </summary>
+    /// <param name="state">The blend state to apply.</param>
+    void SetBlendState(in BlendState state);
+
+    /// <summary>
+    /// Applies a depth stencil state configuration for 2D/2.5D depth testing.
+    /// </summary>
+    /// <param name="state">The depth stencil state to apply.</param>
+    void SetDepthStencilState(in DepthStencilState state);
+
+    /// <summary>
+    /// Configures the scissor test rectangle.
+    /// </summary>
+    /// <param name="enabled">Whether scissor testing is enabled.</param>
+    /// <param name="x">The left coordinate.</param>
+    /// <param name="y">The bottom coordinate.</param>
+    /// <param name="width">The width in pixels.</param>
+    /// <param name="height">The height in pixels.</param>
+    void SetScissor(bool enabled, int x = 0, int y = 0, uint width = 0, uint height = 0);
 
     /// <summary>
     /// Binds a shader program to the GPU pipeline.

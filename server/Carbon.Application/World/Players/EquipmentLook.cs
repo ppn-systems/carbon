@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Abstractions.World;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
@@ -38,7 +39,7 @@ internal readonly record struct EquipmentLook(
     }
 
     /// <summary>Sends this look to <paramref name="recipients"/>.</summary>
-    public void SendTo(IWorldOutboundSink sink, ulong[] recipients) =>
+    public void SendTo(IEntityReplicationSink sink, ReadOnlySpan<ulong> recipients) =>
         sink.SendEntityEquipmentChanged(
             recipients,
             this.NetworkId,

@@ -4,8 +4,6 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Configuration;
-using Carbon.Abstractions.Persistence;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
@@ -15,15 +13,12 @@ using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Caching;
-using Carbon.Infrastructure.Persistence.Postgres;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Security;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 using Nalix.Hosting;
 using Nalix.Network.Options;
-using Npgsql;
 
 namespace Carbon.Host;
 
@@ -60,69 +55,13 @@ public static class Program
             logger.LogInformation("Loaded server configuration from {Path}.", ConfigurationManager.Instance.ConfigFilePath);
         }
 
-        using NpgsqlDataSource? postgresSource = options.Provider == DatabaseProvider.Postgres
-            ? PostgresDataSourceFactory.Create(options.ConnectionString)
-            : null;
-        using SqliteConnectionFactory? sqliteFactory = options.Provider == DatabaseProvider.Sqlite
-            ? new SqliteConnectionFactory(options.ConnectionString)
-            : null;
-
-        return await RunWithDatabaseAsync(args, options, loggerFactory, logger, postgresSource, sqliteFactory)
-            .ConfigureAwait(false);
-    }
-
-    private static async Task<int> RunWithDatabaseAsync(
-        string[] args,
-        HostRuntimeOptions options,
-        ILoggerFactory loggerFactory,
-        ILogger logger,
-        NpgsqlDataSource? postgresSource,
-        SqliteConnectionFactory? sqliteFactory)
-    {
-
-        IDatabaseMigrator migrator;
-        IAccountStore accountStore;
-        ICharacterStore characterStore;
-        IChunkDeltaStore chunkDeltaStore;
-        ITraderStockStore traderStockStore;
-        IBuildPermissionStore buildPermissionStore;
-        IGameplaySecretStore gameplaySecretStore;
-        IRememberTokenStore rememberTokenStore;
-
-        if (postgresSource is not null)
-        {
-            migrator = new PostgresSchemaMigrator(postgresSource);
-            accountStore = new PostgresAccountStore(postgresSource);
-            characterStore = new PostgresCharacterStore(postgresSource);
-            chunkDeltaStore = new PostgresChunkDeltaStore(postgresSource);
-            traderStockStore = new PostgresTraderStockStore(postgresSource);
-            buildPermissionStore = new PostgresBuildPermissionStore(postgresSource);
-            gameplaySecretStore = new PostgresGameplaySecretStore(postgresSource);
-            rememberTokenStore = new PostgresRememberTokenStore(postgresSource);
-        }
-        else
-        {
-            migrator = new SqliteSchemaMigrator(sqliteFactory!);
-            accountStore = new SqliteAccountStore(sqliteFactory!);
-            characterStore = new SqliteCharacterStore(sqliteFactory!);
-            chunkDeltaStore = new SqliteChunkDeltaStore(sqliteFactory!);
-            traderStockStore = new SqliteTraderStockStore(sqliteFactory!);
-            buildPermissionStore = new SqliteBuildPermissionStore(sqliteFactory!);
-            gameplaySecretStore = new SqliteGameplaySecretStore(sqliteFactory!);
-            rememberTokenStore = new SqliteRememberTokenStore(sqliteFactory!);
-        }
-
-        using PersistenceMemoryCache persistenceCache = new();
-        accountStore = new CachedAccountStore(accountStore, persistenceCache.Cache);
-        characterStore = new CachedCharacterStore(characterStore, persistenceCache.Cache);
-        rememberTokenStore = new CachedRememberTokenStore(rememberTokenStore, persistenceCache.Cache);
-
-        await migrator.MigrateAsync().ConfigureAwait(false);
+        using PersistenceStores stores = PersistenceStoreFactory.Create(options.Provider, options.ConnectionString);
+        await stores.Migrator.MigrateAsync().ConfigureAwait(false);
 
         // ADR-026: gameplay rolls use a server-only secret (persisted per world, or injected for tests and replays),
         // never the public world seed. The secret is never logged.
         GameplayEntropy entropy = await GameplayEntropy.LoadAsync(
-            gameplaySecretStore,
+            stores.GameplaySecrets,
             options.GameplaySecret,
             options.GameplayBootSalt,
             options.TickRate,
@@ -145,31 +84,32 @@ public static class Program
 
         ServerGameConfig gameData = ServerGameConfig.Load(config.Catalog);
 
-        AuthoritativeWorld world = new(
-            options.WorldSeed,
-            options.TileSize,
-            options.Frequency,
-            options.TickRate,
-            chunkDeltaStore,
-            characterStore,
-            outboundSink,
-            time: null,
-            gameData.Needs,
-            gameData.Food,
-            gameData.Economy,
-            ServerGameConfig.LoadStructures(config.Catalog),
-            ServerGameConfig.LoadCreatures(config.Catalog),
-            gameData.Progression,
-            traderStock: traderStockStore,
-            entropy: entropy,
-            statusEffects: gameData.StatusEffects,
-            stamina: gameData.Stamina,
-            logger: logger,
-            buildPermissions: buildPermissionStore);
-        world.LoadBuildPermissions(await buildPermissionStore.LoadAllAsync().ConfigureAwait(false));
+        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        {
+            WorldSeed = options.WorldSeed,
+            TileSize = options.TileSize,
+            Frequency = options.Frequency,
+            TickRate = options.TickRate,
+            ChunkDeltaStore = stores.ChunkDeltas,
+            CharacterStore = stores.Characters,
+            OutboundSink = outboundSink,
+            NeedsConfig = gameData.Needs,
+            FoodCatalog = gameData.Food,
+            Economy = gameData.Economy,
+            StructureCatalog = ServerGameConfig.LoadStructures(config.Catalog),
+            Creatures = ServerGameConfig.LoadCreatures(config.Catalog),
+            Progression = gameData.Progression,
+            TraderStock = stores.TraderStocks,
+            Entropy = entropy,
+            StatusEffects = gameData.StatusEffects,
+            Stamina = gameData.Stamina,
+            Logger = logger,
+            BuildPermissions = stores.BuildPermissions,
+        });
+        world.LoadBuildPermissions(await stores.BuildPermissions.LoadAllAsync().ConfigureAwait(false));
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races);
         ServerGameConfig.BindHotReload(config, world);
-        using AuthService authService = new(accountStore, characterStore, hasher, time: null, () => world.ItemRules, () => world.Progression, rememberTokenStore, () => world.Races)
+        using AuthService authService = new(stores.Accounts, stores.Characters, hasher, time: null, () => world.ItemRules, () => world.Progression, stores.RememberTokens, () => world.Races)
         {
             DebugForgeKit = options.DebugOverrides.ForgeKit,
             DebugStarterItems = options.DebugOverrides.StarterItems,

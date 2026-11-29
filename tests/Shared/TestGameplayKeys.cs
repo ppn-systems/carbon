@@ -4,7 +4,7 @@ using System;
 using System.Buffers.Binary;
 using Carbon.Primitives.Random;
 
-namespace Carbon.Primitives.Tests;
+namespace Carbon.Testing;
 
 /// <summary>Fixed gameplay keys for deterministic tests (ADR-026). Never a production key source.</summary>
 internal static class TestGameplayKeys

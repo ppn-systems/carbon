@@ -154,7 +154,7 @@ internal sealed class StatusEffectStripWidget
     public void Open(ushort effectId) => this.SelectedEffectId = effectId;
 
     /// <summary>Computes hover, panel text and panel size for this frame. Call before the three draw passes.</summary>
-    public void Prepare(IWorldReadModel world, BitmapFont font, Vector2? mouse, int viewportWidth)
+    public void Prepare(IWorldCombatView world, BitmapFont font, Vector2? mouse, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(font);
@@ -209,7 +209,7 @@ internal sealed class StatusEffectStripWidget
         _panel = StatusEffectStripLayout.Panel(height, viewportWidth, this.ShowMinimap);
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, IWorldReadModel world, int viewportWidth)
+    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, IWorldCombatView world, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(world);
@@ -233,7 +233,7 @@ internal sealed class StatusEffectStripWidget
         }
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtStore? art, int viewportWidth)
+    public void DrawGeometry(GeometryBatch batch, IWorldCombatView world, IVectorArtStore? art, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(world);
@@ -262,7 +262,7 @@ internal sealed class StatusEffectStripWidget
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, int viewportWidth)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldCombatView world, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(world);
@@ -309,7 +309,7 @@ internal sealed class StatusEffectStripWidget
     /// <summary>Gets the level numeral drawn on an icon (bottom right), or <see langword="null"/> for level I.</summary>
     internal string? IconNumeral(in LocalStatusEffect effect) => _levels.IconNumeral(effect.Level);
 
-    private static string ResolveSource(IWorldReadModel world, in LocalStatusEffect effect) =>
+    private static string ResolveSource(IWorldCombatView world, in LocalStatusEffect effect) =>
         (StatusSource)effect.SourceKind switch
         {
             StatusSource.Monster or StatusSource.HeavyHit when world.ResolveMonsterNameKey(effect.SourceId) is { } key => GameText.Get(key),
@@ -407,7 +407,7 @@ internal sealed class StatusEffectStripWidget
     /// Lays out the hover tooltip in a backed box to the left of the strip (see
     /// <see cref="StatusEffectStripLayout.Tooltip"/>).
     /// </summary>
-    private void PrepareTooltip(IWorldReadModel world, BitmapFont font, IReadOnlyList<LocalStatusEffect> effects, int viewportWidth)
+    private void PrepareTooltip(IWorldCombatView world, BitmapFont font, IReadOnlyList<LocalStatusEffect> effects, int viewportWidth)
     {
         _tooltipText = null;
         if (_hovered < 0 || _hovered >= effects.Count || this.IsPanelOpen ||

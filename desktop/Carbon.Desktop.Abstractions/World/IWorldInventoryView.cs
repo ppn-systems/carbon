@@ -1,0 +1,28 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Items.Containers;
+
+namespace Carbon.Desktop.Abstractions.World;
+
+/// <summary>
+/// Read-only inventory, hotbar selection, and synced item/food catalog query port (ISP).
+/// </summary>
+public interface IWorldInventoryView
+{
+    /// <summary>Gets the session's server-synced item and recipe tables (names, stats, stack sizes, recipes).</summary>
+    SyncedItemCatalog Items { get; }
+
+    /// <summary>Gets the session's server-synced food catalog (<c>food.json</c>).</summary>
+    SyncedFoodCatalog Foods { get; }
+
+    /// <summary>Gets the active zero-based hotbar slot index (<c>0..8</c>).</summary>
+    byte SelectedHotbarSlot { get; }
+
+    /// <summary>Gets the local player's active inventory container.</summary>
+    InventoryContainer Inventory { get; }
+
+    /// <summary>Copies the player's inventory slots into <paramref name="destination"/> under session synchronization.</summary>
+    void CopyInventorySlots(Span<ItemSlot> destination);
+}

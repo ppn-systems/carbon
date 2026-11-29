@@ -2,8 +2,6 @@
 
 using System;
 using System.Globalization;
-using System.IO;
-using System.Text;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.UiSkin;
@@ -12,7 +10,7 @@ namespace Carbon.Desktop.Rendering.Hud;
 
 /// <summary>
 /// Persisted per-user client preferences (language, HUD visibility, camera zoom) stored AOT-safely as
-/// <c>settings.ini</c> in the user's local config directory (ADR-023 D3):
+/// <c>settings.ini</c> via <see cref="UiSettingsStore"/> (ADR-023 D3, SRP):
 /// <code>
 /// [general]
 /// language = vi
@@ -27,12 +25,6 @@ namespace Carbon.Desktop.Rendering.Hud;
 /// </summary>
 public sealed class UiSettings
 {
-    private static readonly string s_configDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Carbon");
-
-    private static readonly string s_settingsPath = Path.Combine(s_configDirectory, "settings.ini");
-
     /// <summary>Gets or sets whether the minimap under the HUD clock is visible (on by default; <c>[M]</c> toggles it).</summary>
     public bool ShowMinimap { get; set; } = true;
 
@@ -74,68 +66,29 @@ public sealed class UiSettings
     /// <summary>Loads settings from <paramref name="filePath"/> (or the default <c>settings.ini</c>) if present.</summary>
     /// <param name="filePath">Optional settings file path.</param>
     /// <returns>The loaded settings, or defaults when the file is missing, unreadable or malformed.</returns>
-    public static UiSettings LoadOrDefault(string? filePath = null)
-    {
-        string path = string.IsNullOrWhiteSpace(filePath) ? s_settingsPath : filePath;
-        UiSettings settings = new();
-        try
-        {
-            if (File.Exists(path))
-            {
-                settings.Apply(IniDocument.Load(path));
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Keep default settings if local config directory is read-only.
-        }
-        catch (IniFormatException ex)
-        {
-            Console.Error.WriteLine($"[Settings] Ignoring malformed settings file: {ex.Message}");
-        }
-
-        return settings;
-    }
+    public static UiSettings LoadOrDefault(string? filePath = null) => UiSettingsStore.LoadOrDefault(filePath);
 
     /// <summary>Writes current preferences to <paramref name="filePath"/> (or the default <c>settings.ini</c>) without reflection.</summary>
     /// <param name="filePath">Optional settings file path.</param>
-    public void Save(string? filePath = null)
-    {
-        string path = string.IsNullOrWhiteSpace(filePath) ? s_settingsPath : filePath;
-        try
-        {
-            string? dir = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                _ = Directory.CreateDirectory(dir);
-            }
+    public void Save(string? filePath = null) => UiSettingsStore.Save(this, filePath);
 
-            string[] lines =
-            [
-                "; Carbon client settings. CARBON_LANG overrides [general] language.",
-                "[general]",
-                $"language = {IniDocument.Escape(this.Language)}",
-                string.Empty,
-                "[display]",
-                $"show_minimap = {Bool(this.ShowMinimap)}",
-                $"show_combat_numbers = {Bool(this.ShowCombatNumbers)}",
-                $"screen_shake = {Bool(this.ScreenShake)}",
-                $"reduce_flashes = {Bool(this.ReduceFlashes)}",
-                $"camera_zoom = {this.CameraZoomPreset.ToString(CultureInfo.InvariantCulture)}",
-                $"graphics_quality = {(this.GraphicsQuality is { } quality ? GraphicsQualityPolicy.ToSettingValue(quality) : "auto")}",
-                $"ui_scale = {UiScale.ToSettingValue(this.UiScaleChoice)}",
-            ];
-            File.WriteAllLines(path, lines, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Ignore disk write failure on restricted environments.
-        }
-    }
+    internal string[] ToIniLines() =>
+    [
+        "; Carbon client settings. CARBON_LANG overrides [general] language.",
+        "[general]",
+        $"language = {IniDocument.Escape(this.Language)}",
+        string.Empty,
+        "[display]",
+        $"show_minimap = {Bool(this.ShowMinimap)}",
+        $"show_combat_numbers = {Bool(this.ShowCombatNumbers)}",
+        $"screen_shake = {Bool(this.ScreenShake)}",
+        $"reduce_flashes = {Bool(this.ReduceFlashes)}",
+        $"camera_zoom = {this.CameraZoomPreset.ToString(CultureInfo.InvariantCulture)}",
+        $"graphics_quality = {(this.GraphicsQuality is { } quality ? GraphicsQualityPolicy.ToSettingValue(quality) : "auto")}",
+        $"ui_scale = {UiScale.ToSettingValue(this.UiScaleChoice)}",
+    ];
 
-    private static string Bool(bool value) => value ? "true" : "false";
-
-    private void Apply(IniDocument document)
+    internal void Apply(IniDocument document)
     {
         if (document.TryGetValue("general.language", out string language))
         {
@@ -147,6 +100,8 @@ public sealed class UiSettings
             this.Set(entry.Key, entry.Value);
         }
     }
+
+    private static string Bool(bool value) => value ? "true" : "false";
 
     private void Set(string key, string value)
     {

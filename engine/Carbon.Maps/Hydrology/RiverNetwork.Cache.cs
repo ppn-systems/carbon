@@ -1,0 +1,193 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Concurrent;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Carbon.Maps.Hydrology;
+
+internal sealed partial class RiverNetwork
+{
+    private void Pin(ulong stream, PinRect rect)
+    {
+        lock (_pinGate)
+        {
+            if (_pins.TryGetValue(stream, out PinRect old))
+            {
+                if (old == rect)
+                {
+                    return;
+                }
+
+                _pinnedRegions -= old.Count;
+            }
+
+            _pins[stream] = rect;
+            _pinnedRegions += rect.Count;
+        }
+    }
+
+    private bool IsPinned(CacheKey key)
+    {
+        lock (_pinGate)
+        {
+            foreach (PinRect rect in _pins.Values)
+            {
+                if (rect.Contains(key))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    // Kept out of Prewarm: a lambda capturing a loop local makes the compiler allocate its closure at the top of every
+    // loop iteration, including the common already-cached case. Here it is allocated only when a build actually starts.
+    private void StartBuild(Lazy<RegionData> lazy)
+    {
+        Task build = Task.Run(() => _ = lazy.Value);
+        _ = _builds.TryAdd(build, 0);
+        _ = build.ContinueWith(
+            static (t, state) =>
+            {
+                _ = t.Exception; // observed: a build stopped by StopBackgroundBuilds never surfaces as unobserved
+                _ = ((ConcurrentDictionary<Task, byte>)state!).TryRemove(t, out _);
+            },
+            _builds,
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+    }
+
+    private RegionData GetRegion(int rx, int ry)
+    {
+        CacheKey key = new(rx, ry);
+        if (_regions.TryGetValue(key, out Lazy<RegionData>? existing))
+        {
+            return existing.Value;
+        }
+
+        return this.GetOrRegisterRegionLazy(key, rx, ry).Value;
+    }
+
+    private Lazy<RegionData> GetOrRegisterRegionLazy(CacheKey key, int rx, int ry)
+    {
+        // The bound holds every pinned region plus a margin for those being streamed in.
+        int bound = Math.Max(_maxCachedRegions, Volatile.Read(ref _pinnedRegions) + PinMargin);
+        this.TrimRegions(key, bound);
+        Lazy<RegionData> created = new(() => this.BuildRegion(rx, ry), LazyThreadSafetyMode.ExecutionAndPublication);
+        Lazy<RegionData> active = _regions.GetOrAdd(key, created);
+        if (ReferenceEquals(active, created))
+        {
+            _regionOrder.Enqueue(key);
+        }
+
+        return active;
+    }
+
+    private float[] GetBlock(int bx, int by)
+    {
+        CacheKey key = new(bx, by);
+        if (_blocks.TryGetValue(key, out Lazy<float[]>? existing))
+        {
+            return existing.Value;
+        }
+
+        TrimCache(_blocks, _blockOrder, key, MaxCachedBlocks);
+        Lazy<float[]> created = new(() => this.BuildBlock(bx, by), LazyThreadSafetyMode.ExecutionAndPublication);
+        Lazy<float[]> active = _blocks.GetOrAdd(key, created);
+        if (ReferenceEquals(active, created))
+        {
+            _blockOrder.Enqueue(key);
+        }
+
+        return active.Value;
+    }
+
+    // First in, first out, skipping pinned regions and the one being added.
+    private void TrimRegions(CacheKey keep, int max)
+    {
+        int guard = 0;
+        while (_regions.Count >= max && guard < 8 && _regionOrder.TryDequeue(out CacheKey oldest))
+        {
+            guard++;
+            if (oldest == keep || this.IsPinned(oldest))
+            {
+                _regionOrder.Enqueue(oldest);
+                continue;
+            }
+
+            _ = _regions.TryRemove(oldest, out _);
+        }
+    }
+
+    private float[] BuildBlock(int bx, int by)
+    {
+        float[] block = new float[BlockCells * BlockCells];
+        for (int cy = 0; cy < BlockCells; cy++)
+        {
+            int wy = (((by * BlockCells) + cy) * Cell) + (Cell / 2);
+            int row = cy * BlockCells;
+            for (int cx = 0; cx < BlockCells; cx++)
+            {
+                int wx = (((bx * BlockCells) + cx) * Cell) + (Cell / 2);
+                block[row + cx] = _relief.SampleRoutingElevation(wx, wy);
+            }
+        }
+
+        return block;
+    }
+
+    private static void TrimCache<T>(
+        ConcurrentDictionary<CacheKey, Lazy<T>> cache,
+        ConcurrentQueue<CacheKey> order,
+        CacheKey keep,
+        int max)
+    {
+        int guard = 0;
+        while (cache.Count >= max && guard < 8 && order.TryDequeue(out CacheKey oldest))
+        {
+            guard++;
+            if (oldest == keep)
+            {
+                order.Enqueue(oldest);
+                continue;
+            }
+
+            _ = cache.TryRemove(oldest, out _);
+        }
+    }
+
+    private void SampleGrid(int gx0, int gy0, int g, float[] destination)
+    {
+        int bx0 = RiverNetworkRouting.FloorDiv(gx0, BlockCells);
+        int by0 = RiverNetworkRouting.FloorDiv(gy0, BlockCells);
+        int bx1 = RiverNetworkRouting.FloorDiv(gx0 + g - 1, BlockCells);
+        int by1 = RiverNetworkRouting.FloorDiv(gy0 + g - 1, BlockCells);
+
+        int bw = bx1 - bx0 + 1;
+        int totalBlocks = bw * (by1 - by0 + 1);
+        _ = Parallel.For(0, totalBlocks, i => _ = this.GetBlock(bx0 + (i % bw), by0 + (i / bw)));
+
+        for (int by = by0; by <= by1; by++)
+        {
+            for (int bx = bx0; bx <= bx1; bx++)
+            {
+                float[] block = this.GetBlock(bx, by);
+                int cx0 = Math.Max(bx * BlockCells, gx0);
+                int cx1 = Math.Min((bx + 1) * BlockCells, gx0 + g);
+                int cy0 = Math.Max(by * BlockCells, gy0);
+                int cy1 = Math.Min((by + 1) * BlockCells, gy0 + g);
+                for (int cy = cy0; cy < cy1; cy++)
+                {
+                    int src = ((cy - (by * BlockCells)) * BlockCells) + (cx0 - (bx * BlockCells));
+                    int dst = ((cy - gy0) * g) + (cx0 - gx0);
+                    Array.Copy(block, src, destination, dst, cx1 - cx0);
+                }
+            }
+        }
+    }
+}

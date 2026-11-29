@@ -1,0 +1,87 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
+using Carbon.Application.World.Entropy;
+using Carbon.Combat.Statuses.Config;
+using Carbon.Creatures;
+using Carbon.Economy;
+using Carbon.Items.Progression;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Props;
+using Carbon.Survival.Config;
+using Carbon.Survival.Food;
+using Carbon.Survival.Stamina;
+using Microsoft.Extensions.Logging;
+
+namespace Carbon.Application.World;
+
+/// <summary>
+/// Configuration, persistence, and runtime service dependencies required to construct an <see cref="AuthoritativeWorld"/>.
+/// </summary>
+public sealed record AuthoritativeWorldDependencies
+{
+    /// <summary>Gets the procedural world seed (terrain only, never a gameplay roll).</summary>
+    public ulong WorldSeed { get; init; }
+
+    /// <summary>Gets the tile size in world units.</summary>
+    public float TileSize { get; init; } = 32f;
+
+    /// <summary>Gets the macro terrain noise frequency.</summary>
+    public float Frequency { get; init; } = 0.0008f;
+
+    /// <summary>Gets the fixed simulation tick rate in Hz.</summary>
+    public ushort TickRate { get; init; } = 30;
+
+    /// <summary>Gets the chunk delta persistence store.</summary>
+    public required IChunkDeltaStore ChunkDeltaStore { get; init; }
+
+    /// <summary>Gets the character persistence store.</summary>
+    public required ICharacterStore CharacterStore { get; init; }
+
+    /// <summary>Gets the outbound packet sink.</summary>
+    public required IWorldOutboundSink OutboundSink { get; init; }
+
+    /// <summary>Gets the optional time provider.</summary>
+    public TimeProvider? Time { get; init; }
+
+    /// <summary>Gets the optional survival needs tuning (<c>needs.json</c>).</summary>
+    public NeedsConfig? NeedsConfig { get; init; }
+
+    /// <summary>Gets the optional edible items catalog (<c>food.json</c>).</summary>
+    public FoodCatalog? FoodCatalog { get; init; }
+
+    /// <summary>Gets the optional data-driven economy (items, loot, currencies).</summary>
+    public GameEconomy? Economy { get; init; }
+
+    /// <summary>Gets the optional data-driven building catalog.</summary>
+    public StructureCatalog? StructureCatalog { get; init; }
+
+    /// <summary>Gets the optional monster catalog and spawning config.</summary>
+    public CreatureContent? Creatures { get; init; }
+
+    /// <summary>Gets the optional character progression tuning (<c>progression.json</c>).</summary>
+    public ProgressionConfig? Progression { get; init; }
+
+    /// <summary>Gets the optional trader sales store.</summary>
+    public ITraderStockStore? TraderStock { get; init; }
+
+    /// <summary>Gets the optional secret gameplay entropy source.</summary>
+    public GameplayEntropy? Entropy { get; init; }
+
+    /// <summary>Gets the optional status effect definitions (<c>status_effects.json</c>).</summary>
+    public StatusEffectCatalog? StatusEffects { get; init; }
+
+    /// <summary>Gets the optional stamina tuning (<c>stamina.json</c>).</summary>
+    public StaminaConfig? Stamina { get; init; }
+
+    /// <summary>Gets the optional diagnostics logger.</summary>
+    public ILogger? Logger { get; init; }
+
+    /// <summary>Gets the optional natural prop regrowth rules (<c>props.json</c>).</summary>
+    public PropRegrowthRules? PropRegrowth { get; init; }
+
+    /// <summary>Gets the optional build/door permission repository.</summary>
+    public IBuildPermissionStore? BuildPermissions { get; init; }
+}

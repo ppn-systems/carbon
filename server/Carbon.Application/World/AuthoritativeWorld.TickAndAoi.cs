@@ -44,7 +44,16 @@ public sealed partial class AuthoritativeWorld
             float dt = 1f / this.TickRate;
 
             // ADR-017: mutating requests submitted since the last tick run first, in arrival order.
-            _commandExecutor.Drain(_commands);
+            _isTickDraining = true;
+            try
+            {
+                _commandExecutor.Drain(_commands);
+            }
+            finally
+            {
+                _isTickDraining = false;
+            }
+
             _trade.DrainLocked();
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)

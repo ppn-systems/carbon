@@ -5,8 +5,8 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Nalix.Abstractions.Primitives;
 using Microsoft.Data.Sqlite;
+using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Infrastructure.Persistence.Sqlite;
 
@@ -24,12 +24,6 @@ public sealed class SqliteRememberTokenStore : IRememberTokenStore
               ORDER BY created_at_utc DESC, rowid DESC
               LIMIT @keep);
         """;
-
-    private const string FindSql = """
-        SELECT account_id, expires_at_utc FROM remember_tokens WHERE token_hash = @hash LIMIT 1;
-        """;
-
-    private const string DeleteSql = "DELETE FROM remember_tokens WHERE token_hash = @hash;";
 
     private readonly SqliteConnectionFactory _factory;
 
@@ -63,21 +57,11 @@ public sealed class SqliteRememberTokenStore : IRememberTokenStore
         SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
 
-        SqliteCommand cmd = new(FindSql, conn);
+        SqliteCommand cmd = new(PersistenceStoreSql.RememberTokenFindSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         cmd.Parameters.Add("@hash", SqliteType.Blob).Value = tokenHash.ToByteArray();
 
-        SqliteDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        if (!await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            return null;
-        }
-
-        return new RememberTokenRecord(
-            tokenHash,
-            Guid.Parse(reader.GetString(0)),
-            DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(1)));
+        return await PersistenceStoreSql.ReadRememberTokenAsync(cmd, tokenHash, isSqlite: true, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -86,7 +70,7 @@ public sealed class SqliteRememberTokenStore : IRememberTokenStore
         SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
 
-        SqliteCommand cmd = new(DeleteSql, conn);
+        SqliteCommand cmd = new(PersistenceStoreSql.RememberTokenDeleteSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         cmd.Parameters.Add("@hash", SqliteType.Blob).Value = tokenHash.ToByteArray();
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) > 0;

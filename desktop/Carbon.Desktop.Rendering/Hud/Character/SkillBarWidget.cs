@@ -33,7 +33,7 @@ internal sealed class SkillBarWidget
     /// <summary>Gets or sets the lowest top the bar may start at (under the HUD column, see <see cref="HudLayout"/>).</summary>
     public float MinTop { get; set; }
 
-    public bool TryHitTestSkill(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
+    public bool TryHitTestSkill(IWorldCombatView world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
     {
         skillId = 0;
         this.CollectVisibleSkills(world);
@@ -64,7 +64,7 @@ internal sealed class SkillBarWidget
     public void DrawSkin(
         SpriteBatch spriteBatch,
         CarbonUiSkin skin,
-        IWorldReadModel world,
+        IWorldCombatView world,
         int viewportWidth,
         int viewportHeight)
     {
@@ -103,7 +103,7 @@ internal sealed class SkillBarWidget
 
     public ushort DrawGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldCombatView world,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos)
@@ -180,7 +180,7 @@ internal sealed class SkillBarWidget
     public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
-        IWorldReadModel world,
+        IWorldCombatView world,
         int viewportWidth,
         int viewportHeight,
         ushort hoveredSkillId)
@@ -300,7 +300,7 @@ internal sealed class SkillBarWidget
     internal static ColorRgba ResolveAccentColor(SkillDefinition skill) =>
         CarbonUiSkin.ParseHexColor(skill.AccentHex, CarbonUiPalette.BorderActive);
 
-    private void CollectVisibleSkills(IWorldReadModel world) =>
+    private void CollectVisibleSkills(IWorldCombatView world) =>
         SkillCatalog.CollectCharacterSkills(
             world.LocalPlayerClass,
             world.LocalCharacterTraits,

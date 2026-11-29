@@ -25,7 +25,7 @@ internal sealed class MonsterEffectTints
     /// <param name="world">Read model: the synced definitions and the archetype's monster name key.</param>
     /// <param name="archetypeId">Monster archetype id.</param>
     /// <returns>The tint.</returns>
-    public ColorRgba? Resolve(IWorldReadModel world, ushort archetypeId)
+    public ColorRgba? Resolve(IWorldCombatView world, ushort archetypeId)
     {
         ArgumentNullException.ThrowIfNull(world);
         StatusEffectCatalog catalog = world.StatusEffectDefinitions;

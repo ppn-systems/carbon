@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Buffers;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -87,100 +88,150 @@ public sealed partial class AuthoritativeWorld
     public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY)
     {
         OpStatus outcomeStatus = OpStatus.Ok;
-        ulong[]? recipientsCopy = null;
-        (ushort SlotIndex, ItemSlot Slot)[] modifiedCopy;
+        Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
+        ulong[]? recipientRented = null;
+        int recipientCount = 0;
+        Span<(ushort SlotIndex, ItemSlot Slot)> slotStack = stackalloc (ushort, ItemSlot)[StackSlotCap];
+        (ushort SlotIndex, ItemSlot Slot)[]? slotRented = null;
+        int slotCount = 0;
         uint revision;
         float durability;
         bool isDestroyed = false;
         TreeGrowthStage stage;
+        bool dispatchImmediate = false;
 
-        lock (_gate)
+        try
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead)
+            lock (_gate)
             {
-                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
-            }
-
-            // The "harvest nearby" key deliberately reaches the interact range (the client searches +/-2 tiles).
-            // Audit SA-8: that reach is 4 tiles, so it must not reach through a wall. A tool swing on the tick path needs
-            // no such check: its 52 px reach cannot span a solid tile and the player's body.
-            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
-                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
-            {
-                return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
-            }
-
-            // Shares the attack cooldown with the tick-path tool swing, so the packet path cannot strike faster
-            // than a normal swing (previously only the global per-connection packet limit applied).
-            if (!this.IsCooldownReadyLocked(state.Entity, AttackAbilityId))
-            {
-                return new WorldMutationOutcome(OpStatus.RateLimited, 0);
-            }
-
-            if (!_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp existing) ||
-                existing.Type == MapPropType.None ||
-                existing.Destructibility.IsDestroyed)
-            {
-                return new WorldMutationOutcome(OpStatus.NotFound, 0);
-            }
-
-            if (!existing.Destructibility.IsDestructible)
-            {
-                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
-            }
-
-            ItemSlot activeSlot = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
-                ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
-                : ItemSlot.Empty;
-
-            // ADR-033: the harvest key swings the held tool, so it pays the same stamina as a tick-path swing.
-            if (!_stamina.TrySpend(state, _stamina.GetSwingCost(_itemRules, in activeSlot)))
-            {
-                return new WorldMutationOutcome(OpStatus.RateLimited, 0);
-            }
-
-            this.StartCooldownLocked(state.Entity, AttackAbilityId, _needs.ScaleAttackCooldown(state.Entity, PlayerActionService.GetAttackCooldownTicks(this.TickRate, state.Stats.AttackSpeedMultiplier)));
-
-            _mutationSlotScratch.Clear();
-            PropStrikeOutcome strike = _props.Strike(state, tileX, tileY, in existing, in activeSlot, replicateToolWear: false, out ItemSlot? toolWear);
-            if (toolWear.HasValue)
-            {
-                _mutationSlotScratch.Add((state.Session.SelectedHotbarSlot, toolWear.Value));
-            }
-
-            this.CollectNearbyConnectionsLocked(tileX, tileY, _aoiRecipientsScratch);
-            if (_aoiRecipientsScratch.Count > 0)
-            {
-                recipientsCopy = [.. _aoiRecipientsScratch];
-            }
-
-            modifiedCopy = [.. _mutationSlotScratch];
-            revision = strike.Revision;
-            durability = strike.Prop.Destructibility.CurrentDurability;
-            stage = strike.Prop.GrowthStage;
-            if (!strike.Damaged)
-            {
-                if (recipientsCopy is null && modifiedCopy.Length == 0)
+                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                    state.IsDead)
                 {
                     return new WorldMutationOutcome(OpStatus.Forbidden, 0);
                 }
 
-                outcomeStatus = OpStatus.Forbidden;
+                // The "harvest nearby" key deliberately reaches the interact range (the client searches +/-2 tiles).
+                // Audit SA-8: that reach is 4 tiles, so it must not reach through a wall. A tool swing on the tick path needs
+                // no such check: its 52 px reach cannot span a solid tile and the player's body.
+                if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
+                    !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
+                {
+                    return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+                }
+
+                // Shares the attack cooldown with the tick-path tool swing, so the packet path cannot strike faster
+                // than a normal swing (previously only the global per-connection packet limit applied).
+                if (!this.IsCooldownReadyLocked(state.Entity, AttackAbilityId))
+                {
+                    return new WorldMutationOutcome(OpStatus.RateLimited, 0);
+                }
+
+                if (!_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp existing) ||
+                    existing.Type == MapPropType.None ||
+                    existing.Destructibility.IsDestroyed)
+                {
+                    return new WorldMutationOutcome(OpStatus.NotFound, 0);
+                }
+
+                if (!existing.Destructibility.IsDestructible)
+                {
+                    return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+                }
+
+                ItemSlot activeSlot = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
+                    ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
+                    : ItemSlot.Empty;
+
+                // ADR-033: the harvest key swings the held tool, so it pays the same stamina as a tick-path swing.
+                if (!_stamina.TrySpend(state, _stamina.GetSwingCost(_itemRules, in activeSlot)))
+                {
+                    return new WorldMutationOutcome(OpStatus.RateLimited, 0);
+                }
+
+                this.StartCooldownLocked(state.Entity, AttackAbilityId, _needs.ScaleAttackCooldown(state.Entity, PlayerActionService.GetAttackCooldownTicks(this.TickRate, state.Stats.AttackSpeedMultiplier)));
+
+                _mutationSlotScratch.Clear();
+                PropStrikeOutcome strike = _props.Strike(state, tileX, tileY, in existing, in activeSlot, replicateToolWear: false, out ItemSlot? toolWear);
+                if (toolWear.HasValue)
+                {
+                    _mutationSlotScratch.Add((state.Session.SelectedHotbarSlot, toolWear.Value));
+                }
+
+                revision = strike.Revision;
+                durability = strike.Prop.Destructibility.CurrentDurability;
+                stage = strike.Prop.GrowthStage;
+                isDestroyed = strike.Damaged && strike.Prop.Destructibility.IsDestroyed;
+                outcomeStatus = strike.Damaged ? OpStatus.Ok : OpStatus.Forbidden;
+
+                if (_isTickDraining)
+                {
+                    (int offset, int count) = this.AppendTileRecipientsLocked(tileX, tileY);
+                    if (count > 0)
+                    {
+                        _outbound.Pending.PropChanges.Add(new OutboundPropChange(
+                            offset,
+                            count,
+                            tileX,
+                            tileY,
+                            durability,
+                            isDestroyed,
+                            stage));
+                    }
+
+                    this.StageMutationSlotsLocked(connectionId);
+                    if (!strike.Damaged && count == 0 && _mutationSlotScratch.Count == 0)
+                    {
+                        return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+                    }
+                }
+                else
+                {
+                    this.CollectNearbyConnectionsLocked(tileX, tileY, _aoiRecipientsScratch);
+                    recipientCount = CopyScratch(_aoiRecipientsScratch, recipientStack, out recipientRented);
+                    slotCount = CopyScratch(_mutationSlotScratch, slotStack, out slotRented);
+                    if (!strike.Damaged && recipientCount == 0 && slotCount == 0)
+                    {
+                        return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+                    }
+
+                    dispatchImmediate = true;
+                }
             }
-            else
+
+            if (dispatchImmediate)
             {
-                isDestroyed = strike.Prop.Destructibility.IsDestroyed;
+                if (recipientCount > 0)
+                {
+                    ReadOnlySpan<ulong> recipients = recipientRented is not null
+                        ? recipientRented.AsSpan(0, recipientCount)
+                        : recipientStack[..recipientCount];
+                    IWorldMutationSink mutationSink = _outboundSink;
+                    mutationSink.SendPropChanged(recipients, tileX, tileY, durability, isDestroyed, (byte)stage);
+                }
+
+                if (slotCount > 0)
+                {
+                    ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotRented is not null
+                        ? slotRented.AsSpan(0, slotCount)
+                        : slotStack[..slotCount];
+                    SendSlotsOutbound(_outboundSink, connectionId, slots);
+                }
+            }
+
+            return new WorldMutationOutcome(outcomeStatus, outcomeStatus == OpStatus.Ok ? revision : 0);
+        }
+        finally
+        {
+            if (recipientRented is not null)
+            {
+                ArrayPool<ulong>.Shared.Return(recipientRented);
+            }
+
+            if (slotRented is not null)
+            {
+                ArrayPool<(ushort SlotIndex, ItemSlot Slot)>.Shared.Return(slotRented);
             }
         }
-
-        if (recipientsCopy is not null)
-        {
-            _outboundSink.SendPropChanged(recipientsCopy, tileX, tileY, durability, isDestroyed, (byte)stage);
-        }
-
-        this.SendSlotsOutbound(connectionId, modifiedCopy);
-        return new WorldMutationOutcome(outcomeStatus, outcomeStatus == OpStatus.Ok ? revision : 0);
     }
 
     /// <summary>Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
@@ -365,67 +416,99 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
     public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY)
     {
-        ulong[]? recipientsCopy = null;
+        Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
+        ulong[]? recipientRented = null;
+        int recipientCount = 0;
         uint revision = 0;
         StructureTile updated;
+        bool dispatchImmediate = false;
 
-        lock (_gate)
+        try
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead)
+            lock (_gate)
             {
-                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                    state.IsDead)
+                {
+                    return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+                }
+
+                if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
+                    !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
+                {
+                    return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+                }
+
+                if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) ||
+                    existing.Category != StructureCategory.Door)
+                {
+                    return new WorldMutationOutcome(OpStatus.NotFound, 0);
+                }
+
+                DoorState targetState = existing.DoorState == DoorState.HoldOpen ? DoorState.Closed : DoorState.HoldOpen;
+                if (!_chunkWorld.Buildings.SetDoorState(tileX, tileY, targetState, out updated))
+                {
+                    return new WorldMutationOutcome(OpStatus.NotFound, 0);
+                }
+
+                if (targetState == DoorState.Closed)
+                {
+                    _construction.SuppressDoorAutoOpen(tileX, tileY);
+                }
+
+                int cx = Chunk2D.ToChunkCoord(tileX);
+                int cy = Chunk2D.ToChunkCoord(tileY);
+                _ = _dirtyChunks.Add(Chunk2D.PackKey(cx, cy));
+                if (_chunkWorld.TryGetDelta(cx, cy, out ChunkDelta? delta) && delta is not null)
+                {
+                    revision = delta.Revision;
+                }
+
+                if (_isTickDraining)
+                {
+                    (int offset, int count) = this.AppendTileRecipientsLocked(tileX, tileY);
+                    if (count > 0)
+                    {
+                        _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(
+                            offset,
+                            count,
+                            tileX,
+                            tileY,
+                            (byte)updated.Type,
+                            (byte)updated.DoorState));
+                    }
+                }
+                else
+                {
+                    this.CollectNearbyConnectionsLocked(tileX, tileY, _aoiRecipientsScratch);
+                    recipientCount = CopyScratch(_aoiRecipientsScratch, recipientStack, out recipientRented);
+                    dispatchImmediate = recipientCount > 0;
+                }
             }
 
-            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
-                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
+            if (dispatchImmediate)
             {
-                return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+                ReadOnlySpan<ulong> recipients = recipientRented is not null
+                    ? recipientRented.AsSpan(0, recipientCount)
+                    : recipientStack[..recipientCount];
+                IWorldMutationSink mutationSink = _outboundSink;
+                mutationSink.SendStructureChanged(
+                    recipients,
+                    tileX,
+                    tileY,
+                    (byte)updated.Type,
+                    (byte)updated.DoorState);
             }
 
-            if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) ||
-                existing.Category != StructureCategory.Door)
+            return new WorldMutationOutcome(OpStatus.Ok, revision);
+        }
+        finally
+        {
+            if (recipientRented is not null)
             {
-                return new WorldMutationOutcome(OpStatus.NotFound, 0);
-            }
-
-            DoorState targetState = existing.DoorState == DoorState.HoldOpen ? DoorState.Closed : DoorState.HoldOpen;
-            if (!_chunkWorld.Buildings.SetDoorState(tileX, tileY, targetState, out updated))
-            {
-                return new WorldMutationOutcome(OpStatus.NotFound, 0);
-            }
-
-            if (targetState == DoorState.Closed)
-            {
-                _construction.SuppressDoorAutoOpen(tileX, tileY);
-            }
-
-            int cx = Chunk2D.ToChunkCoord(tileX);
-            int cy = Chunk2D.ToChunkCoord(tileY);
-            _ = _dirtyChunks.Add(Chunk2D.PackKey(cx, cy));
-            if (_chunkWorld.TryGetDelta(cx, cy, out ChunkDelta? delta) && delta is not null)
-            {
-                revision = delta.Revision;
-            }
-
-            this.CollectNearbyConnectionsLocked(tileX, tileY, _aoiRecipientsScratch);
-            if (_aoiRecipientsScratch.Count > 0)
-            {
-                recipientsCopy = [.. _aoiRecipientsScratch];
+                ArrayPool<ulong>.Shared.Return(recipientRented);
             }
         }
-
-        if (recipientsCopy is not null)
-        {
-            _outboundSink.SendStructureChanged(
-                recipientsCopy,
-                tileX,
-                tileY,
-                (byte)updated.Type,
-                (byte)updated.DoorState);
-        }
-
-        return new WorldMutationOutcome(OpStatus.Ok, revision);
     }
 
     /// <summary>Marks or clears an open-sky no-roof zone at the tile (ADR-046 D1).</summary>

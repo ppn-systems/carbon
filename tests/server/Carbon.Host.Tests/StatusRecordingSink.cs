@@ -93,6 +93,18 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel)
+    {
+    }
+
+    public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount)
+    {
+    }
+
+    public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock)
+    {
+    }
+
     public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level)
     {
     }

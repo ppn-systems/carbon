@@ -55,7 +55,7 @@ public sealed class RepairWindowState
     }
 
     /// <summary>Handles a click: closes, selects an item, scrolls, or reports a repair button.</summary>
-    public RepairClick HandleClick(Vector2 mouse, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    public RepairClick HandleClick(Vector2 mouse, IWorldInventoryView world, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(world);
         (float ox, float oy) = RepairLayout.Origin(viewportWidth, viewportHeight);
@@ -108,13 +108,15 @@ public sealed class RepairWindowState
     /// <summary>
     /// Sends the repair of the selected item when the window shows every requirement met, and starts the animation.
     /// </summary>
-    /// <param name="world">World read model.</param>
+    /// <param name="inventory">Inventory read model.</param>
+    /// <param name="economy">Economy read model.</param>
     /// <param name="repair">The repair session.</param>
     /// <param name="partial">Whether to repair only as far as the bag and wallet pay.</param>
     /// <returns><see langword="true"/> when a request was sent.</returns>
-    public bool TryStart(IWorldReadModel world, IRepairSession repair, bool partial)
+    public bool TryStart(IWorldInventoryView inventory, IWorldEconomyView economy, IRepairSession repair, bool partial)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(economy);
         ArgumentNullException.ThrowIfNull(repair);
         if (this.Vfx.IsActive || repair.IsPending)
         {
@@ -123,7 +125,7 @@ public sealed class RepairWindowState
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         Span<RepairRequirement> rows = stackalloc RepairRequirement[RepairPlan.MaxRequirements];
-        RepairPlan plan = this.BuildPlan(world, slots, rows, partial);
+        RepairPlan plan = this.BuildPlan(inventory, economy, slots, rows, partial);
         if (!plan.HasItem || !plan.CanRepair || (partial && !plan.IsPartial) ||
             !repair.TryRepair((ushort)plan.SlotIndex, (ushort)plan.ItemId, (byte)plan.Quote.Steps, this.Venue))
         {
@@ -141,12 +143,13 @@ public sealed class RepairWindowState
     /// success when <paramref name="success"/>, at <paramref name="seconds"/>. Visual only; nothing is sent.
     /// </summary>
     /// <returns><see langword="false"/> when no item is damaged.</returns>
-    public bool Preview(IWorldReadModel world, bool success, float seconds, bool freeze)
+    public bool Preview(IWorldInventoryView inventory, IWorldEconomyView economy, bool success, float seconds, bool freeze)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(economy);
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         Span<RepairRequirement> rows = stackalloc RepairRequirement[RepairPlan.MaxRequirements];
-        RepairPlan plan = this.BuildPlan(world, slots, rows, partial: false);
+        RepairPlan plan = this.BuildPlan(inventory, economy, slots, rows, partial: false);
         if (!plan.HasItem)
         {
             return false;
@@ -188,10 +191,10 @@ public sealed class RepairWindowState
     }
 
     // The plan of the selected item (the first damaged one when nothing valid is selected).
-    internal RepairPlan BuildPlan(IWorldReadModel world, Span<ItemSlot> slots, Span<RepairRequirement> rows, bool partial)
+    internal RepairPlan BuildPlan(IWorldInventoryView inventory, IWorldEconomyView economy, Span<ItemSlot> slots, Span<RepairRequirement> rows, bool partial)
     {
-        world.CopyInventorySlots(slots);
-        RepairTable table = world.Items.Rules.Repair;
+        inventory.CopyInventorySlots(slots);
+        RepairTable table = inventory.Items.Rules.Repair;
         RepairPlan.CollectDamaged(table, slots, _damaged);
         _scrollOffset = Math.Min(_scrollOffset, Math.Max(0, _damaged.Count - RepairLayout.MaxRows));
         if ((_selectedSlot < 0 || !this.Vfx.IsActive) && (_selectedSlot < 0 || !_damaged.Contains((ushort)_selectedSlot)))
@@ -199,6 +202,6 @@ public sealed class RepairWindowState
             _selectedSlot = _damaged.Count > 0 ? _damaged[0] : -1;
         }
 
-        return RepairPlan.Build(table, slots, _selectedSlot, this.Venue, world.GetRepairStationTier(this.Venue), world.LocalPlayerGold, partial, rows);
+        return RepairPlan.Build(table, slots, _selectedSlot, this.Venue, economy.GetRepairStationTier(this.Venue), economy.LocalPlayerGold, partial, rows);
     }
 }

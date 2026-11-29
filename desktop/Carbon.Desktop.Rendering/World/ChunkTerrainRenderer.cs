@@ -9,7 +9,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.Batching.Shaders;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.States;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
@@ -96,15 +95,7 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
         _art = art;
-
-        if (device is GraphicsDevice concrete)
-        {
-            _stateCache = concrete.StateCache;
-        }
-        else
-        {
-            throw new ArgumentException("The graphics device must be a valid GraphicsDevice instance.", nameof(device));
-        }
+        _stateCache = device.StateCache;
 
         _shader = BuiltinShaders.CreateSpriteShader(device.Gl, _stateCache);
         _uViewProjLocation = _shader.GetUniformLocation("uViewProjection");

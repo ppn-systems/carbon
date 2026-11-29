@@ -1,0 +1,298 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
+using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Props;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
+
+namespace Carbon.Desktop.Rendering.World;
+
+public sealed partial class WorldSceneRenderer
+{
+    private void CollectVisibleObjects(
+        ChunkWorld2D chunkWorld,
+        float tileSize,
+        float minX,
+        float maxX,
+        float minY,
+        float maxY,
+        Vector2 playerPos,
+        bool hasAimTile,
+        int aimTileX,
+        int aimTileY)
+    {
+        _groundSortList.Clear();
+        _canopySortList.Clear();
+        _remnantList.Clear();
+        _damagedProps.Clear();
+
+        foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
+        {
+            chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
+            if (cMaxX < minX || cMinX > maxX || cMaxY < minY || cMinY > maxY)
+            {
+                continue;
+            }
+
+            int baseTileX = chunk.ChunkX * Chunk2D.Size;
+            int baseTileY = chunk.ChunkY * Chunk2D.Size;
+
+            for (int i = 0; i < chunk.Props.Count; i++)
+            {
+                MapProp prop = chunk.Props[i];
+                if (prop.WorldPositionX + 96f < minX || prop.WorldPositionX - 96f > maxX ||
+                    prop.WorldPositionY + 96f < minY || prop.WorldPositionY - 96f > maxY)
+                {
+                    continue;
+                }
+
+                if (prop.Destructibility.IsDestroyed)
+                {
+                    _remnantList.Add(new DestroyedPropRenderItem(in prop));
+                    continue;
+                }
+
+                int propWx = baseTileX + prop.LocalTileX;
+                int propWy = baseTileY + prop.LocalTileY;
+                Vector2 shakeOffset = Vector2.Zero;
+                float hitFlash = 0f;
+                bool hasRecentHit = _feedback.TryGetPropHit(propWx, propWy, out PropHitState hitState);
+                if (hasRecentHit && hitState.ShakeTimer > 0f)
+                {
+                    float frac = hitState.ShakeTimer / 0.26f;
+                    float amp = frac * 4.5f;
+                    shakeOffset = new Vector2(MathF.Sin(_animTime * 68f) * amp, MathF.Cos(_animTime * 54f) * amp * 0.45f);
+                    hitFlash = Math.Clamp(frac * 0.72f, 0f, 0.72f);
+                }
+
+                _groundSortList.Add(new GroundRenderItem(prop.GroundFootprintY, in prop, shakeOffset, hitFlash));
+                if (VectorPropRenderer.TryGetLight(in prop, _art, out PointLight propLight))
+                {
+                    _lights.Add(propLight);
+                }
+
+                if (prop.HasCanopy)
+                {
+                    float hpRatio = prop.Destructibility.IsDestructible ? prop.Destructibility.HealthPercentage : 1f;
+                    float damageTilt = hpRatio < 0.99f ? (1f - hpRatio) * ((propWx & 1) == 0 ? 5.5f : -5.5f) : 0f;
+                    _canopySortList.Add(new CanopyRenderItem(prop.WorldPositionY, in prop, shakeOffset.X, damageTilt));
+                }
+
+                bool isHovered = hasAimTile && propWx == aimTileX && propWy == aimTileY;
+                float distToPropSq = Vector2.DistanceSquared(playerPos, prop.WorldPosition);
+                bool inActivePropScope = distToPropSq <= (256f * 256f);
+                if (prop.Destructibility.IsDestructible &&
+                    prop.Destructibility.MaxDurability > 0f &&
+                    inActivePropScope &&
+                    (prop.Destructibility.HealthPercentage < 0.99f || hasRecentHit || isHovered))
+                {
+                    float alpha = hasRecentHit
+                        ? Math.Clamp(hitState.BarTimer / 1.0f, 0f, 1f)
+                        : 1f;
+                    _damagedProps.Add(new DamagedPropHudMarker(
+                        prop.WorldPosition + new Vector2(0f, prop.Category == PropCategory.Flora && prop.HasCanopy ? -prop.Radius - 22f : -prop.Radius - 10f),
+                        prop.Destructibility.CurrentDurability,
+                        prop.Destructibility.MaxDurability,
+                        prop.Category == PropCategory.Mineral,
+                        alpha));
+                }
+            }
+        }
+    }
+
+    private void CollectActors(IWorldTerrainView world, float minX, float maxX, float minY, float maxY)
+    {
+        WorldSimulation sim = world.Simulation;
+        for (int i = 0; i < sim.Entities.ActiveEntities.Count; i++)
+        {
+            Entity entity = sim.Entities.ActiveEntities[i];
+            if (!sim.Entities.HasTransform(entity) || !sim.Entities.HasCollider(entity))
+            {
+                continue;
+            }
+
+            ref readonly Transform2D trans = ref sim.Entities.GetTransform(entity);
+            ref readonly Collider2D col = ref sim.Entities.GetCollider(entity);
+            _groundSortList.Add(new GroundRenderItem(trans.Position.Y + col.Radius, entity));
+        }
+
+        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        for (int i = 0; i < remotes.Count; i++)
+        {
+            RemoteEntityView remote = remotes[i];
+            if (remote.Position.X + 64f >= minX && remote.Position.X - 64f <= maxX &&
+                remote.Position.Y + 64f >= minY && remote.Position.Y - 64f <= maxY)
+            {
+                _groundSortList.Add(new GroundRenderItem(remote.Position.Y + remote.Radius, in remote));
+            }
+        }
+    }
+
+    private static void DrawDebugSolids(GeometryBatch batch, ChunkWorld2D chunkWorld, float tileSize, float minX, float minY, float maxX, float maxY)
+    {
+        foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
+        {
+            chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
+            if (cMaxX < minX || cMinX > maxX || cMaxY < minY || cMinY > maxY)
+            {
+                continue;
+            }
+
+            for (int ly = 0; ly < Chunk2D.Size; ly++)
+            {
+                float tileWorldY = cMinY + (ly * tileSize);
+                for (int lx = 0; lx < Chunk2D.Size; lx++)
+                {
+                    if (chunk.GetTile(lx, ly).IsSolid)
+                    {
+                        float tileWorldX = cMinX + (lx * tileSize);
+                        batch.FillRectangle(new RectangleF(tileWorldX + 2f, tileWorldY + 2f, tileSize - 4f, tileSize - 4f), new ColorRgba(0, 0, 0, 70));
+                    }
+                }
+            }
+        }
+    }
+
+    private static void DrawTargetTileHighlight(GeometryBatch batch, IWorldInventoryView world, ChunkWorld2D chunkWorld, float tileSize, int tileX, int tileY)
+    {
+        float x = tileX * tileSize;
+        float y = tileY * tileSize;
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        world.CopyInventorySlots(slots);
+        ItemSlot active = world.SelectedHotbarSlot < slots.Length ? slots[world.SelectedHotbarSlot] : ItemSlot.Empty;
+        bool isPlaceable = active.Quantity > 0 &&
+            world.Items.Rules.Items.TryGet(active.ItemId, out ItemArchetype? archetype) &&
+            archetype is { Category: ItemCategory.Placeable };
+
+        if (isPlaceable)
+        {
+            MapTile tile = chunkWorld.GetTileAtWorld(tileX, tileY);
+            bool occupied = chunkWorld.HasSolidPropAt(tileX, tileY) ||
+                chunkWorld.HasGrowingTreeAt(tileX, tileY) ||
+                chunkWorld.Buildings.TryGetStructure(tileX, tileY, out _) ||
+                WaterWading.IsWater(tile.Biome) ||
+                tile.IsSolid;
+            ColorRgba tint = occupied ? new ColorRgba(239, 68, 68, 120) : new ColorRgba(34, 197, 94, 110);
+            ColorRgba border = occupied ? new ColorRgba(248, 113, 113, 225) : new ColorRgba(74, 222, 128, 225);
+            batch.FillRectangle(new RectangleF(x + 2f, y + 2f, tileSize - 4f, tileSize - 4f), tint);
+            batch.DrawRectangle(new RectangleF(x + 1f, y + 1f, tileSize - 2f, tileSize - 2f), border, 1.5f);
+            return;
+        }
+
+        if (chunkWorld.TryGetPropAt(tileX, tileY, out MapProp aimedProp) &&
+            !aimedProp.Destructibility.IsDestroyed &&
+            aimedProp.Destructibility.IsDestructible)
+        {
+            batch.DrawRectangle(new RectangleF(x + 2f, y + 2f, tileSize - 4f, tileSize - 4f), new ColorRgba(250, 204, 21, 195), 1.6f);
+        }
+    }
+
+    private static void DrawInteriorRoomMask(GeometryBatch batch, RectangleF room, float interiorBlend, float minX, float minY, float maxX, float maxY)
+    {
+        const float pad = 4f;
+        float left = room.X - pad;
+        float right = room.X + room.Width + pad;
+        float topY = room.Y - pad;
+        float bottom = room.Y + room.Height + pad;
+        ColorRgba dim = new(6, 8, 14, (byte)(225f * interiorBlend));
+        float bigL = minX - 64f;
+        float bigT = minY - 64f;
+        float bigR = maxX + 64f;
+        float bigB = maxY + 64f;
+        batch.FillRectangle(new RectangleF(bigL, bigT, bigR - bigL, topY - bigT), dim);
+        batch.FillRectangle(new RectangleF(bigL, bottom, bigR - bigL, bigB - bottom), dim);
+        batch.FillRectangle(new RectangleF(bigL, topY, left - bigL, bottom - topY), dim);
+        batch.FillRectangle(new RectangleF(right, topY, bigR - right, bottom - topY), dim);
+
+        ColorRgba edge = new(6, 8, 14, (byte)(90f * interiorBlend));
+        batch.FillRectangle(new RectangleF(left, topY, right - left, 6f), edge);
+        batch.FillRectangle(new RectangleF(left, bottom - 6f, right - left, 6f), edge);
+        batch.FillRectangle(new RectangleF(left, topY, 6f, bottom - topY), edge);
+        batch.FillRectangle(new RectangleF(right - 6f, topY, 6f, bottom - topY), edge);
+    }
+
+    private readonly record struct DestroyedPropRenderItem(in MapProp Prop);
+
+    private enum GroundItemKind : byte
+    {
+        Prop = 0,
+        LocalEntity = 1,
+        RemoteEntity = 2,
+    }
+
+    private readonly struct GroundRenderItem : IComparable<GroundRenderItem>
+    {
+        public readonly float SortY;
+        public readonly GroundItemKind Kind;
+        public readonly MapProp Prop;
+        public readonly Vector2 ShakeOffset;
+        public readonly float HitFlash;
+        public readonly Entity Entity;
+        public readonly RemoteEntityView Remote;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public GroundRenderItem(float sortY, in MapProp prop, Vector2 shakeOffset, float hitFlash)
+        {
+            this.SortY = sortY;
+            this.Kind = GroundItemKind.Prop;
+            this.Prop = prop;
+            this.ShakeOffset = shakeOffset;
+            this.HitFlash = hitFlash;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public GroundRenderItem(float sortY, Entity entity)
+        {
+            this.SortY = sortY;
+            this.Kind = GroundItemKind.LocalEntity;
+            this.Entity = entity;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public GroundRenderItem(float sortY, in RemoteEntityView remote)
+        {
+            this.SortY = sortY;
+            this.Kind = GroundItemKind.RemoteEntity;
+            this.Remote = remote;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public int CompareTo(GroundRenderItem other) => this.SortY.CompareTo(other.SortY);
+    }
+
+    private readonly struct CanopyRenderItem : IComparable<CanopyRenderItem>
+    {
+        public readonly float SortY;
+        public readonly MapProp Prop;
+        public readonly float ShakeX;
+        public readonly float DamageTilt;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public CanopyRenderItem(float sortY, in MapProp prop, float shakeX, float damageTilt)
+        {
+            this.SortY = sortY;
+            this.Prop = prop;
+            this.ShakeX = shakeX;
+            this.DamageTilt = damageTilt;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public int CompareTo(CanopyRenderItem other) => this.SortY.CompareTo(other.SortY);
+    }
+}

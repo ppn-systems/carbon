@@ -38,7 +38,7 @@ internal sealed class ForgeAnvilModalWidget
     public ForgeEnhancementVfx Vfx { get; } = new();
 
     /// <summary>Advances the forge animation and picks up new server results.</summary>
-    public void Update(float dt, IWorldReadModel world)
+    public void Update(float dt, IWorldEconomyView world)
     {
         ArgumentNullException.ThrowIfNull(world);
         this.Vfx.Update(dt, world.ForgeResultSerial, world.LastForgeOutcome);
@@ -48,7 +48,7 @@ internal sealed class ForgeAnvilModalWidget
     /// Returns the protection scroll the player picked for the selected item, or <c>0</c> when none is picked, none is
     /// owned, or it cannot apply at this level (the server re-checks all of it).
     /// </summary>
-    public ushort ResolveProtection(IWorldReadModel world)
+    public ushort ResolveProtection(IWorldInventoryView world)
     {
         ArgumentNullException.ThrowIfNull(world);
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -86,7 +86,7 @@ internal sealed class ForgeAnvilModalWidget
         return ForgeAnvilLayout.GetForgeButtonRect(ox, oy).Contains(mousePos);
     }
 
-    public bool TrySelectGearAt(Vector2 mousePos, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    public bool TrySelectGearAt(Vector2 mousePos, IWorldInventoryView world, int viewportWidth, int viewportHeight)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
         if (ForgeAnvilLayout.GetScrollUpRect(ox, oy).Contains(mousePos))
@@ -129,7 +129,7 @@ internal sealed class ForgeAnvilModalWidget
         return false;
     }
 
-    public int ResolveTargetSlot(IWorldReadModel world)
+    public int ResolveTargetSlot(IWorldInventoryView world)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
@@ -245,7 +245,7 @@ internal sealed class ForgeAnvilModalWidget
 
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         IVectorArtStore? art,
         int viewportWidth,
         int viewportHeight)
@@ -352,7 +352,7 @@ internal sealed class ForgeAnvilModalWidget
     }
 
     // Title, station state, close button, gear count and scroll arrows.
-    private void DrawHeaderText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, float ox, float oy, ColorRgba black)
+    private void DrawHeaderText(SpriteBatch spriteBatch, BitmapFont font, IWorldEconomyView world, float ox, float oy, ColorRgba black)
     {
         spriteBatch.DrawOutlinedString(font, GameText.Get("forge.title"), new Vector2(ox + 18f, oy + 13f), CarbonUiPalette.TextWarm, black, 1, 1f);
         bool stationNear = world.IsNearForgeStation();
@@ -377,7 +377,7 @@ internal sealed class ForgeAnvilModalWidget
     }
 
     // One row per eligible item in the scrolled gear list: name, +N badge and where it sits.
-    private void DrawGearListText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, float ox, float oy, ColorRgba black)
+    private void DrawGearListText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, float ox, float oy, ColorRgba black)
     {
         this.ClampScrollOffset();
         for (int i = 0; i < ForgeAnvilLayout.MaxVisibleGearRows && (_scrollOffset + i) < _eligibleScratch.Count; i++)

@@ -7,7 +7,7 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.OpenGL.States;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Transitions;
@@ -209,9 +209,11 @@ public sealed class SceneDirector : ISceneDirector
             return;
         }
 
-        if (_context.Device is GraphicsDevice concreteDevice)
+        if (_context.Device.IsActive &&
+            _context.Device.Gl is { } gl &&
+            _context.Device.StateCache is GlStateCache stateCache)
         {
-            _whitePixel = new Texture2D(concreteDevice.Gl, concreteDevice.StateCache, 1, 1, TextureFormat.Rgba8);
+            _whitePixel = new Texture2D(gl, stateCache, 1, 1, TextureFormat.Rgba8);
             _whitePixel.SetData([255, 255, 255, 255]);
         }
     }

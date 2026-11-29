@@ -62,7 +62,7 @@ internal sealed class InventoryDialogRenderer
         return GetDialogRect(in layout).Contains(mousePos) ? InventoryDialogButton.Body : InventoryDialogButton.None;
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtStore? art, in PlayerModalLayout layout, Vector2? mouse)
+    public void DrawGeometry(GeometryBatch batch, IWorldInventoryView world, IVectorArtStore? art, in PlayerModalLayout layout, Vector2? mouse)
     {
         float s = layout.Scale;
         batch.FillRectangle(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), new ColorRgba(4, 6, 12, 160));
@@ -100,7 +100,7 @@ internal sealed class InventoryDialogRenderer
         DrawDialogButton(batch, GetButtonRect(in layout, InventoryDialogButton.Cancel), mouse, CarbonUiPalette.CardFill, CarbonUiPalette.BorderOuter);
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in PlayerModalLayout layout)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView world, in PlayerModalLayout layout)
     {
         float s = layout.Scale;
         RectangleF box = GetDialogRect(in layout);
@@ -153,7 +153,7 @@ internal sealed class InventoryDialogRenderer
     /// Gets the dialog's title, item name, body and confirm label, rebuilt only when the dialog, its quantity or the
     /// language changes (no per-frame formatting).
     /// </summary>
-    private (string Title, string Name, string Body, string Confirm) GetDialogText(IWorldReadModel world)
+    private (string Title, string Name, string Body, string Confirm) GetDialogText(IWorldInventoryView world)
     {
         InventoryDialogState d = this.State;
         int version = GameText.Current.Version;

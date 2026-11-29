@@ -36,7 +36,7 @@ internal sealed class ClassSkillsModalWidget
         return PlayerModalTabs.ContainsWindow(in layout, mousePos);
     }
 
-    public bool TryHitTestUpgradeButton(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
+    public bool TryHitTestUpgradeButton(IWorldCombatView world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
     {
         _ = PlayerModalTabs.HasClassSkills(world, _skills);
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
@@ -56,7 +56,7 @@ internal sealed class ClassSkillsModalWidget
     public void DrawSkin(
         SpriteBatch spriteBatch,
         CarbonUiSkin skin,
-        IWorldReadModel world,
+        IWorldCombatView world,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos)
@@ -92,7 +92,7 @@ internal sealed class ClassSkillsModalWidget
         }
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    public void DrawGeometry(GeometryBatch batch, IWorldCombatView world, int viewportWidth, int viewportHeight)
     {
         _ = PlayerModalTabs.HasClassSkills(world, _skills);
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
@@ -111,7 +111,7 @@ internal sealed class ClassSkillsModalWidget
     public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
-        IWorldReadModel world,
+        IWorldCombatView world,
         int viewportWidth,
         int viewportHeight)
     {

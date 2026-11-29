@@ -13,8 +13,6 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 /// <summary>SQLite store of trader sales per restock epoch (<c>trader_stock</c>, ADR-025).</summary>
 public sealed class SqliteTraderStockStore : ITraderStockStore
 {
-    private const string LoadAllSql = "SELECT trader_key, epoch, sold FROM trader_stock;";
-
     private const string UpsertSql = """
         INSERT INTO trader_stock (trader_key, epoch, sold, updated_at_utc)
         VALUES (@key, @epoch, @sold, @updated)
@@ -34,18 +32,9 @@ public sealed class SqliteTraderStockStore : ITraderStockStore
     {
         SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        SqliteCommand cmd = new(LoadAllSql, conn);
+        SqliteCommand cmd = new(PersistenceStoreSql.TraderStockLoadAllSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        List<PersistedTraderSales> results = [];
-        SqliteDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            byte[] sold = await reader.GetFieldValueAsync<byte[]>(2, ct).ConfigureAwait(false);
-            results.Add(new PersistedTraderSales(reader.GetInt64(0), reader.GetInt64(1), sold));
-        }
-
-        return results;
+        return await PersistenceStoreSql.ReadTraderStocksAsync(cmd, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>

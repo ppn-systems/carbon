@@ -12,7 +12,6 @@ using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
 
 namespace Carbon.Desktop.Rendering.Fonts;
@@ -104,10 +103,6 @@ public static class GameFontLoader
     public static BitmapFont LoadFont(IGraphicsDevice device, LocaleInfo? locale, float uiScale)
     {
         ArgumentNullException.ThrowIfNull(device);
-        if (device is not GraphicsDevice concrete)
-        {
-            throw new ArgumentException("Requires concrete GraphicsDevice to allocate font textures.", nameof(device));
-        }
 
         LocaleInfo active = locale ?? GameText.Current.Locale;
         string? fontsDir = TryFindFontsDirectory();
@@ -116,18 +111,18 @@ public static class GameFontLoader
             List<FontFaceSource> faces = LoadFaces(active, fontsDir);
             if (faces.Count > 0)
             {
-                return TrueTypeFontLoader.CreateFromTrueType(active.Code, concrete, faces, UnicodeGlyphRanges.LatinFull, uiScale);
+                return TrueTypeFontLoader.CreateFromTrueType(active.Code, device, faces, UnicodeGlyphRanges.LatinFull, uiScale);
             }
 
             string? anyFont = TryFindFontPath();
             if (anyFont is not null)
             {
                 FontFaceSource[] fallback = [new FontFaceSource("ThaleahFat", File.ReadAllBytes(anyFont), 16f)];
-                return TrueTypeFontLoader.CreateFromTrueType("ThaleahFat", concrete, fallback, UnicodeGlyphRanges.Ascii, uiScale);
+                return TrueTypeFontLoader.CreateFromTrueType("ThaleahFat", device, fallback, UnicodeGlyphRanges.Ascii, uiScale);
             }
         }
 
-        return CreateEmbeddedFallback(concrete);
+        return CreateEmbeddedFallback(device);
     }
 
     /// <summary>
@@ -147,10 +142,6 @@ public static class GameFontLoader
     public static (BitmapFont Font, Texture2D WhitePixel) Load(IGraphicsDevice device, float uiScale)
     {
         ArgumentNullException.ThrowIfNull(device);
-        if (device is not GraphicsDevice concrete)
-        {
-            throw new ArgumentException("Requires concrete GraphicsDevice to allocate font textures.", nameof(device));
-        }
 
         Texture2D? whitePixel = null;
         BitmapFont? font = null;
@@ -158,8 +149,8 @@ public static class GameFontLoader
         try
         {
             whitePixel = new Texture2D(
-                concrete.Gl,
-                concrete.StateCache,
+                device.Gl,
+                device.StateCache,
                 1,
                 1,
                 TextureFormat.Rgba8,
@@ -168,7 +159,7 @@ public static class GameFontLoader
             ReadOnlySpan<byte> white = [255, 255, 255, 255];
             whitePixel.SetData(white);
 
-            font = LoadFont(concrete, locale: null, uiScale);
+            font = LoadFont(device, locale: null, uiScale);
 
             BitmapFont resultFont = font;
             Texture2D resultWhite = whitePixel;
@@ -183,7 +174,7 @@ public static class GameFontLoader
         }
     }
 
-    private static BitmapFont CreateEmbeddedFallback(GraphicsDevice concrete)
+    private static BitmapFont CreateEmbeddedFallback(IGraphicsDevice device)
     {
         byte[] pixels = new byte[FallbackAtlasWidth * FallbackAtlasHeight * 4];
         Texture2D? atlasTex = null;
@@ -191,8 +182,8 @@ public static class GameFontLoader
         try
         {
             atlasTex = new Texture2D(
-                concrete.Gl,
-                concrete.StateCache,
+                device.Gl,
+                device.StateCache,
                 FallbackAtlasWidth,
                 FallbackAtlasHeight,
                 TextureFormat.Rgba8,

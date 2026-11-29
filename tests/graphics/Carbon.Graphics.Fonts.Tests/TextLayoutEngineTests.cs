@@ -75,5 +75,30 @@ public sealed class TextLayoutEngineTests
         result.LineCount.Should().Be(2);
         result.Width.Should().Be(50f);
     }
+
+    [Fact]
+    public void Measure_WithCrLfAndTrailingNewline_CountsTrailingEmptyLine()
+    {
+        ReadOnlySpan<char> text = "hi\r\nthere\n";
+
+        TextMeasureResult result = TextLayoutEngine.Measure(_atlas, _metrics, text, TextLayoutOptions.Default);
+
+        result.LineCount.Should().Be(3);
+        result.Width.Should().Be(50f);
+        result.Height.Should().Be(60f);
+    }
+
+    [Fact]
+    public void Measure_SingleWordExceedingMaxWidth_BreaksByCharacter()
+    {
+        ReadOnlySpan<char> text = "abcde"; // 50px total
+        TextLayoutOptions options = new(maxWidth: 25f, wordWrap: true);
+
+        TextMeasureResult result = TextLayoutEngine.Measure(_atlas, _metrics, text, options);
+
+        result.LineCount.Should().Be(3);
+        result.Width.Should().Be(20f);
+        result.Height.Should().Be(60f);
+    }
 }
 

@@ -45,7 +45,7 @@ internal sealed class CraftingModalWidget
 
     public bool TryHandleClick(
         Vector2 mousePos,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         int viewportWidth,
         int viewportHeight,
         out ushort craftRecipeId,
@@ -147,7 +147,7 @@ internal sealed class CraftingModalWidget
     public void DrawSkin(
         SpriteBatch spriteBatch,
         CarbonUiSkin skin,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos)
@@ -261,7 +261,7 @@ internal sealed class CraftingModalWidget
 
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         IVectorArtStore? art,
         int viewportWidth,
         int viewportHeight)
@@ -332,7 +332,7 @@ internal sealed class CraftingModalWidget
     public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         int viewportWidth,
         int viewportHeight)
     {

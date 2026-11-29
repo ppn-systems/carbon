@@ -1,0 +1,220 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Input;
+using Carbon.Desktop.Menu;
+using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+
+namespace Carbon.Desktop.Scenes;
+
+/// <summary>
+/// Routes modal mouse/scroll/drop inputs for <see cref="WorldGameplayScene"/> across Settings, Inventory, Character,
+/// Skills, Crafting, and Forge Anvil modals (SRP).
+/// </summary>
+internal sealed class WorldModalInputRouter(
+    IWorldSession session,
+    HudOverlayRenderer hud,
+    HudUiState hudState,
+    InventoryInputController inventoryInput,
+    DesktopOptions options,
+    MenuFlow flow,
+    Action<int> applyZoomPreset,
+    Action<Task> startPendingLogout)
+{
+    public void HandleSettingsModalClick(in DesktopInputFrame input, int windowWidth, int windowHeight)
+    {
+        if (!input.LeftClickPressed)
+        {
+            return;
+        }
+
+        Vector2 mouseScreen = input.MouseScreenPosition;
+        if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+        {
+            hudState.ShowSettingsModal = false;
+            return;
+        }
+
+        SettingsModalAction act = hud.HandleSettingsClick(mouseScreen, windowWidth, windowHeight);
+        if (act == SettingsModalAction.Resume)
+        {
+            hudState.ShowSettingsModal = false;
+        }
+        else if (act == SettingsModalAction.ReturnToTitle)
+        {
+            startPendingLogout(flow.ReturnToTitleAsync());
+        }
+        else if (act == SettingsModalAction.ZoomChanged && !options.MacroView)
+        {
+            applyZoomPreset(hud.Settings.CameraZoomPreset);
+        }
+    }
+
+    public void HandleScrollWheel(int scrollSlotDelta, Vector2 mouseScreenPosition, int windowWidth)
+    {
+        if (scrollSlotDelta == 0)
+        {
+            return;
+        }
+
+        if (hud.InventoryDialog.IsOpen)
+        {
+            hud.InventoryDialog.Adjust(-scrollSlotDelta);
+        }
+        else if (hudState.ShowPlayerModal && hudState.ActivePlayerTab == PlayerModalTab.Crafting)
+        {
+            hud.ScrollCrafting(scrollSlotDelta);
+        }
+        else if (hudState.ShowForgeModal)
+        {
+            hud.ScrollForge(scrollSlotDelta);
+        }
+        else if (hud.TryZoomMinimap(mouseScreenPosition, -scrollSlotDelta, windowWidth))
+        {
+            // The wheel over the minimap zooms it instead of cycling the hotbar.
+        }
+        else if (!hudState.HasActiveModal && !hudState.BuildPalette.IsOpen)
+        {
+            int nextSlot = (((session.SelectedHotbarSlot + scrollSlotDelta) % 9) + 9) % 9;
+            session.SelectHotbarSlot((byte)nextSlot);
+        }
+    }
+
+    public void HandlePlayerModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
+    {
+        if (hud.InventoryDialog.IsOpen && hudState.ActivePlayerTab == PlayerModalTab.Inventory)
+        {
+            inventoryInput.HandleTabInput(in input, windowWidth, windowHeight);
+            hudState.CarriedInventorySlot = inventoryInput.CarriedSlot;
+            return;
+        }
+
+        Vector2 mouseScreen = input.MouseScreenPosition;
+        if (hudState.ActivePlayerTab == PlayerModalTab.Inventory)
+        {
+            if (input.LeftClickPressed &&
+                hud.TryHitTestInventoryCharacterDetailsButton(mouseScreen, windowWidth, windowHeight))
+            {
+                inventoryInput.ResetDragState();
+                hudState.ReturnToInventoryOnClose = true;
+                hudState.ActivePlayerTab = PlayerModalTab.Character;
+            }
+            else
+            {
+                inventoryInput.HandleTabInput(in input, windowWidth, windowHeight);
+            }
+        }
+        else if (hudState.ActivePlayerTab == PlayerModalTab.Character)
+        {
+            if (input.LeftClickPressed)
+            {
+                if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+                {
+                    if (hudState.ReturnToInventoryOnClose)
+                    {
+                        hudState.ReturnToInventoryOnClose = false;
+                        hudState.ActivePlayerTab = PlayerModalTab.Inventory;
+                    }
+                    else
+                    {
+                        hudState.ShowPlayerModal = false;
+                    }
+                }
+                else if (hud.TryHitTestCharacterBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
+                {
+                    hudState.ReturnToInventoryOnClose = false;
+                    hudState.ActivePlayerTab = PlayerModalTab.Inventory;
+                }
+                else if (hud.TryHitTestCharacterStatPlus(mouseScreen, windowWidth, windowHeight, out PrimaryAttributeId statTarget))
+                {
+                    _ = session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)statTarget, input.ShiftHeld ? (byte)5 : (byte)1); // Shift: 5 (server clamps)
+                }
+            }
+        }
+        else if (hudState.ActivePlayerTab == PlayerModalTab.Skills)
+        {
+            if (input.LeftClickPressed)
+            {
+                if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+                {
+                    hudState.ShowPlayerModal = false;
+                }
+                else if (hud.TryHitTestSkillUpgrade(session, mouseScreen, windowWidth, windowHeight, out ushort skillId))
+                {
+                    _ = session.TryAllocateCharacterPoint(PointAllocationKind.Skill, skillId, 1);
+                }
+            }
+        }
+        else if (hudState.ActivePlayerTab == PlayerModalTab.Crafting)
+        {
+            if (input.LeftClickPressed)
+            {
+                if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+                {
+                    hudState.ShowPlayerModal = false;
+                }
+                else if (hud.TryHandleCraftingClick(mouseScreen, session, windowWidth, windowHeight, out ushort recId, out ushort recQty) &&
+                         recId != 0 && recQty != 0)
+                {
+                    _ = session.TryCraftRecipe(recId, recQty);
+                }
+            }
+        }
+
+        hudState.CarriedInventorySlot = inventoryInput.CarriedSlot;
+    }
+
+    public void HandleForgeModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
+    {
+        if (!input.LeftClickPressed)
+        {
+            return;
+        }
+
+        Vector2 mouseScreen = input.MouseScreenPosition;
+        if (hud.TryHitTestModalCloseButton(mouseScreen, windowWidth, windowHeight) ||
+            !hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+        {
+            hudState.ShowForgeModal = false;
+        }
+        else if (hud.TryHitTestForgeAnvilButton(mouseScreen, windowWidth, windowHeight))
+        {
+            int targetGear = hud.ResolveForgeTargetSlot(session);
+            if (targetGear >= 0 && !hud.ForgeVfx.IsActive &&
+                session.TryUpgradeInventoryItem((ushort)targetGear, hud.ResolveForgeProtection(session)))
+            {
+                // The hammer charges while the server rolls; the outcome effect plays when its result arrives.
+                hud.ForgeVfx.BeginCharge();
+            }
+        }
+        else
+        {
+            _ = hud.TrySelectForgeGear(mouseScreen, session, windowWidth, windowHeight);
+        }
+    }
+
+    public void HandleCarriedDrop(in DesktopInputFrame input)
+    {
+        if (!input.DropItemPressed || !hudState.ShowPlayerModal || inventoryInput.CarriedSlot < 0 || hud.InventoryDialog.IsOpen)
+        {
+            return;
+        }
+
+        _ = inventoryInput.RequestDrop(inventoryInput.CarriedSlot, 1);
+        Span<ItemSlot> afterDrop = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        session.CopyInventorySlots(afterDrop);
+        if (inventoryInput.CarriedSlot >= afterDrop.Length || afterDrop[inventoryInput.CarriedSlot].Quantity <= 1)
+        {
+            inventoryInput.ResetDragState();
+        }
+    }
+}

@@ -44,112 +44,31 @@ public static class TextLayoutEngine
         float scaledLetterSpacing = options.LetterSpacing * scale;
 
         float maxLineWidth = 0f;
-        float currentLineWidth = 0f;
-        int lineCount = 1;
+        int lineCount = 0;
+        int index = 0;
 
-        int i = 0;
-        int lineStart = 0;
-        int lastSpaceIndex = -1;
-        float widthAtLastSpace = 0f;
-        char prevChar = '\0';
-
-        while (i < text.Length)
+        while (index < text.Length)
         {
-            char c = text[i];
+            TextLineSlice line = TextLineScanner.ScanNextLine(
+                atlas,
+                text,
+                index,
+                scale,
+                scaledSpace,
+                scaledTab,
+                scaledLetterSpacing,
+                options.MaxWidth,
+                options.WordWrap);
 
-            if (c == '\r')
+            maxLineWidth = Math.Max(maxLineWidth, line.Width);
+            lineCount++;
+            if (line.EndsWithNewline && line.NextStartIndex == text.Length)
             {
-                if (i + 1 < text.Length && text[i + 1] == '\n')
-                {
-                    i++;
-                }
-
-                maxLineWidth = Math.Max(maxLineWidth, currentLineWidth);
-                currentLineWidth = 0f;
-                lastSpaceIndex = -1;
-                prevChar = '\0';
                 lineCount++;
-                i++;
-                lineStart = i;
-                continue;
             }
 
-            if (c == '\n')
-            {
-                maxLineWidth = Math.Max(maxLineWidth, currentLineWidth);
-                currentLineWidth = 0f;
-                lastSpaceIndex = -1;
-                prevChar = '\0';
-                lineCount++;
-                i++;
-                lineStart = i;
-                continue;
-            }
-
-            if (c == '\t')
-            {
-                currentLineWidth += scaledTab + scaledLetterSpacing;
-                prevChar = '\t';
-                i++;
-                continue;
-            }
-
-            if (c == ' ')
-            {
-                lastSpaceIndex = i;
-                widthAtLastSpace = currentLineWidth;
-                currentLineWidth += scaledSpace + scaledLetterSpacing;
-                prevChar = ' ';
-                i++;
-                continue;
-            }
-
-            float advance;
-            if (atlas.TryGetGlyph(c, out FontGlyph glyph))
-            {
-                float kerning = prevChar != '\0' ? atlas.GetKerning(prevChar, c) : 0f;
-                advance = ((glyph.XAdvance + kerning) * scale) + scaledLetterSpacing;
-            }
-            else
-            {
-                advance = scaledSpace + scaledLetterSpacing;
-            }
-
-            // Word wrap check against MaxWidth (in screen pixels)
-            if (options.WordWrap && options.MaxWidth > 0f && (currentLineWidth + advance) > options.MaxWidth)
-            {
-                if (lastSpaceIndex >= lineStart)
-                {
-                    // Break at last space
-                    maxLineWidth = Math.Max(maxLineWidth, widthAtLastSpace);
-                    lineCount++;
-                    currentLineWidth = 0f;
-                    i = lastSpaceIndex + 1;
-                    lineStart = i;
-                    lastSpaceIndex = -1;
-                    prevChar = '\0';
-                    continue;
-                }
-
-                // If single word is wider than MaxWidth, force character break
-                if (currentLineWidth > 0f)
-                {
-                    maxLineWidth = Math.Max(maxLineWidth, currentLineWidth);
-                    lineCount++;
-                    currentLineWidth = 0f;
-                    lineStart = i;
-                    lastSpaceIndex = -1;
-                    prevChar = '\0';
-                    continue;
-                }
-            }
-
-            currentLineWidth += advance;
-            prevChar = c;
-            i++;
+            index = line.NextStartIndex;
         }
-
-        maxLineWidth = Math.Max(maxLineWidth, currentLineWidth);
 
         float totalHeight = ((lineCount * metrics.LineHeight)
             + (Math.Max(0, lineCount - 1) * options.LineSpacing)) * scale;
@@ -203,7 +122,6 @@ public static class TextLayoutEngine
         float scaledLetterSpacing = options.LetterSpacing * scale;
         float finalFootY = footY == 0f ? position.Y : footY;
 
-        // If alignment is Center or Right and MaxWidth is not set, measure text width first
         float referenceWidth = options.MaxWidth;
         if ((options.Alignment == TextAlignment.Center || options.Alignment == TextAlignment.Right) && referenceWidth <= 0f)
         {
@@ -211,173 +129,131 @@ public static class TextLayoutEngine
             referenceWidth = measure.Width;
         }
 
-        int i = 0;
+        int index = 0;
         int currentLineIndex = 0;
 
-        while (i < text.Length)
+        while (index < text.Length)
         {
-            // First pass for current line: find end of line and line width in screen pixels
-            int lineScan = i;
-            int lineStart = i;
-            float lineWidth = 0f;
-            int lastSpaceIndex = -1;
-            float widthAtLastSpace = 0f;
-            int lineEndIndex = text.Length;
-            int nextLineStartIndex = text.Length;
-            char prevScanChar = '\0';
+            TextLineSlice line = TextLineScanner.ScanNextLine(
+                atlas,
+                text,
+                index,
+                scale,
+                scaledSpace,
+                scaledTab,
+                scaledLetterSpacing,
+                options.MaxWidth,
+                options.WordWrap);
 
-            while (lineScan < text.Length)
-            {
-                char c = text[lineScan];
-
-                if (c == '\r')
-                {
-                    lineEndIndex = lineScan;
-                    nextLineStartIndex = (lineScan + 1 < text.Length && text[lineScan + 1] == '\n')
-                        ? lineScan + 2
-                        : lineScan + 1;
-                    break;
-                }
-
-                if (c == '\n')
-                {
-                    lineEndIndex = lineScan;
-                    nextLineStartIndex = lineScan + 1;
-                    break;
-                }
-
-                if (c == '\t')
-                {
-                    lineWidth += scaledTab + scaledLetterSpacing;
-                    prevScanChar = '\t';
-                    lineScan++;
-                    continue;
-                }
-
-                if (c == ' ')
-                {
-                    lastSpaceIndex = lineScan;
-                    widthAtLastSpace = lineWidth;
-                    lineWidth += scaledSpace + scaledLetterSpacing;
-                    prevScanChar = ' ';
-                    lineScan++;
-                    continue;
-                }
-
-                float advance;
-                if (atlas.TryGetGlyph(c, out FontGlyph scanGlyph))
-                {
-                    float kerning = prevScanChar != '\0' ? atlas.GetKerning(prevScanChar, c) : 0f;
-                    advance = ((scanGlyph.XAdvance + kerning) * scale) + scaledLetterSpacing;
-                }
-                else
-                {
-                    advance = scaledSpace + scaledLetterSpacing;
-                }
-
-                if (options.WordWrap && options.MaxWidth > 0f && (lineWidth + advance) > options.MaxWidth)
-                {
-                    if (lastSpaceIndex >= lineStart)
-                    {
-                        lineEndIndex = lastSpaceIndex;
-                        nextLineStartIndex = lastSpaceIndex + 1;
-                        lineWidth = widthAtLastSpace;
-                        break;
-                    }
-
-                    if (lineWidth > 0f)
-                    {
-                        lineEndIndex = lineScan;
-                        nextLineStartIndex = lineScan;
-                        break;
-                    }
-                }
-
-                lineWidth += advance;
-                prevScanChar = c;
-                lineScan++;
-            }
-
-            if (lineScan >= text.Length && lineEndIndex == text.Length)
-            {
-                nextLineStartIndex = text.Length;
-            }
-
-            // Calculate alignment offset for this line
-            float lineAlignOffset = 0f;
-            if (options.Alignment == TextAlignment.Center)
-            {
-                lineAlignOffset = (referenceWidth - lineWidth) * 0.5f;
-            }
-            else if (options.Alignment == TextAlignment.Right)
-            {
-                lineAlignOffset = referenceWidth - lineWidth;
-            }
-
+            float lineAlignOffset = ComputeAlignmentOffset(options.Alignment, referenceWidth, line.Width);
             float currentLineY = position.Y + (currentLineIndex * scaledLineStep);
-            float cursorX = lineAlignOffset;
-            char prevChar = '\0';
 
-            // Second pass: render glyphs on this line
-            for (int charIdx = i; charIdx < lineEndIndex; charIdx++)
-            {
-                char c = text[charIdx];
-
-                if (c == '\t')
-                {
-                    cursorX += scaledTab + scaledLetterSpacing;
-                    prevChar = '\t';
-                    continue;
-                }
-
-                if (c == ' ')
-                {
-                    cursorX += scaledSpace + scaledLetterSpacing;
-                    prevChar = ' ';
-                    continue;
-                }
-
-                if (atlas.TryGetGlyph(c, out FontGlyph glyph))
-                {
-                    float kerning = prevChar != '\0' ? atlas.GetKerning(prevChar, c) : 0f;
-                    cursorX += kerning * scale;
-
-                    Vector2 glyphPos = new(
-                        position.X + cursorX + (glyph.XOffset * scale),
-                        currentLineY + (glyph.YOffset * scale));
-                    if (texelsPerUnit != 1f)
-                    {
-                        // Drawn under a projection of TexelsPerUnit pixels per unit: start every glyph on a whole pixel.
-                        glyphPos = new Vector2(
-                            MathF.Round(glyphPos.X * texelsPerUnit) / texelsPerUnit,
-                            MathF.Round(glyphPos.Y * texelsPerUnit) / texelsPerUnit);
-                    }
-
-                    spriteBatch.Draw(
-                        atlas.Texture,
-                        glyphPos,
-                        glyph.Bounds,
-                        color,
-                        rotation: 0f,
-                        origin: Vector2.Zero,
-                        scale: scaleVector,
-                        effects: SpriteEffects.None,
-                        depth: depth,
-                        footY: finalFootY,
-                        layer: layer);
-
-                    cursorX += (glyph.XAdvance * scale) + scaledLetterSpacing;
-                    prevChar = c;
-                }
-                else
-                {
-                    cursorX += scaledSpace + scaledLetterSpacing;
-                    prevChar = c;
-                }
-            }
+            DrawLineGlyphs(
+                spriteBatch,
+                atlas,
+                text[line.StartIndex..line.EndIndex],
+                position.X + lineAlignOffset,
+                currentLineY,
+                color,
+                scale,
+                texelsPerUnit,
+                scaleVector,
+                scaledSpace,
+                scaledTab,
+                scaledLetterSpacing,
+                depth,
+                finalFootY,
+                layer);
 
             currentLineIndex++;
-            i = nextLineStartIndex;
+            index = line.NextStartIndex;
+        }
+    }
+
+    private static float ComputeAlignmentOffset(TextAlignment alignment, float referenceWidth, float lineWidth) =>
+        alignment switch
+        {
+            TextAlignment.Left => 0f,
+            TextAlignment.Center => (referenceWidth - lineWidth) * 0.5f,
+            TextAlignment.Right => referenceWidth - lineWidth,
+            _ => 0f
+        };
+
+    private static void DrawLineGlyphs(
+        SpriteBatch spriteBatch,
+        BitmapFontAtlas atlas,
+        ReadOnlySpan<char> lineText,
+        float startX,
+        float lineY,
+        ColorRgba color,
+        float scale,
+        float texelsPerUnit,
+        Vector2 scaleVector,
+        float scaledSpace,
+        float scaledTab,
+        float scaledLetterSpacing,
+        float depth,
+        float footY,
+        int layer)
+    {
+        float cursorX = 0f;
+        char prevChar = '\0';
+
+        for (int i = 0; i < lineText.Length; i++)
+        {
+            char c = lineText[i];
+
+            if (c == '\t')
+            {
+                cursorX += scaledTab + scaledLetterSpacing;
+                prevChar = '\t';
+                continue;
+            }
+
+            if (c == ' ')
+            {
+                cursorX += scaledSpace + scaledLetterSpacing;
+                prevChar = ' ';
+                continue;
+            }
+
+            if (atlas.TryGetGlyph(c, out FontGlyph glyph))
+            {
+                float kerning = prevChar != '\0' ? atlas.GetKerning(prevChar, c) : 0f;
+                cursorX += kerning * scale;
+
+                Vector2 glyphPos = new(
+                    startX + cursorX + (glyph.XOffset * scale),
+                    lineY + (glyph.YOffset * scale));
+                if (texelsPerUnit != 1f)
+                {
+                    // Drawn under a projection of TexelsPerUnit pixels per unit: start every glyph on a whole pixel.
+                    glyphPos = new Vector2(
+                        MathF.Round(glyphPos.X * texelsPerUnit) / texelsPerUnit,
+                        MathF.Round(glyphPos.Y * texelsPerUnit) / texelsPerUnit);
+                }
+
+                spriteBatch.Draw(
+                    atlas.Texture,
+                    glyphPos,
+                    glyph.Bounds,
+                    color,
+                    rotation: 0f,
+                    origin: Vector2.Zero,
+                    scale: scaleVector,
+                    effects: SpriteEffects.None,
+                    depth: depth,
+                    footY: footY,
+                    layer: layer);
+
+                cursorX += (glyph.XAdvance * scale) + scaledLetterSpacing;
+                prevChar = c;
+            }
+            else
+            {
+                cursorX += scaledSpace + scaledLetterSpacing;
+                prevChar = c;
+            }
         }
     }
 }

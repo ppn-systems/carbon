@@ -49,7 +49,8 @@ public sealed class RepairModalWidget
         BitmapFont font,
         IVectorArtStore? art,
         Matrix4x4 screenProj,
-        IWorldReadModel world,
+        IWorldInventoryView inventory,
+        IWorldEconomyView economy,
         RepairWindowState state,
         int viewportWidth,
         int viewportHeight,
@@ -59,17 +60,18 @@ public sealed class RepairModalWidget
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(economy);
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         Span<RepairRequirement> rows = stackalloc RepairRequirement[RepairPlan.MaxRequirements];
-        RepairPlan full = state.BuildPlan(world, slots, rows, partial: false);
+        RepairPlan full = state.BuildPlan(inventory, economy, slots, rows, partial: false);
         if (state.TryGetHeldPlan(rows, out RepairPlan held))
         {
             full = held;
         }
 
         Span<RepairRequirement> partialRows = stackalloc RepairRequirement[RepairPlan.MaxRequirements];
-        RepairPlan partial = state.BuildPlan(world, slots, partialRows, partial: true);
+        RepairPlan partial = state.BuildPlan(inventory, economy, slots, partialRows, partial: true);
         (float ox, float oy) = RepairLayout.Origin(viewportWidth, viewportHeight);
 
         geometryBatch.Begin(screenProj);
@@ -81,11 +83,11 @@ public sealed class RepairModalWidget
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
-        this.DrawGeometry(state, geometryBatch, world, art, slots, in full, rows[..full.RequirementCount], ox, oy);
+        this.DrawGeometry(state, geometryBatch, inventory, art, slots, in full, rows[..full.RequirementCount], ox, oy);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        this.DrawText(state, spriteBatch, font, world, slots, in full, rows[..full.RequirementCount], in partial, ox, oy);
+        this.DrawText(state, spriteBatch, font, inventory, economy, slots, in full, rows[..full.RequirementCount], in partial, ox, oy);
         spriteBatch.End();
     }
 
@@ -137,7 +139,7 @@ public sealed class RepairModalWidget
     private void DrawGeometry(
         RepairWindowState state,
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         IVectorArtStore? art,
         ReadOnlySpan<ItemSlot> slots,
         in RepairPlan plan,
@@ -231,7 +233,8 @@ public sealed class RepairModalWidget
         RepairWindowState state,
         SpriteBatch spriteBatch,
         BitmapFont font,
-        IWorldReadModel world,
+        IWorldInventoryView inventory,
+        IWorldEconomyView economy,
         ReadOnlySpan<ItemSlot> slots,
         in RepairPlan plan,
         ReadOnlySpan<RepairRequirement> rows,
@@ -240,9 +243,9 @@ public sealed class RepairModalWidget
         float oy)
     {
         ColorRgba black = CarbonUiPalette.TextOutline;
-        RepairTable table = world.Items.Rules.Repair;
+        RepairTable table = inventory.Items.Rules.Repair;
         spriteBatch.DrawOutlinedString(font, GameText.Get("repair.title"), new Vector2(ox + 46f, oy + 13f), CarbonUiPalette.TextWarm, black, 1, 1f);
-        int tier = world.GetRepairStationTier(state.Venue);
+        int tier = economy.GetRepairStationTier(state.Venue);
         string venue = state.Venue == RepairVenue.Blacksmith
             ? GameText.Get(tier > 0 ? "repair.venue.blacksmith" : "repair.venue.no_blacksmith")
             : GameText.Get(VenueKey(table, tier));
@@ -268,8 +271,8 @@ public sealed class RepairModalWidget
             ushort s = state.Damaged[state.ScrollOffset + i];
             ItemSlot item = slots[s];
             RectangleF row = RepairLayout.ItemRow(ox, oy, i);
-            float max = MaxDurabilityOf(world.Items.Rules.Repair, in item);
-            string name = CarbonUiSkin.TruncateToWidth(font, world.Items.GetDisplayName(item.ItemId), 150f, 1f);
+            float max = MaxDurabilityOf(inventory.Items.Rules.Repair, in item);
+            string name = CarbonUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(item.ItemId), 150f, 1f);
             spriteBatch.DrawOutlinedString(font, name, new Vector2(row.X + 46f, row.Y + 5f), CarbonUiPalette.TextPrimary, black, 1, 1f);
             string tag = s >= PlayerInventoryLayout.BagLimit ? GameText.Get("repair.tag.equipped")
                 : s < PlayerInventoryLayout.HotbarCount ? GameText.Format("repair.tag.slot", new TextArg("slot", s + 1))
@@ -291,7 +294,7 @@ public sealed class RepairModalWidget
         RepairQuote quote = plan.Quote;
         spriteBatch.DrawOutlinedString(
             font,
-            CarbonUiSkin.TruncateToWidth(font, world.Items.GetDisplayName(plan.ItemId), 210f, 1.25f),
+            CarbonUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(plan.ItemId), 210f, 1.25f),
             new Vector2(ox + RepairLayout.InfoX, oy + 58f),
             CarbonUiPalette.TextPrimary,
             black,
@@ -327,7 +330,7 @@ public sealed class RepairModalWidget
             {
                 RepairRequirementKind.Material => GameText.Format(
                     "repair.material",
-                    new TextArg("name", world.Items.GetDisplayName(row.ItemId)),
+                    new TextArg("name", inventory.Items.GetDisplayName(row.ItemId)),
                     new TextArg("have", row.Have),
                     new TextArg("need", row.Need)),
                 RepairRequirementKind.Gold => GameText.Format("repair.fee", new TextArg("gold", row.Need), new TextArg("have", row.Have)),

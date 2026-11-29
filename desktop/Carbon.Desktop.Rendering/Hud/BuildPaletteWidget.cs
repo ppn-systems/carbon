@@ -81,7 +81,7 @@ internal sealed class BuildPaletteWidget
         return Contains(bounds, mousePos);
     }
 
-    public bool TryHandleClick(Vector2 mousePos, IWorldReadModel world, BuildPaletteState state, int viewportWidth, int viewportHeight)
+    public bool TryHandleClick(Vector2 mousePos, IWorldConstructionView world, BuildPaletteState state, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(state);
@@ -190,7 +190,8 @@ internal sealed class BuildPaletteWidget
     public void DrawSkin(
         SpriteBatch spriteBatch,
         CarbonUiSkin skin,
-        IWorldReadModel world,
+        IWorldConstructionView construction,
+        IWorldInventoryView inventory,
         BuildPaletteState state,
         int viewportWidth,
         int viewportHeight,
@@ -238,7 +239,7 @@ internal sealed class BuildPaletteWidget
                 skin.DrawButton(spriteBatch, in rect, fill, border);
             }
         }
-        else if (world.StructureDefinitions is { } catalog)
+        else if (construction.StructureDefinitions is { } catalog)
         {
             CollectCategoryDefinitions(catalog, state.ActiveCategory, _categoryItems);
             float x = panel.X + 10f;
@@ -253,7 +254,7 @@ internal sealed class BuildPaletteWidget
                 StructureDefinition def = _categoryItems[i];
                 bool selected = state.ToolMode == BuildToolMode.Place && state.SelectedStructure == def.Type;
                 bool hovered = mousePos is { } mp && Contains(slotRect, mp);
-                bool hasHammer = HasRequiredHammer(world, def.ToolTier);
+                bool hasHammer = HasRequiredHammer(inventory, def.ToolTier);
                 ColorRgba fill = selected ? CarbonUiPalette.SlotSelectedFill : (hovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
                 ColorRgba border = selected
                     ? CarbonUiPalette.BorderActive
@@ -283,13 +284,14 @@ internal sealed class BuildPaletteWidget
 
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldConstructionView construction,
+        IWorldInventoryView inventory,
         IVectorArtStore? art,
         BuildPaletteState state,
         int viewportWidth,
         int viewportHeight)
     {
-        if (!state.IsOpen || state.IsOrdersTabSelected || world.StructureDefinitions is not { } catalog || viewportWidth <= 0 || viewportHeight <= 0)
+        if (!state.IsOpen || state.IsOrdersTabSelected || construction.StructureDefinitions is not { } catalog || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return;
         }
@@ -310,7 +312,7 @@ internal sealed class BuildPaletteWidget
             }
 
             StructureDefinition def = _categoryItems[i];
-            bool hasHammer = HasRequiredHammer(world, def.ToolTier);
+            bool hasHammer = HasRequiredHammer(inventory, def.ToolTier);
             byte alpha = hasHammer ? (byte)255 : (byte)110;
             if (art is not null && art.TryGetStructure((byte)def.Type, out CompiledStructureArt? structArt) && structArt.Shapes.Length > 0)
             {
@@ -327,7 +329,8 @@ internal sealed class BuildPaletteWidget
     public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
-        IWorldReadModel world,
+        IWorldConstructionView construction,
+        IWorldInventoryView inventory,
         BuildPaletteState state,
         int viewportWidth,
         int viewportHeight)
@@ -368,7 +371,7 @@ internal sealed class BuildPaletteWidget
                 CarbonUiSkin.DrawCenteredText(spriteBatch, font, label, in rect, color, CarbonUiPalette.TextOutline, 0.95f);
             }
         }
-        else if (world.StructureDefinitions is { } catalog)
+        else if (construction.StructureDefinitions is { } catalog)
         {
             CollectCategoryDefinitions(catalog, state.ActiveCategory, _categoryItems);
             float x = panel.X + 10f;
@@ -381,7 +384,7 @@ internal sealed class BuildPaletteWidget
                 }
 
                 StructureDefinition def = _categoryItems[i];
-                if (!HasRequiredHammer(world, def.ToolTier))
+                if (!HasRequiredHammer(inventory, def.ToolTier))
                 {
                     byte requiredTier = ItemRules.RequiredBuildToolTier(def.ToolTier);
                     string needHammer = CarbonUiSkin.TruncateToWidth(font, GameText.Format("build.palette.need_hammer", new TextArg("tier", requiredTier)), slotRect.Width - 6f, 0.72f);
@@ -413,7 +416,7 @@ internal sealed class BuildPaletteWidget
         return new RectangleF(x, y, width, PanelHeight);
     }
 
-    internal static bool HasRequiredHammer(IWorldReadModel world, byte structureToolTier)
+    internal static bool HasRequiredHammer(IWorldInventoryView world, byte structureToolTier)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);

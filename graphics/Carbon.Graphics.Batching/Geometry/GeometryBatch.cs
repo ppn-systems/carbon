@@ -7,7 +7,6 @@ using Carbon.Graphics.Batching.Shaders;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Buffers;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
 using VertexArray = Carbon.Graphics.OpenGL.Buffers.VertexArray;
@@ -49,15 +48,7 @@ public sealed class GeometryBatch : IDisposable
     public GeometryBatch(IGraphicsDevice device)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
-
-        if (device is GraphicsDevice concreteDevice)
-        {
-            _stateCache = concreteDevice.StateCache;
-        }
-        else
-        {
-            throw new ArgumentException("The graphics device must be a valid GraphicsDevice instance.", nameof(device));
-        }
+        _stateCache = device.StateCache ?? throw new ArgumentException("The graphics device must expose a valid StateCache.", nameof(device));
 
         _stateCache.BindVertexArray(0);
         _colorShader = BuiltinShaders.CreateColorShader(device.Gl, _stateCache);

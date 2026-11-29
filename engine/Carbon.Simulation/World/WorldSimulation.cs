@@ -2,7 +2,6 @@
 
 using System;
 using System.Buffers;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
@@ -29,7 +28,6 @@ namespace Carbon.Simulation.World;
 /// </summary>
 public sealed class WorldSimulation
 {
-    private const int MaxCommandsPerTick = 16384;
     private const int MaxSpatialScratch = 512;
 
     private static int s_nextEventTypeId;
@@ -37,7 +35,8 @@ public sealed class WorldSimulation
     private readonly FixedTickClock _clock;
     private readonly EntityRegistry _entities;
     private readonly SpatialHashGrid2D _spatialGrid;
-    private readonly ConcurrentQueue<SimulationCommand> _commandQueue = new();
+    private readonly SimulationCommandProcessor _commands;
+    private readonly WorldSimulationRaycaster _raycaster;
     private readonly List<ISimulationSystem> _systems = new();
     private readonly Dictionary<ulong, Entity> _networkIdToEntity = new();
     private readonly Action<Entity, EntityDirtyMask> _markDirtyCallback;
@@ -72,7 +71,7 @@ public sealed class WorldSimulation
     /// <summary>
     /// Gets the number of commands currently buffered in the incoming thread-safe command queue.
     /// </summary>
-    public int PendingCommandCount => _commandQueue.Count;
+    public int PendingCommandCount => _commands.PendingCount;
 
     /// <summary>
     /// Gets or sets the optional static obstacle tile grid for terrain collisions and raycasting.
@@ -105,6 +104,8 @@ public sealed class WorldSimulation
         _spatialGrid = new SpatialHashGrid2D(cellSize);
         _markDirtyCallback = this.MarkDirty;
         _tickCallback = this.Tick;
+        _commands = new SimulationCommandProcessor(_entities, _spatialGrid, _markDirtyCallback);
+        _raycaster = new WorldSimulationRaycaster(_entities, _spatialGrid);
     }
 
     /// <summary>
@@ -159,7 +160,7 @@ public sealed class WorldSimulation
     /// Enqueues a simulation command from any thread to be executed sequentially at the start of the next fixed tick.
     /// </summary>
     /// <param name="command">The command to enqueue.</param>
-    public void EnqueueCommand(in SimulationCommand command) => _commandQueue.Enqueue(command);
+    public void EnqueueCommand(in SimulationCommand command) => _commands.Enqueue(in command);
 
     /// <summary>
     /// Advances the simulation clock by the elapsed wall-clock time and executes all accumulated fixed ticks.
@@ -185,7 +186,7 @@ public sealed class WorldSimulation
         this.SnapshotPreviousTransforms();
 
         // 1. Drain incoming thread-safe commands sequentially on the tick thread
-        this.DrainCommands(physics);
+        _commands.Drain(physics);
 
         // 2. Custom PreUpdate systems
         this.RunSystems(SimulationPhase.PreUpdate, args);
@@ -211,17 +212,8 @@ public sealed class WorldSimulation
     /// <param name="ray">The 2D testing ray.</param>
     /// <param name="hit">Output hit information.</param>
     /// <returns><see langword="true"/> if an obstacle was hit; otherwise, <see langword="false"/>.</returns>
-    public bool Raycast(in Ray2D ray, out RaycastHit2D hit)
-    {
-        IWorldPhysics2D? physics = _worldPhysics ?? _obstacleGrid;
-        if (physics is not null && physics.Raycast(in ray, out hit))
-        {
-            return true;
-        }
-
-        hit = RaycastHit2D.None;
-        return false;
-    }
+    public bool Raycast(in Ray2D ray, out RaycastHit2D hit) =>
+        WorldSimulationRaycaster.RaycastStatic(_worldPhysics ?? _obstacleGrid, in ray, out hit);
 
     /// <summary>
     /// Casts a ray against dynamic entities in <see cref="SpatialGrid"/>, returning the closest intersecting entity.
@@ -239,97 +231,8 @@ public sealed class WorldSimulation
         out RaycastHit2D hit,
         uint layerMask = uint.MaxValue,
         Entity ignoreEntity = default,
-        bool includeTriggers = false)
-    {
-        float maxDist = float.IsInfinity(ray.MaxDistance) ? (_spatialGrid.CellSize * 128f) : ray.MaxDistance;
-        if (maxDist <= 0f)
-        {
-            hitEntity = Entity.Null;
-            hit = RaycastHit2D.None;
-            return false;
-        }
-
-        Ray2D boundedRay = new(ray.Origin, ray.Direction, maxDist);
-        Vector2 rayEnd = boundedRay.GetPoint(maxDist);
-        Vector2 minWorld = Vector2.Min(boundedRay.Origin, rayEnd);
-        Vector2 maxWorld = Vector2.Max(boundedRay.Origin, rayEnd);
-
-        CellCoord minCell = _spatialGrid.WorldToCell(minWorld);
-        CellCoord maxCell = _spatialGrid.WorldToCell(maxWorld);
-        CellCoord expandedMin = new(minCell.X - 1, minCell.Y - 1);
-        CellCoord expandedMax = new(maxCell.X + 1, maxCell.Y + 1);
-
-        Span<int> candidates = stackalloc int[MaxSpatialScratch];
-        _spatialGrid.QueryRegion(in expandedMin, in expandedMax, candidates, out int candidateCount);
-        if (candidateCount < candidates.Length)
-        {
-            return this.NearestRayHit(in boundedRay, maxDist, candidates[..candidateCount], out hitEntity, out hit, layerMask, ignoreEntity, includeTriggers);
-        }
-
-        // HP-11: the scratch filled, so the query was clipped and the hit could be one never tested. Query again into a
-        // pooled buffer that holds every entity of the grid.
-        int[] rented = ArrayPool<int>.Shared.Rent(_spatialGrid.EntityCount);
-        try
-        {
-            _spatialGrid.QueryRegion(in expandedMin, in expandedMax, rented, out candidateCount);
-            return this.NearestRayHit(in boundedRay, maxDist, rented.AsSpan(0, candidateCount), out hitEntity, out hit, layerMask, ignoreEntity, includeTriggers);
-        }
-        finally
-        {
-            ArrayPool<int>.Shared.Return(rented);
-        }
-    }
-
-    private bool NearestRayHit(
-        in Ray2D boundedRay,
-        float maxDist,
-        ReadOnlySpan<int> candidates,
-        out Entity hitEntity,
-        out RaycastHit2D hit,
-        uint layerMask,
-        Entity ignoreEntity,
-        bool includeTriggers)
-    {
-        bool found = false;
-        float bestDist = maxDist;
-        hitEntity = Entity.Null;
-        hit = RaycastHit2D.None;
-
-        for (int i = 0; i < candidates.Length; i++)
-        {
-            Entity candidate = _entities.GetEntity(candidates[i]);
-            if (!candidate.IsValid || candidate == ignoreEntity)
-            {
-                continue;
-            }
-
-            if (!_entities.HasTransform(candidate) || !_entities.HasCollider(candidate))
-            {
-                continue;
-            }
-
-            ref readonly Collider2D col = ref _entities.GetCollider(candidate);
-            if (col.Kind == ColliderKind.None || (!includeTriggers && col.IsTrigger) || (col.Layer & layerMask) == 0)
-            {
-                continue;
-            }
-
-            Vector2 pos = _entities.GetTransform(candidate).Position;
-            bool intersected = col.Kind == ColliderKind.Circle
-                ? Raycaster2D.IntersectCircle(in boundedRay, new Circle2D(pos, col.Radius), out RaycastHit2D candidateHit)
-                : Raycaster2D.IntersectAABB(in boundedRay, col.Box.Offset(pos), out candidateHit);
-
-            if (intersected && candidateHit.Distance <= bestDist)
-            {
-                bestDist = candidateHit.Distance;
-                hit = candidateHit;
-                hitEntity = candidate;
-                found = true;
-            }
-        }
-
-        return found;
-    }
+        bool includeTriggers = false) =>
+        _raycaster.RaycastEntities(in ray, out hitEntity, out hit, layerMask, ignoreEntity, includeTriggers);
 
     /// <summary>
     /// Casts a ray against both static world geometry and dynamic entities, returning whichever hit is closer.
@@ -343,27 +246,8 @@ public sealed class WorldSimulation
         in Ray2D ray,
         out WorldRaycastHit result,
         uint layerMask = uint.MaxValue,
-        Entity ignoreEntity = default)
-    {
-        bool hitStatic = this.Raycast(in ray, out RaycastHit2D staticHit);
-        float maxEntityDist = hitStatic ? staticHit.Distance : ray.MaxDistance;
-        Ray2D entityRay = new(ray.Origin, ray.Direction, maxEntityDist);
-
-        if (this.RaycastEntities(in entityRay, out Entity entity, out RaycastHit2D entityHit, layerMask, ignoreEntity))
-        {
-            result = new WorldRaycastHit(true, entityHit.Distance, entityHit.Point, entityHit.Normal, entity);
-            return true;
-        }
-
-        if (hitStatic)
-        {
-            result = new WorldRaycastHit(true, staticHit.Distance, staticHit.Point, staticHit.Normal, Entity.Null);
-            return true;
-        }
-
-        result = WorldRaycastHit.None;
-        return false;
-    }
+        Entity ignoreEntity = default) =>
+        _raycaster.RaycastWorld(_worldPhysics ?? _obstacleGrid, in ray, out result, layerMask, ignoreEntity);
 
     /// <summary>
     /// Finds all entities whose colliders overlap a world-space circle. Zero heap allocation.
@@ -728,55 +612,6 @@ public sealed class WorldSimulation
             if (_systems[i].Phase == phase)
             {
                 _systems[i].Update(this, args);
-            }
-        }
-    }
-
-    private void DrainCommands(IWorldPhysics2D? physics)
-    {
-        int processed = 0;
-        while (processed < MaxCommandsPerTick && _commandQueue.TryDequeue(out SimulationCommand cmd))
-        {
-            processed++;
-            switch (cmd.Kind)
-            {
-                case SimulationCommandKind.SetMoveInput:
-                    if (_entities.IsAlive(cmd.Entity) && _entities.HasVelocity(cmd.Entity))
-                    {
-                        ref Velocity2D vel = ref _entities.GetVelocity(cmd.Entity);
-                        bool hasTransform = _entities.HasTransform(cmd.Entity);
-                        Vector2 position = hasTransform ? _entities.GetTransform(cmd.Entity).Position : default;
-                        IWorldPhysics2D? movePhysics = hasTransform ? physics : null;
-                        Vector2 linear = vel.Linear;
-                        if (MovementSystem.ApplyMoveInput(cmd.Vector, cmd.BaseSpeed, position, vel.Drag, movePhysics, ref linear))
-                        {
-                            vel.Linear = linear;
-                            this.MarkDirty(cmd.Entity, EntityDirtyMask.Velocity);
-                        }
-                    }
-
-                    break;
-
-                case SimulationCommandKind.Teleport:
-                    if (_entities.IsAlive(cmd.Entity) && _entities.HasTransform(cmd.Entity))
-                    {
-                        ref Transform2D transform = ref _entities.GetTransform(cmd.Entity);
-                        transform.Position = cmd.Vector;
-                        _entities.SetPreviousTransform(cmd.Entity, new PreviousTransform2D(cmd.Vector, transform.Rotation));
-                        if (_entities.HasCollider(cmd.Entity))
-                        {
-                            Aabb2D bounds = Collider2DMath.GetWorldAabb(in _entities.GetCollider(cmd.Entity), cmd.Vector);
-                            _ = _spatialGrid.Update(cmd.Entity.Id, in bounds);
-                        }
-
-                        this.MarkDirty(cmd.Entity, EntityDirtyMask.Transform);
-                    }
-
-                    break;
-
-                case SimulationCommandKind.None:
-                default:
-                    break;
             }
         }
     }

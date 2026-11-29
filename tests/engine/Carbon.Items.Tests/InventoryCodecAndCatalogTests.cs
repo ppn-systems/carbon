@@ -321,10 +321,18 @@ public sealed class InventoryCodecAndCatalogTests
             WorldActorCatalog.SkeletonArcher,
             WorldActorCatalog.OrcShaman,
             WorldActorCatalog.CrimsonDemon,
+            WorldActorCatalog.OrcWarlord,
+            WorldActorCatalog.SlimeKing,
+            WorldActorCatalog.ShoreCrab,
+            WorldActorCatalog.PiranhaSlime,
+            WorldActorCatalog.DriftJelly,
+            WorldActorCatalog.AbyssEel,
+            WorldActorCatalog.AbyssLeviathan,
         ];
         foreach (ushort m in monsters)
         {
             MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(m);
+            spec.ArchetypeId.Should().Be(m, $"archetype {m} should resolve to its own spec instead of falling back to WildSlime");
             s_rules.Items.TryGet(spec.DropItemId, out _).Should().BeTrue();
             if (spec.SecondaryDropItemId != 0U)
             {

@@ -1967,5 +1967,13 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 this.AttackPhases.Add((recipientConnectionIds[i], snapshot));
             }
         }
+
+        public void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries)
+        {
+        }
+
+        public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen)
+        {
+        }
     }
 }

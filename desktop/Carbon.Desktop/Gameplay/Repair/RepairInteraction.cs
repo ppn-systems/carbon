@@ -89,10 +89,10 @@ internal sealed class RepairInteraction(IWorldSession session, HudUiState hud, D
                 _hud.Repair.Close();
                 break;
             case RepairClick.RepairFull:
-                _ = _hud.Repair.TryStart(_session, _session.Repair, partial: false);
+                _ = _hud.Repair.TryStart(_session, _session, _session.Repair, partial: false);
                 break;
             case RepairClick.RepairPartial:
-                _ = _hud.Repair.TryStart(_session, _session.Repair, partial: true);
+                _ = _hud.Repair.TryStart(_session, _session, _session.Repair, partial: true);
                 break;
             case RepairClick.None:
             case RepairClick.Consumed:
@@ -113,7 +113,7 @@ internal sealed class RepairInteraction(IWorldSession session, HudUiState hud, D
         bool success = string.Equals(parts[0], "success", StringComparison.OrdinalIgnoreCase);
         float seconds = 0f;
         bool frozen = parts.Length == 2 && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
-        _ = _hud.Repair.Preview(_session, success, seconds, frozen);
+        _ = _hud.Repair.Preview(_session, _session, success, seconds, frozen);
         Console.WriteLine($"[RepairPreview] {(success ? "success" : "work")} {(frozen ? $"frozen at {seconds.ToString(CultureInfo.InvariantCulture)} s" : "playing")}");
     }
 }

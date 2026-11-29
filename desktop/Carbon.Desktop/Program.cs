@@ -12,7 +12,6 @@ using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Window;
@@ -84,7 +83,7 @@ public static class Program
             };
 
             FrameStatsSampler? frameStats = options.FrameStatsFrames > 0
-                ? new FrameStatsSampler(() => (window.Device as GraphicsDevice)?.DrawCallCount ?? 0L)
+                ? new FrameStatsSampler(() => window.Device?.DrawCallCount ?? 0L)
                 : null;
 
             window.Update += (_, dt) =>

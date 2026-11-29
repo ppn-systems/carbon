@@ -603,11 +603,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         }
         else if (_state.Trader is TraderView trader)
         {
-            TradeModalWidget.Render(spriteBatch, _geometryBatch, _uiSkin, hudFont, _art, screenProj, world, trader, _state.TradeBasket, _state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos);
+            TradeModalWidget.Render(spriteBatch, _geometryBatch, _uiSkin, hudFont, _art, screenProj, world, world, trader, _state.TradeBasket, _state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos);
         }
         else if (_state.Repair.IsOpen)
         {
-            _repairWidget.Render(spriteBatch, _geometryBatch, _uiSkin, hudFont, _art, screenProj, world, _state.Repair, viewportWidth, viewportHeight, mouseScreenPos);
+            _repairWidget.Render(spriteBatch, _geometryBatch, _uiSkin, hudFont, _art, screenProj, world, world, _state.Repair, viewportWidth, viewportHeight, mouseScreenPos);
         }
         else if (_state.ShowForgeModal)
         {
@@ -698,7 +698,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.BuildPalette:
                 if (!_state.HasActiveModal)
                 {
-                    _buildPalette.DrawSkin(spriteBatch, _uiSkin, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
+                    _buildPalette.DrawSkin(spriteBatch, _uiSkin, f.World, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
                 }
 
                 break;
@@ -743,17 +743,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Minimap:
                 if (this.Settings.ShowMinimap)
                 {
-                    _minimap.DrawGeometry(_geometryBatch, f.World, _art, f.ViewportWidth);
+                    _minimap.DrawGeometry(_geometryBatch, f.World, f.World, f.World.LockedTargetNetworkId, _art, f.ViewportWidth);
                 }
 
                 break;
             case HudElement.Hotbar:
-                hoveredSlot = _hotbar.DrawGeometry(_geometryBatch, f.World, _art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, _animTime, hideHotbarSlots: this.IsBuildPaletteVisible);
+                hoveredSlot = _hotbar.DrawGeometry(_geometryBatch, f.World, f.World, _art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, _animTime, hideHotbarSlots: this.IsBuildPaletteVisible);
                 break;
             case HudElement.BuildPalette:
                 if (!_state.HasActiveModal)
                 {
-                    _buildPalette.DrawGeometry(_geometryBatch, f.World, _art, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
+                    _buildPalette.DrawGeometry(_geometryBatch, f.World, f.World, _art, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
                 }
 
                 break;
@@ -801,12 +801,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.Hotbar:
-                _hotbar.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSlot, hideHotbarSlots: this.IsBuildPaletteVisible);
+                _hotbar.DrawText(spriteBatch, f.Font, f.World, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSlot, hideHotbarSlots: this.IsBuildPaletteVisible);
                 break;
             case HudElement.BuildPalette:
                 if (!_state.HasActiveModal)
                 {
-                    _buildPalette.DrawText(spriteBatch, f.Font, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
+                    _buildPalette.DrawText(spriteBatch, f.Font, f.World, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
                 }
 
                 break;

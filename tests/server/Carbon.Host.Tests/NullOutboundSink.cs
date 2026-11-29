@@ -61,6 +61,30 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries)
+    {
+    }
+
+    public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel)
+    {
+    }
+
+    public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount)
+    {
+    }
+
+    public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock)
+    {
+    }
+
+    public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death)
+    {
+    }
+
+    public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen)
+    {
+    }
+
     public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level)
     {
     }

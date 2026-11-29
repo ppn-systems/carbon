@@ -12,14 +12,6 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 /// <summary>SQLite store of the world's gameplay secret (<c>gameplay_secret</c>, ADR-026).</summary>
 public sealed class SqliteGameplaySecretStore : IGameplaySecretStore
 {
-    private const string InsertIfAbsentSql = """
-        INSERT INTO gameplay_secret (id, secret, created_at_utc)
-        VALUES (1, @secret, @created)
-        ON CONFLICT (id) DO NOTHING;
-        """;
-
-    private const string SelectSql = "SELECT secret FROM gameplay_secret WHERE id = 1;";
-
     private readonly SqliteConnectionFactory _factory;
 
     /// <summary>Initializes a new instance of the <see cref="SqliteGameplaySecretStore"/> class.</summary>
@@ -40,7 +32,7 @@ public sealed class SqliteGameplaySecretStore : IGameplaySecretStore
         SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
-        SqliteCommand insert = new(InsertIfAbsentSql, conn, tx);
+        SqliteCommand insert = new(PersistenceStoreSql.GameplaySecretInsertIfAbsentSql, conn, tx);
         await using (ConfiguredAsyncDisposable insertScope = insert.ConfigureAwait(false))
         {
             insert.Parameters.Add("@secret", SqliteType.Blob).Value = candidate.ToArray();
@@ -49,7 +41,7 @@ public sealed class SqliteGameplaySecretStore : IGameplaySecretStore
         }
 
         byte[] secret;
-        SqliteCommand select = new(SelectSql, conn, tx);
+        SqliteCommand select = new(PersistenceStoreSql.GameplaySecretSelectSql, conn, tx);
         await using (ConfiguredAsyncDisposable selectScope = select.ConfigureAwait(false))
         {
             secret = await select.ExecuteScalarAsync(ct).ConfigureAwait(false) as byte[]

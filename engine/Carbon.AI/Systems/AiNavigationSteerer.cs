@@ -1,0 +1,347 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.AI.Components;
+using Carbon.AI.Navigation;
+using Carbon.AI.Tactics;
+using Carbon.Maps.Navigation;
+using Carbon.Physics.Obstacles;
+using Carbon.Physics.Shapes;
+using Carbon.Primitives.Math;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.World;
+
+namespace Carbon.AI.Systems;
+
+/// <summary>
+/// Allocation-free steering, line-of-sight, clearance checking, patrol waypoint selection, and A* pathing collaborator
+/// for <see cref="AiBehaviorSystem"/>.
+/// </summary>
+internal sealed class AiNavigationSteerer
+{
+    private const uint PatrolDefaultWaitTicks = 20;
+    private const uint ChaseRepathIntervalTicks = 10;
+    private const uint ReturnRepathIntervalTicks = 15;
+    private const float SurroundEngageRingFactor = 6f;
+
+    private readonly GridPathfinder _pathfinder = new();
+    private readonly float _tileSize;
+
+    public AiNavigationSteerer(float tileSize) => _tileSize = tileSize;
+
+    public bool HasLineOfSight(WorldSimulation world, in AiActorTerrain terrain, Vector2 from, Vector2 to)
+    {
+        Vector2 delta = to - from;
+        float dist = delta.Length();
+        if (dist <= 1e-3f)
+        {
+            return true;
+        }
+
+        if (terrain.IsWaterBound && terrain.EntityGrid is not null)
+        {
+            // Deep water is solid to the terrain raycast, so a water creature looks along the grids instead: only what
+            // blocks both it and a walker (cliffs, props, structures) hides a target. Its water and the shore do not.
+            return this.HasWaterSight(in terrain, from, to, dist);
+        }
+
+        Ray2D ray = new(from, delta / dist, dist);
+        return !world.Raycast(in ray, out _);
+    }
+
+    public bool HasNavigationClearance(WorldSimulation world, in AiActorTerrain terrain, Vector2 from, Vector2 to, float entityRadius)
+    {
+        Vector2 delta = to - from;
+        float dist = delta.Length();
+        if (dist <= 1e-3f)
+        {
+            return true;
+        }
+
+        if (terrain.IsWaterBound && terrain.EntityGrid is not null)
+        {
+            // A water creature's walls are the tiers it does not live in, which the terrain raycast cannot see.
+            return this.HasWaterClearance(in terrain, from, to, dist);
+        }
+
+        Vector2 dir = delta / dist;
+        Ray2D center = new(from, dir, dist);
+        if (world.Raycast(in center, out _))
+        {
+            return false;
+        }
+
+        float shoulder = MathF.Min(MathF.Max(entityRadius * 0.85f, 3f), 9f);
+        Vector2 perp = new(-dir.Y * shoulder, dir.X * shoulder);
+        Ray2D left = new(from + perp, dir, dist);
+        if (world.Raycast(in left, out _))
+        {
+            return false;
+        }
+
+        Ray2D right = new(from - perp, dir, dist);
+        return !world.Raycast(in right, out _);
+    }
+
+    public Vector2 ComputeChaseDirection(
+        WorldSimulation world,
+        Entity aiEntity,
+        Vector2 pos,
+        Vector2 targetPos,
+        bool hasClearance,
+        in AiActorTerrain terrain,
+        EntityAttachmentStore<PathWaypointBuffer> pathStore,
+        ref AiBrainComponent brain,
+        in AiTacticsComponent tactics,
+        float directDistSq,
+        Vector2 directDelta,
+        Span<Entity> neighborScratch,
+        ref AiPathBudget budget)
+    {
+        Vector2 desiredDir;
+        if (!hasClearance && terrain.EntityGrid is not null)
+        {
+            PathWaypointBuffer buffer = pathStore.GetOrAdd(aiEntity, static () => new PathWaypointBuffer());
+            if (!buffer.HasPath || brain.RepathCooldownTicks == 0)
+            {
+                this.TryRepath(terrain.EntityGrid, buffer, pos, targetPos, ChaseRepathIntervalTicks, ref brain, ref budget);
+            }
+
+            if (buffer.TryGetSteeringDirection(pos, _tileSize, _tileSize * 0.45f, out Vector2 pathDir))
+            {
+                desiredDir = pathDir;
+            }
+            else
+            {
+                desiredDir = directDistSq > 1e-6f ? (directDelta / MathF.Sqrt(directDistSq)) : Vector2.Zero;
+            }
+        }
+        else
+        {
+            if (pathStore.TryGet(aiEntity, out PathWaypointBuffer? existingPath) && existingPath.HasPath)
+            {
+                existingPath.Clear();
+            }
+
+            desiredDir = directDistSq > 1e-6f ? (directDelta / MathF.Sqrt(directDistSq)) : Vector2.Zero;
+            float flankThreshold = brain.AttackRange * 1.6f;
+            float surroundEngage = MathF.Max(brain.AttackRange * 2f, tactics.SurroundRadius * SurroundEngageRingFactor);
+            if (tactics.SurroundRadius > 0f && hasClearance && directDistSq <= surroundEngage * surroundEngage)
+            {
+                // Melee packs claim distinct slots on a ring around the target instead of converging on one point.
+                Vector2 slot = AiSteering.ComputeSurroundPoint(
+                    world,
+                    aiEntity,
+                    pos,
+                    brain.TargetEntity,
+                    targetPos,
+                    tactics.SurroundRadius,
+                    neighborScratch);
+                Vector2 toSlot = slot - pos;
+                float toSlotSq = toSlot.LengthSquared();
+                if (toSlotSq > 1f)
+                {
+                    desiredDir = toSlot / MathF.Sqrt(toSlotSq);
+                }
+            }
+            else if (hasClearance && directDistSq > flankThreshold * flankThreshold && desiredDir != Vector2.Zero)
+            {
+                float flankSign = (aiEntity.Id & 1) == 0 ? 1f : -1f;
+                Vector2 perp = new(-desiredDir.Y, desiredDir.X);
+                desiredDir += perp * (flankSign * 0.20f);
+            }
+        }
+
+        if (desiredDir == Vector2.Zero)
+        {
+            return Vector2.Zero;
+        }
+
+        Vector2 separation = ComputeCrowdSeparation(world, aiEntity, pos, neighborScratch);
+        Vector2 combined = desiredDir + separation;
+        float combinedLenSq = combined.LengthSquared();
+        return combinedLenSq > 1e-6f ? combined / MathF.Sqrt(combinedLenSq) : desiredDir;
+    }
+
+    public Vector2 ComputeReturnDirection(
+        WorldSimulation world,
+        Entity aiEntity,
+        float entityRadius,
+        Vector2 pos,
+        Vector2 homePos,
+        in AiActorTerrain terrain,
+        EntityAttachmentStore<PathWaypointBuffer> pathStore,
+        ref AiBrainComponent brain,
+        float homeDistSq,
+        Vector2 toHome,
+        ref AiPathBudget budget)
+    {
+        if (!this.HasNavigationClearance(world, in terrain, pos, homePos, entityRadius) && terrain.EntityGrid is not null)
+        {
+            PathWaypointBuffer buffer = pathStore.GetOrAdd(aiEntity, static () => new PathWaypointBuffer());
+            if (!buffer.HasPath || brain.RepathCooldownTicks == 0)
+            {
+                this.TryRepath(terrain.EntityGrid, buffer, pos, homePos, ReturnRepathIntervalTicks, ref brain, ref budget);
+            }
+
+            if (buffer.TryGetSteeringDirection(pos, _tileSize, _tileSize * 0.45f, out Vector2 pathDir))
+            {
+                return pathDir;
+            }
+        }
+        else if (pathStore.TryGet(aiEntity, out PathWaypointBuffer? existingPath) && existingPath.HasPath)
+        {
+            existingPath.Clear();
+        }
+
+        return homeDistSq > 1e-6f ? (toHome / MathF.Sqrt(homeDistSq)) : Vector2.Zero;
+    }
+
+    public AiBrainComponent StepPatrol(
+        WorldSimulation world,
+        Entity aiEntity,
+        Vector2 pos,
+        float entityRadius,
+        in AiBrainComponent brain,
+        in AiActorTerrain terrain,
+        ulong tickIndex,
+        IWorldPhysics2D? physics)
+    {
+        if (brain.PatrolWaitTicks > 0)
+        {
+            AiStateMachine.SetEntityVelocity(world, aiEntity, Vector2.Zero);
+            return brain with { PatrolWaitTicks = brain.PatrolWaitTicks - 1 };
+        }
+
+        Vector2 destination = brain.PatrolDestination;
+        Vector2 toDest = destination - pos;
+        if (destination == default || toDest.LengthSquared() <= 16f || !this.HasNavigationClearance(world, in terrain, pos, destination, entityRadius))
+        {
+            // Pick a deterministic walkable patrol waypoint inside PatrolRadius around HomePosition.
+            Vector2 chosen = brain.HomePosition;
+            uint baseHash = (uint)(tickIndex * 2654435761UL) ^ (uint)(aiEntity.Id * 73856093);
+
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                uint hash = baseHash ^ (uint)(attempt * 0x9E3779B9U);
+                float angle = (hash & 0xFFFF) * (6.2831853f / 65535f);
+                float radialFraction = 0.35f + (0.65f * (((hash >> 16) & 0xFFFF) / 65535f));
+                Vector2 candidate = brain.HomePosition + (new Vector2(DeterministicMath.Cos(angle), DeterministicMath.Sin(angle)) * (brain.PatrolRadius * radialFraction));
+
+                int tx = (int)MathF.Floor(candidate.X / _tileSize);
+                int ty = (int)MathF.Floor(candidate.Y / _tileSize);
+                if (terrain.EntityGrid is not null && !terrain.EntityGrid.IsWalkable(tx, ty))
+                {
+                    continue;
+                }
+
+                if (this.HasNavigationClearance(world, in terrain, pos, candidate, entityRadius))
+                {
+                    chosen = candidate;
+                    break;
+                }
+            }
+
+            AiStateMachine.SetEntityVelocity(world, aiEntity, Vector2.Zero);
+            return brain with
+            {
+                PatrolDestination = chosen,
+                PatrolWaitTicks = PatrolDefaultWaitTicks
+            };
+        }
+
+        float dist = MathF.Sqrt(toDest.LengthSquared());
+        float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
+        AiStateMachine.SetEntityVelocity(world, aiEntity, toDest * (brain.MoveSpeed * 0.6f * speedMult / dist));
+        return brain;
+    }
+
+    private void TryRepath(
+        ITileWalkabilityGrid grid,
+        PathWaypointBuffer buffer,
+        Vector2 from,
+        Vector2 to,
+        uint intervalTicks,
+        ref AiBrainComponent brain,
+        ref AiPathBudget budget)
+    {
+        if (budget.SearchesUsed >= budget.MaxSearchesPerTick)
+        {
+            // Over this tick's CPU budget: keep the previous path (if any) and retry next tick.
+            budget.SearchesDeferred++;
+            return;
+        }
+
+        budget.SearchesUsed++;
+        int nodeBudget = Math.Clamp(budget.MaxNodesPerSearch, 1, _pathfinder.MaxNodes);
+        _ = buffer.TryComputePath(_pathfinder, grid, from, to, _tileSize, nodeBudget);
+        brain = brain with { RepathCooldownTicks = intervalTicks };
+    }
+
+    private static Vector2 ComputeCrowdSeparation(
+        WorldSimulation world,
+        Entity self,
+        Vector2 pos,
+        Span<Entity> scratch)
+    {
+        const float SeparationRadius = 26f;
+        world.OverlapCircle(pos, SeparationRadius, scratch, out int neighborCount);
+        Vector2 push = Vector2.Zero;
+
+        for (int i = 0; i < neighborCount; i++)
+        {
+            Entity other = scratch[i];
+            if (other == self ||
+                !world.Entities.IsAlive(other) ||
+                !world.Entities.HasTransform(other) ||
+                !world.Entities.HasComponent<AiBrainComponent>(other))
+            {
+                continue;
+            }
+
+            Vector2 away = pos - world.Entities.GetTransform(other).Position;
+            float distSq = away.LengthSquared();
+            if (distSq > 1e-4f && distSq < SeparationRadius * SeparationRadius)
+            {
+                float dist = MathF.Sqrt(distSq);
+                float strength = (SeparationRadius - dist) / SeparationRadius;
+                push += away / dist * (strength * 0.65f);
+            }
+        }
+
+        return push;
+    }
+
+    private bool HasWaterSight(in AiActorTerrain terrain, Vector2 from, Vector2 to, float dist)
+    {
+        int steps = Math.Max(1, (int)MathF.Ceiling(dist / (_tileSize * 0.5f)));
+        for (int step = 1; step <= steps; step++)
+        {
+            Vector2 at = Vector2.Lerp(from, to, step / (float)steps);
+            int tx = (int)MathF.Floor(at.X / _tileSize);
+            int ty = (int)MathF.Floor(at.Y / _tileSize);
+            if (!terrain.EntityGrid!.IsWalkable(tx, ty) && !terrain.BaseGrid!.IsWalkable(tx, ty))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool HasWaterClearance(in AiActorTerrain terrain, Vector2 from, Vector2 to, float dist)
+    {
+        int steps = Math.Max(1, (int)MathF.Ceiling(dist / (_tileSize * 0.5f)));
+        for (int step = 1; step <= steps; step++)
+        {
+            Vector2 at = Vector2.Lerp(from, to, step / (float)steps);
+            if (!terrain.EntityGrid!.IsWalkable((int)MathF.Floor(at.X / _tileSize), (int)MathF.Floor(at.Y / _tileSize)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}

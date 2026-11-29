@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,12 +25,6 @@ public sealed class PostgresRememberTokenStore : IRememberTokenStore
               ORDER BY created_at_utc DESC, token_hash DESC
               LIMIT @keep);
         """;
-
-    private const string FindSql = """
-        SELECT account_id, expires_at_utc FROM remember_tokens WHERE token_hash = @hash LIMIT 1;
-        """;
-
-    private const string DeleteSql = "DELETE FROM remember_tokens WHERE token_hash = @hash;";
 
     private readonly NpgsqlDataSource _dataSource;
 
@@ -65,19 +58,11 @@ public sealed class PostgresRememberTokenStore : IRememberTokenStore
         NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
 
-        NpgsqlCommand cmd = new(FindSql, conn);
+        NpgsqlCommand cmd = new(PersistenceStoreSql.RememberTokenFindSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         _ = cmd.Parameters.Add(new NpgsqlParameter("hash", NpgsqlDbType.Bytea) { Value = tokenHash.ToByteArray() });
 
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        if (!await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            return null;
-        }
-
-        DateTimeOffset expires = await reader.GetFieldValueAsync<DateTimeOffset>(1, ct).ConfigureAwait(false);
-        return new RememberTokenRecord(tokenHash, reader.GetGuid(0), expires);
+        return await PersistenceStoreSql.ReadRememberTokenAsync(cmd, tokenHash, isSqlite: false, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -86,7 +71,7 @@ public sealed class PostgresRememberTokenStore : IRememberTokenStore
         NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
 
-        NpgsqlCommand cmd = new(DeleteSql, conn);
+        NpgsqlCommand cmd = new(PersistenceStoreSql.RememberTokenDeleteSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         _ = cmd.Parameters.Add(new NpgsqlParameter("hash", NpgsqlDbType.Bytea) { Value = tokenHash.ToByteArray() });
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) > 0;

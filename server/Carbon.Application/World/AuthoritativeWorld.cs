@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
@@ -145,10 +147,152 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private ulong _nextNetworkId = 1000UL;
     private ulong _currentTick;
+    private bool _isTickDraining;
+
+    private const int StackCooldownCap = 32;
+    private const int StackRecipientCap = 64;
+    private const int StackSlotCap = 16;
 
     // Audit SA-10: chunk requests refused since the last warning, and the earliest tick of the next warning.
     private long _refusedChunkRequests;
     private ulong _nextChunkRefusalLogTick;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AuthoritativeWorld"/> class from a bundled dependencies object.
+    /// </summary>
+    /// <param name="dependencies">Configuration, persistence stores, and runtime collaborators for the world.</param>
+    public AuthoritativeWorld(AuthoritativeWorldDependencies dependencies)
+    {
+        ArgumentNullException.ThrowIfNull(dependencies);
+        ArgumentNullException.ThrowIfNull(dependencies.ChunkDeltaStore);
+        ArgumentNullException.ThrowIfNull(dependencies.CharacterStore);
+        ArgumentNullException.ThrowIfNull(dependencies.OutboundSink);
+
+        _logger = dependencies.Logger ?? NullLogger.Instance;
+        _propRegrowth = dependencies.PropRegrowth ?? PropRegrowthRules.LoadEmbedded();
+        this.WorldSeed = dependencies.WorldSeed;
+        this.TileSize = dependencies.TileSize > 0f ? dependencies.TileSize : 32f;
+        this.Frequency = dependencies.Frequency > 0f ? dependencies.Frequency : 0.0008f;
+        this.TickRate = dependencies.TickRate > 0 ? dependencies.TickRate : (ushort)30;
+        _entropy = dependencies.Entropy ?? GameplayEntropy.CreateEphemeral(this.TickRate);
+
+        _chunkDeltaRepo = dependencies.ChunkDeltaStore;
+        _characterStore = dependencies.CharacterStore;
+        _buildPermissionRepo = dependencies.BuildPermissions;
+        _outboundSink = dependencies.OutboundSink;
+        _time = dependencies.Time ?? TimeProvider.System;
+        _economy = dependencies.Economy;
+        _itemRules = dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
+
+        StructureCatalog structures = dependencies.StructureCatalog ?? StructureCatalog.LoadEmbedded();
+        _generator = new ProceduralWorldGenerator(this.WorldSeed, structures: structures); // villages are planned with the served catalog
+        _chunkWorld = new ChunkWorld2D(_generator, this.TileSize, this.Frequency);
+        _playerMaterials = new PlayerMaterialAdapter(this);
+        _simulation = new WorldSimulation(this.TickRate, this.TileSize)
+        {
+            WorldPhysics = _chunkWorld,
+        };
+        CreatureContent creatureContent = dependencies.Creatures ?? CreatureContent.LoadDefault();
+        _creatureCatalog = creatureContent.Catalog;
+        _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this));
+        _simulation.RegisterSystem(new LootExpirationSystem());
+        _groundLoot = new GroundLootService(
+            _simulation,
+            () => _itemRules,
+            () => ++_nextNetworkId,
+            () => _currentTick,
+            this.QueueLootVisualRefreshLocked,
+            _players.GetNetworkIdOfCharacter,
+            () => _economy?.Config.GroundLoot);
+        _construction = new ConstructionService(
+            _chunkWorld,
+            structures,
+            this.IsLivingEntityOnTileLocked,
+            _simulation,
+            this.TileSize,
+            () => _itemRules,
+            _outbound,
+            _dirtyChunks,
+            this.AppendTileRecipientsLocked,
+            (pos, item) => this.SpawnGroundLootLocked(pos, in item));
+        _inventory = new InventoryService(
+            _simulation,
+            _chunkWorld.Buildings,
+            this.TileSize,
+            _entropy,
+            () => _itemRules,
+            () => _economy,
+            () => _currentTick,
+            this.HasNearbyNpcWithCapabilityLocked,
+            _groundLoot,
+            _outbound,
+            state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
+            this.TickRate);
+        _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
+        _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
+            () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
+        _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick);
+        _isPropTileBlocked = this.IsPropTileBlockedLocked;
+        _isPropTileWatched = this.IsPropTileWatchedLocked;
+        _isDoorBlocked = this.IsDoorTileBlockedLocked;
+        _props = new PropHarvestService(
+            _simulation,
+            _chunkWorld,
+            this.TileSize,
+            this.PropRegrowDelayTicksLocked,
+            () => _propRegrowth.Trees,
+            this.TickRate,
+            _entropy,
+            () => _itemRules,
+            () => _currentTick,
+            _groundLoot,
+            _construction,
+            _outbound,
+            _dirtyChunks,
+            this.AppendTileRecipientsLocked,
+            this.IsWithinInteractRangeLocked,
+            this.DegradeActiveSlotDurabilityLocked,
+            (state, xp) =>
+            {
+                this.GrantExperienceLocked(state, xp, out _);
+                this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
+            });
+        VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
+        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _dirtyChunks);
+        _projectiles = new ProjectileService(_simulation, _chunkWorld, MonsterLayer, () => ++_nextNetworkId, new ProjectileHits(this));
+
+        _needs = new NeedsService(
+            _simulation,
+            _chunkWorld.Buildings,
+            this.TileSize,
+            () => _itemRules,
+            () => _economy,
+            dependencies.NeedsConfig,
+            dependencies.FoodCatalog,
+            _entropy);
+        _stamina = new StaminaService(_simulation, dependencies.Stamina ?? StaminaConfig.LoadShippedDefaults(), _outbound);
+        _actions = new PlayerActionService(
+            _simulation,
+            this.TickRate,
+            MonsterLayer,
+            () => _itemRules,
+            () => _currentTick,
+            _outbound,
+            _combat,
+            _projectiles,
+            _props,
+            _inventory,
+            _needs,
+            _stamina,
+            new PlayerActionHost(this),
+            _entropy);
+        _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, _creatureCatalog, _entropy);
+        _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound);
+        _persistence = new CharacterPersistence(_simulation, _needs, _statusEffects, _time);
+        _commandExecutor = new WorldCommandExecutor(this);
+        _trade = new TradeService(_gate, _entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock);
+        _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, this.ResolveSpawnIdentityLocked);
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AuthoritativeWorld"/> class.
@@ -198,135 +342,31 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ILogger? logger = null,
         PropRegrowthRules? propRegrowth = null,
         IBuildPermissionStore? buildPermissions = null)
-    {
-        ArgumentNullException.ThrowIfNull(chunkDeltaRepo);
-        ArgumentNullException.ThrowIfNull(characterStore);
-        ArgumentNullException.ThrowIfNull(outboundSink);
-
-        _logger = logger ?? NullLogger.Instance;
-        _propRegrowth = propRegrowth ?? PropRegrowthRules.LoadEmbedded();
-        this.WorldSeed = worldSeed;
-        this.TileSize = tileSize > 0f ? tileSize : 32f;
-        this.Frequency = frequency > 0f ? frequency : 0.0008f;
-        this.TickRate = tickRate > 0 ? tickRate : (ushort)30;
-        _entropy = entropy ?? GameplayEntropy.CreateEphemeral(this.TickRate);
-
-        _chunkDeltaRepo = chunkDeltaRepo;
-        _characterStore = characterStore;
-        _buildPermissionRepo = buildPermissions;
-        _outboundSink = outboundSink;
-        _time = time ?? TimeProvider.System;
-        _economy = economy;
-        _itemRules = economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
-
-        StructureCatalog structures = structureCatalog ?? StructureCatalog.LoadEmbedded();
-        _generator = new ProceduralWorldGenerator(this.WorldSeed, structures: structures); // villages are planned with the served catalog
-        _chunkWorld = new ChunkWorld2D(_generator, this.TileSize, this.Frequency);
-        _playerMaterials = new PlayerMaterialAdapter(this);
-        _simulation = new WorldSimulation(this.TickRate, this.TileSize)
+        : this(new AuthoritativeWorldDependencies
         {
-            WorldPhysics = _chunkWorld,
-        };
-        CreatureContent creatureContent = creatures ?? CreatureContent.LoadDefault();
-        _creatureCatalog = creatureContent.Catalog;
-        _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this));
-        _simulation.RegisterSystem(new LootExpirationSystem());
-        _groundLoot = new GroundLootService(
-            _simulation,
-            () => _itemRules,
-            () => ++_nextNetworkId,
-            () => _currentTick,
-            this.QueueLootVisualRefreshLocked,
-            _players.GetNetworkIdOfCharacter,
-            () => _economy?.Config.GroundLoot);
-        _construction = new ConstructionService(
-            _chunkWorld,
-            structures,
-            this.IsLivingEntityOnTileLocked,
-            _simulation,
-            this.TileSize,
-            () => _itemRules,
-            _outbound,
-            _dirtyChunks,
-            this.AppendTileRecipientsLocked,
-            (pos, item) => this.SpawnGroundLootLocked(pos, in item));
-        _inventory = new InventoryService(
-            _simulation,
-            _chunkWorld.Buildings,
-            this.TileSize,
-            _entropy,
-            () => _itemRules,
-            () => _economy,
-            () => _currentTick,
-            this.HasNearbyNpcWithCapabilityLocked,
-            _groundLoot,
-            _outbound,
-            state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
-            this.TickRate);
-        _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
-        _progressionService = new CharacterProgressionService(_simulation, progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
-            () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
-        _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick);
-        _isPropTileBlocked = this.IsPropTileBlockedLocked;
-        _isPropTileWatched = this.IsPropTileWatchedLocked;
-        _isDoorBlocked = this.IsDoorTileBlockedLocked;
-        _props = new PropHarvestService(
-            _simulation,
-            _chunkWorld,
-            this.TileSize,
-            this.PropRegrowDelayTicksLocked,
-            () => _propRegrowth.Trees,
-            this.TickRate,
-            _entropy,
-            () => _itemRules,
-            () => _currentTick,
-            _groundLoot,
-            _construction,
-            _outbound,
-            _dirtyChunks,
-            this.AppendTileRecipientsLocked,
-            this.IsWithinInteractRangeLocked,
-            this.DegradeActiveSlotDurabilityLocked,
-            (state, xp) =>
-            {
-                this.GrantExperienceLocked(state, xp, out _);
-                this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
-            });
-        VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
-        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _dirtyChunks);
-        _projectiles = new ProjectileService(_simulation, _chunkWorld, MonsterLayer, () => ++_nextNetworkId, new ProjectileHits(this));
-
-        _needs = new NeedsService(
-            _simulation,
-            _chunkWorld.Buildings,
-            this.TileSize,
-            () => _itemRules,
-            () => _economy,
-            needsConfig,
-            foodCatalog,
-            _entropy);
-        _stamina = new StaminaService(_simulation, stamina ?? StaminaConfig.LoadShippedDefaults(), _outbound);
-        _actions = new PlayerActionService(
-            _simulation,
-            this.TickRate,
-            MonsterLayer,
-            () => _itemRules,
-            () => _currentTick,
-            _outbound,
-            _combat,
-            _projectiles,
-            _props,
-            _inventory,
-            _needs,
-            _stamina,
-            new PlayerActionHost(this),
-            _entropy);
-        _statusEffects = new StatusEffectService(_simulation, this.TickRate, statusEffects, _creatureCatalog, _entropy);
-        _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound);
-        _persistence = new CharacterPersistence(_simulation, _needs, _statusEffects, _time);
-        _commandExecutor = new WorldCommandExecutor(this);
-        _trade = new TradeService(_gate, _entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), traderStock);
-        _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, this.ResolveSpawnIdentityLocked);
+            WorldSeed = worldSeed,
+            TileSize = tileSize,
+            Frequency = frequency,
+            TickRate = tickRate,
+            ChunkDeltaStore = chunkDeltaRepo,
+            CharacterStore = characterStore,
+            OutboundSink = outboundSink,
+            Time = time,
+            NeedsConfig = needsConfig,
+            FoodCatalog = foodCatalog,
+            Economy = economy,
+            StructureCatalog = structureCatalog,
+            Creatures = creatures,
+            Progression = progression,
+            TraderStock = traderStock,
+            Entropy = entropy,
+            StatusEffects = statusEffects,
+            Stamina = stamina,
+            Logger = logger,
+            PropRegrowth = propRegrowth,
+            BuildPermissions = buildPermissions,
+        })
+    {
     }
 
     /// <summary>
@@ -811,69 +851,96 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount = 1)
     {
         int requested = Math.Clamp((int)amount, 1, 10);
-        PlayerStatsSnapshot immediateSync;
-        CooldownEntry[]? cooldowns;
+        PlayerStatsSnapshot immediateSync = default;
+        Span<CooldownEntry> cooldownStack = stackalloc CooldownEntry[StackCooldownCap];
+        CooldownEntry[]? cooldownRented = null;
+        int cooldownCount = 0;
+        bool dispatchImmediate = false;
 
-        lock (_gate)
+        try
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_simulation.Entities.IsAlive(state.Entity))
+            lock (_gate)
             {
-                return OpStatus.Forbidden;
-            }
-
-            CharacterProgressionState prog = state.Progression;
-            if (kind == PointAllocationKind.Attribute)
-            {
-                OpStatus allocStatus = _progressionService.TryAllocateAttribute(state, (PrimaryAttributeId)targetId, requested);
-                if (allocStatus != OpStatus.Ok)
-                {
-                    return allocStatus;
-                }
-
-                immediateSync = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
-            }
-            else if (kind == PointAllocationKind.Skill)
-            {
-                if (!SkillCatalog.Skills.TryGet(targetId, out SkillDefinition? skillDef))
-                {
-                    return OpStatus.Invalid;
-                }
-
-                if (!SkillCatalog.CanCharacterAccessSkill(
-                    skillDef,
-                    state.SourceCharacter.Class,
-                    state.SourceCharacter.Flags,
-                    prog.UnlockedSkillMask))
+                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                    state.IsDead ||
+                    !_simulation.Entities.IsAlive(state.Entity))
                 {
                     return OpStatus.Forbidden;
                 }
 
-                ushort unspentSkills = CharacterProgressionPolicy.GetUnspentSkillPoints(state.Level, prog);
-                byte curRank = prog.GetSkillRank(targetId);
-                if (unspentSkills == 0 || curRank >= skillDef.MaxRank)
+                CharacterProgressionState prog = state.Progression;
+                if (kind == PointAllocationKind.Attribute)
                 {
-                    return OpStatus.Conflict;
+                    OpStatus allocStatus = _progressionService.TryAllocateAttribute(state, (PrimaryAttributeId)targetId, requested);
+                    if (allocStatus != OpStatus.Ok)
+                    {
+                        return allocStatus;
+                    }
+                }
+                else if (kind == PointAllocationKind.Skill)
+                {
+                    if (!SkillCatalog.Skills.TryGet(targetId, out SkillDefinition? skillDef))
+                    {
+                        return OpStatus.Invalid;
+                    }
+
+                    if (!SkillCatalog.CanCharacterAccessSkill(
+                        skillDef,
+                        state.SourceCharacter.Class,
+                        state.SourceCharacter.Flags,
+                        prog.UnlockedSkillMask))
+                    {
+                        return OpStatus.Forbidden;
+                    }
+
+                    ushort unspentSkills = CharacterProgressionPolicy.GetUnspentSkillPoints(state.Level, prog);
+                    byte curRank = prog.GetSkillRank(targetId);
+                    if (unspentSkills == 0 || curRank >= skillDef.MaxRank)
+                    {
+                        return OpStatus.Conflict;
+                    }
+
+                    int spend = Math.Min(requested, Math.Min(unspentSkills, skillDef.MaxRank - curRank));
+                    byte nextRank = (byte)(curRank + spend);
+                    prog.SetSkillRank(targetId, nextRank);
+                    state.StatsDirty = true;
+                    this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
+                }
+                else
+                {
+                    return OpStatus.Invalid;
                 }
 
-                int spend = Math.Min(requested, Math.Min(unspentSkills, skillDef.MaxRank - curRank));
-                byte nextRank = (byte)(curRank + spend);
-                prog.SetSkillRank(targetId, nextRank);
-                state.StatsDirty = true;
-                this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
-                immediateSync = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+                if (_isTickDraining)
+                {
+                    this.EnqueueStatsSyncLocked(state, leveledUp: false);
+                }
+                else
+                {
+                    immediateSync = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+                    cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
+                    dispatchImmediate = true;
+                }
             }
-            else
+
+            if (dispatchImmediate)
             {
-                return OpStatus.Invalid;
+                ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
+                    ? cooldownRented.AsSpan(0, cooldownCount)
+                    : cooldownStack[..cooldownCount];
+                IPlayerStateSink playerSink = _outboundSink;
+                playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
             }
 
-            cooldowns = this.SnapshotImmediateCooldownsLocked(state);
+            return OpStatus.Ok;
         }
-
-        _outboundSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
-        return OpStatus.Ok;
+        finally
+        {
+            if (cooldownRented is not null)
+            {
+                ArrayPool<CooldownEntry>.Shared.Return(cooldownRented);
+            }
+        }
     }
 
     private bool RemovePlayerLocked(ulong connectionId)
@@ -1022,11 +1089,32 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
     }
 
-    private CooldownEntry[]? SnapshotImmediateCooldownsLocked(PlayerState state)
+    private int SnapshotCooldownsLocked(PlayerState state, Span<CooldownEntry> stackBuffer, out CooldownEntry[]? rented)
     {
         _immediateCooldownScratch.Clear();
         this.CollectCooldownsLocked(state, _immediateCooldownScratch);
-        return _immediateCooldownScratch.Count == 0 ? null : [.. _immediateCooldownScratch];
+        return CopyScratch(_immediateCooldownScratch, stackBuffer, out rented);
+    }
+
+    private static int CopyScratch<T>(List<T> source, Span<T> stackBuffer, out T[]? rented)
+    {
+        int count = source.Count;
+        if (count == 0)
+        {
+            rented = null;
+            return 0;
+        }
+
+        if (count <= stackBuffer.Length)
+        {
+            CollectionsMarshal.AsSpan(source).CopyTo(stackBuffer);
+            rented = null;
+            return count;
+        }
+
+        rented = ArrayPool<T>.Shared.Rent(count);
+        CollectionsMarshal.AsSpan(source).CopyTo(rented);
+        return count;
     }
 
     private void EnqueueStatsSyncLocked(PlayerState state, bool leveledUp)

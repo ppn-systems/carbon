@@ -78,7 +78,7 @@ public static class TradeModalWidget
     }
 
     /// <summary>Gets what the cursor is over: a button, a line control, a stock row, an occupied bag cell or a card.</summary>
-    public static TradeWindowHit HitTest(Vector2 mouse, TraderView trader, TradeBasket basket, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    public static TradeWindowHit HitTest(Vector2 mouse, TraderView trader, TradeBasket basket, IWorldInventoryView world, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(trader);
         ArgumentNullException.ThrowIfNull(basket);
@@ -178,7 +178,8 @@ public static class TradeModalWidget
         BitmapFont font,
         IVectorArtStore? art,
         Matrix4x4 screenProj,
-        IWorldReadModel world,
+        IWorldInventoryView inventory,
+        IWorldEconomyView economy,
         TraderView trader,
         TradeBasket basket,
         int draggedSlot,
@@ -194,21 +195,21 @@ public static class TradeModalWidget
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawSkin(spriteBatch, skin, world, trader, basket, viewportWidth, viewportHeight, mouse);
+        DrawSkin(spriteBatch, skin, inventory, trader, basket, viewportWidth, viewportHeight, mouse);
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
-        DrawGeometry(geometryBatch, world, trader, basket, art, viewportWidth, viewportHeight);
+        DrawGeometry(geometryBatch, inventory, trader, basket, art, viewportWidth, viewportHeight);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawText(spriteBatch, font, world, trader, basket, viewportWidth, viewportHeight);
+        DrawText(spriteBatch, font, inventory, economy, trader, basket, viewportWidth, viewportHeight);
         spriteBatch.End();
 
         if (draggedSlot >= 0 && mouse.HasValue && art is not null)
         {
             Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            world.CopyInventorySlots(slots);
+            inventory.CopyInventorySlots(slots);
             if ((uint)draggedSlot < PlayerInventoryLayout.BagLimit && art.TryGetItem(slots[draggedSlot].ItemId, out CompiledItemVectorArt? icon))
             {
                 geometryBatch.Begin(screenProj);
@@ -219,7 +220,7 @@ public static class TradeModalWidget
     }
 
     /// <summary>Pass 1: frames, rows, cells and buttons.</summary>
-    private static void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, IWorldReadModel world, TraderView trader, TradeBasket basket, int viewportWidth, int viewportHeight, Vector2? mouse)
+    private static void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, IWorldInventoryView world, TraderView trader, TradeBasket basket, int viewportWidth, int viewportHeight, Vector2? mouse)
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(world);
@@ -301,7 +302,7 @@ public static class TradeModalWidget
     }
 
     /// <summary>Pass 2: item icons, coins, the stock gauges and reserved markers.</summary>
-    private static void DrawGeometry(GeometryBatch batch, IWorldReadModel world, TraderView trader, TradeBasket basket, IVectorArtStore? art, int viewportWidth, int viewportHeight)
+    private static void DrawGeometry(GeometryBatch batch, IWorldInventoryView world, TraderView trader, TradeBasket basket, IVectorArtStore? art, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(world);
@@ -370,9 +371,10 @@ public static class TradeModalWidget
     }
 
     /// <summary>Pass 3: labels.</summary>
-    private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, TraderView trader, TradeBasket basket, int viewportWidth, int viewportHeight)
+    private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, IWorldEconomyView economy, TraderView trader, TradeBasket basket, int viewportWidth, int viewportHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(economy);
         ArgumentNullException.ThrowIfNull(trader);
         (float ox, float oy) = Origin(viewportWidth, viewportHeight);
         ColorRgba black = CarbonUiPalette.TextOutline;
@@ -388,7 +390,7 @@ public static class TradeModalWidget
             RectangleF row = StockRow(ox, oy, i);
             int left = trader.Remaining[i] - basket.InCartAt(i);
             bool soldOut = left <= 0;
-            string name = CarbonUiSkin.TruncateToWidth(font, world.Items.GetDisplayName(trader.ItemIds[i]), 150f, 1f);
+            string name = CarbonUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(trader.ItemIds[i]), 150f, 1f);
             spriteBatch.DrawOutlinedString(font, name, new Vector2(row.X + 44f, row.Y + 7f), soldOut ? CarbonUiPalette.TextMuted : CarbonUiPalette.TextPrimary, black, 1, 1f);
             string leftText = trader.Remaining[i] == 0
                 ? GameText.Get("trade.sold_out")
@@ -398,7 +400,7 @@ public static class TradeModalWidget
                 font,
                 trader.UnitPrices[i].ToString("N0", CultureInfo.InvariantCulture),
                 new Vector2(row.X + 280f, row.Y + 12f),
-                world.LocalPlayerGold >= trader.UnitPrices[i] ? s_gold : CarbonUiPalette.DangerBorder,
+                economy.LocalPlayerGold >= trader.UnitPrices[i] ? s_gold : CarbonUiPalette.DangerBorder,
                 black,
                 1,
                 1f);
@@ -406,7 +408,7 @@ public static class TradeModalWidget
 
         spriteBatch.DrawOutlinedString(font, GameText.Get("trade.your_bag"), new Vector2(ox + 432f, oy + 52f), CarbonUiPalette.TextMuted, black, 1, 1f);
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         for (int s = 0; s < PlayerInventoryLayout.BagLimit; s++)
         {
             ItemSlot slot = slots[s];
@@ -432,9 +434,9 @@ public static class TradeModalWidget
             }
         }
 
-        long gold = world.LocalPlayerGold;
-        DrawCardText(spriteBatch, font, world, CartCard(ox, oy), GameText.Get("trade_basket.cart"), basket.BuyLines, basket.BuyTotal, gold, buy: true, basket);
-        DrawCardText(spriteBatch, font, world, SellCard(ox, oy), GameText.Get("trade_basket.to_sell"), basket.SellLines, basket.SellTotal, gold, buy: false, basket);
+        long gold = economy.LocalPlayerGold;
+        DrawCardText(spriteBatch, font, inventory, CartCard(ox, oy), GameText.Get("trade_basket.cart"), basket.BuyLines, basket.BuyTotal, gold, buy: true, basket);
+        DrawCardText(spriteBatch, font, inventory, SellCard(ox, oy), GameText.Get("trade_basket.to_sell"), basket.SellLines, basket.SellTotal, gold, buy: false, basket);
 
         spriteBatch.DrawOutlinedString(font, gold.ToString("N0", CultureInfo.InvariantCulture), new Vector2(ox + 46f, oy + PanelH - 38f), s_gold, black, 1, 1f);
         string hint = GameText.Get(trader.CanRepair ? "trade.hint_smith" : "trade.hint");
@@ -450,7 +452,7 @@ public static class TradeModalWidget
     private static void DrawCardText(
         SpriteBatch spriteBatch,
         BitmapFont font,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         RectangleF card,
         string title,
         IReadOnlyList<TradeBasketLine> lines,
