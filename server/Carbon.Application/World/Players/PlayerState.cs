@@ -1,14 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Construction;
-using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Entities;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Progression;
 using Carbon.Maps.Hydrology;
@@ -31,10 +30,9 @@ internal sealed class PlayerState(
     public Entity Entity { get; } = entity;
     public CharacterRecord SourceCharacter { get; set; } = sourceCharacter;
     public InventoryContainer Inventory { get; } = inventory;
-    public CooldownTracker Cooldowns { get; } = new();
     public Vector2 PendingDirection { get; set; }
     public Vector2 LastSavedPosition { get; set; }
-    public bool PendingSprint { get; set; }
+    public bool IsPendingSprint { get; set; }
     public uint LastClientTick { get; set; }
     public bool HasPendingInput { get; set; }
     public bool HasPendingAttack { get; set; }
@@ -62,7 +60,7 @@ internal sealed class PlayerState(
     public float CurrentStamina
     {
         get => _stamina.Current;
-        set => _stamina.Current = value;
+        set => _stamina.Sync(value, _stamina.IsExhausted);
     }
 
     /// <summary>Gets or sets how many actions were refused for lack of stamina this session (ADR-033).</summary>
@@ -70,16 +68,16 @@ internal sealed class PlayerState(
 
     /// <summary>Gets or sets the exhaustion and refusal count last pushed to the client.</summary>
     public (bool Exhausted, uint Refusals) StaminaStatusSent { get; set; }
-    public bool StatsDirty { get; set; }
-    public bool LeveledUpPending { get; set; }
-    public bool PersistenceDirty { get; set; }
+    public bool IsStatsDirty { get; set; }
+    public bool HasLeveledUpPending { get; set; }
+    public bool IsPersistenceDirty { get; set; }
 
     /// <summary>Gets or sets the status effect buffer version last sent to the owner (ADR-029 D9); max forces a send.</summary>
     public uint StatusSyncedVersion { get; set; } = uint.MaxValue;
 
     /// <summary>Gets or sets the derived status signature last sent to the owner; -1 forces a send.</summary>
     public int StatusSyncedDerived { get; set; } = -1;
-    public bool InventoryDirty { get; set; }
+    public bool IsInventoryDirty { get; set; }
     public int EatingSlot { get; set; } = -1;
     public uint EatingItemId { get; set; }
     public RestMode RestMode { get; set; }
@@ -116,4 +114,79 @@ internal sealed class PlayerState(
 
     /// <summary>Gets or sets the swim state and tier last sent to the owner, packed as <c>(state &lt;&lt; 8) | tier</c>.</summary>
     public int OxygenSyncedWater { get; set; } = -1;
+
+    /// <summary>
+    /// Spends <paramref name="cost"/> mana when available, marking stats dirty on spend.
+    /// </summary>
+    /// <param name="cost">Mana cost.</param>
+    /// <returns><see langword="true"/> if the player had enough mana (or cost was non-positive); otherwise <see langword="false"/>.</returns>
+    public bool TrySpendMana(float cost)
+    {
+        if (cost <= 0f)
+        {
+            return true;
+        }
+
+        if (this.CurrentMana < cost)
+        {
+            return false;
+        }
+
+        this.CurrentMana = MathF.Max(0f, this.CurrentMana - cost);
+        this.IsStatsDirty = true;
+        return true;
+    }
+
+    /// <summary>Restores up to <paramref name="amount"/> mana, returning whether any mana increased.</summary>
+    public bool RestoreMana(float amount)
+    {
+        if (amount <= 0f || this.CurrentMana >= this.Stats.MaxMana)
+        {
+            return false;
+        }
+
+        this.CurrentMana = MathF.Min(this.Stats.MaxMana, this.CurrentMana + amount);
+        return true;
+    }
+
+    /// <summary>Regenerates mana over <paramref name="deltaSeconds"/> using the player's derived regen rate.</summary>
+    public void RegenerateMana(float deltaSeconds)
+    {
+        if (deltaSeconds > 0f && this.CurrentMana < this.Stats.MaxMana)
+        {
+            this.CurrentMana = MathF.Min(this.Stats.MaxMana, this.CurrentMana + (this.Stats.ManaRegenPerSecond * deltaSeconds));
+        }
+    }
+
+    /// <summary>Restores up to <paramref name="amount"/> stamina, returning whether any stamina increased.</summary>
+    public bool RestoreStamina(float amount) =>
+        _stamina.Restore(amount, this.Stats.MaxStamina);
+
+    /// <summary>Refills mana and stamina to their current maxima (e.g. respawn).</summary>
+    public void RefillVitals()
+    {
+        this.CurrentMana = this.Stats.MaxMana;
+        _stamina.Refill(this.Stats.MaxStamina);
+    }
+
+    /// <summary>Clamps current mana and stamina to the current derived maxima.</summary>
+    public void ClampVitalsToStats()
+    {
+        this.CurrentMana = Math.Clamp(this.CurrentMana, 0f, this.Stats.MaxMana);
+        _stamina.Sync(Math.Clamp(_stamina.Current, 0f, this.Stats.MaxStamina), _stamina.IsExhausted);
+    }
+
+    /// <summary>Adds positive maximum mana/stamina growth to the current pools, clamped to the new maxima.</summary>
+    public void ApplyVitalGrowth(float previousMaxMana, float previousMaxStamina)
+    {
+        this.CurrentMana = MathF.Min(this.Stats.MaxMana, this.CurrentMana + MathF.Max(0f, this.Stats.MaxMana - previousMaxMana));
+        _stamina.Sync(
+            MathF.Min(this.Stats.MaxStamina, _stamina.Current + MathF.Max(0f, this.Stats.MaxStamina - previousMaxStamina)),
+            _stamina.IsExhausted);
+    }
+
+    /// <summary>Gets whether the player dealt or took combat damage within the last <paramref name="windowSeconds"/>.</summary>
+    public bool IsInCombat(ulong currentTick, ushort tickRate, float windowSeconds = 6f) =>
+        this.LastCombatDamageTick != 0UL &&
+        (currentTick - this.LastCombatDamageTick) < (ulong)(tickRate * windowSeconds);
 }

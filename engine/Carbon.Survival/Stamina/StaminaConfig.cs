@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -15,6 +16,8 @@ namespace Carbon.Survival.Stamina;
 /// </summary>
 public sealed class StaminaConfig
 {
+    private readonly IReadOnlyDictionary<string, float> _itemSwingCosts = FrozenDictionary<string, float>.Empty;
+
     /// <summary>Config document name (<c>stamina.json</c>).</summary>
     public const string DocumentName = "stamina";
 
@@ -49,7 +52,11 @@ public sealed class StaminaConfig
     public StaminaSwingCosts SwingCosts { get; init; } = new();
 
     /// <summary>Gets per-item swing costs by item code; they override <see cref="SwingCosts"/>.</summary>
-    public Dictionary<string, float> ItemSwingCosts { get; init; } = new(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, float> ItemSwingCosts
+    {
+        get => _itemSwingCosts;
+        init => _itemSwingCosts = value;
+    }
 
     /// <summary>Gets the stamina drained per second while a construction or deconstruction job makes progress.</summary>
     public float BuildWorkPerSecond { get; init; }

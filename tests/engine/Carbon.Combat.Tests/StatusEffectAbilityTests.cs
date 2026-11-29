@@ -76,9 +76,12 @@ public sealed class StatusEffectAbilityTests
     [Fact]
     public void CreateActive_BurningAndFrostbite_DealTheirLevelDamageAndFrostbiteSlowsStamina()
     {
-        Create("burning", level: 2).MagnitudePerStack.Should().Be(2.5f, "burning II is 1.5 + 1");
+        ActiveStatusEffect burning = Create("burning", level: 2);
+        burning.IsPercentMaxHealth.Should().BeTrue();
+        burning.MagnitudePerStack.Should().BeApproximately(0.025f, 1e-6f, "burning II is 2.0% + 0.5% max HP");
         ActiveStatusEffect frost = Create("frostbite", level: 2);
-        (frost.MagnitudePerStack, frost.Lethal).Should().Be((1f, false));
+        (frost.IsPercentMaxHealth, frost.Lethal).Should().Be((true, false));
+        frost.MagnitudePerStack.Should().BeApproximately(0.02f, 1e-6f, "frostbite II is 1.5% + 0.5% max HP");
         frost.StaminaRegenMultiplier.Should().BeApproximately(0.5f, 1e-6f, "frostbite II is 0.6 - 0.1");
     }
 

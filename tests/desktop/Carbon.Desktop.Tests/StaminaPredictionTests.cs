@@ -10,6 +10,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Definitions;
 using Carbon.Survival.Components;
@@ -233,6 +234,23 @@ public sealed class StaminaPredictionTests : IDisposable
         _session.Flash.Should().Be(1f, "after a reset any count above zero is new");
     }
 
+    [Fact]
+    public void Tick_SwimmingAndStatusRegenMultiplier_FollowSharedStaminaTickRules()
+    {
+        StaminaPredictor predictor = new();
+        byte[] json = Encoding.UTF8.GetBytes(Config);
+        predictor.Config.Apply(new ConfigCatalog(1, [new ConfigCatalogEntry(StaminaConfig.DocumentName, ConfigContentHash.Compute(json), 1, json)]));
+        predictor.Reset(50f);
+
+        StaminaRegenContext chilled = new(IsMoving: false, IsResting: false, RestState.Rested, HungerState.Fed, EffectScale: 0.5f);
+        predictor.Tick(1f, wantsSprint: false, in chilled, max: 100f).Should().BeFalse();
+        predictor.Current.Should().Be(55f, "status regen multiplier scales client prediction just like the server");
+
+        StaminaRegenContext swimming = new(IsMoving: true, IsResting: false, RestState.Rested, HungerState.Fed);
+        predictor.Tick(1f, wantsSprint: false, in swimming, max: 100f, isSwimming: true).Should().BeFalse();
+        predictor.Current.Should().Be(50f, "swimming strokes drain 5/s when moving in water");
+    }
+
     /// <summary>Drives the session's private stamina members (the wrappers that call the prediction).</summary>
     private sealed class SessionStaminaDriver : IDisposable
     {
@@ -268,9 +286,8 @@ public sealed class StaminaPredictionTests : IDisposable
 
         public void SetRegenState(RestMode mode, RestState fatigue, HungerState hunger)
         {
-            Field("_localRestMode").SetValue(_session, mode);
-            Field("_localRestState").SetValue(_session, (byte)fatigue);
-            Field("_localHungerState").SetValue(_session, (byte)hunger);
+            LocalPlayerState local = (LocalPlayerState)Field("_local").GetValue(_session)!;
+            local.SetRegenStateForTesting(mode, (byte)fatigue, (byte)hunger);
         }
 
         private static FieldInfo Field(string name) => typeof(MultiplayerSession).GetField(name, Private)!;

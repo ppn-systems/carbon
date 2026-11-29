@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using System.Threading.Tasks;
+using Silk.NET.OpenGL;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -19,33 +20,28 @@ using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Management;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
-using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Topography;
-using Silk.NET.OpenGL;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.World;
 
 namespace Carbon.Desktop.Scenes;
 
 /// <summary>
 /// Primary playable 2.5D MMORPG world scene orchestrating input polling, <see cref="IWorldSession"/> updates,
 /// <see cref="CameraRig2D"/> tracking, <see cref="WorldSceneRenderer"/> passes, <see cref="HudOverlayRenderer"/> HUD/Minimap,
-/// Settings/SkillTome/Bag/Workshop/Forge modals, and capture hooks.
+/// modal routing, telemetry, and capture hooks.
 /// </summary>
 public sealed class WorldGameplayScene : GameScene
 {
@@ -55,6 +51,7 @@ public sealed class WorldGameplayScene : GameScene
     private readonly DesktopOptions _options;
     private readonly ScreenshotAids _screenshotAids;
     private readonly Camera2D _camera;
+    private readonly WorldSceneTelemetry _telemetry = new();
 
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunksScratch = new(16);
     private readonly List<string> _notificationsScratch = new(16);
@@ -67,16 +64,12 @@ public sealed class WorldGameplayScene : GameScene
     private RepairInteraction? _repair;
     private GameplayHotkeyRouter? _hotkeys;
     private WorldInteractionInput? _worldInput;
+    private WorldModalInputRouter? _modalRouter;
     private Task? _pendingLogoutTask;
 
-    private BiomeType _lastBiome = (BiomeType)255;
-    private byte _lastHeight = 255;
-    private StructureType _lastStructure = StructureType.None;
-    private (int X, int Y) _lastChunk = (int.MinValue, int.MinValue);
     private Vector2 _mouseScreenPosition;
     private Vector2 _mouseWorldPosition;
     private int _frameCount;
-    private WindowTitleKey _lastTitleKey;
     private readonly AutoCapture _capture;
     private readonly InventoryInputController _inventoryInput;
     private readonly InteractionController _interaction;
@@ -120,9 +113,18 @@ public sealed class WorldGameplayScene : GameScene
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
         _inventoryInput.AttachHud(_hudRenderer);
         _repair = new RepairInteraction(_session, _hudState, _options, _flow.Ui);
-        _trade = new TradeInteraction(_session, _hudRenderer, _options, IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
+        _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow);
+        _modalRouter = new WorldModalInputRouter(
+            _session,
+            _hudRenderer,
+            _hudState,
+            _inventoryInput,
+            _options,
+            _flow,
+            this.ApplyZoomPreset,
+            task => _pendingLogoutTask = task);
         if (!_options.MacroView)
         {
             this.ApplyZoomPreset(_hudRenderer.Settings.CameraZoomPreset);
@@ -161,32 +163,7 @@ public sealed class WorldGameplayScene : GameScene
 
         if (_pendingLogoutTask is not null)
         {
-            if (_pendingLogoutTask.IsCompleted)
-            {
-                Task completed = _pendingLogoutTask;
-                _pendingLogoutTask = null;
-                try
-                {
-                    completed.GetAwaiter().GetResult();
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    // Proceed cleanly back to the start screen.
-                }
-
-                StartScene? next = null;
-                try
-                {
-                    next = new StartScene(_flow);
-                    context.SceneManager.ChangeScene(next, transitionDuration: 0.16f);
-                    next = null;
-                }
-                finally
-                {
-                    next?.Dispose();
-                }
-            }
-
+            this.PollPendingLogout(context);
             return;
         }
 
@@ -214,7 +191,6 @@ public sealed class WorldGameplayScene : GameScene
         }
 
         _hotkeys!.RouteEscape(in input);
-
         _trade?.Sync(_frameCount);
         _repair?.Update((float)dt, _frameCount);
 
@@ -222,41 +198,12 @@ public sealed class WorldGameplayScene : GameScene
         _ = _interaction.Refresh();
         if (_hudState.ShowSettingsModal)
         {
-            if (input.LeftClickPressed)
-            {
-                Vector2 mouseScreen = input.MouseScreenPosition;
-                if (!_hudRenderer.IsPointInActiveModal(_session, mouseScreen, context.WindowWidth, context.WindowHeight))
-                {
-                    _hudState.ShowSettingsModal = false;
-                }
-                else
-                {
-                    SettingsModalAction act = _hudRenderer.HandleSettingsClick(mouseScreen, context.WindowWidth, context.WindowHeight);
-                    if (act == SettingsModalAction.Resume)
-                    {
-                        _hudState.ShowSettingsModal = false;
-                    }
-                    else if (act == SettingsModalAction.Logout)
-                    {
-                        _pendingLogoutTask = _flow.SignOutAsync();
-                    }
-                    else if (act == SettingsModalAction.Quit)
-                    {
-                        context.Window.Close();
-                    }
-                    else if (act == SettingsModalAction.ZoomChanged && !_options.MacroView)
-                    {
-                        this.ApplyZoomPreset(_hudRenderer.Settings.CameraZoomPreset);
-                    }
-                }
-            }
-
+            _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
             _session.Update(dt, Vector2.Zero, sprint: false);
             return;
         }
 
         _hotkeys!.RouteToggles(in input);
-
         _worldInput!.TrackMoveDirection(input.MoveDirection);
 
         if (_options.ForgePreview is not null && !_forgePreviewStarted)
@@ -264,38 +211,21 @@ public sealed class WorldGameplayScene : GameScene
             this.StartForgePreview(_options.ForgePreview);
         }
 
-        if (_hudState.ShowForgeModal && _options.ForgePreview is null && !_session.IsNearForgeStation(185f))
+        // Close with 10 px hysteresis beyond StationReach.NpcPx so standing right on the 175 px boundary doesn't flicker.
+        if (_hudState.ShowForgeModal && _options.ForgePreview is null && !_session.IsNearForgeStation(StationReach.NpcPx + 10f))
         {
             _hudState.ShowForgeModal = false;
         }
 
-        if (input.ScrollSlotDelta != 0)
-        {
-            if (_hudRenderer.InventoryDialog.IsOpen)
-            {
-                _hudRenderer.InventoryDialog.Adjust(-input.ScrollSlotDelta);
-            }
-            else if (_hudState.ShowPlayerModal && _hudState.ActivePlayerTab == PlayerModalTab.Crafting)
-            {
-                _hudRenderer.ScrollCrafting(input.ScrollSlotDelta);
-            }
-            else if (_hudState.ShowForgeModal)
-            {
-                _hudRenderer.ScrollForge(input.ScrollSlotDelta);
-            }
-            else if (_hudRenderer.TryZoomMinimap(input.MouseScreenPosition, -input.ScrollSlotDelta, context.WindowWidth))
-            {
-                // The wheel over the minimap zooms it instead of cycling the hotbar.
-            }
-            else if (!_hudState.HasActiveModal)
-            {
-                int nextSlot = (((_session.SelectedHotbarSlot + input.ScrollSlotDelta) % 9) + 9) % 9;
-                _session.SelectHotbarSlot((byte)nextSlot);
-            }
-        }
+        _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth);
 
         if (input.NumberSlotPressed is byte slotIdx && !_inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
         {
+            if (_hudState.BuildPalette.IsOpen)
+            {
+                _hudState.BuildPalette.Close();
+            }
+
             _session.SelectHotbarSlot(slotIdx);
         }
 
@@ -304,101 +234,13 @@ public sealed class WorldGameplayScene : GameScene
             _hudRenderer.InventoryDialog.Close();
         }
 
-        if (_hudState.ShowPlayerModal && _hudRenderer.InventoryDialog.IsOpen && _hudState.ActivePlayerTab == PlayerModalTab.Inventory)
+        if (_hudState.ShowPlayerModal)
         {
-            _inventoryInput.HandleTabInput(in input, context.WindowWidth, context.WindowHeight);
-            _hudState.CarriedInventorySlot = _inventoryInput.CarriedSlot;
-        }
-        else if (_hudState.ShowPlayerModal)
-        {
-            Vector2 mouseScreen = input.MouseScreenPosition;
-            if (input.LeftClickPressed &&
-                _hudRenderer.TryHitTestModalCloseButton(mouseScreen, context.WindowWidth, context.WindowHeight))
-            {
-                _hudState.ShowPlayerModal = false;
-                _inventoryInput.ResetDragState();
-            }
-            else if (input.LeftClickPressed &&
-                     _hudRenderer.TryHitTestPlayerModalTab(_session, mouseScreen, context.WindowWidth, context.WindowHeight, out PlayerModalTab nextTab))
-            {
-                _inventoryInput.ResetDragState();
-                _hudState.ActivePlayerTab = nextTab;
-            }
-            else if (_hudState.ActivePlayerTab == PlayerModalTab.Inventory)
-            {
-                _inventoryInput.HandleTabInput(in input, context.WindowWidth, context.WindowHeight);
-            }
-            else if (_hudState.ActivePlayerTab == PlayerModalTab.Character)
-            {
-                if (input.LeftClickPressed)
-                {
-                    if (!_hudRenderer.IsPointInActiveModal(_session, mouseScreen, context.WindowWidth, context.WindowHeight))
-                    {
-                        _hudState.ShowPlayerModal = false;
-                    }
-                    else if (_hudRenderer.TryHitTestCharacterStatPlus(mouseScreen, context.WindowWidth, context.WindowHeight, out PrimaryAttributeId statTarget))
-                    {
-                        _ = _session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)statTarget, input.ShiftHeld ? (byte)5 : (byte)1); // Shift: 5 (server clamps)
-                    }
-                }
-            }
-            else if (_hudState.ActivePlayerTab == PlayerModalTab.Skills)
-            {
-                if (input.LeftClickPressed)
-                {
-                    if (!_hudRenderer.IsPointInActiveModal(_session, mouseScreen, context.WindowWidth, context.WindowHeight))
-                    {
-                        _hudState.ShowPlayerModal = false;
-                    }
-                    else if (_hudRenderer.TryHitTestSkillUpgrade(_session, mouseScreen, context.WindowWidth, context.WindowHeight, out ushort skillId))
-                    {
-                        _ = _session.TryAllocateCharacterPoint(PointAllocationKind.Skill, skillId, 1);
-                    }
-                }
-            }
-            else if (_hudState.ActivePlayerTab == PlayerModalTab.Crafting)
-            {
-                if (input.LeftClickPressed)
-                {
-                    if (!_hudRenderer.IsPointInActiveModal(_session, mouseScreen, context.WindowWidth, context.WindowHeight))
-                    {
-                        _hudState.ShowPlayerModal = false;
-                    }
-                    else if (_hudRenderer.TryHandleCraftingClick(mouseScreen, _session, context.WindowWidth, context.WindowHeight, out ushort recId, out ushort recQty) &&
-                             recId != 0 && recQty != 0)
-                    {
-                        _ = _session.TryCraftRecipe(recId, recQty);
-                    }
-                }
-            }
-
-            _hudState.CarriedInventorySlot = _inventoryInput.CarriedSlot;
+            _modalRouter.HandlePlayerModalInput(in input, context.WindowWidth, context.WindowHeight);
         }
         else if (_hudState.ShowForgeModal)
         {
-            Vector2 mouseScreen = input.MouseScreenPosition;
-            if (input.LeftClickPressed)
-            {
-                if (_hudRenderer.TryHitTestModalCloseButton(mouseScreen, context.WindowWidth, context.WindowHeight) ||
-                    !_hudRenderer.IsPointInActiveModal(_session, mouseScreen, context.WindowWidth, context.WindowHeight))
-                {
-                    _hudState.ShowForgeModal = false;
-                }
-                else if (_hudRenderer.TryHitTestForgeAnvilButton(mouseScreen, context.WindowWidth, context.WindowHeight))
-                {
-                    int targetGear = _hudRenderer.ResolveForgeTargetSlot(_session);
-                    if (targetGear >= 0 && !_hudRenderer.ForgeVfx.IsActive &&
-                        _session.TryUpgradeInventoryItem((ushort)targetGear, _hudRenderer.ResolveForgeProtection(_session)))
-                    {
-                        // The hammer charges while the server rolls; the outcome effect plays when its result arrives.
-                        _hudRenderer.ForgeVfx.BeginCharge();
-                    }
-                }
-                else
-                {
-                    _ = _hudRenderer.TrySelectForgeGear(mouseScreen, _session, context.WindowWidth, context.WindowHeight);
-                }
-            }
+            _modalRouter.HandleForgeModalInput(in input, context.WindowWidth, context.WindowHeight);
         }
         else if (_hudState.Trader is not null)
         {
@@ -413,16 +255,7 @@ public sealed class WorldGameplayScene : GameScene
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
         }
 
-        if (input.DropItemPressed && _hudState.ShowPlayerModal && _inventoryInput.CarriedSlot >= 0 && !_hudRenderer.InventoryDialog.IsOpen)
-        {
-            _ = _inventoryInput.RequestDrop(_inventoryInput.CarriedSlot, 1);
-            Span<ItemSlot> afterDrop = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            _session.CopyInventorySlots(afterDrop);
-            if (_inventoryInput.CarriedSlot >= afterDrop.Length || afterDrop[_inventoryInput.CarriedSlot].Quantity <= 1)
-            {
-                _inventoryInput.ResetDragState();
-            }
-        }
+        _modalRouter.HandleCarriedDrop(in input);
 
         if (input.ToggleDebugPressed)
         {
@@ -448,28 +281,14 @@ public sealed class WorldGameplayScene : GameScene
         Vector2 move = _options.AutoWalk is (float awx, float awy) ? new Vector2(awx, awy) : input.MoveDirection;
         _session.Update(dt, move, input.Sprint);
 
-        _dirtyChunksScratch.Clear();
-        _session.DrainDirtyChunks(_dirtyChunksScratch);
-        for (int i = 0; i < _dirtyChunksScratch.Count; i++)
-        {
-            (int cx, int cy) = _dirtyChunksScratch[i];
-            _worldRenderer.InvalidateChunk(cx, cy);
-            _hudRenderer.InvalidateMinimapChunk(cx, cy);
-        }
-
-        _notificationsScratch.Clear();
-        _session.DrainHudNotifications(_notificationsScratch);
-        for (int i = 0; i < _notificationsScratch.Count; i++)
-        {
-            _hudRenderer.PushNotification(_notificationsScratch[i]);
-        }
+        this.FlushSessionFeeds();
 
         Vector2 playerPos = _session.LocalPlayerInterpolatedPosition;
         float tileSize = _session.ChunkWorld.TileSize;
         int ptx = (int)MathF.Floor(playerPos.X / tileSize);
         int pty = (int)MathF.Floor(playerPos.Y / tileSize);
 
-        this.UpdateTelemetry(context.Window, ptx, pty);
+        _telemetry.Update(context.Window, _session, _session, _worldRenderer.VectorArt, ptx, pty, (cx, cy) => _worldRenderer?.EvictDistant(cx, cy, 7));
 
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
@@ -501,7 +320,8 @@ public sealed class WorldGameplayScene : GameScene
             spriteBatch,
             _hudRenderer.Font,
             _mouseWorldPosition,
-            _hudRenderer.Settings.ShowCombatNumbers);
+            _hudRenderer.Settings.ShowCombatNumbers,
+            _hudState.BuildPalette);
         _hudRenderer.Settings.EffectiveGraphicsQuality = _worldRenderer.Quality;
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
@@ -541,6 +361,32 @@ public sealed class WorldGameplayScene : GameScene
         _cameraRig?.Resize(width, height);
     }
 
+    /// <summary>
+    /// Opens the forge enhancement window (ADR-024). This is the one entry point for every forge context: the
+    /// <c>U</c> key, interacting at a placed Forge Anvil, and clicking any NPC whose spec has
+    /// <see cref="NpcCapabilities.ForgeArtisan"/> (the sanctuary or a village blacksmith). The server accepts the enhance
+    /// command near the same stations (<c>InventoryService.IsNearForgeStation</c>).
+    /// </summary>
+    /// <returns><see langword="true"/> when the window is open; <see langword="false"/> when no forge station is in reach.</returns>
+    public bool OpenForgeWindow()
+    {
+        if (_hudRenderer is null)
+        {
+            return false;
+        }
+
+        if (!_session.IsNearForgeStation())
+        {
+            _hudRenderer.PushNotification(GameText.Get("forge.need_station"));
+            return false;
+        }
+
+        _hudState.CloseAllModals();
+        _inventoryInput.ResetDragState();
+        _hudState.ShowForgeModal = true;
+        return true;
+    }
+
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
@@ -554,6 +400,56 @@ public sealed class WorldGameplayScene : GameScene
         }
 
         base.Dispose(disposing);
+    }
+
+    private void PollPendingLogout(SceneContext context)
+    {
+        if (_pendingLogoutTask is null || !_pendingLogoutTask.IsCompleted)
+        {
+            return;
+        }
+
+        Task completed = _pendingLogoutTask;
+        _pendingLogoutTask = null;
+        try
+        {
+            completed.GetAwaiter().GetResult();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Proceed cleanly back to the start screen.
+        }
+
+        StartScene? next = null;
+        try
+        {
+            next = new StartScene(_flow);
+            context.Scenes.ChangeScene(next, transitionDuration: 0.16f);
+            next = null;
+        }
+        finally
+        {
+            next?.Dispose();
+        }
+    }
+
+    private void FlushSessionFeeds()
+    {
+        _dirtyChunksScratch.Clear();
+        _session.DrainDirtyChunks(_dirtyChunksScratch);
+        for (int i = 0; i < _dirtyChunksScratch.Count; i++)
+        {
+            (int cx, int cy) = _dirtyChunksScratch[i];
+            _worldRenderer!.InvalidateChunk(cx, cy);
+            _hudRenderer!.InvalidateMinimapChunk(cx, cy);
+        }
+
+        _notificationsScratch.Clear();
+        _session.DrainHudNotifications(_notificationsScratch);
+        for (int i = 0; i < _notificationsScratch.Count; i++)
+        {
+            _hudRenderer!.PushNotification(_notificationsScratch[i]);
+        }
     }
 
     private void ApplyZoomPreset(int preset)
@@ -607,104 +503,7 @@ public sealed class WorldGameplayScene : GameScene
         _ = this.OpenForgeWindow();
     }
 
-    /// <summary>
-    /// Opens the forge enhancement window (ADR-024). This is the one entry point for every forge context: the
-    /// <c>U</c> key, interacting at a placed Forge Anvil, and clicking any NPC whose spec has
-    /// <see cref="NpcCapabilities.ForgeArtisan"/> (the sanctuary or a village blacksmith). The server accepts the enhance
-    /// command near the same stations (<c>InventoryService.IsNearForgeStation</c>).
-    /// </summary>
-    /// <returns><see langword="true"/> when the window is open; <see langword="false"/> when no forge station is in reach.</returns>
-    public bool OpenForgeWindow()
-    {
-        if (_hudRenderer is null)
-        {
-            return false;
-        }
-
-        if (!_session.IsNearForgeStation())
-        {
-            _hudRenderer.PushNotification(GameText.Get("forge.need_station"));
-            return false;
-        }
-
-        _hudState.CloseAllModals();
-        _inventoryInput.ResetDragState();
-        _hudState.ShowForgeModal = true;
-        return true;
-    }
-
     /// <summary>Gets whether an NPC archetype trades (the village and sanctuary traders, ADR-025).</summary>
-    private static bool IsTraderNpc(in RemoteEntityView entity) =>
-        entity.Kind == EntityKind.Npc && (WorldActorCatalog.GetNpcSpec(entity.ArchetypeId).Capabilities & NpcCapabilities.Trader) != 0;
-
-    private void UpdateTelemetry(IGameWindow window, int ptx, int pty)
-    {
-        ChunkWorld2D chunkWorld = _session.ChunkWorld;
-        MapTile currentTile = chunkWorld.GetTileAtWorld(ptx, pty);
-
-        string biomeDisplayName = _worldRenderer?.VectorArt?.GetBiomeDisplayName((byte)currentTile.Biome) ?? currentTile.Biome.ToString();
-
-        if (currentTile.Biome != _lastBiome)
-        {
-            _lastBiome = currentTile.Biome;
-            Console.WriteLine($"[Biome] Entered: {biomeDisplayName,-16} (Speed: {currentTile.MoveSpeedMultiplier * 100:F0}%)");
-        }
-
-        if (currentTile.HeightLevel != _lastHeight)
-        {
-            _lastHeight = currentTile.HeightLevel;
-            Console.WriteLine($"[Topography] Elevation level: {_lastHeight}");
-        }
-
-        if (chunkWorld.Buildings.TryGetStructure(ptx, pty, out StructureTile currentStructure))
-        {
-            if (currentStructure.Type != _lastStructure)
-            {
-                _lastStructure = currentStructure.Type;
-                bool isRoofed = chunkWorld.Buildings.IsRoofedAt(ptx, pty);
-                string structureName = _worldRenderer?.VectorArt is { } artRepo && artRepo.TryGetStructure((byte)currentStructure.Type, out Carbon.Desktop.Rendering.VectorArt.CompiledStructureArt? structArt)
-                    ? structArt.DisplayName
-                    : currentStructure.Type.ToString();
-                Console.WriteLine($"[Structure] Entered: {structureName} | Roofed: {isRoofed}");
-            }
-        }
-        else if (_lastStructure != StructureType.None)
-        {
-            _lastStructure = StructureType.None;
-        }
-
-        TileWalkability walkability = chunkWorld.NavGrid.GetWalkability(ptx, pty);
-        RampDirection currentRamp = chunkWorld.NavGrid.GetRamp(ptx, pty);
-        bool roofed = chunkWorld.Buildings.IsRoofedAt(ptx, pty);
-
-        // The title is rebuilt (and sent to the OS) only when something it shows changes, not every frame
-        // (audit round 2, PERF-6).
-        WindowTitleKey titleKey = new(_session.ConnectionLabel, _session.ActiveCharacterName, biomeDisplayName, currentTile.HeightLevel, walkability, currentRamp, roofed, _session.RemoteEntities.Count);
-        if (titleKey != _lastTitleKey)
-        {
-            _lastTitleKey = titleKey;
-            string rampText = currentRamp != RampDirection.None ? $" [Ramp: {currentRamp}]" : string.Empty;
-            string roofText = roofed ? " [Roofed Room]" : string.Empty;
-            window.Title = $"Carbon MMORPG ({_session.ConnectionLabel}) | {_session.ActiveCharacterName} | Biome: {biomeDisplayName} | Alt: Lvl {currentTile.HeightLevel} | Nav: {walkability}{rampText}{roofText} | Peers: {_session.RemoteEntities.Count}";
-        }
-
-        int chunkX = Chunk2D.ToChunkCoord(ptx);
-        int chunkY = Chunk2D.ToChunkCoord(pty);
-        if (chunkX != _lastChunk.X || chunkY != _lastChunk.Y)
-        {
-            _lastChunk = (chunkX, chunkY);
-            Console.WriteLine($"[ChunkStream] Chunk ({chunkX}, {chunkY}) | Active: {chunkWorld.LoadedChunkCount} | Pooled: {chunkWorld.PooledChunkCount}");
-            _worldRenderer?.EvictDistant(chunkX, chunkY, 7);
-        }
-    }
-
-    private readonly record struct WindowTitleKey(
-        string? Transport,
-        string? Character,
-        string? Biome,
-        int Height,
-        TileWalkability Walkability,
-        RampDirection Ramp,
-        bool Roofed,
-        int Peers);
+    private bool IsTraderNpc(in RemoteEntityView entity) =>
+        entity.Kind == EntityKind.Npc && (_session.GetNpcCapabilities(entity.ArchetypeId) & NpcCapabilities.Trader) != 0;
 }

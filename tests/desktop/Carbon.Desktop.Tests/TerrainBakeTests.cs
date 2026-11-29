@@ -3,15 +3,16 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using FluentAssertions;
+using Xunit;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Biomes;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using FluentAssertions;
-using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

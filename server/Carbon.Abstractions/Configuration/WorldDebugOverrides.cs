@@ -41,7 +41,7 @@ public sealed record WorldDebugOverrides
     /// Gets a value indicating whether new characters start with a forge review kit (a +8 iron sword, enhancement
     /// materials, protection scrolls and gold), for screenshot review of the forge window (ADR-024).
     /// </summary>
-    public bool ForgeKit { get; init; }
+    public bool UseForgeKit { get; init; }
 
     /// <summary>Gets extra items granted to newly created characters (screenshots of enhanced gear, ADR-020).</summary>
     public IReadOnlyList<DebugStarterItem> StarterItems { get; init; } = [];
@@ -50,7 +50,7 @@ public sealed record WorldDebugOverrides
     /// Gets a value indicating whether new characters start with their gear worn to 40 % durability, for screenshot
     /// review of the blacksmith's repair mode (ADR-025).
     /// </summary>
-    public bool WornGear { get; init; }
+    public bool UseWornGear { get; init; }
 
     /// <summary>
     /// Gets the durability shares (percent of max) the Debug kits' durable items start at, in slot order with the last
@@ -69,16 +69,16 @@ public sealed record WorldDebugOverrides
     /// Gets a value indicating whether the trees nearest the spawn start at each growth stage in turn (stump, sapling,
     /// young, mature; ADR-040) and stay there, for screenshot review of the stage art.
     /// </summary>
-    public bool TreeStages { get; init; }
+    public bool UseTreeStages { get; init; }
 
     /// <summary>
     /// Gets a value indicating whether a grove of planted saplings and young trees starts south of the spawn (ADR-040),
     /// for screenshot review of planting.
     /// </summary>
-    public bool PlantedGrove { get; init; }
+    public bool UsePlantedGrove { get; init; }
 
     /// <summary>Gets a value indicating whether any override is set.</summary>
     public bool IsActive => this.SpawnTile.HasValue || this.SpawnBiome is not null || this.SpawnPoi is not null || this.StartHour.HasValue ||
-        this.SpawnOffset != default || this.StartLevel.HasValue || this.ForgeKit || this.StarterItems.Count > 0 || this.WornGear || this.WornGearPercents.Count > 0 ||
-        this.StatusEffects.Length > 0 || this.TreeStages || this.PlantedGrove;
+        this.SpawnOffset != default || this.StartLevel.HasValue || this.UseForgeKit || this.StarterItems.Count > 0 || this.UseWornGear || this.WornGearPercents.Count > 0 ||
+        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove;
 }

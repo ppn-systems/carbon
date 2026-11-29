@@ -36,7 +36,7 @@ public sealed class PlayerDeathTests
             32f,
             0.0008f,
             30,
-            Substitute.For<IChunkDeltaRepository>(),
+            Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
             new FixedTime(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
@@ -52,7 +52,7 @@ public sealed class PlayerDeathTests
             CurrentMana = 3f,
             CurrentStamina = 2f,
         };
-        EnterWorldResult entered = world.TryEnterWorld(victimConn, victim);
+        EnterWorldOutcome entered = world.TryEnterWorld(victimConn, victim);
         entered.Status.Should().Be(OpStatus.Ok);
 
         // ADR-033: a 4-stamina punch at 2 stamina is refused and exhausts the victim before the fight ends.

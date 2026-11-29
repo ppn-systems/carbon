@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
 

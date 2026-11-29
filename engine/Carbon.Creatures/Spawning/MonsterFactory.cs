@@ -47,7 +47,7 @@ public static class MonsterFactory
         ArgumentNullException.ThrowIfNull(catalog);
 
         MonsterDefinition def = catalog.GetDefinition(monsterIndex);
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
 
         Entity monster = world.SpawnEntity(position, def.Radius);
         Collider2D collider = Collider2D.CreateCircle(def.Radius) with { Layer = monsterLayer };

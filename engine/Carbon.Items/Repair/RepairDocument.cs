@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Items.Crafting;
-using Carbon.Items.Definitions;
 
 namespace Carbon.Items.Repair;
 
@@ -29,65 +27,4 @@ public sealed record RepairDocument
 
     /// <summary>Gets or sets when a durability bar warns before the item breaks (ADR-035).</summary>
     public DurabilityWarningDefinition DurabilityWarning { get; set; } = new();
-}
-
-/// <summary>
-/// The durability shares (in percent of the item's maximum) at which the client colours the durability bar and the
-/// server sends the one-time "about to break" alert (ADR-035).
-/// </summary>
-public sealed record DurabilityWarningDefinition
-{
-    /// <summary>Gets or sets the share at or below which the bar turns yellow.</summary>
-    public int LowPercent { get; set; }
-
-    /// <summary>Gets or sets the share at or below which the bar turns red and the owner is warned once.</summary>
-    public int CriticalPercent { get; set; }
-}
-
-/// <summary>The tier each repair venue provides.</summary>
-public sealed record RepairStationTiers
-{
-    /// <summary>Gets or sets the workbench tier.</summary>
-    public int Workbench { get; set; }
-
-    /// <summary>Gets or sets the forge anvil tier.</summary>
-    public int ForgeAnvil { get; set; }
-
-    /// <summary>Gets or sets the blacksmith NPC tier.</summary>
-    public int Blacksmith { get; set; }
-
-    /// <summary>Gets or sets how many tiles away a workbench or forge anvil still repairs.</summary>
-    public int StationReachTiles { get; set; }
-
-    /// <summary>Gets or sets how many world pixels away a blacksmith still repairs.</summary>
-    public float BlacksmithReach { get; set; }
-}
-
-/// <summary>The blacksmith's gold fee: <c>basePrice × percentOfBasePrice% × rarity% × restored share</c>, at least <see cref="Minimum"/>.</summary>
-public sealed record RepairFeeDefinition
-{
-    /// <summary>Gets or sets the fee of a full repair (0 → max durability) in percent of the item's base price.</summary>
-    public int PercentOfBasePrice { get; set; }
-
-    /// <summary>Gets or sets the smallest fee of any repair.</summary>
-    public long Minimum { get; set; }
-
-    /// <summary>Gets or sets the fee multiplier per rarity, in percent.</summary>
-    public RarityPercents RarityPercent { get; set; } = new();
-}
-
-/// <summary>One <c>families[]</c> entry: the materials a group of items is repaired with.</summary>
-public sealed record RepairFamilyDefinition
-{
-    /// <summary>Gets or sets the family id (for example <c>wood</c>, <c>iron</c>).</summary>
-    public string Id { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets the lowest station tier that can repair the family.</summary>
-    public int StationTier { get; set; }
-
-    /// <summary>Gets or sets the materials of a full repair (0 → max) of a tier-100 % item.</summary>
-    public IReadOnlyList<RecipeItemAmount> Materials { get; set; } = [];
-
-    /// <summary>Gets or sets the item codes of the family.</summary>
-    public IReadOnlyList<string> Items { get; set; } = [];
 }

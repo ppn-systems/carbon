@@ -11,6 +11,42 @@ namespace Carbon.Maps.Topography;
 public static class CliffAutotiler
 {
     /// <summary>
+    /// Computes the cardinal cliff drop mask for an elevated tile given the pre-sampled discrete height levels of the tile
+    /// and its four cardinal neighbors. Zero heap allocations.
+    /// </summary>
+    public static CliffFaceMask ComputeCliffMask(byte currentHeight, byte northHeight, byte eastHeight, byte southHeight, byte westHeight)
+    {
+        if (currentHeight == 0)
+        {
+            return CliffFaceMask.None; // Lowlands have no downward cliffs
+        }
+
+        CliffFaceMask mask = CliffFaceMask.None;
+
+        if (northHeight < currentHeight)
+        {
+            mask |= CliffFaceMask.North;
+        }
+
+        if (eastHeight < currentHeight)
+        {
+            mask |= CliffFaceMask.East;
+        }
+
+        if (southHeight < currentHeight)
+        {
+            mask |= CliffFaceMask.South;
+        }
+
+        if (westHeight < currentHeight)
+        {
+            mask |= CliffFaceMask.West;
+        }
+
+        return mask;
+    }
+
+    /// <summary>
     /// Computes the cardinal cliff drop mask for an elevated tile at (tileX, tileY).
     /// Indicates which adjacent neighbors are at a strictly lower height level.
     /// </summary>
@@ -25,32 +61,15 @@ public static class CliffAutotiler
         byte currentHeight = getHeightLevel(tileX, tileY);
         if (currentHeight == 0)
         {
-            return CliffFaceMask.None; // Lowlands have no downward cliffs
+            return CliffFaceMask.None;
         }
 
-        CliffFaceMask mask = CliffFaceMask.None;
-
-        if (getHeightLevel(tileX, tileY - 1) < currentHeight)
-        {
-            mask |= CliffFaceMask.North;
-        }
-
-        if (getHeightLevel(tileX + 1, tileY) < currentHeight)
-        {
-            mask |= CliffFaceMask.East;
-        }
-
-        if (getHeightLevel(tileX, tileY + 1) < currentHeight)
-        {
-            mask |= CliffFaceMask.South;
-        }
-
-        if (getHeightLevel(tileX - 1, tileY) < currentHeight)
-        {
-            mask |= CliffFaceMask.West;
-        }
-
-        return mask;
+        return ComputeCliffMask(
+            currentHeight,
+            getHeightLevel(tileX, tileY - 1),
+            getHeightLevel(tileX + 1, tileY),
+            getHeightLevel(tileX, tileY + 1),
+            getHeightLevel(tileX - 1, tileY));
     }
 
     /// <summary>

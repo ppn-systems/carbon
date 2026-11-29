@@ -36,9 +36,9 @@ public sealed class AtomicCraftingTests
         InventoryContainer bag = new(4);
         bag.TryAdd(new ItemSlot(Log, 3));
 
-        CraftResult result = RecipeMatcher.TryCraft(bag, SawRecipe(), s_stacks, s_atBench);
+        CraftOutcome result = RecipeMatcher.TryCraft(bag, SawRecipe(), s_stacks, s_atBench);
 
-        result.Should().Be(CraftResult.Ok);
+        result.Should().Be(CraftOutcome.Ok);
         bag.CountItem(Log).Should().Be(2);
         bag.CountItem(Plank).Should().Be(4);
         bag.CountItem(Sawdust).Should().Be(2);
@@ -52,7 +52,7 @@ public sealed class AtomicCraftingTests
         bag.TryAdd(new ItemSlot(Sword, 1, InstanceId: 9));
 
         // Consuming one log keeps its slot occupied, so planks have no room and sawdust has none either.
-        CraftResult result = RecipeMatcher.TryCraft(bag, SawRecipe(), s_stacks, s_atBench);
+        CraftOutcome result = RecipeMatcher.TryCraft(bag, SawRecipe(), s_stacks, s_atBench);
 
         result.Status.Should().Be(OpStatus.InventoryFull);
         result.Failure.Should().Be(CraftFailure.InventoryFull);
@@ -83,7 +83,7 @@ public sealed class AtomicCraftingTests
         RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { Station = CraftingStation.Forge }).Failure.Should().Be(CraftFailure.WrongStation);
         RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { CharacterLevel = 2 }).Failure.Should().Be(CraftFailure.LevelTooLow);
         RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { SkillLevel = 1 }).Failure.Should().Be(CraftFailure.SkillTooLow);
-        CraftResult missing = RecipeMatcher.TryCraft(bag, recipe with { Ingredients = [new RecipeIngredient(Log, 2)] }, s_stacks, s_atBench);
+        CraftOutcome missing = RecipeMatcher.TryCraft(bag, recipe with { Ingredients = [new RecipeIngredient(Log, 2)] }, s_stacks, s_atBench);
         missing.Failure.Should().Be(CraftFailure.MissingIngredients);
         missing.Status.Should().Be(OpStatus.Conflict);
 

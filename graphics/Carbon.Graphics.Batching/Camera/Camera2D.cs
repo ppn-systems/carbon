@@ -18,8 +18,6 @@ public sealed class Camera2D
     private Vector2 _origin;
     private bool _isDirty = true;
 
-    private Matrix4x4 _viewMatrix = Matrix4x4.Identity;
-    private Matrix4x4 _projectionMatrix = Matrix4x4.Identity;
     private Matrix4x4 _viewProjectionMatrix = Matrix4x4.Identity;
     private Matrix4x4 _inverseViewProjectionMatrix = Matrix4x4.Identity;
 
@@ -47,7 +45,7 @@ public sealed class Camera2D
         get => _zoom;
         set
         {
-            float clamped = MathF.Max(0.0001f, value);
+            float clamped = float.IsFinite(value) ? MathF.Max(0.0001f, value) : 0.0001f;
             if (_zoom != clamped)
             {
                 _zoom = clamped;
@@ -90,30 +88,6 @@ public sealed class Camera2D
     }
 
     /// <summary>
-    /// Gets the camera view matrix.
-    /// </summary>
-    public Matrix4x4 ViewMatrix
-    {
-        get
-        {
-            this.EnsureMatricesUpdated();
-            return _viewMatrix;
-        }
-    }
-
-    /// <summary>
-    /// Gets the orthographic projection matrix.
-    /// </summary>
-    public Matrix4x4 ProjectionMatrix
-    {
-        get
-        {
-            this.EnsureMatricesUpdated();
-            return _projectionMatrix;
-        }
-    }
-
-    /// <summary>
     /// Gets the combined view-projection matrix ready to be set as a shader uniform.
     /// </summary>
     public Matrix4x4 ViewProjectionMatrix
@@ -139,6 +113,11 @@ public sealed class Camera2D
     /// <returns>The corresponding world coordinate.</returns>
     public Vector2 ScreenToWorld(in Vector2 screenPosition)
     {
+        if (_viewportSize.X <= 0f || _viewportSize.Y <= 0f)
+        {
+            return Vector2.Zero;
+        }
+
         this.EnsureMatricesUpdated();
 
         // Convert screen coords [0, ViewportSize] to normalized device coordinates [-1, 1]
@@ -160,6 +139,11 @@ public sealed class Camera2D
     /// <returns>The screen pixel coordinate.</returns>
     public Vector2 WorldToScreen(in Vector2 worldPosition)
     {
+        if (_viewportSize.X <= 0f || _viewportSize.Y <= 0f)
+        {
+            return Vector2.Zero;
+        }
+
         this.EnsureMatricesUpdated();
 
         Vector4 world = new(worldPosition.X, worldPosition.Y, 0f, 1.0f);
@@ -246,20 +230,27 @@ public sealed class Camera2D
             return;
         }
 
+        if (_viewportSize.X <= 0f || _viewportSize.Y <= 0f)
+        {
+            _viewProjectionMatrix = Matrix4x4.Identity;
+            _inverseViewProjectionMatrix = Matrix4x4.Identity;
+            _isDirty = false;
+            return;
+        }
+
         Matrix4x4 translationToOrigin = Matrix4x4.CreateTranslation(-_position.X, -_position.Y, 0f);
         Matrix4x4 rotation = Matrix4x4.CreateRotationZ(_rotation);
         Matrix4x4 scale = Matrix4x4.CreateScale(_zoom, _zoom, 1f);
         Matrix4x4 translationBack = Matrix4x4.CreateTranslation(_origin.X, _origin.Y, 0f);
 
-        _viewMatrix = translationToOrigin * rotation * scale * translationBack;
-        _projectionMatrix = Matrix4x4.CreateOrthographicOffCenter(0f, _viewportSize.X, _viewportSize.Y, 0f, -1000f, 1000f);
+        Matrix4x4 viewMatrix = translationToOrigin * rotation * scale * translationBack;
+        Matrix4x4 projectionMatrix = Matrix4x4.CreateOrthographicOffCenter(0f, _viewportSize.X, _viewportSize.Y, 0f, -1000f, 1000f);
 
-        _viewProjectionMatrix = _viewMatrix * _projectionMatrix;
+        _viewProjectionMatrix = viewMatrix * projectionMatrix;
 
-        if (Matrix4x4.Invert(_viewProjectionMatrix, out Matrix4x4 inverse))
-        {
-            _inverseViewProjectionMatrix = inverse;
-        }
+        _inverseViewProjectionMatrix = Matrix4x4.Invert(_viewProjectionMatrix, out Matrix4x4 inverse)
+            ? inverse
+            : Matrix4x4.Identity;
 
         _isDirty = false;
     }

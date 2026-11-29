@@ -27,7 +27,7 @@ internal sealed class DamageVignetteWidget
     private static readonly ColorRgba s_blind = new(6, 6, 10, 255);
 
     /// <summary>Gets the edge tint and its peak alpha for this frame (alpha 0 = nothing to draw).</summary>
-    internal static (ColorRgba Color, float Alpha) Resolve(IWorldReadModel world, float animTime)
+    internal static (ColorRgba Color, float Alpha) Resolve(IWorldCombatView world, float animTime)
     {
         ArgumentNullException.ThrowIfNull(world);
         float hit = Math.Clamp(world.LocalDamageVignetteTimer / HitSeconds, 0f, 1f);
@@ -51,7 +51,7 @@ internal sealed class DamageVignetteWidget
         return slowed ? (s_slow, 50f) : (default, 0f);
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, int viewportWidth, int viewportHeight, float animTime)
+    public void DrawGeometry(GeometryBatch batch, IWorldCombatView world, int viewportWidth, int viewportHeight, float animTime)
     {
         ArgumentNullException.ThrowIfNull(batch);
         (ColorRgba color, float alpha) = Resolve(world, animTime);

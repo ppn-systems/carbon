@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Application.World.Players;
-using Carbon.Combat.Attacks;
 using Carbon.Combat.Damage;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -92,7 +91,7 @@ internal sealed class CharacterProgressionService
             state.Level = (ushort)Math.Min(state.Level, config.MaxLevel);
             _ = this.RefundIfOverBudget(state);
             this.RecomputeDerivedStats(state);
-            state.StatsDirty = true;
+            state.IsStatsDirty = true;
         }
     }
 
@@ -114,13 +113,12 @@ internal sealed class CharacterProgressionService
         {
             HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
             // A dead player stays at 0 until they respawn (ADR-031); otherwise never drop below 1 on a recompute.
-            float clamped = state.IsDead ? 0f : MathF.Min(stats.MaxHealth, MathF.Max(1f, hp.Current));
-            _simulation.Entities.SetHealth(state.Entity, new HealthComponent(clamped, stats.MaxHealth));
+            HealthComponent target = state.IsDead ? hp : new HealthComponent(MathF.Max(1f, hp.Current), hp.Max);
+            _simulation.Entities.SetHealth(state.Entity, HealthMath.WithMax(in target, stats.MaxHealth, preserveDead: state.IsDead));
             _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
         }
 
-        state.CurrentMana = Math.Clamp(state.CurrentMana, 0f, stats.MaxMana);
-        state.CurrentStamina = Math.Clamp(state.CurrentStamina, 0f, stats.MaxStamina);
+        state.ClampVitalsToStats();
     }
 
     /// <summary>
@@ -275,7 +273,7 @@ internal sealed class CharacterProgressionService
         (float Health, float Mana, float Stamina) previousMax = VitalPools.Capture(state);
         this.RecomputeDerivedStats(state);
         VitalPools.AddGrowth(_simulation, state, previousMax);
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
         _markCharacterDirty(state);
     }
 

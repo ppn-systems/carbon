@@ -7,6 +7,8 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Forms;
+using Carbon.Desktop.Menu.Widgets;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -35,13 +37,13 @@ internal sealed class RegisterScene : MenuScene
     private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.NeutralSlate);
     private readonly CachedText _strengthText = new();
 
-    private Task<AuthenticationResult>? _pendingRegister;
+    private Task<AuthOutcome>? _pendingRegister;
     private RectangleF _card;
 
     public RegisterScene(MenuFlow flow)
         : base(nameof(RegisterScene), flow, "register")
     {
-        _usernameField = new MenuTextField(GameText.Get("login.field.username"), GameText.Get("login.hint.username"), string.Empty, isPassword: false, maxLength: AccountRules.MaxUsername)
+        _usernameField = new MenuTextField(GameText.Get("login.field.username"), string.Empty, string.Empty, isPassword: false, maxLength: AccountRules.MaxUsername)
         {
             CharacterFilter = AccountRules.IsUsernameChar,
             Icon = MenuFieldIcon.User,
@@ -57,7 +59,6 @@ internal sealed class RegisterScene : MenuScene
             Icon = MenuFieldIcon.Lock,
             CapsLockMessage = capsMessage,
         };
-        this.SetStatus(GameText.Get("login.status.register_hint"), isError: false);
         if (this.IsFormFeedbackPreview)
         {
             // Screenshot preview: a too-short username, a typed password (strength meter) and a confirm that differs.
@@ -78,7 +79,7 @@ internal sealed class RegisterScene : MenuScene
     internal RegisterFocus Focus => _form.Focus;
 
     /// <inheritdoc/>
-    protected override string? FooterHint => GameText.Get("login.footer.form");
+    protected override string? FooterHint => null;
 
     /// <inheritdoc/>
     protected override string? Header => GameText.Get("login.header.register");
@@ -87,7 +88,7 @@ internal sealed class RegisterScene : MenuScene
     protected override RectangleF Layout(int width, int height)
     {
         const float panelW = 500f;
-        const float panelH = 520f;
+        float panelH = 472f + (this.StatusMessage.Length > 0 ? 48f : 0f);
         float px = MathF.Floor((width - panelW) * 0.5f);
         float py = PanelTop(height, panelH);
         _card = new RectangleF(px, py, panelW, panelH);
@@ -176,7 +177,7 @@ internal sealed class RegisterScene : MenuScene
             return;
         }
 
-        if (clicked || spaceOnSubmit || (enter && _form.Enter() == FormEnterResult.Submit))
+        if (clicked || spaceOnSubmit || (enter && _form.Enter() == FormEnterOutcome.Submit))
         {
             this.BeginRegister();
         }
@@ -291,8 +292,8 @@ internal sealed class RegisterScene : MenuScene
         _form.Username = _usernameField.Text;
         _form.Password = _passwordField.Text;
         _form.Confirm = _confirmField.Text;
-        _passwordField.CapsLockOn = this.CapsLock.IsOn;
-        _confirmField.CapsLockOn = this.CapsLock.IsOn;
+        _passwordField.IsCapsLockOn = this.CapsLock.IsOn;
+        _confirmField.IsCapsLockOn = this.CapsLock.IsOn;
 
         if (_form.VisibleUsernameError() is { } userError)
         {
@@ -359,7 +360,7 @@ internal sealed class RegisterScene : MenuScene
         _pendingRegister = null;
         try
         {
-            AuthenticationResult result = register.GetAwaiter().GetResult();
+            AuthOutcome result = register.GetAwaiter().GetResult();
             if (result.Succeeded)
             {
                 ChangeTo(context, () => new CharacterSelectScene(this.Flow));

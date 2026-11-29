@@ -25,9 +25,9 @@ public sealed class SceneContext
     public IGraphicsDevice Device => this.Window.Device;
 
     /// <summary>
-    /// Gets the hardware input manager polling keyboard, mouse, and character text events.
+    /// Gets the hardware input state polling keyboard, mouse, and character text events.
     /// </summary>
-    public IInputManager Input => this.Window.Input;
+    public IInputState Input => this.Window.Input;
 
     /// <summary>
     /// Gets the primary 2D world camera controlling viewports and coordinate transformations.
@@ -35,9 +35,9 @@ public sealed class SceneContext
     public Camera2D Camera { get; }
 
     /// <summary>
-    /// Gets the scene manager orchestrating transitions and modal stacking.
+    /// Gets the scene stack orchestrating transitions and modal stacking.
     /// </summary>
-    public ISceneManager SceneManager { get; }
+    public ISceneDirector Scenes { get; }
 
     /// <summary>
     /// Gets the payload data passed from the preceding scene during transition, or null.
@@ -59,11 +59,11 @@ public sealed class SceneContext
     /// </summary>
     /// <param name="window">The client game window.</param>
     /// <param name="camera">The 2D world camera.</param>
-    /// <param name="sceneManager">The scene state machine manager.</param>
-    public SceneContext(IGameWindow window, Camera2D camera, ISceneManager sceneManager)
+    /// <param name="scenes">The scene stack.</param>
+    public SceneContext(IGameWindow window, Camera2D camera, ISceneDirector scenes)
     {
         this.Window = window ?? throw new ArgumentNullException(nameof(window));
         this.Camera = camera ?? throw new ArgumentNullException(nameof(camera));
-        this.SceneManager = sceneManager ?? throw new ArgumentNullException(nameof(sceneManager));
+        this.Scenes = scenes ?? throw new ArgumentNullException(nameof(scenes));
     }
 }

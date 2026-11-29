@@ -94,21 +94,6 @@ public sealed class ServerDirectory
     /// <returns>The server, or <see langword="null"/>.</returns>
     public GameServer? Find(string host, ushort port) => _servers.Find(s => s.IsAt(host, port));
 
-    private static string? TryFindFile()
-    {
-        string[] roots = [AppContext.BaseDirectory, Directory.GetCurrentDirectory()];
-        for (int i = 0; i < roots.Length; i++)
-        {
-            for (DirectoryInfo? cursor = new(roots[i]); cursor is not null; cursor = cursor.Parent)
-            {
-                string candidate = Path.Combine(cursor.FullName, "resources", "client", FileName);
-                if (File.Exists(candidate))
-                {
-                    return candidate;
-                }
-            }
-        }
-
-        return null;
-    }
+    private static string? TryFindFile() =>
+        ResourcePathLocator.TryFindFile("client", FileName);
 }

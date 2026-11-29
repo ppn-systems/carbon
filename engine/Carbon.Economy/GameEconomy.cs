@@ -52,8 +52,8 @@ public sealed class GameEconomy
         this.Config = config;
         this.Loot = loot;
         this.ItemRules = new ItemRules(items, recipes, enhancement, repair);
-        this.Prices = new PriceBook(items, config);
-        this.Vendor = new VendorService(this.Prices);
+        this.Prices = new PriceBook(items, config, traders);
+        this.Vendor = new VendorExchange(this.Prices);
         this.Checkout = new CraftingCheckout(this.Prices);
     }
 
@@ -79,7 +79,7 @@ public sealed class GameEconomy
     public TraderCatalog? Traders { get; }
 
     /// <summary>Gets the vendor service.</summary>
-    public VendorService Vendor { get; }
+    public VendorExchange Vendor { get; }
 
     /// <summary>Gets the crafting checkout (station fees).</summary>
     public CraftingCheckout Checkout { get; }

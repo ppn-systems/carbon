@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Entities;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -8,7 +9,7 @@ namespace Carbon.Combat.Attacks;
 /// <summary>
 /// Host-supplied side effects of attacks resolved by <see cref="AttackSystem"/>. Lets an authoritative server route hits
 /// through its own player damage pipeline (mitigation, death, hit broadcast) and spawn replicated projectiles, while the
-/// attack timeline and hit geometry stay in the engine. <see cref="DefaultAttackEffects"/> is used when none is given.
+/// attack timeline and hit geometry stay in the engine.
 /// </summary>
 public interface IAttackEffects
 {

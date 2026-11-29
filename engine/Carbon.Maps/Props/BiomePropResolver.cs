@@ -120,30 +120,30 @@ public static class BiomePropResolver
 
         BiomePropTable table = BiomePropTables.Get(biome);
 
-        // 1. Mineral veins: over 96% of the land has no ore; veins concentrate in highlands and higher danger tiers.
+        // 1. Mineral veins: sparse mineral pockets (~98-99% of land has no ore); veins concentrate in highlands and higher danger tiers.
         float veinThreshold = table.VeinThreshold;
         if (elevation >= 0.70f)
         {
-            veinThreshold -= 0.04f;
+            veinThreshold -= 0.02f;
         }
         else if (elevation >= 0.54f)
         {
-            veinThreshold -= 0.02f;
+            veinThreshold -= 0.01f;
         }
 
         if (zoneTier >= 3)
         {
-            veinThreshold -= 0.05f;
+            veinThreshold -= 0.03f;
         }
         else if (zoneTier == 2)
         {
-            veinThreshold -= 0.02f;
+            veinThreshold -= 0.01f;
         }
 
-        // Anti-clump checkerboard keeps mineral outcrops spaced at >= 2 tiles with no colliding adjacent boulders.
+        // Anti-clump checkerboard keeps mineral outcrops spaced at >= 2 tiles and sparse inside each vein.
         bool isOreSlot = ((worldTileX & 1) == 0) && ((worldTileY & 1) == 0);
         bool isVeinNode = !isNearWater && isOreSlot && mineralNoise >= veinThreshold &&
-            (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x5E1AUL) % 3) == 0;
+            (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x5E1AUL) % 5) == 0;
 
         // 2. Rare ancient shrines in secluded high-density groves (~1 in 200 tiles).
         if (!isNearWater && mineralNoise >= 0.86f && foliageDensity >= 0.76f &&
@@ -169,8 +169,8 @@ public static class BiomePropResolver
         }
 
         // Occasional non-vein field boulders & rock outcrops on plains, woods, and highlands (spaced on 2x2 ore slots).
-        if (!isNearWater && isOreSlot && mineralNoise >= 0.44f &&
-            (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0xB01DUL) % 19) == 0)
+        if (!isNearWater && isOreSlot && mineralNoise >= 0.58f &&
+            (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0xB01DUL) % 37) == 0)
         {
             prop = MapProp.Create(MapPropType.Boulder, localX, localY, worldX, worldY, radius: 21f * scaleVar, isSolid: true, 0x7A7E84FF, 0x9CA0A6FF, scaleVar);
             return true;

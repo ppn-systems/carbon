@@ -1,0 +1,598 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.AI.Components;
+using Carbon.AI.Navigation;
+using Carbon.AI.Tactics;
+using Carbon.AI.Threat;
+using Carbon.Physics.Obstacles;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.Networking;
+using Carbon.Simulation.World;
+
+namespace Carbon.AI.Systems;
+
+/// <summary>
+/// Deterministic finite-state machine transitions and per-state stepping for <see cref="AiBehaviorSystem"/>.
+/// </summary>
+internal sealed class AiStateMachine
+{
+    private const float FleeProbeDistance = 28f;
+    private const uint PatrolDefaultWaitTicks = 20;
+
+    private readonly AiTargetSelector _targetSelector;
+    private readonly AiNavigationSteerer _steerer;
+
+    public AiStateMachine(AiTargetSelector targetSelector, AiNavigationSteerer steerer)
+    {
+        _targetSelector = targetSelector;
+        _steerer = steerer;
+    }
+
+    public void StepEntity(
+        WorldSimulation world,
+        EntityRegistry entities,
+        IWorldPhysics2D? physics,
+        EntityAttachmentStore<ThreatTable> threatStore,
+        EntityAttachmentStore<PathWaypointBuffer> pathStore,
+        Entity aiEntity,
+        ref AiBrainComponent brain,
+        in AiActorTerrain terrain,
+        in AiTacticsComponent tactics,
+        ulong tickIndex,
+        float deltaTime,
+        bool isNight,
+        Span<Entity> aggroScratch,
+        Span<Entity> neighborScratch,
+        ref AiPathBudget budget)
+    {
+        if (brain.RepathCooldownTicks > 0)
+        {
+            brain = brain with { RepathCooldownTicks = brain.RepathCooldownTicks - 1 };
+        }
+
+        Vector2 pos = entities.GetTransform(aiEntity).Position;
+        float entityRadius = entities.HasCollider(aiEntity) ? entities.GetCollider(aiEntity).Radius : 7f;
+        float aggroMult = isNight && tactics.NightAggroMultiplier > 0f ? tactics.NightAggroMultiplier : 1f;
+        float leashMult = isNight && tactics.NightLeashMultiplier > 0f ? tactics.NightLeashMultiplier : 1f;
+        float leashRadius = brain.LeashRadius * leashMult;
+        float leashSq = leashRadius * leashRadius;
+
+        switch (brain.State)
+        {
+            case AiState.Idle:
+            case AiState.Patrol:
+                this.StepIdleOrPatrol(world, entities, physics, threatStore, aiEntity, pos, entityRadius, ref brain, in terrain, in tactics, aggroMult, tickIndex, aggroScratch);
+                break;
+
+            case AiState.Chase:
+                this.StepChase(world, entities, physics, threatStore, pathStore, aiEntity, pos, entityRadius, ref brain, in terrain, in tactics, aggroMult, leashSq, tickIndex, aggroScratch, neighborScratch, ref budget);
+                break;
+
+            case AiState.Attack:
+                this.StepAttackState(world, entities, threatStore, pathStore, aiEntity, pos, entityRadius, ref brain, in terrain, in tactics, aggroMult, leashSq, tickIndex, aggroScratch);
+                break;
+
+            case AiState.Flee:
+                this.StepFlee(world, entities, physics, threatStore, pathStore, aiEntity, pos, ref brain, in terrain, leashSq);
+                break;
+
+            case AiState.ReturnHome:
+                this.StepReturnHome(world, entities, physics, threatStore, pathStore, aiEntity, pos, entityRadius, ref brain, in terrain, deltaTime, ref budget);
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    private static void SetEntityVelocity(WorldSimulation world, Entity entity, Vector2 linear)
+    {
+        if (!world.Entities.HasVelocity(entity))
+        {
+            return;
+        }
+
+        ref Velocity2D vel = ref world.Entities.GetVelocity(entity);
+        if (vel.Linear != linear)
+        {
+            vel.Linear = linear;
+            world.MarkDirty(entity, EntityDirtyMask.Velocity);
+        }
+    }
+
+    private void StepIdleOrPatrol(
+        WorldSimulation world,
+        EntityRegistry entities,
+        IWorldPhysics2D? physics,
+        EntityAttachmentStore<ThreatTable> threatStore,
+        Entity aiEntity,
+        Vector2 pos,
+        float entityRadius,
+        ref AiBrainComponent brain,
+        in AiActorTerrain terrain,
+        in AiTacticsComponent tactics,
+        float aggroMult,
+        ulong tickIndex,
+        Span<Entity> aggroScratch)
+    {
+        Entity target = _targetSelector.SelectTarget(world, entities, threatStore, aiEntity, pos, in brain, in tactics, in terrain, aggroMult, tickIndex, aggroScratch);
+        if (target.IsValid)
+        {
+            brain = brain with
+            {
+                State = AiState.Chase,
+                TargetEntity = target,
+                RepathCooldownTicks = 0,
+                ChaseTicks = 0
+            };
+
+            // Social aggro: the pack joins the pull (alerted allies do not re-broadcast).
+            _ = AiPack.CallForHelp(world, aiEntity, pos, target, 1f, aggroMult, aggroScratch);
+        }
+        else if (brain.State == AiState.Patrol && brain.PatrolRadius > 0f && brain.MoveSpeed > 0f)
+        {
+            this.StepPatrol(world, physics, aiEntity, pos, entityRadius, ref brain, in terrain, tickIndex);
+        }
+        else
+        {
+            SetEntityVelocity(world, aiEntity, Vector2.Zero);
+        }
+    }
+
+    private void StepPatrol(
+        WorldSimulation world,
+        IWorldPhysics2D? physics,
+        Entity aiEntity,
+        Vector2 pos,
+        float entityRadius,
+        ref AiBrainComponent brain,
+        in AiActorTerrain terrain,
+        ulong tickIndex)
+    {
+        if (brain.PatrolWaitTicks > 0)
+        {
+            SetEntityVelocity(world, aiEntity, Vector2.Zero);
+            brain = brain with { PatrolWaitTicks = brain.PatrolWaitTicks - 1 };
+            return;
+        }
+
+        if (_steerer.TryGetPatrolDirection(world, pos, entityRadius, brain.PatrolDestination, in terrain, out Vector2 moveDir))
+        {
+            float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
+            SetEntityVelocity(world, aiEntity, moveDir * (brain.MoveSpeed * 0.6f * speedMult));
+            return;
+        }
+
+        Vector2 chosen = _steerer.SelectPatrolWaypoint(
+            world,
+            aiEntity,
+            pos,
+            entityRadius,
+            brain.HomePosition,
+            brain.PatrolRadius,
+            in terrain,
+            tickIndex);
+        SetEntityVelocity(world, aiEntity, Vector2.Zero);
+        brain = brain with
+        {
+            PatrolDestination = chosen,
+            PatrolWaitTicks = PatrolDefaultWaitTicks
+        };
+    }
+
+    private void StepChase(
+        WorldSimulation world,
+        EntityRegistry entities,
+        IWorldPhysics2D? physics,
+        EntityAttachmentStore<ThreatTable> threatStore,
+        EntityAttachmentStore<PathWaypointBuffer> pathStore,
+        Entity aiEntity,
+        Vector2 pos,
+        float entityRadius,
+        ref AiBrainComponent brain,
+        in AiActorTerrain terrain,
+        in AiTacticsComponent tactics,
+        float aggroMult,
+        float leashSq,
+        ulong tickIndex,
+        Span<Entity> aggroScratch,
+        Span<Entity> neighborScratch,
+        ref AiPathBudget budget)
+    {
+        Entity selected = AiTargetSelector.SelectThreatTarget(entities, threatStore, aiEntity, brain.TargetEntity, in tactics, tickIndex);
+        if (selected.IsValid && selected != brain.TargetEntity)
+        {
+            brain = brain with { TargetEntity = selected, RepathCooldownTicks = 0 };
+        }
+
+        if (!AiTargetSelector.IsValidLivingTarget(entities, brain.TargetEntity) ||
+            Vector2.DistanceSquared(pos, brain.HomePosition) > leashSq ||
+            (tactics.GiveUpTicks > 0 && brain.ChaseTicks >= tactics.GiveUpTicks))
+        {
+            BeginReturnHome(world, aiEntity, threatStore, pathStore, ref brain);
+            return;
+        }
+
+        if (TryBeginFlee(world, aiEntity, pos, in tactics, aggroMult, aggroScratch, ref brain))
+        {
+            return;
+        }
+
+        Vector2 targetPos = entities.GetTransform(brain.TargetEntity).Position;
+        Vector2 toTarget = targetPos - pos;
+        float distSq = toTarget.LengthSquared();
+        bool hasClearance = _steerer.HasNavigationClearance(world, in terrain, pos, targetPos, entityRadius);
+
+        if (hasClearance && distSq <= brain.AttackRange * brain.AttackRange)
+        {
+            SetEntityVelocity(world, aiEntity, Vector2.Zero);
+            if (pathStore.TryGet(aiEntity, out PathWaypointBuffer? chasePath))
+            {
+                chasePath.Clear();
+            }
+
+            brain = brain with { State = AiState.Attack, WindupRemainingTicks = 0, ChaseTicks = 0 };
+        }
+        else
+        {
+            brain = brain with { ChaseTicks = brain.ChaseTicks + 1 };
+            float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
+            Vector2 moveDir = _steerer.ComputeChaseDirection(
+                world,
+                aiEntity,
+                pos,
+                targetPos,
+                hasClearance,
+                in terrain,
+                pathStore,
+                ref brain,
+                in tactics,
+                distSq,
+                toTarget,
+                neighborScratch,
+                ref budget);
+            SetEntityVelocity(world, aiEntity, moveDir * (brain.MoveSpeed * speedMult));
+        }
+    }
+
+    private void StepAttackState(
+        WorldSimulation world,
+        EntityRegistry entities,
+        EntityAttachmentStore<ThreatTable> threatStore,
+        EntityAttachmentStore<PathWaypointBuffer> pathStore,
+        Entity aiEntity,
+        Vector2 pos,
+        float entityRadius,
+        ref AiBrainComponent brain,
+        in AiActorTerrain terrain,
+        in AiTacticsComponent tactics,
+        float aggroMult,
+        float leashSq,
+        ulong tickIndex,
+        Span<Entity> aggroScratch)
+    {
+        Entity activeThreat = AiTargetSelector.SelectThreatTarget(entities, threatStore, aiEntity, brain.TargetEntity, in tactics, tickIndex);
+        if (activeThreat.IsValid && activeThreat != brain.TargetEntity)
+        {
+            brain = brain with
+            {
+                TargetEntity = activeThreat,
+                State = AiState.Chase,
+                WindupRemainingTicks = 0,
+                RepathCooldownTicks = 0,
+                ChaseTicks = 0
+            };
+            return;
+        }
+
+        if (!AiTargetSelector.IsValidLivingTarget(entities, brain.TargetEntity) ||
+            Vector2.DistanceSquared(pos, brain.HomePosition) > leashSq)
+        {
+            BeginReturnHome(world, aiEntity, threatStore, pathStore, ref brain);
+            return;
+        }
+
+        if (TryBeginFlee(world, aiEntity, pos, in tactics, aggroMult, aggroScratch, ref brain))
+        {
+            return;
+        }
+
+        this.StepAttack(world, aiEntity, pos, entityRadius, in terrain, ref brain);
+    }
+
+    private void StepFlee(
+        WorldSimulation world,
+        EntityRegistry entities,
+        IWorldPhysics2D? physics,
+        EntityAttachmentStore<ThreatTable> threatStore,
+        EntityAttachmentStore<PathWaypointBuffer> pathStore,
+        Entity aiEntity,
+        Vector2 pos,
+        ref AiBrainComponent brain,
+        in AiActorTerrain terrain,
+        float leashSq)
+    {
+        if (Vector2.DistanceSquared(pos, brain.HomePosition) > leashSq || !AiTargetSelector.IsValidLivingTarget(entities, brain.TargetEntity))
+        {
+            BeginReturnHome(world, aiEntity, threatStore, pathStore, ref brain);
+            return;
+        }
+
+        if (brain.FleeRemainingTicks == 0)
+        {
+            brain = brain with { State = AiState.Chase, RepathCooldownTicks = 0, ChaseTicks = 0 };
+            return;
+        }
+
+        Vector2 away = pos - entities.GetTransform(brain.TargetEntity).Position;
+        float awayLenSq = away.LengthSquared();
+        Vector2 fleeDir = awayLenSq > 1e-6f ? away / MathF.Sqrt(awayLenSq) : Vector2.UnitX;
+        float side = (aiEntity.Id & 1) == 0 ? 1f : -1f;
+        Vector2 fleeVelocity = Vector2.Zero;
+        if (AiSteering.TryFindOpenDirection(world, pos, fleeDir, FleeProbeDistance, side, out Vector2 openDir))
+        {
+            float fleeSpeedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
+            fleeVelocity = openDir * (brain.MoveSpeed * fleeSpeedMult);
+        }
+
+        SetEntityVelocity(world, aiEntity, fleeVelocity);
+        brain = brain with { FleeRemainingTicks = brain.FleeRemainingTicks - 1 };
+    }
+
+    private void StepReturnHome(
+        WorldSimulation world,
+        EntityRegistry entities,
+        IWorldPhysics2D? physics,
+        EntityAttachmentStore<ThreatTable> threatStore,
+        EntityAttachmentStore<PathWaypointBuffer> pathStore,
+        Entity aiEntity,
+        Vector2 pos,
+        float entityRadius,
+        ref AiBrainComponent brain,
+        in AiActorTerrain terrain,
+        float deltaTime,
+        ref AiPathBudget budget)
+    {
+        Vector2 toHome = brain.HomePosition - pos;
+        float homeDistSq = toHome.LengthSquared();
+        if (homeDistSq <= 64f)
+        {
+            SetEntityVelocity(world, aiEntity, Vector2.Zero);
+            ResetAggroAndPath(threatStore, pathStore, aiEntity);
+
+            if (entities.HasHealth(aiEntity))
+            {
+                ref HealthComponent hp = ref entities.GetHealth(aiEntity);
+                if (hp.Current < hp.Max)
+                {
+                    hp = new HealthComponent(hp.Max, hp.Max);
+                    world.MarkDirty(aiEntity, EntityDirtyMask.Health);
+                }
+            }
+
+            brain = brain with
+            {
+                State = brain.PatrolRadius > 0f ? AiState.Patrol : AiState.Idle,
+                TargetEntity = Entity.Null,
+                CooldownRemainingTicks = 0,
+                WindupRemainingTicks = 0,
+                RepathCooldownTicks = 0,
+                ChaseTicks = 0,
+                FleeRemainingTicks = 0,
+                HasFled = false
+            };
+            return;
+        }
+
+        if (entities.HasHealth(aiEntity))
+        {
+            ref HealthComponent hp = ref entities.GetHealth(aiEntity);
+            if (hp.Current < hp.Max)
+            {
+                float healed = MathF.Min(hp.Max, hp.Current + (hp.Max * 0.25f * deltaTime));
+                hp = new HealthComponent(healed, hp.Max);
+                world.MarkDirty(aiEntity, EntityDirtyMask.Health);
+            }
+        }
+
+        float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
+        Vector2 dirHome = _steerer.ComputeReturnDirection(
+            world,
+            aiEntity,
+            entityRadius,
+            pos,
+            brain.HomePosition,
+            in terrain,
+            pathStore,
+            ref brain,
+            homeDistSq,
+            toHome,
+            ref budget);
+        SetEntityVelocity(world, aiEntity, dirHome * (brain.MoveSpeed * speedMult));
+    }
+
+    private void StepAttack(
+        WorldSimulation world,
+        Entity aiEntity,
+        Vector2 pos,
+        float entityRadius,
+        in AiActorTerrain terrain,
+        ref AiBrainComponent brain)
+    {
+        EntityRegistry entities = world.Entities;
+        Vector2 atkTargetPos = entities.GetTransform(brain.TargetEntity).Position;
+        float disengageRange = brain.AttackRange * 1.18f;
+        bool inDisengageRange = Vector2.DistanceSquared(pos, atkTargetPos) <= (disengageRange * disengageRange);
+        bool canSeeTarget = _steerer.HasLineOfSight(world, in terrain, pos, atkTargetPos);
+
+        if (brain.WindupRemainingTicks == 0 && (!canSeeTarget || !inDisengageRange))
+        {
+            brain = brain with { State = AiState.Chase, RepathCooldownTicks = 0 };
+            return;
+        }
+
+        if (brain.ExternalAttackControl)
+        {
+            return;
+        }
+
+        if (brain.WindupTicks == 0)
+        {
+            SetEntityVelocity(world, aiEntity, Vector2.Zero);
+            if (brain.CooldownRemainingTicks == 0)
+            {
+                world.PublishEvent(new AiAttackReadyEvent(aiEntity, brain.TargetEntity));
+                brain = brain with { CooldownRemainingTicks = brain.AttackCooldownTicks };
+            }
+            else
+            {
+                brain = brain with { CooldownRemainingTicks = brain.CooldownRemainingTicks - 1 };
+            }
+        }
+        else if (brain.WindupRemainingTicks > 0)
+        {
+            uint nextWindup = brain.WindupRemainingTicks - 1;
+            if (nextWindup <= 2 && nextWindup > 0 && brain.AttackRange <= 64f)
+            {
+                Vector2 lungeDelta = atkTargetPos - pos;
+                float lungeLenSq = lungeDelta.LengthSquared();
+                Vector2 lungeVel = lungeLenSq > 1e-4f
+                    ? lungeDelta / MathF.Sqrt(lungeLenSq) * (brain.MoveSpeed * 1.4f)
+                    : Vector2.Zero;
+                SetEntityVelocity(world, aiEntity, lungeVel);
+                brain = brain with { WindupRemainingTicks = nextWindup };
+            }
+            else if (nextWindup == 0)
+            {
+                SetEntityVelocity(world, aiEntity, Vector2.Zero);
+                if (inDisengageRange && canSeeTarget)
+                {
+                    world.PublishEvent(new AiAttackReadyEvent(aiEntity, brain.TargetEntity));
+                    brain = brain with
+                    {
+                        WindupRemainingTicks = 0,
+                        CooldownRemainingTicks = brain.AttackCooldownTicks
+                    };
+                }
+                else
+                {
+                    brain = brain with
+                    {
+                        State = AiState.Chase,
+                        WindupRemainingTicks = 0,
+                        CooldownRemainingTicks = Math.Max(4U, brain.AttackCooldownTicks / 2U),
+                        RepathCooldownTicks = 0
+                    };
+                }
+            }
+            else
+            {
+                SetEntityVelocity(world, aiEntity, Vector2.Zero);
+                brain = brain with { WindupRemainingTicks = nextWindup };
+            }
+        }
+        else if (brain.CooldownRemainingTicks == 0)
+        {
+            SetEntityVelocity(world, aiEntity, Vector2.Zero);
+            brain = brain with { WindupRemainingTicks = brain.WindupTicks };
+        }
+        else
+        {
+            Vector2 cooldownVel = Vector2.Zero;
+            if (brain.AttackRange > 64f)
+            {
+                Vector2 away = pos - atkTargetPos;
+                float awayLenSq = away.LengthSquared();
+                float kiteThreshold = brain.AttackRange * 0.38f;
+                if (awayLenSq > 1e-4f && awayLenSq < (kiteThreshold * kiteThreshold))
+                {
+                    Vector2 retreatDir = away / MathF.Sqrt(awayLenSq);
+                    if (_steerer.HasNavigationClearance(world, in terrain, pos, pos + (retreatDir * 24f), entityRadius))
+                    {
+                        cooldownVel = retreatDir * (brain.MoveSpeed * 0.65f);
+                    }
+                }
+            }
+
+            SetEntityVelocity(world, aiEntity, cooldownVel);
+            brain = brain with { CooldownRemainingTicks = brain.CooldownRemainingTicks - 1 };
+        }
+    }
+
+    private static void BeginReturnHome(
+        WorldSimulation world,
+        Entity aiEntity,
+        EntityAttachmentStore<ThreatTable> threatStore,
+        EntityAttachmentStore<PathWaypointBuffer> pathStore,
+        ref AiBrainComponent brain)
+    {
+        ResetAggroAndPath(threatStore, pathStore, aiEntity);
+        if (brain.State != AiState.Chase)
+        {
+            SetEntityVelocity(world, aiEntity, Vector2.Zero);
+        }
+
+        brain = brain with
+        {
+            State = AiState.ReturnHome,
+            TargetEntity = Entity.Null,
+            WindupRemainingTicks = 0,
+            RepathCooldownTicks = 0,
+            ChaseTicks = 0,
+            FleeRemainingTicks = 0
+        };
+    }
+
+    private static bool TryBeginFlee(
+        WorldSimulation world,
+        Entity aiEntity,
+        Vector2 pos,
+        in AiTacticsComponent tactics,
+        float assistMult,
+        Span<Entity> scratch,
+        ref AiBrainComponent brain)
+    {
+        if (brain.HasFled || tactics.FleeHealthFraction <= 0f || tactics.FleeTicks == 0 || !world.Entities.HasHealth(aiEntity))
+        {
+            return false;
+        }
+
+        HealthComponent hp = world.Entities.GetHealth(aiEntity);
+        if (hp.IsDead || hp.Max <= 0f || hp.Current > hp.Max * tactics.FleeHealthFraction)
+        {
+            return false;
+        }
+
+        brain = brain with
+        {
+            State = AiState.Flee,
+            FleeRemainingTicks = tactics.FleeTicks,
+            HasFled = true,
+            WindupRemainingTicks = 0,
+            ChaseTicks = 0
+        };
+
+        // A wounded pack member screams for help; allies weigh its attacker heavily.
+        _ = AiPack.CallForHelp(world, aiEntity, pos, brain.TargetEntity, hp.Max * 0.5f, assistMult, scratch);
+        return true;
+    }
+
+    private static void ResetAggroAndPath(
+        EntityAttachmentStore<ThreatTable> threatStore,
+        EntityAttachmentStore<PathWaypointBuffer> pathStore,
+        Entity aiEntity)
+    {
+        if (threatStore.TryGet(aiEntity, out ThreatTable? threats))
+        {
+            threats.Clear();
+        }
+
+        if (pathStore.TryGet(aiEntity, out PathWaypointBuffer? path))
+        {
+            path.Clear();
+        }
+    }
+}

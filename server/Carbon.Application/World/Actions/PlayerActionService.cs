@@ -10,6 +10,7 @@ using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
+using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Hitboxes;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -22,30 +23,9 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
+using Carbon.Application.World.Replication.Messages;
 
 namespace Carbon.Application.World.Actions;
-
-/// <summary>World-side effects of a player action that belong to other parts of the world.</summary>
-internal interface IPlayerActionHost
-{
-    /// <summary>Flags the character for saving.</summary>
-    void MarkCharacterDirty(PlayerState state, bool inventoryChanged);
-
-    /// <summary>Stands a resting player up.</summary>
-    void Wake(PlayerState state);
-
-    /// <summary>Starts a meal when the active slot holds food; returns whether the item was handled as food.</summary>
-    bool TryBeginEating(PlayerState state, in ItemSlot activeSlot);
-
-    /// <summary>Uses a placeable kit (places its blueprint).</summary>
-    void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype);
-
-    /// <summary>Recomputes the player's derived stats from level, gear and progression.</summary>
-    void RecomputeDerivedStats(PlayerState state);
-
-    /// <summary>Broadcasts the player's visible armor and held weapon to nearby players (after an item broke, ADR-035).</summary>
-    void BroadcastEquipment(PlayerState state);
-}
 
 /// <summary>
 /// A player's primary action and skills (audit SOLID-1, extracted from <see cref="AuthoritativeWorld"/>): switching to the
@@ -126,6 +106,15 @@ internal sealed class PlayerActionService
 
     private ulong Tick => _currentTick();
 
+    private bool IsCooldownReady(Entity entity, uint abilityId) =>
+        !_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker) ||
+        tracker.IsReady(abilityId, this.Tick);
+
+    private void StartCooldown(Entity entity, uint abilityId, uint durationTicks) =>
+        _simulation.Entities.GetAttachmentStore<CooldownTracker>()
+            .GetOrAdd(entity, static () => new CooldownTracker())
+            .StartCooldown(abilityId, this.Tick, durationTicks);
+
     public void Attack(PlayerState state)
     {
         if (!_simulation.Entities.IsAlive(state.Entity) ||
@@ -159,7 +148,7 @@ internal sealed class PlayerActionService
         // Attacking, harvesting or building stands a resting player up (eating does not).
         _host.Wake(state);
 
-        if (!state.Cooldowns.IsReady(AttackAbilityId, this.Tick))
+        if (!this.IsCooldownReady(state.Entity, AttackAbilityId))
         {
             return;
         }
@@ -173,7 +162,7 @@ internal sealed class PlayerActionService
         Vector2 attackerPos = _simulation.Entities.GetTransform(state.Entity).Position;
         if (placeable is not null)
         {
-            state.Cooldowns.StartCooldown(AttackAbilityId, this.Tick, this.AttackCooldownTicks(state));
+            this.StartCooldown(state.Entity, AttackAbilityId, this.AttackCooldownTicks(state));
             _host.UsePlaceable(state, attackerPos, activeSlot, placeable);
             return;
         }
@@ -198,19 +187,13 @@ internal sealed class PlayerActionService
             return;
         }
 
-        state.Cooldowns.StartCooldown(AttackAbilityId, this.Tick, this.AttackCooldownTicks(state));
+        this.StartCooldown(state.Entity, AttackAbilityId, this.AttackCooldownTicks(state));
 
         if (rangedDef is not null)
         {
-            if (rangedDef.AttackManaCost > 0f)
+            if (!state.TrySpendMana(rangedDef.AttackManaCost))
             {
-                if (state.CurrentMana < rangedDef.AttackManaCost)
-                {
-                    return;
-                }
-
-                state.CurrentMana = MathF.Max(0f, state.CurrentMana - rangedDef.AttackManaCost);
-                state.StatsDirty = true;
+                return;
             }
 
             CombatStrikeEvaluation rangedEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot);
@@ -333,7 +316,7 @@ internal sealed class PlayerActionService
             return false;
         }
 
-        if (!state.Cooldowns.IsReady(ConsumableAbilityId, this.Tick))
+        if (!this.IsCooldownReady(state.Entity, ConsumableAbilityId))
         {
             return true;
         }
@@ -343,48 +326,45 @@ internal sealed class PlayerActionService
             return false;
         }
 
-        state.Cooldowns.StartCooldown(ConsumableAbilityId, this.Tick, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 1.5f)));
-        state.StatsDirty = true;
+        this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 1.5f)));
+        state.IsStatsDirty = true;
 
-        ItemSlot updatedSlot = activeSlot.Quantity > 1
-            ? activeSlot with { Quantity = activeSlot.Quantity - 1 }
-            : ItemSlot.Empty;
-        state.Inventory.SetSlot(state.Session.SelectedHotbarSlot, in updatedSlot);
+        _ = state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updatedSlot));
         _host.MarkCharacterDirty(state, inventoryChanged: true);
         return true;
     }
 
     /// <summary>Applies a consumable's HP/MP/stamina restores; returns false when nothing could be restored.</summary>
-    public bool ApplyConsumableRestores(PlayerState state, ItemArchetype def)
+    public bool ApplyConsumableRestores(PlayerState state, ItemArchetype def, float restoreScale = 1f)
     {
         bool used = false;
         float combatTextAmount = 0f;
         float resultingHealth = 0f;
+        float scale = restoreScale > 0f ? restoreScale : 1f;
 
         if (def.HealHealth > 0f && _simulation.Entities.HasHealth(state.Entity))
         {
             HealthComponent currentHp = _simulation.Entities.GetHealth(state.Entity);
             if (currentHp.Current < currentHp.Max)
             {
-                float healedHp = MathF.Min(currentHp.Max, currentHp.Current + def.HealHealth);
-                _simulation.Entities.SetHealth(state.Entity, new HealthComponent(healedHp, currentHp.Max));
+                float heal = def.HealHealth * scale;
+                HealthComponent healed = HealthMath.Heal(in currentHp, heal);
+                _simulation.Entities.SetHealth(state.Entity, in healed);
                 _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-                combatTextAmount = -def.HealHealth;
-                resultingHealth = healedHp;
+                combatTextAmount = -heal;
+                resultingHealth = healed.Current;
                 used = true;
             }
         }
 
-        if (def.RestoreMana > 0f && state.CurrentMana < state.Stats.MaxMana)
+        if (state.RestoreMana(def.RestoreMana * scale))
         {
-            state.CurrentMana = MathF.Min(state.Stats.MaxMana, state.CurrentMana + def.RestoreMana);
             used = true;
         }
 
-        if (def.RestoreStamina > 0f && state.CurrentStamina < state.Stats.MaxStamina)
+        if (state.RestoreStamina(def.RestoreStamina * scale))
         {
-            state.CurrentStamina = MathF.Min(state.Stats.MaxStamina, state.CurrentStamina + def.RestoreStamina);
             used = true;
         }
 
@@ -417,7 +397,7 @@ internal sealed class PlayerActionService
         }
 
         uint abilityId = SkillAbilityIdBase + skillId;
-        if (!state.Cooldowns.IsReady(abilityId, this.Tick))
+        if (!this.IsCooldownReady(state.Entity, abilityId))
         {
             return;
         }
@@ -434,9 +414,9 @@ internal sealed class PlayerActionService
             return;
         }
 
-        state.CurrentMana = MathF.Max(0f, state.CurrentMana - spec.ManaCost);
-        state.StatsDirty = true;
-        state.Cooldowns.StartCooldown(abilityId, this.Tick, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
+        _ = state.TrySpendMana(spec.ManaCost);
+        state.IsStatsDirty = true;
+        this.StartCooldown(state.Entity, abilityId, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
 
         Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
         Vector2 rawAim = state.PendingAttackAim - pos;
@@ -450,11 +430,11 @@ internal sealed class PlayerActionService
             {
                 HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
                 float healAmt = MathF.Max(20f, hp.Max * spec.SelfHealRatio);
-                float nextHp = MathF.Min(hp.Max, hp.Current + healAmt);
-                _simulation.Entities.SetHealth(state.Entity, new HealthComponent(nextHp, hp.Max));
+                HealthComponent healed = HealthMath.Heal(in hp, healAmt);
+                _simulation.Entities.SetHealth(state.Entity, in healed);
                 _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-                state.CurrentStamina = MathF.Min(state.Stats.MaxStamina, state.CurrentStamina + spec.StaminaRestore);
-                _combat.QueueCombatHit(pos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, -healAmt, nextHp, false, false);
+                _ = state.RestoreStamina(spec.StaminaRestore);
+                _combat.QueueCombatHit(pos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, -healAmt, healed.Current, false, false);
             }
 
             _host.MarkCharacterDirty(state, inventoryChanged: false);
@@ -491,7 +471,7 @@ internal sealed class PlayerActionService
         float loss,
         out ItemSlot updatedSlot)
     {
-        DurabilityWearResult wear = DurabilityWear.Apply(this.Rules, in activeSlot, loss);
+        DurabilityWearOutcome wear = DurabilityWear.Apply(this.Rules, in activeSlot, loss);
         updatedSlot = wear.Slot;
         if (!wear.Changed)
         {
@@ -506,7 +486,7 @@ internal sealed class PlayerActionService
             // The held weapon feeds the derived stats and the look other players see.
             _host.RecomputeDerivedStats(state);
             _host.BroadcastEquipment(state);
-            state.StatsDirty = true;
+            state.IsStatsDirty = true;
         }
 
         _host.MarkCharacterDirty(state, inventoryChanged: true);
@@ -531,7 +511,7 @@ internal sealed class PlayerActionService
             }
 
             ItemSlot slot = victim.Inventory.GetSlot(sIdx);
-            DurabilityWearResult wear = DurabilityWear.Apply(rules, in slot, loss);
+            DurabilityWearOutcome wear = DurabilityWear.Apply(rules, in slot, loss);
             if (!wear.Changed)
             {
                 continue;
@@ -549,7 +529,7 @@ internal sealed class PlayerActionService
         {
             _host.RecomputeDerivedStats(victim);
             _host.BroadcastEquipment(victim);
-            victim.StatsDirty = true;
+            victim.IsStatsDirty = true;
         }
 
         if (anyChanged)
@@ -558,7 +538,7 @@ internal sealed class PlayerActionService
         }
     }
 
-    private void QueueWearAlert(PlayerState owner, in ItemSlot before, in DurabilityWearResult wear)
+    private void QueueWearAlert(PlayerState owner, in ItemSlot before, in DurabilityWearOutcome wear)
     {
         DurabilityAlertKind kind = wear.Broke
             ? DurabilityAlertKind.Broke

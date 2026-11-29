@@ -4,7 +4,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
@@ -99,14 +100,9 @@ public sealed class InventoryUiModelTests
     {
         InventoryDialogState dialog = new();
         ItemSlot sword = new(StarterGameCatalog.IronSword, 1, 0, 200f);
-        dialog.OpenConfirmDestroy(14, in sword);
-
-        dialog.IsStale(in sword).Should().BeFalse();
-        dialog.IsStale(new ItemSlot(StarterGameCatalog.CrystalCrown, 1)).Should().BeTrue("another item moved into the slot");
-        dialog.IsStale(ItemSlot.Empty).Should().BeTrue();
-
         dialog.OpenConfirmDrop(9, new ItemSlot(StarterGameCatalog.WoodLog, 6), 4);
         dialog.EffectiveQuantity.Should().Be(4);
+        dialog.IsStale(in sword).Should().BeTrue("another item moved into the slot");
         dialog.IsStale(new ItemSlot(StarterGameCatalog.WoodLog, 3)).Should().BeTrue("fewer units are left than the dialog would drop");
     }
 
@@ -126,6 +122,17 @@ public sealed class InventoryUiModelTests
         lines.Select(l => l.Text).Should().Contain(t => t.StartsWith("Enhanced +3", System.StringComparison.Ordinal));
         lines.Select(l => l.Text).Should().Contain(t => t.StartsWith("Durability 150 /", System.StringComparison.Ordinal));
         lines.Select(l => l.Text).Should().Contain(t => t.StartsWith("Value ", System.StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ItemTooltip_MaterialWithoutOwnHint_DoesNotFallbackToEmptyHandHint()
+    {
+        List<ItemTooltipLine> lines = [];
+        ItemSlot logs = new(StarterGameCatalog.WoodLog, 10);
+
+        ItemTooltipBuilder.Build(s_items, in logs, 9, lines);
+
+        lines.Select(l => l.Text).Should().NotContain(t => t.Contains("Empty Hand", System.StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -177,9 +184,9 @@ public sealed class InventoryUiModelTests
     [InlineData(1280, 720)]
     [InlineData(1920, 1080)]
     [InlineData(1024, 600)]
-    public void InventoryLayout_AllSlotsHeldAndSortButton_FitThePanelWithoutOverlapping(int width, int height)
+    public void InventoryLayout_AllSlotsDollSummaryAndDetailsButton_FitThePanelWithoutOverlapping(int width, int height)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(width, height);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(width, height);
         RectangleF panel = new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
         List<RectangleF> rects = [];
         for (int i = 0; i < PlayerInventoryLayout.TotalCapacity; i++)
@@ -187,8 +194,20 @@ public sealed class InventoryUiModelTests
             rects.Add(InventoryModalWidget.GetSlotRectForTesting(in layout, i));
         }
 
-        rects.Add(InventoryModalWidget.GetHeldSlotRectForTesting(in layout));
-        rects.Add(InventoryModalWidget.GetSortButtonRectForTesting(in layout));
+        RectangleF head = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.HeadSlot);
+        RectangleF chest = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.ChestSlot);
+        RectangleF ring1 = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.Accessory1Slot);
+        RectangleF ring2 = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.Accessory2Slot);
+        ring1.Y.Should().Be(head.Y, "first ring slot aligns flush to the top with the helmet slot");
+        ring2.Y.Should().Be(chest.Y, "second ring slot aligns directly beneath the first with the chest slot");
+
+        rects.Add(InventoryModalLayout.GetPaperDollRect(in layout));
+        RectangleF summary = InventoryModalLayout.GetSummaryCardRect(in layout);
+        RectangleF detailsBtn = InventoryModalWidget.GetCharacterDetailsButtonRectForTesting(in layout);
+        rects.Add(summary);
+
+        (detailsBtn.X >= summary.X && detailsBtn.Y >= summary.Y && detailsBtn.Right <= summary.Right && detailsBtn.Bottom <= summary.Bottom)
+            .Should().BeTrue("details button sits inside the summary card");
 
         for (int i = 0; i < rects.Count; i++)
         {

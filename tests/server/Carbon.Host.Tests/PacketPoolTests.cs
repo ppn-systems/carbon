@@ -6,17 +6,22 @@ using System.IO;
 using System.Threading;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Entities.S2C;
+using Carbon.Host.Networking;
 using Carbon.Host.Tests.Fakes;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
+using Nalix.Codec.DataFrames;
+using Nalix.Codec.Pooling;
 using Xunit;
 
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// ADR-043: outbound packets are leased from a <see cref="PacketPool"/>. A packet goes back exactly once, only after its
-/// send completed, failed or was cancelled, and reset, so nothing of one send reaches the next recipient.
+/// ADR-043: outbound packets are leased from Nalix <see cref="PacketFactory{TPacket}.Acquire"/> via
+/// <see cref="PacketRegistry.Configure"/>. A packet goes back exactly once, only after its send completed, failed or
+/// was cancelled, and reset, so nothing of one send reaches the next recipient.
 /// </summary>
+[Collection(PacketRegistryTestGroup.Name)]
 public sealed class PacketPoolTests
 {
     private const ulong Connection = 7UL;
@@ -27,21 +32,27 @@ public sealed class PacketPoolTests
     public void Lease_Dispose_ReturnsThePacketOnceAndReset()
     {
         RecordingPoolManager manager = new();
-        using PacketPool pool = new(manager);
-
-        EntityDespawn first;
-        using (PacketLease<EntityDespawn> lease = pool.Rent<EntityDespawn>())
+        PacketRegistry.Configure(manager);
+        try
         {
-            first = lease.Value;
-            first.NetworkId = 42UL;
-            manager.IsOutstanding(first).Should().BeTrue();
-        }
+            EntityDespawn first;
+            using (PacketScope<EntityDespawn> lease = PacketFactory<EntityDespawn>.Acquire())
+            {
+                first = lease.Value;
+                first.NetworkId = 42UL;
+                manager.IsOutstanding(first).Should().BeTrue();
+            }
 
-        manager.Outstanding.Should().Be(0);
-        using PacketLease<EntityDespawn> again = pool.Rent<EntityDespawn>();
-        again.Value.Should().BeSameAs(first, "the returned packet is reused");
-        again.Value.NetworkId.Should().Be(0UL, "the pool reset it; the manager here does not");
-        manager.DoubleReturns.Should().Be(0);
+            manager.Outstanding.Should().Be(0);
+            using PacketScope<EntityDespawn> again = PacketFactory<EntityDespawn>.Acquire();
+            again.Value.Should().BeSameAs(first, "the returned packet is reused");
+            again.Value.NetworkId.Should().Be(0UL, "the manager reset it on return");
+            manager.DoubleReturns.Should().Be(0);
+        }
+        finally
+        {
+            PacketRegistry.Configure(null);
+        }
     }
 
     [Fact]
@@ -112,14 +123,13 @@ public sealed class PacketPoolTests
     private sealed class Rig : IDisposable
     {
         private readonly SynchronousConnectionHub _hub = new();
-        private readonly PacketPool _pool;
 
         public Rig()
         {
-            _pool = new PacketPool(this.Manager);
+            PacketRegistry.Configure(this.Manager);
             SessionTransportRegistry registry = new();
             registry.AttachHub(_hub);
-            this.Sink = new WorldOutboundSink(registry, this.Logger, _pool);
+            this.Sink = new WorldOutboundSink(registry, this.Logger);
             this.Sink.AttachHub(_hub);
             _hub.RegisterConnection(this.Connection);
         }
@@ -145,7 +155,7 @@ public sealed class PacketPoolTests
 
         public void Dispose()
         {
-            _pool.Dispose();
+            PacketRegistry.Configure(null);
             _hub.Dispose();
         }
     }

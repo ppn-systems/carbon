@@ -9,7 +9,7 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
@@ -124,7 +124,7 @@ public sealed class TreePlantingWorldTests
     private static int HeldSaplings(AuthoritativeWorld world)
     {
         List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
-        world.GetInventorySnapshot(RegrowthWorldFixture.Conn, slots).Should().BeTrue();
+        world.TryGetInventorySnapshot(RegrowthWorldFixture.Conn, slots).Should().BeTrue();
         int count = 0;
         foreach ((ushort _, ItemSlot slot) in slots)
         {
@@ -158,12 +158,9 @@ public sealed class TreePlantingWorldTests
 
                     int x = cx + dx;
                     int y = cy + dy;
-                    Chunk2D chunk = mirror.GetOrCreateChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
-                    int lx = Chunk2D.ToLocalCoord(x);
-                    int ly = Chunk2D.ToLocalCoord(y);
                     MapProp? prop = mirror.TryGetPropAt(x, y, out MapProp p) ? p : null;
-                    if (!chunk.IsRoad(lx, ly) && !chunk.IsBridge(lx, ly) && !mirror.Buildings.TryGetStructure(x, y, out _) &&
-                        match(chunk.GetTile(lx, ly), prop))
+                    if (!mirror.Buildings.TryGetStructure(x, y, out _) &&
+                        match(mirror.GetTileAtWorld(x, y), prop))
                     {
                         return (x, y);
                     }

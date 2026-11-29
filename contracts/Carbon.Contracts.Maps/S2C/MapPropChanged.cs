@@ -25,17 +25,15 @@ public sealed partial class MapPropChanged : PacketBase<MapPropChanged>, IPacket
     [SerializeOrder(1)]
     public int TileY { get; set; }
 
-    // [SerializeOrder(2)] was Revision, never read; removed by ADR-038.
-
     /// <summary>Remaining durability.</summary>
-    [SerializeOrder(3)]
+    [SerializeOrder(2)]
     public float Durability { get; set; }
 
     /// <summary>Whether the prop is destroyed.</summary>
-    [SerializeOrder(4)]
+    [SerializeOrder(3)]
     public bool IsDestroyed { get; set; }
 
     /// <summary>Tree growth stage (<c>Carbon.Maps.Props.TreeGrowthStage</c>: 0 mature, 1 stump, 2 sapling, 3 young; ADR-040).</summary>
-    [SerializeOrder(5)]
+    [SerializeOrder(4)]
     public byte GrowthStage { get; set; }
 }

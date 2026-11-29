@@ -11,19 +11,21 @@ using System.Xml.Linq;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>A production project discovered on disk under one of the layer folders.</summary>
-/// <param name="Layer">Top-level folder (contracts, engine, graphics, server, desktop).</param>
+/// <param name="Layer">Top-level folder (contracts, engine, graphics, server, desktop, wasm).</param>
 /// <param name="ProjectPath">Absolute path of the <c>.csproj</c> file.</param>
 /// <param name="AssemblyName">Assembly name (falls back to the project file name).</param>
 /// <param name="RootNamespace">Root namespace (falls back to the assembly name).</param>
 /// <param name="ProjectReferences">Absolute paths of referenced projects.</param>
 /// <param name="PackageReferences">Ids of referenced NuGet packages.</param>
+/// <param name="AssemblyReferences">Repo-relative <c>&lt;HintPath&gt;</c> locations or raw names of explicit <c>&lt;Reference&gt;</c> assemblies.</param>
 internal sealed record ProductionProject(
     string Layer,
     string ProjectPath,
     string AssemblyName,
     string RootNamespace,
     IReadOnlyList<string> ProjectReferences,
-    IReadOnlyList<string> PackageReferences)
+    IReadOnlyList<string> PackageReferences,
+    IReadOnlyList<string> AssemblyReferences)
 {
     public string ProjectDirectory => Path.GetDirectoryName(this.ProjectPath)!;
 }
@@ -32,7 +34,7 @@ internal sealed record ProductionProject(
 internal static class RepositoryLayout
 {
     /// <summary>Layer folders that hold production code, as defined in AGENTS.md.</summary>
-    public static readonly IReadOnlyList<string> Layers = ["contracts", "engine", "graphics", "server", "desktop"];
+    public static readonly IReadOnlyList<string> Layers = ["contracts", "engine", "graphics", "server", "desktop", "wasm"];
 
     private static readonly Lazy<string> s_root = new(FindRoot);
     private static readonly Lazy<IReadOnlyList<ProductionProject>> s_projects = new(DiscoverProjects);
@@ -218,7 +220,22 @@ internal static class RepositoryLayout
                     .Where(v => !string.IsNullOrWhiteSpace(v))
                     .Select(v => v!)];
 
-                projects.Add(new ProductionProject(layer, csproj, assemblyName, rootNamespace, projectRefs, packageRefs));
+                List<string> assemblyRefs = [.. doc.Descendants()
+                    .Where(e => e.Name.LocalName == "Reference")
+                    .Select(e =>
+                    {
+                        string? hintPath = e.Elements().FirstOrDefault(c => c.Name.LocalName == "HintPath")?.Value.Trim();
+                        if (!string.IsNullOrWhiteSpace(hintPath))
+                        {
+                            return Path.GetFullPath(Path.Combine(dir, hintPath.Replace('\\', Path.DirectorySeparatorChar)));
+                        }
+
+                        return ((string?)e.Attribute("Include"))?.Trim();
+                    })
+                    .Where(v => !string.IsNullOrWhiteSpace(v))
+                    .Select(v => v!)];
+
+                projects.Add(new ProductionProject(layer, csproj, assemblyName, rootNamespace, projectRefs, packageRefs, assemblyRefs));
             }
         }
 

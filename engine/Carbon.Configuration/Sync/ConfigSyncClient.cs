@@ -132,7 +132,7 @@ public sealed class ConfigSyncClient
     private void Accept(PendingDocument pending, ConfigDocument chunk)
     {
         ConfigManifestEntry entry = pending.Entry;
-        byte[] payload = chunk.Payload ?? [];
+        ReadOnlySpan<byte> payload = chunk.Payload.Span;
 
         // Never trust a chunk that disagrees with the manifest or arrives out of order.
         bool consistent = !pending.Rejected
@@ -148,7 +148,7 @@ public sealed class ConfigSyncClient
         }
 
         pending.Buffer ??= new byte[entry.ByteLength];
-        payload.CopyTo(pending.Buffer, pending.Received);
+        payload.CopyTo(pending.Buffer.AsSpan(pending.Received));
         pending.Received += payload.Length;
         if (pending.Received < entry.ByteLength)
         {

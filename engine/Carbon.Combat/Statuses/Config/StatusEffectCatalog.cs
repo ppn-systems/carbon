@@ -174,7 +174,8 @@ public sealed class StatusEffectCatalog
             Level: resolved,
             DamageDealtMultiplier: definition.DamageDealtMultiplierAt(resolved),
             ViewRadiusMultiplier: definition.ViewRadiusMultiplierAt(resolved),
-            ExtinguishedByWater: definition.ExtinguishedByWater);
+            ExtinguishedByWater: definition.ExtinguishedByWater,
+            IsPercentMaxHealth: definition.IsPercentMaxHealth);
     }
 
     /// <summary>
@@ -285,12 +286,25 @@ public sealed class StatusEffectCatalog
 
             RequireRange(def.MaxStacks, 1f, 20f, def.Key, "maxStacks");
             RequireRange(def.TickIntervalSeconds, 0f, 600f, def.Key, "tickIntervalSeconds");
-            RequireRange(def.Magnitude, 0f, 10_000f, def.Key, "magnitude");
+            if (def.IsPercentMaxHealth)
+            {
+                if (def.TickIntervalSeconds <= 0f || def.Magnitude <= 0f || def.Magnitude > 1f)
+                {
+                    throw new InvalidDataException($"{FileName} percent-max-HP effect '{def.Key}' needs tickIntervalSeconds > 0 and magnitude in (0, 1].");
+                }
+
+                RequireRange(def.MagnitudePerLevel, 0f, 1f, def.Key, "magnitudePerLevel");
+            }
+            else
+            {
+                RequireRange(def.Magnitude, 0f, 10_000f, def.Key, "magnitude");
+                RequireRange(def.MagnitudePerLevel, 0f, 10_000f, def.Key, "magnitudePerLevel");
+            }
+
             RequireRange(def.MoveSpeedMultiplier, 0.05f, 3f, def.Key, "moveSpeedMultiplier");
             RequireRange(def.HealthRegenMultiplier, 0f, 10f, def.Key, "healthRegenMultiplier");
             RequireRange(def.StaminaRegenMultiplier, 0f, 10f, def.Key, "staminaRegenMultiplier");
             RequireRange(def.MaxLevel, 1f, byte.MaxValue, def.Key, "maxLevel");
-            RequireRange(def.MagnitudePerLevel, 0f, 10_000f, def.Key, "magnitudePerLevel");
             RequireRange(def.MoveSpeedMultiplierPerLevel, -1f, 1f, def.Key, "moveSpeedMultiplierPerLevel");
             RequireRange(def.HealthRegenMultiplierPerLevel, -1f, 1f, def.Key, "healthRegenMultiplierPerLevel");
             RequireRange(def.StaminaRegenMultiplierPerLevel, -1f, 1f, def.Key, "staminaRegenMultiplierPerLevel");
@@ -379,18 +393,3 @@ public sealed class StatusEffectCatalog
         }
     }
 }
-
-/// <summary>One resolved monster proc.</summary>
-/// <param name="Monster">Monster id from <c>monsters.json</c>.</param>
-/// <param name="Effect">Timed effect applied.</param>
-/// <param name="Chance">Chance per landed hit.</param>
-/// <param name="Level">Base level before monster level and night scaling (ADR-036 D7).</param>
-/// <param name="DurationSeconds">Duration override; 0 uses the effect's duration.</param>
-/// <param name="MinDamageFraction">Minimum mitigated damage as a fraction of max HP for the proc to roll (0 = any hit).</param>
-public sealed record MonsterProcEntry(
-    string Monster,
-    StatusEffectDefinition Effect,
-    float Chance,
-    byte Level = 1,
-    float DurationSeconds = 0f,
-    float MinDamageFraction = 0f);

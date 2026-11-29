@@ -8,6 +8,7 @@ using Carbon.Economy.Vendor;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -30,7 +31,7 @@ public sealed class TradeBatchTests
     [Fact]
     public void TrySellBatch_ValidBasket_PaysExactlyTheTotalAndRemovesExactlyTheLines()
     {
-        VendorService vendor = new(s_prices);
+        VendorExchange vendor = new(s_prices);
         Wallet wallet = new(1);
         InventoryContainer inventory = SellerInventory();
         long total = (7 * s_prices.GetSellPrice(Crystal)) + (20 * s_prices.GetSellPrice(Pelt));
@@ -55,7 +56,7 @@ public sealed class TradeBatchTests
     [InlineData(3, false, 1, TradeBatchError.DuplicateLine)]
     public void TrySellBatch_OneBadLine_SellsNothing(int slot, bool otherItem, int quantity, TradeBatchError expected)
     {
-        VendorService vendor = new(s_prices);
+        VendorExchange vendor = new(s_prices);
         Wallet wallet = new(1);
         InventoryContainer inventory = SellerInventory();
         ItemSlot[] before = inventory.Slots.ToArray();
@@ -75,7 +76,7 @@ public sealed class TradeBatchTests
     [Fact]
     public void TrySellBatch_EquippedSlot_IsRefused()
     {
-        VendorService vendor = new(s_prices);
+        VendorExchange vendor = new(s_prices);
         Wallet wallet = new(1);
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
         ItemSlot helmet = new(StarterGameCatalog.IronSword, 1, 5UL, Durability: 100f);
@@ -91,7 +92,7 @@ public sealed class TradeBatchTests
     [Fact]
     public void TrySellBatch_TotalDiffersFromTheConfirmedOne_IsRefusedAsPricesChanged()
     {
-        VendorService vendor = new(s_prices);
+        VendorExchange vendor = new(s_prices);
         Wallet wallet = new(1);
         InventoryContainer inventory = SellerInventory();
         long total = 7 * s_prices.GetSellPrice(Crystal);

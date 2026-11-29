@@ -10,16 +10,26 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using FluentAssertions;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Hosting;
+using Xunit;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Identity;
-using Carbon.Contracts.Identity;
 using Carbon.Application.World;
+using Carbon.Infrastructure.Config;
+using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Economy;
 using Carbon.Host;
+using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -27,15 +37,9 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Server.Configuration;
-using FluentAssertions;
-using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Hosting;
-using Xunit;
-using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.Desktop.Tests;
 
@@ -77,12 +81,11 @@ public sealed class MultiplayerSessionTests
 
             SqliteAccountStore accounts = new(dbFactory);
             SqliteCharacterStore characters = new(dbFactory);
-            SqliteChunkDeltaRepository chunkDeltas = new(dbFactory);
+            SqliteChunkDeltaStore chunkDeltas = new(dbFactory);
             Pbkdf2PasswordHasher hasher = new();
             using AuthService authService = new(accounts, characters, hasher);
             SessionTransportRegistry transportRegistry = new();
-            using PacketPool outboundPackets = new();
-            WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance, outboundPackets);
+            WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
 
             HostRuntimeOptions hostOptions = new()
             {
@@ -112,10 +115,9 @@ public sealed class MultiplayerSessionTests
                 hostOptions,
                 authService,
                 world,
-                outboundSink,
                 transportRegistry,
                 NullLogger.Instance,
-                ConfigRepository.Load(configDirectory)); // the client takes its gameplay config only from the server (ADR-014)
+                GameConfigStore.Load(configDirectory)); // the client takes its gameplay config only from the server (ADR-014)
 
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
@@ -134,11 +136,11 @@ public sealed class MultiplayerSessionTests
             try
             {
                 // 1. Unknown user login must fail cleanly over encrypted TCP.
-                AuthenticationResult badLogin = await clientA.LoginAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
+                AuthOutcome badLogin = await clientA.LoginAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
                 badLogin.Succeeded.Should().BeFalse();
 
                 // 2. Register both accounts + create hero rosters.
-                AuthenticationResult regA = await clientA.RegisterAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
+                AuthOutcome regA = await clientA.RegisterAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
                 regA.Succeeded.Should().BeTrue();
                 clientA.IsAuthenticated.Should().BeTrue();
 
@@ -155,7 +157,7 @@ public sealed class MultiplayerSessionTests
                 IReadOnlyList<CharacterRosterEntry> rosterA = await clientA.ListCharactersAsync().ConfigureAwait(true);
                 rosterA.Should().ContainSingle(c => c.Name == "HeroA" && c.Look == lookA, "the roster carries the stored look");
 
-                AuthenticationResult regB = await clientB.RegisterAsync("127.0.0.1", tcpPort, "playerB", "password123").ConfigureAwait(true);
+                AuthOutcome regB = await clientB.RegisterAsync("127.0.0.1", tcpPort, "playerB", "password123").ConfigureAwait(true);
                 regB.Succeeded.Should().BeTrue();
                 (bool createdB, _) = await clientB.CreateCharacterAsync("HeroB", lookB).ConfigureAwait(true);
                 createdB.Should().BeTrue();
@@ -212,7 +214,7 @@ public sealed class MultiplayerSessionTests
 
                 clientA.CycleNearestHostileTarget(32f).Should().BeFalse();
                 clientA.LockedTargetNetworkId.Should().Be(0UL);
-                clientA.IsNearForgeStation().Should().BeTrue("sanctuary starter area hosts Master Blacksmith");
+                clientA.IsNearForgeStation().Should().BeFalse("spawn clearing is empty and no longer hosts a Sanctuary Master Blacksmith");
                 clientA.LocalPlayerGold.Should().Be(321, "WalletSync pushes the persisted balance on world entry");
                 clientA.LocalPlayerDiamonds.Should().Be(4);
 
@@ -224,7 +226,7 @@ public sealed class MultiplayerSessionTests
                 clientB.CopyInventorySlots(copiedSlots);
                 copiedSlots[2].ItemId.Should().Be(StarterGameCatalog.ArcaneStaff);
                 clientB.SelectHotbarSlot(2);
-                _ = clientB.TriggerPrimaryAction(clientB.LocalPlayerInterpolatedPosition + new Vector2(64f, 0f), out _);
+                _ = clientB.TryTriggerPrimaryAction(clientB.LocalPlayerInterpolatedPosition + new Vector2(64f, 0f), out _);
                 clientB.CurrentAction.Kind.Should().Be(ActionAnimationKind.StaffCast);
 
                 // 4. Drive UDP movement + fixed server ticks until peer spawns and moves over AoI.
@@ -251,17 +253,17 @@ public sealed class MultiplayerSessionTests
                 // 4b. Verify hotbar slots classify distinct client animations for Axe, Pickaxe, and Sword.
                 Vector2 swingAim = clientA.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
                 clientA.SelectHotbarSlot(0);
-                _ = clientA.TriggerPrimaryAction(swingAim, out _);
+                _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.AxeChop);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
                 clientA.SelectHotbarSlot(1);
-                _ = clientA.TriggerPrimaryAction(swingAim, out _);
+                _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.PickaxeMine);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
                 clientA.SelectHotbarSlot(2);
-                _ = clientA.TriggerPrimaryAction(swingAim, out _);
+                _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.SwordSlash);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
@@ -271,44 +273,47 @@ public sealed class MultiplayerSessionTests
                     await Task.Delay(10).ConfigureAwait(true);
                 }
 
-                // 5. Place wood wall using hotbar slot 4 via Authenticated UDP primary action.
+                clientA.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
+
+                // 5. Place wood wall via Architect Build Palette + Builder's Hammer (slot 4) over encrypted TCP.
                 Vector2 posA = clientA.LocalPlayerInterpolatedPosition;
                 int ptx = (int)MathF.Floor(posA.X / 32f);
                 int pty = (int)MathF.Floor(posA.Y / 32f);
-                int placeX = ptx + 2;
+                int placeX = ptx + 1;
                 int placeY = pty;
                 bool foundPlaceTile = false;
-                for (int dy = -2; dy <= 2 && !foundPlaceTile; dy++)
+                for (int radius = 1; radius <= 2 && !foundPlaceTile; radius++)
                 {
-                    for (int dx = -2; dx <= 2; dx++)
+                    for (int dy = -radius; dy <= radius && !foundPlaceTile; dy++)
                     {
-                        if (dx == 0 && dy == 0)
+                        for (int dx = -radius; dx <= radius; dx++)
                         {
-                            continue;
-                        }
+                            if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius)
+                            {
+                                continue;
+                            }
 
-                        int tx = ptx + dx;
-                        int ty = pty + dy;
-                        MapTile tile = clientA.ChunkWorld.GetTileAtWorld(tx, ty);
-                        if (tile.Biome is not BiomeType.DeepOcean and not BiomeType.ShallowWater &&
-                            !clientA.ChunkWorld.HasSolidPropAt(tx, ty) &&
-                            !clientA.ChunkWorld.Buildings.TryGetStructure(tx, ty, out _))
-                        {
-                            placeX = tx;
-                            placeY = ty;
-                            foundPlaceTile = true;
-                            break;
+                            int tx = ptx + dx;
+                            int ty = pty + dy;
+                            MapTile tile = clientA.ChunkWorld.GetTileAtWorld(tx, ty);
+                            if (tile.Biome is not BiomeType.DeepOcean and not BiomeType.ShallowWater &&
+                                !clientA.ChunkWorld.HasActivePropAt(tx, ty) &&
+                                !clientA.ChunkWorld.Buildings.TryGetStructure(tx, ty, out _))
+                            {
+                                placeX = tx;
+                                placeY = ty;
+                                foundPlaceTile = true;
+                                break;
+                            }
                         }
                     }
                 }
 
-                clientA.SelectHotbarSlot(4);
                 clientA.PreviewPlacement(placeX, placeY, StructureType.WoodWall, StructureRotation.North, out _, out _)
-                    .Should().Be(BuildResultCode.Ok, "the client preview runs the same rules as the server");
-                Vector2 placeAim = new((placeX + 0.5f) * 32f, (placeY + 0.5f) * 32f);
-                clientA.TriggerPrimaryAction(placeAim, out _).Should().BeTrue();
+                    .Should().Be(BuildOutcomeCode.Ok, "the client preview runs the same rules as the server");
+                clientA.TryPlaceStructure(placeX, placeY, StructureType.WoodWall, StructureRotation.North).Should().BeTrue();
 
-                // The kit places a blueprint; the 3 starter wood logs are delivered and 120 work takes 60 ticks.
+                // The Builder's Hammer places a blueprint; the 3 starter wood logs are delivered and 120 work takes 60 ticks.
                 // Meanwhile both clients receive the site and its progress as MapConstructionChanged pushes.
                 List<ConstructionMarker> markers = [];
                 bool sawSite = false;
@@ -342,7 +347,7 @@ public sealed class MultiplayerSessionTests
                 clientB.CopyConstructionMarkers(markers);
                 markers.Should().NotContain(m => m.AnchorX == placeX && m.AnchorY == placeY && !m.IsDeconstruction, "the site marker is cleared on completion");
                 clientB.PreviewPlacement(placeX, placeY, StructureType.WoodWall, StructureRotation.North, out _, out _)
-                    .Should().Be(BuildResultCode.BlockedByExistingStructure);
+                    .Should().Be(BuildOutcomeCode.BlockedByExistingStructure);
 
                 // 5.5 Drop UDP transport and verify Update() automatically reconnects UDP on the next heartbeat.
                 await clientA.DropUdpTransportForTestingAsync().ConfigureAwait(true);
@@ -383,7 +388,7 @@ public sealed class MultiplayerSessionTests
                 clientA.IsUdpActive.Should().BeFalse();
                 clientA.IsAuthenticated.Should().BeFalse();
 
-                AuthenticationResult relogin = await clientA.LoginAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
+                AuthOutcome relogin = await clientA.LoginAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
                 relogin.Succeeded.Should().BeTrue();
             }
             finally

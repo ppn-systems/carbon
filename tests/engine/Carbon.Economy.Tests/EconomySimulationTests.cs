@@ -7,6 +7,7 @@ using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -46,7 +47,7 @@ public sealed class EconomySimulationTests
     {
         LootTable table = Table(tableId);
         DesignTargets targets = ShippedConfig.Economy.DesignTargets;
-        LevelBand band = targets.GoldPerHour.Single(b => b.MinLevel <= level && level <= b.MaxLevel);
+        LevelRange band = targets.GoldPerHour.Single(b => b.MinLevel <= level && level <= b.MaxLevel);
         CurrencyLedgerBuffer ledger = new();
         Wallet wallet = new(ownerId: 1, ShippedConfig.Economy.Currencies.GoldCap, ShippedConfig.Economy.Currencies.DiamondCap, ledger);
         LootContext context = new(level, PlayerLevel: level);
@@ -56,7 +57,7 @@ public sealed class EconomySimulationTests
         for (int kill = 0; kill < GoldKills; kill++)
         {
             DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(2026), (ulong)kill, (ulong)level);
-            LootRollResult result = LootRoller.Roll(table, context, ref rng, ref pity, drops);
+            LootRollOutcome result = LootRoller.Roll(table, context, ref rng, ref pity, drops);
             wallet.TryCredit(CurrencyKind.Gold, result.Gold, CurrencyReason.MonsterLoot, (ulong)kill).IsOk.Should().BeTrue();
         }
 
@@ -75,7 +76,7 @@ public sealed class EconomySimulationTests
     {
         LootTable table = Table(tableId);
         DesignTargets targets = ShippedConfig.Economy.DesignTargets;
-        LevelBand band = targets.DiamondsPerHour.Single(b => b.MinLevel <= level && level <= b.MaxLevel);
+        LevelRange band = targets.DiamondsPerHour.Single(b => b.MinLevel <= level && level <= b.MaxLevel);
         LootContext context = new(level, PlayerLevel: level);
         LootPityState pity = default;
         Span<LootDrop> drops = stackalloc LootDrop[16];
@@ -85,7 +86,7 @@ public sealed class EconomySimulationTests
 
         for (int kill = 0; kill < DiamondKills; kill++)
         {
-            LootRollResult result = LootRoller.Roll(table, context, ref rng, ref pity, drops);
+            LootRollOutcome result = LootRoller.Roll(table, context, ref rng, ref pity, drops);
             diamonds += result.Diamonds;
             longestDrought = Math.Max(longestDrought, pity.KillsSinceDiamond);
         }

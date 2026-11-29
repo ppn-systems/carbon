@@ -1,15 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Text;
+using FluentAssertions;
+using Xunit;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Menu;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Menu.Forms;
+using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Races;
-using FluentAssertions;
-using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

@@ -99,15 +99,10 @@ internal static class SpawnLocator
         }
 
         // Verify 4 cardinal neighbors at ±2 tiles are dry and level 0 so spawn is never on a 1-tile island or cliff lip.
-        if (!IsClearNeighbor(generator, frequency, x + 2, y) ||
-            !IsClearNeighbor(generator, frequency, x - 2, y) ||
-            !IsClearNeighbor(generator, frequency, x, y + 2) ||
-            !IsClearNeighbor(generator, frequency, x, y - 2))
-        {
-            return false;
-        }
-
-        return !generator.Landmarks.IsTileBlocked(x, y);
+        return IsClearNeighbor(generator, frequency, x + 2, y) &&
+            IsClearNeighbor(generator, frequency, x - 2, y) &&
+            IsClearNeighbor(generator, frequency, x, y + 2) &&
+            IsClearNeighbor(generator, frequency, x, y - 2);
     }
 
     private static bool IsClearNeighbor(ProceduralWorldGenerator generator, float frequency, int x, int y)

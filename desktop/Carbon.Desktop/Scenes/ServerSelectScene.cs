@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Server;
+using Carbon.Desktop.Menu.Widgets;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -78,7 +80,7 @@ internal sealed class ServerSelectScene : MenuScene
     protected override string? Header => GameText.Get("login.header.server");
 
     /// <inheritdoc/>
-    protected override string? FooterHint => GameText.Get("login.footer.list");
+    protected override string? FooterHint => null;
 
     /// <summary>Returns the name the player sees for <paramref name="server"/>.</summary>
     public static string DisplayName(GameServer server)

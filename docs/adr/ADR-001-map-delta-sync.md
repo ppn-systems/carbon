@@ -1,6 +1,6 @@
 # ADR-001: Đồng bộ map bằng seed + chunk delta
 
-**Status:** Accepted
+- **Status**: Accepted
 
 ## Context
 

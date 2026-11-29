@@ -22,23 +22,23 @@ public sealed class LocalizationTests
     [Fact]
     public void Manifest_ListsEnglishAsDefaultAndEveryLocaleFileExists()
     {
-        LocaleManifest manifest = LocalizationRepository.Manifest;
+        LocaleManifest manifest = LocalizationStore.Manifest;
 
         manifest.DefaultLocale.Should().Be(LocaleCatalog.FallbackLocale, "English is the default language");
         manifest.Locales.Select(l => l.Code).Should().Contain(["en", "vi"]).And.OnlyHaveUniqueItems();
         foreach (LocaleInfo locale in manifest.Locales)
         {
-            File.Exists(Path.Combine(LocalizationRepository.LocalizationDirectory, locale.Code + LocaleCatalog.TableExtension)).Should().BeTrue($"locales.ini lists '{locale.Code}'");
+            File.Exists(Path.Combine(LocalizationStore.LocalizationDirectory, locale.Code + LocaleCatalog.TableExtension)).Should().BeTrue($"locales.ini lists '{locale.Code}'");
             locale.NativeName.Should().NotBeNullOrWhiteSpace();
             locale.Fonts.Should().NotBeEmpty($"'{locale.Code}' needs a font stack");
             foreach (LocaleFontFace face in locale.Fonts)
             {
-                File.Exists(Path.Combine(LocalizationRepository.FontsDirectory, face.File)).Should().BeTrue($"font '{face.File}' of '{locale.Code}' must be committed");
+                File.Exists(Path.Combine(LocalizationStore.FontsDirectory, face.File)).Should().BeTrue($"font '{face.File}' of '{locale.Code}' must be committed");
                 face.PixelSize.Should().BePositive();
             }
         }
 
-        string[] stray = [.. Directory.GetFiles(LocalizationRepository.LocalizationDirectory, "*" + LocaleCatalog.TableExtension)
+        string[] stray = [.. Directory.GetFiles(LocalizationStore.LocalizationDirectory, "*" + LocaleCatalog.TableExtension)
             .Select(Path.GetFileNameWithoutExtension)
             .Where(name => name != "locales" && !manifest.Locales.Any(l => l.Code == name))
             .Select(name => name!)];
@@ -48,9 +48,9 @@ public sealed class LocalizationTests
     [Fact]
     public void LocaleKeys_AreWellFormedNamespacedKeys()
     {
-        foreach ((string code, IReadOnlyDictionary<string, string> table) in LocalizationRepository.Tables)
+        foreach ((string code, IReadOnlyDictionary<string, string> table) in LocalizationStore.Tables)
         {
-            string[] bad = [.. table.Keys.Where(k => !LocalizationRepository.IsWellFormedKey(k))];
+            string[] bad = [.. table.Keys.Where(k => !LocalizationStore.IsWellFormedKey(k))];
             bad.Should().BeEmpty($"{code}.ini keys must be lowercase dot-namespaced (e.g. hud.not_enough_mana)");
         }
     }
@@ -58,8 +58,8 @@ public sealed class LocalizationTests
     [Fact]
     public void Locales_HaveExactlyTheEnglishKeySet()
     {
-        HashSet<string> english = [.. LocalizationRepository.English.Keys];
-        foreach ((string code, IReadOnlyDictionary<string, string> table) in LocalizationRepository.Tables)
+        HashSet<string> english = [.. LocalizationStore.English.Keys];
+        foreach ((string code, IReadOnlyDictionary<string, string> table) in LocalizationStore.Tables)
         {
             string[] missing = [.. english.Where(k => !table.ContainsKey(k)).Order(StringComparer.Ordinal)];
             string[] unknown = [.. table.Keys.Where(k => !english.Contains(k)).Order(StringComparer.Ordinal)];
@@ -72,13 +72,13 @@ public sealed class LocalizationTests
     [Fact]
     public void LocaleValues_AreValidTemplatesWithPlaceholdersMatchingEnglish()
     {
-        foreach ((string code, IReadOnlyDictionary<string, string> table) in LocalizationRepository.Tables)
+        foreach ((string code, IReadOnlyDictionary<string, string> table) in LocalizationStore.Tables)
         {
             foreach ((string key, string value) in table)
             {
                 TextTemplate.TryParse(value, out TextTemplate template, out string? error).Should().BeTrue($"{code}.ini '{key}': {error}");
                 value.Trim().Should().NotBeEmpty($"{code}.ini '{key}' must not be blank");
-                if (!LocalizationRepository.English.TryGetValue(key, out string? englishValue))
+                if (!LocalizationStore.English.TryGetValue(key, out string? englishValue))
                 {
                     continue;
                 }
@@ -94,7 +94,7 @@ public sealed class LocalizationTests
     [Fact]
     public void LocaleValues_AreNfcNormalized()
     {
-        foreach ((string code, IReadOnlyDictionary<string, string> table) in LocalizationRepository.Tables)
+        foreach ((string code, IReadOnlyDictionary<string, string> table) in LocalizationStore.Tables)
         {
             string[] decomposed = [.. table.Where(p => !p.Value.IsNormalized(NormalizationForm.FormC)).Select(p => p.Key)];
             decomposed.Should().BeEmpty($"{code}.ini values must use precomposed (NFC) letters so the font atlas has a glyph for each");
@@ -104,10 +104,10 @@ public sealed class LocalizationTests
     [Fact]
     public void PluralKeys_ComeInOneOtherPairs()
     {
-        IReadOnlyDictionary<string, string> english = LocalizationRepository.English;
+        IReadOnlyDictionary<string, string> english = LocalizationStore.English;
         foreach (string key in english.Keys)
         {
-            string? baseKey = LocalizationRepository.PluralBase(key);
+            string? baseKey = LocalizationStore.PluralBase(key);
             if (baseKey is null)
             {
                 continue;
@@ -122,8 +122,8 @@ public sealed class LocalizationTests
     [Fact]
     public void KeysUsedInCode_ExistInEnglish()
     {
-        IReadOnlyDictionary<string, string> english = LocalizationRepository.English;
-        string[] missing = [.. LocalizationRepository.KeyReferences()
+        IReadOnlyDictionary<string, string> english = LocalizationStore.English;
+        string[] missing = [.. LocalizationStore.KeyReferences()
             .Where(r => !english.ContainsKey(r.Text) && !english.ContainsKey($"{r.Text}.{PluralRules.Other}"))
             .Select(r => $"{r.Path}:{r.Line} \"{r.Text}\"")];
 
@@ -133,8 +133,8 @@ public sealed class LocalizationTests
     [Fact]
     public void ConfigDerivedKeys_ExistForEveryStableId()
     {
-        IReadOnlyDictionary<string, string> english = LocalizationRepository.English;
-        string[] missing = [.. LocalizationRepository.DerivedKeys().Where(k => !english.ContainsKey(k)).Order(StringComparer.Ordinal)];
+        IReadOnlyDictionary<string, string> english = LocalizationStore.English;
+        string[] missing = [.. LocalizationStore.DerivedKeys().Where(k => !english.ContainsKey(k)).Order(StringComparer.Ordinal)];
 
         missing.Should().BeEmpty("every item, monster and biome id needs its display keys in en.ini (and vi.ini)");
     }
@@ -142,15 +142,15 @@ public sealed class LocalizationTests
     [Fact]
     public void EnglishKeys_AreAllUsed()
     {
-        HashSet<string> used = [.. LocalizationRepository.DerivedKeys()];
-        foreach (SourceLiteral reference in LocalizationRepository.KeyReferences())
+        HashSet<string> used = [.. LocalizationStore.DerivedKeys()];
+        foreach (SourceLiteral reference in LocalizationStore.KeyReferences())
         {
             used.Add(reference.Text);
             used.Add($"{reference.Text}.{PluralRules.One}");
             used.Add($"{reference.Text}.{PluralRules.Other}");
         }
 
-        string[] unused = [.. LocalizationRepository.English.Keys.Where(k => !used.Contains(k)).Order(StringComparer.Ordinal)];
+        string[] unused = [.. LocalizationStore.English.Keys.Where(k => !used.Contains(k)).Order(StringComparer.Ordinal)];
         unused.Should().BeEmpty("en.ini keys must be referenced by code or derived from a config id; delete stale keys from every locale");
     }
 
@@ -158,17 +158,17 @@ public sealed class LocalizationTests
     public void FontStacks_CoverEveryCharacterOfTheirLocale()
     {
         Dictionary<string, byte[]> fonts = new(StringComparer.Ordinal);
-        string nativeNames = string.Concat(LocalizationRepository.Manifest.Locales.Select(l => l.NativeName));
+        string nativeNames = string.Concat(LocalizationStore.Manifest.Locales.Select(l => l.NativeName));
         List<string> gaps = [];
 
-        foreach (LocaleInfo locale in LocalizationRepository.Manifest.Locales)
+        foreach (LocaleInfo locale in LocalizationStore.Manifest.Locales)
         {
             byte[][] stack = [.. locale.Fonts.Select(f => fonts.TryGetValue(f.File, out byte[]? data)
                 ? data
-                : fonts[f.File] = File.ReadAllBytes(Path.Combine(LocalizationRepository.FontsDirectory, f.File)))];
+                : fonts[f.File] = File.ReadAllBytes(Path.Combine(LocalizationStore.FontsDirectory, f.File)))];
 
             // The language picker shows every locale's native name in the active locale's font.
-            string text = string.Concat(LocalizationRepository.Tables[locale.Code].Values) + nativeNames;
+            string text = string.Concat(LocalizationStore.Tables[locale.Code].Values) + nativeNames;
             foreach (int codePoint in text.EnumerateRunes().Select(r => r.Value).Distinct().Order())
             {
                 if (codePoint is ' ' or '\n' or '\t')
@@ -190,7 +190,7 @@ public sealed class LocalizationTests
     public void FontStacks_CharactersFallInsideTheBakedRanges()
     {
         IReadOnlyList<CodePointRange> baked = UnicodeGlyphRanges.LatinFull;
-        string[] outside = [.. LocalizationRepository.Tables.Values
+        string[] outside = [.. LocalizationStore.Tables.Values
             .SelectMany(t => t.Values)
             .SelectMany(v => v.EnumerateRunes())
             .Select(r => r.Value)

@@ -17,10 +17,10 @@ public interface IGameWindow : IDisposable
     IGraphicsDevice Device { get; }
 
     /// <summary>
-    /// Gets the input manager polling keyboard, mouse, and text inputs for this window.
+    /// Gets the input state polling keyboard, mouse, and text inputs for this window.
     /// Available after <see cref="Load"/> has fired.
     /// </summary>
-    IInputManager Input { get; }
+    IInputState Input { get; }
 
     /// <summary>
     /// Gets the current framebuffer client width in pixels.
@@ -40,7 +40,7 @@ public interface IGameWindow : IDisposable
     /// <summary>
     /// Gets or sets a value indicating whether vertical synchronization (VSync) is enabled.
     /// </summary>
-    bool VSync { get; set; }
+    bool IsVSyncEnabled { get; set; }
 
     /// <summary>
     /// Gets a value indicating whether the window is currently in the process of closing.

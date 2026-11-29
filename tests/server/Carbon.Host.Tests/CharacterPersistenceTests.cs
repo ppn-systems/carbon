@@ -124,8 +124,8 @@ public sealed class CharacterPersistenceTests
         CharacterRecord saved = batch.Should().ContainSingle().Subject;
         saved.Level.Should().Be(7);
         saved.PositionX.Should().Be(40f);
-        player.PersistenceDirty.Should().BeFalse();
-        player.InventoryDirty.Should().BeFalse();
+        player.IsPersistenceDirty.Should().BeFalse();
+        player.IsInventoryDirty.Should().BeFalse();
 
         h.Players.Clear();
         h.Persistence.TryGetPending(h.Players.Values, saved.Id, out CharacterRecord? pending).Should().BeTrue("the save has not committed yet");
@@ -145,7 +145,7 @@ public sealed class CharacterPersistenceTests
 
         h.Persistence.MarkDirty(player, inventoryChanged: false);
         player.SourceCharacter.Level.Should().Be(1, "the mark only flags the player");
-        player.PersistenceDirty.Should().BeTrue();
+        player.IsPersistenceDirty.Should().BeTrue();
 
         player.Level = 8;
         List<CharacterRecord> batch = [];

@@ -52,7 +52,7 @@ internal sealed class ToastFeedWidget
         {
             NotificationToast toast = _toasts[i];
             byte alpha = (byte)(Math.Clamp(toast.RemainingSeconds / 0.8f, 0f, 1f) * 235f);
-            TextMeasureResult size = font.MeasureString(toast.Message, TextLayoutOptions.Default, 1f);
+            TextMeasureOutcome size = font.MeasureString(toast.Message, TextLayoutOptions.Default, 1f);
             float w = size.Width + 24f;
             float x = viewportWidth - w - 14f;
             float y = baseY + (i * 29f);
@@ -74,7 +74,7 @@ internal sealed class ToastFeedWidget
         {
             NotificationToast toast = _toasts[i];
             byte alpha = (byte)(Math.Clamp(toast.RemainingSeconds / 0.8f, 0f, 1f) * 255f);
-            TextMeasureResult size = font.MeasureString(toast.Message, TextLayoutOptions.Default, 1f);
+            TextMeasureOutcome size = font.MeasureString(toast.Message, TextLayoutOptions.Default, 1f);
             float w = size.Width + 24f;
             float x = viewportWidth - w - 14f;
             float y = baseY + (i * 29f);

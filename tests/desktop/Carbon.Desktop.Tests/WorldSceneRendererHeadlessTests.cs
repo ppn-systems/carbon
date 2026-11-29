@@ -23,7 +23,7 @@ public sealed class WorldSceneRendererHeadlessTests
     {
         IGraphicsDevice device = Substitute.For<IGraphicsDevice>();
 
-        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), Substitute.For<IVectorArtRepository>());
+        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), Substitute.For<IVectorArtStore>());
 
         device.ReceivedCalls().Should().BeEmpty("nothing is created on the GPU until the first draw");
     }
@@ -32,7 +32,7 @@ public sealed class WorldSceneRendererHeadlessTests
     public void TerrainInvalidation_BeforeAnyDraw_IsANoOp()
     {
         IGraphicsDevice device = Substitute.For<IGraphicsDevice>();
-        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), Substitute.For<IVectorArtRepository>());
+        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), Substitute.For<IVectorArtStore>());
 
         Action invalidate = () =>
         {
@@ -49,7 +49,7 @@ public sealed class WorldSceneRendererHeadlessTests
     public void Dispose_BeforeAnyDraw_DisposesCleanlyAndOnlyOnce()
     {
         IGraphicsDevice device = Substitute.For<IGraphicsDevice>();
-        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), Substitute.For<IVectorArtRepository>());
+        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), Substitute.For<IVectorArtStore>());
 
         Action dispose = () =>
         {

@@ -1,0 +1,394 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
+
+namespace Carbon.Maps.Building;
+
+/// <summary>
+/// Server-authoritative RimWorld-style construction lifecycle:
+/// <c>PlaceBlueprint → DeliverMaterials → Frame → ApplyConstructionWork → Complete</c>, plus cancel (100% refund),
+/// deconstruction (work + partial refund) and destruction by damage (smaller drop).
+/// Every mutation validates ownership, reach, terrain and footprint rules and returns a <see cref="BuildMutationOutcome"/>.
+/// State lives in <see cref="BuildingGrid"/> and <see cref="ConstructionLedger"/>, which a <see cref="ChunkWorld2D"/>
+/// mirrors into chunk deltas for persistence and sync. Not thread-safe: call under the world lock / on the tick thread.
+/// </summary>
+public sealed class ConstructionEngine
+{
+    private readonly BuildingGrid _grid;
+    private readonly ConstructionLedger _ledger;
+    private readonly StructureCatalog _catalog;
+    private readonly ConstructionPlacementValidator _validator;
+    private readonly StructureMaintenanceProcessor _maintenance;
+
+    /// <summary>Initializes a new instance of the <see cref="ConstructionEngine"/> class.</summary>
+    /// <param name="grid">Grid of completed structures.</param>
+    /// <param name="ledger">Store of construction sites and ownership records.</param>
+    /// <param name="catalog">Structure definitions and rules.</param>
+    /// <param name="environment">Terrain, prop and entity queries.</param>
+    /// <param name="permissions">Ownership policy.</param>
+    public ConstructionEngine(
+        BuildingGrid grid,
+        ConstructionLedger ledger,
+        StructureCatalog catalog,
+        IConstructionEnvironment environment,
+        IBuildPermissions permissions)
+    {
+        _grid = grid ?? throw new ArgumentNullException(nameof(grid));
+        _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
+        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(permissions);
+        _validator = new ConstructionPlacementValidator(_grid, _ledger, _catalog, environment, permissions);
+        _maintenance = new StructureMaintenanceProcessor(_grid, _ledger, _catalog, permissions, _validator);
+    }
+
+    /// <summary>Gets the structure catalog.</summary>
+    public StructureCatalog Catalog => _catalog;
+
+    /// <summary>Gets the construction site / ownership store.</summary>
+    public ConstructionLedger Ledger => _ledger;
+
+    /// <summary>
+    /// Creates a service over a streamed world, persisting every change into its chunk deltas.
+    /// </summary>
+    /// <param name="world">The chunk world.</param>
+    /// <param name="catalog">Structure definitions and rules.</param>
+    /// <param name="permissions">Ownership policy.</param>
+    /// <param name="isEntityAt">Optional predicate reporting live entities on a tile.</param>
+    /// <returns>The service.</returns>
+    public static ConstructionEngine ForWorld(
+        ChunkWorld2D world,
+        StructureCatalog catalog,
+        IBuildPermissions permissions,
+        Func<int, int, bool>? isEntityAt = null)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        return new ConstructionEngine(world.Buildings, world.Construction, catalog, new ChunkWorldConstructionEnvironment(world, isEntityAt), permissions);
+    }
+
+    /// <summary>
+    /// Validates a placement without mutating anything (used for client-side previews and by <see cref="PlaceBlueprint"/>).
+    /// </summary>
+    /// <param name="worldTileX">Anchor (top-left) world tile X.</param>
+    /// <param name="worldTileY">Anchor (top-left) world tile Y.</param>
+    /// <param name="type">Structure type.</param>
+    /// <param name="rotation">Placement rotation.</param>
+    /// <returns><see cref="BuildOutcomeCode.Ok"/> or the first violated rule.</returns>
+    public BuildOutcomeCode ValidatePlacement(int worldTileX, int worldTileY, StructureType type, StructureRotation rotation) =>
+        _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actorId: null, out _);
+
+    /// <summary>
+    /// Validates a placement for a specific acting player (enforcing replace-in-place ownership), without mutating state.
+    /// </summary>
+    public BuildOutcomeCode ValidatePlacement(ulong actorId, int worldTileX, int worldTileY, StructureType type, StructureRotation rotation) =>
+        _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actorId, out _);
+
+    /// <summary>
+    /// Places a validated blueprint owned by the actor. No materials are consumed yet.
+    /// </summary>
+    /// <param name="actor">Server-resolved acting player.</param>
+    /// <param name="worldTileX">Anchor (top-left) world tile X.</param>
+    /// <param name="worldTileY">Anchor (top-left) world tile Y.</param>
+    /// <param name="type">Structure type.</param>
+    /// <param name="rotation">Placement rotation.</param>
+    /// <returns>The result; <see cref="ConstructionStage.Blueprint"/> on success (or Frame for free structures).</returns>
+    public BuildMutationOutcome PlaceBlueprint(in BuildActor actor, int worldTileX, int worldTileY, StructureType type, StructureRotation rotation)
+    {
+        rotation = _validator.AdjustDoorRotation(worldTileX, worldTileY, type, rotation);
+        BuildOutcomeCode code = _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actor.ActorId, out bool isReplacement);
+        if (code != BuildOutcomeCode.Ok)
+        {
+            return BuildMutationOutcome.Fail(code);
+        }
+
+        StructureDefinition definition = this.Definition(type);
+        (int width, int height) = definition.GetFootprint(rotation);
+        if (!ConstructionPlacementValidator.IsWithinReach(actor, worldTileX, worldTileY, width, height, _catalog.Rules.PlacementReachTiles))
+        {
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.OutOfReach);
+        }
+
+        ConstructionSite site = new(type, rotation, actor.ActorId, width, height, definition.Cost.Count)
+        {
+            IsReplacement = isReplacement,
+        };
+        if (definition.Cost.Count == 0)
+        {
+            site.Stage = ConstructionStage.Frame;
+        }
+
+        _ledger.AddSite(worldTileX, worldTileY, site);
+        return SiteOutcome(site, worldTileX, worldTileY, definition);
+    }
+
+    /// <summary>
+    /// Moves still-missing materials from the actor's inventory into the blueprint. Partial deliveries are kept;
+    /// the site becomes a <see cref="ConstructionStage.Frame"/> once every cost entry is satisfied.
+    /// </summary>
+    /// <param name="actor">Server-resolved acting player.</param>
+    /// <param name="source">The actor's inventory.</param>
+    /// <param name="worldTileX">Any footprint tile X.</param>
+    /// <param name="worldTileY">Any footprint tile Y.</param>
+    /// <returns>The result.</returns>
+    public BuildMutationOutcome DeliverMaterials(in BuildActor actor, IMaterialSource source, int worldTileX, int worldTileY)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (!_validator.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out BuildMutationOutcome failure))
+        {
+            return failure;
+        }
+
+        if (site.Stage != ConstructionStage.Blueprint)
+        {
+            return SiteOutcome(site, ax, ay, definition);
+        }
+
+        int moved = 0;
+        bool complete = true;
+        for (int i = 0; i < definition.Cost.Count; i++)
+        {
+            MaterialCost cost = definition.Cost[i];
+            int missing = cost.Quantity - site.GetDelivered(i);
+            if (missing <= 0)
+            {
+                continue;
+            }
+
+            int taken = Math.Clamp(source.Take(cost.ItemId, missing), 0, missing);
+            site.SetDelivered(i, site.GetDelivered(i) + taken);
+            moved += taken;
+            complete &= taken == missing;
+        }
+
+        if (moved == 0)
+        {
+            return new BuildMutationOutcome(BuildOutcomeCode.InsufficientMaterials, site.Stage, ax, ay, site.Width, site.Height, 0f);
+        }
+
+        if (complete)
+        {
+            site.Stage = ConstructionStage.Frame;
+        }
+
+        _ledger.NotifySiteChanged(ax, ay, site);
+        return SiteOutcome(site, ax, ay, definition);
+    }
+
+    /// <summary>
+    /// Adds construction work to a frame. Call once per tick per working builder; completes the structure when the
+    /// definition's work amount is reached (waiting while an entity stands inside a solid footprint).
+    /// </summary>
+    /// <param name="actor">Server-resolved acting player.</param>
+    /// <param name="worldTileX">Any footprint tile X.</param>
+    /// <param name="worldTileY">Any footprint tile Y.</param>
+    /// <param name="workPoints">Work added this tick (positive).</param>
+    /// <returns>The result; <see cref="ConstructionStage.Complete"/> when the structure was finished.</returns>
+    public BuildMutationOutcome ApplyConstructionWork(in BuildActor actor, int worldTileX, int worldTileY, float workPoints) =>
+        this.ApplyConstructionWork(actor, worldTileX, worldTileY, workPoints, replaceRefundSink: null);
+
+    /// <summary>
+    /// Adds construction work to a frame; on replace-in-place completion, atomically replaces the old structure while
+    /// preserving any floor beneath and refunding <see cref="BuildingRules.DeconstructRefundFraction"/> into
+    /// <paramref name="replaceRefundSink"/>.
+    /// </summary>
+    public BuildMutationOutcome ApplyConstructionWork(
+        in BuildActor actor,
+        int worldTileX,
+        int worldTileY,
+        float workPoints,
+        IMaterialSink? replaceRefundSink)
+    {
+        if (!(workPoints > 0f))
+        {
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument);
+        }
+
+        if (!_validator.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out BuildMutationOutcome failure))
+        {
+            return failure;
+        }
+
+        if (site.Stage != ConstructionStage.Frame)
+        {
+            return new BuildMutationOutcome(BuildOutcomeCode.MaterialsNotDelivered, site.Stage, ax, ay, site.Width, site.Height, 0f);
+        }
+
+        if (actor.ToolTier < definition.ToolTier)
+        {
+            return new BuildMutationOutcome(BuildOutcomeCode.ToolTierTooLow, site.Stage, ax, ay, site.Width, site.Height, Progress(site, definition));
+        }
+
+        site.WorkDone = MathF.Min(definition.WorkAmount, site.WorkDone + workPoints);
+        if (site.WorkDone < definition.WorkAmount)
+        {
+            _ledger.NotifySiteChanged(ax, ay, site);
+            return SiteOutcome(site, ax, ay, definition);
+        }
+
+        if (definition.IsSolid && _validator.IsAnyEntityInside(ax, ay, site.Width, site.Height))
+        {
+            _ledger.NotifySiteChanged(ax, ay, site);
+            return new BuildMutationOutcome(BuildOutcomeCode.BlockedByEntity, site.Stage, ax, ay, site.Width, site.Height, 1f);
+        }
+
+        this.CompleteSite(ax, ay, site, definition, replaceRefundSink);
+        return new BuildMutationOutcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, ax, ay, site.Width, site.Height, 1f);
+    }
+
+    /// <summary>
+    /// Cancels a blueprint or frame and refunds 100% of the delivered materials.
+    /// </summary>
+    /// <param name="actor">Server-resolved acting player.</param>
+    /// <param name="worldTileX">Any footprint tile X.</param>
+    /// <param name="worldTileY">Any footprint tile Y.</param>
+    /// <param name="refundSink">Receives the refunded materials.</param>
+    /// <returns>The result; <see cref="ConstructionStage.Removed"/> on success.</returns>
+    public BuildMutationOutcome CancelBlueprint(in BuildActor actor, int worldTileX, int worldTileY, IMaterialSink refundSink)
+    {
+        ArgumentNullException.ThrowIfNull(refundSink);
+        if (!_validator.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out BuildMutationOutcome failure))
+        {
+            return failure;
+        }
+
+        for (int i = 0; i < definition.Cost.Count; i++)
+        {
+            int delivered = site.GetDelivered(i);
+            if (delivered > 0)
+            {
+                refundSink.Add(definition.Cost[i].ItemId, delivered);
+            }
+        }
+
+        _ = _ledger.RemoveSite(ax, ay);
+        return new BuildMutationOutcome(BuildOutcomeCode.Ok, ConstructionStage.Removed, ax, ay, site.Width, site.Height, 0f);
+    }
+
+    /// <summary>
+    /// Adds deconstruction work to a completed structure. Once the required work
+    /// (<see cref="BuildingRules.DeconstructWorkFraction"/> of the build work) is reached the whole footprint is
+    /// removed, wall autotiling and room/roof detection are refreshed, a covered floor is restored and
+    /// <see cref="BuildingRules.DeconstructRefundFraction"/> of each material is refunded.
+    /// </summary>
+    /// <param name="actor">Server-resolved acting player.</param>
+    /// <param name="worldTileX">Any footprint tile X.</param>
+    /// <param name="worldTileY">Any footprint tile Y.</param>
+    /// <param name="workPoints">Work added this tick (positive).</param>
+    /// <param name="refundSink">Receives the refunded materials.</param>
+    /// <returns>The result; <see cref="ConstructionStage.Removed"/> once deconstructed.</returns>
+    public BuildMutationOutcome ApplyDeconstructionWork(in BuildActor actor, int worldTileX, int worldTileY, float workPoints, IMaterialSink refundSink) =>
+        _maintenance.ApplyDeconstructionWork(in actor, worldTileX, worldTileY, workPoints, refundSink);
+
+    /// <summary>
+    /// Repairs a damaged structure over time without dismantling it (ADR-046). Returns <see cref="BuildMutationOutcome.Progress"/>
+    /// equal to the updated hit point fraction (1.0 when completely repaired).
+    /// </summary>
+    public BuildMutationOutcome ApplyRepairWork(
+        in BuildActor actor,
+        int worldTileX,
+        int worldTileY,
+        float workPoints) =>
+        _maintenance.ApplyRepairWork(in actor, worldTileX, worldTileY, workPoints);
+
+    /// <summary>
+    /// Uninstalls a <see cref="StructureDefinition.Minifiable"/> structure in place, restoring any covered floor,
+    /// refunding 100% of its material cost to <paramref name="refundSink"/>, and outputting the uninstalled
+    /// <see cref="StructureType"/> so the server can ensure its kit item is returned (ADR-046).
+    /// </summary>
+    public BuildMutationOutcome TryUninstallStructure(
+        in BuildActor actor,
+        int worldTileX,
+        int worldTileY,
+        IMaterialSink? refundSink,
+        out StructureType uninstalledType) =>
+        _maintenance.TryUninstallStructure(in actor, worldTileX, worldTileY, refundSink, out uninstalledType);
+
+    /// <summary>
+    /// Damages every tile of a completed structure (monster attacks, explosions). When it is destroyed the footprint
+    /// is removed, a covered floor is restored and <see cref="BuildingRules.DestroyedDropFraction"/> of each material
+    /// is dropped into <paramref name="dropSink"/>.
+    /// </summary>
+    /// <param name="worldTileX">Any footprint tile X.</param>
+    /// <param name="worldTileY">Any footprint tile Y.</param>
+    /// <param name="damage">Damage amount (positive).</param>
+    /// <param name="dropSink">Optional receiver of dropped materials (ground loot).</param>
+    /// <returns>The result; <see cref="BuildMutationOutcome.Progress"/> is the remaining hit point fraction.</returns>
+    public BuildMutationOutcome ApplyDamage(int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink) =>
+        _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink, attackerId: null);
+
+    /// <summary>
+    /// Damages a completed structure on behalf of a player (tool strikes). Structures owned by a world faction
+    /// (<see cref="StructureOwners"/>) are refused with <see cref="BuildOutcomeCode.ProtectedSettlement"/>.
+    /// </summary>
+    /// <param name="attackerId">Owner id of the striking player.</param>
+    /// <param name="worldTileX">Any footprint tile X.</param>
+    /// <param name="worldTileY">Any footprint tile Y.</param>
+    /// <param name="damage">Damage amount (positive).</param>
+    /// <param name="dropSink">Optional receiver of dropped materials (ground loot).</param>
+    /// <returns>The result; see <see cref="ApplyDamage(int, int, float, IMaterialSink?)"/>.</returns>
+    public BuildMutationOutcome ApplyPlayerDamage(ulong attackerId, int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink) =>
+        _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink, attackerId);
+
+    /// <summary>Gets whether the tile carries a structure owned by a world faction (a generated village).</summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <returns><see langword="true"/> when players may not modify or build on the tile.</returns>
+    public bool IsFactionProtected(int worldTileX, int worldTileY) =>
+        _validator.IsFactionProtected(worldTileX, worldTileY);
+
+    private void CompleteSite(int ax, int ay, ConstructionSite site, StructureDefinition definition, IMaterialSink? replaceRefundSink)
+    {
+        _ = _ledger.RemoveSite(ax, ay);
+        StructureTile tile = definition.CreateTile();
+        for (int dy = 0; dy < site.Height; dy++)
+        {
+            for (int dx = 0; dx < site.Width; dx++)
+            {
+                int tx = ax + dx;
+                int ty = ay + dy;
+                StructureType floorBeneath = StructureType.None;
+                if (site.IsReplacement && _grid.TryGetStructure(tx, ty, out StructureTile replacedTile) && replacedTile.IsOccupied)
+                {
+                    if (definition.Category != StructureCategory.Floor && _ledger.TryGetRecord(tx, ty, out StructureRecord prevRecord))
+                    {
+                        floorBeneath = prevRecord.FloorBeneath;
+                    }
+
+                    if (replaceRefundSink is not null && _catalog.TryGet(replacedTile.Type, out StructureDefinition oldDefinition))
+                    {
+                        foreach (MaterialCost cost in oldDefinition.Cost)
+                        {
+                            int quantity = (int)MathF.Floor(cost.Quantity * _catalog.Rules.DeconstructRefundFraction);
+                            if (quantity > 0)
+                            {
+                                replaceRefundSink.Add(cost.ItemId, quantity);
+                            }
+                        }
+                    }
+                }
+                else if (_grid.TryGetStructure(tx, ty, out StructureTile existing) && existing.Category == StructureCategory.Floor)
+                {
+                    floorBeneath = existing.Type;
+                }
+
+                _grid.PlaceStructure(tx, ty, in tile);
+                _ledger.SetRecord(tx, ty, new StructureRecord(site.OwnerId, (byte)dx, (byte)dy, site.Rotation, floorBeneath));
+            }
+        }
+    }
+
+    private static BuildMutationOutcome SiteOutcome(ConstructionSite site, int anchorX, int anchorY, StructureDefinition definition) =>
+        new(BuildOutcomeCode.Ok, site.Stage, anchorX, anchorY, site.Width, site.Height, Progress(site, definition));
+
+    private static float Progress(ConstructionSite site, StructureDefinition definition) =>
+        definition.WorkAmount > 0f ? site.WorkDone / definition.WorkAmount : 0f;
+
+    private StructureDefinition Definition(StructureType type) =>
+        _catalog.TryGet(type, out StructureDefinition definition)
+            ? definition
+            : throw new InvalidOperationException($"Structure type {type} has no definition.");
+}

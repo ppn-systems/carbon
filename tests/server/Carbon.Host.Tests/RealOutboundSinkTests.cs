@@ -3,9 +3,12 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Host.Tests.Fakes;
+using Carbon.Host.Networking;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
+using Nalix.Codec.DataFrames;
+using Nalix.Framework.Memory.Objects;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -15,8 +18,9 @@ namespace Carbon.Host.Tests;
 /// Audit round 3, ALLOC-1 and ADR-043: the steady-state tick through the real <see cref="WorldOutboundSink"/>, not a null
 /// sink. Each player has a <see cref="SynchronousConnection"/>, so every send completes synchronously, without a socket:
 /// every send arrives, none fails, and the tick stays within the same allocation budget as with the null sink now that
-/// outbound packets come from a <see cref="PacketPool"/>.
+/// Nalix's <see cref="PacketRegistry"/> is configured with an <see cref="ObjectPoolManager"/>.
 /// </summary>
+[Collection(PacketRegistryTestGroup.Name)]
 public sealed class RealOutboundSinkTests(ITestOutputHelper output)
 {
     private const int Players = 8;
@@ -58,13 +62,14 @@ public sealed class RealOutboundSinkTests(ITestOutputHelper output)
     private sealed class Rig : IDisposable
     {
         private readonly SynchronousConnectionHub _hub = new();
-        private readonly PacketPool _packets = new();
+        private readonly ObjectPoolManager _pool = new();
 
         public Rig()
         {
+            PacketRegistry.Configure(_pool);
             SessionTransportRegistry registry = new();
             registry.AttachHub(_hub);
-            WorldOutboundSink sink = new(registry, this.Logger, _packets);
+            WorldOutboundSink sink = new(registry, this.Logger);
             sink.AttachHub(_hub);
             for (int i = 0; i < Players; i++)
             {
@@ -72,6 +77,13 @@ public sealed class RealOutboundSinkTests(ITestOutputHelper output)
                 this.Connections.Add(connection);
                 _hub.RegisterConnection(connection);
             }
+
+            ReadOnlySpan<ulong> warmupRecipients = [1_000UL];
+            sink.SendCombatHit(warmupRecipients, 1UL, 2UL, 1f, 99f, false, false);
+            sink.SendInventorySlotChanged(1_000UL, 0, 1U, 1, 100f);
+            sink.SendPlayerStatsSync(1_000UL, default);
+            sink.SendEntityAttackPhase(warmupRecipients, default);
+            sink.SendItemDurabilityAlert(1_000UL, default, 1U, 0);
 
             this.Harness = TickAllocationHarness.Create(Players, sink);
             for (int i = 0; i < WarmupTicks; i++)
@@ -89,7 +101,8 @@ public sealed class RealOutboundSinkTests(ITestOutputHelper output)
         public void Dispose()
         {
             this.Harness.Dispose();
-            _packets.Dispose();
+            PacketRegistry.Configure(null);
+            _pool.Dispose();
             _hub.Dispose();
         }
     }

@@ -1,21 +1,23 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
-using Carbon.Economy;
 using Carbon.Economy.Config;
 using Carbon.Economy.Enhancement;
 using Carbon.Economy.Repair;
+using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Repair;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
@@ -164,8 +166,8 @@ internal sealed class InventoryService
 
     /// <summary>
     /// Repairs ONE item (ADR-028): finds the venue's tier in reach, then <see cref="RepairWorkshop"/> checks the item,
-    /// tier, materials and fee and spends them exactly once. Records the changed slots in <paramref name="modified"/> and
-    /// stages the wallet sync when a fee was paid. On refusal nothing changed.
+    /// tier, materials and fee and spends them exactly once. Records the changed slots in <paramref name="modified"/>.
+    /// On refusal nothing changed.
     /// </summary>
     public RepairAttempt Repair(
         PlayerState state,
@@ -195,11 +197,6 @@ internal sealed class InventoryService
         if (!attempt.IsOk)
         {
             return attempt;
-        }
-
-        if (attempt.GoldSpent > 0)
-        {
-            _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
         }
 
         CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
@@ -240,10 +237,10 @@ internal sealed class InventoryService
         Span<ItemSlot> beforeSnapshot = stackalloc ItemSlot[beforeSlots.Length];
         beforeSlots.CopyTo(beforeSnapshot);
 
-        CraftResult firstFailure = CraftResult.Ok;
+        CraftOutcome firstFailure = CraftOutcome.Ok;
         for (int q = 0; q < quantity; q++)
         {
-            CraftResult result = economy is not null
+            CraftOutcome result = economy is not null
                 ? economy.Checkout.TryCraft(state.Wallet, state.Inventory, recipe, context, _currentTick(), bagLimit)
                 : RecipeMatcher.TryCraft(state.Inventory, recipe, rules.ItemCatalog, context, bagLimit);
             if (!result.IsOk)
@@ -391,8 +388,7 @@ internal sealed class InventoryService
     /// scroll exactly once, rolls on the server's deterministic stream and writes the outcome. Returns
     /// <see cref="OpStatus.Ok"/> once the attempt ran (<paramref name="attempt"/> tells the outcome;
     /// <paramref name="experience"/> is what a success earns), or the reason nothing was spent.
-    /// <paramref name="deterministicRollSeed"/> (tests) is mixed into the roll stream when non-zero. Stages the wallet sync
-    /// and, for notable outcomes, a world-wide announcement to <paramref name="worldConnections"/> for the tick dispatch.
+    /// <paramref name="deterministicRollSeed"/> (tests) is mixed into the roll stream when non-zero.
     /// </summary>
     public OpStatus Upgrade(
         PlayerState state,
@@ -400,7 +396,6 @@ internal sealed class InventoryService
         ushort protectionItemId,
         Vector2 playerPos,
         uint deterministicRollSeed,
-        Dictionary<ulong, PlayerState>.KeyCollection worldConnections,
         List<(ushort SlotIndex, ItemSlot Slot)> modified,
         out ForgeAttempt attempt,
         out uint experience)
@@ -439,25 +434,6 @@ internal sealed class InventoryService
             experience = (uint)(20 + (attempt.NewLevel * 5));
         }
 
-        OutboundBatch pending = _outbound.Pending;
-        if (attempt.GoldSpent > 0)
-        {
-            pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
-        }
-
-        if (_itemRules().Enhancement.IsAnnounced(attempt.Outcome, attempt.NewLevel))
-        {
-            int offset = pending.Recipients.Count;
-            foreach (ulong connection in worldConnections)
-            {
-                pending.Recipients.Add(connection);
-            }
-
-            byte level = attempt.IsDestroyed ? attempt.PreviousLevel : attempt.NewLevel;
-            pending.EnhancementAnnouncements.Add(new OutboundEnhancementAnnouncement(
-                offset, pending.Recipients.Count - offset, state.SourceCharacter.Name, (ushort)attempt.ItemId, attempt.Outcome, level));
-        }
-
         CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
         return OpStatus.Ok;
     }
@@ -489,11 +465,14 @@ internal sealed class InventoryService
         modified.Clear();
         modified.Add((slotIndex, remainder));
         // Same ground rules as kill loot (economy.json → groundLoot): reserved for the dropper, then anyone's, then gone.
-        GroundLootRules? rules = _economy()?.Config.GroundLoot;
-        ulong now = _currentTick();
-        ulong protectionTicks = (ulong)Math.Max(0, rules?.OwnerProtectionSeconds ?? 0) * _tickRate;
-        ulong lifetimeTicks = (rules ?? new GroundLootRules()).LifetimeTicks(_tickRate);
-        LootClaim claim = new(state.Session.CharacterId, state.Session.PlayerNetworkId, now + protectionTicks, lifetimeTicks);
+        GroundLootRules rules = _economy()?.Config.GroundLoot ?? new GroundLootRules();
+        LootClaim claim = LootClaim.FromRules(
+            rules,
+            state.Session.CharacterId,
+            state.Session.PlayerNetworkId,
+            _currentTick(),
+            _tickRate,
+            clearOwnerWhenUnprotected: false);
         _groundLoot.SpawnDropped(playerPos + new Vector2(28f, 6f), in dropStack, in claim);
         return OpStatus.Ok;
     }
@@ -584,6 +563,47 @@ internal sealed class InventoryService
         _markInventoryDirty(state); // marks the character dirty, so the new balance is saved with it (ADR-012 D2)
         _groundLoot.ApplyPickup(lootNetId, lootEnt, lootPos, in meta, 0);
         return true;
+    }
+
+    /// <summary>
+    /// Slowly mends damaged durable items in <paramref name="observer"/>'s inventory while near a friendly settlement NPC,
+    /// queueing slot updates and marking persistence dirty once if any slot changed (audit SRP-10).
+    /// </summary>
+    /// <param name="observer">Player whose inventory is inspected.</param>
+    /// <param name="durabilityPerPulse">Durability points restored per mend pulse.</param>
+    /// <returns><see langword="true"/> when at least one slot was mended.</returns>
+    public bool MendNearbyEquipment(PlayerState observer, float durabilityPerPulse = 12f)
+    {
+        ArgumentNullException.ThrowIfNull(observer);
+        ItemRules rules = _itemRules();
+        bool anyMended = false;
+        for (int sIdx = 0; sIdx < observer.Inventory.Capacity; sIdx++)
+        {
+            ItemSlot curSlot = observer.Inventory.GetSlot(sIdx);
+            if (curSlot.IsEmpty || !rules.Items.TryGet(curSlot.ItemId, out ItemArchetype? itemDef))
+            {
+                continue;
+            }
+
+            float effectiveMaxDur = ItemEnhancementPolicy.GetEffectiveMaxDurability(itemDef, curSlot.UpgradeLevel);
+            if (effectiveMaxDur <= 0f || curSlot.Durability >= effectiveMaxDur)
+            {
+                continue;
+            }
+
+            float mendedDur = MathF.Min(effectiveMaxDur, curSlot.Durability + durabilityPerPulse);
+            ItemSlot repaired = curSlot with { Durability = mendedDur };
+            observer.Inventory.SetSlot(sIdx, in repaired);
+            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(observer.Session.ConnectionId, (ushort)sIdx, repaired));
+            anyMended = true;
+        }
+
+        if (anyMended)
+        {
+            _markInventoryDirty(observer);
+        }
+
+        return anyMended;
     }
 
     private bool IsNearStructure(Vector2 worldPos, StructureType first, StructureType second) =>

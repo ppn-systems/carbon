@@ -68,4 +68,29 @@ public sealed class SpriteAnimatorTests
         completedFired.Should().BeTrue();
         animator.CurrentFrameIndex.Should().Be(1);
     }
+
+    [Fact]
+    public void Stop_HaltsPlaybackAndResetsToInitialFrame()
+    {
+        ITexture fakeTexture = Substitute.For<ITexture>();
+        AtlasRegion r0 = new(fakeTexture, new RectangleF(0f, 0f, 32f, 32f), "f0");
+        AtlasRegion r1 = new(fakeTexture, new RectangleF(32f, 0f, 32f, 32f), "f1");
+        AnimationClip clip = new("walk", [new AnimationFrame(r0, 0.1f), new AnimationFrame(r1, 0.1f)], AnimationPlaybackMode.Loop);
+
+        SpriteAnimator animator = new();
+        animator.Play(clip);
+        animator.Update(0.15f);
+        animator.CurrentFrameIndex.Should().Be(1);
+
+        animator.Stop();
+
+        animator.IsPlaying.Should().BeFalse();
+        animator.IsFinished.Should().BeFalse();
+        animator.ElapsedTime.Should().Be(0f);
+        animator.CurrentFrameIndex.Should().Be(0);
+
+        animator.Update(0.15f);
+        animator.IsPlaying.Should().BeFalse();
+        animator.CurrentFrameIndex.Should().Be(0);
+    }
 }

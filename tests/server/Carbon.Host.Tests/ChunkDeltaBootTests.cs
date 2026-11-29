@@ -30,7 +30,7 @@ public sealed class ChunkDeltaBootTests
         byte[] retired = Row(chunkX: 1);
         retired[0] = 3;
         byte[] corrupt = Row(chunkX: 2)[..20];
-        IChunkDeltaRepository repo = Substitute.For<IChunkDeltaRepository>();
+        IChunkDeltaStore repo = Substitute.For<IChunkDeltaStore>();
         repo.LoadAllAsync(Arg.Any<CancellationToken>()).Returns(
         [
             Persisted(1, retired),

@@ -11,7 +11,7 @@ namespace Carbon.Graphics.Animation.Clips;
 /// <summary>
 /// Represents a single frame in a sprite animation sequence, specifying the visual region, duration, and metadata.
 /// </summary>
-public readonly struct AnimationFrame : IEquatable<AnimationFrame>
+public readonly record struct AnimationFrame
 {
     /// <summary>
     /// Gets the texture atlas region rendered for this frame.
@@ -82,29 +82,4 @@ public readonly struct AnimationFrame : IEquatable<AnimationFrame>
         this.Offset = offset ?? Vector2.Zero;
         this.Effects = effects;
     }
-
-    /// <inheritdoc/>
-    public bool Equals(AnimationFrame other) =>
-        this.Region.Equals(other.Region)
-        && Math.Abs(this.Duration - other.Duration) < 0.0001f
-        && string.Equals(this.EventTag, other.EventTag, StringComparison.Ordinal)
-        && this.Offset.Equals(other.Offset)
-        && this.Effects == other.Effects;
-
-    /// <inheritdoc/>
-    public override bool Equals(object? obj) => obj is AnimationFrame other && this.Equals(other);
-
-    /// <inheritdoc/>
-    public override int GetHashCode() =>
-        HashCode.Combine(this.Region, this.Duration, this.EventTag, this.Offset, this.Effects);
-
-    /// <summary>
-    /// Compares two <see cref="AnimationFrame"/> instances for equality.
-    /// </summary>
-    public static bool operator ==(AnimationFrame left, AnimationFrame right) => left.Equals(right);
-
-    /// <summary>
-    /// Compares two <see cref="AnimationFrame"/> instances for inequality.
-    /// </summary>
-    public static bool operator !=(AnimationFrame left, AnimationFrame right) => !left.Equals(right);
 }

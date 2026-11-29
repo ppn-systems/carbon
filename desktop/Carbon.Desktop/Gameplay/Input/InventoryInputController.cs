@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Scenes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -51,37 +51,13 @@ internal sealed class InventoryInputController
             return;
         }
 
-        if (input.DeletePressed)
-        {
-            int target = _carriedSlot >= 0
-                ? _carriedSlot
-                : (_hud.TryHitTestInventorySlot(mouseScreen, viewportWidth, viewportHeight, out ushort hoverSlot) ? hoverSlot : -1);
-            if (target >= 0 && target < invSlots.Length && !invSlots[target].IsEmpty)
-            {
-                this.ResetDragState();
-                _hud.InventoryDialog.OpenConfirmDestroy(target, in invSlots[target]);
-            }
-
-            return;
-        }
-
         if (_carriedSlot < 0)
         {
             if (input.LeftClickPressed)
             {
-                if (!_hud.IsPointInActiveModal(_session, mouseScreen, viewportWidth, viewportHeight))
+                if (!_hud.IsPointInActiveModal(mouseScreen, viewportWidth, viewportHeight))
                 {
                     _hud.ShowPlayerModal = false;
-                    return;
-                }
-
-                if (_hud.TryHitTestInventorySortButton(mouseScreen, viewportWidth, viewportHeight))
-                {
-                    if (_session.TrySortInventory())
-                    {
-                        _hud.PushNotification(GameText.Get("inventory.sorted"));
-                    }
-
                     return;
                 }
 
@@ -120,7 +96,7 @@ internal sealed class InventoryInputController
             if (!input.LeftMouseDown)
             {
                 _isHoldDragging = false;
-                if (!_hud.IsPointInActiveModal(_session, mouseScreen, viewportWidth, viewportHeight))
+                if (!_hud.IsPointInActiveModal(mouseScreen, viewportWidth, viewportHeight))
                 {
                     int dropSlot = _carriedSlot;
                     this.ResetDragState();
@@ -144,7 +120,7 @@ internal sealed class InventoryInputController
         // Click-pickup carried item mode: place into target slot or drop outside modal window
         if (input.LeftClickPressed)
         {
-            if (!_hud.IsPointInActiveModal(_session, mouseScreen, viewportWidth, viewportHeight))
+            if (!_hud.IsPointInActiveModal(mouseScreen, viewportWidth, viewportHeight))
             {
                 int dropSlot = _carriedSlot;
                 this.ResetDragState();
@@ -166,7 +142,7 @@ internal sealed class InventoryInputController
         }
         else if (input.RightClickPressed)
         {
-            if (!_hud.IsPointInActiveModal(_session, mouseScreen, viewportWidth, viewportHeight))
+            if (!_hud.IsPointInActiveModal(mouseScreen, viewportWidth, viewportHeight))
             {
                 int currentQty = _carriedSlot < invSlots.Length ? invSlots[_carriedSlot].Quantity : 0;
                 if (this.RequestDrop(_carriedSlot, 1))
@@ -246,7 +222,6 @@ internal sealed class InventoryInputController
                 {
                     InventoryDialogKind.Split => _session.TrySplitInventorySlot(slot, dialog.Quantity),
                     InventoryDialogKind.ConfirmDrop => _session.TryDropInventoryItem(slot, dialog.Quantity),
-                    InventoryDialogKind.ConfirmDestroy => _session.TryDestroyInventoryItem(slot, dialog.Quantity),
                     InventoryDialogKind.None or _ => false,
                 };
                 dialog.Close();

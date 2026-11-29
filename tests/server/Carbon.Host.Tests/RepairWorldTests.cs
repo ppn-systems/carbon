@@ -21,6 +21,10 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
+using Carbon.Maps.Settlements;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -72,6 +76,23 @@ public sealed class RepairWorldTests
         InventoryBinaryCodec.TryDeserializeInto(stored.InventoryBlob, reloaded).Should().BeTrue();
         reloaded.GetSlot(Chest).Durability.Should().Be(260f);
         reloaded.CountItem(f.Ingot).Should().Be(3);
+    }
+
+    [Fact]
+    public async Task TryRepairItem_NonTickCall_DispatchesWalletSyncImmediatelyWithoutPendingSplitBrain()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(chestDurability: 130f, ingots: 5, gold: 1_000).ConfigureAwait(true);
+        f.Sink.WalletSyncs.Clear();
+
+        WorldMutationOutcome outcome = f.World.TryRepairItem(Conn, Chest, (ushort)f.Chestplate, 5, RepairVenue.Blacksmith);
+
+        outcome.Status.Should().Be(OpStatus.Ok);
+        f.Sink.WalletSyncs.Should().ContainSingle(w => w.ConnectionId == Conn && w.Gold == 1_000 - 27,
+            "a non-tick repair must dispatch the wallet sync immediately instead of leaving it in _outbound.Pending");
+
+        f.World.StepFixedTick();
+        f.Sink.WalletSyncs.Should().ContainSingle("subsequent tick must not re-send the already-dispatched wallet sync");
     }
 
     [Fact]
@@ -215,12 +236,14 @@ public sealed class RepairWorldTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 this.Characters,
-                new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
+                this.Sink,
                 economy: economy,
                 entropy: TestGameplayEntropy.Create(1337UL));
         }
+
+        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
 
         public GameEconomy Economy { get; }
 
@@ -245,9 +268,10 @@ public sealed class RepairWorldTests
             return fixture;
         }
 
-        // The player stands at the world spawn, beside the sanctuary blacksmith, unless moved by offsetX.
+        // The player stands at the nearest village smithy entrance, beside its blacksmith, unless moved by offsetX.
         public async Task<CharacterRecord> EnterAsync(float chestDurability, int ingots, long gold, float offsetX = 0f)
         {
+            (int fx, int fy) = FindNearestVillageSmithyFrontTile();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             bag.SetSlot(WornSwordSlot, new ItemSlot(StarterGameCatalog.IronSword, 1, InstanceId: 41, Durability: 50f));
             bag.SetSlot(SpareChestSlot, new ItemSlot(this.Chestplate, 1, InstanceId: 43, Durability: 60f));
@@ -259,8 +283,8 @@ public sealed class RepairWorldTests
                 "Smith",
                 1,
                 default,
-                this.World.DefaultSpawnWorldPosition.X + offsetX,
-                this.World.DefaultSpawnWorldPosition.Y,
+                ((fx + 0.5f) * 32f) + offsetX,
+                (fy + 0.5f) * 32f,
                 100f,
                 100f,
                 0,
@@ -269,13 +293,46 @@ public sealed class RepairWorldTests
                 Gold: gold);
             (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             this.World.TryEnterWorld(Conn, record).Status.Should().Be(OpStatus.Ok);
+            for (int i = 0; i < 12; i++)
+            {
+                this.World.StepFixedTick();
+            }
+
             return record;
+        }
+
+        private static (int X, int Y) FindNearestVillageSmithyFrontTile()
+        {
+            ProceduralWorldGenerator gen = new(1337UL);
+            for (int ring = 0; ring < 6; ring++)
+            {
+                for (int sy = -ring; sy <= ring; sy++)
+                {
+                    for (int sx = -ring; sx <= ring; sx++)
+                    {
+                        if (gen.Landmarks.GetSite(sx, sy).Type != PointOfInterestType.RiverVillage)
+                        {
+                            continue;
+                        }
+
+                        foreach (VillagePlot plot in gen.Landmarks.GetLayout(sx, sy).Plots)
+                        {
+                            if (plot.Role == VillageBuildingRole.Smithy)
+                            {
+                                return VillageBlueprint.FrontTile(plot);
+                            }
+                        }
+                    }
+                }
+            }
+
+            throw new InvalidOperationException("No river village with a Smithy near the origin.");
         }
 
         public List<(ushort SlotIndex, ItemSlot Slot)> Snapshot()
         {
             List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
-            this.World.GetInventorySnapshot(Conn, slots).Should().BeTrue();
+            this.World.TryGetInventorySnapshot(Conn, slots).Should().BeTrue();
             return slots;
         }
 

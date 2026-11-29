@@ -18,15 +18,11 @@ public sealed partial class PlayerOxygenSync : PacketBase<PlayerOxygenSync>, IPa
     /// <inheritdoc/>
     public static ushort StaticOpCode => ItemOpCode.PlayerOxygenSync;
 
-    // [SerializeOrder(0)] was SwimState, never read; removed by ADR-038.
-
-    // [SerializeOrder(1)] was DepthTier, never read; removed by ADR-038.
-
     /// <summary>Gets or sets the oxygen left, in milliseconds of diving.</summary>
-    [SerializeOrder(2)]
+    [SerializeOrder(0)]
     public uint OxygenMs { get; set; }
 
     /// <summary>Gets or sets the full oxygen pool, in milliseconds.</summary>
-    [SerializeOrder(3)]
+    [SerializeOrder(1)]
     public uint MaxOxygenMs { get; set; }
 }

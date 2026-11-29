@@ -7,18 +7,6 @@ using System.Diagnostics.CodeAnalysis;
 namespace Carbon.Simulation.ECS;
 
 /// <summary>
-/// Non-generic abstraction allowing <see cref="EntityManager"/> to clean up and resize reference-type attachment stores.
-/// </summary>
-internal interface IAttachmentStore
-{
-    void RemoveBySlot(int entityId);
-
-    void GrowEntityCapacity(int newCapacity);
-
-    void Clear();
-}
-
-/// <summary>
 /// Generational-safe storage associating managed reference objects (state machines, render bridges, buffers, AI plans)
 /// with ECS <see cref="Entity"/> handles while keeping hot simulation components strictly unmanaged.
 /// </summary>
@@ -30,14 +18,14 @@ internal interface IAttachmentStore
 /// <typeparam name="T">Managed reference type stored per entity.</typeparam>
 public sealed class EntityAttachmentStore<T> : IAttachmentStore where T : class
 {
-    private readonly EntityManager _manager;
+    private readonly EntityRegistry _manager;
 
     // Released instances, already reset. It never holds more than the peak number of instances attached at once, because
     // a new instance is created only when it is empty.
     private readonly Stack<T>? _released;
     private T?[] _items;
 
-    internal EntityAttachmentStore(EntityManager manager, int initialCapacity)
+    internal EntityAttachmentStore(EntityRegistry manager, int initialCapacity)
     {
         _manager = manager;
         _items = new T?[initialCapacity + 1];

@@ -15,9 +15,9 @@ public sealed class DurabilityWearTests
     [Fact]
     public void Apply_StepAboveZero_LowersDurabilityOnly()
     {
-        DurabilityWearResult wear = DurabilityWear.Apply(s_rules, Sword(100f), 1.5f);
+        DurabilityWearOutcome wear = DurabilityWear.Apply(s_rules, Sword(100f), 1.5f);
 
-        wear.Should().Be(new DurabilityWearResult(Sword(98.5f), Changed: true, Broke: false, ReachedCritical: false));
+        wear.Should().Be(new DurabilityWearOutcome(Sword(98.5f), Changed: true, Broke: false, ReachedCritical: false));
     }
 
     [Theory]
@@ -25,7 +25,7 @@ public sealed class DurabilityWearTests
     [InlineData(1.5f, 1.5f)]
     public void Apply_StepReachingZero_DestroysTheItem(float durability, float loss)
     {
-        DurabilityWearResult wear = DurabilityWear.Apply(s_rules, Sword(durability), loss);
+        DurabilityWearOutcome wear = DurabilityWear.Apply(s_rules, Sword(durability), loss);
 
         wear.Broke.Should().BeTrue("a step that takes durability to 0 or below breaks the item");
         wear.Slot.Should().Be(ItemSlot.Empty, "a broken item no longer exists");
@@ -53,7 +53,7 @@ public sealed class DurabilityWearTests
     {
         ItemSlot logs = new(StarterGameCatalog.WoodLog, 5);
 
-        DurabilityWear.Apply(s_rules, logs, 3f).Should().Be(new DurabilityWearResult(logs, false, false, false));
+        DurabilityWear.Apply(s_rules, logs, 3f).Should().Be(new DurabilityWearOutcome(logs, false, false, false));
         DurabilityWear.Apply(s_rules, Sword(50f), 0f).Changed.Should().BeFalse();
         DurabilityWear.Apply(s_rules, ItemSlot.Empty, 3f).Changed.Should().BeFalse();
     }

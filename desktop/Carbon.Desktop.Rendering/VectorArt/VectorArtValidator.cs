@@ -2,29 +2,9 @@
 
 using System;
 using System.IO;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Rendering.VectorArt;
-
-/// <summary>
-/// Summary returned after validating external <c>.cvg.json</c> vector assets.
-/// </summary>
-/// <param name="CharactersValidated">Count of character presets validated.</param>
-/// <param name="MonstersValidated">Count of monster rigs validated.</param>
-/// <param name="NpcsValidated">Count of NPC rigs validated.</param>
-/// <param name="ItemsValidated">Count of item blueprints validated.</param>
-/// <param name="PropsValidated">Count of natural prop/tree blueprints validated.</param>
-/// <param name="BiomesValidated">Count of biome blueprints validated.</param>
-/// <param name="StructuresValidated">Count of structure blueprints validated.</param>
-/// <param name="RasterImagesFound">Count of unexpected raster image files (<c>.png</c>/<c>.jpg</c>) found inside the art folder.</param>
-public readonly record struct VectorArtValidationSummary(
-    int CharactersValidated,
-    int MonstersValidated,
-    int NpcsValidated,
-    int ItemsValidated,
-    int PropsValidated,
-    int BiomesValidated,
-    int StructuresValidated,
-    int RasterImagesFound);
 
 /// <summary>
 /// Locates and validates external declarative vector blueprints under <c>resources/art/</c> without needing OpenGL.
@@ -39,23 +19,7 @@ public static class VectorArtValidator
             return Path.GetFullPath(hintDirectory);
         }
 
-        string[] startDirs = [AppContext.BaseDirectory, Directory.GetCurrentDirectory()];
-        for (int s = 0; s < startDirs.Length; s++)
-        {
-            DirectoryInfo? cursor = new(startDirs[s]);
-            while (cursor is not null)
-            {
-                string direct = Path.Combine(cursor.FullName, "resources", "art");
-                if (File.Exists(Path.Combine(direct, "catalog.cvg.json")))
-                {
-                    return direct;
-                }
-
-                cursor = cursor.Parent;
-            }
-        }
-
-        return null;
+        return ResourcePathLocator.TryFindDirectory("catalog.cvg.json", "art");
     }
 
     /// <summary>Loads, compiles, and verifies all <c>.cvg.json</c> assets in <paramref name="artRoot"/>.</summary>

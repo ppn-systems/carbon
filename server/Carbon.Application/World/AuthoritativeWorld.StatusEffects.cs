@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
+using System;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Simulation.ECS.Components;
@@ -33,11 +33,11 @@ public sealed partial class AuthoritativeWorld
             ulong victimNetId = state.Session.PlayerNetworkId;
             ulong attackerNetId = _simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster) ? caster.NetworkId : victimNetId;
             HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
-            state.StatsDirty = true;
+            state.IsStatsDirty = true;
 
             // Flag only: the next flush builds the record (audit round 3, ALLOC-2). Snapshotting here built a whole
             // CharacterRecord, progression blob and status string included, on every pulse of every afflicted player.
-            state.PersistenceDirty = true;
+            state.IsPersistenceDirty = true;
             this.QueueCombatHitLocked(
                 _simulation.Entities.GetTransform(state.Entity).Position,
                 attackerNetId,

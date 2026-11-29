@@ -15,21 +15,21 @@ public sealed class StatusEffectLevelPacketTests
     {
         using StatusEffectSync sync = new()
         {
-            EffectIds = [1, 2],
-            Stacks = [2, 1],
-            RemainingMs = [8000U, 2500U],
-            DurationMs = [10_000U, 3000U],
-            Magnitudes = [6f, 0.4f],
-            SourceKinds = [1, 1],
-            SourceIds = [104, 101],
-            Levels = [3, 255],
+            EffectIds = new ushort[] { 1, 2 },
+            Stacks = new byte[] { 2, 1 },
+            RemainingMs = new uint[] { 8000U, 2500U },
+            DurationMs = new uint[] { 10_000U, 3000U },
+            Magnitudes = new float[] { 6f, 0.4f },
+            SourceKinds = new byte[] { 1, 1 },
+            SourceIds = new ushort[] { 104, 101 },
+            Levels = new byte[] { 3, 255 },
         };
 
         using StatusEffectSync copy = StatusEffectSync.Deserialize(sync.Serialize());
 
-        Assert.Equal(new byte[] { 3, 255 }, copy.Levels);
-        Assert.Equal(new ushort[] { 1, 2 }, copy.EffectIds);
-        Assert.Equal(new ushort[] { 104, 101 }, copy.SourceIds);
+        Assert.Equal(new byte[] { 3, 255 }, copy.Levels.ToArray());
+        Assert.Equal(new ushort[] { 1, 2 }, copy.EffectIds.ToArray());
+        Assert.Equal(new ushort[] { 104, 101 }, copy.SourceIds.ToArray());
     }
 
     [Fact]

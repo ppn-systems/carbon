@@ -1,16 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
+using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
-using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
+using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
@@ -36,7 +37,6 @@ public sealed class EconomyServiceTests
         Harness h = new(economy: null);
 
         h.Commerce.TryRollLoot(h.Player, "slime", 1, 1UL, Vector2.Zero).Should().BeFalse();
-        h.Commerce.IsEnabled.Should().BeFalse();
     }
 
     [Fact]

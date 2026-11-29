@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;

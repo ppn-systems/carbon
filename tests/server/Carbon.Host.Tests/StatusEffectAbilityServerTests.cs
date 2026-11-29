@@ -196,7 +196,7 @@ public sealed class StatusEffectAbilityServerTests
             WaterTileSize,
             ProceduralWorldGenerator.DefaultFrequency,
             30,
-            Substitute.For<IChunkDeltaRepository>(),
+            Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
             entropy: TestGameplayEntropy.Create(7UL));

@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
 
 namespace Carbon.Desktop.Capture;
 
@@ -35,6 +36,6 @@ internal static class CaptureModalOpener
             return;
         }
 
-        hud.OpenSettings(string.Equals(modal, "controls", StringComparison.Ordinal) ? 1 : 0);
+        hud.OpenSettings(string.Equals(modal, "controls", StringComparison.Ordinal) ? SettingsPage.Controls : SettingsPage.Menu);
     }
 }

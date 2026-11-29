@@ -7,9 +7,13 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Commerce;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -29,7 +33,7 @@ public sealed class SettlementNpcSpawnerTests
     private const uint NpcLayer = 4U;
 
     [Fact]
-    public void PopulateAround_TwiceAtTheSpawn_PlacesTheSanctuaryBlacksmithOnceAndEachChunkOnce()
+    public void PopulateAround_TwiceAtTheSpawn_DoesNotSpawnSanctuaryBlacksmithAndPopulatesEachChunkOnce()
     {
         Harness h = new();
         Vector2 spawn = h.Chunks.SpawnWorldPosition;
@@ -39,7 +43,7 @@ public sealed class SettlementNpcSpawnerTests
         int actorsAfterFirst = h.Actors.Count;
         h.Spawner.PopulateAround(spawn, radius: 1);
 
-        h.Actors.Values.Count(a => a.ArchetypeId == WorldActorCatalog.MasterBlacksmith).Should().BeGreaterThanOrEqualTo(1);
+        h.Actors.Values.Count(a => a.ArchetypeId == WorldActorCatalog.MasterBlacksmith && Near(a.HomePos, spawn, 10f)).Should().Be(0);
         h.Actors.Count.Should().Be(actorsAfterFirst, "chunks are populated once");
         h.Spawner.PopulatedChunkCount.Should().Be(9);
     }
@@ -141,7 +145,7 @@ public sealed class SettlementNpcSpawnerTests
         h.Actors.Count.Should().Be(actors);
         h.Dirty.Should().NotBeEmpty("built chunks are persisted");
         h.Actors.Values.Count(a => a.ArchetypeId == WorldActorCatalog.VillageGuard && Near(a.HomePos, centre, 3f)).Should().Be(1, "one guard per village, not one per chunk");
-        NpcActorMeta smith = h.Actors.Values.Single(a => a.ArchetypeId == WorldActorCatalog.MasterBlacksmith && Near(a.HomePos, centre, 17f));
+        NpcActorMeta smith = h.Actors.Values.Single(a => a.ArchetypeId == WorldActorCatalog.MasterBlacksmith && Near(a.HomePos, centre, village.Radius));
         h.Spawner.TryFindNpcTile(village, VillageBuildingRole.Smithy, out int sx, out int sy).Should().BeTrue();
         smith.HomePos.Should().Be(new Vector2((sx + 0.5f) * 32f, (sy + 0.5f) * 32f), "the blacksmith works at the smithy");
         bool anvilNear = false;
@@ -157,17 +161,51 @@ public sealed class SettlementNpcSpawnerTests
     }
 
     [Fact]
+    public void PopulateAround_Village_SpawnsAllFiveDistinctTradersWithoutColliding()
+    {
+        Harness h = new(withVillages: true);
+        PointOfInterest village = FindVillageWithAllTraders(h.Chunks.Generator);
+        Vector2 centre = new((village.TileX + 0.5f) * 32f, (village.TileY + 0.5f) * 32f);
+        h.Chunks.UpdateAroundPosition(centre, chunkRadius: 2, evictionRadius: 8);
+
+        h.Spawner.PopulateAround(centre, radius: 2);
+
+        List<NpcActorMeta> traders = [.. h.Actors.Values.Where(a => a.TraderProfileId is not null && Near(a.HomePos, centre, village.Radius))];
+        traders.Should().HaveCount(5, "every village trader building spawns its own trader");
+        traders.Select(t => t.ArchetypeId).Should().BeEquivalentTo(
+            [
+                WorldActorCatalog.VillageMerchant,
+                WorldActorCatalog.GeneralTrader,
+                WorldActorCatalog.MasterBlacksmith,
+                WorldActorCatalog.OreBroker,
+                WorldActorCatalog.Provisioner,
+            ]);
+        traders.Select(t => t.TraderProfileId).Should().BeEquivalentTo(
+            [
+                "merchant",
+                "general",
+                TradeService.BlacksmithProfile,
+                TradeService.OreBrokerProfile,
+                TradeService.ProvisionerProfile,
+            ]);
+        traders.Select(t => t.TraderKey).Distinct().Should().HaveCount(5, "each trader role produces a distinct stable key");
+        traders.Select(t => t.HomePos).Distinct().Should().HaveCount(5, "village traders do not collide on the same tile");
+        traders.Single(t => t.ArchetypeId == WorldActorCatalog.OreBroker).PatrolRadius.Should().Be(6f);
+        traders.Single(t => t.ArchetypeId == WorldActorCatalog.Provisioner).PatrolRadius.Should().Be(6f);
+    }
+
+    [Fact]
     public void VillageStructures_PlayerDeconstructAndDamage_AreRefused()
     {
         Harness h = new(withVillages: true);
         PointOfInterest village = FindVillage(h.Chunks.Generator);
         h.Spawner.EnsureVillageBuilt(Chunk2D.ToChunkCoord(village.TileX), Chunk2D.ToChunkCoord(village.TileY));
-        BuildingService service = BuildingService.ForWorld(h.Chunks, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
+        ConstructionEngine service = ConstructionEngine.ForWorld(h.Chunks, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
         KeyValuePair<(int X, int Y), StructureTile> wall = h.Chunks.Buildings.PlacedStructures.First(kv => kv.Value.Category == StructureCategory.Wall);
         BuildActor player = new(StructureOwners.ToPlayerOwnerId(77UL), wall.Key.X, wall.Key.Y + 1, ToolTier: 9);
 
-        service.ApplyDeconstructionWork(player, wall.Key.X, wall.Key.Y, 1e9f, new NullSink()).Code.Should().Be(BuildResultCode.ProtectedSettlement);
-        service.ApplyPlayerDamage(player.ActorId, wall.Key.X, wall.Key.Y, 1e9f, null).Code.Should().Be(BuildResultCode.ProtectedSettlement);
+        service.ApplyDeconstructionWork(player, wall.Key.X, wall.Key.Y, 1e9f, new NullSink()).Code.Should().Be(BuildOutcomeCode.ProtectedSettlement);
+        service.ApplyPlayerDamage(player.ActorId, wall.Key.X, wall.Key.Y, 1e9f, null).Code.Should().Be(BuildOutcomeCode.ProtectedSettlement);
         h.Chunks.Buildings.TryGetStructure(wall.Key.X, wall.Key.Y, out StructureTile after).Should().BeTrue();
         after.CurrentDurability.Should().Be(wall.Value.CurrentDurability);
     }
@@ -203,8 +241,47 @@ public sealed class SettlementNpcSpawnerTests
         throw new System.InvalidOperationException("No river village with a smithy near the origin.");
     }
 
+    private static PointOfInterest FindVillageWithAllTraders(ProceduralWorldGenerator generator)
+    {
+        for (int ring = 0; ring < 10; ring++)
+        {
+            for (int sy = -ring; sy <= ring; sy++)
+            {
+                for (int sx = -ring; sx <= ring; sx++)
+                {
+                    PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
+                    if (poi.Type != PointOfInterestType.RiverVillage)
+                    {
+                        continue;
+                    }
+
+                    bool hasStall = false;
+                    bool hasStore = false;
+                    bool hasSmithy = false;
+                    bool hasOreExchange = false;
+                    bool hasFoodMarket = false;
+                    foreach (VillagePlot plot in generator.Landmarks.GetLayout(sx, sy).Plots)
+                    {
+                        hasStall |= plot.Role == VillageBuildingRole.Stall;
+                        hasStore |= plot.Role == VillageBuildingRole.Store;
+                        hasSmithy |= plot.Role == VillageBuildingRole.Smithy;
+                        hasOreExchange |= plot.Role == VillageBuildingRole.OreExchange;
+                        hasFoodMarket |= plot.Role == VillageBuildingRole.FoodMarket;
+                    }
+
+                    if (hasStall && hasStore && hasSmithy && hasOreExchange && hasFoodMarket)
+                    {
+                        return poi;
+                    }
+                }
+            }
+        }
+
+        throw new System.InvalidOperationException("No river village with all five trader buildings near the origin.");
+    }
+
     private static NpcActorMeta Meta(EntityKind kind, float attackRange) => new(
-        kind, 3, "Test", 2, new Vector2(64f, 64f), 120f, 50f, 9f, 5f, 0U, 0L, 1U, 1, 10U, attackRange);
+        kind, 3, "Test", 2, new Vector2(64f, 64f), 120f, 50f, 9f, 5f, 0U, 1U, 1, 10U, attackRange);
 
     private sealed class Harness
     {

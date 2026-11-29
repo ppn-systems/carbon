@@ -91,16 +91,16 @@ public sealed class Wallet
     /// <param name="tick">Simulation tick.</param>
     /// <param name="counterpartyId">Other party for trades.</param>
     /// <returns>The outcome.</returns>
-    public EconomyResult TryCredit(CurrencyKind currency, long amount, CurrencyReason reason, ulong tick = 0, ulong counterpartyId = 0)
+    public EconomyOutcome TryCredit(CurrencyKind currency, long amount, CurrencyReason reason, ulong tick = 0, ulong counterpartyId = 0)
     {
-        EconomyResult check = this.ValidateCredit(currency, amount);
+        EconomyOutcome check = this.ValidateCredit(currency, amount);
         if (!check.IsOk || amount == 0)
         {
             return check;
         }
 
         this.Apply(currency, amount, reason, tick, counterpartyId);
-        return EconomyResult.Ok;
+        return EconomyOutcome.Ok;
     }
 
     /// <summary>
@@ -112,16 +112,16 @@ public sealed class Wallet
     /// <param name="tick">Simulation tick.</param>
     /// <param name="counterpartyId">Other party for trades.</param>
     /// <returns>The outcome.</returns>
-    public EconomyResult TrySpend(CurrencyKind currency, long amount, CurrencyReason reason, ulong tick = 0, ulong counterpartyId = 0)
+    public EconomyOutcome TrySpend(CurrencyKind currency, long amount, CurrencyReason reason, ulong tick = 0, ulong counterpartyId = 0)
     {
-        EconomyResult check = this.ValidateSpend(currency, amount);
+        EconomyOutcome check = this.ValidateSpend(currency, amount);
         if (!check.IsOk || amount == 0)
         {
             return check;
         }
 
         this.Apply(currency, -amount, reason, tick, counterpartyId);
-        return EconomyResult.Ok;
+        return EconomyOutcome.Ok;
     }
 
     /// <summary>
@@ -132,15 +132,15 @@ public sealed class Wallet
     /// <param name="reason">Audit reason.</param>
     /// <param name="tick">Simulation tick.</param>
     /// <returns>The outcome.</returns>
-    public EconomyResult TrySpend(long gold, long diamonds, CurrencyReason reason, ulong tick = 0)
+    public EconomyOutcome TrySpend(long gold, long diamonds, CurrencyReason reason, ulong tick = 0)
     {
-        EconomyResult goldCheck = this.ValidateSpend(CurrencyKind.Gold, gold);
+        EconomyOutcome goldCheck = this.ValidateSpend(CurrencyKind.Gold, gold);
         if (!goldCheck.IsOk)
         {
             return goldCheck;
         }
 
-        EconomyResult diamondCheck = this.ValidateSpend(CurrencyKind.Diamond, diamonds);
+        EconomyOutcome diamondCheck = this.ValidateSpend(CurrencyKind.Diamond, diamonds);
         if (!diamondCheck.IsOk)
         {
             return diamondCheck;
@@ -156,7 +156,7 @@ public sealed class Wallet
             this.Apply(CurrencyKind.Diamond, -diamonds, reason, tick, 0);
         }
 
-        return EconomyResult.Ok;
+        return EconomyOutcome.Ok;
     }
 
     /// <summary>
@@ -169,27 +169,27 @@ public sealed class Wallet
     /// <param name="amount">Positive amount.</param>
     /// <param name="tick">Simulation tick.</param>
     /// <returns>The outcome.</returns>
-    public static EconomyResult TryTransfer(Wallet from, Wallet to, CurrencyKind currency, long amount, ulong tick = 0)
+    public static EconomyOutcome TryTransfer(Wallet from, Wallet to, CurrencyKind currency, long amount, ulong tick = 0)
     {
         ArgumentNullException.ThrowIfNull(from);
         ArgumentNullException.ThrowIfNull(to);
         if (ReferenceEquals(from, to))
         {
-            return EconomyResult.Fail(EconomyError.SameWallet);
+            return EconomyOutcome.Fail(EconomyError.SameWallet);
         }
 
         if (amount <= 0)
         {
-            return EconomyResult.Fail(EconomyError.InvalidAmount);
+            return EconomyOutcome.Fail(EconomyError.InvalidAmount);
         }
 
-        EconomyResult spend = from.ValidateSpend(currency, amount);
+        EconomyOutcome spend = from.ValidateSpend(currency, amount);
         if (!spend.IsOk)
         {
             return spend;
         }
 
-        EconomyResult credit = to.ValidateCredit(currency, amount);
+        EconomyOutcome credit = to.ValidateCredit(currency, amount);
         if (!credit.IsOk)
         {
             return credit;
@@ -197,7 +197,7 @@ public sealed class Wallet
 
         from.Apply(currency, -amount, CurrencyReason.Trade, tick, to.OwnerId);
         to.Apply(currency, amount, CurrencyReason.Trade, tick, from.OwnerId);
-        return EconomyResult.Ok;
+        return EconomyOutcome.Ok;
     }
 
     /// <summary>
@@ -218,24 +218,24 @@ public sealed class Wallet
         this.Sequence = sequence;
     }
 
-    private EconomyResult ValidateCredit(CurrencyKind currency, long amount)
+    private EconomyOutcome ValidateCredit(CurrencyKind currency, long amount)
     {
         if (amount < 0 || currency is not (CurrencyKind.Gold or CurrencyKind.Diamond))
         {
-            return EconomyResult.Fail(EconomyError.InvalidAmount);
+            return EconomyOutcome.Fail(EconomyError.InvalidAmount);
         }
 
-        return this.CanReceive(currency, amount) ? EconomyResult.Ok : EconomyResult.Fail(EconomyError.BalanceCapExceeded);
+        return this.CanReceive(currency, amount) ? EconomyOutcome.Ok : EconomyOutcome.Fail(EconomyError.BalanceCapExceeded);
     }
 
-    private EconomyResult ValidateSpend(CurrencyKind currency, long amount)
+    private EconomyOutcome ValidateSpend(CurrencyKind currency, long amount)
     {
         if (amount < 0 || currency is not (CurrencyKind.Gold or CurrencyKind.Diamond))
         {
-            return EconomyResult.Fail(EconomyError.InvalidAmount);
+            return EconomyOutcome.Fail(EconomyError.InvalidAmount);
         }
 
-        return this.CanAfford(currency, amount) ? EconomyResult.Ok : EconomyResult.Fail(EconomyError.InsufficientFunds);
+        return this.CanAfford(currency, amount) ? EconomyOutcome.Ok : EconomyOutcome.Fail(EconomyError.InsufficientFunds);
     }
 
     private void Apply(CurrencyKind currency, long delta, CurrencyReason reason, ulong tick, ulong counterpartyId)

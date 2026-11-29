@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Carbon.Infrastructure.Config.Tests</RootNamespace>
+        <AssemblyName>Carbon.Infrastructure.Config.Tests</AssemblyName>
+        <!-- Test packets are plain instances that only live for one assertion. -->
+        <NoWarn>$(NoWarn);CA2000</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\server\Carbon.Infrastructure.Config\Carbon.Infrastructure.Config.csproj" />
+    </ItemGroup>
+</Project>

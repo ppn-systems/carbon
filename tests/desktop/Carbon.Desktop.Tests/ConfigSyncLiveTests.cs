@@ -16,10 +16,11 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Host;
+using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
-using Carbon.Server.Configuration;
+using Carbon.Infrastructure.Config;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -58,21 +59,20 @@ public sealed class ConfigSyncLiveTests
             SqliteCharacterStore characters = new(dbFactory);
             using AuthService authService = new(accounts, characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry transportRegistry = new();
-            using PacketPool outboundPackets = new();
-            WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance, outboundPackets);
+            WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
             HostRuntimeOptions hostOptions = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             AuthoritativeWorld world = new(
                 hostOptions.WorldSeed,
                 hostOptions.TileSize,
                 hostOptions.Frequency,
                 hostOptions.TickRate,
-                new SqliteChunkDeltaRepository(dbFactory),
+                new SqliteChunkDeltaStore(dbFactory),
                 characters,
                 outboundSink);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
-            ConfigRepository config = ConfigRepository.Load(configDir);
-            NetworkApplication app = Startup.Build(hostOptions, authService, world, outboundSink, transportRegistry, NullLogger.Instance, config);
+            GameConfigStore config = GameConfigStore.Load(configDir);
+            NetworkApplication app = Startup.Build(hostOptions, authService, world, transportRegistry, NullLogger.Instance, config);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
             DesktopOptions optionsA = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, ConfigCacheDirectory = cacheDir };
@@ -81,7 +81,7 @@ public sealed class ConfigSyncLiveTests
             try
             {
                 // 1. First sign-in: empty cache, both documents download, verify and land on disk.
-                AuthenticationResult registered = await clientA.RegisterAsync("127.0.0.1", tcpPort, "cfg_player_a", "password123").ConfigureAwait(true);
+                AuthOutcome registered = await clientA.RegisterAsync("127.0.0.1", tcpPort, "cfg_player_a", "password123").ConfigureAwait(true);
                 registered.Succeeded.Should().BeTrue(registered.Message);
                 ConfigCatalog first = await clientA.WaitForGameConfigAsync().WaitAsync(s_timeout).ConfigureAwait(true);
 
@@ -94,7 +94,7 @@ public sealed class ConfigSyncLiveTests
 
                 // 2. Second client sharing the cache: hashes match, nothing is downloaded or rewritten.
                 Dictionary<string, DateTime> stamps = Directory.GetFiles(cacheDir).ToDictionary(static f => f, File.GetLastWriteTimeUtc);
-                AuthenticationResult registeredB = await clientB.RegisterAsync("127.0.0.1", tcpPort, "cfg_player_b", "password123").ConfigureAwait(true);
+                AuthOutcome registeredB = await clientB.RegisterAsync("127.0.0.1", tcpPort, "cfg_player_b", "password123").ConfigureAwait(true);
                 registeredB.Succeeded.Should().BeTrue(registeredB.Message);
                 ConfigCatalog cached = await clientB.WaitForGameConfigAsync().WaitAsync(s_timeout).ConfigureAwait(true);
                 cached.GetUtf8("items").ToArray().Should().Equal(first.GetUtf8("items").ToArray());

@@ -16,6 +16,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
@@ -170,7 +171,7 @@ public sealed class InventoryServiceTests
     {
         Harness h = new();
 
-        h.Inventory.Upgrade(h.Player, 0, 0, Vector2.Zero, 1U, new Dictionary<ulong, PlayerState>().Keys, [], out ForgeAttempt attempt, out uint experience)
+        h.Inventory.Upgrade(h.Player, 0, 0, Vector2.Zero, 1U, [], out ForgeAttempt attempt, out uint experience)
             .Should().Be(OpStatus.OutOfRange);
         attempt.Outcome.Should().Be(EnhancementOutcome.None);
         experience.Should().Be(0U);
@@ -222,6 +223,30 @@ public sealed class InventoryServiceTests
 
         h.Inventory.ResolveHarvestTier(h.Player.Inventory, 1).Should().Be(bestTool.HarvestTier);
         h.Inventory.ResolveHarvestTier(h.Player.Inventory, 0).Should().Be(0);
+    }
+
+    [Fact]
+    public void MendNearbyEquipment_MendsDamagedDurableSlots_AndMarksDirtyOnce()
+    {
+        Harness h = new();
+        ItemArchetype sword = h.Rules.Items.GetRequired(StarterGameCatalog.IronSword);
+        h.Player.Inventory.SetSlot(0, new ItemSlot(StarterGameCatalog.IronSword, 1, InstanceId: 1, Durability: sword.MaxDurability - 20f));
+        h.Player.Inventory.SetSlot(1, new ItemSlot(StarterGameCatalog.IronChestplate, 1, InstanceId: 2, Durability: 95f));
+        h.Player.Inventory.SetSlot(2, new ItemSlot(StarterGameCatalog.WoodLog, 5));
+
+        h.Inventory.MendNearbyEquipment(h.Player, durabilityPerPulse: 12f).Should().BeTrue();
+
+        h.Player.Inventory.GetSlot(0).Durability.Should().Be(sword.MaxDurability - 8f);
+        h.Player.Inventory.GetSlot(1).Durability.Should().Be(107f);
+        h.Outbound.Pending.SlotChanges.Should().HaveCount(2);
+        h.DirtyMarks.Should().Be(1, "multiple mended slots must mark persistence dirty only once (ALLOC-4 / SRP-10)");
+
+        h.Inventory.MendNearbyEquipment(h.Player, durabilityPerPulse: 500f).Should().BeTrue();
+        h.Player.Inventory.GetSlot(0).Durability.Should().Be(sword.MaxDurability);
+        h.DirtyMarks.Should().Be(2);
+
+        h.Inventory.MendNearbyEquipment(h.Player, durabilityPerPulse: 12f).Should().BeFalse();
+        h.DirtyMarks.Should().Be(2);
     }
 
     internal sealed class Harness

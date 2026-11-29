@@ -9,7 +9,7 @@
       "goldBase": 1,
       "diamondBasePpm": 5,
       "rolls": 1,
-      "nothingWeight": 40,
+      "nothingWeight": 34,
       "guaranteed": [
         {
           "item": "slime_gel",
@@ -243,7 +243,7 @@
       "goldBase": 3,
       "diamondBasePpm": 25,
       "rolls": 2,
-      "nothingWeight": 40,
+      "nothingWeight": 34,
       "guaranteed": [
         {
           "item": "ember_shard",
@@ -304,8 +304,8 @@
       "kind": "monster",
       "minLevel": 5,
       "maxLevel": 20,
-      "goldBase": 1,
-      "diamondBasePpm": 5,
+      "goldBase": 3,
+      "diamondBasePpm": 15,
       "rolls": 2,
       "nothingWeight": 20,
       "guaranteed": [
@@ -332,7 +332,7 @@
         },
         {
           "item": "slime_core",
-          "weight": 10,
+          "weight": 12,
           "min": 1,
           "max": 2,
           "minLevel": 1
@@ -343,6 +343,13 @@
           "min": 1,
           "max": 2,
           "minLevel": 1
+        },
+        {
+          "item": "forge_ward_scroll",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 8
         },
         {
           "item": "rough_gem",
@@ -360,8 +367,8 @@
       "kind": "monster",
       "minLevel": 20,
       "maxLevel": 50,
-      "goldBase": 2,
-      "diamondBasePpm": 10,
+      "goldBase": 4,
+      "diamondBasePpm": 25,
       "rolls": 3,
       "nothingWeight": 20,
       "guaranteed": [
@@ -408,6 +415,13 @@
           "minLevel": 1
         },
         {
+          "item": "forge_ward_scroll",
+          "weight": 8,
+          "min": 1,
+          "max": 1,
+          "minLevel": 20
+        },
+        {
           "item": "rough_gem",
           "weight": 5,
           "min": 1,
@@ -424,7 +438,7 @@
       "goldBase": 2,
       "diamondBasePpm": 12,
       "rolls": 1,
-      "nothingWeight": 35,
+      "nothingWeight": 28,
       "guaranteed": [
         {
           "item": "stone_chunk",
@@ -472,7 +486,7 @@
       "goldBase": 2,
       "diamondBasePpm": 6,
       "rolls": 1,
-      "nothingWeight": 35,
+      "nothingWeight": 26,
       "guaranteed": [
         {
           "item": "raw_meat",
@@ -520,7 +534,7 @@
       "goldBase": 2,
       "diamondBasePpm": 12,
       "rolls": 1,
-      "nothingWeight": 35,
+      "nothingWeight": 28,
       "guaranteed": [
         {
           "item": "ectoplasm",
@@ -898,8 +912,8 @@
       "kind": "monster",
       "minLevel": 1,
       "maxLevel": 100,
-      "goldBase": 3,
-      "diamondBasePpm": 20,
+      "goldBase": 8,
+      "diamondBasePpm": 45,
       "rolls": 2,
       "nothingWeight": 10,
       "guaranteed": [
@@ -919,7 +933,7 @@
       "entries": [
         {
           "item": "mana_crystal",
-          "weight": 30,
+          "weight": 28,
           "min": 3,
           "max": 5,
           "minLevel": 1
@@ -933,21 +947,28 @@
         },
         {
           "item": "greater_health_potion",
-          "weight": 15,
+          "weight": 14,
           "min": 1,
           "max": 2,
           "minLevel": 1
         },
         {
           "item": "leather",
-          "weight": 20,
+          "weight": 16,
           "min": 2,
           "max": 4,
           "minLevel": 1
         },
         {
-          "item": "rough_gem",
+          "item": "forge_ward_scroll",
           "weight": 10,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 12,
           "min": 1,
           "max": 2,
           "minLevel": 1

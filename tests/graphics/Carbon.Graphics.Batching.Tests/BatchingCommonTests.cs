@@ -1,7 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
+using System.Runtime.InteropServices;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Batching.Vertices;
 using FluentAssertions;
 using Xunit;
 
@@ -71,5 +74,47 @@ public sealed class BatchingCommonTests
         // Assert
         higherY.Should().BeGreaterThan(lowerY);
         higherLayer.Should().BeGreaterThan(higherY);
+    }
+
+    [Fact]
+    public void ColorRgba_WithAlphaAndWithAlphaFactor_PreserveRgbAndAdjustAlpha()
+    {
+        ColorRgba baseColor = new(100, 150, 200, 200);
+
+        ColorRgba explicitAlpha = baseColor.WithAlpha(42);
+        explicitAlpha.Should().Be(new ColorRgba(100, 150, 200, 42));
+
+        ColorRgba scaled = baseColor.WithAlphaFactor(0.5f);
+        scaled.Should().Be(new ColorRgba(100, 150, 200, 100));
+
+        baseColor.WithAlphaFactor(-1f).A.Should().Be(0);
+        baseColor.WithAlphaFactor(2f).A.Should().Be(200);
+    }
+
+    [Fact]
+    public void Vertex2D_And_VertexColor_Equality_MatchesFieldsAndLayout()
+    {
+        Marshal.SizeOf<Vertex2D>().Should().Be(24);
+        Marshal.SizeOf<VertexColor>().Should().Be(16);
+
+        Vertex2D v1 = new(new Vector3(1f, 2f, 0.5f), 0xFF00FF00, new Vector2(0.25f, 0.75f));
+        Vertex2D v2 = new(1f, 2f, 0.5f, 0xFF00FF00, 0.25f, 0.75f);
+        Vertex2D v3 = new(1f, 2f, 0.5f, 0xFFFFFFFF, 0.25f, 0.75f);
+
+        v1.Equals(v2).Should().BeTrue();
+        v1.Equals((object)v2).Should().BeTrue();
+        (v1 == v2).Should().BeTrue();
+        (v1 != v3).Should().BeTrue();
+        v1.GetHashCode().Should().Be(v2.GetHashCode());
+
+        VertexColor c1 = new(new Vector3(3f, 4f, 0f), 0x11223344);
+        VertexColor c2 = new(3f, 4f, 0f, 0x11223344);
+        VertexColor c3 = new(3f, 4f, 1f, 0x11223344);
+
+        c1.Equals(c2).Should().BeTrue();
+        c1.Equals((object)c2).Should().BeTrue();
+        (c1 == c2).Should().BeTrue();
+        (c1 != c3).Should().BeTrue();
+        c1.GetHashCode().Should().Be(c2.GetHashCode());
     }
 }

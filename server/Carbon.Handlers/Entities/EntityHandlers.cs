@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
@@ -10,31 +11,41 @@ using Carbon.Contracts.Entities.C2S;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Handlers.Internal;
-using Nalix.Abstractions.Injection;
+using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 
 namespace Carbon.Handlers.Entities;
 
 /// <summary>
-/// Hot-path stateless packet handlers enqueuing player movement and combat inputs onto the authoritative tick queue.
+/// Hot-path packet handlers enqueuing player movement and combat inputs onto the authoritative tick queue.
 /// </summary>
 [PacketHandler("Carbon.Entities")]
-public static partial class EntityHandlers
+public sealed partial class EntityHandlers
 {
-    [Inject] private static IWorldEntityCommandSink s_world = null!;
-    [Inject] private static ISessionTransportRegistry s_transports = null!;
+    private readonly IWorldEntityCommandSink _world;
+    private readonly ISessionTransportRegistry _transports;
+
+    /// <summary>Initializes a new instance of the <see cref="EntityHandlers"/> class.</summary>
+    /// <param name="world">World entity command sink.</param>
+    /// <param name="transports">Session transport registry.</param>
+    public EntityHandlers(IWorldEntityCommandSink world, ISessionTransportRegistry transports)
+    {
+        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
 
     /// <summary>Opcode <c>0x1201</c>. Enqueues client directional movement onto the next fixed world tick.</summary>
     [PacketOpcode(EntityOpCode.MoveInput)]
     [PacketPermission(PermissionLevel.USER)]
-    public static ValueTask HandleMoveInputAsync(IPacketContext<EntityMoveInput> context)
+    [PacketDelivery(DeliveryMethod.UnreliableSequenced, 1)]
+    public ValueTask HandleMoveInputAsync(IPacketContext<EntityMoveInput> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         EntityMoveInput req = context.Packet;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
-        s_world.EnqueueMoveInput(
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        _world.EnqueueMoveInput(
             connectionId,
             req.ClientTick,
             new Vector2(req.DirectionX, req.DirectionY),
@@ -46,76 +57,83 @@ public static partial class EntityHandlers
     /// <summary>Opcode <c>0x1202</c>. Validates and queues a combat attack input.</summary>
     [PacketOpcode(EntityOpCode.AttackInput)]
     [PacketPermission(PermissionLevel.USER)]
-    public static ValueTask HandleAttackInputAsync(IPacketContext<EntityAttackInput> context)
+    public ValueTask HandleAttackInputAsync(IPacketContext<EntityAttackInput> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         EntityAttackInput req = context.Packet;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
-        OpStatus status = s_world.EnqueueAttackInput(
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        OpStatus status = _world.EnqueueAttackInput(
             connectionId,
             req.TargetNetworkId,
             new Vector2(req.AimX, req.AimY),
             req.AbilitySlot);
 
         return req.SequenceId != 0
-            ? PacketReplyHelper.SendMutationAsync(context, status, EntityOpCode.AttackInput)
+            ? PacketReplies.SendMutationAsync(context, status, EntityOpCode.AttackInput)
             : ValueTask.CompletedTask;
     }
 
     /// <summary>Opcode <c>0x1203</c>. Queues a ground loot pickup attempt.</summary>
     [PacketOpcode(EntityOpCode.PickupLoot)]
     [PacketPermission(PermissionLevel.USER)]
-    public static ValueTask HandlePickupLootAsync(IPacketContext<EntityPickupLoot> context)
+    [PacketRateLimit(20, 5)]
+    public ValueTask HandlePickupLootAsync(IPacketContext<EntityPickupLoot> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
-        OpStatus status = s_world.EnqueuePickupLoot(connectionId, context.Packet.LootNetworkId);
-        return PacketReplyHelper.SendMutationAsync(context, status, EntityOpCode.PickupLoot);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        OpStatus status = _world.EnqueuePickupLoot(connectionId, context.Packet.LootNetworkId);
+        return PacketReplies.SendMutationAsync(context, status, EntityOpCode.PickupLoot);
     }
 
     /// <summary>Opcode <c>0x1204</c>. Allocates an unspent attribute or skill mastery point.</summary>
     [PacketOpcode(EntityOpCode.AllocateCharacterPoint)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleAllocatePointAsync(IPacketContext<EntityAllocatePoint> context)
+    [PacketRateLimit(20, 5)]
+    public async ValueTask HandleAllocatePointAsync(IPacketContext<EntityAllocatePoint> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await s_world.SubmitAllocateCharacterPointAsync(
+        CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        WorldMutationOutcome outcome = await _world.SubmitAllocateCharacterPointAsync(
             connectionId,
             context.Packet.Kind,
             context.Packet.TargetId,
             context.Packet.Amount).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, EntityOpCode.AllocateCharacterPoint).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.AllocateCharacterPoint, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1205</c>. Starts resting (bed sleep or sitting) or stands the player up (ADR-018).</summary>
     [PacketOpcode(EntityOpCode.RestRequest)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleRestRequestAsync(IPacketContext<EntityRestRequest> context)
+    [PacketRateLimit(20, 5)]
+    public async ValueTask HandleRestRequestAsync(IPacketContext<EntityRestRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         bool rest = context.Packet.Rest;
         IPacketSender sender = context.Sender;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await s_world.SubmitSetRestingAsync(connectionId, rest).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, EntityOpCode.RestRequest).ConfigureAwait(false);
+        CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        WorldMutationOutcome outcome = await _world.SubmitSetRestingAsync(connectionId, rest).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.RestRequest, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4079</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
     [PacketOpcode(ItemOpCode.RespawnRequest)]
     [PacketPermission(PermissionLevel.USER)]
-    public static async ValueTask HandleRespawnRequestAsync(IPacketContext<RespawnRequest> context)
+    [PacketRateLimit(20, 5)]
+    public async ValueTask HandleRespawnRequestAsync(IPacketContext<RespawnRequest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
-        ulong connectionId = s_transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await s_world.SubmitRespawnAsync(connectionId).ConfigureAwait(false);
-        await PacketReplyHelper.SendMutationAsync(sender, outcome.Status, ItemOpCode.RespawnRequest).ConfigureAwait(false);
+        CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        WorldMutationOutcome outcome = await _world.SubmitRespawnAsync(connectionId).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.RespawnRequest, ct).ConfigureAwait(false);
     }
 }

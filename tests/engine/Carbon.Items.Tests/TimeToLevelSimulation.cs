@@ -2,7 +2,6 @@
 
 using System;
 using System.IO;
-using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;

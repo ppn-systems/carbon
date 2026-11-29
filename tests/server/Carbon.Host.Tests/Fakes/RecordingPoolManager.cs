@@ -10,9 +10,10 @@ namespace Carbon.Host.Tests.Fakes;
 /// <summary>
 /// An <see cref="IObjectPoolManager"/> that tracks every rented instance (ADR-043 tests): it reuses returned instances
 /// last-in first-out, counts a return of an instance that is not outstanding as a double return instead of pooling it
-/// again, and never resets a packet itself, so a <see cref="PacketPool"/> that skipped <see cref="IPoolable.ResetForPool"/>
-/// would hand the next caller a dirty packet. Thread-safe: packets are rented on the test thread and returned by the
-/// dispatchers on the thread pool; <see cref="WaitForOutstanding"/> waits for a return without polling.
+/// again, invokes <see cref="IPoolRentable.OnRent"/> on rent so <c>PacketBase.Dispose</c> returns leased packets to
+/// <c>PacketRegistry</c>, and calls <see cref="IPoolable.ResetForPool"/> on return. Thread-safe: packets are rented on
+/// the test thread and returned by the dispatchers on the thread pool; <see cref="WaitForOutstanding"/> waits for a
+/// return without polling.
 /// </summary>
 internal sealed class RecordingPoolManager : IObjectPoolManager
 {
@@ -95,6 +96,11 @@ internal sealed class RecordingPoolManager : IObjectPoolManager
         lock (_gate)
         {
             T instance = _free.TryGetValue(typeof(T), out Stack<object>? free) && free.Count > 0 ? (T)free.Pop() : new T();
+            if (instance is IPoolRentable rentable)
+            {
+                rentable.OnRent();
+            }
+
             _ = _outstanding.Add(instance);
             _rents++;
             return instance;
@@ -105,6 +111,7 @@ internal sealed class RecordingPoolManager : IObjectPoolManager
         where T : IPoolable
     {
         ArgumentNullException.ThrowIfNull(obj);
+        obj.ResetForPool();
         lock (_gate)
         {
             if (!_outstanding.Remove(obj))

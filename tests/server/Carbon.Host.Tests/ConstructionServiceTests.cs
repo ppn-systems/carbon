@@ -10,7 +10,9 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
@@ -104,7 +106,7 @@ public sealed class ConstructionServiceTests
     [Fact]
     public void ToOutcome_ReportsTheRevisionOnlyOnSuccess()
     {
-        ConstructionService.ToOutcome(BuildMutationResult.Fail(BuildResultCode.PermissionDenied), 7U)
+        ConstructionService.ToOutcome(BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied), 7U)
             .Should().Be(new WorldMutationOutcome(OpStatus.Forbidden, 0U));
     }
 
@@ -153,13 +155,15 @@ public sealed class ConstructionServiceTests
             ItemArchetype? best = null;
             foreach (ItemArchetype item in _rules.Items.All)
             {
-                if (item.Category == ItemCategory.Tool && (best is null || item.HarvestTier > best.HarvestTier))
+                if (item.Category == ItemCategory.Tool &&
+                    (item.Capabilities & ToolCapabilities.Build) != 0 &&
+                    (best is null || item.HarvestTier > best.HarvestTier))
                 {
                     best = item;
                 }
             }
 
-            return best ?? throw new InvalidOperationException("The shipped catalog has no tools.");
+            return best ?? throw new InvalidOperationException("The shipped catalog has no builder hammers.");
         }
     }
 

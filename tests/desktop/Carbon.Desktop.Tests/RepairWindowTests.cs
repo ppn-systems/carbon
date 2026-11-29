@@ -9,9 +9,10 @@ using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -154,8 +155,7 @@ public sealed class RepairWindowTests
 
     private static ItemRules SyncedRules()
     {
-        string root = FindRepositoryRoot();
-        byte[] Read(string name) => File.ReadAllBytes(Path.Combine(root, "resources", "config", name + ".json"));
+        byte[] Read(string name) => File.ReadAllBytes(RepositoryPaths.ConfigFile(name + ".json"));
         string ironFamily = "\"item\": \"iron_ingot\", \"qty\": 2 } ],\n      \"items\": [ \"iron_sword\"";
         string repair = Encoding.UTF8.GetString(Read("repair"));
         repair.Should().Contain(ironFamily);
@@ -165,16 +165,5 @@ public sealed class RepairWindowTests
         synced.Apply(new ConfigCatalog(1, [Entry("items", Read("items")), Entry("recipes", Read("recipes")), Entry("enhancement", Read("enhancement")), Entry("repair", patched)]))
             .Should().BeTrue();
         return synced.Rules;
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new DirectoryNotFoundException("Carbon.slnx not found above the test output.");
     }
 }

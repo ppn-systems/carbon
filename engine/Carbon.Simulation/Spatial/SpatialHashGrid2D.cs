@@ -74,7 +74,7 @@ public sealed class SpatialHashGrid2D
     /// </summary>
     /// <param name="entityId">Unique integer entity identifier.</param>
     /// <param name="worldBounds">World-space AABB bounds of the entity.</param>
-    public void Insert(int entityId, in AABB2D worldBounds)
+    public void Insert(int entityId, in Aabb2D worldBounds)
     {
         CellCoord min = this.WorldToCell(worldBounds.Min);
         CellCoord max = this.WorldToCell(worldBounds.Max);
@@ -99,7 +99,7 @@ public sealed class SpatialHashGrid2D
     /// <param name="entityId">Unique integer entity identifier.</param>
     /// <param name="worldBounds">Current world-space AABB bounds.</param>
     /// <returns><see langword="true"/> if any occupied cell changed; otherwise, <see langword="false"/>.</returns>
-    public bool Update(int entityId, in AABB2D worldBounds)
+    public bool Update(int entityId, in Aabb2D worldBounds)
     {
         CellCoord min = this.WorldToCell(worldBounds.Min);
         CellCoord max = this.WorldToCell(worldBounds.Max);

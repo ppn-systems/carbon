@@ -49,7 +49,7 @@ public sealed class WorldDebugOverridesTests
         overrides.SpawnOffset.Should().Be((3, 4));
         overrides.StartHour.Should().Be(23.5f);
         overrides.StartLevel.Should().Be(25);
-        overrides.ForgeKit.Should().BeTrue();
+        overrides.UseForgeKit.Should().BeTrue();
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class WorldDebugOverridesTests
         _ = world.ApplyDebugOverrides(new WorldDebugOverrides { StartLevel = 25 });
         CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Shot", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
 
-        EnterWorldResult entered = world.TryEnterWorld(5UL, hero);
+        EnterWorldOutcome entered = world.TryEnterWorld(5UL, hero);
 
         entered.Level.Should().Be(25, "screenshots of the character panel need a mid-level character with points");
     }
@@ -125,7 +125,7 @@ public sealed class WorldDebugOverridesTests
         32f,
         0.0008f,
         30,
-        Substitute.For<IChunkDeltaRepository>(),
+        Substitute.For<IChunkDeltaStore>(),
         Substitute.For<ICharacterStore>(),
         Substitute.For<Carbon.Abstractions.World.IWorldOutboundSink>());
 }

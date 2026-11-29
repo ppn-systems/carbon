@@ -11,6 +11,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using FluentAssertions;
@@ -148,25 +149,31 @@ public sealed class RememberTokenTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-remember-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
-            SqliteRememberTokenStore tokens = new(factory);
-            using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher(), rememberTokens: tokens);
-            AuthOutcome registered = await auth.RegisterAsync("remembered", "secret-pass", CarbonProtocol.Version).ConfigureAwait(true);
+            Bytes32 tokenCopy;
+            {
+                using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+                await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+                SqliteRememberTokenStore tokens = new(factory);
+                using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher(), rememberTokens: tokens);
+                AuthOutcome registered = await auth.RegisterAsync("remembered", "secret-pass", CarbonProtocol.Version).ConfigureAwait(true);
 
-            RememberTokenIssue first = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
-            RememberTokenIssue second = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
-            AuthOutcome signedIn = await auth.LoginWithRememberTokenAsync(first.Token, CarbonProtocol.Version).ConfigureAwait(true);
-            await auth.RevokeRememberTokenAsync(first.Token).ConfigureAwait(true);
-            AuthOutcome afterRevoke = await auth.LoginWithRememberTokenAsync(first.Token, CarbonProtocol.Version).ConfigureAwait(true);
-            AuthOutcome otherDevice = await auth.LoginWithRememberTokenAsync(second.Token, CarbonProtocol.Version).ConfigureAwait(true);
+                RememberTokenIssue first = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
+                RememberTokenIssue second = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
+                AuthOutcome signedIn = await auth.LoginWithRememberTokenAsync(first.Token, CarbonProtocol.Version).ConfigureAwait(true);
+                await auth.RevokeRememberTokenAsync(first.Token).ConfigureAwait(true);
+                AuthOutcome afterRevoke = await auth.LoginWithRememberTokenAsync(first.Token, CarbonProtocol.Version).ConfigureAwait(true);
+                AuthOutcome otherDevice = await auth.LoginWithRememberTokenAsync(second.Token, CarbonProtocol.Version).ConfigureAwait(true);
 
-            signedIn.Status.Should().Be(AuthStatus.Ok);
-            signedIn.AccountId.Should().Be(registered.AccountId);
-            afterRevoke.Status.Should().Be(AuthStatus.InvalidCredentials, "the revoked row is deleted");
-            otherDevice.Status.Should().Be(AuthStatus.Ok, "revoking one device leaves the others signed in");
-            (await tokens.FindAsync(new Bytes32(SHA256.HashData(second.Token.AsSpan()))).ConfigureAwait(true)).Should().NotBeNull();
-            (await File.ReadAllBytesAsync(dbPath).ConfigureAwait(true)).AsSpan().IndexOf(second.Token.AsSpan()).Should().Be(-1, "the database holds only token hashes");
+                signedIn.Status.Should().Be(AuthStatus.Ok);
+                signedIn.AccountId.Should().Be(registered.AccountId);
+                afterRevoke.Status.Should().Be(AuthStatus.InvalidCredentials, "the revoked row is deleted");
+                otherDevice.Status.Should().Be(AuthStatus.Ok, "revoking one device leaves the others signed in");
+                (await tokens.FindAsync(new Bytes32(SHA256.HashData(second.Token.AsSpan()))).ConfigureAwait(true)).Should().NotBeNull();
+                tokenCopy = second.Token;
+            }
+
+            SqliteConnection.ClearAllPools();
+            (await File.ReadAllBytesAsync(dbPath).ConfigureAwait(true)).AsSpan().IndexOf(tokenCopy.AsSpan()).Should().Be(-1, "the database holds only token hashes");
         }
         finally
         {

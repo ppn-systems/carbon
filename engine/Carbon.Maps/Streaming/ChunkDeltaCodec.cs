@@ -1,0 +1,513 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Buffers;
+using System.Buffers.Binary;
+using System.Collections.Generic;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using Carbon.Maps.Props;
+
+namespace Carbon.Maps.Streaming;
+
+/// <summary>
+/// Deterministic binary v7 codec for <see cref="ChunkDelta"/> persistence and replication.
+/// </summary>
+internal static class ChunkDeltaCodec
+{
+    private const byte FormatVersion = 7;
+    private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
+    private const int TileSize = 2 + 1 + 4 + 4 + 4 + 1 + 1 + 1;
+    private const int PropSize = 2 + 1 + 4 + 4 + 1 + 4 + 2;
+    private const int StructureSize = 2 + 1 + 1 + 1 + 1 + 1 + 1 + 4 + 4 + 4;
+    private const int SiteBaseSize = 2 + 1 + 1 + 1 + 1 + 1 + 8 + 4 + 1;
+    private const int RecordSize = 2 + 8 + 1 + 1 + 1 + 1;
+    private const int PlantedSize = 2 + 1;
+
+    public static byte[] Serialize(ChunkDelta delta, ulong currentTick)
+    {
+        ArgumentNullException.ThrowIfNull(delta);
+
+        int siteBytes = 0;
+        foreach (ConstructionSite site in delta.Sites.Values)
+        {
+            siteBytes += SiteBaseSize + (site.CostEntryCount * 4);
+        }
+
+        int totalSize = HeaderSize +
+            2 + (delta.Tiles.Count * TileSize) +
+            2 + (delta.PropStates.Count * PropSize) +
+            2 + (delta.Structures.Count * StructureSize) +
+            2 + siteBytes +
+            2 + (delta.StructureRecords.Count * RecordSize) +
+            2 + (delta.PlantedProps.Count * PlantedSize) +
+            2 + (delta.NoRoofTiles.Count * 2);
+
+        byte[] buffer = new byte[totalSize];
+        Span<byte> span = buffer;
+        span[0] = FormatVersion;
+        BinaryPrimitives.WriteUInt16LittleEndian(span[1..], delta.GeneratorVersion);
+        BinaryPrimitives.WriteInt32LittleEndian(span[3..], delta.ChunkX);
+        BinaryPrimitives.WriteInt32LittleEndian(span[7..], delta.ChunkY);
+        BinaryPrimitives.WriteUInt32LittleEndian(span[11..], delta.Revision);
+
+        int maxKeys = Math.Max(
+            delta.RawTiles.Count,
+            Math.Max(
+                delta.RawPropStates.Count,
+                Math.Max(
+                    delta.RawStructures.Count,
+                    Math.Max(
+                        delta.RawSites.Count,
+                        Math.Max(
+                            delta.RawRecords.Count,
+                            Math.Max(delta.RawPlanted.Count, delta.RawNoRoof.Count))))));
+        int[]? keyBuffer = maxKeys > 0 ? ArrayPool<int>.Shared.Rent(maxKeys) : null;
+        try
+        {
+            int o = HeaderSize;
+            o = WriteTiles(delta, span, o, keyBuffer);
+            o = WritePropStates(delta, currentTick, span, o, keyBuffer);
+            o = WriteStructures(delta, span, o, keyBuffer);
+            o = WriteSites(delta, span, o, keyBuffer);
+            o = WriteRecords(delta, span, o, keyBuffer);
+            o = WritePlanted(delta, span, o, keyBuffer);
+            _ = WriteNoRoof(delta, span, o, keyBuffer);
+            return buffer;
+        }
+        finally
+        {
+            if (keyBuffer is not null)
+            {
+                ArrayPool<int>.Shared.Return(keyBuffer);
+            }
+        }
+    }
+
+    public static ChunkDelta Deserialize(ReadOnlySpan<byte> data, ulong currentTick)
+    {
+        if (data.Length < HeaderSize + 4 || data[0] != FormatVersion)
+        {
+            throw new FormatException(data.Length > 0 && data[0] is > 0 and < FormatVersion
+                ? $"Chunk delta format {data[0]} is retired."
+                : "Unknown or truncated chunk delta.");
+        }
+
+        ushort generatorVersion = BinaryPrimitives.ReadUInt16LittleEndian(data[1..]);
+        int chunkX = BinaryPrimitives.ReadInt32LittleEndian(data[3..]);
+        int chunkY = BinaryPrimitives.ReadInt32LittleEndian(data[7..]);
+        uint revision = BinaryPrimitives.ReadUInt32LittleEndian(data[11..]);
+        ChunkDelta delta = ChunkDelta.CreateDeserialized(chunkX, chunkY, generatorVersion);
+
+        int o = HeaderSize;
+        o = ReadTiles(delta, data, o);
+        o = ReadPropStates(delta, data, o, currentTick);
+        o = ReadStructures(delta, data, o);
+        o = ReadSites(delta, data, o);
+        o = ReadRecords(delta, data, o);
+        o = ReadPlanted(delta, data, o);
+        _ = ReadNoRoof(delta, data, o);
+
+        delta.RestoreRevision(revision);
+        return delta;
+    }
+
+    private static int WriteTiles(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
+    {
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawTiles, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
+        o += 2;
+        foreach (int key in keys)
+        {
+            MapTile t = delta.RawTiles[key];
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            span[o + 2] = (byte)t.Biome;
+            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 3)..], t.Elevation);
+            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 7)..], t.Temperature);
+            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 11)..], t.Moisture);
+            span[o + 15] = t.IsSolid ? (byte)1 : (byte)0;
+            span[o + 16] = t.Variant;
+            span[o + 17] = t.HeightLevel;
+            o += TileSize;
+        }
+
+        return o;
+    }
+
+    private static int WritePropStates(ChunkDelta delta, ulong currentTick, Span<byte> span, int o, int[]? keyBuffer)
+    {
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawPropStates, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
+        o += 2;
+        foreach (int key in keys)
+        {
+            PropDestructibility p = delta.RawPropStates[key];
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            span[o + 2] = (byte)((p.IsDestructible ? 1 : 0) | (p.IsDestroyed ? 2 : 0));
+            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 3)..], p.MaxDurability);
+            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 7)..], p.CurrentDurability);
+            span[o + 11] = p.HarvestTier;
+            uint ticksLeft = 0U;
+            if (delta.TryGetRespawnTickByIndex(key, out ulong respawnAt))
+            {
+                // At least 1: a respawn that is due but not yet processed must not turn permanent on reload.
+                ulong left = respawnAt > currentTick ? respawnAt - currentTick : 1UL;
+                ticksLeft = (uint)Math.Min(left, uint.MaxValue);
+            }
+
+            BinaryPrimitives.WriteUInt32LittleEndian(span[(o + 12)..], ticksLeft);
+            TreeGrowth growth = delta.GrowthAt(key);
+            span[o + 16] = (byte)growth.Stage;
+            span[o + 17] = (byte)growth.Type;
+            o += PropSize;
+        }
+
+        return o;
+    }
+
+    private static int WriteStructures(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
+    {
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawStructures, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
+        o += 2;
+        foreach (int key in keys)
+        {
+            StructureTile s = delta.RawStructures[key];
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            span[o + 2] = (byte)s.Type;
+            span[o + 3] = (byte)s.Material;
+            span[o + 4] = (byte)s.Category;
+            span[o + 5] = (byte)(
+                (s.Destructibility.IsDestructible ? 1 : 0) |
+                (s.Destructibility.IsDestroyed ? 2 : 0) |
+                (s.HasRoof ? 4 : 0) |
+                (s.DoorState == DoorState.Open ? 8 : 0) |
+                (s.DoorState == DoorState.HoldOpen ? 16 : 0));
+            span[o + 6] = s.Destructibility.HarvestTier;
+            span[o + 7] = (byte)s.Connectivity;
+            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 8)..], s.Destructibility.MaxDurability);
+            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 12)..], s.Destructibility.CurrentDurability);
+            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 16)..], s.MoveSpeedMultiplier);
+            o += StructureSize;
+        }
+
+        return o;
+    }
+
+    private static int WriteSites(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
+    {
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawSites, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
+        o += 2;
+        foreach (int key in keys)
+        {
+            ConstructionSite site = delta.RawSites[key];
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            span[o + 2] = (byte)site.Type;
+            span[o + 3] = (byte)site.Rotation;
+            span[o + 4] = (byte)((byte)site.Stage | (site.IsReplacement ? 0x80 : 0));
+            span[o + 5] = (byte)site.Width;
+            span[o + 6] = (byte)site.Height;
+            BinaryPrimitives.WriteUInt64LittleEndian(span[(o + 7)..], site.OwnerId);
+            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 15)..], site.WorkDone);
+            span[o + 19] = (byte)site.CostEntryCount;
+            o += SiteBaseSize;
+            for (int i = 0; i < site.CostEntryCount; i++, o += 4)
+            {
+                BinaryPrimitives.WriteInt32LittleEndian(span[o..], site.GetDelivered(i));
+            }
+        }
+
+        return o;
+    }
+
+    private static int WriteRecords(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
+    {
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawRecords, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
+        o += 2;
+        foreach (int key in keys)
+        {
+            StructureRecord r = delta.RawRecords[key];
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            BinaryPrimitives.WriteUInt64LittleEndian(span[(o + 2)..], r.OwnerId);
+            span[o + 10] = r.AnchorOffsetX;
+            span[o + 11] = r.AnchorOffsetY;
+            span[o + 12] = (byte)r.Rotation;
+            span[o + 13] = (byte)r.FloorBeneath;
+            o += RecordSize;
+        }
+
+        return o;
+    }
+
+    private static int WritePlanted(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
+    {
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawPlanted, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
+        o += 2;
+        foreach (int key in keys)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            span[o + 2] = (byte)delta.RawPlanted[key];
+            o += PlantedSize;
+        }
+
+        return o;
+    }
+
+    private static int WriteNoRoof(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
+    {
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawNoRoof, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
+        o += 2;
+        foreach (int key in keys)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            o += 2;
+        }
+
+        return o;
+    }
+
+    private static int ReadTiles(ChunkDelta delta, ReadOnlySpan<byte> data, int o)
+    {
+        int tiles = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        Require(data, o + (tiles * TileSize) + 2);
+        for (int i = 0; i < tiles; i++, o += TileSize)
+        {
+            int key = ReadIndex(data[o..]);
+            delta.RawTiles[key] = new MapTile(
+                (BiomeType)data[o + 2],
+                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 3)..]),
+                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 7)..]),
+                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 11)..]),
+                data[o + 15] != 0,
+                data[o + 16],
+                data[o + 17]);
+        }
+
+        return o;
+    }
+
+    private static int ReadPropStates(ChunkDelta delta, ReadOnlySpan<byte> data, int o, ulong currentTick)
+    {
+        int props = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        Require(data, o + (props * PropSize));
+        for (int i = 0; i < props; i++, o += PropSize)
+        {
+            int key = ReadIndex(data[o..]);
+            byte flags = data[o + 2];
+            PropDestructibility state = new(
+                (flags & 1) != 0,
+                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 3)..]),
+                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 7)..]),
+                data[o + 11],
+                (flags & 2) != 0);
+            delta.RawPropStates[key] = state;
+            TreeGrowthStage stage = (TreeGrowthStage)data[o + 16];
+            if (stage is not (TreeGrowthStage.Mature or TreeGrowthStage.Stump or TreeGrowthStage.Sapling or TreeGrowthStage.Young))
+            {
+                throw new FormatException("Chunk delta prop growth stage is unknown.");
+            }
+
+            if (stage != TreeGrowthStage.Mature)
+            {
+                delta.RawPropStages[key] = new TreeGrowth(stage, (MapPropType)data[o + 17]);
+            }
+
+            if (!state.IsDestroyed && stage == TreeGrowthStage.Mature)
+            {
+                continue;
+            }
+
+            if (BinaryPrimitives.ReadUInt32LittleEndian(data[(o + 12)..]) is uint ticksLeft and > 0U)
+            {
+                delta.RawPropRespawnTicks[key] = currentTick + ticksLeft;
+            }
+        }
+
+        return o;
+    }
+
+    private static int ReadStructures(ChunkDelta delta, ReadOnlySpan<byte> data, int o)
+    {
+        Require(data, o + 2);
+        int structures = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        Require(data, o + (structures * StructureSize));
+        for (int i = 0; i < structures; i++, o += StructureSize)
+        {
+            int key = ReadIndex(data[o..]);
+            byte flags = data[o + 5];
+            PropDestructibility destructibility = new(
+                (flags & 1) != 0,
+                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 8)..]),
+                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 12)..]),
+                data[o + 6],
+                (flags & 2) != 0);
+            delta.RawStructures[key] = new StructureTile(
+                (StructureType)data[o + 2],
+                (StructureMaterial)data[o + 3],
+                (StructureCategory)data[o + 4],
+                destructibility,
+                (flags & 16) != 0 ? DoorState.HoldOpen : (flags & 8) != 0 ? DoorState.Open : DoorState.Closed,
+                (WallConnectivityMask)data[o + 7],
+                (flags & 4) != 0,
+                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 16)..]));
+        }
+
+        return o;
+    }
+
+    private static int ReadSites(ChunkDelta delta, ReadOnlySpan<byte> data, int o)
+    {
+        Require(data, o + 2);
+        int sites = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        for (int i = 0; i < sites; i++)
+        {
+            Require(data, o + SiteBaseSize);
+            int key = ReadIndex(data[o..]);
+            int width = data[o + 5];
+            int height = data[o + 6];
+            int costEntries = data[o + 19];
+            byte rawStage = data[o + 4];
+            ConstructionStage stage = (ConstructionStage)(rawStage & 0x7F);
+            bool isReplacement = (rawStage & 0x80) != 0;
+            if (width is < 1 or > ConstructionSite.MaxFootprintSide || height is < 1 or > ConstructionSite.MaxFootprintSide ||
+                stage is not (ConstructionStage.Blueprint or ConstructionStage.Frame))
+            {
+                throw new FormatException("Chunk delta construction site is malformed.");
+            }
+
+            ConstructionSite site = new(
+                (StructureType)data[o + 2],
+                (StructureRotation)data[o + 3],
+                BinaryPrimitives.ReadUInt64LittleEndian(data[(o + 7)..]),
+                width,
+                height,
+                costEntries)
+            {
+                Stage = stage,
+                IsReplacement = isReplacement,
+                WorkDone = BinaryPrimitives.ReadSingleLittleEndian(data[(o + 15)..])
+            };
+            o += SiteBaseSize;
+            Require(data, o + (costEntries * 4));
+            for (int c = 0; c < costEntries; c++, o += 4)
+            {
+                site.SetDelivered(c, BinaryPrimitives.ReadInt32LittleEndian(data[o..]));
+            }
+
+            delta.RawSites[key] = site;
+        }
+
+        return o;
+    }
+
+    private static int ReadRecords(ChunkDelta delta, ReadOnlySpan<byte> data, int o)
+    {
+        Require(data, o + 2);
+        int records = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        Require(data, o + (records * RecordSize));
+        for (int i = 0; i < records; i++, o += RecordSize)
+        {
+            int key = ReadIndex(data[o..]);
+            delta.RawRecords[key] = new StructureRecord(
+                BinaryPrimitives.ReadUInt64LittleEndian(data[(o + 2)..]),
+                data[o + 10],
+                data[o + 11],
+                (StructureRotation)data[o + 12],
+                (StructureType)data[o + 13]);
+        }
+
+        return o;
+    }
+
+    private static int ReadPlanted(ChunkDelta delta, ReadOnlySpan<byte> data, int o)
+    {
+        Require(data, o + 2);
+        int planted = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        Require(data, o + (planted * PlantedSize));
+        for (int i = 0; i < planted; i++, o += PlantedSize)
+        {
+            MapPropType type = (MapPropType)data[o + 2];
+            delta.RawPlanted[ReadIndex(data[o..])] = MapProp.IsTree(type)
+                ? type
+                : throw new FormatException("Chunk delta planted prop is not a tree.");
+        }
+
+        return o;
+    }
+
+    private static int ReadNoRoof(ChunkDelta delta, ReadOnlySpan<byte> data, int o)
+    {
+        Require(data, o + 2);
+        int noRoof = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        Require(data, o + (noRoof * 2));
+        for (int i = 0; i < noRoof; i++, o += 2)
+        {
+            _ = delta.RawNoRoof.Add(ReadIndex(data[o..]));
+        }
+
+        return o;
+    }
+
+    private static ReadOnlySpan<int> CollectSortedKeys<TValue>(Dictionary<int, TValue> source, int[]? keyBuffer)
+    {
+        if (source.Count == 0)
+        {
+            return ReadOnlySpan<int>.Empty;
+        }
+
+        int count = 0;
+        foreach (int key in source.Keys)
+        {
+            keyBuffer![count++] = key;
+        }
+
+        Span<int> span = keyBuffer.AsSpan(0, count);
+        span.Sort();
+        return span;
+    }
+
+    private static ReadOnlySpan<int> CollectSortedKeys(HashSet<int> source, int[]? keyBuffer)
+    {
+        if (source.Count == 0)
+        {
+            return ReadOnlySpan<int>.Empty;
+        }
+
+        int count = 0;
+        foreach (int key in source)
+        {
+            keyBuffer![count++] = key;
+        }
+
+        Span<int> span = keyBuffer.AsSpan(0, count);
+        span.Sort();
+        return span;
+    }
+
+    private static void Require(ReadOnlySpan<byte> data, int length)
+    {
+        if (data.Length < length)
+        {
+            throw new FormatException("Truncated chunk delta.");
+        }
+    }
+
+    private static int ReadIndex(ReadOnlySpan<byte> data)
+    {
+        int key = BinaryPrimitives.ReadUInt16LittleEndian(data);
+        return key < Chunk2D.Size * Chunk2D.Size ? key : throw new FormatException("Chunk delta tile index out of range.");
+    }
+}

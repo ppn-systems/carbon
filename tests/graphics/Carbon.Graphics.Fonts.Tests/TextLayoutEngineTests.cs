@@ -38,7 +38,7 @@ public sealed class TextLayoutEngineTests
         ReadOnlySpan<char> text = "hello"; // 5 letters * 10 advance = 50px
 
         // Act
-        TextMeasureResult result = TextLayoutEngine.Measure(_atlas, _metrics, text, TextLayoutOptions.Default);
+        TextMeasureOutcome result = TextLayoutEngine.Measure(_atlas, _metrics, text, TextLayoutOptions.Default);
 
         // Assert
         result.LineCount.Should().Be(1);
@@ -53,7 +53,7 @@ public sealed class TextLayoutEngineTests
         ReadOnlySpan<char> text = "hello\nworld";
 
         // Act
-        TextMeasureResult result = TextLayoutEngine.Measure(_atlas, _metrics, text, TextLayoutOptions.Default);
+        TextMeasureOutcome result = TextLayoutEngine.Measure(_atlas, _metrics, text, TextLayoutOptions.Default);
 
         // Assert
         result.LineCount.Should().Be(2);
@@ -69,11 +69,36 @@ public sealed class TextLayoutEngineTests
         TextLayoutOptions options = new(maxWidth: 60f, wordWrap: true);
 
         // Act
-        TextMeasureResult result = TextLayoutEngine.Measure(_atlas, _metrics, text, options);
+        TextMeasureOutcome result = TextLayoutEngine.Measure(_atlas, _metrics, text, options);
 
         // Assert
         result.LineCount.Should().Be(2);
         result.Width.Should().Be(50f);
+    }
+
+    [Fact]
+    public void Measure_WithCrLfAndTrailingNewline_CountsTrailingEmptyLine()
+    {
+        ReadOnlySpan<char> text = "hi\r\nthere\n";
+
+        TextMeasureOutcome result = TextLayoutEngine.Measure(_atlas, _metrics, text, TextLayoutOptions.Default);
+
+        result.LineCount.Should().Be(3);
+        result.Width.Should().Be(50f);
+        result.Height.Should().Be(60f);
+    }
+
+    [Fact]
+    public void Measure_SingleWordExceedingMaxWidth_BreaksByCharacter()
+    {
+        ReadOnlySpan<char> text = "abcde"; // 50px total
+        TextLayoutOptions options = new(maxWidth: 25f, wordWrap: true);
+
+        TextMeasureOutcome result = TextLayoutEngine.Measure(_atlas, _metrics, text, options);
+
+        result.LineCount.Should().Be(3);
+        result.Width.Should().Be(20f);
+        result.Height.Should().Be(60f);
     }
 }
 

@@ -1,10 +1,9 @@
-# ADR-043: Pool Outbound Packets Through IObjectPoolManager
+# ADR-043: Pool Outbound Packets Through Nalix PacketFactory and IObjectPoolManager
 
-- **Date**: 2026-11-27
-- **Status**: Accepted (by the orchestrator, with the conditions in D2, D3 and D6)
-- **Amends**: AGENTS.md rule 4 and the `carbon-packets`, `carbon-handlers`, `do-not-do` and `performance-aot` skills, which
-  name `PacketFactory<T>.Acquire()` as the zero-allocation way to send a packet
-- **Scope**: `server/Carbon.Host` (`PacketPool`, `WorldOutboundSink`, `Program`), `tests/server`, `AGENTS.md`, `.claude/skills/`
+- **Date**: 2026-11-27 (amended 2026-11-28 to resolve D6)
+- **Status**: Accepted (superseded custom wrapper by D6 resolution: Nalix `PacketRegistry.Configure` + `PacketFactory<T>.Acquire`)
+- **Amends**: AGENTS.md rule 4 and the `carbon-packets`, `carbon-handlers`, `do-not-do` and `performance-aot` skills
+- **Scope**: `server/Carbon.Host` (`WorldOutboundSink`, `Program`), `desktop/Carbon.Desktop` (`Program`), `tests/server`, `tests/desktop`, `AGENTS.md`, `.claude/skills/`
 
 ## Context
 
@@ -35,34 +34,15 @@ not pool in our setup is not visible through the public API. The server never re
 
 ## Decision
 
-1. **D1 — One pool for outbound packets.** `server/Carbon.Host/PacketPool.cs` wraps an `IObjectPoolManager`. The host
-   creates one `PacketPool` (over its own `ObjectPoolManager`) for its lifetime and passes it to `WorldOutboundSink`.
-   No global registration is needed: the sink is the only user. `Rent<T>()` returns a `PacketLease<T>` struct over
-   `Get<T>()`, and disposing the lease returns the packet. All 22 sink dispatchers use it in place of
-   `PacketFactory<T>.Acquire()`. Every lease is per connection: no packet instance is shared between recipients, so a
-   packet always goes back after its one send.
-2. **D2 — Return after the send completes, exactly once.** The lease is a `using` declaration in the dispatcher, around
-   the awaited send and inside its `try/catch`. The packet goes back only when the send has completed, failed or been
-   cancelled, never while the transport may still read it, and exactly once. Pooled delta columns (PERF-3) are cleared
-   before the return, as before. `PacketPoolTests` hold sends pending on a controlled connection: the packet stays
-   rented until the send ends, a second send gets a different instance, and failed and cancelled sends return the packet
-   once.
-3. **D3 — Reset on return.** `PacketPool` calls `IPoolable.ResetForPool` itself before returning a packet. It does
-   not rely on the manager, so a pool manager that does not reset cannot leak data. `PacketResetCoverageTests` checks,
-   by reflection over every server-to-client packet type in the contracts assemblies, that no `[SerializeOrder]` field
-   keeps a previous value after `ResetForPool`. It found no leftover in the 31 types. A field with an initializer
-   (`Level = 1`, `XpToNextLevel = 100`, `EatProgress = -1`) resets to its type default instead. Two more tests cover
-   this. One requires a reset packet of every pooled type to equal a fresh one, except an explicit list of known
-   deviations, so a new field with an initializer fails until someone looks at it. The other requires the sink to set
-   every such field on every send, so a pooled packet never sends 0 where a fresh one would send the initializer.
-4. **D4 — Guard.** `RealOutboundSinkTests.StepFixedTick_RealSinkWithSynchronousConnections_StaysWithinTheTickAllocationBudget`
-   measures the steady tick through the real sink with the shared `AllocationProbe` and asserts the existing 32 B/tick
-   budget. It measured 974 B/tick before and 1.2 B/tick after, the same as with the null sink.
-5. **D5 — Docs.** AGENTS.md rule 4 and the `carbon-packets`, `carbon-handlers`, `do-not-do` and `performance-aot` skills
-   name `PacketPool.Rent<T>()` for outbound packets. Handler replies keep `PacketFactory<T>.Acquire()`: one packet per
-   reply, which is accepted because replies are not per tick.
-6. **D6 — Open item.** Ask Nalix's maintainers whether a setup step makes `PacketFactory<T>.Acquire()` pool. If one
-   exists, the handlers can pool too, and `PacketPool` may become unnecessary. This does not block this decision.
+1. **D1 — Original workaround (`PacketPool`), now retired by D6 resolution.** Originally, `server/Carbon.Host/PacketPool.cs` wrapped an `IObjectPoolManager` and exposed `Rent<T>()` / `PacketLease<T>` because `PacketFactory<T>.Acquire()` allocated when `PacketRegistry.Manager` was unconfigured in isolated tests. With `Nalix.Codec.DataFrames.PacketRegistry.Configure(IObjectPoolManager)` identified (resolving D6), custom `PacketPool` and `PacketLease<T>` are removed:
+   - On the server (`Carbon.Host`), `NetworkApplication.RunAsync()` (`ActivateAsync()`) automatically creates a single `ObjectPoolManager`, sets `ObjectPoolManager.Shared`, registers it in `InstanceManager`, and calls `PacketRegistry.Configure(...)`.
+   - On the desktop client (`Carbon.Desktop/Program.cs`), startup creates `ObjectPoolManager`, calls `ObjectPoolManager.Configure(...)` and `PacketRegistry.Configure(ObjectPoolManager.Shared)`, and resets `PacketRegistry.Configure(null)` on shutdown.
+   - All hot-path outbound sends in `WorldOutboundSink`, handler replies, and client sends lease directly via `PacketFactory<T>.Acquire()` (`PacketScope<T>`). Isolated tests that do not run `NetworkApplication.RunAsync()` configure `PacketRegistry.Configure(...)` within a serialized xUnit collection (`PacketRegistryTestGroup`).
+2. **D2 — Return after the send completes, exactly once.** The lease (`using PacketScope<T> lease = PacketFactory<T>.Acquire();`) is declared in the dispatcher around the awaited send and inside its `try/catch`. The packet goes back only when the send has completed, failed or been cancelled, never while the transport may still read it, and exactly once. Pooled delta and status-effect columns (PERF-3, ALLOC-6) are cleared before returning the lease. `PacketPoolTests` holds sends pending on a controlled connection with `RecordingPoolManager` wired via `PacketRegistry.Configure`: the packet stays rented until the send ends, a second send gets a different instance, and failed and cancelled sends return the packet once.
+3. **D3 — Reset on return.** Nalix's `ObjectPoolManager.Return<T>` invokes `IPoolable.ResetForPool` when returning a packet rented via `OnRent()`. `PacketResetCoverageTests` checks, by reflection over every server-to-client packet type in the contracts assemblies, that no `[SerializeOrder]` field keeps a previous value after `ResetForPool`. It found no leftover in the 31 types. A field with an initializer (`Level = 1`, `XpToNextLevel = 100`, `EatProgress = -1`) resets to its type default instead. Two more tests cover this: one requires a reset packet of every pooled type to equal a fresh one except an explicit list of known deviations, and the other requires the sink to set every such field on every send.
+4. **D4 — Guard.** `RealOutboundSinkTests.StepFixedTick_RealSinkWithSynchronousConnections_StaysWithinTheTickAllocationBudget` measures the steady tick through the real sink with `PacketRegistry.Configure(pool)` and asserts the 32 B/tick budget.
+5. **D5 — Docs.** `AGENTS.md` rule 4 and the `carbon-packets`, `carbon-handlers`, `do-not-do` and `performance-aot` skills standardize on `PacketFactory<T>.Acquire()` (`PacketScope<T>`) backed by `PacketRegistry.Configure` / `ObjectPoolManager.Shared`.
+6. **D6 — Resolved (2026-11-28).** Confirmed in `Nalix 14.4.0`: `PacketFactory<T>.Acquire()` pools whenever `PacketRegistry.Configure(IObjectPoolManager)` has been called, which `NetworkApplication.RunAsync()` / `ActivateAsync()` does automatically on the server host. `PacketPool` and `PacketLease<T>` have been deleted.
 
 ## Alternatives Considered
 

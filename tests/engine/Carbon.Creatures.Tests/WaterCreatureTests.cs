@@ -22,6 +22,7 @@ using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -218,6 +219,7 @@ public sealed class WaterCreatureTests
                 new FixedBiomeSampler(BiomeType.LushPlains),
                 new Vector2(-1_000_000f, 0f),
                 entropy: TestGameplayKeys.Entropy(5UL),
+                effects: new TestCreatureAttackEffects(),
                 ai: new AiBehaviorSystem(this.Map.NavGrid, Tile));
         }
 

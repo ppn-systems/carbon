@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.Hud;
@@ -30,18 +31,18 @@ internal static class HudLayout
     /// <summary>Side of the square minimap viewport.</summary>
     internal const float MapSize = 180f;
 
-    /// <summary>Inner padding of the minimap frame.</summary>
+    /// <summary>Inner padding of the square minimap frame.</summary>
     internal const float MapPadding = 8f;
 
-    /// <summary>Height of the minimap footer (coordinates, zoom).</summary>
-    internal const float MapFooterHeight = 20f;
+    /// <summary>Footer strip below the map reserved for tile coordinates.</summary>
+    internal const float MapFooterHeight = 12f;
 
     /// <summary>Vertical gap between stacked panels.</summary>
     internal const float Gap = 6f;
 
-    /// <summary>Gets the minimap frame (map, border and footer) at the top-right corner.</summary>
+    /// <summary>Gets the minimap frame at the top-right corner.</summary>
     internal static RectangleF GetMinimapFrameRect(int viewportWidth) =>
-        new(viewportWidth - EdgeMargin - ColumnWidth, TopMargin, ColumnWidth, MapPadding + MapSize + MapFooterHeight);
+        new(viewportWidth - EdgeMargin - ColumnWidth, TopMargin, ColumnWidth, MapSize + (MapPadding * 2f) + MapFooterHeight);
 
     /// <summary>Gets the square map viewport inside <see cref="GetMinimapFrameRect"/>.</summary>
     internal static RectangleF GetMinimapMapRect(int viewportWidth)

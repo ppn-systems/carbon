@@ -7,7 +7,7 @@ namespace Carbon.Graphics.Fonts.Model;
 /// <summary>
 /// Defines font-wide measurement metrics including line height, baseline distance, and default character spacing.
 /// </summary>
-public readonly struct FontMetrics : IEquatable<FontMetrics>
+public readonly record struct FontMetrics
 {
     /// <summary>
     /// Gets the original design point or pixel size of the font.
@@ -60,29 +60,4 @@ public readonly struct FontMetrics : IEquatable<FontMetrics>
         this.SpaceWidth = resolvedSpace;
         this.TabWidth = tabWidth ?? (resolvedSpace * 4f);
     }
-
-    /// <inheritdoc/>
-    public bool Equals(FontMetrics other) =>
-        Math.Abs(this.FontSize - other.FontSize) < 0.0001f
-        && Math.Abs(this.LineHeight - other.LineHeight) < 0.0001f
-        && Math.Abs(this.BaseLine - other.BaseLine) < 0.0001f
-        && Math.Abs(this.SpaceWidth - other.SpaceWidth) < 0.0001f
-        && Math.Abs(this.TabWidth - other.TabWidth) < 0.0001f;
-
-    /// <inheritdoc/>
-    public override bool Equals(object? obj) => obj is FontMetrics other && this.Equals(other);
-
-    /// <inheritdoc/>
-    public override int GetHashCode() =>
-        HashCode.Combine(this.FontSize, this.LineHeight, this.BaseLine, this.SpaceWidth, this.TabWidth);
-
-    /// <summary>
-    /// Compares two <see cref="FontMetrics"/> instances for equality.
-    /// </summary>
-    public static bool operator ==(FontMetrics left, FontMetrics right) => left.Equals(right);
-
-    /// <summary>
-    /// Compares two <see cref="FontMetrics"/> instances for inequality.
-    /// </summary>
-    public static bool operator !=(FontMetrics left, FontMetrics right) => !left.Equals(right);
 }

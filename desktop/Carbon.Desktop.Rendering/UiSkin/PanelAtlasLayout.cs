@@ -6,16 +6,6 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.UiSkin;
 
-/// <summary>A decoded UI panel split into its body mask and frame art (RGBA8, <paramref name="Width"/> × <paramref name="Height"/>).</summary>
-internal sealed record PanelImage(int Width, int Height, byte[] Body, byte[] Frame, bool HasFile)
-{
-    /// <summary>Gets or sets the body's pixel rectangle inside the atlas (set by <see cref="PanelAtlasLayout.Pack"/>).</summary>
-    public RectangleF BodySource { get; set; }
-
-    /// <summary>Gets or sets the frame's pixel rectangle inside the atlas (set by <see cref="PanelAtlasLayout.Pack"/>).</summary>
-    public RectangleF FrameSource { get; set; }
-}
-
 /// <summary>
 /// Packs panel bodies and frames side by side into one RGBA8 atlas (audit round 2, PERF-8). Every image gets a
 /// one-pixel border that repeats its edge pixels, so nearest-filtered sampling at a slice edge reads the same texel the

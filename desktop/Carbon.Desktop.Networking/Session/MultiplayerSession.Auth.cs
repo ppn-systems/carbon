@@ -5,36 +5,35 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Nalix.Abstractions.Primitives;
+using Nalix.Codec.Pooling;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Races;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using Nalix.Abstractions.Primitives;
-using Nalix.Codec.Pooling;
-using Nalix.SDK.Options;
-using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Session;
 
 public sealed partial class MultiplayerSession
 {
     /// <inheritdoc/>
-    public async Task<AuthenticationResult> LoginAsync(
+    public async Task<AuthOutcome> LoginAsync(
         string host,
         ushort tcpPort,
         string username,
@@ -43,12 +42,12 @@ public sealed partial class MultiplayerSession
     {
         if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
         {
-            return new AuthenticationResult(false, GameText.Get("auth.invalid_endpoint"));
+            return new AuthOutcome(false, GameText.Get("auth.invalid_endpoint"));
         }
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
         {
-            return new AuthenticationResult(false, GameText.Get("auth.credentials_required"));
+            return new AuthOutcome(false, GameText.Get("auth.credentials_required"));
         }
 
         try
@@ -66,10 +65,10 @@ public sealed partial class MultiplayerSession
                 _lastUsername = username.Trim();
                 _lastPassword = password;
                 Bytes32.Wipe(ref _lastToken);
-                return new AuthenticationResult(true, GameText.Get("auth.signed_in"), result.AccountId);
+                return new AuthOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
             }
 
-            return new AuthenticationResult(false, FormatAuthStatus(result.Status));
+            return new AuthOutcome(false, FormatAuthStatus(result.Status));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -81,12 +80,12 @@ public sealed partial class MultiplayerSession
 
             // The exception text names sockets and addresses: log it for developers, show the player plain words.
             await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
-            return new AuthenticationResult(false, GameText.Get("auth.server_unreachable"));
+            return new AuthOutcome(false, GameText.Get("auth.server_unreachable"));
         }
     }
 
     /// <inheritdoc/>
-    public async Task<AuthenticationResult> RegisterAsync(
+    public async Task<AuthOutcome> RegisterAsync(
         string host,
         ushort tcpPort,
         string username,
@@ -95,18 +94,18 @@ public sealed partial class MultiplayerSession
     {
         if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
         {
-            return new AuthenticationResult(false, GameText.Get("auth.invalid_endpoint"));
+            return new AuthOutcome(false, GameText.Get("auth.invalid_endpoint"));
         }
 
         string trimmedUser = username?.Trim() ?? string.Empty;
         if (trimmedUser.Length < 3 || trimmedUser.Length > 24)
         {
-            return new AuthenticationResult(false, GameText.Get("auth.username_length"));
+            return new AuthOutcome(false, GameText.Get("auth.username_length"));
         }
 
         if (string.IsNullOrEmpty(password) || password.Length < 6 || password.Length > 128)
         {
-            return new AuthenticationResult(false, GameText.Get("auth.password_length"));
+            return new AuthOutcome(false, GameText.Get("auth.password_length"));
         }
 
         try
@@ -133,10 +132,10 @@ public sealed partial class MultiplayerSession
                 _lastUsername = trimmedUser;
                 _lastPassword = password;
                 Bytes32.Wipe(ref _lastToken);
-                return new AuthenticationResult(true, GameText.Get("auth.registered"), result.AccountId);
+                return new AuthOutcome(true, GameText.Get("auth.registered"), result.AccountId);
             }
 
-            return new AuthenticationResult(false, FormatAuthStatus(result.Status));
+            return new AuthOutcome(false, FormatAuthStatus(result.Status));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -148,12 +147,12 @@ public sealed partial class MultiplayerSession
 
             // The exception text names sockets and addresses: log it for developers, show the player plain words.
             await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
-            return new AuthenticationResult(false, GameText.Get("auth.server_unreachable"));
+            return new AuthOutcome(false, GameText.Get("auth.server_unreachable"));
         }
     }
 
     /// <inheritdoc/>
-    public async Task<AuthenticationResult> LoginWithTokenAsync(
+    public async Task<AuthOutcome> LoginWithTokenAsync(
         string host,
         ushort tcpPort,
         Bytes32 token,
@@ -161,12 +160,12 @@ public sealed partial class MultiplayerSession
     {
         if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
         {
-            return new AuthenticationResult(false, GameText.Get("auth.invalid_endpoint"));
+            return new AuthOutcome(false, GameText.Get("auth.invalid_endpoint"));
         }
 
         if (token.IsZero)
         {
-            return new AuthenticationResult(false, GameText.Get("auth.invalid_credentials"));
+            return new AuthOutcome(false, GameText.Get("auth.invalid_credentials"));
         }
 
         try
@@ -183,10 +182,10 @@ public sealed partial class MultiplayerSession
                 _lastUsername = string.Empty;
                 _lastPassword = string.Empty;
                 _lastToken = token;
-                return new AuthenticationResult(true, GameText.Get("auth.signed_in"), result.AccountId);
+                return new AuthOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
             }
 
-            return new AuthenticationResult(false, FormatAuthStatus(result.Status), CredentialsRejected: result.Status == AuthStatus.InvalidCredentials);
+            return new AuthOutcome(false, FormatAuthStatus(result.Status), CredentialsRejected: result.Status == AuthStatus.InvalidCredentials);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -196,7 +195,7 @@ public sealed partial class MultiplayerSession
         {
             await this.TearDownTransportsAsync().ConfigureAwait(false);
             await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
-            return new AuthenticationResult(false, GameText.Get("auth.server_unreachable"));
+            return new AuthOutcome(false, GameText.Get("auth.server_unreachable"));
         }
     }
 
@@ -316,7 +315,7 @@ public sealed partial class MultiplayerSession
 
         if (reply.Status == OpStatus.Ok)
         {
-            _localLook = look;
+            _local.Look = look;
             return (true, GameText.Format("auth.character_created", new TextArg("name", trimmed)));
         }
 
@@ -377,63 +376,23 @@ public sealed partial class MultiplayerSession
 
         lock (_worldGate)
         {
-            _remoteEntities.Clear();
-            _chunkRequests.Reset();
             _combatEvents.Clear();
             _propImpactEvents.Clear();
             _strikeImpactEvents.Clear();
             _itemBreakEvents.Clear();
-            _dirtyChunks.Clear();
             _hudNotifications.Clear();
-            _reconciler.Clear();
-            _clientTick = 0U;
-            _latestServerTime = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
-            _hasServerReconcile = false;
-            _visualOffset = Vector2.Zero;
-            _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
-            _localLevel = Math.Max((ushort)1, enter.Level);
-            _localExperience = enter.Experience;
-            _localXpToNext = Math.Max(1U, enter.XpToNextLevel);
-            _localHealth = enter.CurrentHealth;
-            _localMaxHealth = MathF.Max(1f, enter.MaxHealth);
-            _localMana = enter.CurrentMana;
-            _localMaxMana = MathF.Max(1f, enter.MaxMana);
-            this.ResetStaminaPrediction(enter.CurrentStamina);
-            _localMaxStamina = MathF.Max(1f, enter.MaxStamina);
-            _localDefense = enter.Defense;
-            _localClass = (HeroArchetypeClass)enter.ClassId;
-            _localTraits = enter.Traits;
-            _skillCooldowns.Clear();
-            _ = CharacterProgressionBinaryCodec.TryDeserializeInto(enter.ProgressionBlob ?? [], _progression);
-            if (enter.UnlockedSkillMask != 0UL)
-            {
-                _progression.SetUnlockedSkillMask(_progression.UnlockedSkillMask | (Contracts.Entities.CharacterSkillMask)enter.UnlockedSkillMask);
-            }
-
-            // The server's PlayerStatsSync corrects this right after entry; until then use the synced budget.
-            _unspentStatPoints = SyncedProgressionConfig.Current?.GetUnspentStatPoints(_localLevel, _progression) ?? 0;
-            _unspentSkillPoints = CharacterProgressionPolicy.GetUnspentSkillPoints(_localLevel, _progression);
-            _remoteViewsDirty = true;
-            _cachedRemoteViews = [];
-            _lockedTargetNetworkId = 0UL;
+            this.ApplyLocalCharacterEntryLocked(enter, resetNeedsAndWallet: true);
             _forgeFeedbackTimer = 0f;
             _lastForgeSucceeded = false;
-            _wasMovingLastTick = false;
-            _idleKeepAliveTimer = 0f;
             _inventoryLoaded = false;
             _localFacingDir = new Vector2(0f, 1f);
             _localHitFlashTimer = 0f;
             _damageVignetteTimer = 0f;
             _localStatusEffects = [];
             _currentAction = ActionState.None;
-            _comboStep = 0;
             _combo.Reset();
 
             _worldSeed = enter.WorldSeed;
-            _tileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
-            _tickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
-            _localNetworkId = enter.PlayerNetworkId;
-            _ = CharacterLook.TryCreate(enter.RaceId, enter.BodyType, enter.AppearanceOptions, out _localLook);
             _activeCharacterName = _characterNames.TryGetValue(characterId, out string? cachedName)
                 ? cachedName
                 : _options.CharacterName;
@@ -517,7 +476,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public async Task InitializeAsync(CancellationToken ct = default)
     {
-        AuthenticationResult loginOutcome = await this.LoginAsync(
+        AuthOutcome loginOutcome = await this.LoginAsync(
             _options.ServerHost,
             _options.ServerTcpPort,
             _options.Username,
@@ -526,7 +485,7 @@ public sealed partial class MultiplayerSession
 
         if (!loginOutcome.Succeeded)
         {
-            AuthenticationResult regOutcome = await this.RegisterAsync(
+            AuthOutcome regOutcome = await this.RegisterAsync(
                 _options.ServerHost,
                 _options.ServerTcpPort,
                 _options.Username,

@@ -55,7 +55,7 @@ public readonly struct AtlasRegion : IEquatable<AtlasRegion>
     /// <summary>
     /// Gets a value indicating whether this region represents a valid non-empty texture slice.
     /// </summary>
-    public bool IsValid => this.Texture != null && this.Bounds.Width > 0f && this.Bounds.Height > 0f;
+    public bool IsValid => this.Texture is not null && this.Bounds.Width > 0f && this.Bounds.Height > 0f;
 
     /// <summary>
     /// Represents an empty, uninitialized atlas region.

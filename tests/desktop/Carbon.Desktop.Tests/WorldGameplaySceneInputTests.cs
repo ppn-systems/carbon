@@ -9,13 +9,20 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Progression;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
@@ -35,8 +42,8 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 {
     private readonly SubstituteWorldSession _fake = new();
     private readonly IWorldSession _session;
-    private readonly IInputManager _input = Substitute.For<IInputManager>();
-    private readonly ISceneManager _scenes = Substitute.For<ISceneManager>();
+    private readonly IInputState _input = Substitute.For<IInputState>();
+    private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
     private readonly SceneContext _context;
     private readonly WorldGameplayScene _scene;
     private readonly Vector2 _player;
@@ -96,11 +103,10 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Space);
 
         Vector2 expected = _player + (Vector2.UnitX * (32f * 1.25f));
-        _session.Received(1).TriggerPrimaryAction(expected, out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(expected, out Arg.Any<(int, int)>());
     }
 
     [Theory]
-    [InlineData(Key.Y, PlayerModalTab.Character)]
     [InlineData(Key.C, PlayerModalTab.Crafting)]
     public void TabKeys_OpenTheirTab(Key key, PlayerModalTab tab)
     {
@@ -111,11 +117,42 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
+    public void CharacterKey_Y_DoesNotOpenCharacterModal()
+    {
+        this.Press(Key.Y);
+
+        this.Hud.ShowPlayerModal.Should().BeFalse("Character Info is only opened from Inventory [I]");
+    }
+
+    [Fact]
     public void SkillsKey_WithoutClassSkills_OpensNothing()
     {
         this.Press(Key.K);
 
         this.Hud.ShowPlayerModal.Should().BeFalse("the Skills tab needs a class skill");
+    }
+
+    [Fact]
+    public void SkillsKey_WithoutClassSkillsWhileCarryingItem_PreservesCarriedItem()
+    {
+        _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
+        this.Press(Key.I);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
+        RectangleF slot0 = InventoryModalWidget.GetSlotRectForTesting(in layout, 0);
+        RectangleF slot1 = InventoryModalWidget.GetSlotRectForTesting(in layout, 1);
+
+        this.Click(MouseButton.Left, new Vector2(slot0.X + (slot0.Width * 0.5f), slot0.Y + (slot0.Height * 0.5f)));
+        this.Frame();
+        this.Hud.CarriedInventorySlot.Should().Be(0);
+
+        this.Press(Key.K);
+
+        this.Hud.ShowPlayerModal.Should().BeTrue("the failed Skills switch must leave Inventory open");
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
+        this.Hud.CarriedInventorySlot.Should().Be(0, "pressing Skills while classless must not drop the carried item");
+
+        this.Click(MouseButton.Left, new Vector2(slot1.X + (slot1.Width * 0.5f), slot1.Y + (slot1.Height * 0.5f)));
+        _session.Received(1).TryMoveInventorySlot(0, 1);
     }
 
     [Fact]
@@ -200,7 +237,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Space);
         this.Press(Key.F);
 
-        _session.DidNotReceive().TriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
         _session.DidNotReceive().TryHarvestNearbyProp(out Arg.Any<(int, int)>());
     }
 
@@ -208,10 +245,10 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     public void F1Key_TogglesTheHud()
     {
         this.Press(Key.F1);
-        this.Hud.Visible.Should().BeFalse();
+        this.Hud.IsVisible.Should().BeFalse();
 
         this.Press(Key.F1);
-        this.Hud.Visible.Should().BeTrue();
+        this.Hud.IsVisible.Should().BeTrue();
     }
 
     [Fact]
@@ -244,7 +281,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Space);
 
         Vector2 expected = _player - (Vector2.UnitX * (32f * 1.25f));
-        _session.Received(1).TriggerPrimaryAction(expected, out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(expected, out Arg.Any<(int, int)>());
     }
 
     [Fact]
@@ -256,18 +293,22 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 
         this.Press(Key.Space);
 
-        _session.Received(1).TriggerPrimaryAction(target, out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(target, out Arg.Any<(int, int)>());
     }
 
     [Fact]
-    public void WorldKeys_NoWindowOpen_HarvestPlaceAndDemolish()
+    public void WorldKeys_NoWindowOpen_HarvestAndDemolish_AndHKeyDoesNothing()
     {
         this.Press(Key.F);
         this.Press(Key.H);
         this.Press(Key.Z);
 
         _session.Received(1).TryHarvestNearbyProp(out Arg.Any<(int, int)>());
-        _session.Received(1).TryPlaceStarterWall(out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryPlaceStructure(
+            Arg.Any<int>(),
+            Arg.Any<int>(),
+            Arg.Any<StructureType>(),
+            Arg.Any<StructureRotation>());
         _session.Received(1).TryDemolishStructure(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
     }
 
@@ -281,9 +322,13 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.H);
         this.Press(Key.Z);
 
-        _session.DidNotReceive().TriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
         _session.DidNotReceive().TryHarvestNearbyProp(out Arg.Any<(int, int)>());
-        _session.DidNotReceive().TryPlaceStarterWall(out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryPlaceStructure(
+            Arg.Any<int>(),
+            Arg.Any<int>(),
+            Arg.Any<StructureType>(),
+            Arg.Any<StructureRotation>());
         _session.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
     }
 
@@ -292,8 +337,8 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     {
         int tx = (int)MathF.Floor(_player.X / 32f) + 1;
         int ty = (int)MathF.Floor(_player.Y / 32f);
-        Maps.Building.StructureCatalog.LoadEmbedded().TryGet(Maps.Building.StructureType.WoodDoor, out Maps.Building.StructureDefinition door).Should().BeTrue();
-        Maps.Building.StructureTile tile = door.CreateTile();
+        StructureCatalog.LoadEmbedded().TryGet(StructureType.WoodDoor, out StructureDefinition door).Should().BeTrue();
+        StructureTile tile = door.CreateTile();
         _world.Buildings.PlaceStructure(tx, ty, in tile);
 
         this.Press(Key.G);
@@ -327,7 +372,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, cursor);
 
         Vector2 aim = _camera.ScreenToWorld(in cursor);
-        _session.Received(1).TriggerPrimaryAction(aim, out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(aim, out Arg.Any<(int, int)>());
     }
 
     [Fact]
@@ -341,7 +386,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, cursor);
 
         _session.Received(1).SetLockedTarget(77UL);
-        _session.Received(1).TriggerPrimaryAction(aim, out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(aim, out Arg.Any<(int, int)>());
     }
 
     [Fact]
@@ -358,7 +403,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, cursor);
 
         this.Hud.ShowForgeModal.Should().BeTrue("clicking a forge artisan in reach opens the forge");
-        _session.DidNotReceive().TriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
     }
 
     [Fact]
@@ -380,7 +425,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Q);
 
         Vector2 aim = _camera.ScreenToWorld(new Vector2(640f, 300f));
-        _session.Received(1).TryCastSkill(Items.Catalog.SkillCatalog.WhirlwindId, aim);
+        _session.Received(1).TryCastSkill(SkillCatalog.WhirlwindId, aim);
     }
 
     [Fact]
@@ -394,7 +439,100 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 
         this.Hud.HasActiveModal.Should().BeFalse("dying closes every window");
         this.Hud.ShowSettingsModal.Should().BeFalse();
-        _session.DidNotReceive().TriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+    }
+
+    [Fact]
+    public void BuildPaletteKey_OpensAndEscapeCloses_AndRKeyRotatesWithoutCastingSkillInBuildMode()
+    {
+        this.Press(Key.B);
+        this.Hud.BuildPalette.IsOpen.Should().BeTrue();
+
+        this.Hud.BuildPalette.SelectStructure(StructureType.Workbench, StructureCategory.Station);
+        this.Press(Key.R);
+
+        this.Hud.BuildPalette.Rotation.Should().Be(StructureRotation.East);
+        _session.DidNotReceive().TryCastSkill(SkillCatalog.ArcaneNovaId, Arg.Any<Vector2>());
+
+        this.Press(Key.Escape);
+        this.Hud.BuildPalette.HasActiveTool.Should().BeFalse();
+        this.Press(Key.Escape);
+        this.Hud.BuildPalette.IsOpen.Should().BeFalse();
+
+        // Outside build placement mode, R casts Arcane Nova as before.
+        this.Press(Key.R);
+        _session.Received(1).TryCastSkill(SkillCatalog.ArcaneNovaId, Arg.Any<Vector2>());
+    }
+
+    [Fact]
+    public void BuildPaletteOpen_NumberKeyClosesPaletteAndSelectsHotbarSlot_AndScrollDoesNotCycle()
+    {
+        this.Press(Key.B);
+        this.Hud.BuildPalette.IsOpen.Should().BeTrue();
+
+        this.Scroll(-1f);
+        _session.DidNotReceive().SelectHotbarSlot(Arg.Any<byte>());
+
+        this.Press(Key.Number3);
+        this.Hud.BuildPalette.IsOpen.Should().BeFalse("pressing 1-9 exits build mode and restores the hotbar");
+        _session.Received(1).SelectHotbarSlot(2);
+    }
+
+    [Fact]
+    public void BuildPaletteOpen_ClickBottomDockedArea_HitsPaletteAndNeverSelectsHiddenHotbar()
+    {
+        this.Press(Key.B);
+        this.Hud.BuildPalette.IsOpen.Should().BeTrue();
+
+        // Slot 8 hotbar region now sits under the enlarged Build Palette's bottom-right Rotate button.
+        this.Click(MouseButton.Left, new Vector2(880f, 680f));
+
+        this.Hud.BuildPalette.Rotation.Should().Be(StructureRotation.East);
+        _session.DidNotReceive().SelectHotbarSlot(Arg.Any<byte>());
+    }
+
+    [Fact]
+    public void Inventory_CharacterDetailsButton_OpensCharacterPopupAndEscapeReturnsToInventory()
+    {
+        this.Press(Key.I);
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
+
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
+        RectangleF detailsBtn = InventoryModalWidget.GetCharacterDetailsButtonRectForTesting(in layout);
+        this.Click(MouseButton.Left, new Vector2(detailsBtn.X + (detailsBtn.Width * 0.5f), detailsBtn.Y + (detailsBtn.Height * 0.5f)));
+
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Character);
+        this.Hud.ReturnToInventoryOnClose.Should().BeTrue();
+
+        this.Press(Key.Escape);
+
+        this.Hud.ShowPlayerModal.Should().BeTrue("Esc returns from Character Details popup back to Inventory");
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
+        this.Hud.ReturnToInventoryOnClose.Should().BeFalse();
+
+        this.Press(Key.Escape);
+        this.Hud.ShowPlayerModal.Should().BeFalse();
+    }
+
+    [Fact]
+    public void CharacterInfo_BackToInventoryButton_SwitchesToInventory()
+    {
+        this.Press(Key.I);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
+        RectangleF detailsBtn = InventoryModalWidget.GetCharacterDetailsButtonRectForTesting(in layout);
+        this.Click(MouseButton.Left, new Vector2(detailsBtn.X + (detailsBtn.Width * 0.5f), detailsBtn.Y + (detailsBtn.Height * 0.5f)));
+
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Character);
+
+        RectangleF backBtn = CharacterSheetModalWidget.GetBackToInventoryButtonRectForTesting(in layout);
+        this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
+
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
+        this.Hud.ReturnToInventoryOnClose.Should().BeFalse();
     }
 
     private static RemoteEntityView Npc(ulong id, ushort archetype, Vector2 position) =>

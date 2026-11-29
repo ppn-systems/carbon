@@ -23,12 +23,12 @@ public sealed class VendorAndCheckoutTests
     [Fact]
     public void TryBuy_WithEnoughGold_DebitsAndAddsItems()
     {
-        VendorService vendor = new(s_prices);
+        VendorExchange vendor = new(s_prices);
         Wallet wallet = new(1);
         wallet.TryCredit(CurrencyKind.Gold, 100, CurrencyReason.Admin);
         InventoryContainer bag = new(4);
 
-        EconomyResult result = vendor.TryBuy(wallet, bag, Id("wood_log"), 10);
+        EconomyOutcome result = vendor.TryBuy(wallet, bag, Id("wood_log"), 10);
 
         result.IsOk.Should().BeTrue();
         wallet.Gold.Should().Be(100 - (10 * s_prices.GetBuyPrice(Id("wood_log"))));
@@ -38,13 +38,13 @@ public sealed class VendorAndCheckoutTests
     [Fact]
     public void TryBuy_WhenInventoryFull_ChargesNothing()
     {
-        VendorService vendor = new(s_prices);
+        VendorExchange vendor = new(s_prices);
         Wallet wallet = new(1);
         wallet.TryCredit(CurrencyKind.Gold, 1_000, CurrencyReason.Admin);
         InventoryContainer bag = new(1);
         bag.TryAdd(new ItemSlot(Id("stone_chunk"), 99));
 
-        EconomyResult result = vendor.TryBuy(wallet, bag, Id("wood_log"), 1);
+        EconomyOutcome result = vendor.TryBuy(wallet, bag, Id("wood_log"), 1);
 
         result.Status.Should().Be(OpStatus.InventoryFull);
         wallet.Gold.Should().Be(1_000);
@@ -53,7 +53,7 @@ public sealed class VendorAndCheckoutTests
     [Fact]
     public void TryBuy_WithInsufficientGoldOrUnbuyableItem_ChangesNothing()
     {
-        VendorService vendor = new(s_prices);
+        VendorExchange vendor = new(s_prices);
         Wallet wallet = new(1);
         wallet.TryCredit(CurrencyKind.Gold, 5, CurrencyReason.Admin);
         InventoryContainer bag = new(4);
@@ -69,7 +69,7 @@ public sealed class VendorAndCheckoutTests
     [Fact]
     public void TrySell_PaysSpreadReducedPriceAndRemovesItems()
     {
-        VendorService vendor = new(s_prices);
+        VendorExchange vendor = new(s_prices);
         Wallet wallet = new(1);
         InventoryContainer bag = new(4);
         bag.TryAdd(new ItemSlot(Id("orc_tusk"), 10));
@@ -85,7 +85,7 @@ public sealed class VendorAndCheckoutTests
     [Fact]
     public void TrySell_WhenWalletAtCap_KeepsItems()
     {
-        VendorService vendor = new(s_prices);
+        VendorExchange vendor = new(s_prices);
         Wallet wallet = new(1, goldCap: 10);
         wallet.TryCredit(CurrencyKind.Gold, 10, CurrencyReason.Admin);
         InventoryContainer bag = new(4);
@@ -127,7 +127,7 @@ public sealed class VendorAndCheckoutTests
     [Fact]
     public void TryBuy_WithBuyerLevel_ChargesTheBandedPrice()
     {
-        VendorService vendor = new(s_prices);
+        VendorExchange vendor = new(s_prices);
         Wallet wallet = new(1);
         wallet.TryCredit(CurrencyKind.Gold, 10_000, CurrencyReason.Admin);
         InventoryContainer bag = new(4);

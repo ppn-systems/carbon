@@ -11,7 +11,7 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
@@ -32,7 +32,7 @@ public sealed class DeathScreenTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly HudOverlayRenderer _hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtRepository>());
+    private readonly HudOverlayRenderer _hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>());
 
     public void Dispose() => _hud.Dispose();
 

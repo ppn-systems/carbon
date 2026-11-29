@@ -12,6 +12,7 @@ namespace Carbon.Contracts.Config.C2S;
 /// chunks ending in a terminator.
 /// </summary>
 [Packet]
+[PacketIdempotent]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
 public sealed partial class ConfigRequest : PacketBase<ConfigRequest>, IPacketStaticOpcode

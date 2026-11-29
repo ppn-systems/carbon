@@ -24,12 +24,12 @@ public sealed class EntityDeltaBatchLayoutTests
         Assert.Equal(42U, copy.LastProcessedClientTick);
         Assert.Equal(10f, copy.SelfPositionX);
         Assert.Equal(20f, copy.SelfPositionY);
-        Assert.Equal(packet.NetworkIds, copy.NetworkIds);
-        Assert.Equal(packet.PositionsX, copy.PositionsX);
-        Assert.Equal(packet.PositionsY, copy.PositionsY);
-        Assert.Equal(packet.VelocitiesX, copy.VelocitiesX);
-        Assert.Equal(packet.VelocitiesY, copy.VelocitiesY);
-        Assert.Equal(packet.CurrentHealths, copy.CurrentHealths);
+        Assert.Equal(packet.NetworkIds.ToArray(), copy.NetworkIds.ToArray());
+        Assert.Equal(packet.PositionsX.ToArray(), copy.PositionsX.ToArray());
+        Assert.Equal(packet.PositionsY.ToArray(), copy.PositionsY.ToArray());
+        Assert.Equal(packet.VelocitiesX.ToArray(), copy.VelocitiesX.ToArray());
+        Assert.Equal(packet.VelocitiesY.ToArray(), copy.VelocitiesY.ToArray());
+        Assert.Equal(packet.CurrentHealths.ToArray(), copy.CurrentHealths.ToArray());
     }
 
     [Fact]
@@ -47,29 +47,34 @@ public sealed class EntityDeltaBatchLayoutTests
 
     private static EntityDeltaBatch Batch(int count)
     {
-        EntityDeltaBatch batch = new()
+        ulong[] networkIds = new ulong[count];
+        float[] positionsX = new float[count];
+        float[] positionsY = new float[count];
+        float[] velocitiesX = new float[count];
+        float[] velocitiesY = new float[count];
+        float[] currentHealths = new float[count];
+        for (int i = 0; i < count; i++)
+        {
+            networkIds[i] = 1000UL + (ulong)i;
+            positionsX[i] = i * 1.5f;
+            positionsY[i] = i * -2f;
+            velocitiesX[i] = i * 0.25f;
+            velocitiesY[i] = -i;
+            currentHealths[i] = 100f - i;
+        }
+
+        return new EntityDeltaBatch
         {
             ServerTick = 900UL,
             LastProcessedClientTick = 42U,
             SelfPositionX = 10f,
             SelfPositionY = 20f,
-            NetworkIds = new ulong[count],
-            PositionsX = new float[count],
-            PositionsY = new float[count],
-            VelocitiesX = new float[count],
-            VelocitiesY = new float[count],
-            CurrentHealths = new float[count],
+            NetworkIds = networkIds,
+            PositionsX = positionsX,
+            PositionsY = positionsY,
+            VelocitiesX = velocitiesX,
+            VelocitiesY = velocitiesY,
+            CurrentHealths = currentHealths,
         };
-        for (int i = 0; i < count; i++)
-        {
-            batch.NetworkIds[i] = 1000UL + (ulong)i;
-            batch.PositionsX[i] = i * 1.5f;
-            batch.PositionsY[i] = i * -2f;
-            batch.VelocitiesX[i] = i * 0.25f;
-            batch.VelocitiesY[i] = -i;
-            batch.CurrentHealths[i] = 100f - i;
-        }
-
-        return batch;
     }
 }

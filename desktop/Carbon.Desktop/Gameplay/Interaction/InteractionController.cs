@@ -6,9 +6,11 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 
@@ -27,11 +29,11 @@ internal sealed class InteractionController(IWorldSession session)
     /// <summary>UI: distance in world pixels within which a ground drop is picked up (the server re-checks).</summary>
     private const float PickupRadius = 84f;
 
-    /// <summary>UI: distance in world pixels within which a trader can be talked to (the server re-checks 175 px).</summary>
-    private const float TalkRadius = 150f;
+    /// <summary>UI: distance in world pixels within which a trader can be talked to (the server re-checks <see cref="StationReach.NpcPx"/>).</summary>
+    private const float TalkRadius = StationReach.NpcPx;
 
     /// <summary>UI: distance in world pixels within which a forge (anvil or forge artisan) can be used.</summary>
-    private const float ForgeRadius = 175f;
+    private const float ForgeRadius = StationReach.NpcPx;
 
     /// <summary>UI: distance in tiles from the player to a door's centre within which it can be opened or closed.</summary>
     private const float DoorRadiusTiles = 2.5f;

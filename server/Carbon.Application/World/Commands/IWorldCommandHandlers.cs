@@ -1,0 +1,57 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Abstractions.World;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Maps.Building.Structures;
+
+namespace Carbon.Application.World.Commands;
+
+/// <summary>The synchronous world mutations a tick-queued <see cref="WorldCommand"/> can run (ADR-017).</summary>
+internal interface IWorldCommandHandlers
+{
+    WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY);
+
+    WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation, bool requireBuildTool = false);
+
+    WorldMutationOutcome TryPlaceStructureBatch(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation, bool requireBuildTool = false);
+
+    WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY);
+
+    WorldMutationOutcome TryRepairStructure(ulong connectionId, int tileX, int tileY);
+
+    WorldMutationOutcome TryUninstallStructure(ulong connectionId, int tileX, int tileY);
+
+    WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY);
+
+    WorldMutationOutcome TryToggleNoRoof(ulong connectionId, int tileX, int tileY, bool noRoof);
+
+    OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow);
+
+    OpStatus TrySetResting(ulong connectionId, bool rest);
+
+    OpStatus TrySelectHotbarSlot(ulong connectionId, byte slotIndex);
+
+    OpStatus TryCraftRecipe(ulong connectionId, ushort recipeId, ushort quantity);
+
+    OpStatus TryMoveInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId);
+
+    WorldMutationOutcome TryEnhanceInventoryItem(ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U);
+
+    OpStatus TryDropInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId);
+
+    OpStatus TrySplitInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId);
+
+    OpStatus TrySortInventory(ulong connectionId);
+
+    OpStatus TryDestroyInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId);
+
+    WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue);
+
+    OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount);
+
+    OpStatus TryRespawn(ulong connectionId);
+
+    /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>
+    bool IsPlayerDead(ulong connectionId);
+}

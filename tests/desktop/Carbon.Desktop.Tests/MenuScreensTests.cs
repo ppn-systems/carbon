@@ -9,8 +9,10 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Server;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Abstractions;
@@ -28,8 +30,8 @@ namespace Carbon.Desktop.Tests;
 /// </summary>
 public sealed class MenuScreensTests : IDisposable
 {
-    private readonly IInputManager _input = Substitute.For<IInputManager>();
-    private readonly ISceneManager _scenes = Substitute.For<ISceneManager>();
+    private readonly IInputState _input = Substitute.For<IInputState>();
+    private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
     private readonly List<(IScene Scene, float Duration)> _changes = [];
     private readonly SceneContext _context;
     private readonly FakeProbe _probe = new();
@@ -162,6 +164,24 @@ public sealed class MenuScreensTests : IDisposable
         start.Update(_context, 0.016);
 
         _changes.Should().ContainSingle().Which.Scene.Should().BeOfType<RegisterScene>("Enter opens the focused button, not always the first");
+    }
+
+    [Fact]
+    public void StartSceneButtons_AllShareUniformWidthHeightAndPitchIncludingQuit()
+    {
+        using StartScene start = new(_flow);
+        start.Enter(_context);
+        start.Update(_context, 0.016);
+
+        RectangleF login = start.ButtonBounds(StartMenuAction.Login);
+        RectangleF register = start.ButtonBounds(StartMenuAction.Register);
+        RectangleF server = start.ButtonBounds(StartMenuAction.Server);
+        RectangleF quit = start.ButtonBounds(StartMenuAction.Quit);
+
+        quit.Width.Should().Be(login.Width);
+        quit.Height.Should().Be(login.Height);
+        (register.Y - login.Y).Should().Be(server.Y - register.Y);
+        (quit.Y - server.Y).Should().Be(server.Y - register.Y);
     }
 
     [Theory]

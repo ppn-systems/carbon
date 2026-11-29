@@ -55,10 +55,9 @@ public sealed partial class ServerAuthorityTests
     {
         // Debt: the client reads engine balance tables directly (finding SA-1 in the audit report).
         // Remove entries as config sync replaces each usage.
-        "desktop/Carbon.Desktop.Networking/Session/MapMutationApplier.cs|ToolUsagePolicy",
+        "desktop/Carbon.Desktop.Networking/World/MapMutationApplier.cs|ToolUsagePolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Actions.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Actions.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Auth.cs|CharacterProgressionPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Auth.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|CharacterProgressionPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|ItemEnhancementPolicy",
@@ -67,30 +66,24 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldActorCatalog",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldProgression",
         "desktop/Carbon.Desktop.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
-        "desktop/Carbon.Desktop.Rendering/Hud/CharacterSheetModalWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/ForgeAnvilModalWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/HotbarAndItemWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/InventoryModalWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/InventoryDialogRenderer.cs|ItemEnhancementPolicy", // moved with the dialog text out of InventoryModalWidget
-        "desktop/Carbon.Desktop.Rendering/Hud/PlayerModalTabs.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.Rendering/Hud/SkillBarWidget.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.Rendering/Overlays/WorldEntityOverlayRenderer.cs|WorldActorCatalog",
-        "desktop/Carbon.Desktop.Rendering/VectorArt/ModularCharacterOverlays.cs|StarterGameCatalog",
-        "desktop/Carbon.Desktop.Rendering/World/WorldSceneRenderer.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/World/WorldSceneRenderer.cs|WorldProgression",
+        "desktop/Carbon.Desktop.Rendering/Hud/Crafting/ForgeAnvilModalWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/HotbarAndItemWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/InventoryModalWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Rendering/Hud/Character/PlayerModalTabs.cs|SkillCatalog",
+        "desktop/Carbon.Desktop.Rendering/Hud/Character/SkillBarWidget.cs|SkillCatalog",
+        "desktop/Carbon.Desktop.Rendering/VectorArt/Characters/ModularCharacterOverlays.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop/Capture/ArtShowcaseRunner.cs|WorldActorCatalog",
         "desktop/Carbon.Desktop/Input/DesktopInputController.cs|SkillCatalog",
         "desktop/Carbon.Desktop/Scenes/CharacterSelectScene.cs|StarterGameCatalog",
-        "desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs|WorldActorCatalog",
 
         // NEW after the guard was written: added in #30 (creatures, owned by a parallel agent). Uses archetype id
         // constants only, to pick an attack clip. Audit SA-1c: declare the clip in the monster .cvg.json instead.
-        "desktop/Carbon.Desktop.Rendering/VectorArt/MonsterAttackAnimator.cs|WorldActorCatalog",
+        "desktop/Carbon.Desktop.Rendering/VectorArt/Animation/MonsterAttackAnimator.cs|WorldActorCatalog",
 
         // MOVED, not new (ADR-020): the inventory tooltip's +N stat multiplier and effective max durability were computed
         // in InventoryModalWidget (allowlisted above) and now live in the cached tooltip builder. Same calls. Audit
         // SA-1: sync the enhancement curve from the server and drop both entries.
-        "desktop/Carbon.Desktop.Rendering/Hud/ItemTooltipBuilder.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/ItemTooltipBuilder.cs|ItemEnhancementPolicy",
     };
 
     /// <summary>
@@ -100,16 +93,8 @@ public sealed partial class ServerAuthorityTests
     /// </summary>
     private static readonly HashSet<string> s_numericConstantAllowlist = new(StringComparer.Ordinal)
     {
-        // Client-side movement speeds duplicated from the server for prediction. Audit: sync via config packet.
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|SprintSpeed",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WalkSpeed",
-
         // Visual only: terrain apron mesh extent ("reach" is a false positive).
         "desktop/Carbon.Desktop.Rendering/World/ChunkGeometryBaker.cs|apronReach",
-
-        // Hunger state code mirrored from the survival enum (#14), used for HUD labels. Not a balance number,
-        // but a duplicated wire value. Audit: use the shared HungerState enum from contracts.
-        "desktop/Carbon.Desktop.Rendering/Hud/HotbarAndItemWidget.cs|UrgentHungerState",
     };
 
     [Fact]

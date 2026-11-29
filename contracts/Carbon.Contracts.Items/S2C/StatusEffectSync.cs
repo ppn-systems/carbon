@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
@@ -21,33 +22,33 @@ public sealed partial class StatusEffectSync : PacketBase<StatusEffectSync>, IPa
 
     /// <summary>Effect id per entry (<c>status_effects.json</c> <c>id</c>).</summary>
     [SerializeOrder(0)]
-    public ushort[] EffectIds { get; set; } = [];
+    public ReadOnlyMemory<ushort> EffectIds { get; set; }
 
     /// <summary>Stacks per entry (severity for derived effects).</summary>
     [SerializeOrder(1)]
-    public byte[] Stacks { get; set; } = [];
+    public ReadOnlyMemory<byte> Stacks { get; set; }
 
     /// <summary>Remaining milliseconds per entry; 0 while a derived condition holds.</summary>
     [SerializeOrder(2)]
-    public uint[] RemainingMs { get; set; } = [];
+    public ReadOnlyMemory<uint> RemainingMs { get; set; }
 
     /// <summary>Full duration of the latest application per entry in milliseconds; 0 for derived effects.</summary>
     [SerializeOrder(3)]
-    public uint[] DurationMs { get; set; } = [];
+    public ReadOnlyMemory<uint> DurationMs { get; set; }
 
     /// <summary>Damage per pulse (all stacks) for damage effects, otherwise the effect's multiplier, per entry.</summary>
     [SerializeOrder(4)]
-    public float[] Magnitudes { get; set; } = [];
+    public ReadOnlyMemory<float> Magnitudes { get; set; }
 
     /// <summary>Source kind per entry (none, monster, food, needs, heavy hit, sleep).</summary>
     [SerializeOrder(5)]
-    public byte[] SourceKinds { get; set; } = [];
+    public ReadOnlyMemory<byte> SourceKinds { get; set; }
 
     /// <summary>Source detail per entry: the monster archetype id, or 0.</summary>
     [SerializeOrder(6)]
-    public ushort[] SourceIds { get; set; } = [];
+    public ReadOnlyMemory<ushort> SourceIds { get; set; }
 
     /// <summary>Level (amplifier) per entry, 1 = I (ADR-036); derived effects are level 1.</summary>
     [SerializeOrder(7)]
-    public byte[] Levels { get; set; } = [];
+    public ReadOnlyMemory<byte> Levels { get; set; }
 }

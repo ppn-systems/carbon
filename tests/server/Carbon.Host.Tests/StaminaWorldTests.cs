@@ -13,7 +13,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
@@ -134,7 +134,7 @@ public sealed class StaminaWorldTests
         f.Step(3 * TicksPerSecond);
 
         f.Stamina().Should().Be(atDeath, "a dead player does not regenerate (ADR-031, ADR-033)");
-        f.World.TryHarvestProp(ConnectionId, f.PropTileX, f.PropTileY).Status.Should().Be(OpStatus.RateLimited);
+        f.World.TryHarvestProp(ConnectionId, f.PropTileX, f.PropTileY).Status.Should().Be(OpStatus.Forbidden);
         f.Sink.PropChanges.Should().BeEmpty("a dead player cannot swing");
         f.Stamina().Should().Be(atDeath);
         f.World.StepFixedTick();
@@ -196,7 +196,7 @@ public sealed class StaminaWorldTests
                 32f,
                 0.0008f,
                 TicksPerSecond,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 time: new FixedTime(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero)),
@@ -208,6 +208,7 @@ public sealed class StaminaWorldTests
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
             inv.SetSlot(0, new ItemSlot(StarterGameCatalog.WoodAxe, 1, 0, 120f));
             inv.SetSlot(1, new ItemSlot(StarterGameCatalog.WoodLog, 12));
+            inv.SetSlot(2, new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0, 120f));
             CharacterRecord hero = new(
                 Guid.NewGuid(),
                 Guid.NewGuid(),

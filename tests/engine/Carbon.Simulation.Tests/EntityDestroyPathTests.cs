@@ -17,9 +17,9 @@ namespace Carbon.Simulation.Tests;
 public sealed class EntityDestroyPathTests
 {
     [Fact]
-    public void EntityManager_DestroyEntity_IsNotPublic()
+    public void EntityRegistry_DestroyEntity_IsNotPublic()
     {
-        typeof(EntityManager).GetMethod(nameof(EntityManager.DestroyEntity), BindingFlags.Public | BindingFlags.Instance)
+        typeof(EntityRegistry).GetMethod(nameof(EntityRegistry.DestroyEntity), BindingFlags.Public | BindingFlags.Instance)
             .Should().BeNull("only WorldSimulation.DespawnEntity may destroy a world entity");
     }
 

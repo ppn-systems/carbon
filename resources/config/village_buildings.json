@@ -1,9 +1,9 @@
 {
   "version": 2,
   "styles": {
-    "temperate": { "wall": "WoodWall", "door": "WoodDoor", "floor": "WoodFloor", "porch": null },
-    "desert": { "wall": "SandstoneWall", "door": "WoodDoor", "floor": "StoneFloor", "porch": null },
-    "snow": { "wall": "StoneWall", "door": "WoodDoor", "floor": "WoodFloor", "porch": null },
+    "temperate": { "wall": "WoodWall", "door": "WoodDoor", "floor": "WoodFloor", "porch": "WoodFloor" },
+    "desert": { "wall": "SandstoneWall", "door": "WoodDoor", "floor": "StoneFloor", "porch": "StoneFloor" },
+    "snow": { "wall": "StoneWall", "door": "WoodDoor", "floor": "WoodFloor", "porch": "WoodFloor" },
     "swamp": { "wall": "WoodWall", "door": "WoodDoor", "floor": "PlankDeck", "porch": "PlankDeck" }
   }
 }

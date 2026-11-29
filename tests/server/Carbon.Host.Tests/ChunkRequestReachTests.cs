@@ -55,7 +55,7 @@ public sealed class ChunkRequestReachTests
         world.TryCreateChunkDeltaPacket(Visitor, cx, cy, 0U, out MapChunkDelta? packet).Should().BeTrue();
         using (packet)
         {
-            packet!.StructureIndices.Should().NotBeEmpty("the village was built before its chunk was served");
+            packet!.StructureIndices.IsEmpty.Should().BeFalse("the village was built before its chunk was served");
         }
     }
 

@@ -35,15 +35,6 @@ public static class StarterGameCatalog
     /// <summary>Restorative berry/mushroom consumable (+25 HP).</summary>
     public const uint BerryHerb = 8;
 
-    /// <summary>Placeable wooden wall kit (StructureType 1).</summary>
-    public const uint WoodWallKit = 9;
-
-    /// <summary>Placeable stone wall kit (StructureType 2).</summary>
-    public const uint StoneWallKit = 10;
-
-    /// <summary>Placeable wooden door kit (StructureType 3).</summary>
-    public const uint WoodDoorKit = 11;
-
     /// <summary>Crystal pickaxe (Harvest tier 3).</summary>
     public const uint CrystalPickaxe = 12;
 
@@ -86,14 +77,8 @@ public static class StarterGameCatalog
     /// <summary>Crystal-tipped arcane mage staff (fires mana bolts, +30 MaxMP).</summary>
     public const uint ArcaneStaff = 25;
 
-    /// <summary>Tier 3 prism crystal bow (high-velocity piercing arrows).</summary>
-    public const uint CrystalBow = 26;
-
     /// <summary>Archmage astral crystal staff (+50 MaxMP, high-power mana bolts).</summary>
     public const uint CrystalStaff = 27;
-
-    /// <summary>Placeable blacksmith anvil workstation kit (<c>StructureType.ForgeAnvil = 8</c>).</summary>
-    public const uint ForgeAnvilKit = 28;
 
     /// <summary>Hearty roast haunch ration (+55 HP, +40 Stamina).</summary>
     public const uint RoastMeat = 29;
@@ -107,18 +92,6 @@ public static class StarterGameCatalog
     /// <summary>Tribal skull shaman staff (medium-high hex bolt caster, +40 MaxMP).</summary>
     public const uint ShamanStaff = 32;
 
-    /// <summary>Placeable reinforced stone door kit (<c>StructureType.StoneDoor = 4</c>).</summary>
-    public const uint StoneDoorKit = 33;
-
-    /// <summary>Placeable timber floor kit (<c>StructureType.WoodFloor = 5</c>).</summary>
-    public const uint WoodFloorKit = 34;
-
-    /// <summary>Placeable flagstone floor kit (<c>StructureType.StoneFloor = 6</c>).</summary>
-    public const uint StoneFloorKit = 35;
-
-    /// <summary>Placeable roof support pillar kit (<c>StructureType.RoofPillar = 7</c>).</summary>
-    public const uint RoofPillarKit = 36;
-
     /// <summary>Thick wolf pelt harvested from frontier beasts.</summary>
     public const uint BeastPelt = 37;
 
@@ -127,6 +100,15 @@ public static class StarterGameCatalog
 
     /// <summary>Molten abyssal core dropped by Crimson Demons.</summary>
     public const uint DemonEmber = 39;
+
+    /// <summary>Tier 1 wooden builder's hammer (unifies basic wood/floor/furniture blueprint placement).</summary>
+    public const uint WoodHammer = 219;
+
+    /// <summary>Tier 2 forged iron builder's hammer (unlocks stone, sandstone &amp; anvil construction).</summary>
+    public const uint IronHammer = 220;
+
+    /// <summary>Tier 3 crystal builder's hammer (unlocks metal &amp; advanced fortifications).</summary>
+    public const uint CrystalHammer = 221;
 
     /// <summary>
     /// Populates a fresh character inventory with default starter Vanguard gear.
@@ -174,12 +156,7 @@ public static class StarterGameCatalog
 
         if (inventory.Capacity > 4)
         {
-            inventory.SetSlot(4, new ItemSlot(WoodWallKit, 6));
-        }
-
-        if (inventory.Capacity > 5)
-        {
-            inventory.SetSlot(5, new ItemSlot(WoodDoorKit, 1));
+            inventory.SetSlot(4, new ItemSlot(WoodHammer, 1, 0, 120f));
         }
 
         if (inventory.Capacity > 6)

@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Combat.Components;
 using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Hitboxes;
+using Carbon.Contracts.Entities;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -32,11 +33,12 @@ public sealed class AttackSystem : ISimulationSystem
     /// Initializes a new instance of the <see cref="AttackSystem"/> class with an immutable profile table.
     /// </summary>
     /// <param name="profiles">Attack profiles indexed by <see cref="AttackStateComponent.ProfileId"/>.</param>
-    /// <param name="effects">Hit / projectile side effects (defaults to <see cref="DefaultAttackEffects"/>).</param>
+    /// <param name="effects">Hit / projectile side effects.</param>
     /// <exception cref="ArgumentException">Thrown when a profile fails <see cref="AttackProfile.Validate"/>.</exception>
-    public AttackSystem(ReadOnlySpan<AttackProfile> profiles, IAttackEffects? effects = null)
+    public AttackSystem(ReadOnlySpan<AttackProfile> profiles, IAttackEffects effects)
     {
-        _effects = effects ?? DefaultAttackEffects.Instance;
+        ArgumentNullException.ThrowIfNull(effects);
+        _effects = effects;
         ArgumentOutOfRangeException.ThrowIfGreaterThan(profiles.Length, ushort.MaxValue + 1);
         for (int i = 0; i < profiles.Length; i++)
         {
@@ -106,7 +108,7 @@ public sealed class AttackSystem : ISimulationSystem
         ArgumentNullException.ThrowIfNull(world);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(profileId, _profiles.Length);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         if (!entities.IsAlive(attacker) || !entities.HasTransform(attacker) || !IsReady(world, attacker, profileId, currentTick))
         {
             return false;
@@ -185,7 +187,7 @@ public sealed class AttackSystem : ISimulationSystem
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         ComponentPool<AttackStateComponent> pool = entities.GetPool<AttackStateComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
         Span<AttackStateComponent> states = pool.AsSpan();
@@ -238,7 +240,7 @@ public sealed class AttackSystem : ISimulationSystem
         in AttackProfile profile,
         float deltaTime)
     {
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         Vector2 pos = entities.GetTransform(attacker).Position;
 
         switch (state.Phase)
@@ -359,7 +361,7 @@ public sealed class AttackSystem : ISimulationSystem
         Vector2 pos,
         float deltaTime)
     {
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         float attackerRadius = entities.HasCollider(attacker) ? entities.GetCollider(attacker).Radius : 0f;
         Vector2 spawn = pos + (state.Direction * (attackerRadius + profile.ProjectileRadius + 1f));
         Vector2 velocity = state.Direction * profile.ProjectileSpeed;

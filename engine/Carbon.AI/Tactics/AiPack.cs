@@ -22,7 +22,7 @@ public static class AiPack
     /// <param name="entities">Entity manager.</param>
     /// <param name="entity">Actor to test.</param>
     /// <returns><see langword="true"/> when the actor can call for help.</returns>
-    public static bool HasPack(EntityManager entities, Entity entity)
+    public static bool HasPack(EntityRegistry entities, Entity entity)
     {
         ArgumentNullException.ThrowIfNull(entities);
         return entities.TryGetComponent(entity, out AiTacticsComponent tactics) && tactics.PackId != 0 && tactics.AssistRadius > 0f;
@@ -52,7 +52,7 @@ public static class AiPack
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         if (!target.IsValid || !entities.TryGetComponent(caller, out AiTacticsComponent callerTactics) ||
             callerTactics.PackId == 0 || callerTactics.AssistRadius <= 0f)
         {

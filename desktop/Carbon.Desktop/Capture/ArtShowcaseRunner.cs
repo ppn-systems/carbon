@@ -3,12 +3,15 @@
 using System;
 using System.IO;
 using System.Numerics;
-using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.World;
+using Silk.NET.OpenGL;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -21,7 +24,6 @@ using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Window;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
-using Silk.NET.OpenGL;
 
 namespace Carbon.Desktop.Capture;
 
@@ -54,37 +56,37 @@ internal static class ArtShowcaseRunner
     ];
 
     // (archetype, attack kind, shape, area radius, half-angle degrees, label): one filmstrip row per monster attack.
-    private static readonly (ushort ArchetypeId, byte Kind, byte Shape, float Radius, float HalfAngleDeg, string Label)[] s_attackLineup =
+    private static readonly (ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, string Label)[] s_attackLineup =
     [
-        (WorldActorCatalog.WildSlime, EntityAttackPhase.KindLeap, 0, 26f, 0f, "Wild Slime - Leap"),
-        (WorldActorCatalog.WildSlime, EntityAttackPhase.KindMelee, 1, 22f, 50f, "Wild Slime - Bite"),
-        (WorldActorCatalog.FrostWolf, EntityAttackPhase.KindLeap, 0, 22f, 0f, "Frost Wolf - Pounce"),
-        (WorldActorCatalog.SkeletonArcher, EntityAttackPhase.KindProjectile, 0, 0f, 0f, "Skeleton - Bow Shot"),
-        (WorldActorCatalog.RockGolem, EntityAttackPhase.KindMelee, 1, 34f, 80f, "Rock Golem - Slam"),
-        (WorldActorCatalog.AshWraith, EntityAttackPhase.KindSpell, 0, 40f, 0f, "Ash Wraith - Eruption"),
-        (WorldActorCatalog.OrcShaman, EntityAttackPhase.KindSpell, 1, 60f, 30f, "Orc Shaman - Hex Cone"),
-        (WorldActorCatalog.OrcShaman, EntityAttackPhase.KindProjectile, 0, 0f, 0f, "Orc Shaman - Bolt"),
-        (WorldActorCatalog.CrimsonDemon, EntityAttackPhase.KindLeap, 0, 36f, 0f, "Crimson Demon - Leap"),
+        (WorldActorCatalog.WildSlime, AttackKind.Leap, AttackAreaShape.Circle, 26f, 0f, "Wild Slime - Leap"),
+        (WorldActorCatalog.WildSlime, AttackKind.Melee, AttackAreaShape.Cone, 22f, 50f, "Wild Slime - Bite"),
+        (WorldActorCatalog.FrostWolf, AttackKind.Leap, AttackAreaShape.Circle, 22f, 0f, "Frost Wolf - Pounce"),
+        (WorldActorCatalog.SkeletonArcher, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Skeleton - Bow Shot"),
+        (WorldActorCatalog.RockGolem, AttackKind.Melee, AttackAreaShape.Cone, 34f, 80f, "Rock Golem - Slam"),
+        (WorldActorCatalog.AshWraith, AttackKind.Spell, AttackAreaShape.Circle, 40f, 0f, "Ash Wraith - Eruption"),
+        (WorldActorCatalog.OrcShaman, AttackKind.Spell, AttackAreaShape.Cone, 60f, 30f, "Orc Shaman - Hex Cone"),
+        (WorldActorCatalog.OrcShaman, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Orc Shaman - Bolt"),
+        (WorldActorCatalog.CrimsonDemon, AttackKind.Leap, AttackAreaShape.Circle, 36f, 0f, "Crimson Demon - Leap"),
     ];
 
     // ADR-032 D15: the abyss boss's three telegraphed patterns.
-    private static readonly (ushort ArchetypeId, byte Kind, byte Shape, float Radius, float HalfAngleDeg, string Label)[] s_bossAttackLineup =
+    private static readonly (ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, string Label)[] s_bossAttackLineup =
     [
-        (WorldActorCatalog.AbyssLeviathan, EntityAttackPhase.KindSpell, 0, 72f, 0f, "Leviathan - Tidal Crush"),
-        (WorldActorCatalog.AbyssLeviathan, EntityAttackPhase.KindLeap, 0, 46f, 0f, "Leviathan - Abyssal Lunge"),
-        (WorldActorCatalog.AbyssLeviathan, EntityAttackPhase.KindMelee, 1, 58f, 120f, "Leviathan - Tail Sweep"),
+        (WorldActorCatalog.AbyssLeviathan, AttackKind.Spell, AttackAreaShape.Circle, 72f, 0f, "Leviathan - Tidal Crush"),
+        (WorldActorCatalog.AbyssLeviathan, AttackKind.Leap, AttackAreaShape.Circle, 46f, 0f, "Leviathan - Abyssal Lunge"),
+        (WorldActorCatalog.AbyssLeviathan, AttackKind.Melee, AttackAreaShape.Cone, 58f, 120f, "Leviathan - Tail Sweep"),
     ];
 
     // (phase, progress) samples rendered left to right in each filmstrip row.
-    private static readonly (byte Phase, float Progress, string Label)[] s_phaseSamples =
+    private static readonly (AttackPhase Phase, float Progress, string Label)[] s_phaseSamples =
     [
-        (EntityAttackPhase.PhaseWindup, 0.05f, "WINDUP 0%"),
-        (EntityAttackPhase.PhaseWindup, 0.6f, "WINDUP 60%"),
-        (EntityAttackPhase.PhaseWindup, 1f, "WINDUP END"),
-        (EntityAttackPhase.PhaseTravel, 0.5f, "TRAVEL 50%"),
-        (EntityAttackPhase.PhaseActive, 0.1f, "ACTIVE"),
-        (EntityAttackPhase.PhaseActive, 0.9f, "ACTIVE END"),
-        (EntityAttackPhase.PhaseRecovery, 0.4f, "RECOVERY"),
+        (AttackPhase.Windup, 0.05f, "WINDUP 0%"),
+        (AttackPhase.Windup, 0.6f, "WINDUP 60%"),
+        (AttackPhase.Windup, 1f, "WINDUP END"),
+        (AttackPhase.Travel, 0.5f, "TRAVEL 50%"),
+        (AttackPhase.Active, 0.1f, "ACTIVE"),
+        (AttackPhase.Active, 0.9f, "ACTIVE END"),
+        (AttackPhase.Recovery, 0.4f, "RECOVERY"),
     ];
 
     public static int Run(string outputDir)
@@ -97,7 +99,7 @@ internal static class ArtShowcaseRunner
             Title = "Carbon Art Showcase Capture",
             Width = 1280,
             Height = 720,
-            VSync = false,
+            IsVSyncEnabled = false,
             IsResizable = false,
         };
 
@@ -204,7 +206,7 @@ internal static class ArtShowcaseRunner
             }
 
             sprites.End();
-            ScreenshotHelper.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "monsters_showcase.bmp"));
+            ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "monsters_showcase.bmp"));
             CaptureWaterCreatures(window, art, geom, sprites, font, ortho, outputDir);
 
             // Sheet 2: All 39 Items Grid
@@ -242,7 +244,7 @@ internal static class ArtShowcaseRunner
             }
 
             sprites.End();
-            ScreenshotHelper.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "items_showcase.bmp"));
+            ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "items_showcase.bmp"));
 
             RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_attackLineup, "MONSTER ATTACK PHASE TIMELINES (SERVER PHASE -> CLIP TIME, ADR-013)", Path.Combine(outputDir, "monsters_attack_phases.bmp"));
             RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_bossAttackLineup, "ABYSS LEVIATHAN ATTACK PATTERNS AND TELEGRAPHS (ADR-032 D15)", Path.Combine(outputDir, "boss_attack_phases.bmp"));
@@ -340,7 +342,7 @@ internal static class ArtShowcaseRunner
         }
 
         sprites.End();
-        ScreenshotHelper.Capture(window.Device.Gl, window.Width, window.Height, path);
+        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
     }
 
     private static void RenderAttackPhaseSheet(
@@ -350,7 +352,7 @@ internal static class ArtShowcaseRunner
         BitmapFont font,
         CarbonVectorArtLibrary art,
         Matrix4x4 ortho,
-        (ushort ArchetypeId, byte Kind, byte Shape, float Radius, float HalfAngleDeg, string Label)[] lineup,
+        (ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, string Label)[] lineup,
         string title,
         string path)
     {
@@ -376,7 +378,7 @@ internal static class ArtShowcaseRunner
 
         for (int row = 0; row < lineup.Length; row++)
         {
-            (ushort archId, byte kind, byte shape, float worldRadius, float halfDeg, _) = lineup[row];
+            (ushort archId, AttackKind kind, AttackAreaShape shape, float worldRadius, float halfDeg, _) = lineup[row];
             if (!art.TryGetMonster(archId, out CompiledVectorRig? rig))
             {
                 continue;
@@ -389,9 +391,9 @@ internal static class ArtShowcaseRunner
             float radius = MathF.Min(40f, worldRadius * worldToSheet); // clamped so neighbouring cells stay readable
             for (int col = 0; col < s_phaseSamples.Length; col++)
             {
-                (byte phase, float progress, _) = s_phaseSamples[col];
+                (AttackPhase phase, float progress, _) = s_phaseSamples[col];
                 Vector2 foot = new(FirstColX + (col * ColWidth), footY);
-                Vector2 target = kind == EntityAttackPhase.KindProjectile ? foot + new Vector2(62f, -4f) : foot + new Vector2(MathF.Min(46f, radius + 10f), 0f);
+                Vector2 target = kind == AttackKind.Projectile ? foot + new Vector2(62f, -4f) : foot + new Vector2(MathF.Min(46f, radius + 10f), 0f);
                 AttackPhaseView view = new(kind, phase, progress, target, Vector2.UnitX, radius, halfDeg * (MathF.PI / 180f), shape);
                 AttackTelegraphRenderer.Draw(geom, foot, view, 0.2f + (col * 0.37f));
                 geom.FillCircle(foot, 9f, new ColorRgba(0, 0, 0, 90), 14);
@@ -422,7 +424,7 @@ internal static class ArtShowcaseRunner
 
         for (int row = 0; row < lineup.Length; row++)
         {
-            (ushort archId, byte kind, _, _, _, string label) = lineup[row];
+            (ushort archId, AttackKind kind, _, _, _, string label) = lineup[row];
             string clip = art.TryGetMonster(archId, out CompiledVectorRig? rig) ? MonsterAttackAnimator.ResolveClip(rig, archId, kind) : "-";
             float y = FirstRowY + (row * RowHeight) + 10f;
             sprites.DrawOutlinedString(font, label, new Vector2(16f, y), white, black, 1, 0.9f);
@@ -430,7 +432,7 @@ internal static class ArtShowcaseRunner
         }
 
         sprites.End();
-        ScreenshotHelper.Capture(window.Device.Gl, window.Width, window.Height, path);
+        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
     }
 
     private static void CaptureWaterCreatures(
@@ -482,6 +484,6 @@ internal static class ArtShowcaseRunner
         }
 
         sprites.End();
-        ScreenshotHelper.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "water_creatures.bmp"));
+        ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "water_creatures.bmp"));
     }
 }

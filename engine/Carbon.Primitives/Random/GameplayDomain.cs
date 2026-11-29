@@ -20,7 +20,7 @@ public static class GameplayDomain
     /// <summary>Loot table roll of a kill or a gathered node.</summary>
     public const ulong Loot = 0x5F544F4F4C5F4B47UL; // "GK_LOOT_"
 
-    /// <summary>Legacy catalog secondary and rare monster drops.</summary>
+    /// <summary>Monster kill loot rolls using <see cref="GameplayDomain"/> entropy.</summary>
     public const ulong MonsterDrop = 0x504F52444D5F4B47UL; // "GK_MDROP"
 
     /// <summary>Critical hit roll.</summary>

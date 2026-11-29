@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.Combat.Attacks;
-using Carbon.Combat.Projectiles;
+using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -149,8 +149,8 @@ public sealed class MonsterBehaviorTests
                 _config,
                 new FixedBiomeSampler(BiomeType.LushPlains),
                 Vector2.Zero,
-                entropy: TestGameplayKeys.Entropy(7UL));
-            this.World.RegisterSystem(new ProjectileSystem());
+                entropy: TestGameplayKeys.Entropy(7UL),
+                effects: new TestCreatureAttackEffects());
         }
 
         public WorldSimulation World { get; }

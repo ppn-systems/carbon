@@ -5,6 +5,11 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Nalix.Abstractions.Networking.Datagrams;
+using Nalix.Codec.Pooling;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.C2S;
@@ -14,19 +19,17 @@ using Carbon.Contracts.Maps.C2S;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
-using Carbon.Maps.Building;
+using Carbon.Items.Progression;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
-using Nalix.Abstractions.Networking.Datagrams;
-using Nalix.Codec.Pooling;
-using Nalix.SDK.Options;
-using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -43,12 +46,12 @@ public sealed partial class MultiplayerSession
         _selectedSlot = slotIndex;
         if (_tcpSession is { IsConnected: true })
         {
-            _ = this.SendTcpPooledAsync<SelectHotbarSlot>(p => p.SlotIndex = slotIndex);
+            _ = this.DispatchHotbarSlotAsync(slotIndex);
         }
     }
 
     /// <inheritdoc/>
-    public bool TriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
+    public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
     {
         invalidatedChunk = default;
         if (!this.IsReady || _tcpSession is not { IsConnected: true })
@@ -77,12 +80,12 @@ public sealed partial class MultiplayerSession
             bool healsStam = archetype.RestoreStamina > 0f;
             // Edible consumables also restore food, so only refuse when the hunger meter is (nearly) full too;
             // the server's overeating cap is 90 %.
-            bool foodFull = _localFood >= _localMaxFood * 0.9f;
+            bool foodFull = _local.Food >= _local.MaxFood * 0.9f;
             if ((healsHp || healsMp || healsStam) &&
                 foodFull &&
-                (!healsHp || _localHealth >= _localMaxHealth - 0.5f) &&
-                (!healsMp || _localMana >= _localMaxMana - 0.5f) &&
-                (!healsStam || _stamina.Current >= _localMaxStamina - 0.5f))
+                (!healsHp || _local.Health >= _local.MaxHealth - 0.5f) &&
+                (!healsMp || _local.Mana >= _local.MaxMana - 0.5f) &&
+                (!healsStam || _stamina.Current >= _local.MaxStamina - 0.5f))
             {
                 lock (_worldGate)
                 {
@@ -102,7 +105,7 @@ public sealed partial class MultiplayerSession
         }
 
         if (hasArchetype && archetype is { ProjectileSpeed: > 0f, AttackManaCost: > 0f } &&
-            _localMana < archetype.AttackManaCost)
+            _local.Mana < archetype.AttackManaCost)
         {
             lock (_worldGate)
             {
@@ -113,15 +116,15 @@ public sealed partial class MultiplayerSession
         }
 
         ActionAnimationKind actionKind = ResolveActionKind(archetype);
-        _comboStep = _combo.Next(actionKind, _comboClock);
-        float actionDuration = ResolveActionDuration(actionKind, _comboStep);
+        byte comboStep = _combo.Next(actionKind, _comboClock);
+        float actionDuration = ResolveActionDuration(actionKind, comboStep);
         _currentAction = new ActionState(
             actionKind,
             actionDuration,
             actionDuration,
             _lastAttackDir,
             activeSlot.ItemId,
-            _comboStep);
+            comboStep);
 
         if (actionKind is ActionAnimationKind.Punch or ActionAnimationKind.SwordSlash or ActionAnimationKind.AxeChop or ActionAnimationKind.PickaxeMine or ActionAnimationKind.BowShot or ActionAnimationKind.StaffCast)
         {
@@ -129,16 +132,7 @@ public sealed partial class MultiplayerSession
         }
 
         byte slot = _selectedSlot;
-        _ = this.SendGameplayDatagramOrTcpAsync<EntityAttackInput>(
-            DeliveryMethod.ReliableUnordered,
-            channel: 0,
-            p =>
-            {
-                p.TargetNetworkId = targetNetId;
-                p.AimX = aimWorldPosition.X;
-                p.AimY = aimWorldPosition.Y;
-                p.AbilitySlot = slot;
-            });
+        _ = this.DispatchAttackInputAsync(targetNetId, aimWorldPosition, slot);
 
         if (activeSlot.Quantity > 0 && hasArchetype && archetype is { Category: ItemCategory.Placeable or ItemCategory.Tool })
         {
@@ -190,7 +184,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (!SkillCatalog.CanCharacterAccessSkill(skillDef, _localClass, _localTraits, this.LocalUnlockedSkillMask))
+        if (!SkillCatalog.CanCharacterAccessSkill(skillDef, _local.Class, _local.Traits, this.LocalUnlockedSkillMask))
         {
             return false;
         }
@@ -212,7 +206,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (_localMana < spec.ManaCost)
+        if (_local.Mana < spec.ManaCost)
         {
             lock (_worldGate)
             {
@@ -227,10 +221,10 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _localMana = MathF.Max(0f, _localMana - spec.ManaCost);
+        _local.SpendMana(spec.ManaCost);
         lock (_worldGate)
         {
-            _skillCooldowns[skillId] = spec.CooldownSeconds;
+            _local.SkillCooldowns[skillId] = spec.CooldownSeconds;
         }
 
         Vector2 pos = this.LocalPlayerInterpolatedPosition;
@@ -240,8 +234,8 @@ public sealed partial class MultiplayerSession
         _localFacingDir = aimDir;
 
         ActionAnimationKind actionKind = MapSkillAnimKind(skillDef.AnimArchetype);
-        _comboStep = _combo.Next(actionKind, _comboClock);
-        float duration = ResolveActionDuration(actionKind, _comboStep);
+        byte comboStep = _combo.Next(actionKind, _comboClock);
+        float duration = ResolveActionDuration(actionKind, comboStep);
 
         uint heldItemId;
         ulong targetNetId;
@@ -257,23 +251,14 @@ public sealed partial class MultiplayerSession
             duration,
             aimDir,
             heldItemId,
-            _comboStep);
+            comboStep);
         if (actionKind == ActionAnimationKind.SpinSlash)
         {
             _attackSwingTimer = duration;
         }
 
         byte abilityCode = AbilityInputEncoding.EncodeSkill(skillId);
-        _ = this.SendGameplayDatagramOrTcpAsync<EntityAttackInput>(
-            DeliveryMethod.ReliableUnordered,
-            channel: 0,
-            p =>
-            {
-                p.TargetNetworkId = targetNetId;
-                p.AimX = aimWorldPosition.X;
-                p.AimY = aimWorldPosition.Y;
-                p.AbilitySlot = abilityCode;
-            });
+        _ = this.DispatchAttackInputAsync(targetNetId, aimWorldPosition, abilityCode);
         return true;
     }
 
@@ -305,13 +290,7 @@ public sealed partial class MultiplayerSession
         }
 
         ushort seq = ++_itemSeqId;
-        _ = this.SendTcpPooledAsync<MoveInventorySlot>(p =>
-        {
-            p.FromSlot = fromSlot;
-            p.ToSlot = toSlot;
-            p.ExpectedItemId = expectedItemId;
-            p.SequenceId = seq;
-        });
+        _ = this.DispatchMoveInventorySlotAsync(fromSlot, toSlot, expectedItemId, seq);
         return true;
     }
 
@@ -370,7 +349,7 @@ public sealed partial class MultiplayerSession
                 }
             }
 
-            if (missing is null && Interlocked.Read(ref _localGold) < ItemEnhancementPolicy.GetGoldFee(rules, in target, step))
+            if (missing is null && _local.Gold < ItemEnhancementPolicy.GetGoldFee(rules, in target, step))
             {
                 missing = GameText.Get("forge.not_enough_gold");
             }
@@ -499,13 +478,7 @@ public sealed partial class MultiplayerSession
         }
 
         ushort seq = ++_itemSeqId;
-        _ = this.SendTcpPooledAsync<DropInventoryItem>(p =>
-        {
-            p.SlotIndex = slotIndex;
-            p.Quantity = quantity;
-            p.ExpectedItemId = expectedItemId;
-            p.SequenceId = seq;
-        });
+        _ = this.DispatchDropInventoryItemAsync(slotIndex, quantity, expectedItemId, seq);
         return true;
     }
 
@@ -539,14 +512,7 @@ public sealed partial class MultiplayerSession
         }
 
         ushort seq = ++_itemSeqId;
-        _ = this.SendTcpPooledAsync<SplitInventorySlot>(p =>
-        {
-            p.FromSlot = fromSlot;
-            p.ToSlot = (ushort)target;
-            p.Quantity = (ushort)quantity;
-            p.ExpectedItemId = expectedItemId;
-            p.SequenceId = seq;
-        });
+        _ = this.DispatchSplitInventorySlotAsync(fromSlot, (ushort)target, (ushort)quantity, expectedItemId, seq);
         return true;
     }
 
@@ -559,7 +525,7 @@ public sealed partial class MultiplayerSession
         }
 
         ushort seq = ++_itemSeqId;
-        _ = this.SendTcpPooledAsync<SortInventory>(p => p.SequenceId = seq);
+        _ = this.DispatchSortInventoryAsync(seq);
         return true;
     }
 
@@ -584,13 +550,7 @@ public sealed partial class MultiplayerSession
         }
 
         ushort seq = ++_itemSeqId;
-        _ = this.SendTcpPooledAsync<DestroyInventoryItem>(p =>
-        {
-            p.SlotIndex = slotIndex;
-            p.Quantity = quantity;
-            p.ExpectedItemId = expectedItemId;
-            p.SequenceId = seq;
-        });
+        _ = this.DispatchDestroyInventoryItemAsync(slotIndex, quantity, expectedItemId, seq);
         return true;
     }
 
@@ -686,11 +646,7 @@ public sealed partial class MultiplayerSession
         modifiedChunk = (Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
         if (_tcpSession is { IsConnected: true })
         {
-            _ = this.SendTcpPooledAsync<Carbon.Contracts.Maps.C2S.MapStructureDemolish>(p =>
-            {
-                p.TileX = tx;
-                p.TileY = ty;
-            });
+            _ = this.DispatchStructureDemolishAsync(tx, ty);
             return true;
         }
 
@@ -714,12 +670,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _ = this.SendTcpPooledAsync<EntityAllocatePoint>(p =>
-        {
-            p.Kind = kind;
-            p.TargetId = targetId;
-            p.Amount = amount;
-        });
+        _ = this.DispatchAllocatePointAsync(kind, targetId, amount);
         return true;
     }
 
@@ -731,8 +682,8 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        bool rest = _localRestMode == RestMode.None;
-        _ = this.SendTcpPooledAsync<EntityRestRequest>(p => p.Rest = rest);
+        bool rest = _local.RestMode == RestMode.None;
+        _ = this.DispatchRestRequestAsync(rest);
         return true;
     }
 
@@ -744,7 +695,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _ = this.SendTcpPooledAsync<EntityPickupLoot>(p => p.LootNetworkId = lootNetworkId);
+        _ = this.DispatchPickupLootAsync(lootNetworkId);
         return true;
     }
 
@@ -840,11 +791,7 @@ public sealed partial class MultiplayerSession
             }
         }
 
-        _ = this.SendTcpPooledAsync<CraftItem>(p =>
-        {
-            p.RecipeId = recipeId;
-            p.Quantity = quantity;
-        });
+        _ = this.DispatchCraftItemAsync(recipeId, quantity);
         return true;
     }
 
@@ -1007,8 +954,8 @@ public sealed partial class MultiplayerSession
 
         _ = _items.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? activeArchetype);
         ActionAnimationKind harvestKind = ResolveActionKind(activeArchetype);
-        _comboStep = _combo.Next(harvestKind, _comboClock);
-        float harvestDuration = ResolveActionDuration(harvestKind, _comboStep);
+        byte comboStep = _combo.Next(harvestKind, _comboClock);
+        float harvestDuration = ResolveActionDuration(harvestKind, comboStep);
         _attackSwingTimer = harvestDuration;
         _currentAction = new ActionState(
             harvestKind,
@@ -1016,38 +963,69 @@ public sealed partial class MultiplayerSession
             harvestDuration,
             aimDir,
             activeSlot.ItemId,
-            _comboStep);
+            comboStep);
 
-        _ = this.SendTcpPooledAsync<MapPropHarvest>(p =>
-        {
-            p.TileX = bestWx;
-            p.TileY = bestWy;
-        });
+        _ = this.DispatchPropHarvestAsync(bestWx, bestWy);
         modifiedChunk = (Chunk2D.ToChunkCoord(bestWx), Chunk2D.ToChunkCoord(bestWy));
         return true;
     }
 
     /// <inheritdoc/>
-    public bool TryPlaceStarterWall(out (int ChunkX, int ChunkY) centerChunk)
+    public bool TryPlaceStructure(int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North)
     {
-        centerChunk = default;
-        if (!this.IsReady || _tcpSession is not { IsConnected: true })
+        if (!this.IsReady || _tcpSession is not { IsConnected: true } || structureType == StructureType.None)
         {
             return false;
         }
 
-        Vector2 pos = this.LocalPlayerInterpolatedPosition;
-        int ptx = (int)MathF.Floor(pos.X / _tileSize) + 2;
-        int pty = (int)MathF.Floor(pos.Y / _tileSize);
-
-        _ = this.SendTcpPooledAsync<MapStructurePlace>(p =>
+        if (_structures.Current is not { } catalog || !catalog.TryGet(structureType, out StructureDefinition def))
         {
-            p.TileX = ptx;
-            p.TileY = pty;
-            p.StructureType = (byte)StructureType.WoodWall;
-        });
+            return false;
+        }
 
-        centerChunk = (Chunk2D.ToChunkCoord(ptx), Chunk2D.ToChunkCoord(pty));
+        lock (_worldGate)
+        {
+            if (!_items.Rules.HasBuildToolForTier(_inventory.Slots, def.ToolTier))
+            {
+                return false;
+            }
+        }
+
+        _ = this.DispatchStructurePlaceAsync(tileX, tileY, structureType, rotation);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North)
+    {
+        if (!this.IsReady || _tcpSession is not { IsConnected: true } || structureType == StructureType.None ||
+            tiles.IsEmpty || tiles.Length > MapStructurePlaceBatch.MaxTiles)
+        {
+            return false;
+        }
+
+        if (_structures.Current is not { } catalog || !catalog.TryGet(structureType, out StructureDefinition def))
+        {
+            return false;
+        }
+
+        lock (_worldGate)
+        {
+            if (!_items.Rules.HasBuildToolForTier(_inventory.Slots, def.ToolTier))
+            {
+                return false;
+            }
+        }
+
+        int[] xs = new int[tiles.Length];
+        int[] ys = new int[tiles.Length];
+        for (int i = 0; i < tiles.Length; i++)
+        {
+            xs[i] = tiles[i].X;
+            ys[i] = tiles[i].Y;
+        }
+
+        _ = this.DispatchStructurePlaceBatchAsync(xs, ys, structureType, rotation);
         return true;
     }
 
@@ -1060,27 +1038,261 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _ = this.SendTcpPooledAsync<MapDoorToggle>(p =>
-        {
-            p.TileX = tileX;
-            p.TileY = tileY;
-        });
+        _ = this.DispatchDoorToggleAsync(tileX, tileY);
         return true;
     }
 
-    private void SendMoveInputAsync(Vector2 moveDir, bool sprint)
+    /// <inheritdoc/>
+    public bool TryRepairStructure(int tileX, int tileY)
     {
-        uint tick = _clientTick;
-        _ = this.SendGameplayDatagramOrTcpAsync<EntityMoveInput>(
-            DeliveryMethod.UnreliableSequenced,
-            channel: 1,
-            p =>
-            {
-                p.ClientTick = tick;
-                p.DirectionX = moveDir.X;
-                p.DirectionY = moveDir.Y;
-                p.Sprint = sprint;
-            });
+        if (!this.IsReady || _tcpSession is not { IsConnected: true } || _chunkWorld is null ||
+            !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
+        {
+            return false;
+        }
+
+        _ = this.DispatchStructureRepairAsync(tileX, tileY);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryUninstallStructure(int tileX, int tileY)
+    {
+        if (!this.IsReady || _tcpSession is not { IsConnected: true } || _chunkWorld is null ||
+            !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
+        {
+            return false;
+        }
+
+        _ = this.DispatchStructureUninstallAsync(tileX, tileY);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryToggleNoRoof(int tileX, int tileY, bool noRoof)
+    {
+        if (!this.IsReady || _tcpSession is not { IsConnected: true } || _chunkWorld is null)
+        {
+            return false;
+        }
+
+        _ = this.DispatchRoofToggleAsync(tileX, tileY, noRoof);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryUpdateBuildPermission(string targetCharacterName, bool allow)
+    {
+        if (!this.IsReady || _tcpSession is not { IsConnected: true } || string.IsNullOrWhiteSpace(targetCharacterName))
+        {
+            return false;
+        }
+
+        _ = this.DispatchBuildPermissionUpdateAsync(targetCharacterName, allow);
+        return true;
+    }
+
+    private void SendMoveInputAsync(Vector2 moveDir, bool sprint) =>
+        _ = this.DispatchMoveInputAsync(_clientTick, moveDir, sprint);
+
+    private async Task DispatchMoveInputAsync(uint tick, Vector2 moveDir, bool sprint)
+    {
+        using PacketScope<EntityMoveInput> lease = PacketFactory<EntityMoveInput>.Acquire();
+        EntityMoveInput p = lease.Value;
+        p.ClientTick = tick;
+        p.DirectionX = moveDir.X;
+        p.DirectionY = moveDir.Y;
+        p.Sprint = sprint;
+        await this.SendGameplayPacketAsync(p, DeliveryMethod.UnreliableSequenced, channel: 1).ConfigureAwait(false);
+    }
+
+    private async Task DispatchAttackInputAsync(ulong targetNetId, Vector2 aimWorldPosition, byte abilitySlot)
+    {
+        using PacketScope<EntityAttackInput> lease = PacketFactory<EntityAttackInput>.Acquire();
+        EntityAttackInput p = lease.Value;
+        p.TargetNetworkId = targetNetId;
+        p.AimX = aimWorldPosition.X;
+        p.AimY = aimWorldPosition.Y;
+        p.AbilitySlot = abilitySlot;
+        await this.SendGameplayPacketAsync(p, DeliveryMethod.ReliableUnordered, channel: 0).ConfigureAwait(false);
+    }
+
+    private async Task DispatchHotbarSlotAsync(byte slotIndex)
+    {
+        using PacketScope<SelectHotbarSlot> lease = PacketFactory<SelectHotbarSlot>.Acquire();
+        lease.Value.SlotIndex = slotIndex;
+        await this.SendTcpPacketAsync(lease.Value).ConfigureAwait(false);
+    }
+
+    private async Task DispatchMoveInventorySlotAsync(ushort fromSlot, ushort toSlot, ushort expectedItemId, ushort seq)
+    {
+        using PacketScope<MoveInventorySlot> lease = PacketFactory<MoveInventorySlot>.Acquire();
+        MoveInventorySlot p = lease.Value;
+        p.FromSlot = fromSlot;
+        p.ToSlot = toSlot;
+        p.ExpectedItemId = expectedItemId;
+        p.SequenceId = seq;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchDropInventoryItemAsync(ushort slotIndex, int quantity, ushort expectedItemId, ushort seq)
+    {
+        using PacketScope<DropInventoryItem> lease = PacketFactory<DropInventoryItem>.Acquire();
+        DropInventoryItem p = lease.Value;
+        p.SlotIndex = slotIndex;
+        p.Quantity = quantity;
+        p.ExpectedItemId = expectedItemId;
+        p.SequenceId = seq;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchSplitInventorySlotAsync(ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId, ushort seq)
+    {
+        using PacketScope<SplitInventorySlot> lease = PacketFactory<SplitInventorySlot>.Acquire();
+        SplitInventorySlot p = lease.Value;
+        p.FromSlot = fromSlot;
+        p.ToSlot = toSlot;
+        p.Quantity = quantity;
+        p.ExpectedItemId = expectedItemId;
+        p.SequenceId = seq;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchSortInventoryAsync(ushort seq)
+    {
+        using PacketScope<SortInventory> lease = PacketFactory<SortInventory>.Acquire();
+        lease.Value.SequenceId = seq;
+        await this.SendTcpPacketAsync(lease.Value).ConfigureAwait(false);
+    }
+
+    private async Task DispatchDestroyInventoryItemAsync(ushort slotIndex, int quantity, ushort expectedItemId, ushort seq)
+    {
+        using PacketScope<DestroyInventoryItem> lease = PacketFactory<DestroyInventoryItem>.Acquire();
+        DestroyInventoryItem p = lease.Value;
+        p.SlotIndex = slotIndex;
+        p.Quantity = quantity;
+        p.ExpectedItemId = expectedItemId;
+        p.SequenceId = seq;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchStructureDemolishAsync(int tileX, int tileY)
+    {
+        using PacketScope<Carbon.Contracts.Maps.C2S.MapStructureDemolish> lease = PacketFactory<Carbon.Contracts.Maps.C2S.MapStructureDemolish>.Acquire();
+        Carbon.Contracts.Maps.C2S.MapStructureDemolish p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchAllocatePointAsync(PointAllocationKind kind, ushort targetId, byte amount)
+    {
+        using PacketScope<EntityAllocatePoint> lease = PacketFactory<EntityAllocatePoint>.Acquire();
+        EntityAllocatePoint p = lease.Value;
+        p.Kind = kind;
+        p.TargetId = targetId;
+        p.Amount = amount;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchRestRequestAsync(bool rest)
+    {
+        using PacketScope<EntityRestRequest> lease = PacketFactory<EntityRestRequest>.Acquire();
+        lease.Value.Rest = rest;
+        await this.SendTcpPacketAsync(lease.Value).ConfigureAwait(false);
+    }
+
+    private async Task DispatchPickupLootAsync(ulong lootNetworkId)
+    {
+        using PacketScope<EntityPickupLoot> lease = PacketFactory<EntityPickupLoot>.Acquire();
+        lease.Value.LootNetworkId = lootNetworkId;
+        await this.SendTcpPacketAsync(lease.Value).ConfigureAwait(false);
+    }
+
+    private async Task DispatchCraftItemAsync(ushort recipeId, ushort quantity)
+    {
+        using PacketScope<CraftItem> lease = PacketFactory<CraftItem>.Acquire();
+        CraftItem p = lease.Value;
+        p.RecipeId = recipeId;
+        p.Quantity = quantity;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchPropHarvestAsync(int tileX, int tileY)
+    {
+        using PacketScope<MapPropHarvest> lease = PacketFactory<MapPropHarvest>.Acquire();
+        MapPropHarvest p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchStructurePlaceAsync(int tileX, int tileY, StructureType structureType, StructureRotation rotation)
+    {
+        using PacketScope<MapStructurePlace> lease = PacketFactory<MapStructurePlace>.Acquire();
+        MapStructurePlace p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        p.StructureType = (byte)structureType;
+        p.Rotation = (byte)rotation;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchStructurePlaceBatchAsync(int[] tileXs, int[] tileYs, StructureType structureType, StructureRotation rotation)
+    {
+        using PacketScope<MapStructurePlaceBatch> lease = PacketFactory<MapStructurePlaceBatch>.Acquire();
+        MapStructurePlaceBatch p = lease.Value;
+        p.TileXs = tileXs;
+        p.TileYs = tileYs;
+        p.StructureType = (byte)structureType;
+        p.Rotation = (byte)rotation;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchDoorToggleAsync(int tileX, int tileY)
+    {
+        using PacketScope<MapDoorToggle> lease = PacketFactory<MapDoorToggle>.Acquire();
+        MapDoorToggle p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchStructureRepairAsync(int tileX, int tileY)
+    {
+        using PacketScope<MapStructureRepair> lease = PacketFactory<MapStructureRepair>.Acquire();
+        MapStructureRepair p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchStructureUninstallAsync(int tileX, int tileY)
+    {
+        using PacketScope<MapStructureUninstall> lease = PacketFactory<MapStructureUninstall>.Acquire();
+        MapStructureUninstall p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchRoofToggleAsync(int tileX, int tileY, bool noRoof)
+    {
+        using PacketScope<MapRoofToggle> lease = PacketFactory<MapRoofToggle>.Acquire();
+        MapRoofToggle p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        p.NoRoof = noRoof;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
+    private async Task DispatchBuildPermissionUpdateAsync(string targetCharacterName, bool allow)
+    {
+        using PacketScope<MapBuildPermissionUpdate> lease = PacketFactory<MapBuildPermissionUpdate>.Acquire();
+        MapBuildPermissionUpdate p = lease.Value;
+        p.TargetCharacterName = targetCharacterName;
+        p.Allow = allow;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
     }
 
     /// <summary>

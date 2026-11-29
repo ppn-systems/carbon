@@ -27,7 +27,7 @@ public sealed class LootExpirationSystem : ISimulationSystem
         ArgumentNullException.ThrowIfNull(world);
 
         _expired.Clear();
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         ComponentPool<LootDropComponent> pool = entities.GetPool<LootDropComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
         ReadOnlySpan<LootDropComponent> drops = pool.AsSpan();

@@ -1,0 +1,52 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.World;
+
+namespace Carbon.Desktop.Abstractions.World;
+
+/// <summary>
+/// Read-only terrain, world streaming, environment, and spatial AoI entity query port (ISP).
+/// </summary>
+public interface IWorldTerrainView
+{
+    /// <summary>Gets the chunk world coordinator backing terrain, props, and structures.</summary>
+    ChunkWorld2D ChunkWorld { get; }
+
+    /// <summary>Gets the client-side fixed-tick simulation engine.</summary>
+    WorldSimulation Simulation { get; }
+
+    /// <summary>Gets the frame-interpolated local player world position (with prediction smoothing).</summary>
+    Vector2 LocalPlayerInterpolatedPosition { get; }
+
+    /// <summary>Gets the normalized facing direction of the local player.</summary>
+    Vector2 LocalFacingDirection { get; }
+
+    /// <summary>Gets the remote players, monsters, and NPCs currently visible in the Area of Interest.</summary>
+    IReadOnlyList<RemoteEntityView> RemoteEntities { get; }
+
+    /// <summary>Gets a value indicating whether the world and local avatar are initialized.</summary>
+    bool IsReady { get; }
+
+    /// <summary>Gets the active world seed.</summary>
+    ulong WorldSeed { get; }
+
+    /// <summary>
+    /// Gets the authoritative synchronized in-game time-of-day hour (<c>0..24</c>), or <see langword="null"/> when running offline.
+    /// </summary>
+    float? AuthoritativeTimeHour => null;
+
+    /// <summary>Gets the local player in the water (ADR-032): swim state, depth and oxygen. Dry land when offline.</summary>
+    WaterView LocalWater => default;
+
+    /// <summary>
+    /// Gets whether the authoritative world time is in the night window (monsters empowered), or <see langword="null"/>
+    /// when running offline.
+    /// </summary>
+    bool? AuthoritativeIsNight => null;
+
+    /// <summary>Drains chunk coordinates invalidated by incoming network prop/structure/delta updates.</summary>
+    void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination);
+}

@@ -32,15 +32,6 @@ public sealed class DesktopInputControllerTests
             .Should().Be(DesktopInputController.Poll(Input.Held(Key.W, Key.A)).MoveDirection);
     }
 
-    [Fact]
-    public void Poll_DeleteHeldAcrossFrames_FiresOnlyOnTheFirstFrame()
-    {
-        DesktopInputController.Poll(Input.Pressed(Key.Delete)).DeletePressed.Should().BeTrue();
-
-        DesktopInputController.Poll(Input.Held(Key.Delete)).DeletePressed
-            .Should().BeFalse("holding Delete must not reopen the destroy confirmation every frame");
-    }
-
     [Theory]
     [InlineData(Key.Enter)]
     [InlineData(Key.KeypadEnter)]
@@ -112,10 +103,9 @@ public sealed class DesktopInputControllerTests
         frame.SkillPressed.Should().BeNull();
         frame.ZoomMultiplier.Should().BeNull();
         frame.LeftClickPressed.Should().BeFalse();
-        frame.DeletePressed.Should().BeFalse();
     }
 
-    private sealed class Input(KeyboardSnapshot keyboard, MouseSnapshot mouse) : IInputManager
+    private sealed class Input(KeyboardSnapshot keyboard, MouseSnapshot mouse) : IInputState
     {
         private const int KeySlots = 512;
         private const int ButtonSlots = 16;

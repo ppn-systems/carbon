@@ -5,17 +5,24 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Repair;
+using Carbon.Desktop.Rendering.Hud.Trade;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
@@ -26,9 +33,6 @@ using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Testing;
-using FluentAssertions;
-using NSubstitute;
-using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
@@ -48,8 +52,9 @@ public sealed class HudUiScaleTests : IDisposable
 
     public HudUiScaleTests()
     {
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtRepository>(), _state, _ui);
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), _state, _ui, new UiSettings());
         _ui.Choice = null; // Auto, whatever the machine's settings.ini says
+        _hud.Settings.ShowMinimap = true; // Deterministic regardless of the machine's settings.ini
     }
 
     public void Dispose()
@@ -68,8 +73,8 @@ public sealed class HudUiScaleTests : IDisposable
         int inside = 0;
         foreach (Vector2 canvas in CanvasGrid())
         {
-            bool small = _hud.IsPointInActiveModal(_world, canvas, 1280, 720);
-            bool large = _hud.IsPointInActiveModal(_world, canvas * 1.5f, 1920, 1080);
+            bool small = _hud.IsPointInActiveModal(canvas, 1280, 720);
+            bool large = _hud.IsPointInActiveModal(canvas * 1.5f, 1920, 1080);
             large.Should().Be(small, $"{window} at {canvas}: window pixels map onto the canvas at 1.5x");
             _hud.TryHitTestModalCloseButton(canvas * 1.5f, 1920, 1080).Should().Be(_hud.TryHitTestModalCloseButton(canvas, 1280, 720), $"{window} close at {canvas}");
             inside += small ? 1 : 0;
@@ -91,7 +96,7 @@ public sealed class HudUiScaleTests : IDisposable
         {
             for (float x = 0f; x < 1920f; x += 8f)
             {
-                if (_hud.IsPointInActiveModal(_world, new Vector2(x, y), 1920, 1080))
+                if (_hud.IsPointInActiveModal(new Vector2(x, y), 1920, 1080))
                 {
                     left = MathF.Min(left, x);
                     top = MathF.Min(top, y);
@@ -144,16 +149,16 @@ public sealed class HudUiScaleTests : IDisposable
     [Fact]
     public void MinimapWheel_AtFullHd_ZoomsWhereTheMinimapIsDrawn()
     {
-        _ = _hud.IsPointInActiveModal(_world, Vector2.Zero, 1920, 1080); // the scene's frame has seen the window size
+        _ = _hud.IsPointInActiveModal(Vector2.Zero, 1920, 1080); // the scene's frame has seen the window size
         int zoomed = 0;
         foreach (Vector2 canvas in CanvasGrid(step: 8f))
         {
             bool small = _hud.TryZoomMinimap(canvas, 1, 1280) && _hud.TryZoomMinimap(canvas, -1, 1280);
-            _ = _hud.IsPointInActiveModal(_world, Vector2.Zero, 1920, 1080);
+            _ = _hud.IsPointInActiveModal(Vector2.Zero, 1920, 1080);
             bool large = _hud.TryZoomMinimap(canvas * 1.5f, 1, 1920) && _hud.TryZoomMinimap(canvas * 1.5f, -1, 1920);
             large.Should().Be(small, $"minimap wheel at {canvas}");
             zoomed += small ? 1 : 0;
-            _ = _hud.IsPointInActiveModal(_world, Vector2.Zero, 1280, 720);
+            _ = _hud.IsPointInActiveModal(Vector2.Zero, 1280, 720);
         }
 
         zoomed.Should().BeGreaterThan(20, "the wheel zooms over the minimap");
@@ -176,13 +181,13 @@ public sealed class HudUiScaleTests : IDisposable
     {
         this.Open("settings");
         _ui.Choice = 1f;
-        Vector2 canvasCorner = new(352f, 132f); // just inside the Settings window's top-left on the 1280x720 canvas
+        Vector2 canvasCorner = new(422f, 238f); // just inside the Game Menu window's top-left on the 1280x720 canvas (440x252)
 
-        _hud.IsPointInActiveModal(_world, canvasCorner * 1.5f, 1920, 1080).Should().BeFalse("at 1x the window is centred on the whole 1080p screen");
+        _hud.IsPointInActiveModal(canvasCorner * 1.5f, 1920, 1080).Should().BeFalse("at 1x the window is centred on the whole 1080p screen");
         _ui.Scale.Should().Be(1f);
 
         _ui.Choice = null;
-        _hud.IsPointInActiveModal(_world, canvasCorner * 1.5f, 1920, 1080).Should().BeTrue("Auto draws it at 1.5x");
+        _hud.IsPointInActiveModal(canvasCorner * 1.5f, 1920, 1080).Should().BeTrue("Auto draws it at 1.5x");
         _ui.Scale.Should().Be(1.5f);
     }
 
@@ -207,7 +212,7 @@ public sealed class HudUiScaleTests : IDisposable
     {
         RecordingWorldSession session = new();
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        TraderView smith = new(1, 0, 0, DateTimeOffset.MaxValue, [], [], [], [], [], [], CanRepair: true);
+        TraderView smith = new(1, Carbon.Contracts.Items.TraderKind.Blacksmith, 0, DateTimeOffset.MaxValue, [], [], [], [], [], [], CanRepair: true);
         _state.Trader = smith;
         Vector2? repairButton = null;
         foreach (Vector2 canvas in CanvasGrid(step: 4f))
@@ -242,7 +247,7 @@ public sealed class HudUiScaleTests : IDisposable
         flow.Ui.Resize(1920, 1080);
         _ = flow.Ui.Font;
 
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtRepository>(), new HudUiState(), flow.Ui);
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), new HudUiState(), flow.Ui);
         hud.UiScale.Should().BeSameAs(flow.Ui, "the world's HUD draws with the menus' scale");
         flow.Ui.EnsureFonts(() => throw new InvalidOperationException("a second font cache"));
         _ = hud.UiScale.Font;
@@ -280,7 +285,7 @@ public sealed class HudUiScaleTests : IDisposable
         {
             _ui.Resize(1920, 1080);
             _ = _ui.Font;
-            _ = _hud.IsPointInActiveModal(_world, slot, 1920, 1080);
+            _ = _hud.IsPointInActiveModal(slot, 1920, 1080);
             _ = _hud.TryHitTestInventorySlot(slot, 1920, 1080, out _);
             _ = _hud.TryHitTestHotbar(slot, 1920, 1080, out _);
         });
@@ -304,7 +309,6 @@ public sealed class HudUiScaleTests : IDisposable
         NumberSlotPressed: null,
         SkillPressed: null,
         ToggleInventoryPressed: false,
-        ToggleCharacterPressed: false,
         CycleTargetPressed: false,
         InteractOrPickupPressed: false,
         DropItemPressed: false,
@@ -316,7 +320,6 @@ public sealed class HudUiScaleTests : IDisposable
         ToggleHudPressed: false,
         HarvestPressed: false,
         ToggleDoorPressed: false,
-        PlaceStructurePressed: false,
         DemolishStructurePressed: false,
         ToggleDebugPressed: false,
         ScreenshotPressed: false,
@@ -341,7 +344,7 @@ public sealed class HudUiScaleTests : IDisposable
         switch (window)
         {
             case "settings":
-                _hud.OpenSettings(0);
+                _hud.OpenSettings(SettingsPage.Menu);
                 break;
             case "inventory":
                 _ = _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Inventory);

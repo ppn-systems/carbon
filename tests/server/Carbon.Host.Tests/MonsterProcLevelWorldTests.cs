@@ -73,7 +73,7 @@ public sealed class MonsterProcLevelWorldTests
             32f,
             0.0008f,
             30,
-            Substitute.For<IChunkDeltaRepository>(),
+            Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
             new FixedTime(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
@@ -83,7 +83,7 @@ public sealed class MonsterProcLevelWorldTests
         EntitySpawnSnapshot mob = FindMonsterAboveLevelOne(world, sink);
 
         CharacterRecord victim = Character("Victim") with { PositionX = mob.PositionX + 12f, PositionY = mob.PositionY };
-        EnterWorldResult entered = world.TryEnterWorld(900UL, victim);
+        EnterWorldOutcome entered = world.TryEnterWorld(900UL, victim);
         entered.Status.Should().Be(OpStatus.Ok);
 
         bool hit = false;

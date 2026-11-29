@@ -47,7 +47,7 @@ public static class CollisionDetector
     /// <param name="b">Second AABB.</param>
     /// <param name="contact">Output contact information.</param>
     /// <returns><see langword="true"/> if colliding; otherwise, <see langword="false"/>.</returns>
-    public static bool TestAabbAabb(in AABB2D a, in AABB2D b, out CollisionContact contact)
+    public static bool TestAabbAabb(in Aabb2D a, in Aabb2D b, out CollisionContact contact)
     {
         float dx1 = b.Max.X - a.Min.X;
         float dx2 = a.Max.X - b.Min.X;
@@ -94,7 +94,7 @@ public static class CollisionDetector
     /// <param name="aabb">The AABB.</param>
     /// <param name="contact">Output contact information.</param>
     /// <returns><see langword="true"/> if colliding; otherwise, <see langword="false"/>.</returns>
-    public static bool TestCircleAabb(in Circle2D circle, in AABB2D aabb, out CollisionContact contact)
+    public static bool TestCircleAabb(in Circle2D circle, in Aabb2D aabb, out CollisionContact contact)
     {
         float closestX = Math.Clamp(circle.Center.X, aabb.Min.X, aabb.Max.X);
         float closestY = Math.Clamp(circle.Center.Y, aabb.Min.Y, aabb.Max.Y);

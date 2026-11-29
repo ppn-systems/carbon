@@ -6,7 +6,7 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -73,7 +73,7 @@ public sealed class RepairWindowStateTests : IDisposable
         this.Damage(BagStart, 2);
         _window.Open(RepairVenue.Station);
 
-        _window.TryStart(_world, _repair, partial: false).Should().BeTrue();
+        _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         _repair.Received(1).TryRepair(BagStart, (ushort)this.Sword, Arg.Any<byte>(), RepairVenue.Station);
     }
@@ -85,7 +85,7 @@ public sealed class RepairWindowStateTests : IDisposable
         _window.Open(RepairVenue.Station);
 
         this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 1).Center).Should().Be(RepairClick.Consumed);
-        _window.TryStart(_world, _repair, partial: false).Should().BeTrue();
+        _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         _repair.Received(1).TryRepair(BagStart + 1, (ushort)this.Sword, Arg.Any<byte>(), RepairVenue.Station);
     }
@@ -95,17 +95,17 @@ public sealed class RepairWindowStateTests : IDisposable
     {
         this.Damage(BagStart, 2);
         _window.Open(RepairVenue.Station);
-        _window.TryStart(_world, _repair, partial: false).Should().BeTrue();
+        _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 1).Center);
-        _window.TryStart(_world, _repair, partial: false).Should().BeFalse("the animation is still playing");
+        _window.TryStart(_world, _world, _repair, partial: false).Should().BeFalse("the animation is still playing");
         _repair.Received(1).TryRepair(Arg.Any<ushort>(), Arg.Any<ushort>(), Arg.Any<byte>(), Arg.Any<RepairVenue>());
 
         // Once the anvil stops, the click made during the animation did not change the selection.
         _repair.ClearReceivedCalls();
         _window.Update(0f, _repair);
         _window.Update(RepairVfx.WorkDuration * 10f, _repair);
-        _window.TryStart(_world, _repair, partial: false).Should().BeTrue();
+        _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
         _repair.Received(1).TryRepair(BagStart, (ushort)this.Sword, Arg.Any<byte>(), RepairVenue.Station);
     }
 
@@ -116,7 +116,7 @@ public sealed class RepairWindowStateTests : IDisposable
         _window.Open(RepairVenue.Station);
         _repair.IsPending.Returns(true);
 
-        _window.TryStart(_world, _repair, partial: false).Should().BeFalse();
+        _window.TryStart(_world, _world, _repair, partial: false).Should().BeFalse();
 
         _repair.DidNotReceiveWithAnyArgs().TryRepair(default, default, default, default);
     }
@@ -129,7 +129,7 @@ public sealed class RepairWindowStateTests : IDisposable
 
         this.Click(RepairLayout.ScrollDownRect(_origin.X, _origin.Y).Center).Should().Be(RepairClick.Consumed);
         this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 0).Center);
-        _window.TryStart(_world, _repair, partial: false).Should().BeTrue();
+        _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         _repair.Received(1).TryRepair(BagStart + 1, (ushort)this.Sword, Arg.Any<byte>(), RepairVenue.Station);
     }
@@ -142,7 +142,7 @@ public sealed class RepairWindowStateTests : IDisposable
 
         this.Click(RepairLayout.ScrollUpRect(_origin.X, _origin.Y).Center).Should().Be(RepairClick.Consumed);
         this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 0).Center);
-        _window.TryStart(_world, _repair, partial: false).Should().BeTrue();
+        _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         _repair.Received(1).TryRepair(BagStart, (ushort)this.Sword, Arg.Any<byte>(), RepairVenue.Station);
     }
@@ -156,7 +156,7 @@ public sealed class RepairWindowStateTests : IDisposable
 
         _window.Open(RepairVenue.Station);
         this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 0).Center);
-        _window.TryStart(_world, _repair, partial: false).Should().BeTrue();
+        _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         _repair.Received(1).TryRepair(BagStart, (ushort)this.Sword, Arg.Any<byte>(), RepairVenue.Station);
     }
@@ -166,7 +166,7 @@ public sealed class RepairWindowStateTests : IDisposable
     {
         _window.Open(RepairVenue.Station);
 
-        _window.Preview(_world, success: true, seconds: 0.5f, freeze: true).Should().BeFalse();
+        _window.Preview(_world, _world, success: true, seconds: 0.5f, freeze: true).Should().BeFalse();
         _window.Vfx.IsActive.Should().BeFalse();
     }
 
@@ -178,7 +178,7 @@ public sealed class RepairWindowStateTests : IDisposable
         Span<RepairRequirement> rows = stackalloc RepairRequirement[RepairPlan.MaxRequirements];
         _window.TryGetHeldPlan(rows, out _).Should().BeFalse("nothing was started");
 
-        _window.TryStart(_world, _repair, partial: false).Should().BeTrue();
+        _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
         _world.Inventory[BagStart] = default;
 
         _window.TryGetHeldPlan(rows, out RepairPlan held).Should().BeTrue();
@@ -192,7 +192,7 @@ public sealed class RepairWindowStateTests : IDisposable
     {
         this.Damage(BagStart, 1);
         _window.Open(RepairVenue.Station);
-        _window.TryStart(_world, _repair, partial: false).Should().BeTrue();
+        _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         // No answer arrives: the animation gives up after its longest wait.
         _window.Update(0f, _repair);

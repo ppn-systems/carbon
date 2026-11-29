@@ -12,11 +12,12 @@ using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Window;
 using Carbon.Desktop.Networking.Session;
+using Nalix.Codec.DataFrames;
+using Nalix.Framework.Memory.Objects;
 
 namespace Carbon.Desktop;
 
@@ -36,6 +37,9 @@ public static class Program
         }
 
         DesktopOptions options = DesktopOptions.FromEnvironment();
+        using ObjectPoolManager packetPool = new();
+        ObjectPoolManager.Configure(packetPool);
+        PacketRegistry.Configure(ObjectPoolManager.Shared);
         MultiplayerSession session = new(options);
 
         try
@@ -46,6 +50,7 @@ public static class Program
         finally
         {
             await session.DisposeAsync().ConfigureAwait(false);
+            PacketRegistry.Configure(null);
         }
     }
 
@@ -53,16 +58,16 @@ public static class Program
     {
         WindowSettings settings = new()
         {
-            Title = "Carbon MMORPG — Online Client",
+            Title = GameText.Get("hud.window.app_title"),
             Width = options.WindowSize.Width,
             Height = options.WindowSize.Height,
-            VSync = true,
+            IsVSyncEnabled = true,
             IsResizable = true,
         };
 
         using GameWindow window = new(settings);
         SpriteBatch? spriteBatch = null;
-        SceneManager? sceneManager = null;
+        SceneDirector? sceneDirector = null;
 
         try
         {
@@ -70,36 +75,36 @@ public static class Program
             {
                 Camera2D camera = new(w.Width, w.Height);
                 spriteBatch = new SpriteBatch(w.Device);
-                sceneManager = new SceneManager(w, camera);
-                sceneManager.ChangeScene(new StartScene(MenuFlow.Create(session, options, camera)));
+                sceneDirector = new SceneDirector(w, camera);
+                sceneDirector.ChangeScene(new StartScene(MenuFlow.Create(session, options, camera)));
 
                 Console.WriteLine("=== CARBON ONLINE DESKTOP CLIENT ===");
                 Console.WriteLine($"Target Server: {options.ServerHost}:{options.ServerTcpPort} (TCP + Authenticated UDP)");
             };
 
             FrameStatsSampler? frameStats = options.FrameStatsFrames > 0
-                ? new FrameStatsSampler(() => (window.Device as GraphicsDevice)?.DrawCallCount ?? 0L)
+                ? new FrameStatsSampler(() => window.Device?.DrawCallCount ?? 0L)
                 : null;
 
             window.Update += (_, dt) =>
             {
                 frameStats?.BeginFrame();
-                sceneManager?.Update(dt);
+                sceneDirector?.Update(dt);
             };
             window.Render += (_, dt) =>
             {
-                if (sceneManager is not null && spriteBatch is not null)
+                if (sceneDirector is not null && spriteBatch is not null)
                 {
-                    sceneManager.Render(spriteBatch, dt);
-                    // Render can close the window (auto-exit), and Closing nulls sceneManager: re-read it.
-                    frameStats?.EndFrame(sceneManager?.CurrentScene?.GetType().Name ?? "none");
+                    sceneDirector.Render(spriteBatch, dt);
+                    // Render can close the window (auto-exit), and Closing nulls sceneDirector: re-read it.
+                    frameStats?.EndFrame(sceneDirector?.CurrentScene?.GetType().Name ?? "none");
                 }
             };
-            window.Resize += (_, width, height) => sceneManager?.Resize(width, height);
+            window.Resize += (_, width, height) => sceneDirector?.Resize(width, height);
             window.Closing += _ =>
             {
-                sceneManager?.Dispose();
-                sceneManager = null;
+                sceneDirector?.Dispose();
+                sceneDirector = null;
                 spriteBatch?.Dispose();
                 spriteBatch = null;
             };
@@ -108,7 +113,7 @@ public static class Program
         }
         finally
         {
-            sceneManager?.Dispose();
+            sceneDirector?.Dispose();
             spriteBatch?.Dispose();
         }
     }

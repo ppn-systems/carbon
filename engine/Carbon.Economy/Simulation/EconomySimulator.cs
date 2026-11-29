@@ -73,7 +73,7 @@ public sealed class EconomySimulator
                 ulong killIndex = ((ulong)hour * (ulong)killsPerHour) + (ulong)k;
                 LootTable table = tables[(int)(killIndex % (ulong)tables.Count)];
                 DeterministicRandom random = LootRoller.CreateRandom(key, killIndex, (ulong)level);
-                LootRollResult roll = LootRoller.Roll(table, context, ref random, ref pity, drops);
+                LootRollOutcome roll = LootRoller.Roll(table, context, ref random, ref pity, drops);
 
                 // In the world, kill gold and diamonds drop as ground piles reserved for the killer for
                 // groundLoot.ownerProtectionSeconds (ADR-019). The engaged player modelled here picks up every drop
@@ -240,12 +240,14 @@ public sealed class EconomySimulator
             return;
         }
 
-        // The same per-strike wear the server applies (ToolUsagePolicy), so the sink follows the real combat rules.
+        // The same per-strike wear the server applies (ToolUsagePolicy / DurabilityWear), so the sink follows real combat rules.
         float loss = ToolUsagePolicy.EvaluateCombatStrike(_economy.ItemRules, in slot).DurabilityLoss * strikesPerKill;
-        ItemSlot worn = slot with { Durability = MathF.Max(0f, slot.Durability - loss) };
+        DurabilityWearOutcome wear = DurabilityWear.Apply(_economy.ItemRules, in slot, loss);
+        ItemSlot worn = wear.Slot;
         gear.SetSlot(0, worn);
         // The blacksmith's gold fee for a full repair (repair.json, ADR-028); materials are gathered, not bought.
-        if (worn.Durability * 100f < item.MaxDurability * model.RepairBelowPercent &&
+        if (!wear.Broke &&
+            worn.Durability * 100f < item.MaxDurability * model.RepairBelowPercent &&
             _economy.ItemRules.Repair.TryQuoteFull(in worn, RepairVenue.Blacksmith, out RepairQuote quote) == RepairError.None &&
             wallet.TrySpend(CurrencyKind.Gold, quote.GoldFee, CurrencyReason.Repair, tick).IsOk)
         {

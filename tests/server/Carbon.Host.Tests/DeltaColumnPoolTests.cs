@@ -3,96 +3,121 @@
 using System;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Entities.S2C;
+using Carbon.Host.Networking;
 using Carbon.Testing;
 using FluentAssertions;
+using Nalix.Framework.Memory.Objects;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>Audit round 2, PERF-3: exact-length delta-batch columns are pooled per entry count.</summary>
+/// <summary>
+/// Audit round 2, PERF-3: <see cref="DeltaColumns"/> uses Nalix <see cref="TypedObjectPool{T}"/> with
+/// <see cref="Nalix.Abstractions.IPoolable"/> and <see cref="Nalix.Abstractions.IPoolStateTracked"/>, exposing exact-length
+/// <see cref="ReadOnlyMemory{T}"/> slices so stable and varying AoI counts allocate nothing in steady state.
+/// </summary>
 public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
 {
     [Fact]
-    public void Rent_CopiesEveryEntryIntoExactLengthColumns()
+    public void CopyFrom_CopiesEveryEntryIntoExactLengthSlices()
     {
-        DeltaColumnPool pool = new();
+        using ObjectPoolManager manager = new();
+        TypedObjectPool<DeltaColumns> pool = manager.GetTypedPool<DeltaColumns>();
         EntityDeltaEntry[] entries = Entries(3);
 
-        DeltaColumns columns = pool.Rent(entries);
+        DeltaColumns columns = pool.Get();
+        columns.CopyFrom(entries);
 
-        columns.Count.Should().Be(3, "the packet serializes each array by its length");
-        columns.Ids.Should().Equal(entries[0].NetworkId, entries[1].NetworkId, entries[2].NetworkId);
-        columns.PositionsX[1].Should().Be(entries[1].PositionX);
-        columns.PositionsY[1].Should().Be(entries[1].PositionY);
-        columns.VelocitiesX[2].Should().Be(entries[2].VelocityX);
-        columns.VelocitiesY[0].Should().Be(entries[0].VelocityY);
-        columns.Healths[2].Should().Be(entries[2].CurrentHealth);
+        columns.Count.Should().Be(3, "slices must match the active entry count");
+        columns.Ids.ToArray().Should().Equal(entries[0].NetworkId, entries[1].NetworkId, entries[2].NetworkId);
+        columns.PositionsX.Span[1].Should().Be(entries[1].PositionX);
+        columns.PositionsY.Span[1].Should().Be(entries[1].PositionY);
+        columns.VelocitiesX.Span[2].Should().Be(entries[2].VelocityX);
+        columns.VelocitiesY.Span[0].Should().Be(entries[0].VelocityY);
+        columns.Healths.Span[2].Should().Be(entries[2].CurrentHealth);
+        pool.Return(columns);
     }
 
     [Fact]
-    public void Return_ThenRentSameCount_ReusesTheSameColumns()
+    public void Return_ThenGetForDifferentCountWithinCapacity_ReusesInstanceAndShrinksSlices()
     {
-        DeltaColumnPool pool = new();
-        DeltaColumns first = pool.Rent(Entries(5));
+        using ObjectPoolManager manager = new();
+        TypedObjectPool<DeltaColumns> pool = manager.GetTypedPool<DeltaColumns>();
+
+        DeltaColumns first = pool.Get();
+        first.CopyFrom(Entries(5));
+        int initialCapacity = first.Capacity;
         pool.Return(first);
 
-        DeltaColumns second = pool.Rent(Entries(5, seed: 9));
-        DeltaColumns otherCount = pool.Rent(Entries(6));
+        DeltaColumns second = pool.Get();
+        second.CopyFrom(Entries(6, seed: 9));
 
         second.Should().BeSameAs(first);
-        second.Ids[0].Should().Be(Entries(5, seed: 9)[0].NetworkId, "a reused set is overwritten with the new entries");
-        otherCount.Should().NotBeSameAs(first, "columns are pooled per exact count");
+        second.Capacity.Should().Be(initialCapacity, "power-of-2 capacity absorbs count growth without reallocating");
+        second.Count.Should().Be(6);
+        second.Ids.Span[0].Should().Be(Entries(6, seed: 9)[0].NetworkId);
+
+        pool.Return(second);
+        DeltaColumns smaller = pool.Get();
+        smaller.CopyFrom(Entries(2, seed: 3));
+        smaller.Count.Should().Be(2);
+        smaller.Ids.Length.Should().Be(2);
+        pool.Return(smaller);
     }
 
     [Fact]
-    public void Rent_EmptyBatch_ReturnsSharedEmptyColumnsThatAreNeverPooled()
+    public void ResetForPool_OversizedColumns_ReleasesOversizedBackingArrays()
     {
-        DeltaColumnPool pool = new();
+        using ObjectPoolManager manager = new();
+        TypedObjectPool<DeltaColumns> pool = manager.GetTypedPool<DeltaColumns>();
 
-        DeltaColumns empty = pool.Rent([]);
-        pool.Return(empty);
+        DeltaColumns large = pool.Get();
+        large.CopyFrom(Entries(DeltaColumns.MaxRetainedCapacity + 64));
+        large.Capacity.Should().BeGreaterThan(DeltaColumns.MaxRetainedCapacity);
 
-        empty.Should().BeSameAs(DeltaColumns.Empty);
-        empty.Count.Should().Be(0);
+        pool.Return(large);
+
+        DeltaColumns reused = pool.Get();
+        reused.Should().BeSameAs(large);
+        reused.Count.Should().Be(0);
+        reused.Capacity.Should().Be(0, "outlier capacity above MaxRetainedCapacity is dropped on ResetForPool");
+        pool.Return(reused);
     }
 
     [Fact]
-    public void Return_OverPerCountLimit_DropsTheExtraSets()
+    public void Return_SameInstanceTwice_IsRejectedByNalixPoolStateTracking()
     {
-        DeltaColumnPool pool = new();
-        DeltaColumns[] rented = new DeltaColumns[DeltaColumnPool.MaxSetsPerCount + 1];
-        for (int i = 0; i < rented.Length; i++)
-        {
-            rented[i] = pool.Rent(Entries(2));
-        }
+        using ObjectPoolManager manager = new();
+        TypedObjectPool<DeltaColumns> pool = manager.GetTypedPool<DeltaColumns>();
 
-        foreach (DeltaColumns c in rented)
-        {
-            pool.Return(c);
-        }
+        DeltaColumns instance = pool.Get();
+        pool.Return(instance);
+        pool.Return(instance);
 
-        int reused = 0;
-        for (int i = 0; i < rented.Length; i++)
-        {
-            if (Array.IndexOf(rented, pool.Rent(Entries(2))) >= 0)
-            {
-                reused++;
-            }
-        }
-
-        reused.Should().Be(DeltaColumnPool.MaxSetsPerCount, "the pool keeps a bounded number of sets per count");
+        DeltaColumns a = pool.Get();
+        DeltaColumns b = pool.Get();
+        b.Should().NotBeSameAs(a, "duplicate Return must be rejected by IPoolStateTracked");
+        pool.Return(a);
+        pool.Return(b);
     }
 
     [Fact]
     public void PopulatedPacket_FromPooledColumns_SerializesLikeFreshArrays()
     {
-        DeltaColumnPool pool = new();
+        using ObjectPoolManager manager = new();
+        TypedObjectPool<DeltaColumns> pool = manager.GetTypedPool<DeltaColumns>();
         EntityDeltaEntry[] entries = Entries(4);
-        pool.Return(pool.Rent(Entries(4, seed: 3)));
+
+        DeltaColumns warmup = pool.Get();
+        warmup.CopyFrom(Entries(4, seed: 3));
+        pool.Return(warmup);
+
+        DeltaColumns columns = pool.Get();
+        columns.CopyFrom(entries);
 
         using EntityDeltaBatch pooled = new();
-        WorldOutboundSink.PopulateEntityDeltaBatch(pooled, 42UL, 7U, 1f, 2f, pool.Rent(entries));
+        WorldOutboundSink.PopulateEntityDeltaBatch(pooled, 42UL, 7U, 1f, 2f, columns);
         using EntityDeltaBatch fresh = new()
         {
             ServerTick = 42UL,
@@ -108,54 +133,66 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         };
 
         Serialize(pooled).Should().Equal(Serialize(fresh), "pooling must not change a single byte on the wire");
+        pool.Return(columns);
     }
 
     [Fact]
     public void PopulateEntityDeltaBatch_EachEntity_CostsOnlyItsIdPositionVelocityAndHealth()
     {
         // ADR-038 batch 3: no per-entity dirty-mask byte; the server's dirty flags only pick which entities are sent.
-        DeltaColumnPool pool = new();
+        using ObjectPoolManager manager = new();
+        TypedObjectPool<DeltaColumns> pool = manager.GetTypedPool<DeltaColumns>();
+        DeltaColumns columns = pool.Get();
+        columns.CopyFrom(Entries(3));
+
         using EntityDeltaBatch none = new();
         using EntityDeltaBatch three = new();
         WorldOutboundSink.PopulateEntityDeltaBatch(none, 1UL, 1U, 0f, 0f, DeltaColumns.Empty);
-        WorldOutboundSink.PopulateEntityDeltaBatch(three, 1UL, 1U, 0f, 0f, pool.Rent(Entries(3)));
+        WorldOutboundSink.PopulateEntityDeltaBatch(three, 1UL, 1U, 0f, 0f, columns);
 
         (Serialize(three).Length - Serialize(none).Length).Should().Be(3 * (sizeof(ulong) + (5 * sizeof(float))));
+        pool.Return(columns);
     }
 
     [Fact]
     public void ClearColumns_AfterSend_LeavesNoReferenceToPooledArrays()
     {
-        DeltaColumnPool pool = new();
-        DeltaColumns columns = pool.Rent(Entries(3));
+        using ObjectPoolManager manager = new();
+        TypedObjectPool<DeltaColumns> pool = manager.GetTypedPool<DeltaColumns>();
+        DeltaColumns columns = pool.Get();
+        columns.CopyFrom(Entries(3));
+
         using EntityDeltaBatch packet = new();
         WorldOutboundSink.PopulateEntityDeltaBatch(packet, 1UL, 1U, 0f, 0f, columns);
 
         WorldOutboundSink.ClearColumns(packet);
 
-        packet.NetworkIds.Should().BeEmpty();
-        packet.CurrentHealths.Should().BeEmpty();
+        packet.NetworkIds.IsEmpty.Should().BeTrue();
+        packet.CurrentHealths.IsEmpty.Should().BeTrue();
+        pool.Return(columns);
     }
 
     [Fact]
     public void RentPopulateReturn_SteadyStateAoi_AllocatesNothing()
     {
-        // AGENTS.md rule 4: one delta batch per observer per tick. Before PERF-3 this built 7 new arrays every time.
-        DeltaColumnPool pool = new();
+        // AGENTS.md rule 4: one delta batch per observer per tick. Varying counts still reuse the same pooled instance.
+        using ObjectPoolManager manager = new();
+        TypedObjectPool<DeltaColumns> pool = manager.GetTypedPool<DeltaColumns>();
         using EntityDeltaBatch packet = new();
         EntityDeltaEntry[][] observers = [Entries(12), Entries(40), Entries(40), Entries(73)];
-        // Once flaky without evidence (audit round 3, "Flaky guard"): the probe warms up and reports what the window saw.
+
         AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 1_000, tick => SendOnce(pool, packet, observers));
         output.WriteLine($"4 batches per iteration: {window}");
 
         window.Bytes.Should().Be(0, $"steady-state delta batches must reuse their columns ({window})");
     }
 
-    private static void SendOnce(DeltaColumnPool pool, EntityDeltaBatch packet, EntityDeltaEntry[][] observers)
+    private static void SendOnce(TypedObjectPool<DeltaColumns> pool, EntityDeltaBatch packet, EntityDeltaEntry[][] observers)
     {
         foreach (EntityDeltaEntry[] entries in observers)
         {
-            DeltaColumns columns = pool.Rent(entries);
+            DeltaColumns columns = pool.Get();
+            columns.CopyFrom(entries);
             WorldOutboundSink.PopulateEntityDeltaBatch(packet, 1UL, 1U, 0f, 0f, columns);
             WorldOutboundSink.ClearColumns(packet);
             pool.Return(columns);

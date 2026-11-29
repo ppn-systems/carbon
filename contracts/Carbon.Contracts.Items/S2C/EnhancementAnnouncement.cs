@@ -19,21 +19,19 @@ public sealed partial class EnhancementAnnouncement : PacketBase<EnhancementAnno
     /// <inheritdoc/>
     public static ushort StaticOpCode => ItemOpCode.EnhancementAnnouncement;
 
-    // [SerializeOrder(0)] was PlayerNetworkId, never read; removed by ADR-038.
-
     /// <summary>Character name of the player who forged.</summary>
-    [SerializeOrder(1)]
+    [SerializeOrder(0)]
     public string PlayerName { get; set; } = string.Empty;
 
     /// <summary>Item id that was enhanced or destroyed.</summary>
-    [SerializeOrder(2)]
+    [SerializeOrder(1)]
     public ushort ItemId { get; set; }
 
     /// <summary><see cref="EnhancementOutcome.Success"/> or <see cref="EnhancementOutcome.Destroyed"/>.</summary>
-    [SerializeOrder(3)]
+    [SerializeOrder(2)]
     public EnhancementOutcome Outcome { get; set; }
 
     /// <summary>Level reached (success) or the level the item had when it broke (destroyed).</summary>
-    [SerializeOrder(4)]
+    [SerializeOrder(3)]
     public byte Level { get; set; }
 }

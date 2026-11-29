@@ -5,9 +5,10 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Components;
+using Carbon.Combat.Damage;
 using Carbon.Combat.Events;
-using Carbon.Combat.Projectiles;
 using Carbon.Combat.Statuses;
+using Carbon.Contracts.Entities;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -130,9 +131,10 @@ public sealed class AttackSystemTests
     }
 
     [Fact]
-    public void Update_ProjectileTimeline_AimsReleasesProjectileWithoutTravelPhaseAndProjectileHits()
+    public void Update_ProjectileTimeline_AimsAndReleasesProjectileTowardMovedTarget()
     {
-        Harness h = new(s_projectile, withProjectiles: true);
+        RecordingEffects effects = new();
+        Harness h = new(s_projectile, effects: effects);
         Entity victim = h.SpawnVictim(new Vector2(150f, 0f));
 
         h.Begin(0, victim);
@@ -147,8 +149,7 @@ public sealed class AttackSystemTests
         h.Launches[0].ArcHeight.Should().Be(12f);
         Vector2 dir = Vector2.Normalize(h.Launches[0].Velocity);
         dir.Y.Should().BeGreaterThan(0.2f, "the aim followed the target before release");
-        h.DamageTicks.Should().ContainSingle("the released projectile is resolved by ProjectileSystem");
-        h.DamageTicks[0].Should().BeGreaterThan(3);
+        effects.Launches.Should().ContainSingle().Which.Owner.Should().Be(h.Attacker);
     }
 
     [Fact]
@@ -239,6 +240,14 @@ public sealed class AttackSystemTests
         ranged.Launches.Should().ContainSingle().Which.Projectile.Should().Be(Entity.Null, "the host chose not to spawn an entity");
     }
 
+    private sealed class DirectCombatEffects : IAttackEffects
+    {
+        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, float damage) =>
+            CombatDamage.Apply(world, attacker, victim, damage);
+
+        public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) => Entity.Null;
+    }
+
     private sealed class RecordingEffects : IAttackEffects
     {
         public List<(Entity Victim, float Damage)> Hits { get; } = [];
@@ -263,15 +272,11 @@ public sealed class AttackSystemTests
         private readonly AttackSystem _attacks;
         private ulong _tick;
 
-        public Harness(AttackProfile profile, bool withProjectiles = false, IAttackEffects? effects = null)
+        public Harness(AttackProfile profile, IAttackEffects? effects = null)
         {
             this.World = new WorldSimulation(tickRate: 20);
-            _attacks = new AttackSystem([profile], effects);
+            _attacks = new AttackSystem([profile], effects ?? new DirectCombatEffects());
             this.World.RegisterSystem(_attacks);
-            if (withProjectiles)
-            {
-                this.World.RegisterSystem(new ProjectileSystem());
-            }
 
             this.Attacker = this.World.SpawnEntity(Vector2.Zero, radius: 6f);
             this.World.Entities.SetCollider(this.Attacker, Collider2D.CreateCircle(6f) with { Layer = 4 });

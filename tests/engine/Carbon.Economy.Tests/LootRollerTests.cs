@@ -33,8 +33,8 @@ public sealed class LootRollerTests
             LootPityState pityA = new(123);
             LootPityState pityB = new(123);
 
-            LootRollResult ra = LootRoller.Roll(demon, context, ref rngA, ref pityA, a);
-            LootRollResult rb = LootRoller.Roll(demon, context, ref rngB, ref pityB, b);
+            LootRollOutcome ra = LootRoller.Roll(demon, context, ref rngA, ref pityA, a);
+            LootRollOutcome rb = LootRoller.Roll(demon, context, ref rngB, ref pityB, b);
 
             rb.Should().Be(ra);
             pityB.Should().Be(pityA);
@@ -54,7 +54,7 @@ public sealed class LootRollerTests
         {
             DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(7), (ulong)kill, 1);
             LootContext context = new(SourceLevel: 1 + (kill % 15), IsElite: kill % 10 == 0, IsBoss: kill % 97 == 0);
-            LootRollResult result = LootRoller.Roll(slime, context, ref rng, ref pity, drops);
+            LootRollOutcome result = LootRoller.Roll(slime, context, ref rng, ref pity, drops);
             for (int i = 0; i < result.ItemCount; i++)
             {
                 seen.Add(drops[i].ItemId);
@@ -85,7 +85,7 @@ public sealed class LootRollerTests
         {
             int level = 1 + (kill % 9);
             DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(11), (ulong)kill, 2);
-            LootRollResult result = LootRoller.Roll(slime, new LootContext(level, IsBoss: true), ref rng, ref pity, drops);
+            LootRollOutcome result = LootRoller.Roll(slime, new LootContext(level, IsBoss: true), ref rng, ref pity, drops);
             for (int i = 0; i < result.ItemCount; i++)
             {
                 drops[i].ItemId.Should().NotBe(gem, "rough_gem unlocks at slime level 10");
@@ -111,7 +111,7 @@ public sealed class LootRollerTests
         for (int kill = 0; kill < 1_000; kill++)
         {
             DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(3), (ulong)kill, 5);
-            LootRollResult result = LootRoller.Roll(skeleton, new LootContext(20), ref rng, ref pity, drops);
+            LootRollOutcome result = LootRoller.Roll(skeleton, new LootContext(20), ref rng, ref pity, drops);
             drops[..result.ItemCount].ToArray().Should().Contain(d => d.ItemId == bone && d.Quantity >= 1);
         }
     }
@@ -127,7 +127,7 @@ public sealed class LootRollerTests
         for (int kill = 0; kill < 200 && !truncated; kill++)
         {
             DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(5), (ulong)kill, 9);
-            LootRollResult result = LootRoller.Roll(orc, new LootContext(30, IsBoss: true), ref rng, ref pity, drops);
+            LootRollOutcome result = LootRoller.Roll(orc, new LootContext(30, IsBoss: true), ref rng, ref pity, drops);
             result.ItemCount.Should().BeLessThanOrEqualTo(1);
             truncated |= result.Truncated;
         }
@@ -162,7 +162,7 @@ public sealed class LootRollerTests
         DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(9), 9, 9);
         Span<LootDrop> drops = stackalloc LootDrop[16];
 
-        LootRollResult result = LootRoller.Roll(slime, new LootContext(1), ref rng, ref pity, drops);
+        LootRollOutcome result = LootRoller.Roll(slime, new LootContext(1), ref rng, ref pity, drops);
 
         result.Diamonds.Should().Be(1);
         result.PityTriggered.Should().BeTrue();
@@ -181,7 +181,7 @@ public sealed class LootRollerTests
         for (int kill = 0; kill < 2_000; kill++)
         {
             DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(4), (ulong)kill, 4);
-            LootRollResult trivial = LootRoller.Roll(slime, new LootContext(15, PlayerLevel: 60), ref rng, ref pity, drops);
+            LootRollOutcome trivial = LootRoller.Roll(slime, new LootContext(15, PlayerLevel: 60), ref rng, ref pity, drops);
             trivial.Diamonds.Should().Be(0, "gray monsters never drop diamonds, even at the pity cap");
             trivialGold += trivial.Gold;
 
@@ -208,5 +208,95 @@ public sealed class LootRollerTests
         boss.Should().BeGreaterThan(elite);
         deep.Should().BeGreaterThan(normal);
         demon.DiamondChancePpm(new LootContext(100)).Should().BeGreaterThan(demon.DiamondChancePpm(new LootContext(45)), "deeper levels pay more");
+    }
+
+    [Theory]
+    [InlineData(10, 0, false, 100)]
+    [InlineData(10, 10, false, 100)]
+    [InlineData(10, 18, false, 100)]
+    [InlineData(10, 19, false, 90)]
+    [InlineData(10, 22, false, 60)]
+    [InlineData(10, 25, false, 30)]
+    [InlineData(10, 27, false, 15)]
+    [InlineData(10, 80, false, 15)]
+    [InlineData(10, 80, true, 100)]
+    public void ItemDropKeepPercent_FollowsConfiguredLevelGapCurve(
+        int sourceLevel,
+        int playerLevel,
+        bool isBoss,
+        int expectedPercent)
+    {
+        LootTable slime = Table("slime");
+        int keepPercent = slime.ItemDropKeepPercent(new LootContext(sourceLevel, playerLevel, IsBoss: isBoss));
+        keepPercent.Should().Be(expectedPercent);
+    }
+
+    [Fact]
+    public void Roll_OverLeveledPlayer_ReducesItemDropYieldToFloorWhileExemptingBoss()
+    {
+        LootTable demon = Table("demon");
+        LootDrop[] drops = new LootDrop[16];
+        LootPityState pity = default;
+
+        int CountTotalItems(int playerLevel, bool isBoss)
+        {
+            int sum = 0;
+            for (int kill = 0; kill < 2_000; kill++)
+            {
+                DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(99), (ulong)kill, 77);
+                LootRollOutcome outcome = LootRoller.Roll(
+                    demon,
+                    new LootContext(SourceLevel: 10, PlayerLevel: playerLevel, IsBoss: isBoss),
+                    ref rng,
+                    ref pity,
+                    drops);
+                for (int i = 0; i < outcome.ItemCount; i++)
+                {
+                    sum += drops[i].Quantity;
+                }
+            }
+
+            return sum;
+        }
+
+        int onLevelItems = CountTotalItems(playerLevel: 10, isBoss: false);
+        int midPenaltyItems = CountTotalItems(playerLevel: 22, isBoss: false); // gap 12 => 60%
+        int floorItems = CountTotalItems(playerLevel: 40, isBoss: false);      // gap 30 => 15%
+        int bossOnLevel = CountTotalItems(playerLevel: 10, isBoss: true);
+        int bossOverLeveled = CountTotalItems(playerLevel: 40, isBoss: true);
+
+        midPenaltyItems.Should().BeInRange((int)(onLevelItems * 0.50), (int)(onLevelItems * 0.70));
+        floorItems.Should().BeInRange((int)(onLevelItems * 0.10), (int)(onLevelItems * 0.22));
+        bossOverLeveled.Should().Be(bossOnLevel, "bosses are exempt from the item drop level penalty");
+    }
+
+    [Fact]
+    public void Roll_PenalizedOverLeveledKill_AllocatesNothing()
+    {
+        LootTable slime = Table("slime");
+        LootDrop[] drops = new LootDrop[16];
+        LootPityState pity = default;
+
+        AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 500, i =>
+        {
+            DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(55), (ulong)i, 9);
+            _ = LootRoller.Roll(slime, new LootContext(SourceLevel: 1, PlayerLevel: 50), ref rng, ref pity, drops);
+        });
+
+        window.Bytes.Should().Be(0, $"penalized loot rolling must remain zero-allocation ({window})");
+    }
+
+    [Fact]
+    public void LoadFromJson_InvalidItemDropLevelPenalty_ThrowsInvalidDataException()
+    {
+        string raw = System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(RepositoryPaths.ConfigDirectory, "economy.json")))!
+            .ToJsonString();
+        string badGrace = raw.Replace("\"graceGap\":8", "\"graceGap\":-1", StringComparison.Ordinal);
+        string badMin = raw.Replace("\"minPercent\":15", "\"minPercent\":120", StringComparison.Ordinal);
+
+        FluentActions.Invoking(() => Carbon.Economy.Config.EconomyConfig.LoadFromJson(badGrace))
+            .Should().Throw<System.IO.InvalidDataException>();
+        FluentActions.Invoking(() => Carbon.Economy.Config.EconomyConfig.LoadFromJson(badMin))
+            .Should().Throw<System.IO.InvalidDataException>();
     }
 }

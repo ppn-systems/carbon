@@ -1,13 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Simulation.ECS;
 
 namespace Carbon.Combat.Cooldowns;
 
 /// <summary>
 /// Zero-allocation tick-based cooldown tracker for an actor's abilities or actions.
 /// </summary>
-public sealed class CooldownTracker
+public sealed class CooldownTracker : IReusableAttachment
 {
     private struct CooldownEntry
     {
@@ -81,4 +82,11 @@ public sealed class CooldownTracker
     /// Clears all tracked cooldowns.
     /// </summary>
     public void ResetAll() => _count = 0;
+
+    /// <inheritdoc/>
+    public void ResetForReuse()
+    {
+        _count = 0;
+        Array.Clear(_entries);
+    }
 }

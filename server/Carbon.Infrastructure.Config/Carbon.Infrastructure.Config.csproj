@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RootNamespace>Carbon.Infrastructure.Config</RootNamespace>
+        <AssemblyName>Carbon.Infrastructure.Config</AssemblyName>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\contracts\Carbon.Contracts.Config\Carbon.Contracts.Config.csproj" />
+        <ProjectReference Include="..\..\engine\Carbon.Configuration\Carbon.Configuration.csproj" />
+        <ProjectReference Include="..\Carbon.Abstractions\Carbon.Abstractions.csproj" />
+    </ItemGroup>
+
+</Project>

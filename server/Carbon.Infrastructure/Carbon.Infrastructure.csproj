@@ -14,9 +14,15 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Data.Sqlite" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+        <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
+        <PackageReference Include="Nalix.Abstractions" />
+        <PackageReference Include="Nalix.Environment" />
         <PackageReference Include="Npgsql" />
         <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Host.Tests" />
     </ItemGroup>
 
 </Project>

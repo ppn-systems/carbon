@@ -30,11 +30,7 @@ public sealed partial class MapStructureChanged : PacketBase<MapStructureChanged
     [SerializeOrder(2)]
     public byte StructureType { get; set; }
 
-    // [SerializeOrder(3)] was Durability, never read; removed by ADR-038.
-
     /// <summary>Door state (<c>Carbon.Maps.Building.DoorState</c>).</summary>
-    [SerializeOrder(4)]
+    [SerializeOrder(3)]
     public byte DoorState { get; set; }
-
-    // [SerializeOrder(5)] was Connectivity, never read; removed by ADR-038.
 }

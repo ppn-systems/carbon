@@ -12,17 +12,20 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Carbon.Items.Progression;
 using Carbon.Items.Serialization;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
+using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
@@ -51,7 +54,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 entropy: TestGameplayEntropy.Create(1337UL));
@@ -89,7 +92,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await migrator.MigrateAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = new(
@@ -134,8 +137,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 [],
                 now);
 
-            EnterWorldResult enterA = world.TryEnterWorld(connectionId: 101UL, charA);
-            EnterWorldResult enterB = world.TryEnterWorld(connectionId: 202UL, charB);
+            EnterWorldOutcome enterA = world.TryEnterWorld(connectionId: 101UL, charA);
+            EnterWorldOutcome enterB = world.TryEnterWorld(connectionId: 202UL, charB);
 
             enterA.Status.Should().Be(OpStatus.Ok);
             enterB.Status.Should().Be(OpStatus.Ok);
@@ -200,7 +203,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             sink.ConstructionChanges.Should().Contain(c => c.TileX == buildTileX && c.IsDeconstruction && c.Stage == (byte)ConstructionStage.Complete && c.Progress > 0f);
             sink.ConstructionChanges.Should().Contain(c => c.TileX == buildTileX && c.IsDeconstruction && c.Stage == (byte)ConstructionStage.Removed);
             List<(ushort SlotIndex, ItemSlot Slot)> builderSlots = [];
-            world.GetInventorySnapshot(101UL, builderSlots).Should().BeTrue();
+            world.TryGetInventorySnapshot(101UL, builderSlots).Should().BeTrue();
             builderSlots.Where(x => x.Slot.ItemId == StarterGameCatalog.WoodLog).Sum(x => x.Slot.Quantity).Should().Be(17);
 
             // Rebuild it so the persisted delta below carries a structure.
@@ -235,7 +238,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await migrator.MigrateAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
@@ -265,16 +268,16 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Gold: 5_000);
 
             world.TryEnterWorld(connectionId: 101UL, scout).Status.Should().Be(OpStatus.Ok);
-            // recipes.json: planks are hand-crafted anywhere; walls need a built workbench nearby.
+            // recipes.json: planks are hand-crafted anywhere; stone pickaxe needs a built workbench nearby.
             world.ItemRules.RecipeCatalog.TryGetByCode("wood_plank", out CraftingRecipe? plankRecipe).Should().BeTrue();
-            world.ItemRules.RecipeCatalog.TryGetByCode("wood_wall", out CraftingRecipe? wallRecipe).Should().BeTrue();
+            world.ItemRules.RecipeCatalog.TryGetByCode("stone_pickaxe", out CraftingRecipe? pickRecipe).Should().BeTrue();
             world.TryCraftRecipe(101UL, recipeId: (ushort)plankRecipe!.Id, quantity: 2).Should().Be(OpStatus.Ok);
             sink.SlotChanges.Should().NotBeEmpty();
-            world.TryCraftRecipe(101UL, recipeId: (ushort)wallRecipe!.Id, quantity: 1).Should().Be(OpStatus.OutOfRange, "wood walls are crafted at a workbench");
+            world.TryCraftRecipe(101UL, recipeId: (ushort)pickRecipe!.Id, quantity: 1).Should().Be(OpStatus.OutOfRange, "stone pickaxe is crafted at a workbench");
             world.TryCraftRecipe(101UL, recipeId: 9999, quantity: 1).Should().Be(OpStatus.NotFound);
 
             List<(ushort SlotIndex, ItemSlot Slot)> invSnapshot = [];
-            world.GetInventorySnapshot(101UL, invSnapshot).Should().BeTrue();
+            world.TryGetInventorySnapshot(101UL, invSnapshot).Should().BeTrue();
             invSnapshot.Should().Contain(s => s.Slot.ItemId == plankRecipe.Output.ItemId && s.Slot.Quantity == 4, "two crafts of 1 log → 2 planks");
 
             // Step to populate & stream AoI around world spawn (or enter near wilderness monster chunk).
@@ -316,7 +319,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             sink.CombatHits.Should().Contain(h => h.DefenderNetworkId == mobSpawn.Value.NetworkId && h.Damage > 0f);
 
             List<(ushort SlotIndex, ItemSlot Slot)> slayerInv = [];
-            world.GetInventorySnapshot(404UL, slayerInv).Should().BeTrue();
+            world.TryGetInventorySnapshot(404UL, slayerInv).Should().BeTrue();
             slayerInv.Should().Contain(s =>
                 s.Slot.ItemId == StarterGameCatalog.IronSword &&
                 s.Slot.Durability < 200f &&
@@ -349,7 +352,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.EnqueuePickupLoot(404UL, droppedLoot!.Value.NetworkId).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             slayerInv.Clear();
-            world.GetInventorySnapshot(404UL, slayerInv).Should().BeTrue();
+            world.TryGetInventorySnapshot(404UL, slayerInv).Should().BeTrue();
             slayerInv.Should().Contain(s => s.Slot.ItemId == StarterGameCatalog.WoodAxe);
 
             // Rank-0 skill must be rejected (not free!), and starter characters without ClassAdvanced cannot unlock class skills.
@@ -368,7 +371,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 PositionX = mobSpawn.Value.PositionX + 40f,
                 PositionY = mobSpawn.Value.PositionY,
             };
-            EnterWorldResult advEnter = world.TryEnterWorld(connectionId: 405UL, vanguardAdv);
+            EnterWorldOutcome advEnter = world.TryEnterWorld(connectionId: 405UL, vanguardAdv);
             advEnter.Status.Should().Be(OpStatus.Ok);
 
             world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Forbidden);
@@ -378,9 +381,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
             sink.SkillCasts.Should().Contain(c => c.CasterNetworkId == advEnter.PlayerNetworkId && c.AbilitySlot == SkillCatalog.WhirlwindId);
 
             // Forge upgrade +0 -> +1 on IronSword (slot 2) using mats in scout inventory (101UL)
+            int scoutTx = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f);
+            int scoutTy = (int)MathF.Floor(world.DefaultSpawnWorldPosition.Y / 32f);
+            world.Chunks.Buildings.ForcePlaceStructure(scoutTx + 1, scoutTy, StructureType.ForgeAnvil);
             world.TryUpgradeInventoryItem(101UL, 2).Should().Be(OpStatus.Ok);
             invSnapshot.Clear();
-            world.GetInventorySnapshot(101UL, invSnapshot).Should().BeTrue();
+            world.TryGetInventorySnapshot(101UL, invSnapshot).Should().BeTrue();
             invSnapshot.Should().Contain(s =>
                 s.Slot.ItemId == StarterGameCatalog.IronSword &&
                 ItemEnhancementPolicy.GetUpgradeLevel(in s.Slot) == 1);
@@ -406,7 +412,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await migrator.MigrateAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
@@ -442,8 +448,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
             // No kit needed any more: the blueprint takes 4 of the hero's 50 stone chunks.
             world.TryPlaceStructure(701UL, wallTx, wallTy, StructureType.StoneWall).Status.Should().Be(OpStatus.Ok);
             world.TryDemolishStructure(701UL, wallTx, wallTy).Status.Should().Be(OpStatus.Ok, "cancelling the blueprint refunds the stone");
+            world.Chunks.Buildings.ForcePlaceStructure(wallTx, wallTy, StructureType.ForgeAnvil);
             List<(ushort SlotIndex, ItemSlot Slot)> refunded = [];
-            world.GetInventorySnapshot(701UL, refunded).Should().BeTrue();
+            world.TryGetInventorySnapshot(701UL, refunded).Should().BeTrue();
             refunded.Where(s => s.Slot.ItemId == StarterGameCatalog.StoneChunk).Sum(s => s.Slot.Quantity).Should().Be(50);
 
             // +3 -> +4 is a safe level (enhancement.json): a failed roll spends the costs but keeps +3. Fixed seeds keep it deterministic.
@@ -455,14 +462,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 if (attempt == OpStatus.EnhancementFailed)
                 {
                     postFailInv.Clear();
-                    world.GetInventorySnapshot(701UL, postFailInv).Should().BeTrue();
+                    world.TryGetInventorySnapshot(701UL, postFailInv).Should().BeTrue();
                     postFailInv.Should().Contain(s => s.SlotIndex == 0 && ItemEnhancementPolicy.GetUpgradeLevel(in s.Slot) == 3, "a safe-level failure never downgrades");
                 }
             }
 
             attempt.Should().Be(OpStatus.Ok, "an 80% roll succeeds within a few fixed seeds");
             postFailInv.Clear();
-            world.GetInventorySnapshot(701UL, postFailInv).Should().BeTrue();
+            world.TryGetInventorySnapshot(701UL, postFailInv).Should().BeTrue();
             postFailInv.Should().Contain(s => s.SlotIndex == 0 && ItemEnhancementPolicy.GetUpgradeLevel(in s.Slot) == 4);
 
             world.TryGetPendingCharacterSnapshot(hero.Id, out CharacterRecord? pending).Should().BeTrue();
@@ -494,7 +501,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await migrator.MigrateAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
@@ -505,7 +512,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             InventoryContainer scoutInv = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(scoutInv, startingClass: 1);
             scoutInv.SetSlot(3, new ItemSlot(StarterGameCatalog.ArcaneStaff, 1, 0UL, 190f));
-            scoutInv.SetSlot(4, new ItemSlot(StarterGameCatalog.ForgeAnvilKit, 2));
+            scoutInv.SetSlot(4, new ItemSlot(StarterGameCatalog.IronHammer, 1, 0UL, 220f));
             scoutInv.SetSlot(9, new ItemSlot(StarterGameCatalog.IronOre, 30));
             scoutInv.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 30));
             scoutInv.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 30));
@@ -626,7 +633,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
@@ -717,7 +724,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             SqliteAccountStore accounts = new(factory);
             GatedCharacterStore characters = new(new SqliteCharacterStore(factory));
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
@@ -787,7 +794,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -839,7 +846,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             reloaded.Should().NotBeNull();
             reloaded!.Class.Should().Be(HeroArchetypeClass.Arcanist);
             reloaded.Flags.Should().HaveFlag(CharacterTraits.StarterLoadoutGranted);
-            CharacterSkillMaskHelper.HasSkill(reloaded.UnlockedSkills, SkillCatalog.ArcaneNovaId).Should().BeTrue();
+            CharacterSkillMasks.HasSkill(reloaded.UnlockedSkills, SkillCatalog.ArcaneNovaId).Should().BeTrue();
 
             CharacterProgressionState reloadedProg = new();
             CharacterProgressionBinaryCodec.TryDeserializeInto(reloaded.ProgressionBlob ?? [], reloadedProg).Should().BeTrue();
@@ -910,7 +917,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 economy: economy,
@@ -998,7 +1005,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 entropy: TestGameplayEntropy.Create(1337UL));
@@ -1145,7 +1152,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Guid.NewGuid(), Guid.NewGuid(), "Faster", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
                 100f, 100f, 0, [], DateTimeOffset.UtcNow);
-            EnterWorldResult enter = world.TryEnterWorld(connectionId: 701UL, hero);
+            EnterWorldOutcome enter = world.TryEnterWorld(connectionId: 701UL, hero);
             enter.Status.Should().Be(OpStatus.Ok);
 
             StepTicks(world, 30 * 30);
@@ -1207,7 +1214,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Guid.NewGuid(), accountId, "Famished", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
                 100f, 100f, 0, [], now,
-                NeedsFood: 20f, NeedsMalnutrition: 0.3f, NeedsPoisonSeconds: 30f);
+                NeedsFood: 20f, NeedsMalnutrition: 0.3f, NeedsPoisonSeconds: 30f, StatusEffects: "v2;poisoned:30000:1:1");
             CharacterRecord legacy = famished with { Id = Guid.NewGuid(), Name = "Legacy", NeedsFood = -1f, NeedsMalnutrition = 0f, NeedsPoisonSeconds = 0f };
             (await characters.TryCreateAsync(famished).ConfigureAwait(true)).Should().BeTrue();
             (await characters.TryCreateAsync(legacy).ConfigureAwait(true)).Should().BeTrue();
@@ -1267,7 +1274,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 ],
                 needs.FoodMax);
             AuthoritativeWorld world = new(
-                1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaRepository(factory), new SqliteCharacterStore(factory), sink,
+                1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(factory), new SqliteCharacterStore(factory), sink,
                 time: null, needs, food, economy,
                 entropy: TestGameplayEntropy.Create(1337UL));
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1287,7 +1294,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             List<(ushort SlotIndex, ItemSlot Slot)> snapshot = [];
             StepTicks(world, 30);
-            world.GetInventorySnapshot(920UL, snapshot).Should().BeTrue();
+            world.TryGetInventorySnapshot(920UL, snapshot).Should().BeTrue();
             snapshot.Single(s => s.SlotIndex == 5).Slot.FreshnessSeconds.Should().Be(2f, "aging is server-side only");
             sink.SlotFreshness.Count(c => c.ConnectionId == 920UL && c.SlotIndex == 5).Should().Be(1, "aging sends no packets");
 
@@ -1295,7 +1302,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             sink.SlotChanges.Should().Contain(c => c.ConnectionId == 920UL && c.SlotIndex == 5 && c.ItemId == rotten && c.Quantity == 4, "spoiled meat turns into rotten food");
 
             snapshot.Clear();
-            world.GetInventorySnapshot(920UL, snapshot).Should().BeTrue();
+            world.TryGetInventorySnapshot(920UL, snapshot).Should().BeTrue();
             ItemSlot spoiled = snapshot.Single(s => s.SlotIndex == 5).Slot;
             spoiled.ItemId.Should().Be(rotten);
             spoiled.IsPerishable.Should().BeFalse();
@@ -1335,7 +1342,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
                 100f, 100f, SelectedHotbarSlot: 1, InventoryBlob: InventoryBinaryCodec.Serialize(inv),
                 UpdatedAtUtc: DateTimeOffset.UtcNow, Gold: 100);
-            EnterWorldResult enter = world.TryEnterWorld(930UL, cook);
+            EnterWorldOutcome enter = world.TryEnterWorld(930UL, cook);
             enter.Status.Should().Be(OpStatus.Ok);
 
             world.ItemRules.RecipeCatalog.TryGetByCode("cooked_meat", out CraftingRecipe? recipe).Should().BeTrue();
@@ -1360,7 +1367,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             world.TryCraftRecipe(930UL, (ushort)recipe.Id, 1).Should().Be(OpStatus.Ok, "a campfire counts as a stove (the 1-gold stove fee is paid)");
             List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
-            world.GetInventorySnapshot(930UL, slots).Should().BeTrue();
+            world.TryGetInventorySnapshot(930UL, slots).Should().BeTrue();
             slots.Should().NotContain(x => x.Slot.ItemId == rawMeat, "the raw meat was cooked");
             (ushort mealSlot, ItemSlot meal) = slots.Single(x => x.Slot.ItemId == cookedMeat);
             meal.IsPerishable.Should().BeFalse("cooked food does not spoil");
@@ -1418,7 +1425,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
                 100f, 100f, 0, InventoryBinaryCodec.Serialize(inv), DateTimeOffset.UtcNow, NeedsRest: 50f);
             (await characters.TryCreateAsync(sleeper).ConfigureAwait(true)).Should().BeTrue();
-            EnterWorldResult enter = world.TryEnterWorld(940UL, sleeper);
+            EnterWorldOutcome enter = world.TryEnterWorld(940UL, sleeper);
             enter.Status.Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             sink.NeedsSyncs.Last(n => n.ConnectionId == 940UL).Needs.Rest.Should().BeApproximately(50f, 0.1f, "rest is restored from the record");
@@ -1504,7 +1511,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             32f,
             0.0008f,
             30,
-            new SqliteChunkDeltaRepository(factory),
+            new SqliteChunkDeltaStore(factory),
             new SqliteCharacterStore(factory),
             sink,
             time: null,
@@ -1546,7 +1553,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 characters,
                 sink,
                 economy: economy,
@@ -1558,9 +1565,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
             uint plantFiber = economy.Items.ResolveId("plant_fiber");
             bag.SetSlot(0, new ItemSlot(StarterGameCatalog.WoodAxe, 1, 0, 10f)); // worn, so the blacksmith has work
             bag.SetSlot(8, new ItemSlot(plantFiber, 4));
+            (int fx, int fy) = FindNearestVillageSmithyFrontTile(1337UL);
             CharacterRecord trader = new(
                 Guid.NewGuid(), accountId, "Trader", 1, default,
-                world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
+                (fx + 0.5f) * 32f, (fy + 0.5f) * 32f,
                 100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), now,
                 Gold: 500, Diamonds: 2, WalletSequence: 7, DiamondPity: 42);
             (await characters.TryCreateAsync(trader).ConfigureAwait(true)).Should().BeTrue();
@@ -1570,12 +1578,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             const ulong conn = 901UL;
             world.TryEnterWorld(conn, stored).Status.Should().Be(OpStatus.Ok);
-            world.StepFixedTick();
+            StepTicks(world, 12);
             sink.WalletSyncs.Should().Contain((conn, 500L, 2L, 7UL), "the client receives its persisted balance on world entry");
 
-            // The sanctuary blacksmith next to spawn charges a gold fee per repair (ADR-028): a live gold sink.
+            // The village smithy blacksmith charges a gold fee per repair (ADR-028): a live gold sink.
             List<(ushort SlotIndex, ItemSlot Slot)> inventory = [];
-            world.GetInventorySnapshot(conn, inventory).Should().BeTrue();
+            world.TryGetInventorySnapshot(conn, inventory).Should().BeTrue();
             (ushort swordSlot, ItemSlot sword) = inventory.First(x => x.Slot.ItemId == StarterGameCatalog.IronSword);
             WorldMutationOutcome whole = world.TryRepairItem(conn, swordSlot, (ushort)sword.ItemId, 1, RepairVenue.Blacksmith);
             whole.Status.Should().Be(OpStatus.Conflict);
@@ -1618,7 +1626,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 entropy: TestGameplayEntropy.Create(1337UL));
@@ -1655,7 +1663,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             // Aggro needs line of sight; with seed 1337 the west side of this mob is clear of props.
             CharacterRecord bait = scout with { Id = Guid.NewGuid(), Name = "Bait", PositionX = mob.Value.PositionX - 30f, PositionY = mob.Value.PositionY };
-            EnterWorldResult baitEnter = world.TryEnterWorld(connectionId: 404UL, bait);
+            EnterWorldOutcome baitEnter = world.TryEnterWorld(connectionId: 404UL, bait);
             baitEnter.Status.Should().Be(OpStatus.Ok);
 
             int firstActiveTick = -1;
@@ -1667,7 +1675,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.StepFixedTick();
                 for (int i = phasesBefore; i < sink.AttackPhases.Count && firstActiveTick < 0; i++)
                 {
-                    if (sink.AttackPhases[i].Snapshot.NetworkId == mob.Value.NetworkId && sink.AttackPhases[i].Snapshot.Phase == EntityAttackPhase.PhaseActive)
+                    if (sink.AttackPhases[i].Snapshot.NetworkId == mob.Value.NetworkId && sink.AttackPhases[i].Snapshot.Phase == AttackPhase.Active)
                     {
                         firstActiveTick = t;
                     }
@@ -1683,7 +1691,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             }
 
             sink.AttackPhases.Should().Contain(
-                p => p.ConnectionId == 404UL && p.Snapshot.NetworkId == mob.Value.NetworkId && p.Snapshot.Phase == EntityAttackPhase.PhaseWindup && p.Snapshot.PhaseDurationTicks > 0,
+                p => p.ConnectionId == 404UL && p.Snapshot.NetworkId == mob.Value.NetworkId && p.Snapshot.Phase == AttackPhase.Windup && p.Snapshot.PhaseDurationTicks > 0,
                 "observers receive the wind-up telegraph");
             firstHitTick.Should().BeGreaterThanOrEqualTo(0, "the monster eventually lands a hit");
             firstActiveTick.Should().BeInRange(0, firstHitTick, "damage is only resolved once an attack reaches its active phase");
@@ -1700,7 +1708,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
     }
 
     [Fact]
-    public async Task ForgeRecipe_AtSanctuaryBlacksmith_EnforcesUnlockLevelAndChargesStationFee()
+    public async Task ForgeRecipe_AtVillageSmithy_EnforcesUnlockLevelAndChargesStationFee()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-forge-craft-{Guid.NewGuid():N}.db");
         try
@@ -1714,13 +1722,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 economy: economy,
                 entropy: TestGameplayEntropy.Create(1337UL));
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
+            (int fx, int fy) = FindNearestVillageSmithyFrontTile(1337UL);
             economy.Recipes.TryGetByCode("copper_ingot", out CraftingRecipe? copper).Should().BeTrue();
             economy.Recipes.TryGetByCode("iron_ingot", out CraftingRecipe? iron).Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
@@ -1729,13 +1738,13 @@ public sealed class AuthoritativeWorldMultiplayerTests
             bag.SetSlot(2, new ItemSlot(economy.Items.ResolveId("iron_ore"), 2));
             CharacterRecord smith = new(
                 Guid.NewGuid(), Guid.NewGuid(), "Smith", (ushort)copper!.UnlockLevel, default,
-                world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
+                (fx + 0.5f) * 32f, (fy + 0.5f) * 32f,
                 100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow, Gold: 100);
             world.TryEnterWorld(990UL, smith).Status.Should().Be(OpStatus.Ok);
-            world.StepFixedTick(); // spawns the sanctuary blacksmith next to spawn
+            StepTicks(world, 12); // builds village and spawns the smithy blacksmith beside the forge
 
             world.TryCraftRecipe(990UL, (ushort)iron!.Id, 1).Should().Be(OpStatus.Forbidden, $"iron ingots unlock at level {iron.UnlockLevel}");
-            world.TryCraftRecipe(990UL, (ushort)copper.Id, 1).Should().Be(OpStatus.Ok, "the sanctuary blacksmith is a forge station");
+            world.TryCraftRecipe(990UL, (ushort)copper.Id, 1).Should().Be(OpStatus.Ok, "the village smithy blacksmith is a forge station");
 
             long fee = economy.Prices.GetCraftingFee(copper);
             fee.Should().BePositive();
@@ -1743,7 +1752,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             gold.Should().Be(100 - fee, "the forge fee is a gold sink");
             sink.WalletSyncs.Should().Contain(w => w.ConnectionId == 990UL && w.Gold == gold);
             List<(ushort SlotIndex, ItemSlot Slot)> inventory = [];
-            world.GetInventorySnapshot(990UL, inventory).Should().BeTrue();
+            world.TryGetInventorySnapshot(990UL, inventory).Should().BeTrue();
             inventory.Should().Contain(x => x.Slot.ItemId == copper.Output.ItemId && x.Slot.Quantity == 1);
             inventory.Should().NotContain(x => x.Slot.ItemId == economy.Items.ResolveId("copper_ore"));
 
@@ -1757,6 +1766,34 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 File.Delete(dbPath);
             }
         }
+    }
+
+    private static (int X, int Y) FindNearestVillageSmithyFrontTile(ulong seed)
+    {
+        ProceduralWorldGenerator gen = new(seed);
+        for (int ring = 0; ring < 6; ring++)
+        {
+            for (int sy = -ring; sy <= ring; sy++)
+            {
+                for (int sx = -ring; sx <= ring; sx++)
+                {
+                    if (gen.Landmarks.GetSite(sx, sy).Type != PointOfInterestType.RiverVillage)
+                    {
+                        continue;
+                    }
+
+                    foreach (VillagePlot plot in gen.Landmarks.GetLayout(sx, sy).Plots)
+                    {
+                        if (plot.Role == VillageBuildingRole.Smithy)
+                        {
+                            return VillageBlueprint.FrontTile(plot);
+                        }
+                    }
+                }
+            }
+        }
+
+        throw new InvalidOperationException("No river village with a Smithy near the origin.");
     }
 
     /// <summary>Character store whose <see cref="SaveBatchAsync"/> blocks until the test releases it.</summary>
@@ -1812,8 +1849,16 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, TraderStockSnapshot Stock)> TraderStocks { get; } = [];
 
-        public void SendTraderStock(ulong connectionId, TraderStockSnapshot stock) =>
-            this.TraderStocks.Add((connectionId, stock));
+        public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) =>
+            this.TraderStocks.Add((connectionId, stock with
+            {
+                ItemIds = stock.ItemIds.ToArray(),
+                UnitPrices = stock.UnitPrices.ToArray(),
+                Stocked = stock.Stocked.ToArray(),
+                Remaining = stock.Remaining.ToArray(),
+                SellItemIds = stock.SellItemIds.ToArray(),
+                SellPrices = stock.SellPrices.ToArray(),
+            }));
 
         public List<(ulong ConnectionId, PlayerDeathSnapshot Death)> PlayerDeaths { get; } = [];
 
@@ -1897,12 +1942,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f) =>
             this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, level));
 
-        public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot)
+        public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
         {
             this.LatestStats[connectionId] = snapshot;
             this.NeedsSyncs.Add((connectionId, snapshot.Needs));
             CharacterProgressionState prog = new();
-            _ = CharacterProgressionBinaryCodec.TryDeserializeInto(snapshot.ProgressionBlob ?? [], prog);
+            _ = CharacterProgressionBinaryCodec.TryDeserializeInto(snapshot.ProgressionBlob.Span, prog);
             this.StatsSyncs.Add((
                 connectionId,
                 snapshot.Level,
@@ -1921,6 +1966,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 this.AttackPhases.Add((recipientConnectionIds[i], snapshot));
             }
+        }
+
+        public void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries)
+        {
+        }
+
+        public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen)
+        {
         }
     }
 }

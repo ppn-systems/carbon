@@ -19,8 +19,8 @@ public sealed partial class PlayerTextJargonTests
     [InlineData("vi")]
     public void LocaleValues_ContainNoNetworkJargon(string locale)
     {
-        LocalizationRepository.Tables.Should().ContainKey(locale, $"{locale}.ini ships with the client");
-        IReadOnlyDictionary<string, string> table = LocalizationRepository.Tables[locale];
+        LocalizationStore.Tables.Should().ContainKey(locale, $"{locale}.ini ships with the client");
+        IReadOnlyDictionary<string, string> table = LocalizationStore.Tables[locale];
 
         string[] offenders = [.. table
             .Where(entry => NetworkJargon().IsMatch(entry.Value))

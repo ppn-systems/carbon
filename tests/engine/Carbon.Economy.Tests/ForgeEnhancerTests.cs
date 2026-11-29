@@ -10,6 +10,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

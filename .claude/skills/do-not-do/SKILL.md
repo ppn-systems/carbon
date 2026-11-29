@@ -12,8 +12,8 @@ If an action is listed in this table, STOP. An exception requires written reason
 | **Commit directly to `master`** | Create a `feature/*` or `fix/*` branch and submit a PR | `review-gates` |
 | **Change the architecture, add third-party frameworks, or change protocol stack without an ADR** | Document proposal and write an ADR in `docs/adr/` first | `review-gates` |
 | **Modify binaries in `library/` from a Carbon task** | `library/` contains upstream assemblies (e.g. Nalix.Observability); treat as read-only | `csharp-style` |
-| **Allocate objects or use LINQ inside steady-state tick simulation loop** | Use struct components, `Span<T>`, and object pooling (`PacketPool.Rent<T>()` for outbound packets, ADR-043) | `performance-aot` |
-| **Renumber or reuse existing `[SerializeOrder]` or Opcode numbers** | Append new members with higher order numbers; preserve backwards compatibility | `carbon-packets` |
+| **Allocate objects or use LINQ inside steady-state tick simulation loop** | Use struct components, `Span<T>`, and object pooling (`PacketFactory<T>.Acquire()` / `PacketScope<T>`, ADR-043) | `performance-aot` |
+| **Leave `[SerializeOrder]` gaps or reuse/duplicate order or Opcode numbers** | Keep `[SerializeOrder]` unique and contiguous from `0` (`0..N-1`); use unique opcodes within each module band | `carbon-packets` |
 | **Directly mutate Entity state across threads outside the World Tick loop** | Enqueue incoming client commands to the World Tick queue; process sequentially in tick | `carbon-handlers` |
 | **Hardcode credentials, JWT secrets, database connection strings, or private keys** | Use environment variables, configuration providers, or secret managers | `csharp-style` |
 | **Use `Thread.Sleep`, unconstrained delays, or wall-clock time in unit tests** | Use deterministic time steppers, virtual clocks, and async completion signals | `testing-style` |

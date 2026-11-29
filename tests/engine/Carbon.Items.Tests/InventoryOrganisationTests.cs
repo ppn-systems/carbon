@@ -121,7 +121,7 @@ public sealed class InventoryOrganisationTests
             new(StarterGameCatalog.BerryHerb, 4, FreshnessSeconds: 90f),
             new(StarterGameCatalog.BerryHerb, 2, FreshnessSeconds: 30f),
             new(StarterGameCatalog.ManaCrystal, 5),
-            new(StarterGameCatalog.WoodWallKit, 6),
+            new(StarterGameCatalog.WoodHammer, 1, 0, 120f),
         ];
 
         InventoryContainer forward = new(PlayerInventoryLayout.TotalCapacity);

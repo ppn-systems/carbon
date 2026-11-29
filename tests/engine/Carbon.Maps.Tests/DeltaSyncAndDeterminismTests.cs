@@ -6,7 +6,8 @@ using System.Linq;
 using System.Numerics;
 using System.Text.RegularExpressions;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Networking;
@@ -94,10 +95,10 @@ public sealed partial class DeltaSyncAndDeterminismTests
         (int sx, int sy) = server.SpawnTile;
 
         Assert.Equal(
-            PlacementValidationResult.Success,
+            PlacementValidationOutcome.Success,
             server.Buildings.TryPlaceStructure(sx, sy, StructureType.StoneWall, BiomeType.LushPlains, false, out _));
         Assert.Equal(
-            PlacementValidationResult.Success,
+            PlacementValidationOutcome.Success,
             server.Buildings.TryPlaceStructure(sx + 1, sy, StructureType.WoodDoor, BiomeType.LushPlains, false, out _));
         Assert.True(server.Buildings.ToggleDoor(sx + 1, sy, out _));
         Assert.True(server.Buildings.ApplyDamage(sx, sy, 50f, out StructureTile damagedWall));

@@ -18,14 +18,10 @@ public sealed class GraphicsDevice : IGraphicsDevice
     /// <inheritdoc/>
     public GL Gl { get; }
 
-    /// <summary>
-    /// Gets the state cache manager eliminating redundant GPU driver calls.
-    /// </summary>
+    /// <inheritdoc/>
     public GlStateCache StateCache { get; }
 
-    /// <summary>
-    /// Gets the queried hardware capabilities of this graphics device.
-    /// </summary>
+    /// <inheritdoc/>
     public GraphicsCapabilities Capabilities { get; }
 
     /// <inheritdoc/>
@@ -63,34 +59,21 @@ public sealed class GraphicsDevice : IGraphicsDevice
         this.Gl.Clear(mask);
     }
 
-    /// <summary>
-    /// Applies a blend state configuration to the pipeline.
-    /// </summary>
-    /// <param name="state">The blend state to apply.</param>
+    /// <inheritdoc/>
     public void SetBlendState(in BlendState state)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         this.StateCache.SetBlendState(state);
     }
 
-    /// <summary>
-    /// Applies a depth stencil state configuration for 2D/2.5D depth testing.
-    /// </summary>
-    /// <param name="state">The depth stencil state to apply.</param>
+    /// <inheritdoc/>
     public void SetDepthStencilState(in DepthStencilState state)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         this.StateCache.SetDepthStencilState(state);
     }
 
-    /// <summary>
-    /// Configures the scissor test rectangle.
-    /// </summary>
-    /// <param name="enabled">Whether scissor testing is enabled.</param>
-    /// <param name="x">The left coordinate.</param>
-    /// <param name="y">The bottom coordinate.</param>
-    /// <param name="width">The width in pixels.</param>
-    /// <param name="height">The height in pixels.</param>
+    /// <inheritdoc/>
     public void SetScissor(bool enabled, int x = 0, int y = 0, uint width = 0, uint height = 0)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -113,7 +96,7 @@ public sealed class GraphicsDevice : IGraphicsDevice
         texture.Bind(textureUnit);
     }
 
-    /// <summary>Gets the number of draw calls issued through this device since it was created (frame statistics).</summary>
+    /// <inheritdoc/>
     public long DrawCallCount { get; private set; }
 
     /// <inheritdoc/>

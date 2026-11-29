@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.World;
 using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;
@@ -29,7 +29,7 @@ public sealed class ChunkDeltaRequestsTests
         ChunkDeltaRequests requests = new();
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
         _ = requests.Collect(0, 0, keys);
-        requests.Completed(Chunk2D.PackKey(2, 0), ChunkRequestResult.NoDelta);
+        requests.Completed(Chunk2D.PackKey(2, 0), ChunkRequestOutcome.NoDelta);
 
         requests.Collect(0, 0, keys).Should().Be(0);
     }
@@ -43,7 +43,7 @@ public sealed class ChunkDeltaRequestsTests
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
         _ = requests.Collect(0, 0, keys);
         long refused = Chunk2D.PackKey(2, 0);
-        requests.Completed(refused, ChunkRequestResult.NoDelta);
+        requests.Completed(refused, ChunkRequestOutcome.NoDelta);
 
         int count = requests.Collect(1, 0, keys);
 
@@ -58,7 +58,7 @@ public sealed class ChunkDeltaRequestsTests
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
         _ = requests.Collect(0, 0, keys);
         long loaded = Chunk2D.PackKey(2, 0);
-        requests.Completed(loaded, ChunkRequestResult.Delta);
+        requests.Completed(loaded, ChunkRequestOutcome.Delta);
 
         _ = requests.Collect(5, 0, keys);
         int count = requests.Collect(0, 0, keys);
@@ -73,7 +73,7 @@ public sealed class ChunkDeltaRequestsTests
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
         _ = requests.Collect(0, 0, keys);
         long failed = Chunk2D.PackKey(1, 1);
-        requests.Completed(failed, ChunkRequestResult.Failed);
+        requests.Completed(failed, ChunkRequestOutcome.Failed);
 
         requests.Collect(0, 0, keys).Should().Be(0, "not in the same chunk");
         int count = requests.Collect(0, 1, keys);
@@ -89,6 +89,74 @@ public sealed class ChunkDeltaRequestsTests
         requests.Reset();
 
         requests.Collect(0, 0, keys).Should().Be(25);
+    }
+
+    [Fact]
+    public void Collect_EmitsNearestChunksFirst()
+    {
+        ChunkDeltaRequests requests = new();
+        Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
+
+        int count = requests.Collect(10, 20, nowSeconds: 5.0, keys);
+        count.Should().Be(25);
+
+        (int x0, int y0) = Chunk2D.UnpackKey(keys[0]);
+        (x0, y0).Should().Be((10, 20));
+
+        for (int i = 1; i <= 8; i++)
+        {
+            (int cx, int cy) = Chunk2D.UnpackKey(keys[i]);
+            Math.Max(Math.Abs(cx - 10), Math.Abs(cy - 20)).Should().Be(1);
+        }
+
+        for (int i = 9; i < count; i++)
+        {
+            (int cx, int cy) = Chunk2D.UnpackKey(keys[i]);
+            Math.Max(Math.Abs(cx - 10), Math.Abs(cy - 20)).Should().Be(2);
+        }
+    }
+
+    [Fact]
+    public void Completed_Failed_RetriesInSameChunkAfterCooldown()
+    {
+        ChunkDeltaRequests requests = new();
+        Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
+        const double t0 = 10.0;
+        _ = requests.Collect(0, 0, t0, keys);
+
+        long failed = Chunk2D.PackKey(-1, 0);
+        long noDelta = Chunk2D.PackKey(1, 0);
+        requests.Completed(failed, ChunkRequestOutcome.Failed, t0);
+        requests.Completed(noDelta, ChunkRequestOutcome.NoDelta, t0);
+
+        requests.Collect(0, 0, t0 + 0.5, keys).Should().Be(0, "failed chunks respect the retry cooldown");
+
+        int retryCount = requests.Collect(0, 0, t0 + ChunkDeltaRequests.FailedRetryDelaySeconds, keys);
+        retryCount.Should().Be(1);
+        keys[0].Should().Be(failed);
+
+        requests.Collect(0, 0, t0 + ChunkDeltaRequests.FailedRetryDelaySeconds + 5.0, keys).Should().Be(0, "NoDelta chunks are only retried on chunk changes");
+    }
+
+    [Fact]
+    public void Completed_Failed_OutsideRadius_IsNotRetriedInSameChunk()
+    {
+        ChunkDeltaRequests requests = new();
+        Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
+        const double t0 = 10.0;
+        _ = requests.Collect(0, 0, t0, keys);
+
+        long farChunk = Chunk2D.PackKey(-2, -2);
+        requests.Completed(farChunk, ChunkRequestOutcome.Failed, t0);
+
+        // Move far east and drain its initial batch.
+        _ = requests.Collect(5, 0, t0, keys);
+
+        requests.Collect(5, 0, t0 + ChunkDeltaRequests.FailedRetryDelaySeconds + 1.0, keys)
+            .Should().Be(0, "chunks outside the current radius wait until the player comes back into range");
+
+        int backInRange = requests.Collect(0, 0, t0 + ChunkDeltaRequests.FailedRetryDelaySeconds + 2.0, keys);
+        Contains(keys, backInRange, farChunk).Should().BeTrue();
     }
 
     private static bool Contains(ReadOnlySpan<long> keys, int count, long key) => keys[..count].Contains(key);

@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "itemId": 220,
+  "id": "iron_hammer",
+  "displayName": "Iron Builder's Hammer",
+  "tier": 2,
+  "categoryLabel": "Builder Tool",
+  "accentColor": "#94A3B8",
+  "gripX": -4.5,
+  "gripY": 4.5,
+  "restAngleDeg": -76.0,
+  "worldScale": 0.96,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.2,
+      "y": 7.2,
+      "x2": 5.8,
+      "y2": -5.8,
+      "thickness": 2.6,
+      "color": "#78350F",
+      "outlineColor": "#1E1B18",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.6,
+      "y": 3.4,
+      "x2": -3.4,
+      "y2": 5.6,
+      "thickness": 2.9,
+      "color": "#374151",
+      "outlineColor": "#1E1B18",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [ 0.0, -8.4 ],
+        [ 8.4, 0.0 ],
+        [ 4.4, 4.0 ],
+        [ -4.0, -4.4 ]
+      ],
+      "color": "#64748B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.1
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.6,
+      "y": -7.2,
+      "x2": 7.2,
+      "y2": -0.6,
+      "thickness": 1.8,
+      "color": "#E2E8F0"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.2,
+      "y": -2.2,
+      "rx": 1.2,
+      "ry": 1.2,
+      "color": "#CBD5E1",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.7
+    }
+  ],
+  "heldVisible": true
+}

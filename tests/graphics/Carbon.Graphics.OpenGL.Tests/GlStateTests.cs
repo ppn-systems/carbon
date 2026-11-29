@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
 using Carbon.Graphics.OpenGL.States;
 using FluentAssertions;
 using Silk.NET.OpenGL;
@@ -45,5 +46,42 @@ public sealed class GlStateTests
 
         DepthStencilState.DepthReadWrite.DepthTestEnabled.Should().BeTrue();
         DepthStencilState.DepthReadWrite.DepthWriteEnabled.Should().BeTrue();
+    }
+
+    [Fact]
+    public void GlStateCache_FirstDepthAndBlendState_AreAlwaysAppliedAndInvalidatable()
+    {
+        using GL gl = RecordingGl.Create();
+        GlStateCache cache = new(gl);
+
+        cache.CurrentDepthState.DepthWriteEnabled.Should().BeTrue();
+
+        cache.SetDepthStencilState(DepthStencilState.None);
+        RecordingGl.StateCalls.Should().Contain(c => c.Name == "glDepthMask" && c.Arg0 == 0);
+
+        cache.SetBlendState(default);
+        RecordingGl.StateCalls.Should().Contain(c => c.Name == "glBlendFuncSeparate");
+
+        RecordingGl.StateCalls.Clear();
+        cache.Invalidate();
+        cache.Viewport.Should().Be((-1, -1, 0u, 0u));
+        cache.Scissor.Should().Be((-1, -1, 0u, 0u, false));
+
+        cache.SetDepthStencilState(DepthStencilState.None);
+        RecordingGl.StateCalls.Should().Contain(c => c.Name == "glDepthMask" && c.Arg0 == 0);
+    }
+
+    [Fact]
+    public void GlStateCache_InvalidateProgram_ResetsCachedProgramHandle()
+    {
+        using GL gl = RecordingGl.Create();
+        GlStateCache cache = new(gl);
+
+        cache.UseProgram(7);
+        RecordingGl.StateCalls.Should().ContainSingle(c => c.Name == "glUseProgram" && c.Arg0 == 7);
+
+        cache.InvalidateProgram(7);
+        cache.UseProgram(7);
+        RecordingGl.StateCalls.Count(c => c.Name == "glUseProgram" && c.Arg0 == 7).Should().Be(2);
     }
 }

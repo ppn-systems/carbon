@@ -107,14 +107,14 @@ public sealed class StatusEffectTests
         world.Entities.GetHealth(target).Current.Should().Be(100f, "the first pulse is due 2 s (60 ticks) after the apply");
 
         Step(world, 1);
-        world.Entities.GetHealth(target).Current.Should().Be(98f, "two stacks deal 2 per pulse");
+        world.Entities.GetHealth(target).Current.Should().BeApproximately(95f, 1e-4f, "two stacks deal 5% (5 HP) per pulse");
 
         Step(world, 240);
-        world.Entities.GetHealth(target).Current.Should().Be(90f, "pulses land on ticks 60, 120, 180, 240 and 300");
+        world.Entities.GetHealth(target).Current.Should().BeApproximately(75f, 1e-4f, "pulses land on ticks 60, 120, 180, 240 and 300");
         buffer.Count.Should().Be(0, "10 s have elapsed");
 
         Step(world, 60);
-        world.Entities.GetHealth(target).Current.Should().Be(90f, "an expired effect deals nothing");
+        world.Entities.GetHealth(target).Current.Should().BeApproximately(75f, 1e-4f, "an expired effect deals nothing");
     }
 
     [Fact]
@@ -173,9 +173,28 @@ public sealed class StatusEffectTests
         Step(levelOneWorld, 60);
         Step(levelTwoWorld, 60);
 
-        levelOneWorld.Entities.GetHealth(levelOneTarget).Current.Should().Be(99f, "poison I deals magnitude 1 per pulse");
-        levelTwoWorld.Entities.GetHealth(levelTwoTarget).Current.Should().Be(98f, "poison II deals magnitude 1 + magnitudePerLevel 1 = 2 per pulse");
+        levelOneWorld.Entities.GetHealth(levelOneTarget).Current.Should().BeApproximately(97.5f, 1e-4f, "poison I deals 2.5% max HP per pulse");
+        levelTwoWorld.Entities.GetHealth(levelTwoTarget).Current.Should().BeApproximately(96.75f, 1e-4f, "poison II deals 3.25% max HP per pulse");
         levelTwoWorld.ReadEvents<StatusPulseEvent>()[0].Level.Should().Be(2, "the pulse carries the level to the tinted combat hit");
+    }
+
+    [Fact]
+    public void StatusEffectSystem_PercentMaxHealthEffects_ScaleWithTargetMaxHealth()
+    {
+        (WorldSimulation lowWorld, Entity lowTarget, StatusEffectBuffer lowBuffer) = CreateWorld(health: 100f, maxHealth: 100f);
+        (WorldSimulation highWorld, Entity highTarget, StatusEffectBuffer highBuffer) = CreateWorld(health: 1000f, maxHealth: 1000f);
+        _ = lowBuffer.ApplyOrRefresh(Create("burning"));
+        _ = highBuffer.ApplyOrRefresh(Create("burning"));
+
+        Step(lowWorld, 30);
+        Step(highWorld, 30);
+
+        lowWorld.Entities.GetHealth(lowTarget).Current.Should().BeApproximately(98f, 1e-3f, "2% of 100 max HP = 2 damage");
+        highWorld.Entities.GetHealth(highTarget).Current.Should().BeApproximately(980f, 1e-2f, "2% of 1000 max HP = 20 damage");
+
+        Action invalidPercent = () => StatusEffectCatalog.LoadFromJson(
+            """{ "schemaVersion": 1, "effects": [ { "id": 1, "key": "bad", "icon": "i", "durationSeconds": 5, "tickIntervalSeconds": 1, "isPercentMaxHealth": true, "magnitude": 1.5 } ] }""");
+        invalidPercent.Should().Throw<InvalidDataException>();
     }
 
     [Fact]
@@ -228,11 +247,13 @@ public sealed class StatusEffectTests
         _ = buffer.ApplyOrRefresh(Create("poisoned", level: 1));
 
         buffer.TryGet(1, out ActiveStatusEffect stacked).Should().BeTrue();
-        (stacked.Stacks, stacked.Level, stacked.MagnitudePerStack).Should().Be((2, 3, 3f), "the weaker source counts as a hit, not a downgrade");
+        (stacked.Stacks, stacked.Level).Should().Be((2, 3), "the weaker source counts as a hit, not a downgrade");
+        stacked.MagnitudePerStack.Should().BeApproximately(0.04f, 1e-6f);
 
         _ = buffer.ApplyOrRefresh(Create("poisoned", level: 4));
         buffer.TryGet(1, out ActiveStatusEffect upgraded).Should().BeTrue();
-        (upgraded.Stacks, upgraded.Level, upgraded.MagnitudePerStack).Should().Be((3, 4, 4f), "an upgrade keeps the stacks");
+        (upgraded.Stacks, upgraded.Level).Should().Be((3, 4), "an upgrade keeps the stacks");
+        upgraded.MagnitudePerStack.Should().BeApproximately(0.0475f, 1e-6f);
     }
 
     [Fact]
@@ -309,6 +330,29 @@ public sealed class StatusEffectTests
         drowning.HealthRegenMultiplier.Should().Be(0f);
     }
 
+    [Fact]
+    public void ResetForReuse_ClearsEffectsAndResetsVersion_AndAttachmentStoreReusesInstance()
+    {
+        WorldSimulation world = new(tickRate: TickRate);
+        EntityAttachmentStore<StatusEffectBuffer> store = world.Entities.GetAttachmentStore<StatusEffectBuffer>();
+
+        Entity first = world.SpawnEntity(Vector2.Zero, radius: 4f);
+        StatusEffectBuffer buffer = store.GetOrAdd(first, static () => new StatusEffectBuffer());
+        buffer.ApplyOrRefresh(Create("poisoned")).Should().BeTrue();
+        buffer.Count.Should().Be(1);
+        buffer.Version.Should().Be(1u);
+
+        world.DespawnEntity(first);
+
+        buffer.Count.Should().Be(0);
+        buffer.Version.Should().Be(0u);
+        buffer.ActiveEffects.Length.Should().Be(0);
+
+        Entity second = world.SpawnEntity(Vector2.Zero, radius: 4f);
+        StatusEffectBuffer reused = store.GetOrAdd(second, static () => new StatusEffectBuffer());
+        ReferenceEquals(buffer, reused).Should().BeTrue("despawning returns IReusableAttachment instances to the pool");
+    }
+
     private static ActiveStatusEffect Create(string key, byte level = 1)
     {
         s_shipped.TryGetByKey(key, out StatusEffectDefinition def).Should().BeTrue();
@@ -324,12 +368,12 @@ public sealed class StatusEffectTests
         }
     }
 
-    private static (WorldSimulation World, Entity Target, StatusEffectBuffer Buffer) CreateWorld(float health)
+    private static (WorldSimulation World, Entity Target, StatusEffectBuffer Buffer) CreateWorld(float health, float maxHealth = 100f)
     {
         WorldSimulation world = new(tickRate: TickRate);
         world.RegisterSystem(new StatusEffectSystem());
         Entity target = world.SpawnEntity(new Vector2(20f, 0f), radius: 4f);
-        world.Entities.SetHealth(target, new HealthComponent(health, 100f));
+        world.Entities.SetHealth(target, new HealthComponent(health, maxHealth));
         StatusEffectBuffer buffer = world.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(target, static () => new StatusEffectBuffer());
         return (world, target, buffer);
     }

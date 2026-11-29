@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Host.Lifecycle;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -107,6 +108,44 @@ public sealed class WorldTickHostedRunnerTests
         world.Calls.Should().EndWith(["FailPendingCommands", "FlushDirtyPersistence", "StopBackgroundBuilds"]);
     }
 
+    [Fact]
+    public async Task RunAsync_WhenPeriodicFlushIsSlow_DoesNotBlockTicksAndIsAwaitedOnShutdown()
+    {
+        TaskCompletionSource firstFlushStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource releaseFirstFlush = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int periodicFlushCalls = 0;
+        RecordingLoop world = new()
+        {
+            OnFlushAsync = ct =>
+            {
+                if (ct.CanBeCanceled && Interlocked.Increment(ref periodicFlushCalls) == 1)
+                {
+                    _ = firstFlushStarted.TrySetResult();
+                    return releaseFirstFlush.Task;
+                }
+
+                return Task.CompletedTask;
+            },
+        };
+        using CancellationTokenSource cts = new();
+        WorldTickHostedRunner runner = new(world, NullLogger<WorldTickHostedRunner>.Instance, cts.Cancel, flushEveryTicks: 2);
+
+        Task<WorldTickRunOutcome> run = runner.RunAsync(cts.Token);
+        await firstFlushStarted.Task.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
+
+        // Even while the first flush is suspended, ticks must keep advancing without blocking or overlapping.
+        world.WaitForTicks(6).Should().BeTrue("periodic DB flush must not stall fixed simulation ticks");
+        periodicFlushCalls.Should().Be(1, "an in-flight flush prevents overlapping periodic flushes");
+
+        await cts.CancelAsync().ConfigureAwait(true);
+        await Task.Delay(50).ConfigureAwait(true);
+        run.IsCompleted.Should().BeFalse("shutdown waits for the in-flight periodic flush before final flush");
+
+        _ = releaseFirstFlush.TrySetResult();
+        (await run.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Should().Be(WorldTickRunOutcome.Stopped);
+        world.Calls.Should().EndWith(["FailPendingCommands", "FlushDirtyPersistence", "StopBackgroundBuilds"]);
+    }
+
     private sealed class CapturingLogger : ILogger<WorldTickHostedRunner>
     {
         public List<string> Critical { get; } = [];
@@ -154,8 +193,6 @@ public sealed class WorldTickHostedRunnerTests
 
         public bool WaitForTicks(int count) => SpinWait.SpinUntil(() => Volatile.Read(ref _ticks) >= count, TimeSpan.FromSeconds(30));
 
-        public Task InitializeFromStoreAsync(CancellationToken ct = default) => Task.CompletedTask;
-
         public void StepFixedTick()
         {
             int tick = Interlocked.Increment(ref _ticks);
@@ -168,9 +205,17 @@ public sealed class WorldTickHostedRunnerTests
         /// <summary>Gets a value indicating whether every flush throws.</summary>
         public bool FailFlush { get; init; }
 
+        /// <summary>Optional hook controlling flush completion in tests.</summary>
+        public Func<CancellationToken, Task>? OnFlushAsync { get; init; }
+
         public Task FlushDirtyPersistenceAsync(CancellationToken ct = default)
         {
             this.Record("FlushDirtyPersistence");
+            if (this.OnFlushAsync is not null)
+            {
+                return this.OnFlushAsync(ct);
+            }
+
             return this.FailFlush ? Task.FromException(new InvalidOperationException("store down")) : Task.CompletedTask;
         }
 

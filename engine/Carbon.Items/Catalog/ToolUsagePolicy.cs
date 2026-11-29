@@ -7,65 +7,6 @@ using Carbon.Items.Definitions;
 namespace Carbon.Items.Catalog;
 
 /// <summary>
-/// Target domain classification used to evaluate tool/weapon appropriateness, damage scaling, and blade wear.
-/// </summary>
-public enum ToolTargetKind : byte
-{
-    /// <summary>Live combat target (monster or PvP adversary).</summary>
-    Combat = 0,
-
-    /// <summary>Botanical world prop (trees, bushes, cacti, mushrooms).</summary>
-    Flora = 1,
-
-    /// <summary>Mineral or rock formation (boulders, ore veins, crystals).</summary>
-    Mineral = 2,
-}
-
-/// <summary>
-/// Semantic outcome of swinging an active hotbar item against combat or harvest targets.
-/// </summary>
-public enum ToolStrikeOutcome : byte
-{
-    /// <summary>Tool or weapon matches the target cleanly.</summary>
-    Optimal = 0,
-
-    /// <summary>Using a combat sword to chop wood deals reduced damage and rapidly dulls the edge.</summary>
-    SwordMisuseOnWood = 1,
-
-    /// <summary>Striking hard rock with a sword or wood axe deflects cleanly and chips the blade.</summary>
-    BladeBluntOnStone = 2,
-
-    // 3 was WornOutTool: retired by ADR-035 (an item at 0 durability is destroyed, so none is ever "worn out").
-
-    /// <summary>Matching tool type lacks the harvest tier required by this resource node.</summary>
-    InsufficientTier = 4,
-}
-
-/// <summary>
-/// Result of evaluating a melee weapon/tool strike against a combat entity.
-/// </summary>
-/// <param name="Damage">Effective damage before critical strike multiplier.</param>
-/// <param name="DurabilityLoss">Wear deducted from the active tool/weapon on hit.</param>
-/// <param name="Outcome">Semantic classification for HUD feedback.</param>
-public readonly record struct CombatStrikeEvaluation(
-    float Damage,
-    float DurabilityLoss,
-    ToolStrikeOutcome Outcome);
-
-/// <summary>
-/// Result of evaluating a harvest strike against a flora or mineral world prop.
-/// </summary>
-/// <param name="Damage">Effective damage dealt to prop durability when tier permits.</param>
-/// <param name="EffectiveTier">Effective harvest tier passed into world prop damage check.</param>
-/// <param name="DurabilityLoss">Wear deducted from the striking tool or weapon.</param>
-/// <param name="Outcome">Semantic suitability classification for UI warnings and sparks.</param>
-public readonly record struct PropStrikeEvaluation(
-    float Damage,
-    byte EffectiveTier,
-    float DurabilityLoss,
-    ToolStrikeOutcome Outcome);
-
-/// <summary>
 /// Central domain policy governing tool durability wear and wrong-tool misuse penalties. An item never strikes at 0
 /// durability: it is destroyed by the wear step that empties it (ADR-035, <see cref="DurabilityWear"/>).
 /// </summary>

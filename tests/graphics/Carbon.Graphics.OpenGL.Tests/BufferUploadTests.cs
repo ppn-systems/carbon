@@ -3,6 +3,7 @@
 using System;
 using Carbon.Graphics.OpenGL.Buffers;
 using Carbon.Graphics.OpenGL.States;
+using Carbon.Graphics.OpenGL.Textures;
 using FluentAssertions;
 using Silk.NET.OpenGL;
 using Xunit;
@@ -96,6 +97,28 @@ public sealed class BufferUploadTests
         Action inside = () => vbo.SetData(new Vertex16[4], 6);
 
         inside.Should().NotThrow();
+    }
+
+    [Fact]
+    public void BufferAndTextureSetData_WhenRangeOverflowsUInt32_ThrowsArgumentOutOfRangeException()
+    {
+        using GL gl = RecordingGl.Create();
+        GlStateCache cache = new(gl);
+        using VertexBuffer<Vertex16> vbo = new(gl, cache, 16, BufferUsage.DynamicDraw);
+        using IndexBuffer ebo16 = new(gl, cache, 16, DrawElementsType.UnsignedShort, BufferUsage.DynamicDraw);
+        using IndexBuffer ebo32 = new(gl, cache, 16, DrawElementsType.UnsignedInt, BufferUsage.DynamicDraw);
+        using Texture2D tex = new(gl, cache, 4, 4);
+
+        // uint.MaxValue + 2 wraps to 1 in unchecked 32-bit uint arithmetic
+        Action vboOverflow = () => vbo.SetData(new Vertex16[2], offsetVertices: uint.MaxValue);
+        Action ebo16Overflow = () => ebo16.SetData(new ushort[2], offsetIndices: uint.MaxValue);
+        Action ebo32Overflow = () => ebo32.SetData(new uint[2], offsetIndices: uint.MaxValue);
+        Action texOverflow = () => tex.SetData(new byte[16], x: 2, y: 0, width: uint.MaxValue, height: 1);
+
+        vboOverflow.Should().Throw<ArgumentOutOfRangeException>();
+        ebo16Overflow.Should().Throw<ArgumentOutOfRangeException>();
+        ebo32Overflow.Should().Throw<ArgumentOutOfRangeException>();
+        texOverflow.Should().Throw<ArgumentOutOfRangeException>();
     }
 
     private readonly record struct Vertex16(float X, float Y, float Z, uint Color);

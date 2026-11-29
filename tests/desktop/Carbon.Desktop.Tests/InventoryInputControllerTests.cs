@@ -2,12 +2,12 @@
 
 using System;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Numerics;
+using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -166,7 +166,7 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
         _session.Commands.Should().Equal($"QuickMove({BackpackSlot})");
     }
 
-    // ---- closing / sorting ----
+    // ---- closing ----
 
     [Fact]
     public void HandleTabInput_ClickOutsideModalWithNothingCarried_ClosesWindowWithoutCommand()
@@ -175,26 +175,6 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
 
         _hud.ShowPlayerModal.Should().BeFalse();
         _session.Commands.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void HandleTabInput_SortButtonAccepted_SortsAndShowsToast()
-    {
-        this.Press(FakeInventoryHud.SortButton);
-
-        _session.Commands.Should().Equal("Sort()");
-        _hud.Notifications.Should().Equal(GameText.Get("inventory.sorted"));
-    }
-
-    [Fact]
-    public void HandleTabInput_SortButtonRejected_ShowsNoToast()
-    {
-        _session.CommandResult = false;
-
-        this.Press(FakeInventoryHud.SortButton);
-
-        _session.Commands.Should().Equal("Sort()");
-        _hud.Notifications.Should().BeEmpty("a sort the session refused did not happen");
     }
 
     // ---- drop (outside the window) ----
@@ -389,9 +369,9 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
         _session[OtherBackpackSlot] = new ItemSlot(_commonStackable, 3);
         this.Press(FakeInventoryHud.SlotAt(BackpackSlot), ctrl: true);
 
-        // A frame with no click: the dialog owns it, so shift/right-click/delete on a slot do nothing.
+        // A frame with no left click: the split dialog owns it, so right-press and shift on another slot do nothing.
         this.Frame(FakeInventoryHud.SlotAt(OtherBackpackSlot), rightPressed: true);
-        this.Frame(FakeInventoryHud.SlotAt(OtherBackpackSlot), delete: true);
+        this.Frame(FakeInventoryHud.SlotAt(OtherBackpackSlot), shift: true);
 
         _session.Commands.Should().BeEmpty();
         _hud.InventoryDialog.Kind.Should().Be(InventoryDialogKind.Split);
@@ -411,46 +391,6 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
 
         _session.Commands.Should().BeEmpty("confirming a stale dialog would split an item the player never chose");
         _hud.InventoryDialog.IsOpen.Should().BeFalse();
-    }
-
-    // ---- destroy ----
-
-    [Fact]
-    public void HandleTabInput_DeleteOnHoveredSlotThenConfirm_DestroysThatSlot()
-    {
-        _session[BackpackSlot] = new ItemSlot(_commonStackable, 5);
-
-        this.Frame(FakeInventoryHud.SlotAt(BackpackSlot), delete: true);
-        _session.Commands.Should().BeEmpty("destroy always asks first");
-        _hud.InventoryDialog.Kind.Should().Be(InventoryDialogKind.ConfirmDestroy);
-
-        this.Press(FakeInventoryHud.DialogButtonAt(InventoryDialogButton.Confirm));
-
-        _session.Commands.Should().ContainSingle().Which.Should().Be($"Destroy({BackpackSlot},0)", "0 means the whole stack");
-    }
-
-    [Fact]
-    public void HandleTabInput_DeleteWhileCarrying_TargetsCarriedSlotNotHoveredOne()
-    {
-        _session[BackpackSlot] = new ItemSlot(_commonStackable, 5);
-        _session[OtherBackpackSlot] = new ItemSlot(_commonStackable, 2);
-        this.Press(FakeInventoryHud.SlotAt(BackpackSlot));
-        this.Release(FakeInventoryHud.SlotAt(BackpackSlot));
-
-        this.Frame(FakeInventoryHud.SlotAt(OtherBackpackSlot), delete: true);
-
-        _hud.InventoryDialog.Kind.Should().Be(InventoryDialogKind.ConfirmDestroy);
-        _hud.InventoryDialog.SlotIndex.Should().Be(BackpackSlot);
-        _controller.CarriedSlot.Should().Be(-1);
-    }
-
-    [Fact]
-    public void HandleTabInput_DeleteOnEmptySlot_OpensNothing()
-    {
-        this.Frame(FakeInventoryHud.SlotAt(BackpackSlot), delete: true);
-
-        _hud.InventoryDialog.IsOpen.Should().BeFalse();
-        _session.Commands.Should().BeEmpty();
     }
 
     // ---- hotbar binding ----
@@ -527,7 +467,7 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
         _controller.AttachHud(null);
 
         this.Press(FakeInventoryHud.SlotAt(BackpackSlot), shift: true);
-        this.Frame(FakeInventoryHud.SlotAt(BackpackSlot), delete: true);
+        this.Frame(FakeInventoryHud.SlotAt(BackpackSlot), rightPressed: true);
 
         _session.Commands.Should().BeEmpty();
         _controller.CarriedSlot.Should().Be(-1);
@@ -551,7 +491,6 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
         bool rightPressed = false,
         bool shift = false,
         bool ctrl = false,
-        bool delete = false,
         bool confirm = false)
     {
         DesktopInputFrame frame = new(
@@ -569,7 +508,6 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
             NumberSlotPressed: null,
             SkillPressed: null,
             ToggleInventoryPressed: false,
-            ToggleCharacterPressed: false,
             CycleTargetPressed: false,
             InteractOrPickupPressed: false,
             DropItemPressed: false,
@@ -581,13 +519,11 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
             ToggleHudPressed: false,
             HarvestPressed: false,
             ToggleDoorPressed: false,
-            PlaceStructurePressed: false,
             DemolishStructurePressed: false,
             ToggleDebugPressed: false,
             ScreenshotPressed: false,
             EscapePressed: false,
             CtrlHeld: ctrl,
-            DeletePressed: delete,
             ConfirmPressed: confirm);
         _controller.HandleTabInput(in frame, Width, Height);
     }

@@ -6,19 +6,16 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Trade;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Gameplay.Trade;
-
-/// <summary>Says whether a replicated entity is a trader NPC (the scene owns the actor catalog lookup).</summary>
-/// <param name="entity">Replicated entity.</param>
-/// <returns><see langword="true"/> for a trader.</returns>
-internal delegate bool TraderFilter(in RemoteEntityView entity);
 
 /// <summary>
 /// The scene's side of trading with village traders (ADR-025): which trader a click talks to (E goes through
@@ -103,7 +100,7 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
 
         Vector2 mouse = input.MouseScreenPosition;
         if (input.LeftClickPressed &&
-            (_hud.TryHitTestModalCloseButton(mouse, width, height) || !_hud.IsPointInActiveModal(_session, mouse, width, height)))
+            (_hud.TryHitTestModalCloseButton(mouse, width, height) || !_hud.IsPointInActiveModal(mouse, width, height)))
         {
             _hud.State.Trader = null;
             return;

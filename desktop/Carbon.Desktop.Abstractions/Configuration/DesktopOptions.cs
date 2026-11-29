@@ -16,9 +16,6 @@ public sealed class DesktopOptions
     /// <summary>Gets or sets the offline deterministic world generation seed.</summary>
     public ulong Seed { get; init; } = 1337UL;
 
-    /// <summary>Gets or sets the macro terrain noise frequency.</summary>
-    public float MacroFrequency { get; init; } = 0.0008f;
-
     /// <summary>Gets or sets the physical tile dimension in world units.</summary>
     public float TileSize { get; init; } = 32f;
 

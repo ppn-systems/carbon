@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
@@ -18,7 +19,7 @@ public sealed class CraftingModalLayoutTests
     [InlineData(2560, 1440)]
     public void GetIngredientRect_EveryIngredientOfEveryRecipe_GetsItsOwnRowAboveTheCraftButtons(int width, int height)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(width, height);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(width, height);
         float buttonTop = CraftingModalWidget.GetCraft1ButtonRect(in layout).Y;
         int maxIngredients = 0;
         foreach (CraftingRecipe recipe in ItemRules.LoadShippedDefaults().Recipes.All)
@@ -45,9 +46,21 @@ public sealed class CraftingModalLayoutTests
     [Fact]
     public void GetIngredientRect_FewIngredients_KeepNaturalRowHeight()
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(1920, 1080);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1920, 1080);
         RectangleF one = CraftingModalWidget.GetIngredientRect(in layout, 0, 1);
         RectangleF three = CraftingModalWidget.GetIngredientRect(in layout, 0, 3);
         three.Height.Should().Be(one.Height, "rows only shrink when they would not fit");
+    }
+
+    [Fact]
+    public void ComputeCraftingLayout_IsRoughlyTwentyFivePercentSmallerThanWideModalLayout()
+    {
+        PlayerModalLayout wide = PlayerModalTabs.ComputeLayout(1280, 720);
+        PlayerModalLayout crafting = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+
+        crafting.PanelW.Should().BeLessThanOrEqualTo(wide.PanelW * 0.78f);
+        crafting.PanelH.Should().BeLessThanOrEqualTo(wide.PanelH * 0.78f);
+        crafting.Ox.Should().BeGreaterThan(0f);
+        crafting.Oy.Should().BeGreaterThan(0f);
     }
 }

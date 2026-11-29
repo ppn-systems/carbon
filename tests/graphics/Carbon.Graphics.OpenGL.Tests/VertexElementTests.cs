@@ -16,13 +16,13 @@ public sealed class VertexElementTests
             Location: 0,
             ComponentCount: 3,
             Type: VertexAttribPointerType.Float,
-            Normalized: false,
+            IsNormalized: false,
             Offset: 12);
 
         element.Location.Should().Be(0u);
         element.ComponentCount.Should().Be(3);
         element.Type.Should().Be(VertexAttribPointerType.Float);
-        element.Normalized.Should().BeFalse();
+        element.IsNormalized.Should().BeFalse();
         element.Offset.Should().Be(12u);
     }
 

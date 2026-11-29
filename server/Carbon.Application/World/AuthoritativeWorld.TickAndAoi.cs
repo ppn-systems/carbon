@@ -1,33 +1,34 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.ExceptionServices;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Actors;
-using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
+using Carbon.Application.World.Actors;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
-using Carbon.Maps.Generators;
-using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
+using Carbon.Contracts.Entities;
 using Carbon.Items.Progression;
+using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.Clock;
-using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.ECS.Systems;
+using Carbon.Simulation.ECS;
 using Carbon.Simulation.Events;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
+using Carbon.Survival.Stamina;
 
 namespace Carbon.Application.World;
 
@@ -43,25 +44,57 @@ public sealed partial class AuthoritativeWorld
             float dt = 1f / this.TickRate;
 
             // ADR-017: mutating requests submitted since the last tick run first, in arrival order.
-            _commandExecutor.Drain(_commands);
+            _isTickDraining = true;
+            try
+            {
+                _commandExecutor.Drain(_commands);
+            }
+            finally
+            {
+                _isTickDraining = false;
+            }
+
             _trade.DrainLocked();
 
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
                 PlayerState state = kvp.Value;
-                bool isMoving;
-                bool isSprinting = false;
+                bool inputMoving = false;
+                bool wantsSprint = false;
                 if (state.HasPendingInput)
                 {
-                    isMoving = state.PendingDirection.LengthSquared() > 1e-4f;
-                    if (isMoving)
+                    inputMoving = state.PendingDirection.LengthSquared() > 1e-4f;
+                    if (inputMoving)
                     {
                         this.WakeLocked(state);
                     }
-                    // ADR-033: sprint drains stamina and is off while exhausted.
-                    isSprinting = isMoving && state.PendingSprint && _stamina.TrySprint(state, dt);
 
-                    float speed = (isSprinting ? SprintSpeed : BaseWalkSpeed) * state.Stats.MoveSpeedMultiplier * _needs.GetMoveScale(state.Entity)
+                    wantsSprint = inputMoving && state.IsPendingSprint;
+                }
+
+                bool isMoving = inputMoving || this.IsPlayerMovingLocked(state);
+                float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity);
+                if (state.RestMode == RestMode.SleepingComfortable &&
+                    RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom)
+                {
+                    staminaRegenMult *= 1.25f;
+                }
+
+                StaminaTickOutcome staminaStep = _stamina.StepTick(
+                    state,
+                    dt,
+                    wantsSprint,
+                    isSwimming: state.SwimState >= SwimState.Swimming,
+                    isMoving: isMoving,
+                    staminaRegenMult);
+                bool isSprinting = staminaStep.IsSprinting;
+
+                if (state.HasPendingInput)
+                {
+                    // ADR-033: sprint drains stamina and is off while exhausted.
+                    float speed = (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
+                        * state.Stats.MoveSpeedMultiplier
+                        * _needs.GetMoveScale(state.Entity)
                         * _statusEffects.GetMoveScale(state.Entity);
                     _simulation.EnqueueCommand(SimulationCommand.MoveInput(
                         state.Entity,
@@ -71,18 +104,7 @@ public sealed partial class AuthoritativeWorld
                     state.HasPendingInput = false;
                 }
 
-                // ADR-032 on the ADR-033 seam: swimming and diving strokes cost stamina like sprinting.
-                bool isSwimStroke = !isSprinting && state.SwimState >= SwimState.Swimming && this.IsPlayerMovingLocked(state) &&
-                    _stamina.DrainSwim(state, dt);
-                if (!isSprinting && !isSwimStroke)
-                {
-                    _stamina.Regenerate(state, dt, this.IsPlayerMovingLocked(state), _statusEffects.GetStaminaRegenMultiplier(state.Entity));
-                }
-
-                if (state.CurrentMana < state.Stats.MaxMana)
-                {
-                    state.CurrentMana = MathF.Min(state.Stats.MaxMana, state.CurrentMana + (state.Stats.ManaRegenPerSecond * dt));
-                }
+                state.RegenerateMana(dt);
 
                 this.PrepareNeedsForTickLocked(state, isSprinting);
 
@@ -98,7 +120,7 @@ public sealed partial class AuthoritativeWorld
             _simulation.Tick(new FixedTickArgs(_currentTick, dt, _currentTick * dt));
             this.ProcessStatusPulsesLocked();
             this.ProcessSurvivalEventsLocked();
-            _oxygen.Step(_players.ByConnection, dt);
+            _oxygen.Step(_players, dt);
             if ((_currentTick % this.TickRate) == 0UL)
             {
                 this.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
@@ -108,7 +130,7 @@ public sealed partial class AuthoritativeWorld
 
             _projectiles.Step();
 
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
                 PlayerState state = kvp.Value;
                 if (state.HasPendingAttack)
@@ -124,6 +146,8 @@ public sealed partial class AuthoritativeWorld
             }
 
             this.ProcessBuildJobsLocked(dt);
+            this.StepAutoDoorsLocked();
+            this.ProcessMonsterStructureInteractionsLocked();
             this.ProcessDespawnedEntitiesLocked();
 
             if ((_currentTick % this.TickRate) == 0UL)
@@ -151,7 +175,7 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
                 PlayerState observer = kvp.Value;
                 if (!_simulation.Entities.IsAlive(observer.Entity) || !_simulation.Entities.HasTransform(observer.Entity))
@@ -175,22 +199,22 @@ public sealed partial class AuthoritativeWorld
                     _currentTick);
                 if ((selfDirty & EntityDirtyMask.Transform) != 0)
                 {
-                    observer.PersistenceDirty = true;
+                    observer.IsPersistenceDirty = true;
                 }
 
                 // Out-of-combat HP regeneration (progression.json: flat + % of max HP per second) after 6 s without a hit.
                 if ((_currentTick % this.TickRate) == 0UL &&
-                    (_currentTick - observer.LastCombatDamageTick) >= (ulong)(this.TickRate * 6) &&
+                    !observer.IsInCombat(_currentTick, this.TickRate) &&
                     !_needs.IsHealthRegenBlocked(observer.Entity) &&
                     _simulation.Entities.HasHealth(observer.Entity))
                 {
                     HealthComponent php = _simulation.Entities.GetHealth(observer.Entity);
                     if (php.Current > 0f && php.Current < php.Max)
                     {
-                        float healed = MathF.Min(php.Max, php.Current + (MathF.Max(0f, observer.Stats.HealthRegenPerSecond) * _statusEffects.GetHealthRegenMultiplier(observer.Entity, _needs.Config)));
-                        _simulation.Entities.SetHealth(observer.Entity, new HealthComponent(healed, php.Max));
+                        float healAmount = MathF.Max(0f, observer.Stats.HealthRegenPerSecond) * _statusEffects.GetHealthRegenMultiplier(observer.Entity, _needs.Config);
+                        _simulation.Entities.SetHealth(observer.Entity, HealthMath.Heal(in php, healAmount));
                         _simulation.MarkDirty(observer.Entity, EntityDirtyMask.Health);
-                        observer.PersistenceDirty = true;
+                        observer.IsPersistenceDirty = true;
                     }
                 }
 
@@ -198,27 +222,7 @@ public sealed partial class AuthoritativeWorld
                 if ((_currentTick % (ulong)(this.TickRate * 2)) == 0UL &&
                     this.HasNearbyFriendlyNpcLocked(obsPos, 110f * 110f))
                 {
-                    for (int sIdx = 0; sIdx < observer.Inventory.Capacity; sIdx++)
-                    {
-                        ItemSlot curSlot = observer.Inventory.GetSlot(sIdx);
-                        if (curSlot.IsEmpty ||
-                            !_itemRules.Items.TryGet(curSlot.ItemId, out ItemArchetype? itemDef))
-                        {
-                            continue;
-                        }
-
-                        float effectiveMaxDur = ItemEnhancementPolicy.GetEffectiveMaxDurability(itemDef, curSlot.UpgradeLevel);
-                        if (effectiveMaxDur <= 0f || curSlot.Durability >= effectiveMaxDur)
-                        {
-                            continue;
-                        }
-
-                        float mendedDur = MathF.Min(effectiveMaxDur, curSlot.Durability + 12f);
-                        ItemSlot repaired = curSlot with { Durability = mendedDur };
-                        observer.Inventory.SetSlot(sIdx, in repaired);
-                        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(observer.Session.ConnectionId, (ushort)sIdx, repaired));
-                        this.MarkCharacterDirtyLocked(observer, inventoryChanged: true);
-                    }
+                    _ = _inventory.MendNearbyEquipment(observer);
                 }
 
                 // Auto-collect nearby stackable/bag ground loot within 32px after brief drop grace period.
@@ -230,10 +234,10 @@ public sealed partial class AuthoritativeWorld
                 this.QueueStatusEffectSyncLocked(observer);
                 _oxygen.QueueSync(observer);
 
-                if (observer.StatsDirty || (_currentTick % 10UL) == 0UL)
+                if (observer.IsStatsDirty || (_currentTick % 10UL) == 0UL)
                 {
-                    this.EnqueueStatsSyncLocked(observer, observer.LeveledUpPending);
-                    observer.StatsDirty = false;
+                    this.EnqueueStatsSyncLocked(observer, observer.HasLeveledUpPending);
+                    observer.IsStatsDirty = false;
                 }
 
                 _stamina.QueueStatusIfChanged(observer);
@@ -269,6 +273,7 @@ public sealed partial class AuthoritativeWorld
 
         List<PersistedChunkDelta> chunkBatch = [];
         List<CharacterRecord> characterBatch = [];
+        List<(ulong OwnerId, ulong GuestId, bool Allow)> permissionBatch = [];
         DateTimeOffset now = _time.GetUtcNow();
 
         lock (_gate)
@@ -293,14 +298,19 @@ public sealed partial class AuthoritativeWorld
                 _dirtyChunks.Clear();
             }
 
-            _persistence.CollectBatch(_players.ByConnection.Values, characterBatch);
+            _persistence.CollectBatch(_players.Values, characterBatch);
+            if (_pendingPermissionWrites.Count > 0)
+            {
+                permissionBatch.AddRange(_pendingPermissionWrites);
+                _pendingPermissionWrites.Clear();
+            }
         }
 
         if (chunkBatch.Count > 0)
         {
             try
             {
-                await _chunkDeltaRepo.SaveBatchAsync(chunkBatch, ct).ConfigureAwait(false);
+                await _chunkDeltaStore.SaveBatchAsync(chunkBatch, ct).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
@@ -337,6 +347,34 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
+        if (_buildPermissionStore is not null && permissionBatch.Count > 0)
+        {
+            for (int i = 0; i < permissionBatch.Count; i++)
+            {
+                (ulong ownerId, ulong guestId, bool allow) = permissionBatch[i];
+                try
+                {
+                    if (allow)
+                    {
+                        await _buildPermissionStore.GrantAsync(ownerId, guestId, ct).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await _buildPermissionStore.RevokeAsync(ownerId, guestId, ct).ConfigureAwait(false);
+                    }
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    lock (_gate)
+                    {
+                        _pendingPermissionWrites.Add((ownerId, guestId, allow));
+                    }
+
+                    (failures ??= []).Add(ex);
+                }
+            }
+        }
+
         if (failures is null)
         {
             return;
@@ -352,6 +390,89 @@ public sealed partial class AuthoritativeWorld
     }
 
     private void DispatchPendingTickOutputs() => _outbound.Dispatch(_outboundSink);
+
+    private void ProcessMonsterStructureInteractionsLocked()
+    {
+        if (_actorsByNetworkId.Count == 0)
+        {
+            return;
+        }
+
+        _killedByTrapScratch.Clear();
+        bool checkSiegeThisTick = (_currentTick % this.TickRate) == 0UL;
+        float invTile = 1f / this.TileSize;
+
+        foreach (KeyValuePair<ulong, NpcActorMeta> kvp in _actorsByNetworkId)
+        {
+            NpcActorMeta meta = kvp.Value;
+            if (meta.Kind != EntityKind.Monster)
+            {
+                continue;
+            }
+
+            if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity ent) ||
+                !_simulation.Entities.IsAlive(ent) ||
+                !_simulation.Entities.HasTransform(ent))
+            {
+                continue;
+            }
+
+            Vector2 pos = _simulation.Entities.GetTransform(ent).Position;
+            int mtx = (int)MathF.Floor(pos.X * invTile);
+            int mty = (int)MathF.Floor(pos.Y * invTile);
+
+            if (_construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
+                _simulation.Entities.HasHealth(ent))
+            {
+                HealthComponent hp = _simulation.Entities.GetHealth(ent);
+                if (!hp.IsDead)
+                {
+                    HealthComponent damaged = new(MathF.Max(0f, hp.Current - trapDamage), hp.Max);
+                    _simulation.Entities.SetHealth(ent, in damaged);
+                    _simulation.MarkDirty(ent, EntityDirtyMask.Health);
+                    this.QueueCombatHitLocked(pos, kvp.Key, kvp.Key, trapDamage, damaged.Current, isCritical: false, isKilled: damaged.IsDead);
+                    _ = _construction.DamageStructureFromMonster(mtx, mty, 1_000f);
+                    if (damaged.IsDead)
+                    {
+                        _killedByTrapScratch.Add(kvp.Key);
+                        continue;
+                    }
+                }
+            }
+
+            if (checkSiegeThisTick &&
+                _simulation.Entities.TryGetComponent(ent, out AiBrainComponent brain) &&
+                brain.State == AiState.Chase &&
+                brain.TargetEntity.IsValid &&
+                _simulation.Entities.HasTransform(brain.TargetEntity))
+            {
+                Vector2 targetPos = _simulation.Entities.GetTransform(brain.TargetEntity).Position;
+                Vector2 delta = targetPos - pos;
+                int stepX = MathF.Abs(delta.X) >= MathF.Abs(delta.Y) ? Math.Sign(delta.X) : 0;
+                int stepY = MathF.Abs(delta.Y) > MathF.Abs(delta.X) ? Math.Sign(delta.Y) : 0;
+                if (stepX != 0 || stepY != 0)
+                {
+                    int targetTileX = mtx + stepX;
+                    int targetTileY = mty + stepY;
+                    if (_chunkWorld.Buildings.IsSolidAt(targetTileX, targetTileY))
+                    {
+                        _ = _construction.DamageStructureFromMonster(targetTileX, targetTileY, MathF.Max(10f, meta.AttackDamage));
+                    }
+                }
+            }
+        }
+
+        for (int i = 0; i < _killedByTrapScratch.Count; i++)
+        {
+            ulong netId = _killedByTrapScratch[i];
+            if (_simulation.TryGetEntityByNetworkId(netId, out Entity deadEnt))
+            {
+                _simulation.DespawnEntity(deadEnt);
+            }
+
+            _ = _actorsByNetworkId.Remove(netId);
+        }
+    }
 
     /// <returns>The damage dealt after mitigation; 0 when the hit was avoided or the target cannot be damaged.</returns>
     private float ApplyDamageToPlayerLocked(
@@ -382,7 +503,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             victim.LastCombatDamageTick = _currentTick;
-            victim.StatsDirty = true;
+            victim.IsStatsDirty = true;
             _actions.WearArmor(victim, 0.5f);
             this.InterruptMealOnDamageLocked(victim);
         }
@@ -482,7 +603,7 @@ public sealed partial class AuthoritativeWorld
     {
         output.Clear();
         float radiusSq = (_replication.ViewRadius + (this.TileSize * 2f)) * (_replication.ViewRadius + (this.TileSize * 2f));
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
             PlayerState state = kvp.Value;
             if (!_simulation.Entities.HasTransform(state.Entity))

@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
+using System;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using Carbon.Application.World.Commands;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Events;
 using Carbon.Combat.Statuses;
@@ -15,6 +15,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Survival.Components;
@@ -46,8 +47,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         bool isMoving = this.IsPlayerMovingLocked(state);
-        bool isFighting = state.LastCombatDamageTick != 0UL &&
-            (_currentTick - state.LastCombatDamageTick) < (ulong)(this.TickRate * FightingWindowSeconds);
+        bool isFighting = state.IsInCombat(_currentTick, this.TickRate, FightingWindowSeconds);
 
         // A sleeper whose bed was destroyed or deconstructed wakes up.
         if (state.RestMode is RestMode.Sleeping or RestMode.SleepingComfortable &&
@@ -92,7 +92,7 @@ public sealed partial class AuthoritativeWorld
         {
             state.EatingSlot = state.Session.SelectedHotbarSlot;
             state.EatingItemId = activeSlot.ItemId;
-            state.StatsDirty = true;
+            state.IsStatsDirty = true;
         }
 
         // Edible items are always handled here (Conflict = already eating or too full) and never fall back to an
@@ -107,7 +107,7 @@ public sealed partial class AuthoritativeWorld
     /// </summary>
     private void AdvanceFoodSpoilageLocked(float elapsedSeconds)
     {
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
             PlayerState state = kvp.Value;
             _spoiledSlotsScratch.Clear();
@@ -148,7 +148,7 @@ public sealed partial class AuthoritativeWorld
             if (_players.TryGetByEntity(_simulation, interrupts[i].Entity, out PlayerState? state))
             {
                 state.EatingSlot = -1;
-                state.StatsDirty = true;
+                state.IsStatsDirty = true;
             }
         }
 
@@ -157,7 +157,7 @@ public sealed partial class AuthoritativeWorld
         {
             if (_players.TryGetByEntity(_simulation, changes[i].Entity, out PlayerState? state))
             {
-                state.StatsDirty = true;
+                state.IsStatsDirty = true;
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             }
         }
@@ -169,7 +169,7 @@ public sealed partial class AuthoritativeWorld
             ref readonly DamageEvent hit = ref damage[i];
             if (hit.Attacker == hit.Target && _players.TryGetByEntity(_simulation, hit.Target, out PlayerState? state))
             {
-                state.StatsDirty = true;
+                state.IsStatsDirty = true;
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             }
         }
@@ -200,7 +200,7 @@ public sealed partial class AuthoritativeWorld
     {
         int slotIndex = state.EatingSlot;
         state.EatingSlot = -1;
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
         if (slotIndex < 0)
         {
             return;
@@ -214,11 +214,22 @@ public sealed partial class AuthoritativeWorld
 
         if (_itemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def))
         {
-            _ = _actions.ApplyConsumableRestores(state, def);
+            float restoreScale = 1f;
+            if (_simulation.Entities.HasTransform(state.Entity))
+            {
+                Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+                int tx = (int)MathF.Floor(pos.X / this.TileSize);
+                int ty = (int)MathF.Floor(pos.Y / this.TileSize);
+                if (RoomRoleClassifier.Classify(_chunkWorld.Buildings, tx, ty).Role == RoomRole.Kitchen)
+                {
+                    restoreScale = 1.15f;
+                }
+            }
+
+            _ = _actions.ApplyConsumableRestores(state, def, restoreScale);
         }
 
-        ItemSlot updated = slot.Quantity > 1 ? slot with { Quantity = slot.Quantity - 1 } : ItemSlot.Empty;
-        state.Inventory.SetSlot(slotIndex, in updated);
+        _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot updated);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)slotIndex, updated));
         this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
     }
@@ -244,7 +255,7 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) ||
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !_simulation.Entities.HasTransform(state.Entity) ||
                 (_simulation.Entities.HasHealth(state.Entity) && _simulation.Entities.GetHealth(state.Entity).IsDead))
             {
@@ -274,7 +285,7 @@ public sealed partial class AuthoritativeWorld
                 _simulation.Entities.SetVelocity(state.Entity, new Velocity2D(0f, 0f, 5f));
             }
 
-            state.StatsDirty = true;
+            state.IsStatsDirty = true;
             return OpStatus.Ok;
         }
     }
@@ -293,7 +304,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         state.RestMode = RestMode.None;
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
     }
 
     private void ResetNeedsAfterDeathLocked(PlayerState state)

@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
@@ -40,14 +41,14 @@ internal sealed partial class ChunkGeometryBaker
     private const float WetBankDarkening = 0.24f;
 
     /// <summary>
-    /// Bakes the complete static geometry of one chunk (ground, decals, cliffs, ramps, structures, bridges and
-    /// roads) into <paramref name="builder"/>. Pure CPU work: no GPU calls, so it can be measured headless.
+    /// Bakes the complete static geometry of one chunk (ground, decals, cliffs, ramps, and structures) into
+    /// <paramref name="builder"/>. Pure CPU work: no GPU calls, so it can be measured headless.
     /// </summary>
     /// <param name="builder">Destination builder (not cleared).</param>
     /// <param name="chunk">The chunk.</param>
-    /// <param name="world">The streaming world (neighbour tiles, nav grid, buildings, roads).</param>
+    /// <param name="world">The streaming world (neighbour tiles, nav grid, buildings).</param>
     /// <param name="art">Vector art repository (biome blueprints), or <c>null</c> for flat fallbacks.</param>
-    public void Bake(ChunkMeshBuilder builder, Chunk2D chunk, ChunkWorld2D world, IVectorArtRepository? art)
+    public void Bake(ChunkMeshBuilder builder, Chunk2D chunk, ChunkWorld2D world, IVectorArtStore? art)
     {
         _waterfalls.Clear();
         _ripples.Clear();
@@ -123,10 +124,10 @@ internal sealed partial class ChunkGeometryBaker
                 }
 
                 // 2.5D Cliff Drop Faces & Drop Shadows
-                this.BakeTileCliffFaces(builder, chunk, wtx, wty, tileWorldX, tileWorldY, in tile, world, tileSize, art);
+                this.BakeTileCliffFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, world, tileSize, art);
 
                 // Foam and spray at the foot of waterfalls
-                this.BakeTileWaterfallSplash(builder, wtx, wty, tileWorldX, tileWorldY, in tile, world, tileSize);
+                this.BakeTileWaterfallSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);
 
                 // Ramps (Incline passages connecting height levels)
                 this.BakeTileRamps(builder, wtx, wty, tileWorldX, tileWorldY, in tile, world, tileSize, art);
@@ -135,9 +136,6 @@ internal sealed partial class ChunkGeometryBaker
                 BakeTileBuildings(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
             }
         }
-
-        this.BakeBridges(builder, chunk, tileSize);
-        this.BakeRoads(builder, chunk, world, tileSize);
     }
 
     private ref readonly MapTile BakeTile(int lx, int ly) => ref _bakeTiles[((ly + BakeBorder) * BakeStride) + lx + BakeBorder];
@@ -168,7 +166,7 @@ internal sealed partial class ChunkGeometryBaker
         Array.Clear(_cornerSlotsB);
     }
 
-    private BiomeSurfaceStyle StyleOf(BiomeType biome, IVectorArtRepository? art)
+    private BiomeSurfaceStyle StyleOf(BiomeType biome, IVectorArtStore? art)
     {
         if (art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt))
         {
@@ -191,10 +189,10 @@ internal sealed partial class ChunkGeometryBaker
     // the same height. Every tile of that kind computes the same value, so ground blends smoothly across biome
     // borders while cliffs and shorelines stay crisp. Near the other kind, water lifts towards a sandy shelf
     // and land darkens (wet bank), by how much of the surrounding 4x4 tiles is the other kind.
-    private ColorRgba CornerColor(int cx, int cy, in MapTile self, IVectorArtRepository? art) =>
+    private ColorRgba CornerColor(int cx, int cy, in MapTile self, IVectorArtStore? art) =>
         TerrainSurface.ToColor(this.CornerGround(cx, cy, in self, art));
 
-    private Vector3 CornerGround(int cx, int cy, in MapTile self, IVectorArtRepository? art)
+    private Vector3 CornerGround(int cx, int cy, in MapTile self, IVectorArtStore? art)
     {
         bool selfWater = TerrainSurface.IsWater(self.Biome);
         int key = ((self.HeightLevel << 1) | (selfWater ? 1 : 0)) + 1;
@@ -217,7 +215,7 @@ internal sealed partial class ChunkGeometryBaker
         return value;
     }
 
-    private Vector3 ComputeCornerGround(int cx, int cy, in MapTile self, bool selfWater, IVectorArtRepository? art)
+    private Vector3 ComputeCornerGround(int cx, int cy, in MapTile self, bool selfWater, IVectorArtStore? art)
     {
         ref readonly TerrainSurface.Field field = ref _cornerFields[(cy * CornerStride) + cx];
         Vector3 sum = Vector3.Zero;
@@ -304,7 +302,7 @@ internal sealed partial class ChunkGeometryBaker
     // the corner, shaded with the water's own corner colours. A staircase shoreline becomes a straight 45
     // degree line. Land/land and water/water borders need no cut: they blend through the corner colours.
     private void BakeTileDiagonalCorners(
-        ChunkMeshBuilder builder, int lx, int ly, float x, float y, in MapTile tile, float s, IVectorArtRepository? art)
+        ChunkMeshBuilder builder, int lx, int ly, float x, float y, in MapTile tile, float s, IVectorArtStore? art)
     {
         if (TerrainSurface.IsWater(tile.Biome))
         {
@@ -333,7 +331,7 @@ internal sealed partial class ChunkGeometryBaker
             Vector2 corner,
             Vector2 p1,
             Vector2 p2,
-            IVectorArtRepository? repo)
+            IVectorArtStore? repo)
         {
             if (!TerrainSurface.IsWater(a.Biome) || !TerrainSurface.IsWater(c.Biome) || !TerrainSurface.IsWater(diag.Biome) ||
                 a.HeightLevel != self.HeightLevel || c.HeightLevel != self.HeightLevel || diag.HeightLevel != self.HeightLevel)

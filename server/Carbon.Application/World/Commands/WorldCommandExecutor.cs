@@ -4,48 +4,8 @@ using System;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Maps.Building;
 
 namespace Carbon.Application.World.Commands;
-
-/// <summary>The synchronous world mutations a tick-queued <see cref="WorldCommand"/> can run (ADR-017).</summary>
-internal interface IWorldCommandHandlers
-{
-    WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY);
-
-    WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation);
-
-    WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY);
-
-    WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY);
-
-    OpStatus TrySetResting(ulong connectionId, bool rest);
-
-    OpStatus TrySelectHotbarSlot(ulong connectionId, byte slotIndex);
-
-    OpStatus TryCraftRecipe(ulong connectionId, ushort recipeId, ushort quantity);
-
-    OpStatus TryMoveInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId);
-
-    WorldMutationOutcome TryEnhanceInventoryItem(ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U);
-
-    OpStatus TryDropInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId);
-
-    OpStatus TrySplitInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId);
-
-    OpStatus TrySortInventory(ulong connectionId);
-
-    OpStatus TryDestroyInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId);
-
-    WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue);
-
-    OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount);
-
-    OpStatus TryRespawn(ulong connectionId);
-
-    /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>
-    bool IsPlayerDead(ulong connectionId);
-}
 
 /// <summary>
 /// Runs tick-queued world commands (audit SOLID-1, extracted from <see cref="AuthoritativeWorld"/>): decodes each
@@ -83,9 +43,18 @@ internal sealed class WorldCommandExecutor
     private WorldMutationOutcome Run(WorldCommand command) => command.Kind switch
     {
         WorldCommandKind.HarvestProp => _handlers.TryHarvestProp(command.ConnectionId, command.TileX, command.TileY),
-        WorldCommandKind.PlaceStructure => _handlers.TryPlaceStructure(command.ConnectionId, command.TileX, command.TileY, command.StructureType, command.Rotation),
+        WorldCommandKind.PlaceStructure => _handlers.TryPlaceStructure(command.ConnectionId, command.TileX, command.TileY, command.StructureType, command.Rotation, requireBuildTool: true),
+        WorldCommandKind.PlaceStructureBatch => command.Payload is (int X, int Y)[] tiles
+            ? _handlers.TryPlaceStructureBatch(command.ConnectionId, tiles, command.StructureType, command.Rotation, requireBuildTool: true)
+            : new WorldMutationOutcome(OpStatus.Invalid, 0),
         WorldCommandKind.DemolishStructure => _handlers.TryDemolishStructure(command.ConnectionId, command.TileX, command.TileY),
+        WorldCommandKind.RepairStructure => _handlers.TryRepairStructure(command.ConnectionId, command.TileX, command.TileY),
+        WorldCommandKind.UninstallStructure => _handlers.TryUninstallStructure(command.ConnectionId, command.TileX, command.TileY),
         WorldCommandKind.ToggleDoor => _handlers.TryToggleDoor(command.ConnectionId, command.TileX, command.TileY),
+        WorldCommandKind.ToggleNoRoof => _handlers.TryToggleNoRoof(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0),
+        WorldCommandKind.UpdateBuildPermission => command.Payload is string targetCharacterName
+            ? new WorldMutationOutcome(_handlers.TryUpdateBuildPermission(command.ConnectionId, targetCharacterName, command.Arg0 != 0), 0)
+            : new WorldMutationOutcome(OpStatus.Invalid, 0),
         WorldCommandKind.SetResting => new(_handlers.TrySetResting(command.ConnectionId, command.Arg0 != 0), 0),
         WorldCommandKind.SelectHotbarSlot => new(_handlers.TrySelectHotbarSlot(command.ConnectionId, (byte)command.Arg0), 0),
         WorldCommandKind.CraftRecipe => new(_handlers.TryCraftRecipe(command.ConnectionId, command.Arg0, command.Arg1), 0),

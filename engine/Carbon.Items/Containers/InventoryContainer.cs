@@ -173,6 +173,31 @@ public sealed class InventoryContainer
     }
 
     /// <summary>
+    /// Consumes one unit from <paramref name="slotIndex"/>, clearing the slot when the last unit is taken.
+    /// </summary>
+    /// <param name="slotIndex">Zero-based slot index.</param>
+    /// <param name="updatedSlot">The resulting slot entry after consuming one unit (or <see cref="ItemSlot.Empty"/>).</param>
+    /// <returns><see langword="true"/> if one unit was consumed; <see langword="false"/> if the slot was empty.</returns>
+    public bool TryConsumeOne(int slotIndex, out ItemSlot updatedSlot)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(slotIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(slotIndex, _slots.Length);
+
+        ItemSlot slot = _slots[slotIndex];
+        if (slot.IsEmpty)
+        {
+            updatedSlot = ItemSlot.Empty;
+            return false;
+        }
+
+        updatedSlot = slot.Quantity > 1
+            ? slot with { Quantity = slot.Quantity - 1 }
+            : ItemSlot.Empty;
+        this.SetSlotInternal(slotIndex, in updatedSlot);
+        return true;
+    }
+
+    /// <summary>
     /// Moves items from <paramref name="fromSlot"/> to <paramref name="toSlot"/>, merging stackable items of the same
     /// type or swapping the two slots otherwise.
     /// </summary>
@@ -222,7 +247,15 @@ public sealed class InventoryContainer
     /// </summary>
     /// <param name="itemId">Item definition identifier.</param>
     /// <returns>Total quantity stored in this container.</returns>
-    public int CountItem(uint itemId)
+    public int CountItem(uint itemId) => CountItem(_slots, itemId);
+
+    /// <summary>
+    /// Counts the total quantity of <paramref name="itemId"/> across <paramref name="slots"/>.
+    /// </summary>
+    /// <param name="slots">Inventory slots.</param>
+    /// <param name="itemId">Item definition identifier.</param>
+    /// <returns>Total quantity across <paramref name="slots"/>.</returns>
+    public static int CountItem(ReadOnlySpan<ItemSlot> slots, uint itemId)
     {
         if (itemId == 0)
         {
@@ -230,11 +263,11 @@ public sealed class InventoryContainer
         }
 
         int total = 0;
-        for (int i = 0; i < _slots.Length; i++)
+        for (int i = 0; i < slots.Length; i++)
         {
-            if (_slots[i].ItemId == itemId && _slots[i].Quantity > 0)
+            if (slots[i].ItemId == itemId && slots[i].Quantity > 0)
             {
-                total += _slots[i].Quantity;
+                total += slots[i].Quantity;
             }
         }
 

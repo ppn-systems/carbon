@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -35,14 +35,14 @@ public static class AttackTelegraphRenderer
     public static void Draw(GeometryBatch batch, Vector2 attackerPos, in AttackPhaseView attack, float animTime, ColorRgba? effectTint = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        if (!attack.IsActive || attack.Phase == EntityAttackPhase.PhaseRecovery)
+        if (!attack.IsActive || attack.Phase == AttackPhase.Recovery)
         {
             return;
         }
 
         float p = Math.Clamp(attack.PhaseProgress, 0f, 1f);
-        bool windup = attack.Phase == EntityAttackPhase.PhaseWindup;
-        bool active = attack.Phase == EntityAttackPhase.PhaseActive;
+        bool windup = attack.Phase == AttackPhase.Windup;
+        bool active = attack.Phase == AttackPhase.Active;
         float pulse = 0.5f + (0.5f * MathF.Sin(animTime * 14f));
         Vector2 dir = attack.Direction.LengthSquared() > 1e-4f ? Vector2.Normalize(attack.Direction) : Vector2.UnitX;
 
@@ -52,8 +52,8 @@ public static class AttackTelegraphRenderer
         ColorRgba leapColor = effectTint ?? s_leapColor;
         switch (attack.AttackKind)
         {
-            case EntityAttackPhase.KindMelee:
-                if (windup || attack.Phase == EntityAttackPhase.PhaseTravel)
+            case AttackKind.Melee:
+                if (windup || attack.Phase == AttackPhase.Travel)
                 {
                     float grow = windup ? p : 1f;
                     DrawWedge(batch, attackerPos, dir, attack.AreaRadius, attack.HalfAngleRadians, meleeColor, fillAlpha: (byte)(40 + (60 * grow)), fillScale: grow);
@@ -65,21 +65,21 @@ public static class AttackTelegraphRenderer
 
                 break;
 
-            case EntityAttackPhase.KindProjectile:
+            case AttackKind.Projectile:
                 if (windup)
                 {
-                    DrawDashedLine(batch, attackerPos, attack.Target, WithAlpha(shotColor, (byte)(70 + (150 * p))), 1.2f + (1.4f * p));
+                    DrawDashedLine(batch, attackerPos, attack.Target, shotColor.WithAlpha((byte)(70 + (150 * p))), 1.2f + (1.4f * p));
                     float reticle = 9f - (4f * p);
-                    batch.DrawCircle(attack.Target, reticle, WithAlpha(shotColor, (byte)(120 + (120 * p))), 12, 1.4f);
-                    batch.DrawLine(attack.Target - new Vector2(reticle + 3f, 0f), attack.Target + new Vector2(reticle + 3f, 0f), WithAlpha(shotColor, 150), 1f);
-                    batch.DrawLine(attack.Target - new Vector2(0f, reticle + 3f), attack.Target + new Vector2(0f, reticle + 3f), WithAlpha(shotColor, 150), 1f);
+                    batch.DrawCircle(attack.Target, reticle, shotColor.WithAlpha((byte)(120 + (120 * p))), 12, 1.4f);
+                    batch.DrawLine(attack.Target - new Vector2(reticle + 3f, 0f), attack.Target + new Vector2(reticle + 3f, 0f), shotColor.WithAlpha(150), 1f);
+                    batch.DrawLine(attack.Target - new Vector2(0f, reticle + 3f), attack.Target + new Vector2(0f, reticle + 3f), shotColor.WithAlpha(150), 1f);
                 }
 
                 break;
 
-            case EntityAttackPhase.KindSpell:
+            case AttackKind.Spell:
                 {
-                    bool cone = attack.Shape == 1;
+                    bool cone = attack.Shape == AttackAreaShape.Cone;
                     float fill = windup ? p : 1f;
                     byte alpha = active ? (byte)(190 * (1f - p)) : (byte)(windup ? 35 + (45 * p) : 70 + (60 * pulse));
                     if (cone)
@@ -94,14 +94,14 @@ public static class AttackTelegraphRenderer
 
                 break;
 
-            case EntityAttackPhase.KindLeap:
+            case AttackKind.Leap:
                 {
                     float fill = windup ? p : 1f;
                     byte alpha = active ? (byte)(200 * (1f - p)) : (byte)(windup ? 40 + (50 * p) : 90 + (60 * pulse));
                     DrawZone(batch, attack.Target, attack.AreaRadius, leapColor, alpha, fill, runes: false, animTime);
                     if (!active)
                     {
-                        DrawDashedLine(batch, attackerPos, attack.Target, WithAlpha(leapColor, 110), 1.2f);
+                        DrawDashedLine(batch, attackerPos, attack.Target, leapColor.WithAlpha(110), 1.2f);
                     }
                 }
 
@@ -114,9 +114,9 @@ public static class AttackTelegraphRenderer
 
     private static void DrawZone(GeometryBatch batch, Vector2 center, float radius, ColorRgba color, byte fillAlpha, float fillScale, bool runes, float animTime)
     {
-        batch.FillCircle(center, MathF.Max(1f, radius * fillScale), WithAlpha(color, fillAlpha), 28);
-        batch.DrawCircle(center, radius, WithAlpha(color, 230), 28, 1.8f);
-        batch.DrawCircle(center, radius * 0.62f, WithAlpha(color, 120), 22, 1.1f);
+        batch.FillCircle(center, MathF.Max(1f, radius * fillScale), color.WithAlpha(fillAlpha), 28);
+        batch.DrawCircle(center, radius, color.WithAlpha(230), 28, 1.8f);
+        batch.DrawCircle(center, radius * 0.62f, color.WithAlpha(120), 22, 1.1f);
         if (runes)
         {
             // Rotating rune ticks read as a magic circle rather than a plain AoE ring.
@@ -124,7 +124,7 @@ public static class AttackTelegraphRenderer
             {
                 float a = (animTime * 1.6f) + (i * (MathF.PI / 3f));
                 Vector2 r = new(MathF.Cos(a), MathF.Sin(a));
-                batch.DrawLine(center + (r * radius * 0.70f), center + (r * radius * 0.92f), WithAlpha(color, 200), 1.6f);
+                batch.DrawLine(center + (r * radius * 0.70f), center + (r * radius * 0.92f), color.WithAlpha(200), 1.6f);
             }
         }
     }
@@ -146,20 +146,20 @@ public static class AttackTelegraphRenderer
         }
 
         // A wedge wider than 180 degrees is not convex: fan it as triangles.
-        ColorRgba fill = WithAlpha(color, fillAlpha);
+        ColorRgba fill = color.WithAlpha(fillAlpha);
         for (int i = 1; i < fillPts.Length - 1; i++)
         {
             batch.FillTriangle(origin, fillPts[i], fillPts[i + 1], fill);
         }
 
-        ColorRgba edge = WithAlpha(color, 220);
+        ColorRgba edge = color.WithAlpha(220);
         for (int i = 0; i < edgePts.Length - 1; i++)
         {
             batch.DrawLine(edgePts[i], edgePts[i + 1], edge, 1.6f);
         }
 
-        batch.DrawLine(origin, edgePts[0], WithAlpha(color, 140), 1.1f);
-        batch.DrawLine(origin, edgePts[^1], WithAlpha(color, 140), 1.1f);
+        batch.DrawLine(origin, edgePts[0], color.WithAlpha(140), 1.1f);
+        batch.DrawLine(origin, edgePts[^1], color.WithAlpha(140), 1.1f);
     }
 
     private static void DrawDashedLine(GeometryBatch batch, Vector2 from, Vector2 to, ColorRgba color, float thickness)
@@ -179,6 +179,4 @@ public static class AttackTelegraphRenderer
             batch.DrawLine(from + (step * d), from + (step * MathF.Min(length, d + Dash)), color, thickness);
         }
     }
-
-    private static ColorRgba WithAlpha(ColorRgba color, byte alpha) => new(color.R, color.G, color.B, alpha);
 }

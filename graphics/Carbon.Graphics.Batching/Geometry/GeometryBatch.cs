@@ -7,7 +7,6 @@ using Carbon.Graphics.Batching.Shaders;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Buffers;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
 using VertexArray = Carbon.Graphics.OpenGL.Buffers.VertexArray;
@@ -21,8 +20,8 @@ public sealed class GeometryBatch : IDisposable
 {
     // Sized for a dense forest view (trees, canopies, shadows and weather in one world batch) so the batch does not
     // split into extra draw calls. Flushes replace the buffers at the size in use, so capacity costs no upload time.
-    private const int MAX_VERTICES = 32768;
-    private const int MAX_INDICES = 65536;
+    private const int MaxVertices = 32768;
+    private const int MaxIndices = 65536;
 
     private readonly IGraphicsDevice _device;
     private readonly GlStateCache _stateCache;
@@ -31,8 +30,8 @@ public sealed class GeometryBatch : IDisposable
     private readonly VertexArray _vao;
     private readonly IShader _colorShader;
 
-    private readonly VertexColor[] _vertices = new VertexColor[MAX_VERTICES];
-    private readonly uint[] _indices = new uint[MAX_INDICES];
+    private readonly VertexColor[] _vertices = new VertexColor[MaxVertices];
+    private readonly uint[] _indices = new uint[MaxIndices];
     private int _vertexCount;
     private int _indexCount;
 
@@ -49,20 +48,12 @@ public sealed class GeometryBatch : IDisposable
     public GeometryBatch(IGraphicsDevice device)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
-
-        if (device is GraphicsDevice concreteDevice)
-        {
-            _stateCache = concreteDevice.StateCache;
-        }
-        else
-        {
-            throw new ArgumentException("The graphics device must be a valid GraphicsDevice instance.", nameof(device));
-        }
+        _stateCache = device.StateCache ?? throw new ArgumentException("The graphics device must expose a valid StateCache.", nameof(device));
 
         _stateCache.BindVertexArray(0);
         _colorShader = BuiltinShaders.CreateColorShader(device.Gl, _stateCache);
-        _vbo = new VertexBuffer<VertexColor>(device.Gl, _stateCache, MAX_VERTICES, BufferUsage.DynamicDraw);
-        _ebo = new IndexBuffer(device.Gl, _stateCache, MAX_INDICES, DrawElementsType.UnsignedInt, BufferUsage.DynamicDraw);
+        _vbo = new VertexBuffer<VertexColor>(device.Gl, _stateCache, MaxVertices, BufferUsage.DynamicDraw);
+        _ebo = new IndexBuffer(device.Gl, _stateCache, MaxIndices, DrawElementsType.UnsignedInt, BufferUsage.DynamicDraw);
         _vao = new VertexArray(device.Gl, _stateCache);
 
         _vao.AttachVertexBuffer(_vbo, VertexColor.Layout);
@@ -77,11 +68,15 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="blendState">Optional blend state, defaults to non-premultiplied alpha.</param>
     public void Begin(in Matrix4x4? transformMatrix = null, BlendState? blendState = null)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         if (_hasBegun)
         {
             throw new InvalidOperationException("GeometryBatch.Begin cannot be called again before End is called.");
         }
 
+        _vertexCount = 0;
+        _indexCount = 0;
         _transformMatrix = transformMatrix ?? Matrix4x4.Identity;
         _blendState = blendState ?? BlendState.NonPremultiplied;
         _uViewProjLocation = _colorShader.GetUniformLocation("uViewProjection");
@@ -99,6 +94,8 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="depth">Depth Z coordinate.</param>
     public void DrawLine(Vector2 start, Vector2 end, ColorRgba color, float thickness = 1f, float depth = 0f)
     {
+        this.EnsureActive();
+
         Vector2 delta = end - start;
         float length = delta.Length();
 
@@ -127,6 +124,8 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="depth">Depth coordinate.</param>
     public void DrawRectangle(in RectangleF rect, ColorRgba color, float thickness = 1f, float depth = 0f)
     {
+        this.EnsureActive();
+
         Vector2 tl = new(rect.Left, rect.Top);
         Vector2 tr = new(rect.Right, rect.Top);
         Vector2 br = new(rect.Right, rect.Bottom);
@@ -146,6 +145,8 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="depth">Depth coordinate.</param>
     public void FillRectangle(in RectangleF rect, ColorRgba color, float depth = 0f)
     {
+        this.EnsureActive();
+
         Vector2 tl = new(rect.Left, rect.Top);
         Vector2 tr = new(rect.Right, rect.Top);
         Vector2 br = new(rect.Right, rect.Bottom);
@@ -164,6 +165,7 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="depth">Depth coordinate.</param>
     public void FillTriangle(Vector2 p0, Vector2 p1, Vector2 p2, ColorRgba color, float depth = 0f)
     {
+        this.EnsureActive();
         this.EnsureCapacity(3, 3);
 
         uint baseIndex = (uint)_vertexCount;
@@ -189,6 +191,7 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="depth">Depth coordinate.</param>
     public void DrawCircle(Vector2 center, float radius, ColorRgba color, int segments = 32, float thickness = 1f, float depth = 0f)
     {
+        this.EnsureActive();
         ArgumentOutOfRangeException.ThrowIfLessThan(segments, 3, nameof(segments));
 
         float angleStep = MathF.PI * 2.0f / segments;
@@ -213,6 +216,7 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="depth">Depth coordinate.</param>
     public void FillCircle(Vector2 center, float radius, ColorRgba color, int segments = 32, float depth = 0f)
     {
+        this.EnsureActive();
         ArgumentOutOfRangeException.ThrowIfLessThan(segments, 3, nameof(segments));
 
         this.EnsureCapacity(segments + 1, segments * 3);
@@ -254,6 +258,7 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="depth">Depth coordinate.</param>
     public void FillRadialGradient(Vector2 center, float radius, ColorRgba innerColor, ColorRgba outerColor, int segments = 24, float scaleY = 1f, float depth = 0f)
     {
+        this.EnsureActive();
         ArgumentOutOfRangeException.ThrowIfLessThan(segments, 3, nameof(segments));
 
         this.EnsureCapacity(segments + 1, segments * 3);
@@ -287,6 +292,8 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="depth">Depth coordinate.</param>
     public void FillConvexPolygon(ReadOnlySpan<Vector2> points, ColorRgba color, float depth = 0f)
     {
+        this.EnsureActive();
+
         if (points.Length < 3)
         {
             return;
@@ -316,6 +323,8 @@ public sealed class GeometryBatch : IDisposable
     /// </summary>
     public void Flush()
     {
+        this.EnsureActive();
+
         if (_vertexCount == 0 || _indexCount == 0)
         {
             return;
@@ -345,6 +354,8 @@ public sealed class GeometryBatch : IDisposable
     /// </summary>
     public void End()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         if (!_hasBegun)
         {
             throw new InvalidOperationException("GeometryBatch.End called without matching Begin.");
@@ -352,6 +363,16 @@ public sealed class GeometryBatch : IDisposable
 
         this.Flush();
         _hasBegun = false;
+    }
+
+    private void EnsureActive()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (!_hasBegun)
+        {
+            throw new InvalidOperationException("GeometryBatch draw methods must be called between Begin and End.");
+        }
     }
 
     private void AddQuad(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, ColorRgba color, float depth)
@@ -376,7 +397,7 @@ public sealed class GeometryBatch : IDisposable
 
     private void EnsureCapacity(int neededVertices, int neededIndices)
     {
-        if (_vertexCount + neededVertices > MAX_VERTICES || _indexCount + neededIndices > MAX_INDICES)
+        if (_vertexCount + neededVertices > MaxVertices || _indexCount + neededIndices > MaxIndices)
         {
             this.Flush();
         }
@@ -387,6 +408,9 @@ public sealed class GeometryBatch : IDisposable
     {
         if (!_disposed)
         {
+            _vertexCount = 0;
+            _indexCount = 0;
+            _hasBegun = false;
             _vbo.Dispose();
             _ebo.Dispose();
             _vao.Dispose();

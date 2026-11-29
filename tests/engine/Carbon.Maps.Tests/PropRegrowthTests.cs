@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
@@ -87,8 +87,14 @@ public sealed class PropRegrowthTests
     }
 
     [Fact]
-    public void IsStarterForage_EveryPropTheClearingPlaces_IsStarterForage()
+    public void IsStarterForage_ClassifiesLooseForageTypes_AndClearingHasNoProps()
     {
+        Assert.True(SpawnClearingStage.IsStarterForage(MapPropType.LooseStones));
+        Assert.True(SpawnClearingStage.IsStarterForage(MapPropType.FallenBranch));
+        Assert.True(SpawnClearingStage.IsStarterForage(MapPropType.DryBush));
+        Assert.False(SpawnClearingStage.IsStarterForage(MapPropType.OakTree));
+        Assert.False(SpawnClearingStage.IsStarterForage(MapPropType.Boulder));
+
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int sx, int sy) = world.SpawnTile;
         int found = 0;
@@ -96,15 +102,14 @@ public sealed class PropRegrowthTests
         {
             for (int dx = -SpawnClearingStage.Radius; dx <= SpawnClearingStage.Radius; dx++)
             {
-                if (SpawnClearingStage.IsInClearing((sx, sy), sx + dx, sy + dy) && world.TryGetPropAt(sx + dx, sy + dy, out MapProp prop))
+                if (SpawnClearingStage.IsInClearing((sx, sy), sx + dx, sy + dy) && world.TryGetPropAt(sx + dx, sy + dy, out _))
                 {
-                    Assert.True(SpawnClearingStage.IsStarterForage(prop.Type), $"{prop.Type} at ({dx},{dy}) is starter forage");
                     found++;
                 }
             }
         }
 
-        Assert.True(found >= 6, "the clearing holds the starter forage");
+        Assert.Equal(0, found);
         Assert.False(SpawnClearingStage.IsInClearing((sx, sy), sx + SpawnClearingStage.Radius + 1, sy));
     }
 
@@ -178,13 +183,16 @@ public sealed class PropRegrowthTests
     [InlineData((byte)1)]
     [InlineData((byte)2)]
     [InlineData((byte)3)]
+    [InlineData((byte)4)]
+    [InlineData((byte)5)]
+    [InlineData((byte)6)]
     public void Deserialize_RowInARetiredFormat_IsRefused(byte format)
     {
         ChunkWorld2D source = new(new ProceduralWorldGenerator(Seed));
         ((int tx, int ty), _) = FindTreeAndStoneInOneChunk(source);
         Assert.True(source.TryDamagePropAt(tx, ty, float.MaxValue, out _));
         Assert.True(source.TryGetDelta(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty), out ChunkDelta? delta));
-        byte[] oldRow = ToFormat3(delta!.Serialize(currentTick: 0UL));
+        byte[] oldRow = delta!.Serialize(currentTick: 0UL);
         oldRow[0] = format;
 
         FormatException refused = Assert.Throws<FormatException>(() => ChunkDelta.Deserialize(oldRow, currentTick: 0UL));
@@ -217,7 +225,7 @@ public sealed class PropRegrowthTests
         (int x, int y) = FindProp(world, p => MapProp.IsTree(p.Type));
         Assert.True(world.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 100UL, out _));
         Assert.Equal(
-            PlacementValidationResult.Success,
+            PlacementValidationOutcome.Success,
             world.Buildings.TryPlaceStructure(x, y, StructureType.WoodFloor, BiomeType.LushPlains, hasNaturalSolidProp: false, out _));
 
         Assert.Equal(0, world.ProcessPropRespawns(10_000UL));
@@ -314,25 +322,5 @@ public sealed class PropRegrowthTests
         }
 
         throw new InvalidOperationException("the seeded world has no such prop near the origin");
-    }
-
-    /// <summary>Rewrites a current row as format 3 (no respawn timers), what a server saved before ADR-040; now retired.</summary>
-    private static byte[] ToFormat3(byte[] row)
-    {
-        const int Header = 15;
-        const int TileSize = 18;
-        const int PropSize = 18;
-        int tiles = BinaryPrimitives.ReadUInt16LittleEndian(row.AsSpan(Header));
-        int propsAt = Header + 2 + (tiles * TileSize);
-        int props = BinaryPrimitives.ReadUInt16LittleEndian(row.AsSpan(propsAt));
-        List<byte> legacy = [.. row.AsSpan(0, propsAt + 2)];
-        legacy[0] = 3;
-        for (int i = 0; i < props; i++)
-        {
-            legacy.AddRange(row.AsSpan(propsAt + 2 + (i * PropSize), 12));
-        }
-
-        legacy.AddRange(row.AsSpan(propsAt + 2 + (props * PropSize)));
-        return [.. legacy];
     }
 }

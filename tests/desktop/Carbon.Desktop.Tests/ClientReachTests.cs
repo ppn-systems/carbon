@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
 

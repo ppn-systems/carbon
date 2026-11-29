@@ -1,11 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Buffers;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Repair;
 using Carbon.Items.Catalog;
@@ -29,7 +32,7 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (_players.ByConnection.TryGetValue(connectionId, out PlayerState? state))
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 gold = state.Wallet.Gold;
                 diamonds = state.Wallet.Diamonds;
@@ -61,33 +64,97 @@ public sealed partial class AuthoritativeWorld
     /// </summary>
     public WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue)
     {
-        PlayerStatsSnapshot statsSnap;
+        PlayerStatsSnapshot statsSnap = default;
+        Span<CooldownEntry> cooldownStack = stackalloc CooldownEntry[StackCooldownCap];
+        CooldownEntry[]? cooldownRented = null;
+        int cooldownCount = 0;
         RepairAttempt attempt;
-        (ushort SlotIndex, ItemSlot Slot)[] modifiedCopy;
-        lock (_gate)
+        Span<(ushort SlotIndex, ItemSlot Slot)> slotStack = stackalloc (ushort, ItemSlot)[StackSlotCap];
+        (ushort SlotIndex, ItemSlot Slot)[]? slotRented = null;
+        int slotCount = 0;
+        bool walletChanged = false;
+        long gold = 0L;
+        long diamonds = 0L;
+        ulong walletSequence = 0UL;
+        bool dispatchImmediate = false;
+
+        try
         {
-            if (!_players.ByConnection.TryGetValue(connectionId, out PlayerState? state) ||
-                !_simulation.Entities.HasTransform(state.Entity))
+            lock (_gate)
             {
-                return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
+                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                    state.IsDead ||
+                    !_simulation.Entities.HasTransform(state.Entity))
+                {
+                    return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
+                }
+
+                Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
+                attempt = _inventory.Repair(state, slotIndex, expectedItemId, steps, venue, playerPos, _mutationSlotScratch);
+                if (!attempt.IsOk)
+                {
+                    OpStatus refused = attempt.Error == RepairError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict;
+                    return new WorldMutationOutcome(refused, new RepairReceipt(attempt.Error, 0).Pack());
+                }
+
+                this.RecomputeDerivedStatsLocked(state);
+                this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+                walletChanged = attempt.GoldSpent > 0L;
+                gold = state.Wallet.Gold;
+                diamonds = state.Wallet.Diamonds;
+                walletSequence = state.Wallet.Sequence;
+
+                if (_isTickDraining)
+                {
+                    this.StageMutationSlotsLocked(connectionId);
+                    this.EnqueueStatsSyncLocked(state, leveledUp: false);
+                    if (walletChanged)
+                    {
+                        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, gold, diamonds, walletSequence));
+                    }
+                }
+                else
+                {
+                    statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+                    cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
+                    slotCount = CopyScratch(_mutationSlotScratch, slotStack, out slotRented);
+                    dispatchImmediate = true;
+                }
             }
 
-            Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
-            attempt = _inventory.Repair(state, slotIndex, expectedItemId, steps, venue, playerPos, _mutationSlotScratch);
-            if (!attempt.IsOk)
+            if (dispatchImmediate)
             {
-                OpStatus refused = attempt.Error == RepairError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict;
-                return new WorldMutationOutcome(refused, new RepairReceipt(attempt.Error, 0).Pack());
+                ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotRented is not null
+                    ? slotRented.AsSpan(0, slotCount)
+                    : slotStack[..slotCount];
+                SendSlotsOutbound(_outboundSink, connectionId, slots);
+
+                ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
+                    ? cooldownRented.AsSpan(0, cooldownCount)
+                    : cooldownStack[..cooldownCount];
+                IPlayerStateSink playerSink = _outboundSink;
+                playerSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
+
+                if (walletChanged)
+                {
+                    ICommerceOutboundSink commerceSink = _outboundSink;
+                    commerceSink.SendWalletSync(connectionId, gold, diamonds, walletSequence);
+                }
             }
 
-            this.RecomputeDerivedStatsLocked(state);
-            statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
-            this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
-            modifiedCopy = [.. _mutationSlotScratch];
+            return new WorldMutationOutcome(OpStatus.Ok, new RepairReceipt(RepairError.None, (byte)attempt.Steps).Pack());
         }
+        finally
+        {
+            if (cooldownRented is not null)
+            {
+                ArrayPool<CooldownEntry>.Shared.Return(cooldownRented);
+            }
 
-        this.SendSlotsOutbound(connectionId, modifiedCopy);
-        _outboundSink.SendPlayerStatsSync(connectionId, in statsSnap);
-        return new WorldMutationOutcome(OpStatus.Ok, new RepairReceipt(RepairError.None, (byte)attempt.Steps).Pack());
+            if (slotRented is not null)
+            {
+                ArrayPool<(ushort SlotIndex, ItemSlot Slot)>.Shared.Return(slotRented);
+            }
+        }
     }
 }

@@ -19,14 +19,13 @@ namespace Carbon.Survival.Stamina;
 /// </remarks>
 public struct StaminaMeter
 {
-    /// <summary>Gets or sets the current stamina.</summary>
-    public float Current { get; set; }
+    /// <summary>Gets the current stamina.</summary>
+    public float Current { get; private set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the body is exhausted (no stamina actions, no sprint). Set it directly only to
-    /// mirror the server's state on a client.
+    /// Gets a value indicating whether the body is exhausted (no stamina actions, no sprint).
     /// </summary>
-    public bool Exhausted { get; set; }
+    public bool IsExhausted { get; private set; }
 
     /// <summary>Gets the seconds left before regen starts again.</summary>
     public float RegenDelayRemaining { get; private set; }
@@ -36,17 +35,17 @@ public struct StaminaMeter
     public StaminaMeter(float current)
     {
         this.Current = current;
-        this.Exhausted = false;
+        this.IsExhausted = false;
         this.RegenDelayRemaining = 0f;
     }
 
     /// <summary>Gets whether the body may sprint this tick.</summary>
-    public readonly bool CanSprint => !this.Exhausted && this.Current > 0f;
+    public readonly bool CanSprint => !this.IsExhausted && this.Current > 0f;
 
     /// <summary>Gets whether an action costing <paramref name="cost"/> is allowed now (free actions always are).</summary>
     /// <param name="cost">Stamina cost.</param>
     /// <returns><see langword="true"/> when the action may run.</returns>
-    public readonly bool CanAfford(float cost) => cost <= 0f || (!this.Exhausted && this.Current >= cost);
+    public readonly bool CanAfford(float cost) => cost <= 0f || (!this.IsExhausted && this.Current >= cost);
 
     /// <summary>
     /// Pays for a discrete action. Refuses it, exhausting the body, when it cannot be afforded.
@@ -64,7 +63,7 @@ public struct StaminaMeter
 
         if (!this.CanAfford(cost))
         {
-            this.Exhausted = true;
+            this.IsExhausted = true;
             return false;
         }
 
@@ -90,7 +89,7 @@ public struct StaminaMeter
 
         if (!this.CanSprint)
         {
-            this.Exhausted = true;
+            this.IsExhausted = true;
             return false;
         }
 
@@ -132,13 +131,37 @@ public struct StaminaMeter
         this.EndExhaustionIfRecovered(max, config);
     }
 
+    /// <summary>Synchronizes the meter to an authoritative or clamped stamina and exhaustion state.</summary>
+    /// <param name="current">Stamina value.</param>
+    /// <param name="exhausted">Exhaustion state.</param>
+    public void Sync(float current, bool exhausted)
+    {
+        this.Current = current;
+        this.IsExhausted = exhausted;
+    }
+
     /// <summary>Refills the meter and clears exhaustion and delay (respawn).</summary>
     /// <param name="max">Maximum stamina.</param>
     public void Refill(float max)
     {
         this.Current = max;
-        this.Exhausted = false;
+        this.IsExhausted = false;
         this.RegenDelayRemaining = 0f;
+    }
+
+    /// <summary>Restores up to <paramref name="amount"/> stamina without exceeding <paramref name="max"/>.</summary>
+    /// <param name="amount">Stamina to restore (non-positive values are ignored).</param>
+    /// <param name="max">Maximum stamina.</param>
+    /// <returns><see langword="true"/> when stamina increased.</returns>
+    public bool Restore(float amount, float max)
+    {
+        if (amount <= 0f || this.Current >= max)
+        {
+            return false;
+        }
+
+        this.Current = MathF.Min(max, this.Current + amount);
+        return true;
     }
 
     private void AfterSpend(StaminaConfig config)
@@ -147,15 +170,15 @@ public struct StaminaMeter
         if (this.Current <= 0f)
         {
             this.Current = 0f;
-            this.Exhausted = true;
+            this.IsExhausted = true;
         }
     }
 
     private void EndExhaustionIfRecovered(float max, StaminaConfig config)
     {
-        if (this.Exhausted && this.Current >= max * config.ExhaustedRecoverFraction)
+        if (this.IsExhausted && this.Current >= max * config.ExhaustedRecoverFraction)
         {
-            this.Exhausted = false;
+            this.IsExhausted = false;
         }
     }
 }

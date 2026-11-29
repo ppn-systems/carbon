@@ -2,26 +2,25 @@
 
 using System;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Actors;
-using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using Carbon.AI.Components;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
+using Carbon.Application.World.Actors;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities;
-using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Events;
 using Carbon.Creatures.Spawning;
+using Carbon.Creatures;
 using Carbon.Items.Catalog;
 using Carbon.Items.Progression;
-using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
-using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World;
@@ -55,8 +54,8 @@ public sealed partial class AuthoritativeWorld
             new ChunkWorldSpawnSurface(chunkWorld),
             chunkWorld.SpawnWorldPosition,
             entropy,
-            new AiBehaviorSystem(chunkWorld.NavGrid, tileSize),
             effects,
+            new AiBehaviorSystem(chunkWorld.NavGrid, tileSize),
             content.Spawning.BossLairs is { } lairs ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance) : null);
     }
 
@@ -76,10 +75,6 @@ public sealed partial class AuthoritativeWorld
             _simulation.BindNetworkIdentity(evt.Monster, netId);
             _ = _simulation.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(evt.Monster, static () => new ThreatTable());
 
-            int tx = (int)MathF.Floor(evt.Position.X / this.TileSize);
-            int ty = (int)MathF.Floor(evt.Position.Y / this.TileSize);
-            long chunkKey = Chunk2D.PackKey(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
-
             // Loot is rolled from loot.json (def.LootTableId); the catalog drop only backs worlds without an economy.
             MonsterArchetypeSpec legacyDrop = WorldActorCatalog.GetMonsterSpec(def.ArchetypeId);
             HealthComponent hp = _simulation.Entities.GetHealth(evt.Monster);
@@ -97,7 +92,6 @@ public sealed partial class AuthoritativeWorld
                 def.Radius,
                 monster.Damage,
                 0U,
-                chunkKey,
                 legacyDrop.DropItemId,
                 legacyDrop.DropMinQuantity,
                 _progressionService.Config.ComputeBaseKillExperience(hp.Max, evt.Level, evt.IsElite, evt.IsNight),
@@ -138,11 +132,9 @@ public sealed partial class AuthoritativeWorld
                 _aoiRecipientsScratch.Count,
                 new AttackPhaseSnapshot(
                     identity.NetworkId,
-                    _currentTick,
-                    (byte)evt.Kind,
-                    (byte)evt.Phase,
-                    (byte)evt.Shape,
-                    evt.Interrupted,
+                    evt.Kind,
+                    evt.Phase,
+                    evt.Shape,
                     evt.TargetPosition.X,
                     evt.TargetPosition.Y,
                     evt.Direction.X,
@@ -166,11 +158,7 @@ public sealed partial class AuthoritativeWorld
             return false;
         }
 
-        PlayerState? victimState = null;
-        if (_players.ConnectionByNetworkId.TryGetValue(victimNet.NetworkId, out ulong victimConn))
-        {
-            _ = _players.ByConnection.TryGetValue(victimConn, out victimState);
-        }
+        _ = _players.TryGetByNetworkId(victimNet.NetworkId, out PlayerState? victimState);
 
         AttackKind kind = _simulation.Entities.TryGetComponent(attacker, out AttackStateComponent attack) ? attack.Kind : AttackKind.Melee;
         _ = this.ApplyDamageToPlayerLocked(

@@ -1,14 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Combat.Statuses;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
@@ -62,9 +63,9 @@ internal sealed class OxygenService
     }
 
     /// <summary>Updates every player's swim state, oxygen and drowning for one tick.</summary>
-    /// <param name="players">Players by connection.</param>
+    /// <param name="players">Players in the world.</param>
     /// <param name="dt">Tick length in seconds.</param>
-    public void Step(Dictionary<ulong, PlayerState> players, float dt)
+    public void Step(PlayerRegistry players, float dt)
     {
         ArgumentNullException.ThrowIfNull(players);
         WaterRules rules = _chunkWorld.WaterRules;

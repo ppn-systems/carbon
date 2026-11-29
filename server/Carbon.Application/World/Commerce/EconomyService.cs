@@ -1,17 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
+using System;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
-using Carbon.Economy;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Death;
 using Carbon.Economy.Loot;
+using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -56,9 +57,6 @@ internal sealed class EconomyService
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
     }
 
-    /// <summary>Gets whether the world runs an economy (traders, loot tables, currency).</summary>
-    public bool IsEnabled => _economy() is not null;
-
     /// <summary>Maps a <see cref="WorldActorCatalog"/> monster archetype to its <c>loot.json</c> table id.</summary>
     /// <param name="archetypeId">Monster archetype id.</param>
     /// <returns>The loot table id, or <see langword="null"/> for actors without one.</returns>
@@ -98,7 +96,7 @@ internal sealed class EconomyService
         DeterministicRandom random = LootRoller.CreateRandom(_entropy.KeyAt(tick), tick, victimNetworkId);
         LootPityState pity = killer.LootPity;
         Span<LootDrop> drops = stackalloc LootDrop[MaxLootStacksPerKill];
-        LootRollResult result = LootRoller.Roll(table, context, ref random, ref pity, drops);
+        LootRollOutcome result = LootRoller.Roll(table, context, ref random, ref pity, drops);
         killer.LootPity = pity;
 
         LootClaim claim = this.CreateKillClaim(economy.Config.GroundLoot, killer.Session, tick);
@@ -148,11 +146,13 @@ internal sealed class EconomyService
         DeterministicRandom random = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.DeathDrop, tick, victim.Session.PlayerNetworkId);
         Span<long> piles = stackalloc long[DeathGoldPenalty.MaxPilesLimit];
         int count = DeathGoldPenalty.SplitIntoPiles(rules, loss, ref random, piles);
-        ulong protectionTicks = (ulong)Math.Max(0, rules.OwnerProtectionSeconds) * _tickRate;
-        ulong lifetimeTicks = (ulong)Math.Max(1, rules.LootLifetimeSeconds) * _tickRate;
-        LootClaim claim = protectionTicks == 0UL
-            ? new LootClaim(Guid.Empty, 0UL, tick, lifetimeTicks)
-            : new LootClaim(victim.Session.CharacterId, victim.Session.PlayerNetworkId, tick + protectionTicks, lifetimeTicks);
+        LootClaim claim = LootClaim.Create(
+            rules.OwnerProtectionSeconds,
+            rules.LootLifetimeSeconds,
+            victim.Session.CharacterId,
+            victim.Session.PlayerNetworkId,
+            tick,
+            _tickRate);
         for (int i = 0; i < count; i++)
         {
             Vector2 offset = random.NextUnitVector2() * random.NextFloat(10f, 30f);
@@ -171,12 +171,6 @@ internal sealed class EconomyService
     }
 
     /// <summary>Builds the claim of a kill at <paramref name="tick"/>: owner protection and ground lifetime from config.</summary>
-    private LootClaim CreateKillClaim(GroundLootRules rules, ConnectedPlayerSession killer, ulong tick)
-    {
-        ulong protectionTicks = (ulong)Math.Max(0, rules.OwnerProtectionSeconds) * _tickRate;
-        ulong lifetimeTicks = rules.LifetimeTicks(_tickRate);
-        return protectionTicks == 0UL
-            ? new LootClaim(Guid.Empty, 0UL, tick, lifetimeTicks)
-            : new LootClaim(killer.CharacterId, killer.PlayerNetworkId, tick + protectionTicks, lifetimeTicks);
-    }
+    private LootClaim CreateKillClaim(GroundLootRules rules, ConnectedPlayerSession killer, ulong tick) =>
+        LootClaim.FromRules(rules, killer.CharacterId, killer.PlayerNetworkId, tick, _tickRate);
 }

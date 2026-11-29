@@ -10,7 +10,8 @@ using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Settlements;
 using FluentAssertions;
@@ -47,7 +48,7 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         {
             session.BuildReachTiles.Should().Be(0f, "the client has no structures.json of its own");
             session.PreviewPlacement(0, 0, StructureType.Workbench, StructureRotation.North, out _, out _)
-                .Should().Be(BuildResultCode.UnknownStructure);
+                .Should().Be(BuildOutcomeCode.UnknownStructure);
         }
     }
 

@@ -64,7 +64,7 @@ public sealed class ConfigContractTests
         Assert.Equal(5u, copy.Version);
         Assert.Equal(3 * ConfigProtocolLimits.ChunkBytes, copy.TotalLength);
         Assert.Equal(ConfigProtocolLimits.ChunkBytes, copy.Offset);
-        Assert.Equal(payload, copy.Payload);
+        Assert.Equal(payload, copy.Payload.ToArray());
 
         using ConfigDocument terminator = new() { IsEndOfStream = true, IsTerminator = true };
         using ConfigDocument terminatorCopy = ConfigDocument.Deserialize(terminator.Serialize());

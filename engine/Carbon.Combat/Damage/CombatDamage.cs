@@ -35,7 +35,7 @@ public static class CombatDamage
     {
         ArgumentNullException.ThrowIfNull(world);
         effectiveDamage = 0f;
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         if (!target.IsValid || !entities.IsAlive(target) || !entities.HasHealth(target))
         {
             return false;

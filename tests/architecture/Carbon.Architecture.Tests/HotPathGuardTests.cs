@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using FluentAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -14,8 +13,7 @@ namespace Carbon.Architecture.Tests;
 
 /// <summary>
 /// Audit round 2 (docs/audit/2026-11-round2.md) regression guard for hot paths: no LINQ in code that runs every tick
-/// or every frame. The allowlist only shrinks: <see cref="LinqAllowlist_ShouldNotContainStaleEntries"/> fails once an
-/// entry is no longer needed. (Line-count caps were removed: they measured no risk and had to be edited on every PR.)
+/// or every frame. (Line-count caps were removed: they measured no risk and had to be edited on every PR.)
 /// </summary>
 public sealed class HotPathGuardTests
 {
@@ -29,35 +27,23 @@ public sealed class HotPathGuardTests
         "graphics",
         "server/Carbon.Application/World",
         "server/Carbon.Handlers",
-        "server/Carbon.Host/WorldOutboundSink.cs",
+        "server/Carbon.Host/Networking",
         "desktop/Carbon.Desktop.Networking",
         "desktop/Carbon.Desktop.Rendering",
         "desktop/Carbon.Desktop/Scenes",
         "desktop/Carbon.Desktop/Gameplay",
+        "desktop/Carbon.Desktop/Input",
+        "desktop/Carbon.Desktop/Diagnostics",
         "desktop/Carbon.Desktop/Menu",
         "desktop/Carbon.Desktop/Capture",
     ];
 
-    /// <summary>Files in hot-path folders that may import LINQ because the code is a cold load path. Do NOT add entries.</summary>
-    private static readonly HashSet<string> s_linqAllowlist = new(StringComparer.Ordinal)
-    {
-        // Loads and validates the .cvg.json art library once per scene, never per frame.
-        "desktop/Carbon.Desktop.Rendering/VectorArt/CarbonVectorArtLibrary.cs",
-    };
-
     [Fact]
     public void HotPathCode_ShouldNotImportLinq()
     {
-        List<string> violations = [.. FindLinqImports().Where(path => !s_linqAllowlist.Contains(path))];
-
-        Violations.ShouldBeEmpty(violations, "LINQ allocates enumerators and delegates; use loops or spans on the tick and frame paths (performance-aot)");
-    }
-
-    [Fact]
-    public void LinqAllowlist_ShouldNotContainStaleEntries()
-    {
-        HashSet<string> found = [.. FindLinqImports()];
-        Violations.ShouldBeEmpty(s_linqAllowlist.Where(e => !found.Contains(e)), "fixed entries must be removed from the allowlist");
+        Violations.ShouldBeEmpty(
+            FindLinqImports(),
+            "LINQ allocates enumerators and delegates; use loops or spans on the tick and frame paths (performance-aot)");
     }
 
     /// <summary>
@@ -110,7 +96,9 @@ public sealed class HotPathGuardTests
                 .Any(u => u.Name is not null && IsLinqNamespace(u.Name.ToString()));
             bool qualifiesLinq = root.DescendantNodes().OfType<QualifiedNameSyntax>()
                 .Any(q => q.Parent is not QualifiedNameSyntax && q.Parent is not UsingDirectiveSyntax && IsLinqNamespace(q.Left.ToString()));
-            if (importsLinq || qualifiesLinq)
+            bool accessesLinq = root.DescendantNodes().OfType<MemberAccessExpressionSyntax>()
+                .Any(m => IsLinqNamespace(m.Expression.ToString()));
+            if (importsLinq || qualifiesLinq || accessesLinq)
             {
                 yield return path;
             }

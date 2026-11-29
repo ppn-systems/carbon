@@ -46,7 +46,7 @@ public sealed class ServerTextNeutralityTests
 
     private static IEnumerable<string> FindStringFields()
     {
-        foreach ((string path, Microsoft.CodeAnalysis.SyntaxTree tree) in LocalizationRepository.ParseSources("contracts"))
+        foreach ((string path, Microsoft.CodeAnalysis.SyntaxTree tree) in LocalizationStore.ParseSources("contracts"))
         {
             if (!path.Contains("/S2C/", StringComparison.Ordinal))
             {

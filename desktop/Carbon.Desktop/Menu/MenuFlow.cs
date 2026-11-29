@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Menu.Backdrop;
+using Carbon.Desktop.Networking.Servers;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Camera;
@@ -85,6 +87,9 @@ internal sealed class MenuFlow
             ? Task.CompletedTask
             : this.Session.RevokeRememberTokenAsync(account.ServerHost, account.ServerPort, account.Token);
     }
+
+    /// <summary>Disconnects the active game session cleanly without forgetting the remembered login token.</summary>
+    public Task ReturnToTitleAsync() => this.Session.LogoutAsync();
 
     /// <summary>Logs out of the session and forgets any remembered account (in-game and character-screen LOGOUT).</summary>
     public async Task SignOutAsync()

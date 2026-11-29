@@ -65,13 +65,13 @@ public static class Raycaster2D
     }
 
     /// <summary>
-    /// Performs a raycast test between a ray and an axis-aligned bounding box (AABB2D) using the slab method.
+    /// Performs a raycast test between a ray and an axis-aligned bounding box (Aabb2D) using the slab method.
     /// </summary>
     /// <param name="ray">The 2D testing ray.</param>
     /// <param name="box">The target AABB shape.</param>
     /// <param name="hit">Output hit information if intersection occurs.</param>
     /// <returns><see langword="true"/> if the ray hits the AABB; otherwise, <see langword="false"/>.</returns>
-    public static bool IntersectAABB(in Ray2D ray, in AABB2D box, out RaycastHit2D hit)
+    public static bool IntersectAabb(in Ray2D ray, in Aabb2D box, out RaycastHit2D hit)
     {
         float tNear = float.NegativeInfinity;
         float tFar = float.PositiveInfinity;

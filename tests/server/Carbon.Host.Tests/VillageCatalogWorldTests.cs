@@ -2,7 +2,7 @@
 
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -25,7 +25,7 @@ public sealed class VillageCatalogWorldTests
             32f,
             0.0008f,
             30,
-            Substitute.For<IChunkDeltaRepository>(),
+            Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             entropy: TestGameplayEntropy.Create(1337UL),

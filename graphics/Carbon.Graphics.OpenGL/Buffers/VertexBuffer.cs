@@ -53,8 +53,9 @@ public sealed class VertexBuffer<TVertex> : IVertexBuffer where TVertex : unmana
         _stateCache.BindVertexBuffer(this.Handle);
 
         BufferUsageARB glUsage = ResolveGlUsage(usage);
-        _gl.BufferData(BufferTargetARB.ArrayBuffer, capacity * this.Stride, null, glUsage);
-        _storeBytes = capacity * this.Stride;
+        nuint capacityBytes = checked((nuint)((ulong)capacity * this.Stride));
+        _gl.BufferData(BufferTargetARB.ArrayBuffer, capacityBytes, null, glUsage);
+        _storeBytes = capacityBytes;
     }
 
     /// <inheritdoc/>
@@ -79,7 +80,7 @@ public sealed class VertexBuffer<TVertex> : IVertexBuffer where TVertex : unmana
             return;
         }
 
-        if (offsetVertices + (uint)vertices.Length > this.VertexCount)
+        if ((ulong)offsetVertices + (uint)vertices.Length > this.VertexCount)
         {
             throw new ArgumentOutOfRangeException(nameof(vertices), "Vertex data exceeds buffer capacity.");
         }
@@ -89,15 +90,18 @@ public sealed class VertexBuffer<TVertex> : IVertexBuffer where TVertex : unmana
         if (discardBuffer && offsetVertices == 0)
         {
             BufferUsageARB glUsage = ResolveGlUsage(this.Usage);
-            _gl.BufferData(BufferTargetARB.ArrayBuffer, this.VertexCount * this.Stride, null, glUsage);
-            _storeBytes = this.VertexCount * this.Stride;
+            nuint capacityBytes = checked((nuint)((ulong)this.VertexCount * this.Stride));
+            _gl.BufferData(BufferTargetARB.ArrayBuffer, capacityBytes, null, glUsage);
+            _storeBytes = capacityBytes;
         }
 
         fixed (TVertex* ptr = vertices)
         {
-            nuint sizeBytes = (nuint)(vertices.Length * sizeof(TVertex));
-            nint offsetBytes = (nint)(offsetVertices * sizeof(TVertex));
-            EnsureStoreHolds(_storeBytes, (nuint)offsetBytes + sizeBytes);
+            ulong sizeBytesU64 = (ulong)(uint)vertices.Length * this.Stride;
+            ulong offsetBytesU64 = (ulong)offsetVertices * this.Stride;
+            nuint sizeBytes = checked((nuint)sizeBytesU64);
+            nint offsetBytes = checked((nint)offsetBytesU64);
+            EnsureStoreHolds(_storeBytes, checked((nuint)(offsetBytesU64 + sizeBytesU64)));
             _gl.BufferSubData(BufferTargetARB.ArrayBuffer, offsetBytes, sizeBytes, ptr);
         }
     }
@@ -124,7 +128,7 @@ public sealed class VertexBuffer<TVertex> : IVertexBuffer where TVertex : unmana
         this.Bind();
         fixed (TVertex* ptr = vertices)
         {
-            nuint sizeBytes = (nuint)(vertices.Length * sizeof(TVertex));
+            nuint sizeBytes = checked((nuint)((ulong)(uint)vertices.Length * this.Stride));
             _gl.BufferData(BufferTargetARB.ArrayBuffer, sizeBytes, ptr, ResolveGlUsage(this.Usage));
             _storeBytes = sizeBytes;
         }

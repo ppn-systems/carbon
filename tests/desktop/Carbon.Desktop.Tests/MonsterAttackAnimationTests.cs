@@ -3,12 +3,13 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Items.Catalog;
 using FluentAssertions;
 using Xunit;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Tests;
 
@@ -28,21 +29,21 @@ public sealed class MonsterAttackAnimationTests
     ];
 
     [Theory]
-    [InlineData(WorldActorCatalog.WildSlime, EntityAttackPhase.KindLeap, "attack_leap")]
-    [InlineData(WorldActorCatalog.WildSlime, EntityAttackPhase.KindMelee, "attack")]
-    [InlineData(WorldActorCatalog.FrostWolf, EntityAttackPhase.KindLeap, "attack_leap")]
-    [InlineData(WorldActorCatalog.SkeletonArcher, EntityAttackPhase.KindProjectile, "attack_bow")]
-    [InlineData(WorldActorCatalog.RockGolem, EntityAttackPhase.KindMelee, "attack_slam")]
-    [InlineData(WorldActorCatalog.AshWraith, EntityAttackPhase.KindSpell, "attack_spell")]
-    [InlineData(WorldActorCatalog.AshWraith, EntityAttackPhase.KindProjectile, "attack_cast")]
-    [InlineData(WorldActorCatalog.OrcShaman, EntityAttackPhase.KindSpell, "attack_spell")]
-    [InlineData(WorldActorCatalog.OrcShaman, EntityAttackPhase.KindProjectile, "attack_cast")]
-    [InlineData(WorldActorCatalog.CrimsonDemon, EntityAttackPhase.KindLeap, "attack_leap")]
-    [InlineData(WorldActorCatalog.CrimsonDemon, EntityAttackPhase.KindMelee, "attack_slam")]
-    [InlineData(WorldActorCatalog.OrcWarlord, EntityAttackPhase.KindMelee, "attack_slam")]
-    [InlineData(WorldActorCatalog.OrcWarlord, EntityAttackPhase.KindLeap, "attack_leap")]
-    [InlineData(WorldActorCatalog.SlimeKing, EntityAttackPhase.KindLeap, "attack_leap")]
-    public void ResolveClip_ShippedRigs_UseDistinctClipPerAttackKind(ushort archetype, byte kind, string expected)
+    [InlineData(WorldActorCatalog.WildSlime, AttackKind.Leap, "attack_leap")]
+    [InlineData(WorldActorCatalog.WildSlime, AttackKind.Melee, "attack")]
+    [InlineData(WorldActorCatalog.FrostWolf, AttackKind.Leap, "attack_leap")]
+    [InlineData(WorldActorCatalog.SkeletonArcher, AttackKind.Projectile, "attack_bow")]
+    [InlineData(WorldActorCatalog.RockGolem, AttackKind.Melee, "attack_slam")]
+    [InlineData(WorldActorCatalog.AshWraith, AttackKind.Spell, "attack_spell")]
+    [InlineData(WorldActorCatalog.AshWraith, AttackKind.Projectile, "attack_cast")]
+    [InlineData(WorldActorCatalog.OrcShaman, AttackKind.Spell, "attack_spell")]
+    [InlineData(WorldActorCatalog.OrcShaman, AttackKind.Projectile, "attack_cast")]
+    [InlineData(WorldActorCatalog.CrimsonDemon, AttackKind.Leap, "attack_leap")]
+    [InlineData(WorldActorCatalog.CrimsonDemon, AttackKind.Melee, "attack_slam")]
+    [InlineData(WorldActorCatalog.OrcWarlord, AttackKind.Melee, "attack_slam")]
+    [InlineData(WorldActorCatalog.OrcWarlord, AttackKind.Leap, "attack_leap")]
+    [InlineData(WorldActorCatalog.SlimeKing, AttackKind.Leap, "attack_leap")]
+    public void ResolveClip_ShippedRigs_UseDistinctClipPerAttackKind(ushort archetype, AttackKind kind, string expected)
     {
         CompiledVectorRig rig = LoadRig(archetype);
 
@@ -56,7 +57,7 @@ public sealed class MonsterAttackAnimationTests
         {
             CompiledVectorRig rig = LoadRig(archetype);
             HashSet<string> clips = [];
-            for (byte kind = EntityAttackPhase.KindMelee; kind <= EntityAttackPhase.KindLeap; kind++)
+            for (AttackKind kind = AttackKind.Melee; kind <= AttackKind.Leap; kind++)
             {
                 string clip = MonsterAttackAnimator.ResolveClip(rig, archetype, kind);
                 rig.TryGetAnimation(clip, out CompiledVectorAnimation? anim).Should().BeTrue();
@@ -92,7 +93,7 @@ public sealed class MonsterAttackAnimationTests
     {
         AttackPhaseMarks marks = AttackPhaseMarks.Create(0.4f, 0.6f, 0.8f);
         float previous = -1f;
-        for (byte phase = EntityAttackPhase.PhaseWindup; phase <= EntityAttackPhase.PhaseRecovery; phase++)
+        for (AttackPhase phase = AttackPhase.Windup; phase <= AttackPhase.Recovery; phase++)
         {
             for (float p = 0f; p <= 1f; p += 0.125f)
             {
@@ -102,10 +103,10 @@ public sealed class MonsterAttackAnimationTests
             }
         }
 
-        MonsterAttackAnimator.ToClipTime(EntityAttackPhase.PhaseWindup, 1f, in marks).Should().BeApproximately(0.4f, 1e-6f);
-        MonsterAttackAnimator.ToClipTime(EntityAttackPhase.PhaseActive, 0f, in marks).Should().BeApproximately(0.6f, 1e-6f);
-        MonsterAttackAnimator.ToClipTime(EntityAttackPhase.PhaseRecovery, 1f, in marks).Should().Be(1f);
-        MonsterAttackAnimator.ToClipTime(EntityAttackPhase.PhaseActive, float.NaN, in marks).Should().BeApproximately(0.6f, 1e-6f);
+        MonsterAttackAnimator.ToClipTime(AttackPhase.Windup, 1f, in marks).Should().BeApproximately(0.4f, 1e-6f);
+        MonsterAttackAnimator.ToClipTime(AttackPhase.Active, 0f, in marks).Should().BeApproximately(0.6f, 1e-6f);
+        MonsterAttackAnimator.ToClipTime(AttackPhase.Recovery, 1f, in marks).Should().Be(1f);
+        MonsterAttackAnimator.ToClipTime(AttackPhase.Active, float.NaN, in marks).Should().BeApproximately(0.6f, 1e-6f);
     }
 
     private static CompiledVectorRig LoadRig(ushort archetype)
@@ -120,7 +121,7 @@ public sealed class MonsterAttackAnimationTests
     public void ResolveFacing_ActiveAttackAfterBackingOff_FacesAimNotMovement()
     {
         Vector2 backingOff = new(-1f, 0f);
-        AttackPhaseView aiming = new(EntityAttackPhase.KindProjectile, EntityAttackPhase.PhaseWindup, 0.3f, new Vector2(200f, 0f), new Vector2(3f, 0f), 0f, 0f, 0);
+        AttackPhaseView aiming = new(AttackKind.Projectile, AttackPhase.Windup, 0.3f, new Vector2(200f, 0f), new Vector2(3f, 0f), 0f, 0f, AttackAreaShape.Circle);
 
         MonsterAttackAnimator.ResolveFacing(aiming, backingOff).Should().Be(Vector2.UnitX, "an archer turns to its target while it draws");
         MonsterAttackAnimator.ResolveFacing(default, backingOff).Should().Be(backingOff, "without an attack the rig keeps its movement facing");

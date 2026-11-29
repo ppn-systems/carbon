@@ -4,57 +4,17 @@ using System;
 using System.Numerics;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
-using Carbon.Items.Catalog;
+using Carbon.Items.Progression;
 using Silk.NET.Input;
 
 namespace Carbon.Desktop.Input;
 
 /// <summary>
-/// Per-frame snapshot of decoded player movement, combat, hotbar/crafting, zoom, world interaction, and tool inputs.
-/// </summary>
-internal readonly record struct DesktopInputFrame(
-    Vector2 MoveDirection,
-    bool Sprint,
-    float? ZoomMultiplier,
-    bool SpaceActionPressed,
-    bool LeftClickPressed,
-    bool LeftMouseDown,
-    bool RightClickPressed,
-    bool RightMouseDown,
-    bool ShiftHeld,
-    int ScrollSlotDelta,
-    Vector2 MouseScreenPosition,
-    byte? NumberSlotPressed,
-    ushort? SkillPressed,
-    bool ToggleInventoryPressed,
-    bool ToggleCharacterPressed,
-    bool CycleTargetPressed,
-    bool InteractOrPickupPressed,
-    bool DropItemPressed,
-    bool ToggleCraftPressed,
-    bool ToggleForgePressed,
-    bool ToggleSkillsPressed,
-    bool ToggleMinimapPressed,
-    bool ToggleRestPressed,
-    bool ToggleHudPressed,
-    bool HarvestPressed,
-    bool ToggleDoorPressed,
-    bool PlaceStructurePressed,
-    bool DemolishStructurePressed,
-    bool ToggleDebugPressed,
-    bool ScreenshotPressed,
-    bool EscapePressed,
-    bool CtrlHeld = false,
-    bool DeletePressed = false,
-    bool ConfirmPressed = false,
-    bool ToggleRepairPressed = false);
-
-/// <summary>
-/// Decodes raw keyboard and mouse state from <see cref="IInputManager"/> into game actions.
+/// Decodes raw keyboard and mouse state from <see cref="IInputState"/> into game actions.
 /// </summary>
 internal static class DesktopInputController
 {
-    public static DesktopInputFrame Poll(IInputManager input)
+    public static DesktopInputFrame Poll(IInputState input)
     {
         ArgumentNullException.ThrowIfNull(input);
 
@@ -115,8 +75,7 @@ internal static class DesktopInputController
             MouseScreenPosition: mouse.Position,
             NumberSlotPressed: numberSlot,
             SkillPressed: skillPressed,
-            ToggleInventoryPressed: keyboard.IsKeyPressed(Key.I) || keyboard.IsKeyPressed(Key.B),
-            ToggleCharacterPressed: keyboard.IsKeyPressed(Key.Y),
+            ToggleInventoryPressed: keyboard.IsKeyPressed(Key.I),
             CycleTargetPressed: keyboard.IsKeyPressed(Key.Tab),
             InteractOrPickupPressed: keyboard.IsKeyPressed(Key.E),
             DropItemPressed: keyboard.IsKeyPressed(Key.X),
@@ -128,15 +87,15 @@ internal static class DesktopInputController
             ToggleHudPressed: keyboard.IsKeyPressed(Key.F1),
             HarvestPressed: keyboard.IsKeyPressed(Key.F),
             ToggleDoorPressed: keyboard.IsKeyPressed(Key.G),
-            PlaceStructurePressed: keyboard.IsKeyPressed(Key.H),
             DemolishStructurePressed: keyboard.IsKeyPressed(Key.Z),
             ToggleDebugPressed: keyboard.IsKeyPressed(Key.F3),
             ScreenshotPressed: keyboard.IsKeyPressed(Key.F12),
             EscapePressed: keyboard.IsKeyPressed(Key.Escape),
             CtrlHeld: keyboard.IsKeyDown(Key.ControlLeft) || keyboard.IsKeyDown(Key.ControlRight),
-            DeletePressed: keyboard.IsKeyPressed(Key.Delete),
             ConfirmPressed: keyboard.IsKeyPressed(Key.Enter) || keyboard.IsKeyPressed(Key.KeypadEnter),
-            ToggleRepairPressed: keyboard.IsKeyPressed(Key.N));
+            ToggleRepairPressed: keyboard.IsKeyPressed(Key.N),
+            ToggleBuildPalettePressed: keyboard.IsKeyPressed(Key.B),
+            RotateBlueprintPressed: keyboard.IsKeyPressed(Key.R));
     }
 
     private static byte? PollNumberKey(in KeyboardSnapshot keyboard)

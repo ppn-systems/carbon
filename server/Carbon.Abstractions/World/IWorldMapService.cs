@@ -2,7 +2,8 @@
 
 using System.Threading.Tasks;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Networking;
 
 namespace Carbon.Abstractions.World;
 
@@ -25,6 +26,21 @@ public interface IWorldMapService
     bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet);
 
     /// <summary>
+    /// Populates a caller-owned (typically pooled) <see cref="MapChunkDelta"/> packet directly for the requested chunk
+    /// when its revision exceeds <paramref name="knownRevision"/>, avoiding intermediate DTO allocation and field copying.
+    /// Applies the same requester reach guard as <see cref="TryCreateChunkDeltaPacket"/>.
+    /// </summary>
+    /// <param name="connectionId">The requesting connection.</param>
+    /// <param name="chunkX">Chunk X.</param>
+    /// <param name="chunkY">Chunk Y.</param>
+    /// <param name="knownRevision">The client's cached revision of the chunk.</param>
+    /// <param name="target">Destination pooled packet to populate.</param>
+    /// <param name="isEndOfStream">Whether this packet concludes the stream batch.</param>
+    /// <param name="columns">Optional caller-rented staging columns for zero-allocation population.</param>
+    /// <returns>Whether a newer delta was populated into <paramref name="target"/>.</returns>
+    bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null);
+
+    /// <summary>
     /// Queues a harvest of the natural prop on the tile; completes after the next tick has processed it (ADR-017).
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(ulong connectionId, int tileX, int tileY);
@@ -37,11 +53,29 @@ public interface IWorldMapService
     ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North);
 
     /// <summary>
+    /// Queues placing up to 32 construction blueprints of one type and rotation; accepted sites join the builder's
+    /// automatic queue (ADR-046).
+    /// </summary>
+    ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North);
+
+    /// <summary>
     /// Queues cancelling the blueprint covering the tile (100% refund), or deconstructing the owned structure there
     /// (work over time, partial refund). Completes after the next tick has processed it (ADR-017).
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitDemolishStructureAsync(ulong connectionId, int tileX, int tileY);
 
+    /// <summary>Queues starting or continuing repairs on the owned structure at the tile (ADR-046).</summary>
+    ValueTask<WorldMutationOutcome> SubmitRepairStructureAsync(ulong connectionId, int tileX, int tileY);
+
+    /// <summary>Queues uninstalling a minifiable structure at the tile, refunding its materials and kit item (ADR-046).</summary>
+    ValueTask<WorldMutationOutcome> SubmitUninstallStructureAsync(ulong connectionId, int tileX, int tileY);
+
     /// <summary>Queues toggling the door on the tile; completes after the next tick has processed it (ADR-017).</summary>
     ValueTask<WorldMutationOutcome> SubmitToggleDoorAsync(ulong connectionId, int tileX, int tileY);
+
+    /// <summary>Queues marking or clearing an open-sky no-roof zone on the tile (ADR-046 D1).</summary>
+    ValueTask<WorldMutationOutcome> SubmitToggleNoRoofAsync(ulong connectionId, int tileX, int tileY, bool noRoof);
+
+    /// <summary>Queues granting or revoking shared building and door access for another character by name (ADR-046 D1/D3).</summary>
+    ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow);
 }

@@ -11,12 +11,6 @@ using Carbon.Primitives.Random;
 
 namespace Carbon.Economy.Trading;
 
-/// <summary>Units sold by one trader in one restock epoch: the only trader state, persisted in <c>trader_stock</c>.</summary>
-/// <param name="TraderKey">Trader key.</param>
-/// <param name="Epoch">Restock epoch the counts belong to.</param>
-/// <param name="Sold">Units sold per stock slot.</param>
-public sealed record TraderSalesRecord(ulong TraderKey, long Epoch, int[] Sold);
-
 /// <summary>
 /// Server-side trader state and rules (ADR-025): the stock of each epoch is rolled from the secret trader stock key
 /// (ADR-026), only units sold
@@ -95,7 +89,7 @@ public sealed class TraderBook
     /// <param name="slotLimit">Only the first <paramref name="slotLimit"/> inventory slots receive items (the bag).</param>
     /// <param name="tick">Simulation tick (ledger).</param>
     /// <returns>The result.</returns>
-    public TradeResult TryBuy(
+    public TradeOutcome TryBuy(
         TraderCatalog catalog,
         PriceBook prices,
         in TraderIdentity trader,
@@ -115,23 +109,23 @@ public sealed class TraderBook
         int count = this.GetOffers(catalog, prices, trader, unixSeconds, buyerLevel, offers, out long epoch, out _);
         if (count < 0)
         {
-            return TradeResult.UnknownTrader;
+            return TradeOutcome.UnknownTrader;
         }
 
         if (epoch != expectedEpoch)
         {
-            return TradeResult.StaleEpoch;
+            return TradeOutcome.StaleEpoch;
         }
 
         if ((uint)slotIndex >= (uint)count || quantity <= 0)
         {
-            return TradeResult.InvalidRequest;
+            return TradeOutcome.InvalidRequest;
         }
 
         TraderOffer offer = offers[slotIndex];
         if (offer.Remaining < quantity)
         {
-            return TradeResult.SoldOut;
+            return TradeOutcome.SoldOut;
         }
 
         long total;
@@ -141,17 +135,17 @@ public sealed class TraderBook
         }
         catch (OverflowException)
         {
-            return TradeResult.InvalidRequest;
+            return TradeOutcome.InvalidRequest;
         }
 
         if (!wallet.CanAfford(CurrencyKind.Gold, total))
         {
-            return TradeResult.InsufficientFunds;
+            return TradeOutcome.InsufficientFunds;
         }
 
         if (!prices.Items.TryGet(offer.ItemId, out ItemCatalogEntry? item))
         {
-            return TradeResult.InvalidRequest;
+            return TradeOutcome.InvalidRequest;
         }
 
         Span<ItemSlot> buffer = inventory.Capacity <= InventoryDraft.StackBufferLimit
@@ -160,17 +154,17 @@ public sealed class TraderBook
         InventoryDraft draft = InventoryDraft.Begin(inventory, buffer, slotLimit);
         if (draft.Add(new ItemSlot(offer.ItemId, quantity, Durability: item.MaxDurability), item.MaxStack) != 0)
         {
-            return TradeResult.InventoryFull;
+            return TradeOutcome.InventoryFull;
         }
 
         if (!wallet.TrySpend(CurrencyKind.Gold, total, CurrencyReason.VendorPurchase, tick).IsOk)
         {
-            return TradeResult.InsufficientFunds;
+            return TradeOutcome.InsufficientFunds;
         }
 
         draft.CommitTo(inventory);
         this.RecordSale(trader.Key, epoch, slotIndex, quantity, count);
-        return TradeResult.Ok;
+        return TradeOutcome.Ok;
     }
 
     /// <summary>

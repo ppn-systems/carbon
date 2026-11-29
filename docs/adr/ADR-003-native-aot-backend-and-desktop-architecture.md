@@ -1,6 +1,6 @@
 # ADR-003: Kiến trúc Backend Native AOT thuần DB & Desktop Client phân tầng
 
-- **Trạng thái:** Accepted
+- **Status**: Accepted
 - **Ngày:** 2026-11-26
 - **Phạm vi:** `contracts/`, `server/`, `desktop/`, `tests/`
 

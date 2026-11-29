@@ -53,7 +53,9 @@ public static class DirectionExtensions
     /// <param name="fallback">The fallback direction returned if the vector magnitude is near zero.</param>
     /// <returns>The closest 4-way directional heading.</returns>
     public static Direction4 FromVector4(Vector2 vector, Direction4 fallback = Direction4.South) =>
-        ToDirection4(FromVector(vector, (Direction8)fallback));
+        vector.LengthSquared() < 0.0001f
+            ? fallback
+            : ToDirection4(FromVector(vector));
 
     /// <summary>
     /// Returns a normalized 2D unit vector representing the specified <see cref="Direction8"/>.

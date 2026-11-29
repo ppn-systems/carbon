@@ -11,6 +11,7 @@ using Carbon.Survival.Config;
 using Carbon.Survival.Events;
 using Carbon.Survival.Food;
 using Carbon.Survival.Systems;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -138,12 +139,12 @@ public sealed class EatActionSystemTests
         sim.StepTicks(StewTicks + 1);
 
         sim.Needs(gourmet).Mood.Should().BeApproximately(sim.Config.MoodBaseline + 5f, 0.001f, "fine meal +5");
-        sim.Needs(gourmet).GetMemory(0).Thought.Should().Be(MoodThought.AteFineMeal);
+        NeedsMemory.GetMemory(sim.Needs(gourmet), 0).Thought.Should().Be(MoodThought.AteFineMeal);
         sim.Needs(forager).Mood.Should().BeApproximately(sim.Config.MoodBaseline - 7f, 0.001f, "ate raw food -7");
 
         sim.StepSeconds(900);
         sim.Needs(gourmet).Mood.Should().BeApproximately(sim.Config.MoodBaseline, 0.001f, "the 15-minute memory has faded");
-        sim.Needs(gourmet).GetMemory(0).IsActive.Should().BeFalse();
+        NeedsMemory.GetMemory(sim.Needs(gourmet), 0).IsActive.Should().BeFalse();
     }
 
     [Fact]
@@ -159,7 +160,7 @@ public sealed class EatActionSystemTests
         sim.World.ReadEvents<MealCompletedEvent>()[0].Poisoned.Should().BeTrue();
         NeedsComponent needs = sim.Needs(player);
         needs.IsPoisoned.Should().BeTrue();
-        needs.HealthRegenBlocked.Should().BeTrue("food poisoning blocks regen");
+        needs.IsHealthRegenBlocked.Should().BeTrue("food poisoning blocks regen");
         needs.MoveSpeedScale.Should().Be(config.PoisonSpeedScale);
         needs.Mood.Should().BeApproximately(config.MoodBaseline + config.PoisonMood - 7f, 0.001f);
 

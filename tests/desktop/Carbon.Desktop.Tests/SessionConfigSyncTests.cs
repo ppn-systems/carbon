@@ -11,7 +11,7 @@ using Carbon.Configuration;
 using Carbon.Configuration.Caching;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Config.S2C;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Configuration;
 using FluentAssertions;
 using Xunit;
 

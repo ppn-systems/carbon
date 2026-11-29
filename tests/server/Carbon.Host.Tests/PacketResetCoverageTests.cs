@@ -78,7 +78,7 @@ public sealed partial class PacketResetCoverageTests
     [Fact]
     public void ResetForPool_EveryPooledType_MatchesAFreshPacketExceptTheKnownDeviations()
     {
-        string sink = File.ReadAllText(Path.Combine(RepositoryRoot(), "server", "Carbon.Host", "WorldOutboundSink.cs"));
+        string sink = ReadWorldOutboundSinkSource();
         HashSet<string> rented = [.. RentedType().Matches(sink).Select(m => m.Groups[1].Value)];
         List<string> deviations = [];
         foreach (Type type in AllServerToClientPackets().Where(t => rented.Contains(t.Name)))
@@ -105,7 +105,7 @@ public sealed partial class PacketResetCoverageTests
     {
         // A reset field goes back to its type's default, not to its initializer (Level = 1, EatProgress = -1, ...). A pooled
         // packet only matches a fresh one if the sink assigns such fields on every send.
-        string sink = File.ReadAllText(Path.Combine(RepositoryRoot(), "server", "Carbon.Host", "WorldOutboundSink.cs"));
+        string sink = ReadWorldOutboundSinkSource();
         HashSet<string> rented = [.. RentedType().Matches(sink).Select(m => m.Groups[1].Value)];
         List<string> unset = [];
         foreach (Type type in AllServerToClientPackets().Where(t => rented.Contains(t.Name)))
@@ -123,7 +123,7 @@ public sealed partial class PacketResetCoverageTests
             }
         }
 
-        rented.Should().HaveCountGreaterThan(15, "the sink leases its packets with Rent<T>()");
+        rented.Should().HaveCountGreaterThan(15, "the sink leases its packets with PacketFactory<T>.Acquire()");
         unset.Should().BeEmpty("a pooled packet would send the type default instead of the field's initializer");
     }
 
@@ -189,6 +189,18 @@ public sealed partial class PacketResetCoverageTests
             return array;
         }
 
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ReadOnlyMemory<>))
+        {
+            Type element = type.GetGenericArguments()[0];
+            Array array = Array.CreateInstance(element, 3);
+            for (int i = 0; i < array.Length; i++)
+            {
+                array.SetValue(Sample(element, null), i);
+            }
+
+            return Activator.CreateInstance(type, array)!;
+        }
+
         throw new NotSupportedException($"Add a sample for {type} so its reset is covered.");
     }
 
@@ -203,6 +215,13 @@ public sealed partial class PacketResetCoverageTests
         ? x.Length == y.Length && x.Cast<object?>().SequenceEqual(y.Cast<object?>())
         : Equals(a, b);
 
+    private static string ReadWorldOutboundSinkSource() =>
+        string.Concat(Directory.GetFiles(
+            Path.Combine(RepositoryRoot(), "server", "Carbon.Host", "Networking"),
+            "WorldOutboundSink*.cs",
+            SearchOption.TopDirectoryOnly)
+            .Select(File.ReadAllText));
+
     private static string RepositoryRoot()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
@@ -214,6 +233,6 @@ public sealed partial class PacketResetCoverageTests
         return directory?.FullName ?? throw new InvalidOperationException("Carbon.slnx not found above the test output.");
     }
 
-    [GeneratedRegex(@"Rent<(\w+)>\(\)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"PacketFactory<(\w+)>\.Acquire\(\)", RegexOptions.CultureInvariant)]
     private static partial Regex RentedType();
 }

@@ -6,12 +6,6 @@ using Carbon.Primitives.Random;
 
 namespace Carbon.Economy.Trading;
 
-/// <summary>One rolled stock slot: the item, how many units the epoch stocks and its price offset.</summary>
-/// <param name="ItemId">Item id.</param>
-/// <param name="Quantity">Units stocked.</param>
-/// <param name="PriceOffsetPercent">Offset from the list price, within ± the profile variance.</param>
-public readonly record struct TraderStockSlot(uint ItemId, int Quantity, int PriceOffsetPercent);
-
 /// <summary>
 /// Rolls a trader's stock for one restock epoch: a pure function of (secret trader stock key, trader key, epoch, profile,
 /// style; ADR-026),
@@ -79,13 +73,13 @@ public static class TraderStockRoller
 
     /// <summary>
     /// Gets the unit price of a rolled slot for a buyer: the list price (base × buy markup, consumables by the buyer's
-    /// level band) shifted by the slot offset, never at or below the vendor's buy-back price.
+    /// level band) shifted by the slot offset, never at or below any trader's buy-back price.
     /// </summary>
     public static long UnitPrice(PriceBook prices, in TraderStockSlot slot, int buyerLevel)
     {
         ArgumentNullException.ThrowIfNull(prices);
         long list = prices.GetListPrice(slot.ItemId, buyerLevel);
         long price = (long)Math.Ceiling(list * (100 + slot.PriceOffsetPercent) / 100.0);
-        return Math.Max(Math.Max(1, price), prices.GetSellPrice(slot.ItemId) + 1);
+        return Math.Max(Math.Max(1, price), prices.GetMaxSellPrice(slot.ItemId) + 1);
     }
 }

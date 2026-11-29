@@ -1,22 +1,23 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items.S2C;
-using Carbon.Economy;
+using Carbon.Contracts.Items;
 using Carbon.Economy.Trading;
+using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Primitives.Random;
@@ -30,7 +31,7 @@ namespace Carbon.Application.World.Commerce;
 /// tick under the world lock; stock comes from <see cref="TraderBook"/> (seeded per restock epoch, only sales are state);
 /// buy and sell need a live trader NPC within <see cref="EconomyService.VendorRangeSq"/>. Successful requests stage the
 /// changed slots, the wallet and a fresh trader stock into the outbound tick buffer. Sales persist through
-/// <see cref="ITraderStockRepository"/>.
+/// <see cref="ITraderStockStore"/>.
 /// </summary>
 internal sealed class TradeService : IWorldTradeService
 {
@@ -45,7 +46,7 @@ internal sealed class TradeService : IWorldTradeService
     private readonly TimeProvider _time;
     private readonly Func<ulong> _tick;
     private readonly Action<PlayerState> _markDirty;
-    private readonly ITraderStockRepository _repository;
+    private readonly ITraderStockStore _store;
 
     // Cached once: a method-group conversion per tick would allocate a delegate on the hot path.
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
@@ -63,7 +64,7 @@ internal sealed class TradeService : IWorldTradeService
         TimeProvider time,
         Func<ulong> tick,
         Action<PlayerState> markDirty,
-        ITraderStockRepository? repository)
+        ITraderStockStore? store)
     {
         _gate = gate ?? throw new ArgumentNullException(nameof(gate));
         _book = new TraderBook(stockKey);
@@ -75,23 +76,31 @@ internal sealed class TradeService : IWorldTradeService
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _tick = tick ?? throw new ArgumentNullException(nameof(tick));
         _markDirty = markDirty ?? throw new ArgumentNullException(nameof(markDirty));
-        _repository = repository ?? new InMemoryTraderStockRepository();
+        _store = store ?? NullTraderStockStore.Instance;
         _execute = this.Execute;
     }
 
     /// <summary>Profile id of the blacksmith, who also repairs gear (ADR-025 D17).</summary>
     public const string BlacksmithProfile = "blacksmith";
 
-    /// <summary>Gets the trader state (tests).</summary>
-    public TraderBook Book => _book;
+    /// <summary>Profile id of the ore broker.</summary>
+    public const string OreBrokerProfile = "ore_broker";
+
+    /// <summary>Profile id of the food provisioner.</summary>
+    public const string ProvisionerProfile = "provisioner";
+
+    /// <summary>Completes every queued, unprocessed trade command with a failure status (host shutdown, ADR-017 D4).</summary>
+    public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
 
     /// <summary>Maps a profile id to its wire kind.</summary>
-    public static byte KindOf(string? profileId) => profileId switch
+    public static TraderKind KindOf(string? profileId) => profileId switch
     {
-        "merchant" => TraderStock.KindMerchant,
-        "general" => TraderStock.KindGeneral,
-        BlacksmithProfile => TraderStock.KindBlacksmith,
-        _ => 0,
+        "merchant" => TraderKind.Merchant,
+        "general" => TraderKind.General,
+        BlacksmithProfile => TraderKind.Blacksmith,
+        OreBrokerProfile => TraderKind.OreBroker,
+        ProvisionerProfile => TraderKind.Provisioner,
+        _ => TraderKind.None,
     };
 
     /// <inheritdoc/>
@@ -106,7 +115,7 @@ internal sealed class TradeService : IWorldTradeService
         ArgumentNullException.ThrowIfNull(quantities);
         return !IsWellFormed(slotIndices.Length, itemIds.Length, quantities.Length, PlayerInventoryLayout.BagLimit)
             ? ValueTask.FromResult(Refused(OpStatus.Invalid, TradeBatchError.InvalidRequest))
-            : _commands.SubmitTargetedAsync(WorldCommandKind.TraderSellBatch, connectionId, traderNetworkId, new BatchPayload(slotIndices, itemIds, quantities, 0, expectedGold));
+            : _commands.SubmitTargetedAsync(WorldCommandKind.TraderSellBatch, connectionId, traderNetworkId, new BatchPayload(slotIndices, null, itemIds, quantities, 0, expectedGold));
     }
 
     /// <inheritdoc/>
@@ -115,18 +124,9 @@ internal sealed class TradeService : IWorldTradeService
         ArgumentNullException.ThrowIfNull(stockSlots);
         ArgumentNullException.ThrowIfNull(itemIds);
         ArgumentNullException.ThrowIfNull(quantities);
-        if (!IsWellFormed(stockSlots.Length, itemIds.Length, quantities.Length, TraderCatalog.MaxSlots))
-        {
-            return ValueTask.FromResult(Refused(OpStatus.Invalid, TradeBatchError.InvalidRequest));
-        }
-
-        ushort[] slots = new ushort[stockSlots.Length];
-        for (int i = 0; i < slots.Length; i++)
-        {
-            slots[i] = stockSlots[i];
-        }
-
-        return _commands.SubmitTargetedAsync(WorldCommandKind.TraderBuyBatch, connectionId, traderNetworkId, new BatchPayload(slots, itemIds, quantities, epoch, expectedGold));
+        return !IsWellFormed(stockSlots.Length, itemIds.Length, quantities.Length, TraderCatalog.MaxSlots)
+            ? ValueTask.FromResult(Refused(OpStatus.Invalid, TradeBatchError.InvalidRequest))
+            : _commands.SubmitTargetedAsync(WorldCommandKind.TraderBuyBatch, connectionId, traderNetworkId, new BatchPayload(null, stockSlots, itemIds, quantities, epoch, expectedGold));
     }
 
     /// <summary>Runs the queued trade requests. Call on the tick, under the world lock.</summary>
@@ -151,10 +151,15 @@ internal sealed class TradeService : IWorldTradeService
             return Refused(status, TradeBatchError.None);
         }
 
+        if (!economy!.Traders!.TryGet(trader.ProfileId, out TraderProfile profile))
+        {
+            return Refused(OpStatus.NotFound, TradeBatchError.None);
+        }
+
         InventoryContainer bag = state!.Inventory;
         Span<ItemSlot> before = stackalloc ItemSlot[bag.Slots.Length];
         bag.Slots.CopyTo(before);
-        TradeBatchOutcome sold = economy!.Vendor.TrySellBatch(state.Wallet, bag, lines, PlayerInventoryLayout.BagLimit, expectedGold, _tick());
+        TradeBatchOutcome sold = economy.Vendor.TrySellBatch(state.Wallet, bag, lines, PlayerInventoryLayout.BagLimit, expectedGold, _tick(), profile);
         return this.Finish(sold, state, before, traderNetworkId, trader, economy);
     }
 
@@ -189,7 +194,7 @@ internal sealed class TradeService : IWorldTradeService
     /// <summary>Loads persisted sales. Call once at boot.</summary>
     public async Task LoadAsync(CancellationToken ct = default)
     {
-        IReadOnlyList<PersistedTraderSales> rows = await _repository.LoadAllAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<PersistedTraderSales> rows = await _store.LoadAllAsync(ct).ConfigureAwait(false);
         lock (_gate)
         {
             foreach (PersistedTraderSales row in rows)
@@ -233,7 +238,7 @@ internal sealed class TradeService : IWorldTradeService
 
         try
         {
-            await _repository.SaveBatchAsync(rows, ct).ConfigureAwait(false);
+            await _store.SaveBatchAsync(rows, ct).ConfigureAwait(false);
         }
         catch
         {
@@ -274,18 +279,35 @@ internal sealed class TradeService : IWorldTradeService
 
     private WorldMutationOutcome ExecuteBatch(in WorldCommand command, ulong trader)
     {
-        if (command.Payload is not BatchPayload batch || batch.Slots.Length > PlayerInventoryLayout.BagLimit)
+        if (command.Payload is not BatchPayload batch)
+        {
+            return Refused(OpStatus.Invalid, TradeBatchError.InvalidRequest);
+        }
+
+        int lineCount = batch.SellSlots?.Length ?? batch.BuySlots?.Length ?? 0;
+        if (lineCount == 0 || lineCount > PlayerInventoryLayout.BagLimit)
         {
             return Refused(OpStatus.Invalid, TradeBatchError.InvalidRequest);
         }
 
         Span<TradeLine> lines = stackalloc TradeLine[PlayerInventoryLayout.BagLimit];
-        for (int i = 0; i < batch.Slots.Length; i++)
+        if (batch.SellSlots is { } sellSlots)
         {
-            lines[i] = new TradeLine(batch.Slots[i], batch.ItemIds[i], batch.Quantities[i]);
+            for (int i = 0; i < lineCount; i++)
+            {
+                lines[i] = new TradeLine(sellSlots[i], batch.ItemIds[i], batch.Quantities[i]);
+            }
+        }
+        else
+        {
+            byte[] buySlots = batch.BuySlots!;
+            for (int i = 0; i < lineCount; i++)
+            {
+                lines[i] = new TradeLine(buySlots[i], batch.ItemIds[i], batch.Quantities[i]);
+            }
         }
 
-        ReadOnlySpan<TradeLine> used = lines[..batch.Slots.Length];
+        ReadOnlySpan<TradeLine> used = lines[..lineCount];
         return command.Kind == WorldCommandKind.TraderSellBatch
             ? this.SellBatchLocked(command.ConnectionId, trader, used, batch.ExpectedGold)
             : this.BuyBatchLocked(command.ConnectionId, trader, used, batch.Epoch, batch.ExpectedGold);
@@ -303,8 +325,10 @@ internal sealed class TradeService : IWorldTradeService
         {
             WorldCommandKind.TraderOpen => this.OpenLocked(command.ConnectionId, trader),
             WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch => OpStatus.Invalid,
-            WorldCommandKind.HarvestProp or WorldCommandKind.PlaceStructure or WorldCommandKind.DemolishStructure or
-            WorldCommandKind.ToggleDoor or WorldCommandKind.SetResting or WorldCommandKind.SelectHotbarSlot or
+            WorldCommandKind.HarvestProp or WorldCommandKind.PlaceStructure or WorldCommandKind.PlaceStructureBatch or
+            WorldCommandKind.DemolishStructure or WorldCommandKind.RepairStructure or WorldCommandKind.UninstallStructure or
+            WorldCommandKind.ToggleDoor or WorldCommandKind.ToggleNoRoof or WorldCommandKind.UpdateBuildPermission or
+            WorldCommandKind.SetResting or WorldCommandKind.SelectHotbarSlot or
             WorldCommandKind.CraftRecipe or WorldCommandKind.MoveInventorySlot or WorldCommandKind.UpgradeInventoryItem or
             WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
             WorldCommandKind.DestroyInventoryItem or
@@ -318,7 +342,7 @@ internal sealed class TradeService : IWorldTradeService
     {
         trader = default;
         economy = _economy();
-        if (!_players.ByConnection.TryGetValue(connectionId, out state) || state.IsDead || !_simulation.Entities.HasTransform(state.Entity))
+        if (!_players.TryGetByConnection(connectionId, out state) || state.IsDead || !_simulation.Entities.HasTransform(state.Entity))
         {
             return OpStatus.Forbidden;
         }
@@ -370,58 +394,70 @@ internal sealed class TradeService : IWorldTradeService
             offers,
             out long epoch,
             out int secondsToRestock);
-        if (count < 0)
+        if (count < 0 || !economy.Traders!.TryGet(trader.ProfileId, out TraderProfile profile))
         {
             return OpStatus.NotFound;
         }
 
-        ushort[] itemIds = new ushort[count];
-        int[] prices = new int[count];
-        ushort[] stocked = new ushort[count];
-        ushort[] remaining = new ushort[count];
+        OutboundBatch pending = _outbound.Pending;
+        int offerOffset = pending.TraderItemIds.Count;
         for (int i = 0; i < count; i++)
         {
-            itemIds[i] = (ushort)offers[i].ItemId;
-            prices[i] = (int)Math.Min(int.MaxValue, offers[i].UnitPrice);
-            stocked[i] = (ushort)Math.Min(ushort.MaxValue, offers[i].Stocked);
-            remaining[i] = (ushort)Math.Min(ushort.MaxValue, offers[i].Remaining);
+            pending.TraderItemIds.Add((ushort)offers[i].ItemId);
+            pending.TraderUnitPrices.Add((int)Math.Min(int.MaxValue, offers[i].UnitPrice));
+            pending.TraderStocked.Add((ushort)Math.Min(ushort.MaxValue, offers[i].Stocked));
+            pending.TraderRemaining.Add((ushort)Math.Min(ushort.MaxValue, offers[i].Remaining));
         }
 
-        // What the trader pays for each distinct item in the player's bag (the vendor sell price, a 25 % spread).
-        List<ushort> sellIds = [];
-        List<int> sellPrices = [];
+        // What the trader pays for each distinct item in the player's bag that its specialty accepts.
+        int sellOffset = pending.TraderSellItemIds.Count;
         ReadOnlySpan<ItemSlot> slots = state.Inventory.Slots;
         for (int i = 0; i < Math.Min(PlayerInventoryLayout.BagLimit, slots.Length); i++)
         {
             ItemSlot slot = slots[i];
-            long price = slot.IsEmpty ? 0 : economy.Prices.GetSellPrice(slot.ItemId);
-            if (price > 0 && !sellIds.Contains((ushort)slot.ItemId))
+            long price = slot.IsEmpty ? 0 : economy.Prices.GetSellPrice(slot.ItemId, profile);
+            if (price > 0)
             {
-                sellIds.Add((ushort)slot.ItemId);
-                sellPrices.Add((int)Math.Min(int.MaxValue, price));
+                ushort itemId = (ushort)slot.ItemId;
+                int sellCountSoFar = pending.TraderSellItemIds.Count - sellOffset;
+                if (!pending.TraderSellItemIds.SpanSlice(sellOffset, sellCountSoFar).Contains(itemId))
+                {
+                    pending.TraderSellItemIds.Add(itemId);
+                    pending.TraderSellPrices.Add((int)Math.Min(int.MaxValue, price));
+                }
             }
         }
+
+        int sellCount = pending.TraderSellItemIds.Count - sellOffset;
 
         // A blacksmith repairs (ADR-028). The window prices a repair from the synced repair.json.
         bool canRepair = trader.ProfileId == BlacksmithProfile;
 
-        _outbound.Pending.TraderStocks.Add(new OutboundTraderStock(
+        pending.TraderStocks.Add(new OutboundTraderStock(
             state.Session.ConnectionId,
-            new TraderStockSnapshot(
-                traderNetworkId,
-                KindOf(trader.ProfileId),
-                epoch,
-                secondsToRestock,
-                itemIds,
-                prices,
-                stocked,
-                remaining,
-                [.. sellIds],
-                [.. sellPrices],
-                canRepair)));
+            traderNetworkId,
+            KindOf(trader.ProfileId),
+            epoch,
+            secondsToRestock,
+            offerOffset,
+            count,
+            sellOffset,
+            sellCount,
+            canRepair));
         return OpStatus.Ok;
     }
 
     /// <summary>The lines of a queued basket or cart (allocated on the I/O thread, read on the tick).</summary>
-    private sealed record BatchPayload(ushort[] Slots, ushort[] ItemIds, ushort[] Quantities, long Epoch, long ExpectedGold);
+    private sealed record BatchPayload(ushort[]? SellSlots, byte[]? BuySlots, ushort[] ItemIds, ushort[] Quantities, long Epoch, long ExpectedGold);
+
+    private sealed class NullTraderStockStore : ITraderStockStore
+    {
+        public static readonly NullTraderStockStore Instance = new();
+
+        public Task<IReadOnlyList<PersistedTraderSales>> LoadAllAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<PersistedTraderSales>>([]);
+
+        public Task SaveBatchAsync(IReadOnlyList<PersistedTraderSales> sales, CancellationToken ct = default) =>
+            Task.CompletedTask;
+    }
 }

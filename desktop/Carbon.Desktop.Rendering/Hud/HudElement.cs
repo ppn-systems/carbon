@@ -23,9 +23,6 @@ internal enum HudElement : byte
     /// <summary>Fading notification toasts.</summary>
     Toasts,
 
-    /// <summary>Gold and diamond balances.</summary>
-    Wallet,
-
     /// <summary>The top-right status effect strip and its details panel (ADR-029).</summary>
     StatusEffects,
 
@@ -43,4 +40,7 @@ internal enum HudElement : byte
 
     /// <summary>The oxygen bar above the vitals while diving (ADR-032).</summary>
     OxygenBar,
+
+    /// <summary>RimWorld-style Architect Build Palette bar above the hotbar (<c>[B]</c>, ADR-046).</summary>
+    BuildPalette,
 }

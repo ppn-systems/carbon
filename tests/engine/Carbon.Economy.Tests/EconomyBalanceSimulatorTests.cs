@@ -5,6 +5,7 @@ using System.Linq;
 using Carbon.Economy.Config;
 using Carbon.Economy.Simulation;
 using Carbon.Items.Definitions;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
@@ -35,8 +36,8 @@ public sealed class EconomyBalanceSimulatorTests
 
         foreach (EconomyHourReport r in reports)
         {
-            LevelBand net = targets.NetGoldPerHour.Single(b => b.MinLevel <= r.Level && r.Level <= b.MaxLevel);
-            LevelBand share = targets.SinkShare.Single(b => b.MinLevel <= r.Level && r.Level <= b.MaxLevel);
+            LevelRange net = targets.NetGoldPerHour.Single(b => b.MinLevel <= r.Level && r.Level <= b.MaxLevel);
+            LevelRange share = targets.SinkShare.Single(b => b.MinLevel <= r.Level && r.Level <= b.MaxLevel);
             r.Net.Should().BeInRange(net.Min, net.Max, "net gold/hour at level {0}", r.Level);
             r.SinkShare.Should().BeInRange(share.Min, share.Max, "sink share at level {0}", r.Level);
             r.Repairs.Should().BePositive("every stage's weapon must wear out and be repaired at level {0}", r.Level);

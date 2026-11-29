@@ -1,0 +1,154 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Numerics;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Crafting;
+using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Scenes.Base;
+using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Windowing.Abstractions;
+
+namespace Carbon.Desktop.Tests;
+
+public sealed class UiSkinLayoutArchitectureTests
+{
+    [Fact]
+    public void StandalonePlayerModals_ShouldCenterWithoutTabsOrCloseButtonsAndStayWithinViewport()
+    {
+        InventoryModalWidget bag = new(new HudUiState());
+        CharacterSheetModalWidget character = new();
+        CraftingModalWidget crafting = new();
+        ClassSkillsModalWidget skills = new();
+
+        (int Width, int Height)[] viewports =
+        [
+            (1280, 720),
+            (1600, 900),
+            (1920, 1080),
+            (2560, 1440),
+        ];
+
+        foreach ((int vw, int vh) in viewports)
+        {
+            PlayerModalLayout compact = PlayerModalTabs.ComputeCompactLayout(vw, vh);
+            PlayerModalLayout craftingLayout = PlayerModalTabs.ComputeCraftingLayout(vw, vh);
+            PlayerModalLayout wide = PlayerModalTabs.ComputeLayout(vw, vh);
+            compact.PanelH.Should().BeLessThanOrEqualTo(vh);
+            compact.PanelW.Should().BeLessThanOrEqualTo(vw);
+            craftingLayout.PanelH.Should().BeLessThanOrEqualTo(vh);
+            craftingLayout.PanelW.Should().BeLessThanOrEqualTo(vw);
+            wide.PanelH.Should().BeLessThanOrEqualTo(vh);
+            wide.PanelW.Should().BeLessThanOrEqualTo(vw);
+
+            Func<Vector2, bool>[] compactChecks =
+            [
+                p => bag.ContainsPoint(p, vw, vh),
+                p => character.ContainsPoint(p, vw, vh),
+            ];
+            foreach (Func<Vector2, bool> contains in compactChecks)
+            {
+                contains(new Vector2(compact.Ox + 4f, compact.Oy + 4f)).Should().BeTrue();
+                contains(new Vector2(compact.Ox + compact.PanelW - 4f, compact.Oy + compact.PanelH - 4f)).Should().BeTrue();
+                contains(new Vector2(compact.Ox + (compact.PanelW * 0.5f), compact.Oy - 8f)).Should().BeFalse("no tab bar sits above standalone windows");
+                contains(new Vector2(compact.Ox - 4f, compact.Oy + (compact.PanelH * 0.5f))).Should().BeFalse();
+                contains(new Vector2(compact.Ox + (compact.PanelW * 0.5f), compact.Oy + compact.PanelH + 4f)).Should().BeFalse();
+            }
+
+            crafting.ContainsPoint(new Vector2(craftingLayout.Ox + 4f, craftingLayout.Oy + 4f), vw, vh).Should().BeTrue();
+            crafting.ContainsPoint(new Vector2(craftingLayout.Ox + craftingLayout.PanelW - 4f, craftingLayout.Oy + craftingLayout.PanelH - 4f), vw, vh).Should().BeTrue();
+            crafting.ContainsPoint(new Vector2(craftingLayout.Ox + (craftingLayout.PanelW * 0.5f), craftingLayout.Oy - 8f), vw, vh).Should().BeFalse("no tab bar sits above standalone windows");
+            crafting.ContainsPoint(new Vector2(craftingLayout.Ox - 4f, craftingLayout.Oy + (craftingLayout.PanelH * 0.5f)), vw, vh).Should().BeFalse();
+            crafting.ContainsPoint(new Vector2(craftingLayout.Ox + (craftingLayout.PanelW * 0.5f), craftingLayout.Oy + craftingLayout.PanelH + 4f), vw, vh).Should().BeFalse();
+
+            skills.ContainsPoint(new Vector2(wide.Ox + 4f, wide.Oy + 4f), vw, vh).Should().BeTrue();
+            skills.ContainsPoint(new Vector2(wide.Ox + wide.PanelW - 4f, wide.Oy + wide.PanelH - 4f), vw, vh).Should().BeTrue();
+            skills.ContainsPoint(new Vector2(wide.Ox + (wide.PanelW * 0.5f), wide.Oy - 8f), vw, vh).Should().BeFalse("no tab bar sits above standalone windows");
+            skills.ContainsPoint(new Vector2(wide.Ox - 4f, wide.Oy + (wide.PanelH * 0.5f)), vw, vh).Should().BeFalse();
+            skills.ContainsPoint(new Vector2(wide.Ox + (wide.PanelW * 0.5f), wide.Oy + wide.PanelH + 4f), vw, vh).Should().BeFalse();
+
+            RectangleF hotbar0 = InventoryModalWidget.GetSlotRectForTesting(in compact, 0);
+            RectangleF hotbar8 = InventoryModalWidget.GetSlotRectForTesting(in compact, 8);
+            hotbar0.X.Should().Be(compact.ContentX);
+            hotbar8.Right.Should().Be(compact.ContentX + compact.ContentW);
+            hotbar0.Bottom.Should().Be(compact.ContentY + compact.ContentH);
+        }
+    }
+
+    [Fact]
+    public void SceneDirectorAndCameraRig_ShouldKeepViewportAndWorldToScreenAlignedAfterResizeAndSceneSwap()
+    {
+        int width = 1280;
+        int height = 720;
+        IGameWindow fakeWindow = Substitute.For<IGameWindow>();
+        fakeWindow.Width.Returns(_ => width);
+        fakeWindow.Height.Returns(_ => height);
+
+        Camera2D camera = new(1280f, 720f);
+        using SceneDirector sceneStack = new(fakeWindow, camera);
+        using StubScene initialScene = new();
+        sceneStack.ChangeScene(initialScene);
+
+        // Simulate window maximize while still on Login / Character Select (scenes that do not override Resize).
+        width = 1920;
+        height = 1017;
+        sceneStack.Resize(width, height);
+        camera.ViewportSize.Should().Be(new Vector2(1920f, 1017f));
+
+        // Swap to a new scene and verify Camera2D retains synchronized framebuffer dimensions.
+        using StubScene worldScene = new();
+        sceneStack.ChangeScene(worldScene);
+        CameraRig2D rig = new(camera, macroView: false);
+        rig.Update(new Vector2(3600f, 15900f), insideBuilding: false, default, 0.016f);
+
+        Vector2 monsterWorld = new(3420f, 15840f);
+        Vector2 screenPt = camera.WorldToScreen(in monsterWorld);
+
+        Vector4 clip = Vector4.Transform(new Vector4(monsterWorld.X, monsterWorld.Y, 0f, 1f), camera.ViewProjectionMatrix);
+        float expectedX = ((clip.X / clip.W) + 1f) * 0.5f * 1920f;
+        float expectedY = (1f - (clip.Y / clip.W)) * 0.5f * 1017f;
+
+        screenPt.X.Should().BeApproximately(expectedX, 0.01f);
+        screenPt.Y.Should().BeApproximately(expectedY, 0.01f);
+        camera.ScreenToWorld(in screenPt).X.Should().BeApproximately(monsterWorld.X, 0.05f);
+        camera.ScreenToWorld(in screenPt).Y.Should().BeApproximately(monsterWorld.Y, 0.05f);
+    }
+
+    [Fact]
+    public void UiSettings_ShouldRoundTripThroughSettingsIni()
+    {
+        string tempCfg = Path.Combine(Path.GetTempPath(), $"carbon-ui-settings-{Guid.NewGuid():N}.cfg");
+        try
+        {
+            UiSettings saved = new()
+            {
+                ShowMinimap = false,
+                ShowCombatNumbers = false,
+                CameraZoomPreset = 2,
+            };
+            saved.Save(tempCfg);
+
+            UiSettings loaded = UiSettings.LoadOrDefault(tempCfg);
+            loaded.ShowMinimap.Should().BeFalse();
+            loaded.ShowCombatNumbers.Should().BeFalse();
+            loaded.CameraZoomPreset.Should().Be(2);
+        }
+        finally
+        {
+            if (File.Exists(tempCfg))
+            {
+                File.Delete(tempCfg);
+            }
+        }
+    }
+
+    private sealed class StubScene : GameScene;
+}

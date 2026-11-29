@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Contracts.Entities;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Combat.Attacks;
 
 /// <summary>
 /// Published by <see cref="AttackSystem"/> when a <see cref="AttackKind.Projectile"/> attack releases its projectile.
-/// The projectile itself is a regular simulated entity resolved by <see cref="Projectiles.ProjectileSystem"/>;
 /// <see cref="ArcHeight"/> and <see cref="FlightTicks"/> let clients draw a visual arc.
 /// </summary>
 /// <param name="Owner">Attacking entity.</param>

@@ -51,25 +51,23 @@ public sealed partial class CharacterSummary : PacketBase<CharacterSummary>, IPa
     [SerializeOrder(7)]
     public float PositionY { get; set; }
 
-    // [SerializeOrder(8)] was the packed AppearancePreset byte, replaced by orders 11–13 in protocol 8 (ADR-042).
-
     /// <summary>Character starting archetype class (<see cref="HeroArchetypeClass"/>).</summary>
-    [SerializeOrder(9)]
+    [SerializeOrder(8)]
     public byte ClassId { get; set; }
 
     /// <summary>Persistent character progression/unlock bitmask.</summary>
-    [SerializeOrder(10)]
+    [SerializeOrder(9)]
     public CharacterTraits Traits { get; set; }
 
     /// <summary>Race id of the character (<c>races.json</c>, ADR-042).</summary>
-    [SerializeOrder(11)]
+    [SerializeOrder(10)]
     public ushort RaceId { get; set; }
 
     /// <summary>Body type id within the race (ADR-042).</summary>
-    [SerializeOrder(12)]
+    [SerializeOrder(11)]
     public byte BodyType { get; set; }
 
     /// <summary>One choice index per appearance option of the race, in the race's option order (ADR-042).</summary>
-    [SerializeOrder(13)]
+    [SerializeOrder(12)]
     public byte[] AppearanceOptions { get; set; } = [];
 }

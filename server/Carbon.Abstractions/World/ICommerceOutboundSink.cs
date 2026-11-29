@@ -1,0 +1,28 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Contracts.Common;
+
+namespace Carbon.Abstractions.World;
+
+/// <summary>
+/// Outbound sink for wallet balances, trader stock syncs, and world-wide forge enhancement announcements.
+/// </summary>
+public interface ICommerceOutboundSink
+{
+    /// <summary>Pushes the owning player's server-authoritative gold and diamond balances (ADR-012).</summary>
+    void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence);
+
+    /// <summary>Pushes a trader's stock to the player trading with it (ADR-025).</summary>
+    void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock);
+
+    /// <summary>
+    /// Sends a world-wide forge announcement (ADR-024): a high-level success or a destroyed item.
+    /// </summary>
+    void SendEnhancementAnnouncement(
+        ReadOnlySpan<ulong> recipientConnectionIds,
+        string playerName,
+        ushort itemId,
+        EnhancementOutcome outcome,
+        byte level);
+}

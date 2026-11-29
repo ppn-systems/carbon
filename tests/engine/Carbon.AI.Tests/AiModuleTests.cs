@@ -7,7 +7,7 @@ using Carbon.AI.Navigation;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;
@@ -25,7 +25,7 @@ public sealed class AiModuleTests
     [Fact]
     public void ThreatTable_SelectHighestThreatTarget_PrunesDeadAndReturnsTopTarget()
     {
-        EntityManager entities = new(16);
+        EntityRegistry entities = new(16);
         Entity low = entities.CreateEntity();
         Entity high = entities.CreateEntity();
         entities.SetHealth(high, new HealthComponent(0f, 100f)); // Already dead
@@ -41,7 +41,7 @@ public sealed class AiModuleTests
     [Fact]
     public void ThreatTable_SelectTarget_AppliesSwitchMarginAndTauntWindow()
     {
-        EntityManager entities = new(16);
+        EntityRegistry entities = new(16);
         Entity tank = entities.CreateEntity();
         Entity dps = entities.CreateEntity();
         ThreatTable table = new();

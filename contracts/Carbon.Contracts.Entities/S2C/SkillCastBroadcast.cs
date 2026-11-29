@@ -25,15 +25,11 @@ public sealed partial class SkillCastBroadcast : PacketBase<SkillCastBroadcast>,
     [SerializeOrder(1)]
     public byte AbilitySlot { get; set; }
 
-    // [SerializeOrder(2)] was OriginX, never read; removed by ADR-038.
-
-    // [SerializeOrder(3)] was OriginY, never read; removed by ADR-038.
-
     /// <summary>Target world aim X coordinate.</summary>
-    [SerializeOrder(4)]
+    [SerializeOrder(2)]
     public float AimX { get; set; }
 
     /// <summary>Target world aim Y coordinate.</summary>
-    [SerializeOrder(5)]
+    [SerializeOrder(3)]
     public float AimY { get; set; }
 }

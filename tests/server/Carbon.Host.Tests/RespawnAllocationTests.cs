@@ -46,7 +46,7 @@ public sealed class RespawnAllocationTests(ITestOutputHelper output)
         window.RepeatBytes.Should().Be(0, $"warm-up growth is over: the released instances are bounded ({window})");
 
         // Bounded: never more instances, attached plus released, than the peak number of monsters alive at once.
-        EntityManager entities = harness.World.Simulation.Entities;
+        EntityRegistry entities = harness.World.Simulation.Entities;
         int live = entities.GetPool<MonsterComponent>().EntitySlots.Length;
         (entities.GetAttachmentStore<StatSheet>().ReleasedCount + live).Should().BeLessThanOrEqualTo(cycle.PeakLive);
         (entities.GetAttachmentStore<ThreatTable>().ReleasedCount + live).Should().BeLessThanOrEqualTo(cycle.PeakLive);

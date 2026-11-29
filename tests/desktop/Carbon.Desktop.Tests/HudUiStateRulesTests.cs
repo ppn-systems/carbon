@@ -2,15 +2,20 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Capture;
+using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Desktop.Rendering.Hud.Minimap;
+using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Graphics.OpenGL.Abstractions;
 
 namespace Carbon.Desktop.Tests;
 
@@ -28,12 +33,12 @@ public sealed class HudUiStateRulesTests : IDisposable
     private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
 
     // The rules live on HudUiState; OpenSettings and the minimap wheel stay on the renderer, which reads the same state.
-    public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtRepository>(), _state);
+    public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), _state, uiSettings: new UiSettings());
 
     [Fact]
     public void NewHud_StartsVisibleWithNoWindowOpen()
     {
-        _state.Visible.Should().BeTrue();
+        _state.IsVisible.Should().BeTrue();
         _state.HasActiveModal.Should().BeFalse();
         _state.ShowPlayerModal.Should().BeFalse();
         _state.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
@@ -42,10 +47,11 @@ public sealed class HudUiStateRulesTests : IDisposable
     }
 
     [Fact]
-    public void OpenOrTogglePlayerTab_FromOtherWindows_OpensTheTabAndClosesForgeSettingsAndRepair()
+    public void OpenOrTogglePlayerTab_FromOtherWindows_OpensTheTabAndClosesForgeSettingsTraderAndRepair()
     {
         _state.ShowForgeModal = true;
         _state.ShowSettingsModal = true;
+        _state.Trader = Trader();
         _state.Repair.Open(RepairVenue.Blacksmith);
 
         _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Crafting).Should().BeTrue();
@@ -54,6 +60,7 @@ public sealed class HudUiStateRulesTests : IDisposable
         _state.ActivePlayerTab.Should().Be(PlayerModalTab.Crafting);
         _state.ShowForgeModal.Should().BeFalse();
         _state.ShowSettingsModal.Should().BeFalse();
+        _state.Trader.Should().BeNull();
         _state.Repair.IsOpen.Should().BeFalse();
     }
 
@@ -148,11 +155,23 @@ public sealed class HudUiStateRulesTests : IDisposable
         _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Character);
         _state.Trader = Trader();
 
-        _hud.OpenSettings(1);
+        _hud.OpenSettings(SettingsPage.Controls);
 
         _state.ShowSettingsModal.Should().BeTrue();
         _state.ShowPlayerModal.Should().BeFalse();
         _state.Trader.Should().BeNull();
+        _hud.CurrentSettingsPage.Should().Be(SettingsPage.Controls);
+    }
+
+    [Theory]
+    [InlineData("controls", SettingsPage.Controls)]
+    [InlineData("settings", SettingsPage.Menu)]
+    public void CaptureModalOpener_SettingsModals_OpenExpectedSettingsPage(string modal, SettingsPage expectedPage)
+    {
+        CaptureModalOpener.Open(_hud, _world, modal);
+
+        _state.ShowSettingsModal.Should().BeTrue();
+        _hud.CurrentSettingsPage.Should().Be(expectedPage);
     }
 
     [Theory]
@@ -204,9 +223,9 @@ public sealed class HudUiStateRulesTests : IDisposable
         _hud.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a window takes the wheel");
         _state.ShowForgeModal = false;
 
-        _state.Visible = false;
+        _state.IsVisible = false;
         _hud.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden HUD takes nothing");
-        _state.Visible = true;
+        _state.IsVisible = true;
 
         _hud.Settings.ShowMinimap = false;
         _hud.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden minimap takes nothing");
@@ -240,5 +259,5 @@ public sealed class HudUiStateRulesTests : IDisposable
         throw new InvalidOperationException("No minimap point found.");
     }
 
-    private static TraderView Trader() => new(1UL, 0, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false);
+    private static TraderView Trader() => new(1UL, Carbon.Contracts.Items.TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false);
 }

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using FluentAssertions;
 using Xunit;
 
 namespace Carbon.Architecture.Tests;
@@ -23,29 +22,6 @@ public sealed class EngineDesignTests
         "ToString", "Equals", "GetHashCode", "PrintMembers", "Deconstruct", "<Clone>$",
     };
 
-    /// <summary>
-    /// Existing ECS component types that carry instance methods (behavior).
-    /// Entry format: <c>Namespace.Type.Method</c>. Do NOT add new entries: move logic into a system or a static helper.
-    /// </summary>
-    private static readonly HashSet<string> s_componentBehaviorAllowlist = new(StringComparer.Ordinal)
-    {
-        // Pure geometry helper (position + offset -> AABB). Audit: move to a static Collider2DMath helper.
-        "Carbon.Simulation.ECS.Components.Collider2D.GetWorldAabb",
-
-        // Fixed-capacity mood-memory buffer accessors, added in #14 (survival, owned by a parallel agent).
-        // Audit: move to a static NeedsMemory helper operating on ref NeedsComponent.
-        "Carbon.Survival.Components.NeedsComponent.AddMemory",
-        "Carbon.Survival.Components.NeedsComponent.GetMemory",
-    };
-
-    /// <summary>
-    /// Existing public, non-sealed, non-abstract engine classes that are not inherited anywhere.
-    /// Entry format: full type name. Do NOT add new entries: seal the class (or make it abstract/static).
-    /// </summary>
-    private static readonly HashSet<string> s_unsealedPublicClassAllowlist = new(StringComparer.Ordinal)
-    {
-    };
-
     [Fact]
     public void EcsComponents_ShouldBeUnmanagedStructs()
     {
@@ -53,7 +29,7 @@ public sealed class EngineDesignTests
             .Where(t => !t.IsValueType || IsReferenceOrContainsReferences(t))
             .Select(t => $"{t.FullName} ({(t.IsValueType ? "struct containing managed references" : "reference type")})")];
 
-        Violations.ShouldBeEmpty(violations, "ECS components must be unmanaged structs (EntityManager stores them in ComponentPool<T> where T : unmanaged)");
+        Violations.ShouldBeEmpty(violations, "ECS components must be unmanaged structs (EntityRegistry stores them in ComponentPool<T> where T : unmanaged)");
     }
 
     [Fact]
@@ -69,11 +45,7 @@ public sealed class EngineDesignTests
                     continue;
                 }
 
-                string key = $"{type.FullName}.{method.Name}";
-                if (!s_componentBehaviorAllowlist.Contains(key))
-                {
-                    violations.Add(key);
-                }
+                violations.Add($"{type.FullName}.{method.Name}");
             }
         }
 
@@ -94,21 +66,9 @@ public sealed class EngineDesignTests
             .Where(t => t.IsClass && !t.IsSealed && !t.IsAbstract && !typeof(Delegate).IsAssignableFrom(t))
             .Where(t => !baseTypes.Contains(t.IsGenericType ? t.GetGenericTypeDefinition() : t))
             .Select(t => t.FullName!)
-            .Where(name => !s_unsealedPublicClassAllowlist.Contains(name))
             .OrderBy(n => n, StringComparer.Ordinal)];
 
         Violations.ShouldBeEmpty(violations, "public engine classes must be sealed unless designed (and used) for inheritance");
-    }
-
-    [Fact]
-    public void UnsealedPublicClassAllowlist_ShouldNotContainStaleEntries()
-    {
-        HashSet<string> exported = [.. RepositoryLayout.AssembliesIn("engine")
-            .SelectMany(a => a.Assembly.GetExportedTypes())
-            .Where(t => t.IsClass && !t.IsSealed && !t.IsAbstract)
-            .Select(t => t.FullName!)];
-
-        Violations.ShouldBeEmpty(s_unsealedPublicClassAllowlist.Where(e => !exported.Contains(e)), "fixed entries must be removed from the allowlist");
     }
 
     /// <summary>

@@ -16,6 +16,11 @@ public interface IFontAtlas
     ITexture Texture { get; }
 
     /// <summary>
+    /// Gets the number of atlas texels per layout unit (1 unless baked for a scaled UI).
+    /// </summary>
+    float TexelsPerUnit { get; }
+
+    /// <summary>
     /// Attempts to retrieve the glyph for the specified character.
     /// </summary>
     /// <param name="character">The character to look up.</param>

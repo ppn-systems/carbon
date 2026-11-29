@@ -8,7 +8,7 @@ using Carbon.Graphics.Scenes.Management;
 namespace Carbon.Graphics.Scenes.Base;
 
 /// <summary>
-/// Base class for game scenes: a name, the loaded flag and virtual lifecycle hooks that <see cref="SceneManager"/> calls.
+/// Base class for game scenes: a name, the loaded flag and virtual lifecycle hooks that <see cref="SceneDirector"/> calls.
 /// Scenes draw themselves in <see cref="Render"/>.
 /// </summary>
 public abstract class GameScene : IScene

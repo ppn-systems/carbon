@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Minimap;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
@@ -192,7 +193,7 @@ public sealed class MinimapTests
             for (int lx = 0; lx < Chunk2D.Size; lx += 5)
             {
                 MapTile tile = chunk!.GetTile(lx, ly);
-                ColorRgba expected = MinimapPalette.GetTileColor(in tile, chunk.GetTile(lx, ly - 1).HeightLevel, chunk.IsRoad(lx, ly), chunk.IsBridge(lx, ly), null);
+                ColorRgba expected = MinimapPalette.GetTileColor(in tile, chunk.GetTile(lx, ly - 1).HeightLevel, null);
                 int o = ((ly * Chunk2D.Size) + lx) * 4;
                 new ColorRgba(sink.Last[o], sink.Last[o + 1], sink.Last[o + 2], sink.Last[o + 3]).Should().Be(expected, $"tile ({lx},{ly})");
             }
@@ -258,18 +259,19 @@ public sealed class MinimapTests
         unknown.Y.Should().BeGreaterThan(c.Y, "no facing yet: the arrow points south like the idle character");
     }
 
-    [Theory]
-    [InlineData(-93, -39, "(-93, -39)")]
-    [InlineData(0, 12345, "(0, 12345)")]
-    public void FormatCoordinates_AnyTile_MatchesInvariantText(int x, int y, string expected)
-    {
-        Span<char> buffer = stackalloc char[32];
-        new string(MinimapRadarWidget.FormatCoordinates(x, y, buffer)).Should().Be(expected);
-    }
-
     [Fact]
     public void HudComposition_MainHud_DrawsTheClockAndMinimap() =>
         HudComposition.MainHud.ToArray().Should().Contain([HudElement.Clock, HudElement.Minimap]);
+
+    [Theory]
+    [InlineData(0, 0, "0, 0")]
+    [InlineData(42, -17, "42, -17")]
+    [InlineData(-120, 305, "-120, 305")]
+    public void FormatCoordinates_FormatsTilePairsWithoutAllocating(int tileX, int tileY, string expected)
+    {
+        Span<char> buffer = stackalloc char[32];
+        MinimapRadarWidget.FormatCoordinates(tileX, tileY, buffer).ToString().Should().Be(expected);
+    }
 
     private static RemoteEntityView Actor(ulong id, EntityKind kind, Vector2 position, ushort archetype = 0) =>
         new(id, kind, string.Empty, position, Vector2.Zero, 8f, 10f, 10f, ArchetypeId: archetype);

@@ -3,15 +3,16 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Gameplay.Trade;
+using Carbon.Desktop.Rendering.Hud.Trade;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Tests;
 
@@ -64,7 +65,7 @@ public sealed class TradeBasketTests
         sent.ExpectedGold.Should().Be((7 * 5) + (20 * 2));
         basket.PressSell(session, Trader).Should().Be(TradeBasketStep.Busy, "one basket at a time");
 
-        basket.Apply(new TradeBatchReply(Trader, TraderBatchResult.KindSell, OpStatus.Ok, TradeBatchError.None, TraderBatchResult.NoLine));
+        basket.Apply(new TradeBatchReply(Trader, TradeBatchKind.Sell, OpStatus.Ok, TradeBatchError.None, TraderBatchResult.NoLine));
         basket.SellLines.Should().BeEmpty("a sold basket is done");
     }
 
@@ -77,7 +78,7 @@ public sealed class TradeBasketTests
         basket.AddFromBag(1, bag[1], View(), wholeStack: true);
         basket.PressSell(session, Trader);
 
-        basket.Apply(new TradeBatchReply(Trader, TraderBatchResult.KindSell, OpStatus.Conflict, TradeBatchError.BagChanged, 0));
+        basket.Apply(new TradeBatchReply(Trader, TradeBatchKind.Sell, OpStatus.Conflict, TradeBatchError.BagChanged, 0));
 
         basket.SellLines.Should().ContainSingle().Which.Quantity.Should().Be(20, "nothing was sold, so nothing leaves the basket");
         basket.IsSellPending.Should().BeFalse();
@@ -112,7 +113,7 @@ public sealed class TradeBasketTests
         basket.AddFromBag(1, bag[1], View(), wholeStack: true);
         basket.PressSell(session, Trader);
 
-        basket.Apply(new TradeBatchReply(Trader, TraderBatchResult.KindSell, OpStatus.Conflict, TradeBatchError.PricesChanged, TraderBatchResult.NoLine));
+        basket.Apply(new TradeBatchReply(Trader, TradeBatchKind.Sell, OpStatus.Conflict, TradeBatchError.PricesChanged, TraderBatchResult.NoLine));
 
         basket.PressSell(session, Trader).Should().Be(TradeBasketStep.ConfirmPrices);
         session.Sent.Should().ContainSingle("the refused batch only");
@@ -130,7 +131,7 @@ public sealed class TradeBasketTests
 
         // The stock pushed by the sale itself no longer lists the pelts: that is the sale, not a price change.
         basket.Sync(View(peltPrice: 0), bag);
-        basket.Apply(new TradeBatchReply(Trader, TraderBatchResult.KindSell, OpStatus.Ok, TradeBatchError.None, TraderBatchResult.NoLine));
+        basket.Apply(new TradeBatchReply(Trader, TradeBatchKind.Sell, OpStatus.Ok, TradeBatchError.None, TraderBatchResult.NoLine));
 
         basket.SellPricesChanged.Should().BeFalse();
         basket.SellLines.Should().BeEmpty();
@@ -187,7 +188,7 @@ public sealed class TradeBasketTests
         sent.Epoch.Should().Be(view.Epoch);
         sent.Lines.Should().Equal(new TradeBasketLine(0, 201U, 1, 40), new TradeBasketLine(1, 202U, 8, 12));
         sent.ExpectedGold.Should().Be(40 + (8 * 12));
-        basket.Apply(new TradeBatchReply(Trader, TraderBatchResult.KindBuy, OpStatus.Ok, TradeBatchError.None, TraderBatchResult.NoLine));
+        basket.Apply(new TradeBatchReply(Trader, TradeBatchKind.Buy, OpStatus.Ok, TradeBatchError.None, TraderBatchResult.NoLine));
         basket.BuyLines.Should().BeEmpty();
     }
 
@@ -291,7 +292,7 @@ public sealed class TradeBasketTests
         ItemSlot[] bag = Bag();
         window.Basket.AddFromBag(1, bag[1], View(), wholeStack: true);
         window.Basket.PressSell(session, Trader);
-        session.Replies.Enqueue(new TradeBatchReply(Trader, TraderBatchResult.KindSell, OpStatus.Ok, TradeBatchError.None, TraderBatchResult.NoLine));
+        session.Replies.Enqueue(new TradeBatchReply(Trader, TradeBatchKind.Sell, OpStatus.Ok, TradeBatchError.None, TraderBatchResult.NoLine));
 
         window.Sync(View(), bag, session);
 
@@ -315,7 +316,7 @@ public sealed class TradeBasketTests
 
     private static TraderView View(int peltPrice = 2) => new(
         Trader,
-        TraderStock.KindMerchant,
+        TraderKind.Merchant,
         Epoch: 12,
         DateTimeOffset.UnixEpoch,
         ItemIds: [201, 202],

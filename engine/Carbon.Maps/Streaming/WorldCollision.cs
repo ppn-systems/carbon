@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
@@ -28,61 +27,6 @@ internal sealed class WorldCollision
     {
         _world = world;
         _tileSize = world.TileSize;
-    }
-
-    /// <summary>
-    /// Assembles an active obstacle collision grid combining terrain and physical props
-    /// across the specified local chunk radius.
-    /// </summary>
-    public TileObstacleGrid CreateObstacleGrid(Vector2 centerWorldPos, int chunkRadius = 2)
-    {
-        float chunkSizeWorld = Chunk2D.Size * _tileSize;
-        int centerChunkX = (int)MathF.Floor(centerWorldPos.X / chunkSizeWorld);
-        int centerChunkY = (int)MathF.Floor(centerWorldPos.Y / chunkSizeWorld);
-
-        int minChunkX = centerChunkX - chunkRadius;
-        int minChunkY = centerChunkY - chunkRadius;
-        int chunksAcross = (chunkRadius * 2) + 1;
-        int tilesAcross = chunksAcross * Chunk2D.Size;
-
-        TileObstacleGrid combined = new(tilesAcross, tilesAcross, _tileSize);
-
-        for (int cy = 0; cy < chunksAcross; cy++)
-        {
-            int chunkY = minChunkY + cy;
-            for (int cx = 0; cx < chunksAcross; cx++)
-            {
-                int chunkX = minChunkX + cx;
-                Chunk2D chunk = _world.GetOrCreateChunk(chunkX, chunkY);
-
-                int baseOffsetX = cx * Chunk2D.Size;
-                int baseOffsetY = cy * Chunk2D.Size;
-
-                for (int ly = 0; ly < Chunk2D.Size; ly++)
-                {
-                    for (int lx = 0; lx < Chunk2D.Size; lx++)
-                    {
-                        if (chunk.GetTile(lx, ly).IsSolid)
-                        {
-                            combined.SetSolid(baseOffsetX + lx, baseOffsetY + ly, true);
-                        }
-                    }
-                }
-
-                for (int i = 0; i < chunk.Props.Count; i++)
-                {
-                    MapProp prop = chunk.Props[i];
-                    if (prop.HasCollision)
-                    {
-                        int px = Math.Clamp(baseOffsetX + prop.LocalTileX, 0, tilesAcross - 1);
-                        int py = Math.Clamp(baseOffsetY + prop.LocalTileY, 0, tilesAcross - 1);
-                        combined.SetSolid(px, py, true);
-                    }
-                }
-            }
-        }
-
-        return combined;
     }
 
     /// <summary>
@@ -139,13 +83,13 @@ internal sealed class WorldCollision
             {
                 MapTile tile = _world.PeekTileAtWorld(tx, ty);
                 bool waterBound = TerrainMask.IsWaterBound(terrainMask);
-                bool hasDeck = !waterBound && (_world.IsBridgeAtWorld(tx, ty) || _world.Generator.Landmarks.IsWalkablePierTile(tx, ty));
+                bool hasDeck = !waterBound && _world.IsBridgeAtWorld(tx, ty);
                 bool swimsHere = WaterWading.IsWater(tile.Biome) && TerrainMask.AllowsWaterTier(terrainMask, (int)WaterDepth.TierOf(tile));
                 bool isImpassable = waterBound ? !swimsHere : !hasDeck && tile.IsSolid && !swimsHere;
 
                 if (!isImpassable && !hasDeck && (tx != currentTileX || ty != currentTileY))
                 {
-                    if (!_world.NavGrid.CanTraverse(currentTileX, currentTileY, tx, ty, includeLandmarks: false, terrainMask))
+                    if (!_world.NavGrid.CanTraverse(currentTileX, currentTileY, tx, ty, terrainMask))
                     {
                         isImpassable = true;
                     }
@@ -240,13 +184,7 @@ internal sealed class WorldCollision
             }
         }
 
-        // 3. Points of interest: houses, wells, tents, gate posts... (footprints in tile units)
-        if (this.ResolveLandmarks(ref position, radius, ref pushNormal))
-        {
-            collided = true;
-        }
-
-        // 4. Resolve continuous collision against constructed building structures (walls, closed doors, pillars)
+        // 3. Resolve continuous collision against constructed building structures (walls, closed doors, pillars, furniture)
         if (_world.Buildings.ResolveCollision(ref position, radius, _tileSize, out Vector2 buildingPushNormal))
         {
             collided = true;
@@ -264,12 +202,12 @@ internal sealed class WorldCollision
     /// <summary>
     /// Performs zero-allocation AABB collision resolution against terrain, cliffs, props, landmarks, and buildings.
     /// </summary>
-    public bool ResolveAabb(ref Vector2 position, in AABB2D localBox, out Vector2 pushNormal)
+    public bool ResolveAabb(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal)
     {
         pushNormal = Vector2.Zero;
         bool collided = false;
 
-        AABB2D worldBox = localBox.Offset(position);
+        Aabb2D worldBox = localBox.Offset(position);
         int minTileX = (int)MathF.Floor(worldBox.Min.X / _tileSize);
         int maxTileX = (int)MathF.Floor(worldBox.Max.X / _tileSize);
         int minTileY = (int)MathF.Floor(worldBox.Min.Y / _tileSize);
@@ -284,12 +222,12 @@ internal sealed class WorldCollision
             for (int tx = minTileX; tx <= maxTileX; tx++)
             {
                 MapTile tile = _world.PeekTileAtWorld(tx, ty);
-                bool hasDeck = _world.IsBridgeAtWorld(tx, ty) || _world.Generator.Landmarks.IsWalkablePierTile(tx, ty);
+                bool hasDeck = _world.IsBridgeAtWorld(tx, ty);
                 bool isImpassable = !hasDeck && tile.IsSolid;
 
                 if (!isImpassable && !hasDeck && (tx != currentTileX || ty != currentTileY))
                 {
-                    if (!_world.NavGrid.CanTraverse(currentTileX, currentTileY, tx, ty, includeLandmarks: false))
+                    if (!_world.NavGrid.CanTraverse(currentTileX, currentTileY, tx, ty))
                     {
                         isImpassable = true;
                     }
@@ -302,7 +240,7 @@ internal sealed class WorldCollision
 
                 float tileMinX = tx * _tileSize;
                 float tileMinY = ty * _tileSize;
-                AABB2D tileBox = new(new Vector2(tileMinX, tileMinY), new Vector2(tileMinX + _tileSize, tileMinY + _tileSize));
+                Aabb2D tileBox = new(new Vector2(tileMinX, tileMinY), new Vector2(tileMinX + _tileSize, tileMinY + _tileSize));
                 if (EntitySeparation.ResolveStaticAabb(ref position, in localBox, in tileBox, ref pushNormal))
                 {
                     collided = true;
@@ -347,11 +285,6 @@ internal sealed class WorldCollision
             }
         }
 
-        if (this.ResolveLandmarksAabb(ref position, in localBox, ref pushNormal))
-        {
-            collided = true;
-        }
-
         if (_world.Buildings.ResolveAabbCollision(ref position, in localBox, _tileSize, out Vector2 buildingPushNormal))
         {
             collided = true;
@@ -366,115 +299,8 @@ internal sealed class WorldCollision
         return collided;
     }
 
-    private bool ResolveLandmarksAabb(ref Vector2 position, in AABB2D localBox, ref Vector2 pushNormal)
-    {
-        AABB2D worldBox = localBox.Offset(position);
-        int minSiteX = FloorDiv((int)MathF.Floor(worldBox.Min.X / _tileSize), PointOfInterestResolver.SiteSize);
-        int maxSiteX = FloorDiv((int)MathF.Floor(worldBox.Max.X / _tileSize), PointOfInterestResolver.SiteSize);
-        int minSiteY = FloorDiv((int)MathF.Floor(worldBox.Min.Y / _tileSize), PointOfInterestResolver.SiteSize);
-        int maxSiteY = FloorDiv((int)MathF.Floor(worldBox.Max.Y / _tileSize), PointOfInterestResolver.SiteSize);
-
-        bool collided = false;
-        Span<TileBox> boxes = stackalloc TileBox[LandmarkPiece.MaxColliders];
-
-        for (int sy = minSiteY; sy <= maxSiteY; sy++)
-        {
-            for (int sx = minSiteX; sx <= maxSiteX; sx++)
-            {
-                PointOfInterest site = _world.Generator.Landmarks.GetSite(sx, sy);
-                if (site.Type == PointOfInterestType.None)
-                {
-                    continue;
-                }
-
-                ReadOnlySpan<LandmarkPiece> pieces = _world.Generator.Landmarks.GetLayout(sx, sy).Pieces;
-                for (int i = 0; i < pieces.Length; i++)
-                {
-                    int n = pieces[i].GetColliders(boxes);
-                    for (int k = 0; k < n; k++)
-                    {
-                        TileBox b = boxes[k];
-                        AABB2D pieceBox = new(
-                            new Vector2(b.MinX * _tileSize, b.MinY * _tileSize),
-                            new Vector2(b.MaxX * _tileSize, b.MaxY * _tileSize));
-                        if (EntitySeparation.ResolveStaticAabb(ref position, in localBox, in pieceBox, ref pushNormal))
-                        {
-                            collided = true;
-                        }
-                    }
-                }
-            }
-        }
-
-        return collided;
-    }
-
-    private bool ResolveLandmarks(ref Vector2 position, float radius, ref Vector2 pushNormal)
-    {
-        int tileX = (int)MathF.Floor(position.X / _tileSize);
-        int tileY = (int)MathF.Floor(position.Y / _tileSize);
-        int siteX = FloorDiv(tileX, PointOfInterestResolver.SiteSize);
-        int siteY = FloorDiv(tileY, PointOfInterestResolver.SiteSize);
-        PointOfInterest site = _world.Generator.Landmarks.GetSite(siteX, siteY);
-        if (site.Type == PointOfInterestType.None ||
-            Math.Abs(site.TileX - tileX) > site.Radius + 6 ||
-            Math.Abs(site.TileY - tileY) > site.Radius + 6)
-        {
-            return false;
-        }
-
-        bool collided = false;
-        Span<TileBox> boxes = stackalloc TileBox[LandmarkPiece.MaxColliders];
-        ReadOnlySpan<LandmarkPiece> pieces = _world.Generator.Landmarks.GetLayout(siteX, siteY).Pieces;
-        for (int i = 0; i < pieces.Length; i++)
-        {
-            int n = pieces[i].GetColliders(boxes);
-            for (int k = 0; k < n; k++)
-            {
-                TileBox b = boxes[k];
-                float minX = b.MinX * _tileSize;
-                float minY = b.MinY * _tileSize;
-                float maxX = b.MaxX * _tileSize;
-                float maxY = b.MaxY * _tileSize;
-                Vector2 closest = new(Math.Clamp(position.X, minX, maxX), Math.Clamp(position.Y, minY, maxY));
-                Vector2 diff = position - closest;
-                float distSq = diff.LengthSquared();
-                if (distSq >= radius * radius)
-                {
-                    continue;
-                }
-
-                collided = true;
-                Vector2 normal;
-                float push;
-                if (distSq > 0.0001f)
-                {
-                    float dist = MathF.Sqrt(distSq);
-                    normal = diff / dist;
-                    push = radius - dist;
-                }
-                else
-                {
-                    // Centre inside the box: leave through the nearest side.
-                    float left = position.X - minX;
-                    float right = maxX - position.X;
-                    float top = position.Y - minY;
-                    float bottom = maxY - position.Y;
-                    float m = MathF.Min(MathF.Min(left, right), MathF.Min(top, bottom));
-                    normal = m == bottom ? new Vector2(0f, 1f) : m == top ? new Vector2(0f, -1f) : m == left ? new Vector2(-1f, 0f) : new Vector2(1f, 0f);
-                    push = m + radius;
-                }
-
-                position += normal * push;
-                pushNormal += normal;
-            }
-        }
-
-        return collided;
-    }
-
     /// <summary>
-    /// Casts a ray against solid terrain tiles, cliffs, constructed buildings, resident natural props, and landmark structures.
+    /// Casts a ray against solid terrain tiles, cliffs, constructed buildings, and resident natural props.
     /// Allocation-free on the hot path.
     /// </summary>
     /// <param name="ray">The 2D testing ray.</param>
@@ -518,7 +344,7 @@ internal sealed class WorldCollision
             bool blocked = _world.PeekTileAtWorld(tx, ty).IsSolid || _world.Buildings.IsSolidAt(tx, ty);
             if (!blocked && (tx != prevTx || ty != prevTy))
             {
-                if (!_world.NavGrid.CanTraverse(prevTx, prevTy, tx, ty, includeLandmarks: false))
+                if (!_world.NavGrid.CanTraverse(prevTx, prevTy, tx, ty))
                 {
                     blocked = true;
                 }
@@ -526,10 +352,10 @@ internal sealed class WorldCollision
 
             if (blocked)
             {
-                AABB2D tileBox = new(
+                Aabb2D tileBox = new(
                     new Vector2(tx * _tileSize, ty * _tileSize),
                     new Vector2((tx + 1) * _tileSize, (ty + 1) * _tileSize));
-                if (Raycaster2D.IntersectAABB(in boundedRay, in tileBox, out RaycastHit2D tileHit) && tileHit.Distance <= bestDist)
+                if (Raycaster2D.IntersectAabb(in boundedRay, in tileBox, out RaycastHit2D tileHit) && tileHit.Distance <= bestDist)
                 {
                     bestHit = tileHit;
                     bestDist = tileHit.Distance;
@@ -605,47 +431,7 @@ internal sealed class WorldCollision
             }
         }
 
-        // 3. Landmark piece colliders intersecting the ray bounding box
-        int minSiteX = FloorDiv((int)MathF.Floor(minWorldX / _tileSize), PointOfInterestResolver.SiteSize);
-        int maxSiteX = FloorDiv((int)MathF.Floor(maxWorldX / _tileSize), PointOfInterestResolver.SiteSize);
-        int minSiteY = FloorDiv((int)MathF.Floor(minWorldY / _tileSize), PointOfInterestResolver.SiteSize);
-        int maxSiteY = FloorDiv((int)MathF.Floor(maxWorldY / _tileSize), PointOfInterestResolver.SiteSize);
-        Span<TileBox> boxes = stackalloc TileBox[LandmarkPiece.MaxColliders];
-
-        for (int sy = minSiteY; sy <= maxSiteY; sy++)
-        {
-            for (int sx = minSiteX; sx <= maxSiteX; sx++)
-            {
-                PointOfInterest site = _world.Generator.Landmarks.GetSite(sx, sy);
-                if (site.Type == PointOfInterestType.None)
-                {
-                    continue;
-                }
-
-                ReadOnlySpan<LandmarkPiece> pieces = _world.Generator.Landmarks.GetLayout(sx, sy).Pieces;
-                for (int i = 0; i < pieces.Length; i++)
-                {
-                    int n = pieces[i].GetColliders(boxes);
-                    for (int k = 0; k < n; k++)
-                    {
-                        TileBox b = boxes[k];
-                        AABB2D box = new(
-                            new Vector2(b.MinX * _tileSize, b.MinY * _tileSize),
-                            new Vector2(b.MaxX * _tileSize, b.MaxY * _tileSize));
-                        if (Raycaster2D.IntersectAABB(in boundedRay, in box, out RaycastHit2D pieceHit) && pieceHit.Distance < bestDist)
-                        {
-                            bestHit = pieceHit;
-                            bestDist = pieceHit.Distance;
-                            found = true;
-                        }
-                    }
-                }
-            }
-        }
-
         hit = bestHit;
         return found;
     }
-
-    private static int FloorDiv(int a, int b) => a >= 0 ? a / b : ((a + 1) / b) - 1;
 }

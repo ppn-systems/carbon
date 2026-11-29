@@ -3,7 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;
@@ -82,7 +83,7 @@ public sealed class GridPathfinderTests
         (int sx, int sy) = world.SpawnTile;
 
         Assert.Equal(
-            PlacementValidationResult.Success,
+            PlacementValidationOutcome.Success,
             world.Buildings.TryPlaceStructure(sx + 2, sy, StructureType.WoodDoor, BiomeType.LushPlains, false, out _));
 
         Ray2D ray = new(new Vector2((sx + 0.5f) * 32f, (sy + 0.5f) * 32f), Vector2.UnitX, maxDistance: 128f);

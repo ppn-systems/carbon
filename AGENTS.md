@@ -16,7 +16,7 @@
 
 ```
 carbon/
-├── analyzer/     # Roslyn incremental analyzers & source generators (packets, RPC, ECS)
+├── analyzer/     # Placeholder for Roslyn analyzers & source generators (no projects yet)
 ├── contracts/    # Shared networking protocols, DTOs, messages, and game event definitions
 ├── deploy/       # Docker, docker-compose, Kubernetes manifests, and CI/CD pipelines
 ├── desktop/      # Native desktop client runner (Silk.NET.OpenGL)
@@ -26,7 +26,9 @@ carbon/
 ├── library/      # Pre-built managed assemblies and dependencies (e.g. Nalix.Observability)
 ├── resources/    # Game configurations, schemas, maps, tilesets, assets, and localization
 ├── server/       # Dedicated game server, gateway multiplexer, world simulation, and auth
-└── wasm/         # WebAssembly client target for browser execution
+├── tests/        # xUnit test suites across all layers and Roslyn architecture guards
+├── tools/        # Asset, audit, and CI helper scripts
+└── wasm/         # Placeholder for WebAssembly browser client target (no code yet)
 ```
 
 ## Non-Negotiable Core Rules
@@ -39,7 +41,7 @@ carbon/
    - `graphics/` (client rendering) depends only on `contracts/` and `engine/`; it must never be referenced by `server/`.
    - `server/` consumes `contracts/` and `engine/`.
    - `desktop/` and `wasm/` consume `contracts/`, `engine/`, and `graphics/`.
-4. **No Allocations on Hot Paths**: Game tick loops and packet dispatching must be zero-allocation (struct components, `Span<T>`). Hot-path sends lease packets from `PacketPool.Rent<T>()`. `PacketFactory<T>.Acquire()` allocates one packet per call and is fine only on cold paths, such as handler replies (ADR-043).
+4. **No Allocations on Hot Paths**: Game tick loops and packet dispatching must be zero-allocation (struct components, `Span<T>`). All outbound and reply sends lease pooled packets via `PacketFactory<T>.Acquire()` (`PacketScope<T>`), backed by Nalix's `ObjectPoolManager.Shared` / `PacketRegistry.Configure(...)` (auto-configured by `NetworkApplication.RunAsync()` on the server and at startup in `Carbon.Desktop/Program.cs`, ADR-043).
 5. **No Blind Architecture Changes**: No new frameworks, database shifts, or breaking wire protocol changes without an Architecture Decision Record (ADR) in `docs/adr/`.
 6. **Names Say What Things Are**: namespace = project root + folder path; no `*Manager`/`*Helper`/`*Utils`; interfaces start with `I`; `Async` on task-returning methods; camelCase JSON properties and lower_snake ids. Details in `csharp-style`, enforced by `NamingConventionTests`.
 7. **No Speculative Code**: Follow Karpathy Guidelines — implement only what is requested, make surgical edits, and verify with tests.

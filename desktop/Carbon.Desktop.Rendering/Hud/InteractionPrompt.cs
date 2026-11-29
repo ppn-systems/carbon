@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Interaction;
 
 namespace Carbon.Desktop.Rendering.Hud;
 

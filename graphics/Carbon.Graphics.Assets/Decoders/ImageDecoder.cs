@@ -45,9 +45,16 @@ public static class ImageDecoder
     public static DecodedImage Decode(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream, nameof(stream));
+        if (!stream.CanRead)
+        {
+            throw new ArgumentException("Stream must be readable.", nameof(stream));
+        }
 
         using MemoryStream ms = new();
         stream.CopyTo(ms);
-        return Decode(ms.ToArray().AsSpan());
+        ReadOnlySpan<byte> bytes = ms.TryGetBuffer(out ArraySegment<byte> segment)
+            ? segment.AsSpan()
+            : ms.ToArray().AsSpan();
+        return Decode(bytes);
     }
 }

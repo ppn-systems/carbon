@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
@@ -31,12 +31,14 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly Lock _gate = new();
     private readonly ChunkDeltaStore _deltas = new();
     private readonly ChunkStreamer _streamer;
+    private readonly ChunkWorldDeltaBridge _deltaBridge;
     private readonly BuildingGrid _buildings;
     private readonly ConstructionLedger _construction;
+    private readonly ChunkWorldPropMutator _props;
+    private readonly ChunkWorldWaterQueries _waterQueries;
     private readonly TileWalkabilityGrid _navGrid;
     private readonly WorldCollision _collision;
     private readonly Lazy<(int X, int Y)> _spawn;
-    private readonly List<int> _respawnKeysScratch = [];
 
     /// <summary>
     /// Gets the spatial building grid managing constructed structures, connected walls, and doors.
@@ -93,9 +95,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// </summary>
     public (int X, int Y) SpawnTile => _spawn.Value;
 
-    /// <summary>ADR-045 D1 <c>K</c>: chunks beyond the load radius whose road sites are planned ahead (one step's travel).</summary>
-    internal const int RoadPrewarmMarginChunks = 1;
-
     /// <summary>
     /// Gets a zero-allocation read-only span of currently resident active chunks.
     /// </summary>
@@ -137,8 +136,11 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _tileSize = tileSize ?? generator.Settings.TileSize;
         _frequency = frequency ?? generator.Settings.Frequency;
         _streamer = new ChunkStreamer(generator, _deltas, _gate, _frequency, _tileSize);
-        _buildings = new BuildingGrid(this.OnStructureChanged, this.OnStructureConnectivityUpdated);
-        _construction = new ConstructionLedger(this.OnConstructionSiteChanged, this.OnStructureRecordChanged);
+        _deltaBridge = new ChunkWorldDeltaBridge(_gate, _deltas, _streamer);
+        _buildings = new BuildingGrid(_deltaBridge.OnStructureChanged, _deltaBridge.OnStructureConnectivityUpdated, _deltaBridge.OnNoRoofChanged);
+        _construction = new ConstructionLedger(_deltaBridge.OnConstructionSiteChanged, _deltaBridge.OnStructureRecordChanged);
+        _props = new ChunkWorldPropMutator(_gate, _deltas, _streamer, _buildings, _construction, _tileSize);
+        _waterQueries = new ChunkWorldWaterQueries(this, _buildings, _tileSize);
 
         ProceduralWorldGenerator genRef = _generator;
         float freqCopy = _frequency;
@@ -162,11 +164,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// Gets a zero-allocation read-only span of recorded changes of every chunk that has been edited, loaded or not.
     /// </summary>
     public ReadOnlySpan<ChunkDelta> Deltas => _deltas.All;
-
-    /// <summary>
-    /// Gets the store of player-made changes.
-    /// </summary>
-    public ChunkDeltaStore DeltaStore => _deltas;
 
     /// <summary>
     /// Gets the recorded changes of one chunk.
@@ -193,6 +190,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             delta = delta.MigrateTo(ProceduralWorldGenerator.GeneratorVersion);
             _deltas.Set(delta);
             _buildings.ApplyChunkStructures(delta.ChunkX, delta.ChunkY, delta.Structures);
+            _buildings.ApplyChunkNoRoof(delta.ChunkX, delta.ChunkY, delta.NoRoofTiles);
             _construction.ApplyChunk(delta.ChunkX, delta.ChunkY, delta.Sites, delta.StructureRecords);
             _streamer.RebuildIfResident(delta.ChunkX, delta.ChunkY);
         }
@@ -234,46 +232,8 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="respawnAtTick">Tick when destroyed resource regrows (0 = does not auto-respawn).</param>
     /// <param name="updated">The prop after damage, or the unchanged prop if indestructible or tool tier is insufficient.</param>
     /// <returns><c>true</c> when a prop exists and damage was applied; otherwise <c>false</c>.</returns>
-    public bool TryDamagePropAt(int worldTileX, int worldTileY, float damage, byte toolHarvestTier, ulong respawnAtTick, out MapProp updated)
-    {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
-
-        lock (_gate)
-        {
-            // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
-            Chunk2D chunk = this.GetOrCreateChunk(cx, cy);
-            int index = chunk.FindPropIndexAt(lx, ly);
-            if (index < 0)
-            {
-                updated = default;
-                return false;
-            }
-
-            MapProp current = chunk.Props[index];
-            if (!current.Destructibility.IsDestructible || toolHarvestTier < current.Destructibility.HarvestTier)
-            {
-                updated = current;
-                return false;
-            }
-
-            updated = current with { Destructibility = current.Destructibility.ApplyDamage(damage) };
-            chunk.SetProp(index, updated);
-            ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
-            TreeGrowth growth = delta.GrowthAt(ChunkDelta.ToLocalIndex(lx, ly));
-            ulong at = respawnAtTick;
-            if (growth.Stage != TreeGrowthStage.Mature && !updated.Destructibility.IsDestroyed && delta.TryGetRespawnTick(lx, ly, out ulong growsAt))
-            {
-                // A damaged stump or young tree keeps growing on schedule (ADR-040 D1).
-                at = growsAt;
-            }
-
-            delta.SetPropState(lx, ly, updated.Destructibility, at, growth);
-            return true;
-        }
-    }
+    public bool TryDamagePropAt(int worldTileX, int worldTileY, float damage, byte toolHarvestTier, ulong respawnAtTick, out MapProp updated) =>
+        _props.TryDamagePropAt(worldTileX, worldTileY, damage, toolHarvestTier, respawnAtTick, out updated);
 
     /// <summary>
     /// Reads the natural prop anchored on <paramref name="worldTileX"/>, <paramref name="worldTileY"/>, if present
@@ -283,28 +243,8 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="worldTileY">World tile Y.</param>
     /// <param name="prop">Resolved prop snapshot.</param>
     /// <returns><see langword="true"/> when a prop exists at the coordinate; otherwise <see langword="false"/>.</returns>
-    public bool TryGetPropAt(int worldTileX, int worldTileY, out MapProp prop)
-    {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
-
-        lock (_gate)
-        {
-            // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
-            Chunk2D chunk = this.GetOrCreateChunk(cx, cy);
-            int index = chunk.FindPropIndexAt(lx, ly);
-            if (index < 0)
-            {
-                prop = default;
-                return false;
-            }
-
-            prop = chunk.Props[index];
-            return true;
-        }
-    }
+    public bool TryGetPropAt(int worldTileX, int worldTileY, out MapProp prop) =>
+        _props.TryGetPropAt(worldTileX, worldTileY, out prop);
 
     /// <summary>
     /// Synchronizes an authoritative prop durability and destruction state at a world tile on the client,
@@ -345,47 +285,8 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         bool isDestroyed,
         TreeGrowthStage stage,
         out MapProp previous,
-        out MapProp updated)
-    {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
-
-        lock (_gate)
-        {
-            // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
-            Chunk2D chunk = this.GetOrCreateChunk(cx, cy);
-            int index = chunk.FindPropIndexAt(lx, ly);
-            if (index < 0)
-            {
-                previous = default;
-                updated = default;
-                return false;
-            }
-
-            previous = chunk.Props[index];
-            PropDestructibility basis = previous.Destructibility;
-            if (stage != previous.GrowthStage)
-            {
-                // A new stage has its own durability scale; the server's value is the full durability of that stage.
-                basis = basis with { MaxDurability = MathF.Max(1f, currentDurability) };
-            }
-
-            float maxDur = MathF.Max(1f, basis.MaxDurability);
-            float clamped = isDestroyed ? 0f : Math.Clamp(currentDurability, 0f, maxDur);
-            PropDestructibility nextState = basis with
-            {
-                CurrentDurability = clamped,
-                IsDestroyed = isDestroyed || clamped <= 0f,
-            };
-
-            updated = previous with { Destructibility = nextState, GrowthStage = stage };
-            chunk.SetProp(index, updated);
-            _deltas.GetOrAdd(cx, cy).SetPropState(lx, ly, nextState, 0UL, stage == TreeGrowthStage.Mature ? default : new TreeGrowth(stage, previous.Type));
-            return true;
-        }
-    }
+        out MapProp updated) =>
+        _props.TrySetPropStateAt(worldTileX, worldTileY, currentDurability, isDestroyed, stage, out previous, out updated);
 
     /// <summary>
     /// Restores any destroyed props whose scheduled respawn tick has been reached, and grows due trees to their next stage
@@ -418,88 +319,8 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         int tickRate,
         Func<int, int, bool>? isTileBlocked,
         Func<int, int, bool>? isTileWatched,
-        List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)>? respawnedProps)
-    {
-        int respawned = 0;
-        ulong retryAt = currentTick + (rules?.BlockedRetryTicks(tickRate) ?? 1UL);
-        lock (_gate)
-        {
-            ReadOnlySpan<ChunkDelta> all = _deltas.All;
-            for (int i = 0; i < all.Length; i++)
-            {
-                ChunkDelta delta = all[i];
-                if (delta.PendingRespawnCount == 0)
-                {
-                    continue;
-                }
-
-                _respawnKeysScratch.Clear();
-                if (delta.CollectDueRespawns(currentTick, _respawnKeysScratch) == 0)
-                {
-                    continue;
-                }
-
-                bool resident = _streamer.TryGet(delta.ChunkX, delta.ChunkY, out Chunk2D? chunk) && chunk is not null;
-                int baseTx = delta.ChunkX * Chunk2D.Size;
-                int baseTy = delta.ChunkY * Chunk2D.Size;
-                for (int k = 0; k < _respawnKeysScratch.Count; k++)
-                {
-                    int key = _respawnKeysScratch[k];
-                    int lx = key & Chunk2D.SizeMask;
-                    int ly = key >> Chunk2D.SizeBits;
-                    int tx = baseTx + lx;
-                    int ty = baseTy + ly;
-                    TreeGrowth growth = delta.GrowthAt(key);
-                    if ((_buildings.TryGetStructure(tx, ty, out StructureTile structure) && structure.IsOccupied) ||
-                        _construction.IsReserved(tx, ty) ||
-                        (isTileBlocked is not null && isTileBlocked(tx, ty)) ||
-                        (growth.Stage != TreeGrowthStage.Mature && isTileWatched is not null && isTileWatched(tx, ty)))
-                    {
-                        delta.DeferRespawn(key, retryAt);
-                        continue;
-                    }
-
-                    int pIdx = resident ? chunk!.FindPropIndexAt(lx, ly) : -1;
-                    TreeGrowthStage next = TreeGrowthRules.NextStage(growth.Stage);
-                    if (growth.Stage != TreeGrowthStage.Mature && next != TreeGrowthStage.Mature && rules is not null)
-                    {
-                        // One stage further: the delta keeps the tree type, so this works while the chunk is not loaded.
-                        PropDestructibility grown = rules.Trees.StateOf(growth.Type, next);
-                        delta.SetPropState(lx, ly, grown, currentTick + rules.Trees.StageTicks(next, tickRate), new TreeGrowth(next, growth.Type));
-                        if (pIdx >= 0)
-                        {
-                            chunk!.SetProp(pIdx, chunk.Props[pIdx] with { Destructibility = grown, GrowthStage = next });
-                        }
-
-                        respawned++;
-                        respawnedProps?.Add((tx, ty, delta.Revision, grown.CurrentDurability, next));
-                        continue;
-                    }
-
-                    if (!delta.CompleteRespawn(key))
-                    {
-                        continue;
-                    }
-
-                    respawned++;
-                    float durability = growth.Stage != TreeGrowthStage.Mature ? MapProp.BaselineDestructibility(growth.Type).MaxDurability : 100f;
-                    if (pIdx >= 0)
-                    {
-                        MapProp prop = chunk!.Props[pIdx];
-                        PropDestructibility baseline = MapProp.BaselineDestructibility(prop.Type);
-                        durability = baseline.MaxDurability;
-                        chunk.SetProp(pIdx, prop with { Destructibility = baseline, GrowthStage = TreeGrowthStage.Mature });
-                    }
-
-                    respawnedProps?.Add((tx, ty, delta.Revision, durability, TreeGrowthStage.Mature));
-                }
-            }
-
-            _respawnKeysScratch.Clear();
-        }
-
-        return respawned;
-    }
+        List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)>? respawnedProps) =>
+        _props.ProcessPropRespawns(currentTick, rules, tickRate, isTileBlocked, isTileWatched, respawnedProps);
 
     /// <summary>
     /// Sets the tree on a world tile to a growth stage (ADR-040 D1): a felled tree becomes a stump, and a dug-up stump is
@@ -512,29 +333,8 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="nextStageTick">The tick it grows into the next stage (0 = never).</param>
     /// <param name="updated">The prop after the change.</param>
     /// <returns><see langword="true"/> when a tree stands on the tile.</returns>
-    public bool TrySetTreeStageAt(int worldTileX, int worldTileY, TreeGrowthStage stage, PropDestructibility state, ulong nextStageTick, out MapProp updated)
-    {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
-        lock (_gate)
-        {
-            // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
-            Chunk2D chunk = this.GetOrCreateChunk(cx, cy);
-            int index = chunk.FindPropIndexAt(lx, ly);
-            if (index < 0 || !MapProp.IsTree(chunk.Props[index].Type))
-            {
-                updated = default;
-                return false;
-            }
-
-            updated = chunk.Props[index] with { Destructibility = state, GrowthStage = stage };
-            chunk.SetProp(index, updated);
-            _deltas.GetOrAdd(cx, cy).SetPropState(lx, ly, state, nextStageTick, new TreeGrowth(stage, updated.Type));
-            return true;
-        }
-    }
+    public bool TrySetTreeStageAt(int worldTileX, int worldTileY, TreeGrowthStage stage, PropDestructibility state, ulong nextStageTick, out MapProp updated) =>
+        _props.TrySetTreeStageAt(worldTileX, worldTileY, stage, state, nextStageTick, out updated);
 
     /// <summary>
     /// Plants a sapling on a world tile (ADR-040 D1): natural ground (no water, rock, road or bridge) in a biome that grows
@@ -549,65 +349,8 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="tickRate">World ticks per second.</param>
     /// <param name="planted">The sapling prop, when planted.</param>
     /// <returns>The outcome.</returns>
-    public PlantResult TryPlantTree(int worldTileX, int worldTileY, PropRegrowthRules rules, ulong currentTick, int tickRate, out MapProp planted)
-    {
-        ArgumentNullException.ThrowIfNull(rules);
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
-        lock (_gate)
-        {
-            // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
-            Chunk2D chunk = this.GetOrCreateChunk(cx, cy);
-            planted = default;
-            MapTile tile = chunk.GetTile(lx, ly);
-            // Water biomes grow no trees, so the biome check also refuses water.
-            if (tile.IsSolid || chunk.IsRoad(lx, ly) || chunk.IsBridge(lx, ly) ||
-                !BiomePropTables.TryGetPlantedTree(tile.Biome, out PropRule tree))
-            {
-                return PlantResult.UnsuitableGround;
-            }
-
-            if ((_buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) && structure.IsOccupied) ||
-                _construction.IsReserved(worldTileX, worldTileY))
-            {
-                return PlantResult.Occupied;
-            }
-
-            PropDestructibility sapling = rules.Trees.StateOf(tree.Type, TreeGrowthStage.Sapling);
-            ulong growsAt = currentTick + rules.Trees.StageTicks(TreeGrowthStage.Sapling, tickRate);
-            ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
-            int index = chunk.FindPropIndexAt(lx, ly);
-            if (index >= 0)
-            {
-                MapProp existing = chunk.Props[index];
-                // A tree cleared at a growing stage (a dug-up stump, a cut sapling or young tree) left the tile free.
-                bool cleared = MapProp.IsTree(existing.Type) && existing.Destructibility.IsDestroyed && existing.GrowthStage != TreeGrowthStage.Mature;
-                if (!cleared)
-                {
-                    return PlantResult.Occupied;
-                }
-
-                sapling = rules.Trees.StateOf(existing.Type, TreeGrowthStage.Sapling);
-                planted = existing with { Destructibility = sapling, GrowthStage = TreeGrowthStage.Sapling };
-                chunk.SetProp(index, planted);
-            }
-            else
-            {
-                planted = BiomePropTables.CreatePlantedTree(tree.Type, lx, ly, worldTileX, worldTileY, _tileSize) with
-                {
-                    Destructibility = sapling,
-                    GrowthStage = TreeGrowthStage.Sapling,
-                };
-                chunk.AddProp(planted);
-                delta.SetPlanted(lx, ly, tree.Type);
-            }
-
-            delta.SetPropState(lx, ly, sapling, growsAt, new TreeGrowth(TreeGrowthStage.Sapling, planted.Type));
-            return PlantResult.Planted;
-        }
-    }
+    public PlantOutcome TryPlantTree(int worldTileX, int worldTileY, PropRegrowthRules rules, ulong currentTick, int tickRate, out MapProp planted) =>
+        _props.TryPlantTree(worldTileX, worldTileY, rules, currentTick, tickRate, out planted);
 
     /// <summary>
     /// Gets whether a tree that is not full grown stands on the tile (a stump or a sapling). It does not block movement, but
@@ -617,9 +360,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="worldTileY">World tile Y.</param>
     /// <returns><see langword="true"/> for a standing stump or sapling.</returns>
     public bool HasGrowingTreeAt(int worldTileX, int worldTileY) =>
-        this.TryGetPropAt(worldTileX, worldTileY, out MapProp prop) &&
-        !prop.Destructibility.IsDestroyed &&
-        prop.GrowthStage is TreeGrowthStage.Stump or TreeGrowthStage.Sapling;
+        _props.HasGrowingTreeAt(worldTileX, worldTileY);
 
     /// <summary>
     /// Reads the terrain tile at a world tile coordinate WITHOUT loading or generating a chunk.
@@ -635,7 +376,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         int cy = Chunk2D.ToChunkCoord(worldTileY);
         int lx = Chunk2D.ToLocalCoord(worldTileX);
         int ly = Chunk2D.ToLocalCoord(worldTileY);
-        if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk != null)
+        if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
         {
             return chunk.GetTile(lx, ly);
         }
@@ -684,33 +425,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             (chunkRadius + 8) * Chunk2D.Size,
             stream);
 
-        // 0b. ADR-045 D1: plan, in the background, the road sites of the loaded chunks and of a one-chunk margin, so the
-        // chunks the next step loads (a player moves at most one chunk per step) find their sites queued a step ahead.
-        (int roadMinX, int roadMinY, int roadMaxX, int roadMaxY) = RoadPrewarmTiles(centerChunkX, centerChunkY, chunkRadius);
-        _generator.PrewarmRoads(roadMinX, roadMinY, roadMaxX, roadMaxY, stream);
-
         // 1. Load the chunks in range; recycle those far away (their edits stay in the delta store).
         // A chunk another stream (player) still keeps is not evicted by this one.
         _streamer.Stream(centerChunkX, centerChunkY, chunkRadius, evictionRadius, stream);
-    }
-
-    /// <summary>
-    /// The tile rectangle whose road sites <see cref="UpdateAroundPosition"/> plans ahead (ADR-045 D1): the load radius
-    /// plus <see cref="RoadPrewarmMarginChunks"/>. Without the margin, a step that crosses a road site boundary loads edge
-    /// chunks whose query reads a site row the previous step never queued.
-    /// </summary>
-    /// <param name="centerChunkX">Centre chunk X.</param>
-    /// <param name="centerChunkY">Centre chunk Y.</param>
-    /// <param name="chunkRadius">Load radius in chunks.</param>
-    /// <returns>The inclusive tile rectangle.</returns>
-    internal static (int MinX, int MinY, int MaxX, int MaxY) RoadPrewarmTiles(int centerChunkX, int centerChunkY, int chunkRadius)
-    {
-        int reach = chunkRadius + RoadPrewarmMarginChunks;
-        return (
-            (centerChunkX - reach) * Chunk2D.Size,
-            (centerChunkY - reach) * Chunk2D.Size,
-            ((centerChunkX + reach + 1) * Chunk2D.Size) - 1,
-            ((centerChunkY + reach + 1) * Chunk2D.Size) - 1);
     }
 
     /// <summary>
@@ -750,24 +467,15 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// Evaluates whether an active natural prop with physical collision occupies the specified world tile.
     /// Chopped trees or mined ores with destroyed status are automatically treated as non-solid.
     /// </summary>
-    public bool HasSolidPropAt(int worldTileX, int worldTileY)
-    {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        if (!this.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk == null)
-        {
-            return false;
-        }
-
-        return chunk.HasSolidPropAt(Chunk2D.ToLocalCoord(worldTileX), Chunk2D.ToLocalCoord(worldTileY));
-    }
+    public bool HasSolidPropAt(int worldTileX, int worldTileY) =>
+        _props.HasSolidPropAt(worldTileX, worldTileY);
 
     /// <summary>
-    /// Assembles an active obstacle collision grid combining terrain and physical props
-    /// across the specified local chunk radius.
+    /// Evaluates whether any active (non-destroyed) natural prop—solid or non-solid—occupies the specified world tile
+    /// without generating missing chunks.
     /// </summary>
-    public TileObstacleGrid CreateActiveObstacleGrid(Vector2 centerWorldPos, int chunkRadius = 2) =>
-        _collision.CreateObstacleGrid(centerWorldPos, chunkRadius);
+    public bool HasActivePropAt(int worldTileX, int worldTileY) =>
+        _props.HasActivePropAt(worldTileX, worldTileY);
 
     /// <summary>
     /// Performs zero-allocation continuous spatial collision resolution for an entity against terrain,
@@ -781,72 +489,18 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _collision.Resolve(ref position, radius, out pushNormal);
 
     /// <summary>
-    /// Checks whether a terrain road occupies <paramref name="worldTileX"/>, <paramref name="worldTileY"/> without generating chunks.
+    /// Checks whether a player-built wooden bridge spans <paramref name="worldTileX"/>, <paramref name="worldTileY"/> without generating chunks.
     /// </summary>
-    public bool IsRoadAtWorld(int worldTileX, int worldTileY)
-    {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
-        {
-            return chunk.IsRoad(Chunk2D.ToLocalCoord(worldTileX), Chunk2D.ToLocalCoord(worldTileY));
-        }
-
-        MapTile tile = this.PeekTileAtWorld(worldTileX, worldTileY);
-        return !tile.IsSolid && tile.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean) &&
-            _generator.Roads.IsRoadOrBridgeAtTile(worldTileX, worldTileY, bridgeOnly: false);
-    }
-
-    /// <summary>
-    /// Checks whether a wooden bridge spans <paramref name="worldTileX"/>, <paramref name="worldTileY"/> without generating chunks.
-    /// </summary>
-    public bool IsBridgeAtWorld(int worldTileX, int worldTileY)
-    {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
-        {
-            return chunk.IsBridge(Chunk2D.ToLocalCoord(worldTileX), Chunk2D.ToLocalCoord(worldTileY));
-        }
-
-        MapTile tile = this.PeekTileAtWorld(worldTileX, worldTileY);
-        return tile.Biome is BiomeType.ShallowWater or BiomeType.DeepOcean &&
-            _generator.Roads.IsRoadOrBridgeAtTile(worldTileX, worldTileY, bridgeOnly: true);
-    }
+    public bool IsBridgeAtWorld(int worldTileX, int worldTileY) =>
+        _waterQueries.IsBridgeAtWorld(worldTileX, worldTileY);
 
     /// <inheritdoc/>
     public float GetMoveSpeedMultiplier(Vector2 worldPosition, uint terrainMask) =>
-        TerrainMask.IsWaterBound(terrainMask) ? 1f : this.GetMoveSpeedMultiplier(worldPosition);
+        _waterQueries.GetMoveSpeedMultiplier(worldPosition, terrainMask);
 
     /// <inheritdoc/>
-    public float GetMoveSpeedMultiplier(Vector2 worldPosition)
-    {
-        int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
-        int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
-        if (_buildings.TryGetStructure(tx, ty, out StructureTile structure) && !structure.IsSolid && structure.MoveSpeedMultiplier > 0f)
-        {
-            return structure.MoveSpeedMultiplier;
-        }
-
-        if (this.IsBridgeAtWorld(tx, ty) || _generator.Landmarks.IsWalkablePierTile(tx, ty) || this.IsRoadAtWorld(tx, ty))
-        {
-            return 1.20f;
-        }
-
-        MapTile tile = this.PeekTileAtWorld(tx, ty);
-        if (tile.Biome == BiomeType.VolcanicAshland && tile.IsSolid)
-        {
-            return 0f;
-        }
-
-        if (WaterWading.IsWater(tile.Biome))
-        {
-            // Wading, swimming and diving slow with depth (water.json, ADR-032 D10), blended across tiles.
-            return this.WaterRules.SpeedAtDepth(this.GetWaterDepthAt(worldPosition));
-        }
-
-        return tile.MoveSpeedMultiplier;
-    }
+    public float GetMoveSpeedMultiplier(Vector2 worldPosition) =>
+        _waterQueries.GetMoveSpeedMultiplier(worldPosition);
 
     /// <summary>
     /// Gets the water depth (<see cref="WaterDepth"/>) at a position, blended bilinearly between the four nearest tile
@@ -854,102 +508,29 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// </summary>
     /// <param name="worldPosition">Position in world units.</param>
     /// <returns>The depth; 0 out of the water.</returns>
-    public float GetWaterDepthAt(Vector2 worldPosition)
-    {
-        int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
-        int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
-        if (!WaterWading.IsWater(this.PeekTileAtWorld(tx, ty).Biome) || this.IsDeckAtWorld(tx, ty))
-        {
-            return 0f;
-        }
-
-        float u = (worldPosition.X / _tileSize) - 0.5f;
-        float v = (worldPosition.Y / _tileSize) - 0.5f;
-        int x0 = (int)MathF.Floor(u);
-        int y0 = (int)MathF.Floor(v);
-        float fx = u - x0;
-        float fy = v - y0;
-        float top = WaterDepth.Of(this.PeekTileAtWorld(x0, y0)) +
-            ((WaterDepth.Of(this.PeekTileAtWorld(x0 + 1, y0)) - WaterDepth.Of(this.PeekTileAtWorld(x0, y0))) * fx);
-        float bottom = WaterDepth.Of(this.PeekTileAtWorld(x0, y0 + 1)) +
-            ((WaterDepth.Of(this.PeekTileAtWorld(x0 + 1, y0 + 1)) - WaterDepth.Of(this.PeekTileAtWorld(x0, y0 + 1))) * fx);
-        return MathF.Max(top + ((bottom - top) * fy), WaterDepth.MinDepth);
-    }
+    public float GetWaterDepthAt(Vector2 worldPosition) =>
+        _waterQueries.GetWaterDepthAt(worldPosition);
 
     /// <summary>Gets the depth tier of the water tile under a position: <see cref="WaterDepthTier.Dry"/> on land, bridges and piers.</summary>
     /// <param name="worldPosition">Position in world units.</param>
     /// <returns>The tier.</returns>
-    public WaterDepthTier GetWaterTierAt(Vector2 worldPosition)
-    {
-        int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
-        int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
-        return this.IsDeckAtWorld(tx, ty) ? WaterDepthTier.Dry : WaterDepth.TierOf(this.PeekTileAtWorld(tx, ty));
-    }
+    public WaterDepthTier GetWaterTierAt(Vector2 worldPosition) =>
+        _waterQueries.GetWaterTierAt(worldPosition);
 
     /// <summary>Gets how a player moves at a position: walking, wading, swimming or diving (ADR-032 D10).</summary>
     /// <param name="worldPosition">Position in world units.</param>
     /// <returns>The swim state.</returns>
-    public SwimState GetSwimStateAt(Vector2 worldPosition) => WaterRules.SwimStateOf(this.GetWaterTierAt(worldPosition));
-
-    private bool IsDeckAtWorld(int worldTileX, int worldTileY) =>
-        this.IsBridgeAtWorld(worldTileX, worldTileY) || _generator.Landmarks.IsWalkablePierTile(worldTileX, worldTileY);
+    public SwimState GetSwimStateAt(Vector2 worldPosition) =>
+        _waterQueries.GetSwimStateAt(worldPosition);
 
     /// <summary>
     /// Gets the normalized wading depth of shallow water at <paramref name="worldPosition"/> (see <see cref="WaterWading"/>).
-    /// Dry land, bridges, piers and deep (impassable) water all report 0. Allocation-free; reads at most 25 tiles.
+    /// Dry land, bridges and deep (impassable) water all report 0. Allocation-free; reads at most 25 tiles.
     /// </summary>
     /// <param name="worldPosition">Position in world units.</param>
     /// <returns>Depth in [0, 1]: near 0 at the waterline, 1 at full wading depth.</returns>
-    public float GetWaterDepth(Vector2 worldPosition)
-    {
-        int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
-        int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
-        if (this.PeekTileAtWorld(tx, ty).Biome != BiomeType.ShallowWater ||
-            this.IsBridgeAtWorld(tx, ty) || _generator.Landmarks.IsWalkablePierTile(tx, ty))
-        {
-            return 0f;
-        }
-
-        const int Reach = 2; // tiles; covers WaterWading.ShoreRampTiles and DeepRampTiles
-        float far = Reach * _tileSize;
-        float toDry = far;
-        float toDeep = far;
-        for (int dy = -Reach; dy <= Reach; dy++)
-        {
-            for (int dx = -Reach; dx <= Reach; dx++)
-            {
-                if (dx == 0 && dy == 0)
-                {
-                    continue;
-                }
-
-                int nx = tx + dx;
-                int ny = ty + dy;
-                BiomeType biome = this.PeekTileAtWorld(nx, ny).Biome;
-                if (biome == BiomeType.ShallowWater)
-                {
-                    continue;
-                }
-
-                // Distance from the position to the neighbour tile's square.
-                float minX = nx * _tileSize;
-                float minY = ny * _tileSize;
-                float ex = MathF.Max(MathF.Max(minX - worldPosition.X, worldPosition.X - (minX + _tileSize)), 0f);
-                float ey = MathF.Max(MathF.Max(minY - worldPosition.Y, worldPosition.Y - (minY + _tileSize)), 0f);
-                float dist = MathF.Sqrt((ex * ex) + (ey * ey));
-                if (biome == BiomeType.DeepOcean)
-                {
-                    toDeep = MathF.Min(toDeep, dist);
-                }
-                else
-                {
-                    toDry = MathF.Min(toDry, dist);
-                }
-            }
-        }
-
-        return WaterWading.DepthFromDistances(toDry, toDeep, _tileSize);
-    }
+    public float GetWaterDepth(Vector2 worldPosition) =>
+        _waterQueries.GetWaterDepth(worldPosition);
 
     /// <inheritdoc/>
     public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal) =>
@@ -960,97 +541,10 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _collision.Resolve(ref position, radius, terrainMask, out pushNormal);
 
     /// <inheritdoc/>
-    public bool ResolveAabbCollision(ref Vector2 position, in AABB2D localBox, out Vector2 pushNormal) =>
+    public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal) =>
         _collision.ResolveAabb(ref position, in localBox, out pushNormal);
 
     /// <inheritdoc/>
     public bool Raycast(in Ray2D ray, out RaycastHit2D hit) =>
         _collision.Raycast(in ray, out hit);
-
-    private void OnStructureChanged(int worldTileX, int worldTileY, StructureTile structure)
-    {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
-
-        lock (_gate)
-        {
-            ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
-            if (structure.IsOccupied)
-            {
-                delta.SetStructure(lx, ly, in structure);
-                if (this.TryGetChunk(cx, cy, out Chunk2D? chunk) && chunk is not null)
-                {
-                    int propIdx = chunk.FindPropIndexAt(lx, ly);
-                    if (propIdx >= 0 && chunk.Props[propIdx].Destructibility.IsDestructible && !chunk.Props[propIdx].Destructibility.IsDestroyed)
-                    {
-                        chunk.SetProp(propIdx, chunk.Props[propIdx] with { Destructibility = chunk.Props[propIdx].Destructibility.ApplyDamage(float.MaxValue) });
-                    }
-                }
-            }
-            else
-            {
-                delta.RemoveStructure(lx, ly);
-            }
-        }
-    }
-
-    private void OnConstructionSiteChanged(int anchorTileX, int anchorTileY, ConstructionSite? site)
-    {
-        int cx = Chunk2D.ToChunkCoord(anchorTileX);
-        int cy = Chunk2D.ToChunkCoord(anchorTileY);
-        int lx = Chunk2D.ToLocalCoord(anchorTileX);
-        int ly = Chunk2D.ToLocalCoord(anchorTileY);
-
-        lock (_gate)
-        {
-            ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
-            if (site is null)
-            {
-                delta.RemoveSite(lx, ly);
-            }
-            else
-            {
-                delta.SetSite(lx, ly, site);
-            }
-        }
-    }
-
-    private void OnStructureRecordChanged(int worldTileX, int worldTileY, StructureRecord? record)
-    {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
-
-        lock (_gate)
-        {
-            ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
-            if (record is { } value)
-            {
-                delta.SetStructureRecord(lx, ly, value);
-            }
-            else
-            {
-                delta.RemoveStructureRecord(lx, ly);
-            }
-        }
-    }
-
-    private void OnStructureConnectivityUpdated(int worldTileX, int worldTileY, WallConnectivityMask connectivity)
-    {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
-
-        lock (_gate)
-        {
-            if (_deltas.TryGet(cx, cy, out ChunkDelta? delta) && delta is not null)
-            {
-                delta.RefreshStructureConnectivity(lx, ly, connectivity);
-            }
-        }
-    }
 }

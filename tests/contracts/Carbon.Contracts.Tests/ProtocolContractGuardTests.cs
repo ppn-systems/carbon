@@ -119,7 +119,7 @@ public sealed class ProtocolContractGuardTests
     }
 
     [Fact]
-    public void AllPackets_SerializeOrders_AreUniqueWithinEachPacket()
+    public void AllPackets_SerializeOrders_AreContiguousFromZero()
     {
         for (int i = 0; i < s_contractAssemblies.Length; i++)
         {
@@ -135,10 +135,11 @@ public sealed class ProtocolContractGuardTests
                     }
                 }
 
-                int distinctCount = orders.Distinct().Count();
+                int[] sorted = [.. orders.OrderBy(static o => o)];
+                int[] expected = [.. Enumerable.Range(0, sorted.Length)];
                 Assert.True(
-                    distinctCount == orders.Count,
-                    $"Packet {packetType.Name} has duplicate [SerializeOrder] values.");
+                    sorted.SequenceEqual(expected),
+                    $"Packet {packetType.Name} must have unique contiguous [SerializeOrder] values 0..{Math.Max(0, sorted.Length - 1)}, found [{string.Join(", ", sorted)}].");
             }
         }
     }
@@ -178,6 +179,7 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((byte)HeroArchetypeClass.Arcanist, summaryCopy.ClassId);
         Assert.Equal(CharacterTraits.StarterLoadoutGranted | CharacterTraits.ForgeUnlocked, summaryCopy.Traits);
 
+        byte[] enterProgBlob = [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
         using CharacterEnterWorld enter = new()
         {
             Status = Carbon.Contracts.Common.OpStatus.Ok,
@@ -195,7 +197,7 @@ public sealed class ProtocolContractGuardTests
             ClassId = (byte)HeroArchetypeClass.Ranger,
             Traits = CharacterTraits.StarterLoadoutGranted,
             UnlockedSkillMask = 0b0101UL,
-            ProgressionBlob = [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            ProgressionBlob = enterProgBlob,
         };
         using CharacterEnterWorld enterCopy = CharacterEnterWorld.Deserialize(enter.Serialize());
         Assert.Equal((ushort)7, enterCopy.RaceId);
@@ -205,7 +207,7 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((byte)HeroArchetypeClass.Ranger, enterCopy.ClassId);
         Assert.Equal(CharacterTraits.StarterLoadoutGranted, enterCopy.Traits);
         Assert.Equal(0b0101UL, enterCopy.UnlockedSkillMask);
-        Assert.Equal(enter.ProgressionBlob, enterCopy.ProgressionBlob);
+        Assert.Equal(enter.ProgressionBlob.ToArray(), enterCopy.ProgressionBlob.ToArray());
 
         using EntityDeltaBatch batch = new()
         {
@@ -213,17 +215,17 @@ public sealed class ProtocolContractGuardTests
             LastProcessedClientTick = 42,
             SelfPositionX = 10f,
             SelfPositionY = 20f,
-            NetworkIds = [1001UL, 1002UL],
-            PositionsX = [11f, 22f],
-            PositionsY = [33f, 44f],
-            VelocitiesX = [1f, -1f],
-            VelocitiesY = [0f, 2f],
-            CurrentHealths = [100f, 80f],
+            NetworkIds = new ulong[] { 1001UL, 1002UL },
+            PositionsX = new float[] { 11f, 22f },
+            PositionsY = new float[] { 33f, 44f },
+            VelocitiesX = new float[] { 1f, -1f },
+            VelocitiesY = new float[] { 0f, 2f },
+            CurrentHealths = new float[] { 100f, 80f },
         };
         using EntityDeltaBatch batchCopy = EntityDeltaBatch.Deserialize(batch.Serialize());
         Assert.Equal(900UL, batchCopy.ServerTick);
-        Assert.Equal(batch.NetworkIds, batchCopy.NetworkIds);
-        Assert.Equal(batch.CurrentHealths, batchCopy.CurrentHealths);
+        Assert.Equal(batch.NetworkIds.ToArray(), batchCopy.NetworkIds.ToArray());
+        Assert.Equal(batch.CurrentHealths.ToArray(), batchCopy.CurrentHealths.ToArray());
 
         using InventorySlotItem slot = new()
         {
@@ -262,8 +264,8 @@ public sealed class ProtocolContractGuardTests
             LeveledUp = true,
             Traits = CharacterTraits.StarterLoadoutGranted,
             UnlockedSkillMask = CharacterSkillMask.Whirlwind | CharacterSkillMask.VitalSurge,
-            CooldownSkillIds = [1, 3],
-            CooldownRemainingSeconds = [1.5f, 4.2f],
+            CooldownSkillIds = new ushort[] { 1, 3 },
+            CooldownRemainingSeconds = new float[] { 1.5f, 4.2f },
             Food = 42.5f,
             MaxFood = 100f,
             HungerState = 1,
@@ -299,8 +301,8 @@ public sealed class ProtocolContractGuardTests
         Assert.True(statsCopy.LeveledUp);
         Assert.Equal(CharacterTraits.StarterLoadoutGranted, statsCopy.Traits);
         Assert.Equal(CharacterSkillMask.Whirlwind | CharacterSkillMask.VitalSurge, statsCopy.UnlockedSkillMask);
-        Assert.Equal([1, 3], statsCopy.CooldownSkillIds);
-        Assert.Equal([1.5f, 4.2f], statsCopy.CooldownRemainingSeconds);
+        Assert.Equal([1, 3], statsCopy.CooldownSkillIds.ToArray());
+        Assert.Equal([1.5f, 4.2f], statsCopy.CooldownRemainingSeconds.ToArray());
 
         using EntityEquipmentChanged eq = new()
         {
@@ -391,9 +393,9 @@ public sealed class ProtocolContractGuardTests
         using EntityAttackPhase phase = new()
         {
             NetworkId = 77UL,
-            AttackKind = EntityAttackPhase.KindSpell,
-            Phase = EntityAttackPhase.PhaseWindup,
-            Shape = 1,
+            AttackKind = AttackKind.Spell,
+            Phase = AttackPhase.Windup,
+            Shape = AttackAreaShape.Cone,
             TargetX = 12.5f,
             TargetY = -4f,
             DirectionX = 0.6f,
@@ -405,9 +407,9 @@ public sealed class ProtocolContractGuardTests
         };
         using EntityAttackPhase phaseCopy = EntityAttackPhase.Deserialize(phase.Serialize());
         Assert.Equal(77UL, phaseCopy.NetworkId);
-        Assert.Equal(EntityAttackPhase.KindSpell, phaseCopy.AttackKind);
-        Assert.Equal(EntityAttackPhase.PhaseWindup, phaseCopy.Phase);
-        Assert.Equal((byte)1, phaseCopy.Shape);
+        Assert.Equal(AttackKind.Spell, phaseCopy.AttackKind);
+        Assert.Equal(AttackPhase.Windup, phaseCopy.Phase);
+        Assert.Equal(AttackAreaShape.Cone, phaseCopy.Shape);
         Assert.Equal(12.5f, phaseCopy.TargetX);
         Assert.Equal(-4f, phaseCopy.TargetY);
         Assert.Equal(0.8f, phaseCopy.DirectionY);
@@ -441,15 +443,15 @@ public sealed class ProtocolContractGuardTests
             UnlockedSkillMask = CharacterSkillMask.Whirlwind | CharacterSkillMask.ArcaneNova,
             UnspentStatPoints = 16,
             UnspentSkillPoints = 3,
-            ProgressionBlob = [1, 3, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 2, 0, 1, 0, 2],
-            CooldownSkillIds = [1],
-            CooldownRemainingSeconds = [2.5f],
+            ProgressionBlob = new byte[] { 1, 3, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 2, 0, 1, 0, 2 },
+            CooldownSkillIds = new ushort[] { 1 },
+            CooldownRemainingSeconds = new float[] { 2.5f },
         };
         using PlayerStatsSync advStatsCopy = PlayerStatsSync.Deserialize(advStats.Serialize());
         Assert.Equal((ushort)16, advStatsCopy.UnspentStatPoints);
         Assert.Equal((ushort)3, advStatsCopy.UnspentSkillPoints);
         Assert.Equal(CharacterSkillMask.Whirlwind | CharacterSkillMask.ArcaneNova, advStatsCopy.UnlockedSkillMask);
-        Assert.Equal(advStats.ProgressionBlob, advStatsCopy.ProgressionBlob);
+        Assert.Equal(advStats.ProgressionBlob.ToArray(), advStatsCopy.ProgressionBlob.ToArray());
     }
 
     [Fact]

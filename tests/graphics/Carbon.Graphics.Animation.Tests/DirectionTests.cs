@@ -47,4 +47,15 @@ public sealed class DirectionTests
         Direction8.East.ToDirection4().Should().Be(Direction4.East);
         Direction8.West.ToDirection4().Should().Be(Direction4.West);
     }
+
+    [Theory]
+    [InlineData(Direction4.South)]
+    [InlineData(Direction4.West)]
+    [InlineData(Direction4.East)]
+    [InlineData(Direction4.North)]
+    public void DirectionExtensions_FromVector4_WhenZero_ReturnsExactFallback(Direction4 fallback)
+    {
+        Direction4 result = DirectionExtensions.FromVector4(Vector2.Zero, fallback);
+        result.Should().Be(fallback);
+    }
 }

@@ -90,7 +90,10 @@ public sealed class InventoryCodecAndCatalogTests
         axe.Capabilities.Should().Be(ToolCapabilities.ChopFlora);
         axe.FloraHarvestDamage.Should().Be(40f);
         s_rules.Items.GetRequired(StarterGameCatalog.HuntingBow).ProjectileSpeed.Should().Be(520f);
-        s_rules.Items.GetRequired(StarterGameCatalog.WoodWallKit).PlaceableStructureType.Should().Be(1);
+        ItemArchetype woodHammer = s_rules.Items.GetRequired(StarterGameCatalog.WoodHammer);
+        woodHammer.Category.Should().Be(ItemCategory.Tool);
+        woodHammer.Capabilities.Should().HaveFlag(ToolCapabilities.Build);
+        woodHammer.HarvestTier.Should().Be(1);
         s_rules.Items.TryGet(s_rules.ItemCatalog.ResolveId("ember_blade"), out ItemArchetype? blade).Should().BeTrue("items beyond the starter set are simulated too");
         blade!.Capabilities.Should().HaveFlag(ToolCapabilities.MeleeWeapon);
     }
@@ -179,8 +182,8 @@ public sealed class InventoryCodecAndCatalogTests
         }
 
         fullBag.SetSlot(PlayerInventoryLayout.BagLimit - 1, new ItemSlot(StarterGameCatalog.WoodLog, 10));
-        s_rules.Recipes.TryGet(1, out CraftingRecipe? wallRecipe).Should().BeTrue();
-        PlayerInventoryLayout.TryCraftInBag(fullBag, wallRecipe!, s_rules.GetMaxStackSize(StarterGameCatalog.WoodWallKit)).Should().BeFalse();
+        s_rules.Recipes.TryGet(1, out CraftingRecipe? plankRecipe).Should().BeTrue();
+        PlayerInventoryLayout.TryCraftInBag(fullBag, plankRecipe!, s_rules.GetMaxStackSize(StarterGameCatalog.WoodHammer)).Should().BeFalse();
         fullBag.GetSlot(PlayerInventoryLayout.HeadSlot).IsEmpty.Should().BeTrue();
 
         // The codec preserves UpgradeLevel and an explicit InstanceId.
@@ -191,13 +194,6 @@ public sealed class InventoryCodecAndCatalogTests
         InventoryBinaryCodec.TryDeserializeInto(v2Bytes, v2Restored).Should().BeTrue();
         v2Restored.GetSlot(2).UpgradeLevel.Should().Be(7);
         v2Restored.GetSlot(2).InstanceId.Should().Be(42UL);
-
-        // Zone scaling produces monotonically stronger monster stats for deeper tiers.
-        ScaledMonsterStats scaled = WorldActorCatalog.ScaleMonsterForZone(WorldActorCatalog.RockGolem, 3);
-        scaled.Level.Should().BeGreaterThan(3);
-        scaled.MaxHealth.Should().BeGreaterThan(150f);
-        scaled.AttackDamage.Should().BeGreaterThan(16f);
-        scaled.ExperienceReward.Should().BeGreaterThan(25U);
 
         // Class starter loadouts grant Vanguard sword, Ranger HuntingBow, Arcanist ArcaneStaff (+MaxMP), and armor slots across all 3 classes.
         InventoryContainer vanguardBag = new(PlayerInventoryLayout.TotalCapacity);
@@ -224,7 +220,7 @@ public sealed class InventoryCodecAndCatalogTests
         ItemSlot bowSlot = rangerBag.GetSlot(2);
         ToolUsagePolicy.EvaluatePropStrike(s_rules, in bowSlot, ToolTargetKind.Mineral, 1).Outcome.Should().Be(ToolStrikeOutcome.BladeBluntOnStone);
 
-        ScaledMonsterStats archer = WorldActorCatalog.ScaleMonsterForZone(WorldActorCatalog.SkeletonArcher, 1);
+        MonsterArchetypeSpec archer = WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.SkeletonArcher);
         archer.AttackRange.Should().BeGreaterThan(200f);
         archer.ProjectileSpeed.Should().BeGreaterThan(0f);
 
@@ -255,9 +251,9 @@ public sealed class InventoryCodecAndCatalogTests
         decodedProg.GetAttribute(PrimaryAttributeId.Power).Should().Be(4);
         decodedProg.GetSkillRank(SkillCatalog.WhirlwindId).Should().Be(2);
         decodedProg.GetSkillRank(SkillCatalog.ArcaneNovaId).Should().Be(1);
-        CharacterSkillMaskHelper.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.WhirlwindId).Should().BeTrue();
-        CharacterSkillMaskHelper.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.ArcaneNovaId).Should().BeTrue();
-        CharacterSkillMaskHelper.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.VitalSurgeId).Should().BeFalse();
+        CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.WhirlwindId).Should().BeTrue();
+        CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.ArcaneNovaId).Should().BeTrue();
+        CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.VitalSurgeId).Should().BeFalse();
 
         DerivedCharacterStats boosted = CharacterStatCalculator.Compute(s_rules, s_progression, 5, mageBag, 2, allocated);
         DerivedCharacterStats unboosted = CharacterStatCalculator.Compute(s_rules, s_progression, 5, mageBag, 2, null);
@@ -272,9 +268,10 @@ public sealed class InventoryCodecAndCatalogTests
         s_rules.Items.TryGet(StarterGameCatalog.ShamanStaff, out ItemArchetype? shamanStaff).Should().BeTrue();
         shamanStaff!.Capabilities.HasFlag(ToolCapabilities.MagicFocus).Should().BeTrue();
         WorldActorCatalog.GetNpcSpec(WorldActorCatalog.MasterBlacksmith).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeTrue();
-        WorldActorCatalog.GetNpcSpec(WorldActorCatalog.HarbourMaster).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeFalse();
-        WorldActorCatalog.ScaleMonsterForZone(WorldActorCatalog.OrcShaman, 1).ProjectileSpeed.Should().BeGreaterThan(0f);
-        WorldActorCatalog.ScaleMonsterForZone(WorldActorCatalog.CrimsonDemon, 1).AttackDamage.Should().BeGreaterThan(25f);
+        WorldActorCatalog.GetNpcSpec(WorldActorCatalog.VillageGuard).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeFalse();
+        WorldActorCatalog.GetNpcSpec(WorldActorCatalog.ShrineKeeper).Capabilities.HasFlag(NpcCapabilities.Shrine).Should().BeTrue();
+        WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.OrcShaman).ProjectileSpeed.Should().BeGreaterThan(0f);
+        WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.CrimsonDemon).BaseAttackDamage.Should().BeGreaterThan(25f);
 
         // TryCraftInBag must NOT consume equipped armor (36..39) or forge-enhanced (+1+) ingredients
         s_rules.Recipes.TryGet(15, out CraftingRecipe? ironHelmRecipe).Should().BeTrue();
@@ -284,42 +281,35 @@ public sealed class InventoryCodecAndCatalogTests
     }
 
     [Fact]
-    public void All_StructureTypes_Are_Craftable_And_Monster_Scaling_Grows_With_Distance_And_Night()
+    public void All_BuildHammers_Are_Craftable_And_Monster_Drops_Are_Valid_Items()
     {
-        for (byte structureType = 1; structureType <= 8; structureType++)
+        uint[] hammers = [StarterGameCatalog.WoodHammer, StarterGameCatalog.IronHammer, StarterGameCatalog.CrystalHammer];
+        for (int i = 0; i < hammers.Length; i++)
         {
-            uint kitId = s_rules.ResolveStructureKitItemId(structureType);
-            kitId.Should().NotBe(0U, $"StructureType {structureType} must have a placeable kit item");
-            s_rules.Items.TryGet(kitId, out ItemArchetype? kitDef).Should().BeTrue();
-            kitDef!.Category.Should().Be(ItemCategory.Placeable);
+            uint hammerId = hammers[i];
+            byte expectedTier = (byte)(i + 1);
+            s_rules.Items.TryGet(hammerId, out ItemArchetype? hammerDef).Should().BeTrue($"hammer {hammerId} must exist");
+            hammerDef!.Category.Should().Be(ItemCategory.Tool);
+            hammerDef.Capabilities.Should().HaveFlag(ToolCapabilities.Build);
+            hammerDef.HarvestTier.Should().Be(expectedTier);
 
             bool hasRecipe = false;
             foreach (CraftingRecipe rec in s_rules.Recipes.All)
             {
-                if (rec.Output.ItemId == kitId)
+                if (rec.Output.ItemId == hammerId)
                 {
                     hasRecipe = true;
                     break;
                 }
             }
 
-            hasRecipe.Should().BeTrue($"StructureType {structureType} kit {kitId} must have a crafting recipe");
+            hasRecipe.Should().BeTrue($"Builder's Hammer {hammerId} must have a crafting recipe");
         }
 
-        // Distance-from-spawn scaling & night empowerment
-        ScaledMonsterStats nearDay = WorldActorCatalog.ScaleMonster(WorldActorCatalog.FrostWolf, 0, distanceTilesFromSpawn: 15f, isNight: false);
-        ScaledMonsterStats farDay = WorldActorCatalog.ScaleMonster(WorldActorCatalog.FrostWolf, 0, distanceTilesFromSpawn: 250f, isNight: false);
-        ScaledMonsterStats farNight = WorldActorCatalog.ScaleMonster(WorldActorCatalog.FrostWolf, 0, distanceTilesFromSpawn: 250f, isNight: true);
-
-        farDay.Level.Should().BeGreaterThan(nearDay.Level);
-        farDay.MaxHealth.Should().BeGreaterThan(nearDay.MaxHealth);
-        farDay.AttackDamage.Should().BeGreaterThan(nearDay.AttackDamage);
-        farDay.ExperienceReward.Should().BeGreaterThan(nearDay.ExperienceReward);
-
-        farNight.MaxHealth.Should().BeGreaterThan(farDay.MaxHealth);
-        farNight.AttackDamage.Should().BeGreaterThan(farDay.AttackDamage);
-        farNight.MoveSpeed.Should().BeGreaterThan(farDay.MoveSpeed);
-        farNight.ExperienceReward.Should().BeGreaterThan(farDay.ExperienceReward);
+        ItemSlot[] tier1Bag = [new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f)];
+        s_rules.HasBuildToolForTier(tier1Bag, 0).Should().BeTrue();
+        s_rules.HasBuildToolForTier(tier1Bag, 1).Should().BeTrue();
+        s_rules.HasBuildToolForTier(tier1Bag, 2).Should().BeFalse();
 
         // Monster economy drops must all be valid catalog items
         ushort[] monsters =
@@ -331,10 +321,18 @@ public sealed class InventoryCodecAndCatalogTests
             WorldActorCatalog.SkeletonArcher,
             WorldActorCatalog.OrcShaman,
             WorldActorCatalog.CrimsonDemon,
+            WorldActorCatalog.OrcWarlord,
+            WorldActorCatalog.SlimeKing,
+            WorldActorCatalog.ShoreCrab,
+            WorldActorCatalog.PiranhaSlime,
+            WorldActorCatalog.DriftJelly,
+            WorldActorCatalog.AbyssEel,
+            WorldActorCatalog.AbyssLeviathan,
         ];
         foreach (ushort m in monsters)
         {
             MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(m);
+            spec.ArchetypeId.Should().Be(m, $"archetype {m} should resolve to its own spec instead of falling back to WildSlime");
             s_rules.Items.TryGet(spec.DropItemId, out _).Should().BeTrue();
             if (spec.SecondaryDropItemId != 0U)
             {

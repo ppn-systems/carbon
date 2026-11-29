@@ -3,41 +3,14 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Carbon.Abstractions.World;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Identity;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
+using Carbon.Application.World.Replication.Messages;
 
 namespace Carbon.Application.World.Replication;
-
-/// <summary>The identity half of an <see cref="EntitySpawnSnapshot"/>: what an entity is and wears.</summary>
-internal readonly record struct SpawnIdentity(
-    EntityKind Kind,
-    string Name,
-    ushort Archetype,
-    ushort HeadId,
-    ushort ChestId,
-    ushort LegsId,
-    ushort FeetId,
-    ushort WeaponId,
-    ushort Level,
-    int LootCount,
-    byte WeaponUpgrade,
-    LootCurrency LootCurrency = LootCurrency.None,
-    ulong LootOwnerNetworkId = 0UL,
-    uint LootProtectionMs = 0U,
-    CharacterLook Look = default)
-{
-    /// <summary>Gets the identity used for an entity the world knows nothing more about.</summary>
-    public static SpawnIdentity Unknown { get; } = new(EntityKind.Player, "Adventurer", 0, 0, 0, 0, 0, 0, 1, 0, 0);
-}
-
-/// <summary>Resolves the <see cref="SpawnIdentity"/> of a replicated entity.</summary>
-internal delegate SpawnIdentity SpawnIdentityResolver(ulong networkId);
 
 /// <summary>
 /// Area-of-interest replication (audit SOLID-1, extracted from <see cref="AuthoritativeWorld"/>). Per observer and tick
@@ -55,7 +28,6 @@ internal sealed class AoiReplicator
     private readonly List<ulong> _entered = new(64);
     private readonly List<ulong> _visible = new(128);
     private readonly List<ulong> _exited = new(64);
-    private readonly List<Entity> _dirtyReset = new(256);
 
     /// <summary>Initializes a new instance of the <see cref="AoiReplicator"/> class.</summary>
     public AoiReplicator(
@@ -152,20 +124,7 @@ internal sealed class AoiReplicator
     }
 
     /// <summary>Clears the dirty flags of every active entity once all observers were replicated.</summary>
-    public void ClearDirtyFlags()
-    {
-        _dirtyReset.Clear();
-        ReadOnlySpan<Entity> activeEntities = CollectionsMarshal.AsSpan((List<Entity>)_simulation.Entities.ActiveEntities);
-        for (int i = 0; i < activeEntities.Length; i++)
-        {
-            _dirtyReset.Add(activeEntities[i]);
-        }
-
-        for (int i = 0; i < _dirtyReset.Count; i++)
-        {
-            _simulation.ClearDirtyFlags(_dirtyReset[i]);
-        }
-    }
+    public void ClearDirtyFlags() => _simulation.ClearAllDirtyFlags();
 
     /// <summary>Builds the spawn snapshot of a replicated entity: its physical state plus its <see cref="SpawnIdentity"/>.</summary>
     public bool TryBuildSpawnSnapshot(ulong networkId, out EntitySpawnSnapshot snapshot)

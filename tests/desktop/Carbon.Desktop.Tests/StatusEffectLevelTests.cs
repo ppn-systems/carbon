@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;
@@ -24,6 +24,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>ADR-036 D6: effect levels as Roman numerals on the strip icon, in the tooltip and in the details panel.</summary>
+[Collection("GameText")]
 public sealed class StatusEffectLevelTests
 {
     private static readonly Localizer s_english = CreateLocalizer("en");
@@ -85,7 +86,7 @@ public sealed class StatusEffectLevelTests
         GameText.Current = s_english;
         try
         {
-            LocalStatusEffect poison = new(1, 2, 8f, 10f, 4f, 1, 106, Level: 2);
+            LocalStatusEffect poison = new(1, 2, 8f, 10f, 0.065f, 1, 106, Level: 2);
             LocalStatusEffect rested = new(9, 1, 300f, 600f, 1.25f, 5, 0);
             IWorldReadModel world = Substitute.For<IWorldReadModel>();
             world.LocalStatusEffects.Returns([poison, rested]);
@@ -101,6 +102,7 @@ public sealed class StatusEffectLevelTests
             strip.PanelTitle.Should().Be("Poisoned II");
             strip.PanelLines.Should().Contain("Level: II", "the details panel states the level");
             strip.PanelLines.Should().Contain("Stacks: 2", "level and stacks are shown apart");
+            strip.PanelLines.Should().Contain("6.5% max HP every 2s");
         }
         finally
         {
@@ -138,14 +140,14 @@ public sealed class StatusEffectLevelTests
     {
         using StatusEffectSync sync = new()
         {
-            EffectIds = [1, 2, 3],
-            Stacks = [2, 1, 1],
-            RemainingMs = [8000U, 2000U, 4000U],
-            DurationMs = [10_000U, 3000U, 6000U],
-            Magnitudes = [4f, 0.5f, 1.25f],
-            SourceKinds = [1, 1, 1],
-            SourceIds = [106, 101, 103],
-            Levels = [2, 0],
+            EffectIds = new ushort[] { 1, 2, 3 },
+            Stacks = new byte[] { 2, 1, 1 },
+            RemainingMs = new uint[] { 8000U, 2000U, 4000U },
+            DurationMs = new uint[] { 10_000U, 3000U, 6000U },
+            Magnitudes = new float[] { 4f, 0.5f, 1.25f },
+            SourceKinds = new byte[] { 1, 1, 1 },
+            SourceIds = new ushort[] { 106, 101, 103 },
+            Levels = new byte[] { 2, 0 },
         };
 
         LocalStatusEffect[] effects = MultiplayerSession.ToLocalStatusEffects(sync);

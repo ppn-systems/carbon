@@ -13,7 +13,7 @@ namespace Carbon.Abstractions.World;
 public interface IWorldInventoryService
 {
     /// <summary>Copies occupied inventory slots for the session bound to <paramref name="connectionId"/>.</summary>
-    bool GetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output);
+    bool TryGetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output);
 
     /// <summary>Queues updating the selected hotbar slot and harvest tier; completes after the next tick (ADR-017).</summary>
     ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(ulong connectionId, byte slotIndex);

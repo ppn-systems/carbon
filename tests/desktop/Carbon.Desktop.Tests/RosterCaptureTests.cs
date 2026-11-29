@@ -22,10 +22,10 @@ public sealed class RosterCaptureTests
     public async Task RegisterWithHeroesAsync_AfterRegistering_CreatesTwoHeroesWithDifferentLooks()
     {
         IWorldSession session = Substitute.For<IWorldSession>();
-        session.RegisterAsync(default!, default, default!, default!, default).ReturnsForAnyArgs(new AuthenticationResult(true, "ok"));
+        session.RegisterAsync(default!, default, default!, default!, default).ReturnsForAnyArgs(new AuthOutcome(true, "ok"));
         session.CreateCharacterAsync(default!, default, default).ReturnsForAnyArgs((true, "Created"));
 
-        AuthenticationResult result = await RosterCapture.RegisterWithHeroesAsync(session, s_server, new DesktopOptions()).ConfigureAwait(true);
+        AuthOutcome result = await RosterCapture.RegisterWithHeroesAsync(session, s_server, new DesktopOptions()).ConfigureAwait(true);
 
         result.Succeeded.Should().BeTrue();
         await session.Received(1).CreateCharacterAsync("Ayla", new CharacterLook(1, 1, [2, 1, 2, 1]), Arg.Any<CancellationToken>()).ConfigureAwait(true);
@@ -36,9 +36,9 @@ public sealed class RosterCaptureTests
     public async Task RegisterWithHeroesAsync_WhenRegistrationFails_CreatesNoHero()
     {
         IWorldSession session = Substitute.For<IWorldSession>();
-        session.RegisterAsync(default!, default, default!, default!, default).ReturnsForAnyArgs(new AuthenticationResult(false, "taken"));
+        session.RegisterAsync(default!, default, default!, default!, default).ReturnsForAnyArgs(new AuthOutcome(false, "taken"));
 
-        AuthenticationResult result = await RosterCapture.RegisterWithHeroesAsync(session, s_server, new DesktopOptions()).ConfigureAwait(true);
+        AuthOutcome result = await RosterCapture.RegisterWithHeroesAsync(session, s_server, new DesktopOptions()).ConfigureAwait(true);
 
         result.Succeeded.Should().BeFalse("the failure is passed on so the start screen reports it");
         await session.DidNotReceiveWithAnyArgs().CreateCharacterAsync(default!, default, default).ConfigureAwait(true);

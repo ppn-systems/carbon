@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Graphics.Fonts.Model;
@@ -8,7 +7,7 @@ namespace Carbon.Graphics.Fonts.Model;
 /// <summary>
 /// Represents a single character glyph within a font atlas, defining its texture boundary and placement metrics.
 /// </summary>
-public readonly struct FontGlyph : IEquatable<FontGlyph>
+public readonly record struct FontGlyph
 {
     /// <summary>
     /// Gets the Unicode code point of this character.
@@ -84,30 +83,4 @@ public readonly struct FontGlyph : IEquatable<FontGlyph>
         this.XAdvance = xAdvance;
         this.Page = page;
     }
-
-    /// <inheritdoc/>
-    public bool Equals(FontGlyph other) =>
-        this.Character == other.Character
-        && this.Bounds.Equals(other.Bounds)
-        && Math.Abs(this.XOffset - other.XOffset) < 0.0001f
-        && Math.Abs(this.YOffset - other.YOffset) < 0.0001f
-        && Math.Abs(this.XAdvance - other.XAdvance) < 0.0001f
-        && this.Page == other.Page;
-
-    /// <inheritdoc/>
-    public override bool Equals(object? obj) => obj is FontGlyph other && this.Equals(other);
-
-    /// <inheritdoc/>
-    public override int GetHashCode() =>
-        HashCode.Combine(this.Character, this.Bounds, this.XOffset, this.YOffset, this.XAdvance, this.Page);
-
-    /// <summary>
-    /// Compares two <see cref="FontGlyph"/> instances for equality.
-    /// </summary>
-    public static bool operator ==(FontGlyph left, FontGlyph right) => left.Equals(right);
-
-    /// <summary>
-    /// Compares two <see cref="FontGlyph"/> instances for inequality.
-    /// </summary>
-    public static bool operator !=(FontGlyph left, FontGlyph right) => !left.Equals(right);
 }

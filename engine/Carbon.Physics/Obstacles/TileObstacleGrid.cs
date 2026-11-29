@@ -94,13 +94,13 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
     }
 
     /// <summary>
-    /// Computes the world-space <see cref="AABB2D"/> bounding box of a tile.
+    /// Computes the world-space <see cref="Aabb2D"/> bounding box of a tile.
     /// </summary>
-    public AABB2D TileToAABB(int tileX, int tileY)
+    public Aabb2D TileToAabb(int tileX, int tileY)
     {
         float minX = tileX * _tileSize;
         float minY = tileY * _tileSize;
-        return new AABB2D(new Vector2(minX, minY), new Vector2(minX + _tileSize, minY + _tileSize));
+        return new Aabb2D(new Vector2(minX, minY), new Vector2(minX + _tileSize, minY + _tileSize));
     }
 
     /// <inheritdoc/>
@@ -111,7 +111,7 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
         this.ResolveCircle(ref position, radius, out pushNormal);
 
     /// <inheritdoc/>
-    public bool ResolveAabbCollision(ref Vector2 position, in AABB2D localBox, out Vector2 pushNormal) =>
+    public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal) =>
         this.ResolveAabb(ref position, in localBox, out pushNormal);
 
     /// <summary>
@@ -121,9 +121,9 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
     /// <param name="localBox">Entity local-space bounding box relative to <paramref name="position"/>.</param>
     /// <param name="pushNormal">Output normalized pushout direction.</param>
     /// <returns><see langword="true"/> if any obstacle collision was resolved; otherwise, <see langword="false"/>.</returns>
-    public bool ResolveAabb(ref Vector2 position, in AABB2D localBox, out Vector2 pushNormal)
+    public bool ResolveAabb(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal)
     {
-        AABB2D worldBox = localBox.Offset(position);
+        Aabb2D worldBox = localBox.Offset(position);
         int minX = (int)MathF.Floor(worldBox.Min.X * _invTileSize);
         int maxX = (int)MathF.Floor(worldBox.Max.X * _invTileSize);
         int minY = (int)MathF.Floor(worldBox.Min.Y * _invTileSize);
@@ -141,7 +141,7 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
                     continue;
                 }
 
-                AABB2D tileBox = this.TileToAABB(tx, ty);
+                Aabb2D tileBox = this.TileToAabb(tx, ty);
                 if (EntitySeparation.ResolveStaticAabb(ref position, in localBox, in tileBox, ref pushNormal))
                 {
                     resolvedAny = true;
@@ -192,7 +192,7 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
                     continue;
                 }
 
-                AABB2D tileBox = this.TileToAABB(tx, ty);
+                Aabb2D tileBox = this.TileToAabb(tx, ty);
 
                 // Find closest point on the solid tile AABB to circle center
                 float closestX = Math.Clamp(circlePosition.X, tileBox.Min.X, tileBox.Max.X);
@@ -290,8 +290,8 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
             {
                 if (!_solidTiles[(ty * _width) + tx].Equals(0))
                 {
-                    AABB2D box = this.TileToAABB(tx, ty);
-                    if (Raycaster2D.IntersectAABB(ray, box, out RaycastHit2D tileHit))
+                    Aabb2D box = this.TileToAabb(tx, ty);
+                    if (Raycaster2D.IntersectAabb(ray, box, out RaycastHit2D tileHit))
                     {
                         if (tileHit.Distance < closestDistance)
                         {

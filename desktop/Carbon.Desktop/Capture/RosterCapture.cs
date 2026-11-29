@@ -21,12 +21,12 @@ internal static class RosterCapture
 
     /// <summary>Registers <paramref name="options"/>' account on <paramref name="server"/> and creates the sample heroes.</summary>
     /// <returns>The registration result; heroes are only created after a successful registration.</returns>
-    public static async Task<AuthenticationResult> RegisterWithHeroesAsync(IWorldSession session, GameServer server, DesktopOptions options)
+    public static async Task<AuthOutcome> RegisterWithHeroesAsync(IWorldSession session, GameServer server, DesktopOptions options)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(server);
         ArgumentNullException.ThrowIfNull(options);
-        AuthenticationResult result = await session.RegisterAsync(server.Host, server.Port, options.Username, options.Password).ConfigureAwait(false);
+        AuthOutcome result = await session.RegisterAsync(server.Host, server.Port, options.Username, options.Password).ConfigureAwait(false);
         if (!result.Succeeded)
         {
             return result;

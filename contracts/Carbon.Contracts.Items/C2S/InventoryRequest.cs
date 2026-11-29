@@ -11,6 +11,7 @@ namespace Carbon.Contracts.Items.C2S;
 /// Server streams <see cref="S2C.InventorySlotItem"/> ending with a terminator frame.
 /// </summary>
 [Packet]
+[PacketIdempotent]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
 public sealed partial class InventoryRequest : PacketBase<InventoryRequest>, IPacketStaticOpcode

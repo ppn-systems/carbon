@@ -44,7 +44,7 @@ public sealed class StaminaMeterTests
 
         meter.Current.Should().Be(33f);
         meter.RegenDelayRemaining.Should().Be(1.5f);
-        meter.Exhausted.Should().BeFalse();
+        meter.IsExhausted.Should().BeFalse();
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class StaminaMeterTests
         meter.TrySpend(7f, s_testConfig).Should().BeFalse();
 
         meter.Current.Should().Be(6f, "a refused action costs nothing");
-        meter.Exhausted.Should().BeTrue("trying to act beyond the pool exhausts the body, so it cannot trickle-spam at low stamina");
+        meter.IsExhausted.Should().BeTrue("trying to act beyond the pool exhausts the body, so it cannot trickle-spam at low stamina");
         meter.CanAfford(3f).Should().BeFalse("an exhausted body refuses even cheap actions");
     }
 
@@ -67,7 +67,7 @@ public sealed class StaminaMeterTests
         meter.TrySpend(7f, s_testConfig).Should().BeTrue();
 
         meter.Current.Should().Be(0f);
-        meter.Exhausted.Should().BeTrue();
+        meter.IsExhausted.Should().BeTrue();
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class StaminaMeterTests
         }
 
         sprintTicks.Should().BeInRange(30, 31, "15 stamina at 15/s is one second of sprint");
-        meter.Exhausted.Should().BeTrue();
+        meter.IsExhausted.Should().BeTrue();
 
         // Regen to just under half the pool: still exhausted, still no sprint.
         meter.Regenerate(1.5f, Max, 6f, s_testConfig);
@@ -139,7 +139,7 @@ public sealed class StaminaMeterTests
         meter.TryDrain(0.5f, s_testConfig).Should().BeFalse();
 
         meter.Regenerate(0.2f / 6f, Max, 6f, s_testConfig);
-        meter.Exhausted.Should().BeFalse();
+        meter.IsExhausted.Should().BeFalse();
         meter.CanSprint.Should().BeTrue();
     }
 
@@ -152,8 +152,26 @@ public sealed class StaminaMeterTests
         meter.Refill(Max);
 
         meter.Current.Should().Be(Max);
-        meter.Exhausted.Should().BeFalse();
+        meter.IsExhausted.Should().BeFalse();
         meter.RegenDelayRemaining.Should().Be(0f);
+    }
+
+    [Fact]
+    public void Restore_ClampsToMaxAndIgnoresNonPositiveOrFull()
+    {
+        StaminaMeter meter = new(20f);
+        meter.Restore(0f, Max).Should().BeFalse();
+        meter.Restore(-5f, Max).Should().BeFalse();
+        meter.Current.Should().Be(20f);
+
+        meter.Restore(30f, Max).Should().BeTrue();
+        meter.Current.Should().Be(50f);
+
+        meter.Restore(80f, Max).Should().BeTrue();
+        meter.Current.Should().Be(Max);
+
+        meter.Restore(10f, Max).Should().BeFalse();
+        meter.Current.Should().Be(Max);
     }
 
     [Fact]

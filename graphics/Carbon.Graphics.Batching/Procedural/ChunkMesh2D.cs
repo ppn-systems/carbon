@@ -5,7 +5,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Buffers;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
 using VertexArray = Carbon.Graphics.OpenGL.Buffers.VertexArray;
@@ -36,7 +35,7 @@ public sealed class ChunkMesh2D : IDisposable
     /// <summary>
     /// Gets the number of indices in this chunk mesh.
     /// </summary>
-    public uint IndexCount => _ebo.IndexCount;
+    public uint IndexCount { get; }
 
     /// <summary>
     /// Gets a value indicating whether this chunk contains no geometry.
@@ -61,10 +60,10 @@ public sealed class ChunkMesh2D : IDisposable
         _device = device ?? throw new ArgumentNullException(nameof(device));
         this.TextureAtlas = textureAtlas ?? throw new ArgumentNullException(nameof(textureAtlas));
         this.WorldBounds = worldBounds;
+        this.IndexCount = (uint)indices.Length;
 
-        GlStateCache stateCache = device is GraphicsDevice concrete
-            ? concrete.StateCache
-            : throw new ArgumentException("Device must be a valid GraphicsDevice instance.", nameof(device));
+        GlStateCache stateCache = device.StateCache
+            ?? throw new ArgumentException("The graphics device must expose a valid StateCache.", nameof(device));
 
         // Unbind any active VAO so new buffer allocations cannot corrupt previously bound VAO state
         stateCache.BindVertexArray(0);

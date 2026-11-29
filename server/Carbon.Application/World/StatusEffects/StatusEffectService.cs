@@ -115,14 +115,6 @@ internal sealed class StatusEffectService
     public bool IsStunned(Entity entity) =>
         this.TryGetBuffer(entity, out StatusEffectBuffer buffer) && (buffer.ActiveControlMask & CrowdControlMask.Stunned) != 0;
 
-    /// <summary>Gets the multiplier on damage <paramref name="entity"/> deals (weakness, ADR-036 D9).</summary>
-    public float GetDamageDealtMultiplier(Entity entity) =>
-        this.TryGetBuffer(entity, out StatusEffectBuffer buffer) ? buffer.DamageDealtMultiplier : 1f;
-
-    /// <summary>Gets the multiplier on the view (AoI) radius of <paramref name="entity"/> (blindness, ADR-036 D9).</summary>
-    public float GetViewRadiusMultiplier(Entity entity) =>
-        this.TryGetBuffer(entity, out StatusEffectBuffer buffer) ? buffer.ViewRadiusMultiplier : 1f;
-
     /// <summary>Puts out every effect water removes (burning) while <paramref name="tier"/> is at least shallow (ADR-036 D9).</summary>
     /// <returns>Whether an effect was removed.</returns>
     public bool ExtinguishInWater(Entity entity, WaterDepthTier tier) =>
@@ -358,17 +350,15 @@ internal sealed class StatusEffectService
 
     /// <summary>
     /// Restores persisted effects at world entry (ADR-029 D8, ADR-036 D5). A value starting with the <c>v2</c> token holds
-    /// <c>key:remainingMs:stacks:level</c> entries; any other value is the ADR-029 format <c>key:remainingMs:stacks</c> and
-    /// loads at level 1. Unknown keys and malformed entries are skipped, durations and levels are clamped to the definition.
-    /// A record saved before ADR-029 restores <c>poisoned</c> from the needs poison seconds.
+    /// <c>key:remainingMs:stacks:level</c> entries; any other value uses <c>key:remainingMs:stacks</c> at level 1. Unknown
+    /// keys and malformed entries are skipped, durations and levels are clamped to the definition.
     /// <paramref name="persistedOnly"/> false also accepts effects that are never saved, at any duration (the screenshot debug
     /// override).
     /// </summary>
-    public void Restore(Entity entity, string persisted, float legacyPoisonSeconds, NeedsConfig needsConfig, bool persistedOnly = true)
+    public void Restore(Entity entity, string persisted, NeedsConfig needsConfig, bool persistedOnly = true)
     {
         ArgumentNullException.ThrowIfNull(needsConfig);
         _ = this.Attach(entity);
-        bool restoredAny = false;
         string[] items = (persisted ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         bool v2 = items.Length > 0 && string.Equals(items[0], FormatV2, StringComparison.Ordinal);
         for (int index = v2 ? 1 : 0; index < items.Length; index++)
@@ -390,13 +380,7 @@ internal sealed class StatusEffectService
             float maxSeconds = MaxRestoreSeconds(def, needsConfig);
             // The screenshot debug override (persistedOnly false) may hold an effect longer than one application lasts.
             float seconds = persistedOnly ? MathF.Min(remainingMs / 1000f, maxSeconds) : remainingMs / 1000f;
-            restoredAny |= this.Apply(entity, def, Entity.Null, StatusSource.None, 0, seconds, stacks, level);
-        }
-
-        if (!restoredAny && float.IsFinite(legacyPoisonSeconds) && legacyPoisonSeconds > 0f &&
-            this.Catalog.TryGetByKey(StatusEffectKeys.Poisoned, out StatusEffectDefinition poisoned))
-        {
-            _ = this.Apply(entity, poisoned, Entity.Null, StatusSource.Food, 0, MathF.Min(legacyPoisonSeconds, MaxRestoreSeconds(poisoned, needsConfig)));
+            _ = this.Apply(entity, def, Entity.Null, StatusSource.None, 0, seconds, stacks, level);
         }
     }
 

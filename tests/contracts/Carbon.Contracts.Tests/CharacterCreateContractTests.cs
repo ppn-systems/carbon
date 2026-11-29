@@ -25,8 +25,8 @@ public sealed class CharacterCreateContractTests
             .Select(p => (p.Name, p.GetCustomAttribute<SerializeOrderAttribute>()!.Order))
             .OrderBy(f => f.Order)];
 
-        // Orders 1 (packed preset, protocol 8) and 2 (starting class, protocol 2) stay retired gaps (ADR-038 D4).
-        Assert.Equal([("CharacterName", 0), ("RaceId", 3), ("BodyType", 4), ("AppearanceOptions", 5)], wireFields);
+        // Fields are contiguous 0..N-1 (RaceId, BodyType, AppearanceOptions replaced legacy fields).
+        Assert.Equal([("CharacterName", 0), ("RaceId", 1), ("BodyType", 2), ("AppearanceOptions", 3)], wireFields);
     }
 
     [Fact]

@@ -1,0 +1,65 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Microsoft.Data.Sqlite;
+
+namespace Carbon.Infrastructure.Persistence.Sqlite;
+
+/// <summary>SQLite store of trader sales per restock epoch (<c>trader_stock</c>, ADR-025).</summary>
+public sealed class SqliteTraderStockStore : ITraderStockStore
+{
+    private readonly SqliteConnectionFactory _factory;
+
+    /// <summary>Initializes a new instance of the <see cref="SqliteTraderStockStore"/> class.</summary>
+    /// <param name="factory">SQLite connection factory.</param>
+    public SqliteTraderStockStore(SqliteConnectionFactory factory) =>
+        _factory = factory ?? throw new ArgumentNullException(nameof(factory));
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<PersistedTraderSales>> LoadAllAsync(CancellationToken ct = default)
+    {
+        SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        SqliteCommand cmd = new(PersistenceStoreSql.TraderStockLoadAllSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        return await PersistenceStoreSql.ReadTraderStocksAsync(cmd, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task SaveBatchAsync(IReadOnlyList<PersistedTraderSales> sales, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(sales);
+        if (sales.Count == 0)
+        {
+            return;
+        }
+
+        SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
+        SqliteCommand cmd = new(PersistenceStoreSql.TraderStockUpsertSql, conn, tx);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        SqliteParameter pKey = cmd.Parameters.Add("@key", SqliteType.Integer);
+        SqliteParameter pEpoch = cmd.Parameters.Add("@epoch", SqliteType.Integer);
+        SqliteParameter pSold = cmd.Parameters.Add("@sold", SqliteType.Blob);
+        SqliteParameter pUpdated = cmd.Parameters.Add("@updated", SqliteType.Integer);
+        await cmd.PrepareAsync(ct).ConfigureAwait(false);
+        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        for (int i = 0; i < sales.Count; i++)
+        {
+            pKey.Value = sales[i].TraderKey;
+            pEpoch.Value = sales[i].Epoch;
+            pSold.Value = sales[i].Sold;
+            pUpdated.Value = now;
+            _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+}

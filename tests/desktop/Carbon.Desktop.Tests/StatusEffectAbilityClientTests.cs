@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;
@@ -18,6 +19,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>ADR-036 D9–D10 on the client: telegraph tints, the blindness edge and the new magnitude lines.</summary>
+[Collection("GameText")]
 public sealed class StatusEffectAbilityClientTests
 {
     private static readonly StatusEffectCatalog s_shipped = StatusEffectCatalog.LoadShippedDefaults();

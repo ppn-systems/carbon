@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Economy.Config;
+using Carbon.Economy.Trading;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
@@ -20,12 +21,14 @@ public sealed class PriceBook
     /// </summary>
     /// <param name="items">Item catalog.</param>
     /// <param name="config">Economy tunables.</param>
-    public PriceBook(ItemCatalog items, EconomyConfig config)
+    /// <param name="traders">Optional trader catalog used to compute maximum specialized buyback prices.</param>
+    public PriceBook(ItemCatalog items, EconomyConfig config, TraderCatalog? traders = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(config);
         this.Items = items;
         this.Config = config;
+        this.Traders = traders;
     }
 
     /// <summary>Gets the item catalog.</summary>
@@ -33,6 +36,9 @@ public sealed class PriceBook
 
     /// <summary>Gets the economy tunables.</summary>
     public EconomyConfig Config { get; }
+
+    /// <summary>Gets the optional trader catalog used for maximum buyback pricing.</summary>
+    public TraderCatalog? Traders { get; }
 
     /// <summary>
     /// Gets the unit price a vendor charges, or <c>-1</c> when vendors do not sell the item.
@@ -68,14 +74,59 @@ public sealed class PriceBook
     }
 
     /// <summary>
-    /// Gets the unit price a vendor pays (always below the buy price), or <c>0</c> for unknown items.
+    /// Gets the unit price a vendor or trader pays (always below the buy price), or <c>0</c> for unknown items
+    /// or items the specified trader does not buy back.
     /// </summary>
     /// <param name="itemId">Item id.</param>
+    /// <param name="trader">Optional trader profile enforcing buyback specialization and ratio.</param>
     /// <returns>Unit sell price.</returns>
-    public long GetSellPrice(uint itemId) =>
-        this.Items.TryGet(itemId, out ItemCatalogEntry? item)
-            ? item.BasePrice * this.Config.Vendor.SellRatioPercent / 100
-            : 0;
+    public long GetSellPrice(uint itemId, TraderProfile? trader = null)
+    {
+        if (!this.Items.TryGet(itemId, out ItemCatalogEntry? item))
+        {
+            return 0;
+        }
+
+        if (trader is not null && !trader.AcceptsItem(item))
+        {
+            return 0;
+        }
+
+        int ratio = trader?.BuyRatioPercent ?? this.Config.Vendor.SellRatioPercent;
+        return item.BasePrice * ratio / 100;
+    }
+
+    /// <summary>
+    /// Gets the highest unit buyback price across the baseline vendor ratio and all loaded trader profiles,
+    /// or <c>0</c> for unknown items.
+    /// </summary>
+    /// <param name="itemId">Item id.</param>
+    /// <returns>Maximum unit sell price.</returns>
+    public long GetMaxSellPrice(uint itemId)
+    {
+        if (!this.Items.TryGet(itemId, out ItemCatalogEntry? item))
+        {
+            return 0;
+        }
+
+        long max = item.BasePrice * this.Config.Vendor.SellRatioPercent / 100;
+        if (this.Traders is not null)
+        {
+            foreach (TraderProfile profile in this.Traders.Profiles)
+            {
+                if (profile.AcceptsItem(item))
+                {
+                    long price = item.BasePrice * profile.BuyRatioPercent / 100;
+                    if (price > max)
+                    {
+                        max = price;
+                    }
+                }
+            }
+        }
+
+        return max;
+    }
 
     /// <summary>
     /// Gets the base value of every output of <paramref name="recipe"/>.

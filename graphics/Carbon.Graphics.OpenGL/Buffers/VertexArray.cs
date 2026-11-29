@@ -55,7 +55,6 @@ public sealed class VertexArray : IDisposable
         ArgumentNullException.ThrowIfNull(layout, nameof(layout));
 
         this.Bind();
-        _gl.BindBuffer(BufferTargetARB.ArrayBuffer, vertexBuffer.Handle);
         _stateCache.BindVertexBuffer(vertexBuffer.Handle);
 
         for (int i = 0; i < layout.Elements.Count; i++)
@@ -66,7 +65,7 @@ public sealed class VertexArray : IDisposable
                 element.Location,
                 element.ComponentCount,
                 element.Type,
-                element.Normalized,
+                element.IsNormalized,
                 layout.Stride,
                 (void*)element.Offset);
         }
@@ -82,7 +81,6 @@ public sealed class VertexArray : IDisposable
         ArgumentNullException.ThrowIfNull(indexBuffer, nameof(indexBuffer));
 
         this.Bind();
-        _gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, indexBuffer.Handle);
         _stateCache.BindIndexBuffer(indexBuffer.Handle);
     }
 

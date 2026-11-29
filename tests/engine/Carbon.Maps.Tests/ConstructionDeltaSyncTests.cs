@@ -2,6 +2,9 @@
 
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Networking;
@@ -19,7 +22,7 @@ public sealed class ConstructionDeltaSyncTests
     public void ChunkDelta_SerializeAndImport_RestoresStructuresSitesAndOwnership()
     {
         ChunkWorld2D source = new(new ProceduralWorldGenerator(1337UL));
-        BuildingService service = BuildingService.ForWorld(source, ConstructionFixtures.Catalog, new BuildPermissionTable());
+        ConstructionEngine service = ConstructionEngine.ForWorld(source, ConstructionFixtures.Catalog, new BuildPermissionTable());
         (int wallX, int wallY, int benchX, int benchY) = FindBuildableSpot(service, source);
         BuildActor actor = new(OwnerId, wallX, wallY, ToolTier: 3);
 
@@ -28,7 +31,7 @@ public sealed class ConstructionDeltaSyncTests
         service.ApplyConstructionWork(actor, wallX, wallY, 1000f).Stage.Should().Be(ConstructionStage.Complete);
         service.PlaceBlueprint(actor, benchX, benchY, StructureType.Workbench, StructureRotation.North).IsSuccess.Should().BeTrue();
         service.DeliverMaterials(actor, new FakeInventory().With("wood_log", 3), benchX, benchY);
-        service.ApplyConstructionWork(actor, benchX, benchY, 1f).Code.Should().Be(BuildResultCode.MaterialsNotDelivered);
+        service.ApplyConstructionWork(actor, benchX, benchY, 1f).Code.Should().Be(BuildOutcomeCode.MaterialsNotDelivered);
 
         ChunkWorld2D restored = new(new ProceduralWorldGenerator(1337UL));
         foreach (ChunkDelta delta in source.Deltas)
@@ -48,7 +51,7 @@ public sealed class ConstructionDeltaSyncTests
         site.GetDelivered(0).Should().Be(3);
 
         // The restored world keeps enforcing the lifecycle: the remaining 5 planks finish the frame.
-        BuildingService restoredService = BuildingService.ForWorld(restored, ConstructionFixtures.Catalog, new BuildPermissionTable());
+        ConstructionEngine restoredService = ConstructionEngine.ForWorld(restored, ConstructionFixtures.Catalog, new BuildPermissionTable());
         FakeInventory remaining = new FakeInventory().With("wood_log", 10);
         restoredService.DeliverMaterials(actor, remaining, benchX, benchY).Stage.Should().Be(ConstructionStage.Frame);
         remaining.CountOf("wood_log").Should().Be(7, "the bench costs 6 logs and 3 were delivered before the restart");
@@ -80,7 +83,7 @@ public sealed class ConstructionDeltaSyncTests
         decoded.StructureRecords.Should().BeEquivalentTo(delta.StructureRecords);
     }
 
-    private static (int WallX, int WallY, int BenchX, int BenchY) FindBuildableSpot(BuildingService service, ChunkWorld2D world)
+    private static (int WallX, int WallY, int BenchX, int BenchY) FindBuildableSpot(ConstructionEngine service, ChunkWorld2D world)
     {
         (int spawnX, int spawnY) = world.SpawnTile;
         for (int radius = 0; radius < 64; radius++)
@@ -91,8 +94,8 @@ public sealed class ConstructionDeltaSyncTests
                 {
                     int x = spawnX + dx;
                     int y = spawnY + dy;
-                    if (service.ValidatePlacement(x, y, StructureType.WoodWall, StructureRotation.North) == BuildResultCode.Ok &&
-                        service.ValidatePlacement(x + 1, y, StructureType.Workbench, StructureRotation.North) == BuildResultCode.Ok &&
+                    if (service.ValidatePlacement(x, y, StructureType.WoodWall, StructureRotation.North) == BuildOutcomeCode.Ok &&
+                        service.ValidatePlacement(x + 1, y, StructureType.Workbench, StructureRotation.North) == BuildOutcomeCode.Ok &&
                         Chunk2D.ToChunkCoord(x) == Chunk2D.ToChunkCoord(x + 2))
                     {
                         return (x, y, x + 1, y);

@@ -122,7 +122,7 @@ public sealed class WaterWadingTests
                     ? BiomeType.LushPlains
                     : x >= DeepStartX ? BiomeType.DeepOcean : BiomeType.ShallowWater;
                 chunk.SetTile(x, y, new MapTile(biome, 0.3f, 0.5f, 0.5f, IsSolid: biome == BiomeType.DeepOcean, Variant: 0));
-                Assert.False(world.IsRoadAtWorld(x, y) || world.IsBridgeAtWorld(x, y), $"test lake overlaps a road at ({x}, {y})");
+                Assert.False(world.IsBridgeAtWorld(x, y), $"test lake overlaps a bridge at ({x}, {y})");
             }
         }
 

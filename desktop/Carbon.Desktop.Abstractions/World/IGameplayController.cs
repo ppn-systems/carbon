@@ -1,7 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Abstractions.World;
 
@@ -17,7 +21,7 @@ public interface IGameplayController
     void SelectHotbarSlot(byte slotIndex);
 
     /// <summary>Executes primary attack, structure placement, tool harvest, or consumable action aimed toward <paramref name="aimWorldPosition"/>.</summary>
-    bool TriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk);
+    bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk);
 
     /// <summary>Attempts to craft <paramref name="quantity"/> instances of <paramref name="recipeId"/>.</summary>
     bool TryCraftRecipe(ushort recipeId, ushort quantity = 1);
@@ -31,8 +35,11 @@ public interface IGameplayController
     /// <summary>Attempts to harvest or damage the nearest natural prop beside the local player.</summary>
     bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk);
 
-    /// <summary>Places a starter structure near the player's current position.</summary>
-    bool TryPlaceStarterWall(out (int ChunkX, int ChunkY) centerChunk);
+    /// <summary>Asks the server to place a blueprint of <paramref name="structureType"/> at the target world tile when holding a matching kit.</summary>
+    bool TryPlaceStructure(int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North);
+
+    /// <summary>Asks the server to place a dragged batch of blueprints (up to 32 tiles) of one type and rotation.</summary>
+    bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North) => false;
 
     /// <summary>
     /// Asks the server to open or close the door at a world tile. The caller picks the door
@@ -46,6 +53,18 @@ public interface IGameplayController
         modifiedChunk = default;
         return false;
     }
+
+    /// <summary>Requests starting or continuing repairs on the owned structure at the tile.</summary>
+    bool TryRepairStructure(int tileX, int tileY) => false;
+
+    /// <summary>Requests uninstalling a minifiable structure at the tile, returning its materials and kit.</summary>
+    bool TryUninstallStructure(int tileX, int tileY) => false;
+
+    /// <summary>Requests marking or clearing a no-roof zone at the tile.</summary>
+    bool TryToggleNoRoof(int tileX, int tileY, bool noRoof) => false;
+
+    /// <summary>Requests granting or revoking shared build/door access for another character.</summary>
+    bool TryUpdateBuildPermission(string targetCharacterName, bool allow) => false;
 
     /// <summary>Casts active skill <paramref name="skillId"/> toward <paramref name="aimWorldPosition"/>.</summary>
     bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition);

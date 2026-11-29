@@ -33,7 +33,7 @@ public sealed class SqliteSchemaUpgradeTests
 
             await migrator.MigrateAsync().ConfigureAwait(true);
 
-            SqliteTraderStockRepository traders = new(factory);
+            SqliteTraderStockStore traders = new(factory);
             await traders.SaveBatchAsync([new PersistedTraderSales(TraderKey: 7, Epoch: 3, Sold: [1, 2])]).ConfigureAwait(true);
             IReadOnlyList<PersistedTraderSales> loaded = await traders.LoadAllAsync().ConfigureAwait(true);
             loaded.Should().ContainSingle(s => s.TraderKey == 7 && s.Epoch == 3 && s.Sold.Length == 2);

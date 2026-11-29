@@ -50,6 +50,9 @@ public sealed class AuthService : IAuthService, IDisposable
     /// <summary>Upper bound on tracked client addresses; expired entries are pruned when it is exceeded.</summary>
     public const int MaxTrackedAddresses = 50_000;
 
+    /// <summary>Upper bound on tracked account failure windows; expired entries are pruned when it is exceeded.</summary>
+    public const int MaxTrackedAccounts = 50_000;
+
     /// <summary>Remember-me tokens one account may hold, one per remembered device; the oldest is dropped (ADR-037).</summary>
     public const int MaxRememberTokensPerAccount = 10;
 
@@ -66,6 +69,7 @@ public sealed class AuthService : IAuthService, IDisposable
     private readonly IRememberTokenStore _rememberTokens;
     private readonly ConcurrentDictionary<Guid, LoginFailures> _loginFailures = new();
     private readonly ConcurrentDictionary<string, LoginFailures> _addressFailures = new(StringComparer.Ordinal);
+    private readonly Lock _failurePruneGate = new();
     private readonly Lazy<(Bytes32 Hash, byte[] Salt)> _dummyCredentials;
 
     /// <summary>
@@ -111,7 +115,7 @@ public sealed class AuthService : IAuthService, IDisposable
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _time = time ?? TimeProvider.System;
-        _rememberTokens = rememberTokens ?? new InMemoryRememberTokenStore();
+        _rememberTokens = rememberTokens ?? NullRememberTokenStore.Instance;
         _dummyCredentials = new Lazy<(Bytes32, byte[])>(this.CreateDummyCredentials);
         if (itemRules is null)
         {
@@ -174,7 +178,9 @@ public sealed class AuthService : IAuthService, IDisposable
             : new AuthOutcome(AuthStatus.AccountExists, Guid.Empty);
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Authenticates an existing account by username and password without client-address throttling.
+    /// </summary>
     public Task<AuthOutcome> LoginAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default) =>
         this.LoginAsync(username, password, protocolVersion, clientAddress: null, ct);
 
@@ -231,7 +237,7 @@ public sealed class AuthService : IAuthService, IDisposable
         bool verified = await this.RunHashAsync(() => _hasher.Verify(password, expectedHash, salt), ct).ConfigureAwait(false);
         if (!verified)
         {
-            RecordFailure(_loginFailures, existing.Id, now);
+            this.RecordBoundedFailure(_loginFailures, existing.Id, MaxTrackedAccounts, now);
             this.RecordAddressFailure(address, now);
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
@@ -333,7 +339,7 @@ public sealed class AuthService : IAuthService, IDisposable
     public IReadOnlyList<int> DebugWornGearPercents { get; init; } = [];
 
     /// <inheritdoc/>
-    public async Task<CharacterCreateResult> CreateCharacterAsync(
+    public async Task<CharacterCreateOutcome> CreateCharacterAsync(
         Guid accountId,
         string characterName,
         CharacterLook look,
@@ -343,20 +349,20 @@ public sealed class AuthService : IAuthService, IDisposable
     {
         if (!IsValidIdentifier(characterName, 2, 20))
         {
-            return new CharacterCreateResult(false, "invalid_name", null);
+            return new CharacterCreateOutcome(false, "invalid_name", null);
         }
 
         // ADR-042: the server never trusts a look; every id and index must exist in the races.json it runs.
         RaceCatalog races = _races();
         if (races.Check(in look) != CharacterLookStatus.Valid)
         {
-            return new CharacterCreateResult(false, "invalid_look", null);
+            return new CharacterCreateOutcome(false, "invalid_look", null);
         }
 
         IReadOnlyList<CharacterRecord> existing = await _characters.ListByAccountAsync(accountId, ct).ConfigureAwait(false);
         if (existing.Count >= MaxCharactersPerAccount)
         {
-            return new CharacterCreateResult(false, "character_limit_reached", null);
+            return new CharacterCreateOutcome(false, "character_limit_reached", null);
         }
 
         // Every character starts with nothing (ADR-030); only Debug hosts add review items.
@@ -407,8 +413,8 @@ public sealed class AuthService : IAuthService, IDisposable
 
         bool inserted = await _characters.TryCreateAsync(created, ct).ConfigureAwait(false);
         return inserted
-            ? new CharacterCreateResult(true, null, created)
-            : new CharacterCreateResult(false, "name_taken", null);
+            ? new CharacterCreateOutcome(true, null, created)
+            : new CharacterCreateOutcome(false, "name_taken", null);
     }
 
     /// <inheritdoc/>
@@ -422,20 +428,21 @@ public sealed class AuthService : IAuthService, IDisposable
     public void Dispose() => _hashGate.Dispose();
 
     private static bool IsLockedOut<TKey>(ConcurrentDictionary<TKey, LoginFailures> failures, TKey key, int limit, DateTimeOffset now)
-        where TKey : notnull =>
-        failures.TryGetValue(key, out LoginFailures entry) &&
-        entry.Count >= limit &&
-        now - entry.WindowStart < LoginFailureWindow;
+        where TKey : notnull
+    {
+        if (!failures.TryGetValue(key, out LoginFailures entry))
+        {
+            return false;
+        }
 
-    private static void RecordFailure<TKey>(ConcurrentDictionary<TKey, LoginFailures> failures, TKey key, DateTimeOffset now)
-        where TKey : notnull =>
-        failures.AddOrUpdate(
-            key,
-            static (_, at) => new LoginFailures(1, at),
-            static (_, current, at) => at - current.WindowStart >= LoginFailureWindow
-                ? new LoginFailures(1, at)
-                : current with { Count = current.Count + 1 },
-            now);
+        if (now - entry.WindowStart >= LoginFailureWindow)
+        {
+            _ = failures.TryRemove(new KeyValuePair<TKey, LoginFailures>(key, entry));
+            return false;
+        }
+
+        return entry.Count >= limit;
+    }
 
     private void RecordAddressFailure(string? address, DateTimeOffset now)
     {
@@ -444,18 +451,58 @@ public sealed class AuthService : IAuthService, IDisposable
             return;
         }
 
-        if (_addressFailures.Count >= MaxTrackedAddresses)
+        this.RecordBoundedFailure(_addressFailures, address, MaxTrackedAddresses, now);
+    }
+
+    private void RecordBoundedFailure<TKey>(ConcurrentDictionary<TKey, LoginFailures> failures, TKey key, int maxTracked, DateTimeOffset now)
+        where TKey : notnull
+    {
+        if (failures.Count >= maxTracked && !failures.ContainsKey(key))
         {
-            foreach (KeyValuePair<string, LoginFailures> entry in _addressFailures)
+            this.PruneFailures(failures, maxTracked, now);
+        }
+
+        _ = failures.AddOrUpdate(
+            key,
+            static (_, at) => new LoginFailures(1, at),
+            static (_, current, at) => at - current.WindowStart >= LoginFailureWindow
+                ? new LoginFailures(1, at)
+                : current with { Count = current.Count + 1 },
+            now);
+    }
+
+    private void PruneFailures<TKey>(ConcurrentDictionary<TKey, LoginFailures> failures, int maxTracked, DateTimeOffset now)
+        where TKey : notnull
+    {
+        lock (_failurePruneGate)
+        {
+            if (failures.Count < maxTracked)
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<TKey, LoginFailures> entry in failures)
             {
                 if (now - entry.Value.WindowStart >= LoginFailureWindow)
                 {
-                    _ = _addressFailures.TryRemove(entry);
+                    _ = failures.TryRemove(entry);
+                }
+            }
+
+            int targetCount = maxTracked - Math.Max(1, maxTracked / 16);
+            if (failures.Count >= maxTracked)
+            {
+                foreach (KeyValuePair<TKey, LoginFailures> entry in failures)
+                {
+                    if (failures.Count <= targetCount)
+                    {
+                        break;
+                    }
+
+                    _ = failures.TryRemove(entry);
                 }
             }
         }
-
-        RecordFailure(_addressFailures, address, now);
     }
 
     private void GrantDebugStarterItems(InventoryContainer inventory)
@@ -578,5 +625,16 @@ public sealed class AuthService : IAuthService, IDisposable
         {
             _ = PlayerInventoryLayout.TryAddBagItem(inv, new ItemSlot(items.ResolveId(code), quantity), items.GetMaxStack(items.ResolveId(code)));
         }
+    }
+
+    private sealed class NullRememberTokenStore : IRememberTokenStore
+    {
+        public static readonly NullRememberTokenStore Instance = new();
+
+        public Task InsertAsync(RememberTokenRecord record, int keepPerAccount, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task<RememberTokenRecord?> FindAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult<RememberTokenRecord?>(null);
+
+        public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult(false);
     }
 }

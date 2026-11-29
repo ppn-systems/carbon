@@ -29,7 +29,7 @@ public sealed class AttachmentReuseGuardTests
     {
         HashSet<string> reusable = ReusableTypeNames();
         List<string> violations = [];
-        foreach ((string path, SyntaxTree tree) in LocalizationRepository.ParseSources(s_sourceFolders))
+        foreach ((string path, SyntaxTree tree) in LocalizationStore.ParseSources(s_sourceFolders))
         {
             SyntaxNode root = tree.GetRoot();
             foreach (MemberDeclarationSyntax member in root.DescendantNodes().OfType<MemberDeclarationSyntax>())
@@ -62,7 +62,7 @@ public sealed class AttachmentReuseGuardTests
     /// <summary>Classes whose base list names <c>IReusableAttachment</c>.</summary>
     private static HashSet<string> ReusableTypeNames() =>
     [
-        .. LocalizationRepository.ParseSources(s_sourceFolders)
+        .. LocalizationStore.ParseSources(s_sourceFolders)
             .SelectMany(static s => s.Tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>())
             .Where(static c => c.BaseList?.Types.Any(static t => t.Type.ToString() == "IReusableAttachment") == true)
             .Select(static c => c.Identifier.ValueText),

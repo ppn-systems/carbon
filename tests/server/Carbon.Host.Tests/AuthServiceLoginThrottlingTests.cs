@@ -135,6 +135,30 @@ public sealed class AuthServiceLoginThrottlingTests
             .Should().Be(AuthStatus.Ok);
     }
 
+    [Fact]
+    public async Task LoginAsync_AccountFailuresAfterWindowElapses_AreClearedAndAllowFreshWindow()
+    {
+        Harness h = new();
+        using AuthService auth = h.CreateService();
+
+        for (int i = 0; i < AuthService.MaxFailedLoginsPerWindow - 1; i++)
+        {
+            (await auth.LoginAsync(Username, "wrong", CarbonProtocol.Version).ConfigureAwait(true)).Status
+                .Should().Be(AuthStatus.InvalidCredentials);
+        }
+
+        h.Time.Advance(AuthService.LoginFailureWindow);
+
+        for (int i = 0; i < AuthService.MaxFailedLoginsPerWindow; i++)
+        {
+            (await auth.LoginAsync(Username, "wrong", CarbonProtocol.Version).ConfigureAwait(true)).Status
+                .Should().Be(AuthStatus.InvalidCredentials, "the expired account failure window was pruned");
+        }
+
+        (await auth.LoginAsync(Username, Password, CarbonProtocol.Version).ConfigureAwait(true)).Status
+            .Should().Be(AuthStatus.Locked);
+    }
+
     private sealed class Harness
     {
         public Harness()

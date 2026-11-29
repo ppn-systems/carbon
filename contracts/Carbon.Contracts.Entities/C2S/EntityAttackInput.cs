@@ -17,21 +17,19 @@ public sealed partial class EntityAttackInput : PacketBase<EntityAttackInput>, I
     /// <inheritdoc/>
     public static ushort StaticOpCode => EntityOpCode.AttackInput;
 
-    // [SerializeOrder(0)] was ClientTick, never read; removed by ADR-038.
-
     /// <summary>Optional target network entity identifier, or zero for positional swing.</summary>
-    [SerializeOrder(1)]
+    [SerializeOrder(0)]
     public ulong TargetNetworkId { get; set; }
 
     /// <summary>Aim target X coordinate in world units.</summary>
-    [SerializeOrder(2)]
+    [SerializeOrder(1)]
     public float AimX { get; set; }
 
     /// <summary>Aim target Y coordinate in world units.</summary>
-    [SerializeOrder(3)]
+    [SerializeOrder(2)]
     public float AimY { get; set; }
 
     /// <summary>Hotbar or ability slot index.</summary>
-    [SerializeOrder(4)]
+    [SerializeOrder(3)]
     public byte AbilitySlot { get; set; }
 }

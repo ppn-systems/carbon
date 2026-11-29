@@ -8,7 +8,6 @@ using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
-using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -97,7 +96,7 @@ public sealed partial class AuthoritativeWorld
             state.Experience -= needed;
             state.Level++;
             leveledUp = true;
-            state.LeveledUpPending = true;
+            state.HasLeveledUpPending = true;
         }
 
         if (leveledUp)
@@ -113,15 +112,15 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        state.StatsDirty = true;
-        state.PersistenceDirty = true;
+        state.IsStatsDirty = true;
+        state.IsPersistenceDirty = true;
     }
 
     private bool DegradeActiveSlotDurabilityLocked(PlayerState state, in ItemSlot activeSlot, float loss, out ItemSlot updatedSlot) =>
         _actions.WearActiveTool(state, in activeSlot, loss, out updatedSlot);
 
     private bool HasNearbyFriendlyNpcLocked(Vector2 worldPos, float radiusSq) =>
-        this.HasNearbyNpcWithCapabilityLocked(worldPos, radiusSq, NpcCapabilities.TownGuard | NpcCapabilities.Shrine | NpcCapabilities.Harbour | NpcCapabilities.ForgeArtisan);
+        this.HasNearbyNpcWithCapabilityLocked(worldPos, radiusSq, NpcCapabilities.TownGuard | NpcCapabilities.Shrine | NpcCapabilities.ForgeArtisan);
 
     private bool HasNearbyNpcWithCapabilityLocked(Vector2 worldPos, float radiusSq, NpcCapabilities requiredCapabilities)
     {
@@ -157,7 +156,7 @@ public sealed partial class AuthoritativeWorld
     {
         public void OnMonsterHit(in ProjectileState projectile, Entity monster, Vector2 segmentStart, Vector2 shotDirection)
         {
-            if (owner._players.ByConnection.TryGetValue(projectile.OwnerConnectionId, out PlayerState? ownerState))
+            if (owner._players.TryGetByConnection(projectile.OwnerConnectionId, out PlayerState? ownerState))
             {
                 owner._combatHitScratch[0] = monster;
                 _ = owner.ApplyMonsterHitsFromScratchLocked(
@@ -173,7 +172,7 @@ public sealed partial class AuthoritativeWorld
 
         public bool TryHitPlayer(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd)
         {
-            foreach (KeyValuePair<ulong, PlayerState> pkv in owner._players.ByConnection)
+            foreach (KeyValuePair<ulong, PlayerState> pkv in owner._players)
             {
                 PlayerState player = pkv.Value;
                 if (!owner._simulation.Entities.IsAlive(player.Entity) ||

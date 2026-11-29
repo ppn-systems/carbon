@@ -4,21 +4,21 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Configuration;
-using Carbon.Abstractions.Persistence;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
+using Carbon.Infrastructure.Config;
 using Carbon.Economy;
+using Carbon.Host.Configuration;
+using Carbon.Host.Lifecycle;
+using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Postgres;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Security;
-using Carbon.Maps.Roads;
-using Carbon.Server.Configuration;
 using Microsoft.Extensions.Logging;
+using Nalix.Environment.Configuration;
 using Nalix.Hosting;
-using Npgsql;
+using Nalix.Network.Options;
 
 namespace Carbon.Host;
 
@@ -38,68 +38,30 @@ public static class Program
     {
         ArgumentNullException.ThrowIfNull(args);
 
-        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment();
+        // Ensure Nalix.Hosting's module initializer runs first so ConfigurationManager points to server.ini (not default.ini).
+        _ = NetworkApplication.CreateBuilder();
+        Startup.SeedDefaultNetworkOptions(ConfigurationManager.Instance);
+
+        HostRuntimeOptions options = ConfigurationManager.Instance
+            .Get<HostRuntimeOptions>()
+            .WithEnvironmentOverrides(Environment.GetEnvironmentVariable);
 
         using ILoggerFactory loggerFactory = LoggerFactory.Create(b =>
             b.SetMinimumLevel(LogLevel.Information).AddConsole());
 
         ILogger logger = loggerFactory.CreateLogger("Carbon.Host");
-
-        using NpgsqlDataSource? postgresSource = options.Provider == DatabaseProvider.Postgres
-            ? PostgresDataSourceFactory.Create(options.ConnectionString)
-            : null;
-        using SqliteConnectionFactory? sqliteFactory = options.Provider == DatabaseProvider.Sqlite
-            ? new SqliteConnectionFactory(options.ConnectionString)
-            : null;
-
-        return await RunWithDatabaseAsync(args, options, loggerFactory, logger, postgresSource, sqliteFactory)
-            .ConfigureAwait(false);
-    }
-
-    private static async Task<int> RunWithDatabaseAsync(
-        string[] args,
-        HostRuntimeOptions options,
-        ILoggerFactory loggerFactory,
-        ILogger logger,
-        NpgsqlDataSource? postgresSource,
-        SqliteConnectionFactory? sqliteFactory)
-    {
-
-        IDatabaseMigrator migrator;
-        IAccountStore accountStore;
-        ICharacterStore characterStore;
-        IChunkDeltaRepository chunkDeltaRepo;
-        ITraderStockRepository traderStockRepo;
-        IGameplaySecretStore gameplaySecretStore;
-        IRememberTokenStore rememberTokenStore;
-
-        if (postgresSource is not null)
+        if (logger.IsEnabled(LogLevel.Information))
         {
-            migrator = new PostgresSchemaMigrator(postgresSource);
-            accountStore = new PostgresAccountStore(postgresSource);
-            characterStore = new PostgresCharacterStore(postgresSource);
-            chunkDeltaRepo = new PostgresChunkDeltaRepository(postgresSource);
-            traderStockRepo = new PostgresTraderStockRepository(postgresSource);
-            gameplaySecretStore = new PostgresGameplaySecretStore(postgresSource);
-            rememberTokenStore = new PostgresRememberTokenStore(postgresSource);
-        }
-        else
-        {
-            migrator = new SqliteSchemaMigrator(sqliteFactory!);
-            accountStore = new SqliteAccountStore(sqliteFactory!);
-            characterStore = new SqliteCharacterStore(sqliteFactory!);
-            chunkDeltaRepo = new SqliteChunkDeltaRepository(sqliteFactory!);
-            traderStockRepo = new SqliteTraderStockRepository(sqliteFactory!);
-            gameplaySecretStore = new SqliteGameplaySecretStore(sqliteFactory!);
-            rememberTokenStore = new SqliteRememberTokenStore(sqliteFactory!);
+            logger.LogInformation("Loaded server configuration from {Path}.", ConfigurationManager.Instance.ConfigFilePath);
         }
 
-        await migrator.MigrateAsync().ConfigureAwait(false);
+        using PersistenceStores stores = PersistenceStoreFactory.Create(options.Provider, options.ConnectionString);
+        await stores.Migrator.MigrateAsync().ConfigureAwait(false);
 
         // ADR-026: gameplay rolls use a server-only secret (persisted per world, or injected for tests and replays),
         // never the public world seed. The secret is never logged.
         GameplayEntropy entropy = await GameplayEntropy.LoadAsync(
-            gameplaySecretStore,
+            stores.GameplaySecrets,
             options.GameplaySecret,
             options.GameplayBootSalt,
             options.TickRate,
@@ -107,12 +69,10 @@ public static class Program
 
         Pbkdf2PasswordHasher hasher = new();
         SessionTransportRegistry transportRegistry = new();
-        // ADR-043: outbound packets are leased from a pool the host owns for its lifetime.
-        using PacketPool outboundPackets = new();
-        WorldOutboundSink outboundSink = new(transportRegistry, loggerFactory.CreateLogger<WorldOutboundSink>(), outboundPackets);
+        WorldOutboundSink outboundSink = new(transportRegistry, loggerFactory.CreateLogger<WorldOutboundSink>());
         // Gameplay config is server-authoritative (ADR-014): the server builds its domains from the same snapshot it
         // serves to clients, so both sides always run on identical bytes.
-        ConfigRepository config = ConfigRepository.Load(ResolveConfigDirectory(options.ConfigDirectory), s_serverOnlyDocuments);
+        GameConfigStore config = GameConfigStore.Load(ResolveConfigDirectory(options.ConfigDirectory), s_serverOnlyDocuments);
         if (logger.IsEnabled(LogLevel.Information))
         {
             logger.LogInformation(
@@ -122,36 +82,38 @@ public static class Program
                 config.ManifestVersion);
         }
 
-        ServerGameData gameData = ServerGameData.Load(config.Catalog);
+        ServerGameConfig gameData = ServerGameConfig.Load(config.Catalog);
 
-        AuthoritativeWorld world = new(
-            options.WorldSeed,
-            options.TileSize,
-            options.Frequency,
-            options.TickRate,
-            chunkDeltaRepo,
-            characterStore,
-            outboundSink,
-            time: null,
-            gameData.Needs,
-            gameData.Food,
-            gameData.Economy,
-            ServerGameData.LoadStructures(config.Catalog),
-            ServerGameData.LoadCreatures(config.Catalog),
-            gameData.Progression,
-            traderStock: traderStockRepo,
-            entropy: entropy,
-            statusEffects: gameData.StatusEffects,
-            stamina: gameData.Stamina,
-            logger: logger,
-            roadPrewarm: new RoadPrewarmOptions(options.RoadPrewarmWorkers));
-        world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races);
-        ServerGameData.BindHotReload(config, world);
-        using AuthService authService = new(accountStore, characterStore, hasher, time: null, () => world.ItemRules, () => world.Progression, rememberTokenStore, () => world.Races)
+        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
         {
-            DebugForgeKit = options.DebugOverrides.ForgeKit,
+            WorldSeed = options.WorldSeed,
+            TileSize = options.TileSize,
+            Frequency = options.Frequency,
+            TickRate = options.TickRate,
+            ChunkDeltaStore = stores.ChunkDeltas,
+            CharacterStore = stores.Characters,
+            OutboundSink = outboundSink,
+            NeedsConfig = gameData.Needs,
+            FoodCatalog = gameData.Food,
+            Economy = gameData.Economy,
+            StructureCatalog = ServerGameConfig.LoadStructures(config.Catalog),
+            Creatures = ServerGameConfig.LoadCreatures(config.Catalog),
+            Progression = gameData.Progression,
+            TraderStock = stores.TraderStocks,
+            Entropy = entropy,
+            StatusEffects = gameData.StatusEffects,
+            Stamina = gameData.Stamina,
+            Logger = logger,
+            BuildPermissions = stores.BuildPermissions,
+        });
+        world.LoadBuildPermissions(await stores.BuildPermissions.LoadAllAsync().ConfigureAwait(false));
+        world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races);
+        ServerGameConfig.BindHotReload(config, world);
+        using AuthService authService = new(stores.Accounts, stores.Characters, hasher, time: null, () => world.ItemRules, () => world.Progression, stores.RememberTokens, () => world.Races)
+        {
+            DebugForgeKit = options.DebugOverrides.UseForgeKit,
             DebugStarterItems = options.DebugOverrides.StarterItems,
-            DebugWornGear = options.DebugOverrides.WornGear,
+            DebugWornGear = options.DebugOverrides.UseWornGear,
             DebugWornGearPercents = options.DebugOverrides.WornGearPercents,
         };
 
@@ -174,16 +136,11 @@ public static class Program
                     "Boot verification succeeded (Provider={Provider}, Seed={Seed}, GeneratorVersion={Version}).",
                     options.Provider,
                     world.WorldSeed,
-                    world.GeneratorVersion);
+                    AuthoritativeWorld.GeneratorVersion);
             }
 
             return 0;
         }
-
-        // Hot reload swaps the served manifest and the running domains together (ServerGameData.BindHotReload).
-        using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
-        NetworkApplication app = Startup.Build(options, authService, world, outboundSink, transportRegistry, logger, config);
-        await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         using CancellationTokenSource cts = new();
         Console.CancelKeyPress += (_, e) =>
@@ -192,21 +149,32 @@ public static class Program
             cts.Cancel();
         };
 
+        // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
+        using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
+        NetworkApplication app = Startup.Build(options, authService, world, transportRegistry, logger, config, cts.Token);
+        await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
+
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
         WorldTickHostedRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickHostedRunner>(), cts.Cancel);
 
         if (logger.IsEnabled(LogLevel.Information))
         {
             string pubKeyHex = Convert.ToHexString(Nalix.Runtime.Handlers.HandshakeHandlers.ServerPublicKey.AsSpan());
+            ushort activeTcpPort = options.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
+            NetworkWebSocketOptions wsOptions = ConfigurationManager.Instance.Get<NetworkWebSocketOptions>();
+            ushort activeWsPort = !options.EnableWebSocket || options.WebSocketPort == 0
+                ? (ushort)0
+                : options.WebSocketPort ?? wsOptions.Port;
+            string activeWsPath = options.WebSocketPath ?? wsOptions.Path;
             logger.LogInformation(
                 "Carbon.Host ready (Provider={Provider}, Seed={Seed}, TickRate={TickRate}Hz, TCP={TcpPort}, UDP={UdpPort}, WS={WsPort}{WsPath}, PublicKey={PublicKey}).",
                 options.Provider,
                 options.WorldSeed,
                 options.TickRate,
-                options.TcpPort,
+                activeTcpPort,
                 options.UdpPort,
-                options.WebSocketPort,
-                options.WebSocketPath,
+                activeWsPort,
+                activeWsPath,
                 pubKeyHex);
         }
 

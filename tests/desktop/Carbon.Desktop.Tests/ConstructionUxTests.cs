@@ -3,12 +3,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.World;
-using Carbon.Maps.Building;
-using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Tests;
 
@@ -73,8 +75,8 @@ public sealed class ConstructionUxTests
     [Fact]
     public void Describe_EveryBuildResultCode_HasADistinctLabel()
     {
-        BuildResultCode[] codes = Enum.GetValues<BuildResultCode>();
-        string[] labels = [.. codes.Select(BuildResultText.Describe)];
+        BuildOutcomeCode[] codes = Enum.GetValues<BuildOutcomeCode>();
+        string[] labels = [.. codes.Select(BuildOutcomeText.Describe)];
 
         labels.Should().OnlyContain(l => !string.IsNullOrWhiteSpace(l));
         labels.Distinct().Count().Should().Be(codes.Length, "players must be able to tell the rules apart");

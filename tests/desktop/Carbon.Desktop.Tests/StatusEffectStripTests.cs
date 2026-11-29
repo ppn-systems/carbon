@@ -5,6 +5,7 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
@@ -119,13 +120,13 @@ public sealed class StatusEffectStripTests
         _ = strip.HandleClick(poisonIcon, s_effects, 1280);
         strip.IsPanelOpen.Should().BeTrue();
 
-        strip.Suppressed = true;
+        strip.IsSuppressed = true;
 
         strip.IsPanelOpen.Should().BeFalse("the death screen goes on top (ADR-031)");
         strip.HandleClick(poisonIcon, s_effects, 1280).Should().BeFalse("a click on a hidden icon belongs to the death screen");
         strip.IsOver(poisonIcon, s_effects, 1280).Should().BeFalse("holding attack over the hidden strip is not blocked by it");
 
-        strip.Suppressed = false;
+        strip.IsSuppressed = false;
         strip.HandleClick(poisonIcon, s_effects, 1280).Should().BeTrue("after the respawn the strip takes clicks again");
     }
 

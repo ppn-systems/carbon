@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Physics.Obstacles;
 using Xunit;
 
 namespace Carbon.Maps.Tests;
@@ -11,23 +9,21 @@ namespace Carbon.Maps.Tests;
 public sealed class ProceduralWorldGeneratorTests
 {
     [Fact]
-    public void GenerateTilemap_DeterministicSeed_ProducesIdenticalMaps()
+    public void GenerateChunk_DeterministicSeed_ProducesIdenticalChunks()
     {
         ulong seed = 0x1234567890ABCDEFUL;
         ProceduralWorldGenerator gen1 = new(seed);
         ProceduralWorldGenerator gen2 = new(seed);
 
-        TilemapData map1 = gen1.GenerateTilemap(32, 32);
-        TilemapData map2 = gen2.GenerateTilemap(32, 32);
+        Chunk2D chunk1 = gen1.GenerateChunk(0, 0);
+        Chunk2D chunk2 = gen2.GenerateChunk(0, 0);
 
-        Assert.Equal(map1.TotalTiles, map2.TotalTiles);
-
-        for (int y = 0; y < 32; y++)
+        for (int y = 0; y < Chunk2D.Size; y++)
         {
-            for (int x = 0; x < 32; x++)
+            for (int x = 0; x < Chunk2D.Size; x++)
             {
-                ref readonly MapTile t1 = ref map1.GetTile(x, y);
-                ref readonly MapTile t2 = ref map2.GetTile(x, y);
+                ref readonly MapTile t1 = ref chunk1.GetTile(x, y);
+                ref readonly MapTile t2 = ref chunk2.GetTile(x, y);
 
                 Assert.Equal(t1.Biome, t2.Biome);
                 Assert.Equal(t1.Elevation, t2.Elevation);
@@ -38,57 +34,24 @@ public sealed class ProceduralWorldGeneratorTests
     }
 
     [Fact]
-    public void GenerateTilemap_DifferentSeed_ProducesDifferentMaps()
+    public void GenerateChunk_DifferentSeed_ProducesDifferentChunks()
     {
         ProceduralWorldGenerator gen1 = new(1111UL);
         ProceduralWorldGenerator gen2 = new(9999UL);
 
-        TilemapData map1 = gen1.GenerateTilemap(32, 32);
-        TilemapData map2 = gen2.GenerateTilemap(32, 32);
+        Chunk2D chunk1 = gen1.GenerateChunk(0, 0);
+        Chunk2D chunk2 = gen2.GenerateChunk(0, 0);
 
         bool foundDifference = false;
-        for (int i = 0; i < 32 && !foundDifference; i++)
+        for (int i = 0; i < Chunk2D.Size && !foundDifference; i++)
         {
-            if (map1.GetTile(i, i).Biome != map2.GetTile(i, i).Biome)
+            if (chunk1.GetTile(i, i).Biome != chunk2.GetTile(i, i).Biome)
             {
                 foundDifference = true;
             }
         }
 
         Assert.True(foundDifference);
-    }
-
-    [Fact]
-    public void GenerateTilemap_ToObstacleGrid_AccuratelyPopulatesSolidTiles()
-    {
-        ProceduralWorldGenerator generator = new(42UL);
-        TilemapData map = generator.GenerateTilemap(20, 20);
-        TileObstacleGrid obstacleGrid = map.ToObstacleGrid(tileSize: 32f);
-
-        for (int y = 0; y < 20; y++)
-        {
-            for (int x = 0; x < 20; x++)
-            {
-                bool expectedSolid = map.GetTile(x, y).IsSolid;
-                Assert.Equal(expectedSolid, obstacleGrid.IsSolid(x, y));
-            }
-        }
-    }
-
-    [Fact]
-    public void FindSpawnPoint_LocatesWalkableLand()
-    {
-        ProceduralWorldGenerator generator = new(1337UL);
-        TilemapData map = generator.GenerateTilemap(50, 50);
-
-        Vector2 spawn = map.FindSpawnPoint(tileSize: 32f);
-
-        // Convert spawn point back to tile
-        int tx = (int)(spawn.X / 32f);
-        int ty = (int)(spawn.Y / 32f);
-
-        ref readonly MapTile tile = ref map.GetTile(tx, ty);
-        Assert.False(tile.IsSolid);
     }
 
     [Fact]

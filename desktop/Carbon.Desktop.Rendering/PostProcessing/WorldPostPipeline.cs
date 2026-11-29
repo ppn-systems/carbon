@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
 using Carbon.Graphics.OpenGL.Textures;
 using Silk.NET.OpenGL;
@@ -101,7 +101,7 @@ internal sealed class WorldPostPipeline : IDisposable
     // this source is already only the overbright light, so it can be stronger).
     private const float BloomStrength = 0.3f;
 
-    private readonly GraphicsDevice _device;
+    private readonly IGraphicsDevice _device;
     private readonly GlShader _shader;
     private readonly VertexArray _emptyVao;
     private readonly int _uViewport;
@@ -119,7 +119,7 @@ internal sealed class WorldPostPipeline : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="WorldPostPipeline"/> class (compiles the composite shader).</summary>
     /// <param name="device">The graphics device.</param>
-    public WorldPostPipeline(GraphicsDevice device)
+    public WorldPostPipeline(IGraphicsDevice device)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
         _shader = new GlShader(device.Gl, device.StateCache, VertexSource, FragmentSource);

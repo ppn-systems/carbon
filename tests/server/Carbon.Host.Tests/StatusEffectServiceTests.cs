@@ -124,24 +124,27 @@ public sealed class StatusEffectServiceTests
         persisted.Should().Be("v2;poisoned:10000:1:3;bleeding:6000:1:2");
 
         Harness loaded = new(entropyLabel: 1UL, spawnBuffer: false);
-        loaded.Service.Restore(loaded.Player, persisted, 0f, loaded.Needs);
+        loaded.Service.Restore(loaded.Player, persisted, loaded.Needs);
 
         loaded.Buffer.TryGet(1, out ActiveStatusEffect poison).Should().BeTrue();
-        (poison.Level, poison.MagnitudePerStack).Should().Be((3, 3f), "poison III restores with its level-3 damage");
+        poison.Level.Should().Be(3, "poison III restores with its level-3 damage");
+        poison.MagnitudePerStack.Should().BeApproximately(0.04f, 1e-6f);
         loaded.Buffer.TryGet(3, out ActiveStatusEffect bleed).Should().BeTrue();
-        (bleed.Level, bleed.MagnitudePerStack).Should().Be((2, 1.25f));
+        bleed.Level.Should().Be(2);
+        bleed.MagnitudePerStack.Should().BeApproximately(0.015f, 1e-6f);
     }
 
     [Fact]
     public void Restore_LegacyRowsLoadAtLevelOneAndBadLevelsAreSkippedOrClamped()
     {
         Harness legacy = new(entropyLabel: 1UL, spawnBuffer: false);
-        legacy.Service.Restore(legacy.Player, "poisoned:4000:2", 0f, legacy.Needs);
+        legacy.Service.Restore(legacy.Player, "poisoned:4000:2", legacy.Needs);
         legacy.Buffer.TryGet(1, out ActiveStatusEffect poison).Should().BeTrue();
-        (poison.Level, poison.Stacks, poison.MagnitudePerStack).Should().Be((1, 2, 1f), "rows saved before ADR-036 have no level and load as I");
+        (poison.Level, poison.Stacks).Should().Be((1, 2), "three-field shorthand loads as level I");
+        poison.MagnitudePerStack.Should().BeApproximately(0.025f, 1e-6f);
 
         Harness v2 = new(entropyLabel: 1UL, spawnBuffer: false);
-        v2.Service.Restore(v2.Player, "v2;poisoned:4000:1:0;bleeding:4000:1:200;rested:1000:1", 0f, v2.Needs);
+        v2.Service.Restore(v2.Player, "v2;poisoned:4000:1:0;bleeding:4000:1:200;rested:1000:1", v2.Needs);
         v2.Buffer.TryGet(1, out _).Should().BeFalse("level 0 is not a level");
         v2.Buffer.TryGet(3, out ActiveStatusEffect bleed).Should().BeTrue();
         bleed.Level.Should().Be(5, "a level above maxLevel clamps to it");
@@ -153,25 +156,13 @@ public sealed class StatusEffectServiceTests
     {
         Harness h = new(entropyLabel: 1UL, spawnBuffer: false);
 
-        h.Service.Restore(h.Player, "poisoned:4000:2;bogus:1000:1;bleeding:x:1;slowed:2000:1;rested:999999999:1;bleeding:1000:1:2", 0f, h.Needs);
+        h.Service.Restore(h.Player, "poisoned:4000:2;bogus:1000:1;bleeding:x:1;slowed:2000:1;rested:999999999:1;bleeding:1000:1:2", h.Needs);
 
         h.Buffer.TryGet(1, out ActiveStatusEffect poison).Should().BeTrue();
         (poison.RemainingTicks, poison.Stacks).Should().Be((120U, 2));
         h.Buffer.TryGet(9, out ActiveStatusEffect rested).Should().BeTrue();
         rested.RemainingTicks.Should().Be(18_000U, "rested is clamped to its 600 s duration");
-        h.Buffer.Count.Should().Be(2, "unknown, malformed, never-saved and (in a legacy row) four-field entries are skipped");
-    }
-
-    [Fact]
-    public void Restore_RowSavedBeforeStatusEffects_RestoresPoisonFromTheNeedsColumn()
-    {
-        Harness h = new(entropyLabel: 1UL, spawnBuffer: false);
-
-        h.Service.Restore(h.Player, string.Empty, legacyPoisonSeconds: 30f, h.Needs);
-
-        h.Buffer.TryGet(1, out ActiveStatusEffect poison).Should().BeTrue();
-        poison.RemainingTicks.Should().Be(900U);
-        poison.Source.Should().Be(StatusSource.Food);
+        h.Buffer.Count.Should().Be(2, "unknown, malformed, never-saved and four-field entries without v2 are skipped");
     }
 
     private static List<ulong> ProcTicks(ulong entropyLabel)

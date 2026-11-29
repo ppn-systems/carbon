@@ -367,31 +367,13 @@ public sealed class RepairTable
         for (int i = 0; i < quote.MaterialCount; i++)
         {
             RecipeIngredient material = quote.GetMaterial(i);
-            if (CountItem(slots, material.ItemId) < material.Quantity)
+            if (InventoryContainer.CountItem(slots, material.ItemId) < material.Quantity)
             {
                 return false;
             }
         }
 
         return true;
-    }
-
-    /// <summary>Counts <paramref name="itemId"/> across <paramref name="slots"/>.</summary>
-    /// <param name="slots">Inventory slots.</param>
-    /// <param name="itemId">Item id.</param>
-    /// <returns>The total quantity.</returns>
-    public static int CountItem(ReadOnlySpan<ItemSlot> slots, uint itemId)
-    {
-        int total = 0;
-        for (int i = 0; i < slots.Length; i++)
-        {
-            if (slots[i].ItemId == itemId)
-            {
-                total += slots[i].Quantity;
-            }
-        }
-
-        return total;
     }
 
     private long GetFee(ItemCatalogEntry item, float restored, float max)

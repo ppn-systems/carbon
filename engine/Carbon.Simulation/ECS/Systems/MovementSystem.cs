@@ -15,13 +15,19 @@ namespace Carbon.Simulation.ECS.Systems;
 /// </summary>
 public static class MovementSystem
 {
+    /// <summary>Default player walk speed in world units per second.</summary>
+    public const float BaseWalkSpeed = 250f;
+
+    /// <summary>Default player sprint speed in world units per second.</summary>
+    public const float SprintSpeed = 450f;
+
     /// <summary>
     /// Updates position and linear velocity across active entities, optionally sub-stepping and sliding against world obstacles.
     /// </summary>
     /// <param name="entities">The entity manager.</param>
     /// <param name="dt">Simulation delta time in seconds.</param>
     /// <param name="worldPhysics">Optional static obstacle / world physics provider.</param>
-    public static void Update(EntityManager entities, float dt, IWorldPhysics2D? worldPhysics = null) =>
+    public static void Update(EntityRegistry entities, float dt, IWorldPhysics2D? worldPhysics = null) =>
         Update(entities, dt, worldPhysics, markDirty: null);
 
     /// <summary>
@@ -33,7 +39,7 @@ public static class MovementSystem
     /// <param name="worldPhysics">Optional static obstacle / world physics provider.</param>
     /// <param name="markDirty">Optional callback invoked when an entity's transform changes.</param>
     public static void Update(
-        EntityManager entities,
+        EntityRegistry entities,
         float dt,
         IWorldPhysics2D? worldPhysics,
         Action<Entity, EntityDirtyMask>? markDirty)
@@ -86,6 +92,42 @@ public static class MovementSystem
     }
 
     /// <summary>
+    /// Applies a movement input vector and base speed to <paramref name="linearVelocity"/>, factoring in world
+    /// terrain speed multipliers and linear drag. Shared by authoritative simulation and client reconciliation.
+    /// </summary>
+    /// <param name="moveDirection">Normalized or unnormalized input direction.</param>
+    /// <param name="baseSpeed">Movement speed before terrain modifiers.</param>
+    /// <param name="position">Current world position used to sample terrain speed modifiers.</param>
+    /// <param name="drag">Linear damping coefficient; when positive, zero input decays smoothly via drag.</param>
+    /// <param name="worldPhysics">Optional world physics provider.</param>
+    /// <param name="linearVelocity">Velocity updated in place.</param>
+    /// <returns><see langword="true"/> when <paramref name="linearVelocity"/> was updated; otherwise, <see langword="false"/>.</returns>
+    public static bool ApplyMoveInput(
+        Vector2 moveDirection,
+        float baseSpeed,
+        Vector2 position,
+        float drag,
+        IWorldPhysics2D? worldPhysics,
+        ref Vector2 linearVelocity)
+    {
+        if (moveDirection.LengthSquared() > 0.000001f && baseSpeed > 0f)
+        {
+            Vector2 dir = Vector2.Normalize(moveDirection);
+            float multiplier = worldPhysics is not null ? worldPhysics.GetMoveSpeedMultiplier(position) : 1f;
+            linearVelocity = dir * (baseSpeed * multiplier);
+            return true;
+        }
+
+        if (drag <= 0f)
+        {
+            linearVelocity = Vector2.Zero;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Steps a single entity position and linear velocity over <paramref name="dt"/> using continuous collision
     /// detection (CCD) sub-stepping against <paramref name="worldPhysics"/>.
     /// Shared by both authoritative simulation and client-side prediction reconciliation.
@@ -124,7 +166,7 @@ public static class MovementSystem
 
             if (extent > 0f)
             {
-                AABB2D localBox = collider.Box;
+                Aabb2D localBox = collider.Box;
                 float totalDist = displacement.Length();
 
                 if (totalDist > 0.0001f)

@@ -62,10 +62,6 @@ internal static class MenuPalette
             (byte)MathF.Round(a.A + ((b.A - a.A) * t)));
     }
 
-    /// <summary>Returns <paramref name="color"/> with its alpha multiplied by <paramref name="alpha"/> (0..1).</summary>
-    public static ColorRgba WithAlpha(ColorRgba color, float alpha) =>
-        color with { A = (byte)MathF.Round(color.A * Math.Clamp(alpha, 0f, 1f)) };
-
     /// <summary>WCAG 2.x contrast ratio of two opaque colours (1..21).</summary>
     public static double ContrastRatio(ColorRgba a, ColorRgba b)
     {

@@ -93,6 +93,31 @@ public sealed class Localizer : ILocalizer
         return false;
     }
 
+    internal bool TryGetDerived(string prefix, string id, string suffix, out string text)
+    {
+        int totalLength = prefix.Length + id.Length + suffix.Length;
+        if (totalLength <= 128)
+        {
+            Span<char> buffer = stackalloc char[128];
+            prefix.AsSpan().CopyTo(buffer);
+            id.AsSpan().CopyTo(buffer[prefix.Length..]);
+            suffix.AsSpan().CopyTo(buffer[(prefix.Length + id.Length)..]);
+            ReadOnlySpan<char> key = buffer[..totalLength];
+
+            if (_active.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(key, out TextTemplate? template) ||
+                _fallback.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(key, out template))
+            {
+                text = template.LiteralText ?? template.Source;
+                return true;
+            }
+
+            text = string.Empty;
+            return false;
+        }
+
+        return this.TryGet(string.Concat(prefix, id, suffix), out text);
+    }
+
     /// <inheritdoc/>
     public string Format(string key, params ReadOnlySpan<TextArg> args) => this.Resolve(key).Format(args);
 

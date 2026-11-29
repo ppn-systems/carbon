@@ -90,4 +90,17 @@ public sealed class Camera2DTests
         camera.Position.X.Should().BeGreaterThan(0f).And.BeLessThan(100f);
         camera.Position.Y.Should().BeGreaterThan(0f).And.BeLessThan(100f);
     }
+
+    [Fact]
+    public void ScreenToWorld_And_Zoom_HandleZeroViewportAndNaNSafely()
+    {
+        Camera2D camera = new(0f, 0f)
+        {
+            Zoom = float.NaN
+        };
+
+        camera.Zoom.Should().BeGreaterThan(0f);
+        camera.ScreenToWorld(new Vector2(100f, 100f)).Should().Be(Vector2.Zero);
+        camera.WorldToScreen(new Vector2(100f, 100f)).Should().Be(Vector2.Zero);
+    }
 }

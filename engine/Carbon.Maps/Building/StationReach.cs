@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Building;
 

@@ -9,17 +9,16 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Maps.Biomes;
+using Carbon.Testing;
 
 namespace Carbon.Creatures.Tests;
 
 /// <summary>Loads the shipped <c>resources/config</c> creature files once per test run.</summary>
 internal static class CreatureTestData
 {
-    private static readonly Lazy<string> s_configDir = new(FindConfigDirectory);
+    public static string MonstersJson => File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "monsters.json"));
 
-    public static string MonstersJson => File.ReadAllText(Path.Combine(s_configDir.Value, "monsters.json"));
-
-    public static string SpawningJson => File.ReadAllText(Path.Combine(s_configDir.Value, "spawning.json"));
+    public static string SpawningJson => File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "spawning.json"));
 
     public static MonsterCatalog LoadCatalog() => MonsterCatalog.FromJson(MonstersJson);
 
@@ -28,7 +27,7 @@ internal static class CreatureTestData
     public static Dictionary<string, (int MinLevel, int MaxLevel)> LoadLootBands()
     {
         Dictionary<string, (int MinLevel, int MaxLevel)> bands = new(StringComparer.Ordinal);
-        string path = Path.Combine(s_configDir.Value, "loot.json");
+        string path = Path.Combine(RepositoryPaths.ConfigDirectory, "loot.json");
         if (!File.Exists(path))
         {
             return bands;
@@ -49,7 +48,7 @@ internal static class CreatureTestData
     public static HashSet<string> LoadLootTableIds()
     {
         HashSet<string> ids = new(StringComparer.Ordinal);
-        string path = Path.Combine(s_configDir.Value, "loot.json");
+        string path = Path.Combine(RepositoryPaths.ConfigDirectory, "loot.json");
         if (!File.Exists(path))
         {
             return ids;
@@ -62,23 +61,6 @@ internal static class CreatureTestData
         }
 
         return ids;
-    }
-
-    private static string FindConfigDirectory()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            string candidate = Path.Combine(dir.FullName, "resources", "config");
-            if (File.Exists(Path.Combine(candidate, "monsters.json")))
-            {
-                return candidate;
-            }
-
-            dir = dir.Parent;
-        }
-
-        throw new DirectoryNotFoundException("resources/config/monsters.json not found above the test output directory.");
     }
 }
 

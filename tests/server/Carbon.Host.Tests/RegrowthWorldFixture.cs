@@ -104,13 +104,13 @@ internal sealed class RegrowthWorldFixture : IDisposable
     }
 
     /// <summary>Builds a <c>props.json</c> with short delays for tests; trees grow stump 6 s, sapling 4 s, young 20 s.</summary>
-    public static PropRegrowthRules Rules(int forageSeconds = 5, int deferWithinTiles = 0, float matureSaplingChance = 0.2f, float stumpSaplingChance = 0.5f) =>
+    public static PropRegrowthRules Rules(int forageSeconds = 5, int deferWithinTiles = 0, float matureSaplingChance = 0.2f, float stumpSaplingChance = 0.5f, int bushSeconds = 600) =>
         PropRegrowthRules.LoadFromJson(
             $$"""
             {
               "spawnForage": { "respawnSeconds": {{forageSeconds}} },
               "blockedRetrySeconds": 2,
-              "regrowSeconds": { "bush": 600 },
+              "regrowSeconds": { "bush": {{bushSeconds}} },
               "trees": {
                 "deferWithinTiles": {{deferWithinTiles}},
                 "stump": { "seconds": 6, "durability": 30, "yield": 1, "saplingChance": {{stumpSaplingChance.ToString(System.Globalization.CultureInfo.InvariantCulture)}} },
@@ -161,8 +161,8 @@ internal sealed class RegrowthWorldFixture : IDisposable
             }
 
             int local = (Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x);
-            int index = Array.IndexOf(packet.PropIndices, (ushort)local);
-            return index < 0 ? (false, TreeGrowthStage.Mature) : (packet.PropDestroyed[index], (TreeGrowthStage)packet.PropGrowthStages[index]);
+            int index = packet.PropIndices.Span.IndexOf((ushort)local);
+            return index < 0 ? (false, TreeGrowthStage.Mature) : (packet.PropDestroyed.Span[index], (TreeGrowthStage)packet.PropGrowthStages.Span[index]);
         }
         finally
         {
@@ -179,7 +179,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
         try
         {
             return world.TryReadChunkDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0U, out packet) && packet is not null &&
-                Array.IndexOf(packet.PlantedIndices, (ushort)((Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x))) >= 0;
+                packet.PlantedIndices.Span.IndexOf((ushort)((Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x))) >= 0;
         }
         finally
         {
@@ -269,7 +269,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
             TileSize,
             0.0008f,
             TickRate,
-            new SqliteChunkDeltaRepository(factory),
+            new SqliteChunkDeltaStore(factory),
             new SqliteCharacterStore(factory),
             sink,
             entropy: TestGameplayEntropy.Create(Seed),

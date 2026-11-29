@@ -60,13 +60,13 @@ public struct NeedsComponent
     public float AttackSpeedScale { get; set; }
 
     /// <summary>Gets or sets a value indicating whether natural health regeneration is suppressed.</summary>
-    public bool HealthRegenBlocked { get; set; }
+    public bool IsHealthRegenBlocked { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the current sleep is in a comfortable spot (a bed in a roofed room).
     /// Set by the host while <see cref="Activity"/> is <see cref="NeedsActivity.Sleeping"/>.
     /// </summary>
-    public bool SleepComfort { get; set; }
+    public bool HasSleepComfort { get; set; }
 
     /// <summary>Gets the food level as a 0..1 fraction.</summary>
     public readonly float FoodFraction => this.FoodMax > 0f ? Math.Clamp(this.Food / this.FoodMax, 0f, 1f) : 0f;
@@ -100,49 +100,5 @@ public struct NeedsComponent
             MoveSpeedScale = 1f,
             AttackSpeedScale = 1f,
         };
-    }
-
-    /// <summary>
-    /// Reads a timed mood memory slot.
-    /// </summary>
-    /// <param name="index">Slot index, 0..<see cref="MoodMemoryCapacity"/>-1.</param>
-    /// <returns>The memory in that slot; inactive slots have <see cref="MoodThought.None"/>.</returns>
-    public readonly MoodMemory GetMemory(int index)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(index);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, MoodMemoryCapacity);
-        return this.Memories[index];
-    }
-
-    /// <summary>
-    /// Adds or refreshes a timed mood memory. A memory of the same kind is replaced; otherwise an empty slot
-    /// is used, or the slot closest to expiring is overwritten.
-    /// </summary>
-    /// <param name="memory">Memory to add.</param>
-    public void AddMemory(MoodMemory memory)
-    {
-        int target = -1;
-        int weakest = 0;
-        for (int i = 0; i < MoodMemoryCapacity; i++)
-        {
-            MoodMemory slot = this.Memories[i];
-            if (slot.Thought == memory.Thought && slot.IsActive)
-            {
-                target = i;
-                break;
-            }
-
-            if (target < 0 && !slot.IsActive)
-            {
-                target = i;
-            }
-
-            if (slot.RemainingSeconds < this.Memories[weakest].RemainingSeconds)
-            {
-                weakest = i;
-            }
-        }
-
-        this.Memories[target >= 0 ? target : weakest] = memory;
     }
 }

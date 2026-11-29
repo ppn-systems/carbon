@@ -1,0 +1,14 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+
+namespace Carbon.Host.Lifecycle;
+
+/// <summary>How a tick run ended; the value is the host's process exit code.</summary>
+internal enum WorldTickRunOutcome
+{
+    /// <summary>The host asked the run to stop (orderly shutdown).</summary>
+    Stopped = 0,
+
+    /// <summary>A tick threw: the run stopped the host so its supervisor restarts it (audit TS-5).</summary>
+    Faulted = 1,
+}

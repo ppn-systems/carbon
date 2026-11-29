@@ -25,13 +25,11 @@ internal static class VitalPools
         if (!state.IsDead && simulation.Entities.HasHealth(state.Entity) && state.Stats.MaxHealth > previous.Health)
         {
             HealthComponent hp = simulation.Entities.GetHealth(state.Entity);
-            float nextHp = MathF.Min(state.Stats.MaxHealth, hp.Current + (state.Stats.MaxHealth - previous.Health));
-            simulation.Entities.SetHealth(state.Entity, new HealthComponent(nextHp, state.Stats.MaxHealth));
+            simulation.Entities.SetHealth(state.Entity, HealthMath.Create(hp.Current + (state.Stats.MaxHealth - previous.Health), state.Stats.MaxHealth));
             simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
         }
 
-        state.CurrentMana = MathF.Min(state.Stats.MaxMana, state.CurrentMana + MathF.Max(0f, state.Stats.MaxMana - previous.Mana));
-        state.CurrentStamina = MathF.Min(state.Stats.MaxStamina, state.CurrentStamina + MathF.Max(0f, state.Stats.MaxStamina - previous.Stamina));
+        state.ApplyVitalGrowth(previous.Mana, previous.Stamina);
     }
 
     /// <summary>Captures the maximum pools before a recompute, for <see cref="AddGrowth"/>.</summary>

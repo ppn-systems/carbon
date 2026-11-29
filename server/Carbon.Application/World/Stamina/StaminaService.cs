@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -72,14 +73,14 @@ internal sealed class StaminaService
         {
             if (cost > 0f)
             {
-                state.StatsDirty = true;
+                state.IsStatsDirty = true;
             }
 
             return true;
         }
 
         state.StaminaRefusals++;
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
         return false;
     }
 
@@ -95,27 +96,7 @@ internal sealed class StaminaService
             return false;
         }
 
-        state.StatsDirty = true;
-        return true;
-    }
-
-    /// <summary>
-    /// Drains one tick of swimming or diving strokes (ADR-032), like sprinting, so exhaustion and the regen delay apply
-    /// to swimmers. An exhausted swimmer still moves; it just cannot get its breath back while stroking.
-    /// </summary>
-    /// <param name="state">Player.</param>
-    /// <param name="deltaSeconds">Tick length.</param>
-    /// <returns><see langword="true"/> when stamina was spent this tick.</returns>
-    public bool DrainSwim(PlayerState state, float deltaSeconds)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        if (state.IsDead || this.Config.SwimDrainPerSecond <= 0f ||
-            !state.Stamina.TryDrain(this.Config.SwimDrainPerSecond * deltaSeconds, this.Config))
-        {
-            return false;
-        }
-
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
         return true;
     }
 
@@ -136,8 +117,42 @@ internal sealed class StaminaService
         ArgumentNullException.ThrowIfNull(state);
         if (state.Stamina.TryDrain(this.Config.BuildWorkPerSecond * deltaSeconds, this.Config) && this.Config.BuildWorkPerSecond > 0f)
         {
-            state.StatsDirty = true;
+            state.IsStatsDirty = true;
         }
+    }
+
+    /// <summary>
+    /// Advances one fixed tick using shared <see cref="StaminaTick.Step"/> rules (ADR-032, ADR-033, DUP-5):
+    /// sprint drain takes priority over swimming strokes, otherwise regenerates after the delay.
+    /// </summary>
+    public StaminaTickOutcome StepTick(
+        PlayerState state,
+        float deltaSeconds,
+        bool wantsSprint,
+        bool isSwimming,
+        bool isMoving,
+        float effectScale = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        (RestState fatigue, HungerState hunger) = this.ReadNeedsState(state);
+        StaminaTickInput input = new(
+            deltaSeconds,
+            state.Stats.MaxStamina,
+            wantsSprint,
+            isSwimming,
+            isMoving,
+            state.RestMode != Contracts.Entities.RestMode.None,
+            fatigue,
+            hunger,
+            effectScale,
+            state.IsDead);
+        StaminaTickOutcome result = StaminaTick.Step(ref state.Stamina, this.Config, in input);
+        if (result.IsDrained)
+        {
+            state.IsStatsDirty = true;
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -157,16 +172,19 @@ internal sealed class StaminaService
             return;
         }
 
-        RestState fatigue = RestState.Rested;
-        HungerState hunger = HungerState.Fed;
-        if (_simulation.Entities.TryGetComponent(state.Entity, out NeedsComponent needs))
-        {
-            fatigue = needs.Fatigue;
-            hunger = needs.Hunger;
-        }
-
+        (RestState fatigue, HungerState hunger) = this.ReadNeedsState(state);
         StaminaRegenContext context = new(isMoving, state.RestMode != Contracts.Entities.RestMode.None, fatigue, hunger, effectScale);
         state.Stamina.Regenerate(deltaSeconds, state.Stats.MaxStamina, this.Config.GetRegenPerSecond(in context), this.Config);
+    }
+
+    private (RestState Fatigue, HungerState Hunger) ReadNeedsState(PlayerState state)
+    {
+        if (_simulation.Entities.TryGetComponent(state.Entity, out NeedsComponent needs))
+        {
+            return (needs.Fatigue, needs.Hunger);
+        }
+
+        return (RestState.Rested, HungerState.Fed);
     }
 
     /// <summary>Queues a <c>StaminaStatusSync</c> when exhaustion or the refusal count changed since the last push.</summary>
@@ -174,7 +192,7 @@ internal sealed class StaminaService
     public void QueueStatusIfChanged(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        (bool Exhausted, uint Refusals) current = (state.Stamina.Exhausted, state.StaminaRefusals);
+        (bool Exhausted, uint Refusals) current = (state.Stamina.IsExhausted, state.StaminaRefusals);
         if (current == state.StaminaStatusSent)
         {
             return;

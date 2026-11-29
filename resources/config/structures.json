@@ -11,6 +11,7 @@
       "type": "WoodWall",
       "category": "Wall",
       "material": "Wood",
+      "replaceGroup": "wall",
       "cost": [
         {
           "item": "wood_log",
@@ -31,6 +32,7 @@
       "type": "StoneWall",
       "category": "Wall",
       "material": "Stone",
+      "replaceGroup": "wall",
       "cost": [
         {
           "item": "stone_chunk",
@@ -51,6 +53,7 @@
       "type": "MetalWall",
       "category": "Wall",
       "material": "Metal",
+      "replaceGroup": "wall",
       "cost": [
         {
           "item": "iron_ingot",
@@ -71,6 +74,9 @@
       "type": "WoodDoor",
       "category": "Door",
       "material": "Wood",
+      "replaceGroup": "door",
+      "canPlaceOverWall": true,
+      "doorOpenTicks": 10,
       "cost": [
         {
           "item": "wood_log",
@@ -85,6 +91,7 @@
         1,
         1
       ],
+      "rotatable": true,
       "requiresWallsOnSides": true
     },
     {
@@ -92,6 +99,9 @@
       "type": "StoneDoor",
       "category": "Door",
       "material": "Stone",
+      "replaceGroup": "door",
+      "canPlaceOverWall": true,
+      "doorOpenTicks": 24,
       "cost": [
         {
           "item": "stone_chunk",
@@ -110,6 +120,7 @@
         1,
         1
       ],
+      "rotatable": true,
       "requiresWallsOnSides": true
     },
     {
@@ -117,6 +128,9 @@
       "type": "MetalDoor",
       "category": "Door",
       "material": "Metal",
+      "replaceGroup": "door",
+      "canPlaceOverWall": true,
+      "doorOpenTicks": 14,
       "cost": [
         {
           "item": "iron_ingot",
@@ -131,6 +145,7 @@
         1,
         1
       ],
+      "rotatable": true,
       "requiresWallsOnSides": true
     },
     {
@@ -138,6 +153,7 @@
       "type": "WoodFloor",
       "category": "Floor",
       "material": "Wood",
+      "replaceGroup": "floor",
       "cost": [
         {
           "item": "wood_log",
@@ -159,6 +175,7 @@
       "type": "StoneFloor",
       "category": "Floor",
       "material": "Stone",
+      "replaceGroup": "floor",
       "cost": [
         {
           "item": "stone_chunk",
@@ -193,13 +210,15 @@
       "size": [
         1,
         1
-      ]
+      ],
+      "supportOverlayRadius": 6
     },
     {
       "id": "forge_anvil",
       "type": "ForgeAnvil",
       "category": "Station",
       "material": "Metal",
+      "minifiable": true,
       "cost": [
         {
           "item": "stone_chunk",
@@ -217,6 +236,10 @@
       "size": [
         1,
         1
+      ],
+      "interactionOffset": [
+        0,
+        1
       ]
     },
     {
@@ -224,6 +247,7 @@
       "type": "Workbench",
       "category": "Station",
       "material": "Wood",
+      "minifiable": true,
       "cost": [
         {
           "item": "wood_log",
@@ -238,13 +262,18 @@
         2,
         1
       ],
-      "rotatable": true
+      "rotatable": true,
+      "interactionOffset": [
+        0,
+        1
+      ]
     },
     {
       "id": "stove",
       "type": "Stove",
       "category": "Station",
       "material": "Stone",
+      "minifiable": true,
       "cost": [
         {
           "item": "stone_brick",
@@ -263,7 +292,11 @@
         1,
         1
       ],
-      "requiresFloor": true
+      "requiresFloor": true,
+      "interactionOffset": [
+        0,
+        1
+      ]
     },
     {
       "id": "campfire",
@@ -290,6 +323,7 @@
       "type": "WoodChest",
       "category": "Furniture",
       "material": "Wood",
+      "minifiable": true,
       "cost": [
         {
           "item": "wood_plank",
@@ -310,6 +344,7 @@
       "type": "WoodBed",
       "category": "Furniture",
       "material": "Wood",
+      "minifiable": true,
       "cost": [
         {
           "item": "wood_plank",
@@ -332,6 +367,7 @@
       "type": "SandstoneWall",
       "category": "Wall",
       "material": "Stone",
+      "replaceGroup": "wall",
       "cost": [
         {
           "item": "stone_chunk",
@@ -352,6 +388,7 @@
       "type": "WoodTable",
       "category": "Furniture",
       "material": "Wood",
+      "minifiable": true,
       "cost": [
         {
           "item": "wood_plank",
@@ -372,6 +409,7 @@
       "type": "WoodShelf",
       "category": "Furniture",
       "material": "Wood",
+      "minifiable": true,
       "cost": [
         {
           "item": "wood_plank",
@@ -392,6 +430,7 @@
       "type": "MarketStall",
       "category": "Station",
       "material": "Wood",
+      "minifiable": true,
       "cost": [
         {
           "item": "wood_plank",
@@ -410,7 +449,11 @@
         2,
         1
       ],
-      "rotatable": true
+      "rotatable": true,
+      "interactionOffset": [
+        0,
+        1
+      ]
     },
     {
       "id": "plank_deck",
@@ -432,6 +475,107 @@
         1
       ],
       "moveSpeed": 1.1
+    },
+    {
+      "id": "wood_bridge",
+      "type": "WoodBridge",
+      "category": "Floor",
+      "material": "Wood",
+      "replaceGroup": "floor",
+      "passability": "Standable",
+      "isBridge": true,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 2
+        }
+      ],
+      "work": 60,
+      "hitPoints": 80,
+      "toolTier": 0,
+      "affordance": "None",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "wood_fence",
+      "type": "WoodFence",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "SlowPassThrough",
+      "coverFraction": 0.25,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 2
+        }
+      ],
+      "work": 50,
+      "hitPoints": 90,
+      "toolTier": 1,
+      "affordance": "Medium",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 0.45
+    },
+    {
+      "id": "barricade",
+      "type": "Barricade",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "SlowPassThrough",
+      "coverFraction": 0.55,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 4
+        },
+        {
+          "item": "stone_chunk",
+          "qty": 2
+        }
+      ],
+      "work": 90,
+      "hitPoints": 220,
+      "toolTier": 1,
+      "affordance": "Medium",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 0.45
+    },
+    {
+      "id": "spike_trap",
+      "type": "SpikeTrap",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "trapDamage": 45,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 3
+        },
+        {
+          "item": "iron_ore",
+          "qty": 1
+        }
+      ],
+      "work": 80,
+      "hitPoints": 60,
+      "toolTier": 1,
+      "affordance": "Medium",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
     }
   ],
   "builderWorkPerSecond": 60

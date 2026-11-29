@@ -3,19 +3,22 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Items.Races;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
-using Carbon.Desktop.Rendering.Camera;
+using Carbon.Items.Races;
+using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
@@ -30,7 +33,7 @@ internal sealed class WorldEntityOverlayRenderer
     public void DrawGeometry(
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         CombatFeedbackTracker feedback,
         CameraRig2D cameraRig,
         ReadOnlySpan<DamagedPropHudMarker> damagedProps,
@@ -93,7 +96,7 @@ internal sealed class WorldEntityOverlayRenderer
                     Vector2 lootWorld = r.Position;
                     Vector2 lootScreen = cameraRig.Camera.WorldToScreen(in lootWorld);
                     string lootLabel = FormatLootLabel(in r);
-                    TextMeasureResult lSize = font.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
+                    TextMeasureOutcome lSize = font.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
                     float lpW = lSize.Width + 10f;
                     batch.FillRectangle(new RectangleF(MathF.Floor(lootScreen.X - (lpW * 0.5f)), MathF.Floor(lootScreen.Y - 30f), lpW, 18f), new ColorRgba(10, 13, 20, 200));
                 }
@@ -166,8 +169,8 @@ internal sealed class WorldEntityOverlayRenderer
 
             if (!string.IsNullOrEmpty(r.Name))
             {
-                string displayName = FormatDisplayTitle(in r, distSq);
-                TextMeasureResult measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
+                string displayName = FormatDisplayTitle(in r, distSq, world);
+                TextMeasureOutcome measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
                 float pillW = measure.Width + 12f;
                 float pillX = MathF.Floor(screenPt.X - (pillW * 0.5f));
                 float pillY = showBar ? barTopY - 21f : MathF.Floor(screenPt.Y - 19f);
@@ -180,7 +183,7 @@ internal sealed class WorldEntityOverlayRenderer
         SpriteBatch spriteBatch,
         BitmapFont font,
         IWorldReadModel world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         CombatFeedbackTracker feedback,
         CameraRig2D cameraRig,
         int viewportWidth,
@@ -207,7 +210,7 @@ internal sealed class WorldEntityOverlayRenderer
                     Vector2 lootWorld = r.Position;
                     Vector2 lootScreen = cameraRig.Camera.WorldToScreen(in lootWorld);
                     string lootLabel = FormatLootLabel(in r);
-                    TextMeasureResult lSize = font.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
+                    TextMeasureOutcome lSize = font.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
                     ColorRgba lootCol = r.WeaponUpgradeLevel > 0 ? new ColorRgba(34, 211, 238, 255) : new ColorRgba(253, 224, 71, 255);
                     spriteBatch.DrawOutlinedString(font, lootLabel, new Vector2(MathF.Floor(lootScreen.X - (lSize.Width * 0.5f)), MathF.Floor(lootScreen.Y - 29f)), lootCol, outline, 1, 1f);
                 }
@@ -237,8 +240,8 @@ internal sealed class WorldEntityOverlayRenderer
                 : r.Kind == EntityKind.Npc
                     ? new ColorRgba(253, 224, 71, 255)
                     : new ColorRgba(110, 231, 183, 255);
-            string displayName = FormatDisplayTitle(in r, distSq);
-            TextMeasureResult measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
+            string displayName = FormatDisplayTitle(in r, distSq, world);
+            TextMeasureOutcome measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
             Vector2 labelPos = new(MathF.Floor(screenPt.X - (measure.Width * 0.5f)), nameY);
             spriteBatch.DrawOutlinedString(font, displayName, labelPos, labelColor, outline, 1, 1f);
         }
@@ -257,13 +260,13 @@ internal sealed class WorldEntityOverlayRenderer
             byte alpha = (byte)(Math.Clamp(ft.RemainingSeconds / 0.95f, 0f, 1f) * 255f);
             ColorRgba tint = new(ft.Color.R, ft.Color.G, ft.Color.B, alpha);
             ColorRgba fadeOutline = new(10, 12, 18, alpha);
-            TextMeasureResult ftSize = font.MeasureString(ft.Text, TextLayoutOptions.Default, ft.Scale);
+            TextMeasureOutcome ftSize = font.MeasureString(ft.Text, TextLayoutOptions.Default, ft.Scale);
             Vector2 pos = new(MathF.Floor(screenFt.X - (ftSize.Width * 0.5f)), MathF.Floor(screenFt.Y));
             spriteBatch.DrawOutlinedString(font, ft.Text, pos, tint, fadeOutline, 1, ft.Scale);
         }
     }
 
-    private static Vector2 ResolveHeadCrownWorld(in RemoteEntityView remote, IVectorArtRepository? art, RaceCatalog? races)
+    private static Vector2 ResolveHeadCrownWorld(in RemoteEntityView remote, IVectorArtStore? art, RaceCatalog? races)
     {
         float radius = remote.Radius > 0f ? remote.Radius : 7f;
         float footY = remote.Position.Y + radius;
@@ -288,7 +291,7 @@ internal sealed class WorldEntityOverlayRenderer
         return new Vector2(remote.Position.X, footY - worldHeight - 4f);
     }
 
-    private static ColorRgba ResolveEntityAccent(in RemoteEntityView remote, IVectorArtRepository? art)
+    private static ColorRgba ResolveEntityAccent(in RemoteEntityView remote, IVectorArtStore? art)
     {
         if (art is not null)
         {
@@ -329,12 +332,12 @@ internal sealed class WorldEntityOverlayRenderer
         batch.FillConvexPolygon(inner, fill);
     }
 
-    private static string FormatDisplayTitle(in RemoteEntityView r, float distSq)
+    private static string FormatDisplayTitle(in RemoteEntityView r, float distSq, INpcCapabilityLookup world)
     {
         // Near a forge artisan (the village blacksmith too), U opens the forge (ADR-024). What E does is shown by the
         // interact prompt over its one target, not on name tags (InteractionController).
-        if (r.Kind == EntityKind.Npc && distSq <= (175f * 175f) &&
-            (WorldActorCatalog.GetNpcSpec(r.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0)
+        if (r.Kind == EntityKind.Npc && distSq <= (StationReach.NpcPx * StationReach.NpcPx) &&
+            (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0)
         {
             return GameText.Format("hud.nameplate.forge", new TextArg("name", r.Name));
         }

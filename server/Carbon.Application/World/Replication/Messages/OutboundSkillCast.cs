@@ -1,0 +1,12 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+
+namespace Carbon.Application.World.Replication.Messages;
+
+internal readonly record struct OutboundSkillCast(
+    int RecipientsOffset,
+    int RecipientsCount,
+    ulong CasterNetworkId,
+    byte AbilitySlot,
+    float AimX,
+    float AimY);

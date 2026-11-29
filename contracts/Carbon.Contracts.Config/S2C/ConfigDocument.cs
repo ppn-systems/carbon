@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
@@ -50,5 +51,5 @@ public sealed partial class ConfigDocument : PacketBase<ConfigDocument>, IPacket
 
     /// <summary>Chunk bytes.</summary>
     [SerializeOrder(7)]
-    public byte[] Payload { get; set; } = [];
+    public ReadOnlyMemory<byte> Payload { get; set; }
 }

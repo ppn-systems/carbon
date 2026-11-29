@@ -12,6 +12,7 @@ namespace Carbon.Contracts.Maps.C2S;
 /// or with only the terminator when <see cref="KnownRevision"/> is already current.
 /// </summary>
 [Packet]
+[PacketIdempotent]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
 public sealed partial class MapChunkRequest : PacketBase<MapChunkRequest>, IPacketStaticOpcode

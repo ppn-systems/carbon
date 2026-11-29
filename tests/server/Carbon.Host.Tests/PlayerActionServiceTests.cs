@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Actions;
@@ -15,19 +15,22 @@ using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
+using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
-using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
@@ -52,7 +55,7 @@ public sealed class PlayerActionServiceTests
 
         h.Simulation.Entities.GetHealth(h.Player.Entity).Current.Should().BeGreaterThan(10f);
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
-        h.Player.Cooldowns.IsReady(PlayerActionService.ConsumableAbilityId, h.Tick).Should().BeFalse();
+        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
         h.Outbound.Pending.SlotChanges.Should().ContainSingle();
         h.Host.Wakes.Should().Be(0, "using a consumable does not stand a resting player up");
     }
@@ -67,7 +70,7 @@ public sealed class PlayerActionServiceTests
         h.Actions.Attack(h.Player);
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(2);
-        h.Player.Cooldowns.IsReady(PlayerActionService.ConsumableAbilityId, h.Tick).Should().BeTrue();
+        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeTrue();
     }
 
     [Fact]
@@ -81,7 +84,7 @@ public sealed class PlayerActionServiceTests
         h.Actions.Attack(h.Player);
 
         h.Projectiles.Count.Should().Be(1);
-        h.Player.Cooldowns.IsReady(PlayerActionService.AttackAbilityId, h.Tick).Should().BeFalse();
+        h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeFalse();
         h.Host.Wakes.Should().Be(1);
     }
 
@@ -116,7 +119,7 @@ public sealed class PlayerActionServiceTests
     public void Attack_WhileTheAttackCooldownRuns_WakesButDoesNotStrike()
     {
         Harness h = new();
-        h.Player.Cooldowns.StartCooldown(PlayerActionService.AttackAbilityId, h.Tick, 100U);
+        h.StartCooldown(PlayerActionService.AttackAbilityId, 100U);
         ItemArchetype bow = h.Find(a => a.ProjectileSpeed > 0f && a.AttackManaCost <= 0f);
         h.Hold(new ItemSlot(bow.Id, 1, Durability: bow.MaxDurability));
 
@@ -155,7 +158,7 @@ public sealed class PlayerActionServiceTests
 
         h.Player.Inventory.GetSlot(PlayerInventoryLayout.ChestSlot).IsEmpty.Should().BeTrue("ADR-035: armor worn to 0 is destroyed, not left worn out");
         h.Player.Stats.Defense.Should().BeLessThan(defenseWithArmor, "the broken chestplate no longer adds its defense");
-        h.Player.StatsDirty.Should().BeTrue("the owner must receive the recomputed stats");
+        h.Player.IsStatsDirty.Should().BeTrue("the owner must receive the recomputed stats");
         h.Host.EquipmentBroadcasts.Should().Be(1, "nearby players stop seeing the chestplate");
         h.Host.InventoryDirtyMarks.Should().Be(1, "the empty slot is saved");
         h.Outbound.Pending.SlotChanges.Should().ContainSingle().Which.Should().Be(
@@ -333,9 +336,9 @@ public sealed class PlayerActionServiceTests
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(1000f, "a refused swing does not hit");
         h.Player.Inventory.GetSlot(0).Should().Be(held, "a refused swing does not wear the weapon");
         h.Player.CurrentStamina.Should().Be(StaminaTestConfig.MeleeCost - 1f);
-        h.Player.Cooldowns.IsReady(PlayerActionService.AttackAbilityId, h.Tick).Should().BeTrue("a refused swing does not start the cooldown");
+        h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeTrue("a refused swing does not start the cooldown");
         h.Player.StaminaRefusals.Should().Be(1U);
-        h.Player.Stamina.Exhausted.Should().BeTrue();
+        h.Player.Stamina.IsExhausted.Should().BeTrue();
     }
 
     [Fact]
@@ -536,6 +539,15 @@ public sealed class PlayerActionServiceTests
         }
 
         public void Hold(ItemSlot slot) => this.Player.Inventory.SetSlot(0, in slot);
+
+        public bool IsCooldownReady(uint abilityId) =>
+            !this.Simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(this.Player.Entity, out CooldownTracker? tracker) ||
+            tracker.IsReady(abilityId, this.Tick);
+
+        public void StartCooldown(uint abilityId, uint durationTicks) =>
+            this.Simulation.Entities.GetAttachmentStore<CooldownTracker>()
+                .GetOrAdd(this.Player.Entity, static () => new CooldownTracker())
+                .StartCooldown(abilityId, this.Tick, durationTicks);
     }
 
     private sealed class RecordingHost : IPlayerActionHost

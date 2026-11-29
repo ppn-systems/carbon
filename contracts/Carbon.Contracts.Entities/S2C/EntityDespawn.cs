@@ -20,6 +20,4 @@ public sealed partial class EntityDespawn : PacketBase<EntityDespawn>, IPacketSt
     /// <summary>Network entity identifier that disappeared.</summary>
     [SerializeOrder(0)]
     public ulong NetworkId { get; set; }
-
-    // [SerializeOrder(1)] was ServerTick, never read; removed by ADR-038.
 }

@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Scenes.Abstractions;
@@ -149,14 +150,14 @@ public sealed class MenuBackdropTests
     [Fact]
     public void MenuSceneLeave_PausesTheSharedBackdropAndEnterResumesIt()
     {
-        IInputManager input = Substitute.For<IInputManager>();
+        IInputState input = Substitute.For<IInputState>();
         input.Keyboard.Returns(new KeyboardSnapshot(new bool[512], new bool[512]));
         input.Mouse.Returns(new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]));
         IGameWindow window = Substitute.For<IGameWindow>();
         window.Width.Returns(1280);
         window.Height.Returns(720);
         window.Input.Returns(input);
-        using ISceneManager scenes = Substitute.For<ISceneManager>();
+        using ISceneDirector scenes = Substitute.For<ISceneDirector>();
         SceneContext context = new(window, new Camera2D(1280f, 720f), scenes);
         MenuFlow flow = new(Substitute.For<IWorldSession>(), new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
         using LoginScene scene = new(flow);

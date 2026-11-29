@@ -12,7 +12,7 @@ using Xunit;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>
-/// Cross-layer hygiene rules: no <c>async void</c>, no static mutable state in engine/server. Naming rules live in
+/// Cross-layer hygiene rules: no <c>async void</c>, no static mutable state in contracts/engine/server. Naming rules live in
 /// <see cref="NamingConventionTests"/>.
 /// </summary>
 public sealed class CodeHygieneTests
@@ -34,48 +34,20 @@ public sealed class CodeHygieneTests
     };
 
     /// <summary>
-    /// Existing static mutable fields in engine/ and server/. Entry format: <c>Namespace.Type.field</c>.
+    /// Existing static mutable fields in contracts/, engine/, and server/. Entry format: <c>Namespace.Type.field</c>.
     /// Do NOT add new entries: inject state through instances owned by the world/host instead.
     /// </summary>
     private static readonly HashSet<string> s_staticMutableStateAllowlist = new(StringComparer.Ordinal)
     {
         // --- Accepted by design ---
         // Process-wide generic type-id counters (Interlocked); ids are per-type, not per-world state.
-        "Carbon.Simulation.ECS.EntityManager.s_nextAttachmentTypeId",
-        "Carbon.Simulation.ECS.EntityManager.s_nextComponentTypeId",
+        "Carbon.Simulation.ECS.EntityRegistry.s_nextAttachmentTypeId",
+        "Carbon.Simulation.ECS.EntityRegistry.s_nextComponentTypeId",
         "Carbon.Simulation.World.WorldSimulation.s_nextEventTypeId",
 
-        // [ThreadStatic] per-thread scratch buffers for world generation (no cross-thread sharing).
-        // Audit: rename to t_ prefix per csharp-style.
-        "Carbon.Maps.Building.RoomDetector.s_enclosureScratch",
+        // [ThreadStatic] per-thread scratch buffers for world generation (no cross-thread sharing; s_ prefix enforced by .editorconfig IDE1006).
+        "Carbon.Maps.Building.Placement.RoomDetector.s_enclosureScratch",
         "Carbon.Maps.Generators.ProceduralWorldGenerator.s_chunkSamples",
-        "Carbon.Maps.Generators.Stages.RoadStage.s_links",
-
-        // Read-only after static construction. Audit: convert to FrozenDictionary and drop this entry.
-        "Carbon.Maps.Landmarks.LandmarkPlanners.s_planners",
-
-        // --- Debt (see docs/audit/2026-11-codebase-audit.md) ---
-        // Nalix [Inject] static service-locator fields on packet handler classes. Audit: instance handlers + DI.
-        "Carbon.Handlers.Config.ConfigHandlers.s_config",
-        "Carbon.Handlers.Entities.EntityHandlers.s_transports",
-        "Carbon.Handlers.Entities.EntityHandlers.s_world",
-        "Carbon.Handlers.Identity.IdentityHandlers.s_authService",
-        "Carbon.Handlers.Identity.IdentityHandlers.s_transports",
-        "Carbon.Handlers.Identity.IdentityHandlers.s_world",
-        "Carbon.Handlers.Items.ItemHandlers.s_transports",
-        "Carbon.Handlers.Items.ItemHandlers.s_world",
-        "Carbon.Handlers.Maps.MapHandlers.s_transports",
-        "Carbon.Handlers.Maps.MapHandlers.s_world",
-
-        // Process-wide authentication map. Audit: injected singleton or connection attribute.
-        "Carbon.Handlers.Session.ConnectionAuthRegistry.s_accountsByConnection",
-    };
-
-    /// <summary>
-    /// Existing <c>async void</c> methods. Entry format: <c>Namespace.Type.Method</c>. Do NOT add new entries.
-    /// </summary>
-    private static readonly HashSet<string> s_asyncVoidAllowlist = new(StringComparer.Ordinal)
-    {
     };
 
     [Fact]
@@ -90,11 +62,7 @@ public sealed class CodeHygieneTests
                 {
                     if (method.ReturnType == typeof(void) && method.IsDefined(typeof(AsyncStateMachineAttribute), false))
                     {
-                        string key = $"{type.FullName}.{method.Name}";
-                        if (!s_asyncVoidAllowlist.Contains(key))
-                        {
-                            violations.Add(key);
-                        }
+                        violations.Add($"{type.FullName}.{method.Name}");
                     }
                 }
             }
@@ -119,7 +87,7 @@ public sealed class CodeHygieneTests
         Violations.ShouldBeEmpty(s_staticMutableStateAllowlist.Where(e => !found.Contains(e)), "fixed entries must be removed from the allowlist");
     }
 
-    private static IEnumerable<string> FindStaticMutableFields() => FindStaticMutableFields("engine", "server");
+    private static IEnumerable<string> FindStaticMutableFields() => FindStaticMutableFields("contracts", "engine", "server");
 
     /// <summary>Non-readonly statics and <c>static readonly</c> mutable collections declared in <paramref name="layers"/>.</summary>
     internal static IEnumerable<string> FindStaticMutableFields(params string[] layers)
@@ -157,10 +125,12 @@ public sealed class CodeHygieneTests
     {
         for (Type? cursor = type; cursor is not null; cursor = cursor.DeclaringType)
         {
+            // PacketRegistryGenerated is emitted by the Nalix packet source generator without [GeneratedCode].
             if (cursor.IsDefined(typeof(CompilerGeneratedAttribute), false) ||
                 cursor.IsDefined(typeof(GeneratedCodeAttribute), false) ||
                 typeof(JsonSerializerContext).IsAssignableFrom(cursor) ||
-                cursor.Name.StartsWith('<'))
+                cursor.Name.StartsWith('<') ||
+                IsGeneratedPacketRegistry(cursor))
             {
                 return true;
             }
@@ -168,4 +138,8 @@ public sealed class CodeHygieneTests
 
         return false;
     }
+
+    private static bool IsGeneratedPacketRegistry(Type cursor) =>
+        cursor.Name == "PacketRegistryGenerated" &&
+        (cursor.Namespace?.EndsWith(".AutoGenerated", StringComparison.Ordinal) ?? false);
 }

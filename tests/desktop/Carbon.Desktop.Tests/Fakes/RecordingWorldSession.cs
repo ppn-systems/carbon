@@ -14,9 +14,14 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
@@ -40,6 +45,10 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool CommandResult { get; set; } = true;
 
     public SyncedItemCatalog Items { get; } = new();
+
+    public SyncedFoodCatalog Foods { get; } = new();
+
+    public SyncedProgressionConfig Progression { get; } = new();
 
     public ItemSlot this[int slot]
     {
@@ -99,6 +108,14 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public bool TryToggleDoor(int tileX, int tileY) => this.Record($"Door({tileX},{tileY})");
 
+    public bool TryRepairStructure(int tileX, int tileY) => this.Record($"Repair({tileX},{tileY})");
+
+    public bool TryUninstallStructure(int tileX, int tileY) => this.Record($"Uninstall({tileX},{tileY})");
+
+    public bool TryToggleNoRoof(int tileX, int tileY, bool noRoof) => this.Record($"NoRoof({tileX},{tileY},{noRoof})");
+
+    public bool TryUpdateBuildPermission(string targetCharacterName, bool allow) => this.Record($"Perm({targetCharacterName},{allow})");
+
     public bool TryPickupLoot(ulong lootNetworkId) => this.Record($"PickUp({lootNetworkId})");
 
     private bool Record(string command)
@@ -115,6 +132,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool IsConnected => Unused<bool>();
     public bool IsUdpActive => Unused<bool>();
     public float BuildReachTiles => Unused<float>();
+    public StructureCatalog? StructureDefinitions => Unused<StructureCatalog?>();
     public string ConnectionLabel => Unused<string>();
     public string ActiveCharacterName => Unused<string>();
     public CharacterLook LocalPlayerLook => Unused<CharacterLook>();
@@ -135,14 +153,11 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool LocalPlayerStaminaExhausted => Unused<bool>();
 
     public float LocalPlayerStaminaFlash => Unused<float>();
-    public float LocalPlayerDefense => Unused<float>();
     public long LocalPlayerGold => Unused<long>();
     public long LocalPlayerDiamonds => Unused<long>();
     public float LocalPlayerFood => Unused<float>();
     public float LocalPlayerMaxFood => Unused<float>();
     public byte LocalPlayerHungerState => Unused<byte>();
-    public float LocalPlayerMalnutrition => Unused<float>();
-    public float LocalPlayerMood => Unused<float>();
     public bool LocalPlayerFoodPoisoned => Unused<bool>();
     public float LocalPlayerEatProgress => Unused<float>();
     public float LocalPlayerRest => Unused<float>();
@@ -167,12 +182,6 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool LastForgeSucceeded => Unused<bool>();
     public ConfigCatalog? GameConfig => Unused<ConfigCatalog?>();
 
-    public event Action<ConfigCatalog>? GameConfigChanged
-    {
-        add => Unused<bool>();
-        remove => Unused<bool>();
-    }
-
     public float GetSkillCooldown(ushort skillId) => Unused<float>();
     public ushort GetAttributePoints(PrimaryAttributeId attribute) => Unused<ushort>();
     public byte GetSkillRank(ushort skillId) => Unused<byte>();
@@ -182,10 +191,10 @@ internal sealed class RecordingWorldSession : IWorldSession
     public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination) => Unused<bool>();
     public void DrainHudNotifications(List<string> destination) => Unused<bool>();
     public void CopyConstructionMarkers(List<ConstructionMarker> destination) => Unused<bool>();
-    public BuildResultCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
-    public Task<AuthenticationResult> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationResult>>();
-    public Task<AuthenticationResult> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationResult>>();
-    public Task<AuthenticationResult> LoginWithTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task<AuthenticationResult>>();
+    public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
+    public Task<AuthOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();
+    public Task<AuthOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();
+    public Task<AuthOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();
     public Task<RememberTokenGrant?> RequestRememberTokenAsync(CancellationToken ct = default) => Unused<Task<RememberTokenGrant?>>();
     public Task RevokeRememberTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task>();
     public Task LogoutAsync(CancellationToken ct = default) => Unused<Task>();
@@ -193,16 +202,16 @@ internal sealed class RecordingWorldSession : IWorldSession
     public Task<IReadOnlyList<CharacterRosterEntry>> ListCharactersAsync(CancellationToken ct = default) => Unused<Task<IReadOnlyList<CharacterRosterEntry>>>();
     public Task<(bool Succeeded, string Message)> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default) => Unused<Task<(bool, string)>>();
     public Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CancellationToken ct = default) => Unused<Task<(bool, string)>>();
-    public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => Unused<Task<ConfigCatalog>>();
 
     public ProceduralWorldGenerator? TryCreateWorldGenerator(ulong seed) => null;
     public void Update(double dt, Vector2 moveDir, bool sprint) => Unused<bool>();
     public void SelectHotbarSlot(byte slotIndex) => Unused<bool>();
-    public bool TriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk) => throw NotUsed();
+    public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk) => throw NotUsed();
     public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1) => Unused<bool>();
     public IRepairSession Repair => Unused<IRepairSession>();
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk) => throw NotUsed();
-    public bool TryPlaceStarterWall(out (int ChunkX, int ChunkY) centerChunk) => throw NotUsed();
+    public bool TryPlaceStructure(int tileX, int tileY, Carbon.Maps.Building.Structures.StructureType structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
+    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, Carbon.Maps.Building.Structures.StructureType structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition) => Unused<bool>();
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();

@@ -62,7 +62,7 @@ public sealed class NeedsSystemTests
         hungry.Hunger.Should().Be(HungerState.Hungry);
         hungry.Mood.Should().BeApproximately(sim.Config.MoodBaseline + sim.Config.HungryMood, 0.001f, "hungry is a minor mood penalty");
         hungry.MoveSpeedScale.Should().Be(1f, "hungry has no speed penalty");
-        hungry.HealthRegenBlocked.Should().BeFalse();
+        hungry.IsHealthRegenBlocked.Should().BeFalse();
 
         // 87.5 % consumed at 52.5 min → UrgentlyHungry.
         sim.StepSeconds((int)(7.5f * 60));
@@ -70,7 +70,7 @@ public sealed class NeedsSystemTests
         urgent.Hunger.Should().Be(HungerState.UrgentlyHungry);
         urgent.MoveSpeedScale.Should().Be(sim.Config.UrgentlyHungrySpeedScale);
         urgent.AttackSpeedScale.Should().Be(sim.Config.UrgentlyHungrySpeedScale);
-        urgent.HealthRegenBlocked.Should().BeTrue("urgently hungry stops health regen");
+        urgent.IsHealthRegenBlocked.Should().BeTrue("urgently hungry stops health regen");
 
         sim.StepSeconds((int)(7.5f * 60));
         NeedsComponent starving = sim.Needs(player);
@@ -138,7 +138,7 @@ public sealed class NeedsSystemTests
         sim.Needs(player).Malnutrition.Should().Be(0f, "malnutrition recovers at 0.05 per minute once fed");
         sim.Health(player).Current.Should().Be(health);
         sim.World.ReadEvents<DamageEvent>().Length.Should().Be(damage, "no starvation damage once fed");
-        sim.Needs(player).HealthRegenBlocked.Should().BeFalse();
+        sim.Needs(player).IsHealthRegenBlocked.Should().BeFalse();
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public sealed class NeedsSystemTests
         Entity player = sim.SpawnPlayer();
         sim.Needs(player).Rest = 20f;
         sim.Needs(player).Activity = activity;
-        sim.Needs(player).SleepComfort = comfort;
+        sim.Needs(player).HasSleepComfort = comfort;
 
         sim.StepSeconds(60);
 
@@ -190,11 +190,11 @@ public sealed class NeedsSystemTests
 
         sim.Needs(drowsy).Fatigue.Should().Be(RestState.VeryTired);
         sim.Needs(drowsy).MoveSpeedScale.Should().Be(sim.Config.VeryTiredSpeedScale);
-        sim.Needs(drowsy).HealthRegenBlocked.Should().BeFalse();
+        sim.Needs(drowsy).IsHealthRegenBlocked.Should().BeFalse();
         sim.Needs(spent).Fatigue.Should().Be(RestState.Exhausted);
         sim.Needs(spent).MoveSpeedScale.Should().Be(sim.Config.ExhaustedSpeedScale);
         sim.Needs(spent).AttackSpeedScale.Should().Be(sim.Config.ExhaustedSpeedScale);
-        sim.Needs(spent).HealthRegenBlocked.Should().BeTrue("exhaustion stops health regen");
+        sim.Needs(spent).IsHealthRegenBlocked.Should().BeTrue("exhaustion stops health regen");
     }
 
     [Fact]

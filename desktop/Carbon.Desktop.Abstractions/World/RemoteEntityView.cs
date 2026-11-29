@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
+using Carbon.Desktop.Abstractions.World.Combat;
 
 namespace Carbon.Desktop.Abstractions.World;
 

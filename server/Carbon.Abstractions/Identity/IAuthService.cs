@@ -11,26 +11,6 @@ using Nalix.Abstractions.Primitives;
 namespace Carbon.Abstractions.Identity;
 
 /// <summary>
-/// Result of an authentication or account registration attempt.
-/// </summary>
-/// <param name="Status">Authentication outcome.</param>
-/// <param name="AccountId">Authenticated account ID when <paramref name="Status"/> is <see cref="AuthStatus.Ok"/>.</param>
-public readonly record struct AuthOutcome(AuthStatus Status, Guid AccountId);
-
-/// <summary>
-/// Result of creating a character under an authenticated account.
-/// </summary>
-/// <param name="Succeeded">Whether creation succeeded.</param>
-/// <param name="FailureReason">Human-readable rejection code when unsuccessful.</param>
-/// <param name="Character">Created record when <paramref name="Succeeded"/> is <see langword="true"/>.</param>
-public readonly record struct CharacterCreateResult(bool Succeeded, string? FailureReason, CharacterRecord? Character);
-
-/// <summary>A newly issued remember-me token (ADR-037). The plaintext token exists only here and on the client.</summary>
-/// <param name="Token">The bearer token: 32 random bytes.</param>
-/// <param name="ExpiresAtUtc">When it stops working.</param>
-public readonly record struct RememberTokenIssue(Bytes32 Token, DateTimeOffset ExpiresAtUtc);
-
-/// <summary>
 /// Application identity service handling registration, login, and character roster management.
 /// </summary>
 public interface IAuthService
@@ -41,12 +21,7 @@ public interface IAuthService
     Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default);
 
     /// <summary>
-    /// Authenticates an existing account by username and password.
-    /// </summary>
-    Task<AuthOutcome> LoginAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default);
-
-    /// <summary>
-    /// Verifies credentials as <see cref="LoginAsync(string, string, ushort, CancellationToken)"/>, also counting failed
+    /// Authenticates an existing account by username and password, also counting failed
     /// attempts per <paramref name="clientAddress"/> (normalized IP, no port) so one address cannot spray usernames.
     /// </summary>
     Task<AuthOutcome> LoginAsync(string username, string password, ushort protocolVersion, string? clientAddress, CancellationToken ct = default);
@@ -77,7 +52,7 @@ public interface IAuthService
     /// <c>invalid_look</c> when <paramref name="look"/> names a race, body type or option choice <c>races.json</c> does
     /// not define (ADR-042).
     /// </summary>
-    Task<CharacterCreateResult> CreateCharacterAsync(
+    Task<CharacterCreateOutcome> CreateCharacterAsync(
         Guid accountId,
         string characterName,
         CharacterLook look,

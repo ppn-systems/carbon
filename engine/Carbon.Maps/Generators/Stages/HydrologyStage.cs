@@ -70,7 +70,7 @@ public sealed class HydrologyStage : ITileStage
             }
 
             float depth = riverDist <= WorldConstants.RiverChannel ? MathF.Max(riverDepth, oasisDepth) : oasisDepth;
-            byte heightLevel = TopographyHelper.ResolveTerrainHeightLevel(sample.Relief, sample.CoastElevation, BiomeType.ShallowWater, isInlandWater: true);
+            byte heightLevel = TopographyRules.ResolveTerrainHeightLevel(sample.Relief, sample.CoastElevation);
             this.SetWater(ref sample, depth, heightLevel);
             return false;
         }

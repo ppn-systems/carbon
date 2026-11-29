@@ -32,8 +32,8 @@ public sealed class EntitySeparationTests
     [Fact]
     public void ResolveStaticAabb_AndVsCircle_SeparateAlongMinimumPenetration()
     {
-        AABB2D box = AABB2D.FromCenterSize(Vector2.Zero, new Vector2(10f, 10f));
-        AABB2D obstacle = new(new Vector2(3f, -20f), new Vector2(20f, 20f));
+        Aabb2D box = Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(10f, 10f));
+        Aabb2D obstacle = new(new Vector2(3f, -20f), new Vector2(20f, 20f));
         Vector2 pos = Vector2.Zero;
         Vector2 normal = Vector2.Zero;
 
@@ -54,7 +54,7 @@ public sealed class EntitySeparationTests
         TileObstacleGrid grid = new(width: 8, height: 8, tileSize: 32f);
         grid.SetSolid(2, 1, true); // [64..96, 32..64]
 
-        AABB2D localBox = AABB2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f));
+        Aabb2D localBox = Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f));
         Vector2 pos = new(60f, 48f); // Max.X = 68 penetrates x=64 by 4 units
 
         grid.ResolveAabbCollision(ref pos, in localBox, out Vector2 pushNormal).Should().BeTrue();

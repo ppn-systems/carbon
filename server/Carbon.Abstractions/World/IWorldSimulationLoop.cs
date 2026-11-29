@@ -17,9 +17,6 @@ public interface IWorldSimulationLoop
     /// <summary>Gets the current monotonically increasing authoritative server tick.</summary>
     ulong CurrentTick { get; }
 
-    /// <summary>Hydrates persisted chunk deltas from storage into the world coordinator before accepting players.</summary>
-    Task InitializeFromStoreAsync(CancellationToken ct = default);
-
     /// <summary>Advances the authoritative simulation by one fixed tick and dispatches AoI snapshots.</summary>
     void StepFixedTick();
 

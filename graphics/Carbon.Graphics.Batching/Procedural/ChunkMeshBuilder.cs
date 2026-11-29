@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -179,8 +179,8 @@ public sealed class ChunkMeshBuilder
             device,
             textureAtlas,
             worldBounds,
-            CollectionsMarshalHelper.AsSpan(_vertices),
-            CollectionsMarshalHelper.AsSpan(_indices));
+            CollectionsMarshal.AsSpan(_vertices),
+            CollectionsMarshal.AsSpan(_indices));
 
         this.Clear();
         return chunk;
@@ -193,11 +193,5 @@ public sealed class ChunkMeshBuilder
     {
         _vertices.Clear();
         _indices.Clear();
-    }
-
-    private static class CollectionsMarshalHelper
-    {
-        public static ReadOnlySpan<T> AsSpan<T>(List<T> list) =>
-            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(list);
     }
 }

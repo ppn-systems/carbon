@@ -13,11 +13,13 @@ using Carbon.Application.World;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Forms;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Scenes;
 using Carbon.Economy;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Host;
+using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -239,20 +241,19 @@ public sealed class LoginFlowTests : IDisposable
                 new Pbkdf2PasswordHasher(),
                 rememberTokens: new SqliteRememberTokenStore(dbFactory));
             SessionTransportRegistry transportRegistry = new();
-            using PacketPool outboundPackets = new();
-            WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance, outboundPackets);
+            WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
             HostRuntimeOptions hostOptions = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f, TickRate = 30, WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             AuthoritativeWorld world = new(
                 hostOptions.WorldSeed,
                 hostOptions.TileSize,
                 hostOptions.Frequency,
                 hostOptions.TickRate,
-                new SqliteChunkDeltaRepository(dbFactory),
+                new SqliteChunkDeltaStore(dbFactory),
                 characters,
                 outboundSink,
                 economy: GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!));
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            NetworkApplication app = Startup.Build(hostOptions, authService, world, outboundSink, transportRegistry, NullLogger.Instance);
+            NetworkApplication app = Startup.Build(hostOptions, authService, world, transportRegistry, NullLogger.Instance);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
             DesktopOptions options = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, AccountFile = this.AccountFile };
@@ -276,7 +277,7 @@ public sealed class LoginFlowTests : IDisposable
 
                 // Restart: the start screen's Continue signs in on another session with the stored token alone.
                 RememberedAccount remembered = new FileRememberedAccountStore(this.AccountFile).Load()!;
-                AuthenticationResult continued = await second.LoginWithTokenAsync(remembered.ServerHost, remembered.ServerPort, remembered.Token).ConfigureAwait(true);
+                AuthOutcome continued = await second.LoginWithTokenAsync(remembered.ServerHost, remembered.ServerPort, remembered.Token).ConfigureAwait(true);
                 continued.Succeeded.Should().BeTrue("the server validates the remembered token");
                 second.IsAuthenticated.Should().BeTrue();
                 (await second.ListCharactersAsync().ConfigureAwait(true)).Should().BeEmpty("the token signs in the right, freshly registered account");
@@ -285,7 +286,7 @@ public sealed class LoginFlowTests : IDisposable
                 await new MenuFlow(second, options, new Camera2D(1280f, 720f), new FileRememberedAccountStore(this.AccountFile), ServerDirectory.FromIni(null, "127.0.0.1", tcpPort))
                     .SignOutAsync().ConfigureAwait(true);
                 File.Exists(this.AccountFile).Should().BeFalse();
-                AuthenticationResult replay = await first.LoginWithTokenAsync("127.0.0.1", tcpPort, remembered.Token).ConfigureAwait(true);
+                AuthOutcome replay = await first.LoginWithTokenAsync("127.0.0.1", tcpPort, remembered.Token).ConfigureAwait(true);
                 replay.Succeeded.Should().BeFalse("a logged-out token is revoked server-side and cannot be replayed");
                 replay.CredentialsRejected.Should().BeTrue();
             }

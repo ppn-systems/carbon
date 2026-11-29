@@ -2,10 +2,12 @@
 
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
+using Silk.NET.OpenGL;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
@@ -14,7 +16,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Abstractions;
-using Silk.NET.OpenGL;
 
 namespace Carbon.Desktop.Capture;
 
@@ -159,6 +160,6 @@ internal static class HeroAttackFilmstrip
         }
 
         sprites.End();
-        ScreenshotHelper.Capture(window.Device.Gl, window.Width, window.Height, path);
+        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
     }
 }

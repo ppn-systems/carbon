@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
@@ -56,12 +57,34 @@ internal sealed class GameplayHotkeyRouter
             }
             else if (_state.ShowSettingsModal)
             {
-                _state.ShowSettingsModal = false;
+                if (!_hud.HandleSettingsEscape())
+                {
+                    _state.ShowSettingsModal = false;
+                }
+            }
+            else if (_state.ShowPlayerModal &&
+                     _state.ActivePlayerTab == PlayerModalTab.Character &&
+                     _state.ReturnToInventoryOnClose)
+            {
+                _state.ReturnToInventoryOnClose = false;
+                _state.ActivePlayerTab = PlayerModalTab.Inventory;
             }
             else if (_state.HasActiveModal)
             {
                 _state.CloseAllModals();
                 _inventoryInput.ResetDragState();
+            }
+            else if (_state.BuildPalette.IsDragging)
+            {
+                _state.BuildPalette.CancelDrag();
+            }
+            else if (_state.BuildPalette.HasActiveTool)
+            {
+                _state.BuildPalette.ClearTool();
+            }
+            else if (_state.BuildPalette.IsOpen)
+            {
+                _state.BuildPalette.Close();
             }
             else if (_session.LockedTargetNetworkId != 0UL)
             {
@@ -69,7 +92,7 @@ internal sealed class GameplayHotkeyRouter
             }
             else
             {
-                _state.ShowSettingsModal = true;
+                _hud.OpenSettings(SettingsPage.Menu);
             }
         }
     }
@@ -80,7 +103,7 @@ internal sealed class GameplayHotkeyRouter
     {
         if (input.ToggleHudPressed)
         {
-            _state.Visible = !_state.Visible;
+            _state.IsVisible = !_state.IsVisible;
         }
 
         if (input.ToggleMinimapPressed && !_state.HasActiveModal)
@@ -105,16 +128,13 @@ internal sealed class GameplayHotkeyRouter
             _ = _state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Inventory);
         }
 
-        if (input.ToggleCharacterPressed)
-        {
-            _inventoryInput.ResetDragState();
-            _ = _state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Character);
-        }
-
         if (input.ToggleSkillsPressed)
         {
-            _inventoryInput.ResetDragState();
-            if (!_state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Skills))
+            if (_state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Skills))
+            {
+                _inventoryInput.ResetDragState();
+            }
+            else
             {
                 _hud.PushNotification(GameText.Get("notice.skills_need_class"));
             }
@@ -135,6 +155,11 @@ internal sealed class GameplayHotkeyRouter
         {
             _inventoryInput.ResetDragState();
             _repair.Toggle();
+        }
+
+        if (input.ToggleBuildPalettePressed && !_state.HasActiveModal)
+        {
+            _state.BuildPalette.Toggle();
         }
     }
 }

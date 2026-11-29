@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
@@ -36,28 +37,25 @@ public sealed partial class EntityDeltaBatch : PacketBase<EntityDeltaBatch>, IPa
 
     /// <summary>Visible entity network IDs updated in this batch.</summary>
     [SerializeOrder(4)]
-    public ulong[] NetworkIds { get; set; } = [];
-
-    // [SerializeOrder(5)] was DirtyMasks: every column is always sent in full, so the client never read it; removed by
-    // ADR-038.
+    public ReadOnlyMemory<ulong> NetworkIds { get; set; }
 
     /// <summary>Updated world X positions per entity.</summary>
-    [SerializeOrder(6)]
-    public float[] PositionsX { get; set; } = [];
+    [SerializeOrder(5)]
+    public ReadOnlyMemory<float> PositionsX { get; set; }
 
     /// <summary>Updated world Y positions per entity.</summary>
-    [SerializeOrder(7)]
-    public float[] PositionsY { get; set; } = [];
+    [SerializeOrder(6)]
+    public ReadOnlyMemory<float> PositionsY { get; set; }
 
     /// <summary>Updated X velocities per entity.</summary>
-    [SerializeOrder(8)]
-    public float[] VelocitiesX { get; set; } = [];
+    [SerializeOrder(7)]
+    public ReadOnlyMemory<float> VelocitiesX { get; set; }
 
     /// <summary>Updated Y velocities per entity.</summary>
-    [SerializeOrder(9)]
-    public float[] VelocitiesY { get; set; } = [];
+    [SerializeOrder(8)]
+    public ReadOnlyMemory<float> VelocitiesY { get; set; }
 
     /// <summary>Updated health values per entity.</summary>
-    [SerializeOrder(10)]
-    public float[] CurrentHealths { get; set; } = [];
+    [SerializeOrder(9)]
+    public ReadOnlyMemory<float> CurrentHealths { get; set; }
 }

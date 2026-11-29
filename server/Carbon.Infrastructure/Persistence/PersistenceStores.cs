@@ -1,0 +1,77 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Abstractions.Persistence;
+using Carbon.Infrastructure.Persistence.Caching;
+using Carbon.Infrastructure.Persistence.Sqlite;
+using Npgsql;
+
+namespace Carbon.Infrastructure.Persistence;
+
+/// <summary>
+/// Owns the active persistence provider connection pool, memory cache, schema migrator, and repository stores.
+/// </summary>
+public sealed class PersistenceStores : IDisposable
+{
+    private readonly PersistenceMemoryCache _cache;
+    private readonly NpgsqlDataSource? _postgresSource;
+    private readonly SqliteConnectionFactory? _sqliteFactory;
+
+    internal PersistenceStores(
+        PersistenceMemoryCache cache,
+        NpgsqlDataSource? postgresSource,
+        SqliteConnectionFactory? sqliteFactory,
+        IDatabaseMigrator migrator,
+        IAccountStore accounts,
+        ICharacterStore characters,
+        IChunkDeltaStore chunkDeltas,
+        ITraderStockStore traderStocks,
+        IBuildPermissionStore buildPermissions,
+        IGameplaySecretStore gameplaySecrets,
+        IRememberTokenStore rememberTokens)
+    {
+        _cache = cache;
+        _postgresSource = postgresSource;
+        _sqliteFactory = sqliteFactory;
+        this.Migrator = migrator;
+        this.Accounts = accounts;
+        this.Characters = characters;
+        this.ChunkDeltas = chunkDeltas;
+        this.TraderStocks = traderStocks;
+        this.BuildPermissions = buildPermissions;
+        this.GameplaySecrets = gameplaySecrets;
+        this.RememberTokens = rememberTokens;
+    }
+
+    /// <summary>Gets the schema migrator.</summary>
+    public IDatabaseMigrator Migrator { get; }
+
+    /// <summary>Gets the account store.</summary>
+    public IAccountStore Accounts { get; }
+
+    /// <summary>Gets the character store.</summary>
+    public ICharacterStore Characters { get; }
+
+    /// <summary>Gets the chunk delta store.</summary>
+    public IChunkDeltaStore ChunkDeltas { get; }
+
+    /// <summary>Gets the trader stock store.</summary>
+    public ITraderStockStore TraderStocks { get; }
+
+    /// <summary>Gets the shared build permission store.</summary>
+    public IBuildPermissionStore BuildPermissions { get; }
+
+    /// <summary>Gets the gameplay secret store.</summary>
+    public IGameplaySecretStore GameplaySecrets { get; }
+
+    /// <summary>Gets the remember-me token store.</summary>
+    public IRememberTokenStore RememberTokens { get; }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        _cache.Dispose();
+        _postgresSource?.Dispose();
+        _sqliteFactory?.Dispose();
+    }
+}

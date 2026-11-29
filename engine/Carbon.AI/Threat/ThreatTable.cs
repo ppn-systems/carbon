@@ -128,7 +128,7 @@ public sealed class ThreatTable : IReusableAttachment
     /// <param name="switchMargin">Hysteresis factor (values below 1 behave as 1).</param>
     /// <param name="tick">Current simulation tick (for taunt expiry).</param>
     /// <returns>The selected target, or <see cref="Entity.Null"/> if the table holds no valid target.</returns>
-    public Entity SelectTarget(EntityManager entities, Entity current, float switchMargin, ulong tick)
+    public Entity SelectTarget(EntityRegistry entities, Entity current, float switchMargin, ulong tick)
     {
         Entity leader = this.SelectHighestThreatTarget(entities);
         if (leader == Entity.Null)
@@ -186,7 +186,7 @@ public sealed class ThreatTable : IReusableAttachment
     /// </summary>
     /// <param name="entities">Entity manager used to validate target life and health.</param>
     /// <returns>The highest-threat valid <see cref="Entity"/>, or <see cref="Entity.Null"/> if none remain.</returns>
-    public Entity SelectHighestThreatTarget(EntityManager entities)
+    public Entity SelectHighestThreatTarget(EntityRegistry entities)
     {
         ArgumentNullException.ThrowIfNull(entities);
 

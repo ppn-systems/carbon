@@ -25,7 +25,7 @@ public sealed class WindowSettings
     /// <summary>
     /// Gets or sets a value indicating whether vertical synchronization (VSync) is enabled to prevent screen tearing.
     /// </summary>
-    public bool VSync { get; set; } = true;
+    public bool IsVSyncEnabled { get; set; } = true;
 
     /// <summary>
     /// Gets or sets the window display mode (Windowed, Borderless, Fullscreen).

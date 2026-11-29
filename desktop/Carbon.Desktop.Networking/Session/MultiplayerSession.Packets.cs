@@ -1,10 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Nalix.Abstractions.Networking.Datagrams;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Networking.Protocols;
+using Nalix.Codec.DataFrames;
+using Nalix.Codec.Pooling;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Contracts.Entities;
@@ -15,15 +24,17 @@ using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Serialization;
+using Carbon.Items.Progression;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Networking;
@@ -32,14 +43,6 @@ using Carbon.Maps.Streaming;
 using Carbon.Prediction.Remote;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using Nalix.Abstractions.Networking.Datagrams;
-using Nalix.Abstractions.Networking.Packets;
-using Nalix.Abstractions.Networking.Protocols;
-using Nalix.Codec.DataFrames;
-using Nalix.Codec.Pooling;
-using Nalix.SDK.Options;
-using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -71,53 +74,96 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private async Task<TcpSession> OpenFreshTcpTransportLockedAsync(string host, ushort tcpPort, CancellationToken ct)
+    private async Task<TcpSession> OpenFreshTcpTransportLockedAsync(
+        string host,
+        ushort tcpPort,
+        CancellationToken ct,
+        bool allowResume = false)
     {
-        await this.TearDownTransportsAsync().ConfigureAwait(false);
+        await this.TearDownTransportsAsync(clearResumeState: !allowResume).ConfigureAwait(false);
+
+        SessionState? sharedState = allowResume && _resumeState is { } savedState && HasResumeState(savedState)
+            ? CloneResumeState(savedState)
+            : null;
+        if (!allowResume)
+        {
+            _resumeState = null;
+        }
 
         bool hasPinnedKey = !string.IsNullOrWhiteSpace(_options.ServerPublicKeyHex);
-        TcpSession tcp = new(new TransportOptions
-        {
-            Address = host,
-            Port = tcpPort,
-            ServerPublicKey = _options.ServerPublicKeyHex ?? string.Empty,
-            AllowTofu = !hasPinnedKey,
-            PersistTofuKey = false,
-            EncryptRequestsByDefault = true,
-        });
+        TcpSession tcp = new(
+            new TransportOptions
+            {
+                Address = host,
+                Port = tcpPort,
+                ServerPublicKey = _options.ServerPublicKeyHex ?? string.Empty,
+                AllowTofu = !hasPinnedKey,
+                PersistTofuKey = false,
+                EncryptRequestsByDefault = true,
+                KeepAliveIntervalMillis = 15_000,
+                KeepAliveTimeoutMillis = 5_000,
+                KeepAliveMissThreshold = 3,
+                ResumeEnabled = true,
+                ResumeTimeoutMillis = 3_000,
+                ResumeFallbackToHandshake = true,
+                TimeSyncEnabled = true,
+            },
+            sharedState);
 
         _config.ResetForNewConnection();
-        _tcpSubscriptions.Add(tcp.On<ConfigManifest>(_config.OnConfigManifest));
-        _tcpSubscriptions.Add(tcp.On<EntitySpawn>(this.OnEntitySpawn));
-        _tcpSubscriptions.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
-        _tcpSubscriptions.Add(tcp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
-        _tcpSubscriptions.Add(tcp.On<CombatHit>(this.OnCombatHit));
-        _tcpSubscriptions.Add(tcp.On<InventorySlotChanged>(this.OnInventorySlotChanged));
-        _tcpSubscriptions.Add(tcp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
-        _tcpSubscriptions.Add(tcp.On<PlayerStatsSync>(this.OnPlayerStatsSync));
-        _tcpSubscriptions.Add(tcp.On<StatusEffectSync>(this.OnStatusEffectSync));
-        _tcpSubscriptions.Add(tcp.On<StaminaStatusSync>(this.OnStaminaStatusSync));
-        _tcpSubscriptions.Add(tcp.On<ItemDurabilityAlert>(this.OnItemDurabilityAlert));
-        _tcpSubscriptions.Add(tcp.On<WalletSync>(this.OnWalletSync));
-        _tcpSubscriptions.Add(tcp.On<TraderStock>(_trading.OnStock));
-        _tcpSubscriptions.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
-        _tcpSubscriptions.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
-        _tcpSubscriptions.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
-        _tcpSubscriptions.Add(tcp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
-        _tcpSubscriptions.Add(tcp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
-        _tcpSubscriptions.Add(tcp.On<MapPropChanged>(this.OnMapPropChanged));
-        _tcpSubscriptions.Add(tcp.On<MapStructureChanged>(this.OnMapStructureChanged));
-        _tcpSubscriptions.Add(tcp.On<MapConstructionChanged>(this.OnMapConstructionChanged));
+        CompositeSubscription tcpSubs = new();
+        _tcpSubscriptions = tcpSubs;
+        tcpSubs.Add(tcp.On<ConfigManifest>(_config.OnConfigManifest));
+        tcpSubs.Add(tcp.On<EntitySpawn>(this.OnEntitySpawn));
+        tcpSubs.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
+        tcpSubs.Add(tcp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
+        tcpSubs.Add(tcp.On<CombatHit>(this.OnCombatHit));
+        tcpSubs.Add(tcp.On<InventorySlotChanged>(this.OnInventorySlotChanged));
+        tcpSubs.Add(tcp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
+        tcpSubs.Add(tcp.On<PlayerStatsSync>(this.OnPlayerStatsSync));
+        tcpSubs.Add(tcp.On<StatusEffectSync>(this.OnStatusEffectSync));
+        tcpSubs.Add(tcp.On<StaminaStatusSync>(this.OnStaminaStatusSync));
+        tcpSubs.Add(tcp.On<ItemDurabilityAlert>(this.OnItemDurabilityAlert));
+        tcpSubs.Add(tcp.On<WalletSync>(this.OnWalletSync));
+        tcpSubs.Add(tcp.On<TraderStock>(_trading.OnStock));
+        tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
+        tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
+        tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
+        tcpSubs.Add(tcp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
+        tcpSubs.Add(tcp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
+        tcpSubs.Add(tcp.On<MapPropChanged>(this.OnMapPropChanged));
+        tcpSubs.Add(tcp.On<MapStructureChanged>(this.OnMapStructureChanged));
+        tcpSubs.Add(tcp.On<MapConstructionChanged>(this.OnMapConstructionChanged));
 
         _tcpSession = tcp;
-        await tcp.ConnectAsync(host, tcpPort, ct).ConfigureAwait(false);
-        await tcp.HandshakeAsync(ct).ConfigureAwait(false);
+        _ = await tcp.ConnectWithResumeAsync(host, tcpPort, ct).ConfigureAwait(false);
+        if (HasResumeState(tcp.State))
+        {
+            _resumeState = CloneResumeState(tcp.State);
+        }
+
+        try
+        {
+            _ = await tcp.SyncTimeAsync(timeoutMs: 2_000, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        {
+            // Best-effort clock sync; session continues even if TimeSync is unavailable or times out.
+        }
 
         _connectedHost = host;
         _connectedPort = tcpPort;
         _sessionCts = new CancellationTokenSource();
         return tcp;
     }
+
+    private static bool HasResumeState(SessionState state) => state.SessionToken != 0 && !state.Secret.IsZero;
+
+    private static SessionState CloneResumeState(SessionState source) => new()
+    {
+        SessionToken = source.SessionToken,
+        Secret = source.Secret,
+    };
 
     private async Task TryOpenAuthenticatedUdpAsync(TcpSession tcp, CancellationToken ct)
     {
@@ -133,13 +179,15 @@ public sealed partial class MultiplayerSession
             DatagramSession udp = new(tcp);
             try
             {
-                _udpSubscriptions.Add(udp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
-                _udpSubscriptions.Add(udp.On<CombatHit>(this.OnCombatHit));
-                _udpSubscriptions.Add(udp.On<EntitySpawn>(this.OnEntitySpawn));
-                _udpSubscriptions.Add(udp.On<EntityDespawn>(this.OnEntityDespawn));
-                _udpSubscriptions.Add(udp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
-                _udpSubscriptions.Add(udp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
-                _udpSubscriptions.Add(udp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
+                CompositeSubscription udpSubs = new();
+                _udpSubscriptions = udpSubs;
+                udpSubs.Add(udp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
+                udpSubs.Add(udp.On<CombatHit>(this.OnCombatHit));
+                udpSubs.Add(udp.On<EntitySpawn>(this.OnEntitySpawn));
+                udpSubs.Add(udp.On<EntityDespawn>(this.OnEntityDespawn));
+                udpSubs.Add(udp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
+                udpSubs.Add(udp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
+                udpSubs.Add(udp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
 
                 using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 timeoutCts.CancelAfter(3000);
@@ -270,10 +318,16 @@ public sealed partial class MultiplayerSession
             TcpSession? restoredTcp = null;
             Vector2 rejoinPos = Vector2.Zero;
 
-            await _connectGate.WaitAsync().ConfigureAwait(false);
+            if (Volatile.Read(ref _disposedFlag) != 0)
+            {
+                return;
+            }
+
+            await _connectGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
             try
             {
-                if (!_autoReconnectEnabled ||
+                if (Volatile.Read(ref _disposedFlag) != 0 ||
+                    !_autoReconnectEnabled ||
                     !this.IsReady ||
                     _activeCharacterId == Guid.Empty ||
                     string.IsNullOrWhiteSpace(_reconnectHost) ||
@@ -292,7 +346,7 @@ public sealed partial class MultiplayerSession
                 try
                 {
                     using CancellationTokenSource opCts = new(TimeSpan.FromSeconds(6));
-                    TcpSession tcp = await this.OpenFreshTcpTransportLockedAsync(_reconnectHost, _reconnectPort, opCts.Token).ConfigureAwait(false);
+                    TcpSession tcp = await this.OpenFreshTcpTransportLockedAsync(_reconnectHost, _reconnectPort, opCts.Token, allowResume: true).ConfigureAwait(false);
                     RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
 
                     // A remembered sign-in reconnects with its token; a typed one with the password kept in memory.
@@ -354,7 +408,7 @@ public sealed partial class MultiplayerSession
                     if (!enteredWorld)
                     {
                         _isAuthenticated = false;
-                        await this.TearDownTransportsAsync().ConfigureAwait(false);
+                        await this.TearDownTransportsAsync(clearResumeState: false).ConfigureAwait(false);
                     }
                 }
             }
@@ -390,51 +444,40 @@ public sealed partial class MultiplayerSession
         }
     }
 
+    private void ApplyLocalCharacterEntryLocked(CharacterEnterWorld enter, bool resetNeedsAndWallet)
+    {
+        _remoteEntities.Clear();
+        _chunkRequests.Reset();
+        _dirtyChunks.Clear();
+        _reconciler.Clear();
+        _clientTick = 0U;
+        _latestServerTime = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
+        _hasServerReconcile = false;
+        _visualOffset = Vector2.Zero;
+        _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
+        this.ResetStaminaPrediction(enter.CurrentStamina);
+        Carbon.Items.Progression.ProgressionConfig? progression = _progression.Current;
+        _local.ApplyEnterWorld(
+            enter,
+            (level, prog) => (
+                progression?.GetUnspentStatPoints(level, prog) ?? 0,
+                CharacterProgressionPolicy.GetUnspentSkillPoints(level, prog)),
+            resetNeedsAndWallet);
+        _remoteViewsDirty = true;
+        _cachedRemoteViews = [];
+        _lockedTargetNetworkId = 0UL;
+        _wasMovingLastTick = false;
+        _idleKeepAliveTimer = 0f;
+        _tileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
+        _tickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
+        _localNetworkId = enter.PlayerNetworkId;
+    }
+
     private void ApplyReconnectedWorldState(CharacterEnterWorld enter)
     {
         lock (_worldGate)
         {
-            _remoteEntities.Clear();
-            _chunkRequests.Reset();
-            _dirtyChunks.Clear();
-            _reconciler.Clear();
-            _clientTick = 0U;
-            _latestServerTime = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
-            _hasServerReconcile = false;
-            _visualOffset = Vector2.Zero;
-            _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
-            _localLevel = Math.Max((ushort)1, enter.Level);
-            _localExperience = enter.Experience;
-            _localXpToNext = Math.Max(1U, enter.XpToNextLevel);
-            _localHealth = enter.CurrentHealth;
-            _localMaxHealth = MathF.Max(1f, enter.MaxHealth);
-            _localMana = enter.CurrentMana;
-            _localMaxMana = MathF.Max(1f, enter.MaxMana);
-            this.ResetStaminaPrediction(enter.CurrentStamina);
-            _localMaxStamina = MathF.Max(1f, enter.MaxStamina);
-            _localDefense = enter.Defense;
-            _localClass = (HeroArchetypeClass)enter.ClassId;
-            _localTraits = enter.Traits;
-            _skillCooldowns.Clear();
-            _ = CharacterProgressionBinaryCodec.TryDeserializeInto(enter.ProgressionBlob ?? [], _progression);
-            if (enter.UnlockedSkillMask != 0UL)
-            {
-                _progression.SetUnlockedSkillMask(_progression.UnlockedSkillMask | (CharacterSkillMask)enter.UnlockedSkillMask);
-            }
-
-            // The server's PlayerStatsSync corrects this right after entry; until then use the synced budget.
-            _unspentStatPoints = SyncedProgressionConfig.Current?.GetUnspentStatPoints(_localLevel, _progression) ?? 0;
-            _unspentSkillPoints = CharacterProgressionPolicy.GetUnspentSkillPoints(_localLevel, _progression);
-            _remoteViewsDirty = true;
-            _cachedRemoteViews = [];
-            _lockedTargetNetworkId = 0UL;
-            _wasMovingLastTick = false;
-            _idleKeepAliveTimer = 0f;
-
-            _tileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
-            _tickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
-            _localNetworkId = enter.PlayerNetworkId;
-            _ = CharacterLook.TryCreate(enter.RaceId, enter.BodyType, enter.AppearanceOptions, out _localLook);
+            this.ApplyLocalCharacterEntryLocked(enter, resetNeedsAndWallet: false);
 
             // The world swap runs on the main thread, before the chunk deltas requested next (same FIFO inbox), so the
             // renderer never sees ChunkWorld2D/WorldSimulation replaced mid-frame (audit TS-2). Only plain values are
@@ -442,7 +485,7 @@ public sealed partial class MultiplayerSession
             Vector2 rejoinPos = new(enter.PositionX, enter.PositionY);
             ulong worldSeed = enter.WorldSeed;
             float frequency = enter.Frequency;
-            this.PostWorldMutation(() => this.RebuildWorldForRejoin(rejoinPos, worldSeed, frequency));
+            this.PostWorldMutation(WorldInboxEvent.ForRejoin(rejoinPos, worldSeed, frequency));
         }
     }
 
@@ -480,13 +523,26 @@ public sealed partial class MultiplayerSession
 
     private async Task HandleTcpFaultAsync(TcpSession faultedTcp)
     {
-        await _connectGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (ReferenceEquals(_tcpSession, faultedTcp))
+            if (Volatile.Read(ref _disposedFlag) != 0)
+            {
+                return;
+            }
+
+            await _connectGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            return;
+        }
+
+        try
+        {
+            if (Volatile.Read(ref _disposedFlag) == 0 && ReferenceEquals(_tcpSession, faultedTcp))
             {
                 _isAuthenticated = false;
-                await this.TearDownTransportsAsync().ConfigureAwait(false);
+                await this.TearDownTransportsAsync(clearResumeState: false).ConfigureAwait(false);
             }
         }
         finally
@@ -499,6 +555,11 @@ public sealed partial class MultiplayerSession
     {
         try
         {
+            if (Volatile.Read(ref _disposedFlag) != 0)
+            {
+                return;
+            }
+
             CancellationToken sessionToken = _sessionCts?.Token ?? CancellationToken.None;
             if (sessionToken.IsCancellationRequested || !this.IsReady || !this.IsAuthenticated || !tcp.IsConnected)
             {
@@ -507,9 +568,9 @@ public sealed partial class MultiplayerSession
 
             await this.TryOpenAuthenticatedUdpAsync(tcp, sessionToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
         {
-            // Session torn down during UDP reconnect.
+            // Session torn down or disposed during UDP reconnect.
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -523,10 +584,23 @@ public sealed partial class MultiplayerSession
 
     private async Task HandleUdpFaultAsync(DatagramSession faultedUdp)
     {
-        await _udpGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (ReferenceEquals(_udpSession, faultedUdp))
+            if (Volatile.Read(ref _disposedFlag) != 0)
+            {
+                return;
+            }
+
+            await _udpGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            return;
+        }
+
+        try
+        {
+            if (Volatile.Read(ref _disposedFlag) == 0 && ReferenceEquals(_udpSession, faultedUdp))
             {
                 await this.TearDownUdpLockedAsync().ConfigureAwait(false);
                 if (_udpReconnectTimer <= 0f)
@@ -559,19 +633,24 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private async Task TearDownTransportsAsync()
+    private async Task TearDownTransportsAsync(bool clearResumeState = true)
     {
         this.CancelSessionOperations();
         await this.TearDownUdpAsync().ConfigureAwait(false);
         _udpReconnectAttempt = 0;
         _udpReconnectTimer = 0f;
 
-        for (int i = 0; i < _tcpSubscriptions.Count; i++)
-        {
-            _tcpSubscriptions[i].Dispose();
-        }
+        _tcpSubscriptions?.Dispose();
+        _tcpSubscriptions = null;
 
-        _tcpSubscriptions.Clear();
+        if (clearResumeState)
+        {
+            _resumeState = null;
+        }
+        else if (_tcpSession is { } existingTcp && HasResumeState(existingTcp.State))
+        {
+            _resumeState = CloneResumeState(existingTcp.State);
+        }
 
         if (_tcpSession is not null)
         {
@@ -610,12 +689,8 @@ public sealed partial class MultiplayerSession
 
     private async Task TearDownUdpLockedAsync()
     {
-        for (int i = 0; i < _udpSubscriptions.Count; i++)
-        {
-            _udpSubscriptions[i].Dispose();
-        }
-
-        _udpSubscriptions.Clear();
+        _udpSubscriptions?.Dispose();
+        _udpSubscriptions = null;
 
         if (_udpSession is not null)
         {
@@ -636,10 +711,10 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private async Task SendGameplayDatagramOrTcpAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+    private async ValueTask SendGameplayPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+        TPacket packet,
         DeliveryMethod deliveryMethod,
-        byte channel,
-        Action<TPacket> populate)
+        byte channel)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         DatagramSession? udp = _udpSession;
@@ -647,9 +722,7 @@ public sealed partial class MultiplayerSession
         {
             try
             {
-                using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-                populate(lease.Value);
-                await udp.SendAsync(lease.Value, deliveryMethod, channel, CancellationToken.None).ConfigureAwait(false);
+                await udp.SendAsync(packet, deliveryMethod, channel, CancellationToken.None).ConfigureAwait(false);
                 return;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -658,10 +731,10 @@ public sealed partial class MultiplayerSession
             }
         }
 
-        await this.SendTcpPooledAsync(populate).ConfigureAwait(false);
+        await this.SendTcpPacketAsync(packet).ConfigureAwait(false);
     }
 
-    private async Task SendTcpPooledAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> populate)
+    private async ValueTask SendTcpPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         TcpSession? tcp = _tcpSession;
@@ -672,9 +745,7 @@ public sealed partial class MultiplayerSession
 
         try
         {
-            using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-            populate(lease.Value);
-            await tcp.SendAsync(lease.Value, tcp.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
+            await tcp.SendAsync(packet, tcp.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -692,7 +763,7 @@ public sealed partial class MultiplayerSession
         int cx0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _tileSize));
         int cy0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _tileSize));
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
-        int count = _chunkRequests.Collect(cx0, cy0, keys);
+        int count = _chunkRequests.Collect(cx0, cy0, NowSeconds(), keys);
         for (int i = 0; i < count; i++)
         {
             (int cx, int cy) = Chunk2D.UnpackKey(keys[i]);
@@ -700,19 +771,25 @@ public sealed partial class MultiplayerSession
         }
     }
 
+    private static double NowSeconds() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+
     private async Task SyncChunkDeltaAsync(int cx, int cy)
     {
         long key = Chunk2D.PackKey(cx, cy);
-        TcpSession? tcp = _tcpSession;
-        if (tcp is null || !tcp.IsConnected)
-        {
-            _chunkRequests.Completed(key, ChunkRequestResult.Failed);
-            return;
-        }
-
-        bool receivedDelta = false;
+        bool gateAcquired = false;
         try
         {
+            await _chunkSyncGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
+            gateAcquired = true;
+
+            TcpSession? tcp = _tcpSession;
+            if (tcp is null || !tcp.IsConnected)
+            {
+                _chunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
+                return;
+            }
+
+            bool receivedDelta = false;
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
             using PacketScope<MapChunkRequest> reqLease = PacketFactory<MapChunkRequest>.Acquire();
             reqLease.Value.ChunkX = cx;
@@ -722,7 +799,7 @@ public sealed partial class MultiplayerSession
             await foreach (MapChunkDelta packet in tcp.StreamAsync<MapChunkDelta>(
                 reqLease.Value,
                 reqOpts,
-                CancellationToken.None).ConfigureAwait(false))
+                _disposeCts.Token).ConfigureAwait(false))
             {
                 if (packet.IsTerminator)
                 {
@@ -733,23 +810,27 @@ public sealed partial class MultiplayerSession
                 receivedDelta = true;
 
                 // Imported on the main thread so the renderer never reads a chunk mid-import (audit TS-2).
-                this.PostWorldMutation(() =>
-                {
-                    if (_chunkWorld is not null)
-                    {
-                        _chunkWorld.ImportDelta(domainDelta);
-                        this.OnChunkDeltaImportedLocked(domainDelta);
-                    }
-
-                    _dirtyChunks.Add((cx, cy));
-                });
+                this.PostWorldMutation(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta));
             }
 
-            _chunkRequests.Completed(key, receivedDelta ? ChunkRequestResult.Delta : ChunkRequestResult.NoDelta);
+            _chunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta, NowSeconds());
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _chunkRequests.Completed(key, ChunkRequestResult.Failed);
+            _chunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
+        }
+        finally
+        {
+            if (gateAcquired)
+            {
+                try
+                {
+                    _ = _chunkSyncGate.Release();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            }
         }
     }
 
@@ -759,10 +840,7 @@ public sealed partial class MultiplayerSession
         {
             lock (_worldGate)
             {
-                _localHealth = pkt.CurrentHealth;
-                _localMaxHealth = pkt.MaxHealth > 0f ? pkt.MaxHealth : 100f;
-                _ = CharacterLook.TryCreate(pkt.RaceId, pkt.BodyType, pkt.AppearanceOptions, out _localLook);
-                _localLevel = Math.Max((ushort)1, pkt.Level);
+                _local.ApplyLocalSpawn(pkt);
             }
 
             return;
@@ -802,10 +880,10 @@ public sealed partial class MultiplayerSession
         {
             if (pkt.NetworkId == _localNetworkId)
             {
-                _localLevel = Math.Max((ushort)1, pkt.Level);
+                _local.Level = Math.Max((ushort)1, pkt.Level);
                 if (pkt.MaxHealth > 0f)
                 {
-                    _localMaxHealth = MathF.Max(1f, pkt.MaxHealth);
+                    _local.MaxHealth = MathF.Max(1f, pkt.MaxHealth);
                 }
 
                 return;
@@ -842,15 +920,7 @@ public sealed partial class MultiplayerSession
         lock (_worldGate)
         {
             // Pushes can be reordered; only apply a newer server sequence (ADR-012).
-            if (_hasWalletSync && pkt.Sequence < _walletSequence)
-            {
-                return;
-            }
-
-            _hasWalletSync = true;
-            _walletSequence = pkt.Sequence;
-            _ = Interlocked.Exchange(ref _localGold, Math.Max(0L, pkt.Gold));
-            _ = Interlocked.Exchange(ref _localDiamonds, Math.Max(0L, pkt.Diamonds));
+            _ = _local.ApplyWalletSync(pkt);
         }
     }
 
@@ -858,65 +928,8 @@ public sealed partial class MultiplayerSession
     {
         lock (_worldGate)
         {
-            ushort prevLevel = _localLevel;
-            uint prevXp = _localExperience;
-            uint xpGain = 0U;
-            if (pkt.Level == prevLevel && pkt.Experience > prevXp)
-            {
-                xpGain = pkt.Experience - prevXp;
-            }
-            else if (pkt.Level > prevLevel)
-            {
-                uint prevThresh = _localXpToNext; // the server's threshold for the previous level
-                xpGain = prevThresh - Math.Min(prevXp, prevThresh) + pkt.Experience;
-            }
-
-            _localLevel = Math.Max((ushort)1, pkt.Level);
-            _localExperience = pkt.Experience;
-            _localXpToNext = Math.Max(1U, pkt.XpToNextLevel);
-            _localHealth = pkt.CurrentHealth;
-            _localMaxHealth = MathF.Max(1f, pkt.MaxHealth);
-            _localMana = pkt.CurrentMana;
-            _localMaxMana = MathF.Max(1f, pkt.MaxMana);
-            _stamina.Current = pkt.CurrentStamina;
-            _localMaxStamina = MathF.Max(1f, pkt.MaxStamina);
-            _localDefense = pkt.Defense;
-            if (pkt.MaxFood > 0f)
-            {
-                _localFood = pkt.Food;
-                _localMaxFood = pkt.MaxFood;
-                _localHungerState = pkt.HungerState;
-                _localMalnutrition = pkt.Malnutrition;
-                _localMood = pkt.Mood;
-                _localFoodPoisoned = pkt.FoodPoisoned;
-                _localEatProgress = pkt.EatProgress;
-            }
-
-            if (pkt.MaxRest > 0f)
-            {
-                _localRest = pkt.Rest;
-                _localMaxRest = pkt.MaxRest;
-                _localRestState = pkt.RestState;
-                _localRestMode = pkt.RestMode;
-            }
-
-            _localTraits = pkt.Traits;
-            _unspentStatPoints = pkt.UnspentStatPoints;
-            _unspentSkillPoints = pkt.UnspentSkillPoints;
-            _ = CharacterProgressionBinaryCodec.TryDeserializeInto(pkt.ProgressionBlob ?? [], _progression);
-            _progression.SetUnlockedSkillMask(_progression.UnlockedSkillMask | pkt.UnlockedSkillMask);
-
-            _skillCooldowns.Clear();
-            ushort[] cdIds = pkt.CooldownSkillIds ?? [];
-            float[] cdSecs = pkt.CooldownRemainingSeconds ?? [];
-            int cdLen = Math.Min(cdIds.Length, cdSecs.Length);
-            for (int cIdx = 0; cIdx < cdLen; cIdx++)
-            {
-                if (cdSecs[cIdx] > 0f)
-                {
-                    _skillCooldowns[cdIds[cIdx]] = cdSecs[cIdx];
-                }
-            }
+            uint xpGain = _local.ApplyStatsSync(pkt);
+            _stamina.SyncCurrent(pkt.CurrentStamina);
 
             Vector2 localPos = _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
                 ? _simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
@@ -934,10 +947,10 @@ public sealed partial class MultiplayerSession
 
             if (pkt.LeveledUp)
             {
-                string msg = GameText.Format("hud.level_up", new TextArg("level", _localLevel));
+                string msg = GameText.Format("hud.level_up", new TextArg("level", _local.Level));
                 _combatEvents.Add(new CombatFeedbackEvent(
                     localPos + new Vector2(0f, -34f),
-                    _localLevel,
+                    _local.Level,
                     IsCritical: true,
                     IsHeal: true,
                     Label: msg));
@@ -1018,15 +1031,17 @@ public sealed partial class MultiplayerSession
             _pendingServerVelocity = Vector2.Zero;
             _hasServerReconcile = true;
 
-            int count = pkt.NetworkIds.Length;
+            ReadOnlySpan<ulong> networkIds = pkt.NetworkIds.Span;
+            ReadOnlySpan<float> healths = pkt.CurrentHealths.Span;
+            int count = networkIds.Length;
             for (int i = 0; i < count; i++)
             {
-                ulong netId = pkt.NetworkIds[i];
+                ulong netId = networkIds[i];
                 if (netId == _localNetworkId)
                 {
-                    if (i < pkt.CurrentHealths.Length)
+                    if (i < healths.Length)
                     {
-                        _localHealth = pkt.CurrentHealths[i];
+                        _local.Health = healths[i];
                     }
 
                     continue;
@@ -1085,7 +1100,7 @@ public sealed partial class MultiplayerSession
 
             if (pkt.DefenderNetworkId == _localNetworkId)
             {
-                _localHealth = pkt.RemainingHealth;
+                _local.Health = pkt.RemainingHealth;
                 if (pkt.Damage > 0f)
                 {
                     _localHitFlashTimer = 0.16f;
@@ -1134,7 +1149,7 @@ public sealed partial class MultiplayerSession
             }
 
             float defenderMax = pkt.DefenderNetworkId == _localNetworkId
-                ? _localMaxHealth
+                ? _local.MaxHealth
                 : _remoteEntities.TryGetValue(pkt.DefenderNetworkId, out RemoteEntityState? hitState) ? hitState.MaxHealth : 0f;
             if (ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _localNetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
             {
@@ -1160,21 +1175,30 @@ public sealed partial class MultiplayerSession
     /// </summary>
     internal static LocalStatusEffect[] ToLocalStatusEffects(StatusEffectSync pkt)
     {
+        ReadOnlySpan<ushort> effectIds = pkt.EffectIds.Span;
+        ReadOnlySpan<byte> stacks = pkt.Stacks.Span;
+        ReadOnlySpan<uint> remainingMs = pkt.RemainingMs.Span;
+        ReadOnlySpan<uint> durationMs = pkt.DurationMs.Span;
+        ReadOnlySpan<float> magnitudes = pkt.Magnitudes.Span;
+        ReadOnlySpan<byte> sourceKinds = pkt.SourceKinds.Span;
+        ReadOnlySpan<ushort> sourceIds = pkt.SourceIds.Span;
+        ReadOnlySpan<byte> levels = pkt.Levels.Span;
+
         int count = Math.Min(
-            pkt.EffectIds.Length,
-            Math.Min(Math.Min(pkt.Stacks.Length, pkt.RemainingMs.Length), Math.Min(Math.Min(pkt.DurationMs.Length, pkt.Magnitudes.Length), Math.Min(pkt.SourceKinds.Length, pkt.SourceIds.Length))));
+            effectIds.Length,
+            Math.Min(Math.Min(stacks.Length, remainingMs.Length), Math.Min(Math.Min(durationMs.Length, magnitudes.Length), Math.Min(sourceKinds.Length, sourceIds.Length))));
         LocalStatusEffect[] effects = new LocalStatusEffect[count];
         for (int i = 0; i < count; i++)
         {
             effects[i] = new LocalStatusEffect(
-                pkt.EffectIds[i],
-                pkt.Stacks[i],
-                pkt.RemainingMs[i] / 1000f,
-                pkt.DurationMs[i] / 1000f,
-                pkt.Magnitudes[i],
-                pkt.SourceKinds[i],
-                pkt.SourceIds[i],
-                i < pkt.Levels.Length && pkt.Levels[i] > 0 ? pkt.Levels[i] : (byte)1);
+                effectIds[i],
+                stacks[i],
+                remainingMs[i] / 1000f,
+                durationMs[i] / 1000f,
+                magnitudes[i],
+                sourceKinds[i],
+                sourceIds[i],
+                i < levels.Length && levels[i] > 0 ? levels[i] : (byte)1);
         }
 
         return effects;
@@ -1275,7 +1299,7 @@ public sealed partial class MultiplayerSession
         float durability = pkt.Durability;
         bool isDestroyed = pkt.IsDestroyed;
         TreeGrowthStage stage = pkt.GrowthStage <= (byte)TreeGrowthStage.Young ? (TreeGrowthStage)pkt.GrowthStage : TreeGrowthStage.Mature;
-        this.PostWorldMutation(() => this.ApplyMapPropChanged(tileX, tileY, durability, isDestroyed, stage));
+        this.PostWorldMutation(WorldInboxEvent.ForPropChanged(tileX, tileY, durability, isDestroyed, stage));
     }
 
     private void ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)
@@ -1305,7 +1329,7 @@ public sealed partial class MultiplayerSession
         int tileY = pkt.TileY;
         byte structureType = pkt.StructureType;
         byte doorState = pkt.DoorState;
-        this.PostWorldMutation(() => this.ApplyMapStructureChanged(tileX, tileY, structureType, doorState));
+        this.PostWorldMutation(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState));
     }
 
     private void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState)

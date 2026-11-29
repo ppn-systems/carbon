@@ -32,7 +32,7 @@ internal sealed class MenuSceneCapture
     }
 
     /// <summary>Gets whether this scene is the capture target.</summary>
-    public bool Enabled => _enabled;
+    public bool IsEnabled => _enabled;
 
     /// <summary>Call at the end of <c>Render</c>, after everything is drawn.</summary>
     /// <param name="context">The scene context.</param>
@@ -51,7 +51,7 @@ internal sealed class MenuSceneCapture
             _captured = true;
             try
             {
-                ScreenshotHelper.Capture(context.Window.Device.Gl, context.Window.Width, context.Window.Height, _options.ScreenshotPath);
+                ScreenshotCapture.Capture(context.Window.Device.Gl, context.Window.Width, context.Window.Height, _options.ScreenshotPath);
                 Console.WriteLine($"[Screenshot] Saved capture to: {_options.ScreenshotPath}");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)

@@ -29,7 +29,7 @@ public sealed class PredictionModuleTests
 
         sim.Entities.GetTransform(player).Position = new Vector2(15f, 0f);
 
-        ReconciliationResult res = reconciler.Reconcile(1, new Vector2(10f, 0f), new Vector2(100f, 0f), sim, player);
+        ReconciliationOutcome res = reconciler.Reconcile(1, new Vector2(10f, 0f), new Vector2(100f, 0f), sim, player);
 
         res.WasCorrected.Should().BeFalse();
         res.VisualErrorOffset.Should().Be(Vector2.Zero);
@@ -49,7 +49,7 @@ public sealed class PredictionModuleTests
         reconciler.RecordPredictedTick(new PredictedTickRecord(3, Vector2.UnitX, 100f, new Vector2(20f, 0f), new Vector2(100f, 0f)));
 
         // Server reports authoritative tick 1 at X = 50 (40u discrepancy -> triggers replay of ticks 2 & 3 at 100*0.05 = +5 each => X=60)
-        ReconciliationResult res = reconciler.Reconcile(1, new Vector2(50f, 0f), new Vector2(100f, 0f), sim, player);
+        ReconciliationOutcome res = reconciler.Reconcile(1, new Vector2(50f, 0f), new Vector2(100f, 0f), sim, player);
 
         res.WasCorrected.Should().BeTrue();
         res.CorrectedPosition.X.Should().BeApproximately(60f, 0.001f);
@@ -96,7 +96,7 @@ public sealed class PredictionModuleTests
         };
 
         Entity player = sim.SpawnEntity(new Vector2(40f, 48f), radius: 8f);
-        sim.Entities.SetCollider(player, Collider2D.CreateAabb(AABB2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f))));
+        sim.Entities.SetCollider(player, Collider2D.CreateAabb(Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f))));
         sim.Entities.SetVelocity(player, new Velocity2D(200f, 0f));
 
         PredictionReconciler reconciler = new();
@@ -104,7 +104,7 @@ public sealed class PredictionModuleTests
         reconciler.RecordPredictedTick(new PredictedTickRecord(2, Vector2.UnitX, 200f, new Vector2(55f, 48f), new Vector2(200f, 0f)));
 
         // Reconcile from X=50 -> moves 10u in tick 2 against solid wall at X=64 (box half-width 8 => clamped <= 56)
-        ReconciliationResult res = reconciler.Reconcile(1, new Vector2(50f, 48f), new Vector2(200f, 0f), sim, player);
+        ReconciliationOutcome res = reconciler.Reconcile(1, new Vector2(50f, 48f), new Vector2(200f, 0f), sim, player);
 
         res.WasCorrected.Should().BeTrue();
         res.CorrectedPosition.X.Should().BeLessThanOrEqualTo(56.01f);

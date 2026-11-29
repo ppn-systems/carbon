@@ -3,7 +3,11 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Items.Catalog;
+using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Repair;
+using Carbon.Items.Progression;
 
 namespace Carbon.Desktop.Rendering.Hud;
 
@@ -17,13 +21,16 @@ public sealed class HudUiState
     private readonly List<SkillDefinition> _skillScratch = new(8);
 
     /// <summary>Gets or sets whether the HUD overlay is visible.</summary>
-    public bool Visible { get; set; } = true;
+    public bool IsVisible { get; set; } = true;
 
     /// <summary>Gets or sets whether the unified tabbed player window (Inventory/Character/Crafting/Skills) is open.</summary>
     public bool ShowPlayerModal { get; set; }
 
     /// <summary>Gets or sets the active tab of the unified player modal window.</summary>
     public PlayerModalTab ActivePlayerTab { get; set; } = PlayerModalTab.Inventory;
+
+    /// <summary>Gets or sets whether closing the Character Details popup returns to Inventory instead of exiting all modals.</summary>
+    public bool ReturnToInventoryOnClose { get; set; }
 
     /// <summary>Gets or sets whether the Blacksmith Forge Anvil modal is open.</summary>
     public bool ShowForgeModal { get; set; }
@@ -46,6 +53,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets the inventory slot index currently held/carried by the cursor, or <c>-1</c>.</summary>
     public int CarriedInventorySlot { get; set; } = -1;
 
+    /// <summary>Gets the Architect Build Palette drawer state (<c>[B]</c>, ADR-046).</summary>
+    public BuildPaletteState BuildPalette { get; } = new();
+
     /// <summary>
     /// Gets or sets a death shown instead of the session's (screenshot preview only, <c>CARBON_UI_PREVIEW=death</c>).
     /// Visual only: nothing is sent to the server.
@@ -60,7 +70,7 @@ public sealed class HudUiState
         this.ShowPlayerModal || this.ShowForgeModal || this.ShowSettingsModal || this.Trader is not null || this.Repair.IsOpen;
 
     /// <summary>Returns whether <paramref name="world"/> currently has at least one accessible class skill.</summary>
-    public bool HasAccessibleClassSkills(IWorldReadModel world)
+    public bool HasAccessibleClassSkills(IWorldCombatView world)
     {
         ArgumentNullException.ThrowIfNull(world);
         return PlayerModalTabs.HasClassSkills(world, _skillScratch);
@@ -70,7 +80,7 @@ public sealed class HudUiState
     /// Opens or switches to <paramref name="tab"/>, or closes the player modal if already viewing <paramref name="tab"/>.
     /// Returns <see langword="false"/> if <paramref name="tab"/> is <see cref="PlayerModalTab.Skills"/> and the character has no class skills.
     /// </summary>
-    public bool OpenOrTogglePlayerTab(IWorldReadModel world, PlayerModalTab tab)
+    public bool OpenOrTogglePlayerTab(IWorldCombatView world, PlayerModalTab tab)
     {
         ArgumentNullException.ThrowIfNull(world);
         if (tab == PlayerModalTab.Skills && !this.HasAccessibleClassSkills(world))
@@ -81,12 +91,16 @@ public sealed class HudUiState
         if (this.ShowPlayerModal && this.ActivePlayerTab == tab)
         {
             this.ShowPlayerModal = false;
+            this.ReturnToInventoryOnClose = false;
+            this.Trader = null;
             this.CarriedInventorySlot = -1;
             return true;
         }
 
+        this.ReturnToInventoryOnClose = false;
         this.ShowForgeModal = false;
         this.ShowSettingsModal = false;
+        this.Trader = null;
         this.Repair.Close();
         this.ShowPlayerModal = true;
         this.ActivePlayerTab = tab;
@@ -109,6 +123,7 @@ public sealed class HudUiState
     public void CloseAllModals(bool keepSettings = false)
     {
         this.ShowPlayerModal = false;
+        this.ReturnToInventoryOnClose = false;
         this.ShowForgeModal = false;
         this.Trader = null;
         this.Repair.Close();

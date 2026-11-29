@@ -78,7 +78,7 @@ public sealed class EatActionSystem : ISimulationSystem
             return OpStatus.Invalid;
         }
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         if (!entities.IsAlive(eater))
         {
             return OpStatus.NotFound;
@@ -127,7 +127,7 @@ public sealed class EatActionSystem : ISimulationSystem
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(config);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         ComponentPool<EatingComponent> pool = entities.GetPool<EatingComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
         Span<EatingComponent> values = pool.AsSpan();
@@ -178,7 +178,7 @@ public sealed class EatActionSystem : ISimulationSystem
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         ComponentPool<EatingComponent> pool = entities.GetPool<EatingComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
         Span<EatingComponent> values = pool.AsSpan();
@@ -245,7 +245,7 @@ public sealed class EatActionSystem : ISimulationSystem
 
         if (food.MoodOffset != 0f && food.MoodDurationSeconds > 0f)
         {
-            needs.AddMemory(new MoodMemory(ThoughtFor(food.Quality), food.MoodOffset, food.MoodDurationSeconds));
+            NeedsMemory.AddMemory(ref needs, new MoodMemory(ThoughtFor(food.Quality), food.MoodOffset, food.MoodDurationSeconds));
         }
 
         world.PublishEvent(new MealCompletedEvent(entity, foodIndex, gained, poisoned));

@@ -11,31 +11,6 @@ using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Projectiles;
 
-/// <summary>A server projectile in flight, keyed by its network id.</summary>
-internal readonly record struct ProjectileState(
-    Entity Entity,
-    ulong OwnerNetworkId,
-    ulong OwnerConnectionId,
-    bool FromPlayer,
-    ushort VisualArchetype,
-    float Damage,
-    bool IsCritical,
-    Vector2 Velocity,
-    uint RemainingTicks);
-
-/// <summary>Applies the damage of a projectile hit; implemented by the world, which owns players and the damage pipeline.</summary>
-internal interface IProjectileHitHandler
-{
-    /// <summary>A player's projectile hit <paramref name="monster"/> (closest along the swept segment).</summary>
-    void OnMonsterHit(in ProjectileState projectile, Entity monster, Vector2 segmentStart, Vector2 shotDirection);
-
-    /// <summary>
-    /// Tests a monster projectile's swept segment against players and applies damage to the first one hit.
-    /// Returns <see langword="true"/> when a player was hit (the projectile is consumed).
-    /// </summary>
-    bool TryHitPlayer(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd);
-}
-
 /// <summary>
 /// Owns server projectiles (audit SOLID-1, extracted from <see cref="AuthoritativeWorld"/>): spawning, and each tick's
 /// step, which ends a projectile on a wall, on its first hit or when its lifetime runs out. Hit detection is swept along

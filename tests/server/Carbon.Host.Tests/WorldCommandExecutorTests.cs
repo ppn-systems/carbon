@@ -6,7 +6,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -127,12 +127,23 @@ public sealed class WorldCommandExecutorTests
 
         public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => this.Tile($"HarvestProp {connectionId} {tileX} {tileY}");
 
-        public WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation) =>
+        public WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation, bool requireBuildTool = false) =>
             this.Tile($"PlaceStructure {connectionId} {tileX} {tileY} {structureType} {rotation}");
+
+        public WorldMutationOutcome TryPlaceStructureBatch(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation, bool requireBuildTool = false) =>
+            this.Tile($"PlaceStructureBatch {connectionId} {tiles.Length} {structureType} {rotation}");
 
         public WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY) => this.Tile($"DemolishStructure {connectionId} {tileX} {tileY}");
 
+        public WorldMutationOutcome TryRepairStructure(ulong connectionId, int tileX, int tileY) => this.Tile($"RepairStructure {connectionId} {tileX} {tileY}");
+
+        public WorldMutationOutcome TryUninstallStructure(ulong connectionId, int tileX, int tileY) => this.Tile($"UninstallStructure {connectionId} {tileX} {tileY}");
+
         public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY) => this.Tile($"ToggleDoor {connectionId} {tileX} {tileY}");
+
+        public WorldMutationOutcome TryToggleNoRoof(ulong connectionId, int tileX, int tileY, bool noRoof) => this.Tile($"ToggleNoRoof {connectionId} {tileX} {tileY} {noRoof}");
+
+        public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow) => this.Slot($"UpdateBuildPermission {connectionId} {targetCharacterName} {allow}");
 
         public OpStatus TrySetResting(ulong connectionId, bool rest) => this.Slot($"SetResting {connectionId} {rest}");
 

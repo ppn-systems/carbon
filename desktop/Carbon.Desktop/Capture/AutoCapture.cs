@@ -47,7 +47,7 @@ internal sealed class AutoCapture(DesktopOptions options)
             string path = Path.Combine(
                 Path.GetDirectoryName(_options.ScreenshotPath) ?? string.Empty,
                 $"{Path.GetFileNameWithoutExtension(_options.ScreenshotPath)}_{frame - _capturedAtFrame:D3}.bmp");
-            ScreenshotHelper.Capture(context.Device.Gl, context.WindowWidth, context.WindowHeight, path);
+            ScreenshotCapture.Capture(context.Device.Gl, context.WindowWidth, context.WindowHeight, path);
         }
         else if (_options.AutoExit && frame >= _capturedAtFrame + 5 + Math.Max(_options.CaptureFrames, _options.FrameStatsFrames))
         {
@@ -63,7 +63,7 @@ internal sealed class AutoCapture(DesktopOptions options)
         ArgumentNullException.ThrowIfNull(window);
         try
         {
-            ScreenshotHelper.Capture(window.Device.Gl, window.Width, window.Height, filePath);
+            ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, filePath);
             Console.WriteLine($"[Screenshot] Saved capture to: {filePath}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)

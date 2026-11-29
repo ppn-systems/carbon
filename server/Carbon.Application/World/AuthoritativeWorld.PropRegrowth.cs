@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Props;
-using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -30,7 +30,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Whether a living player stands on the world tile, so a prop due there waits instead of growing into them.</summary>
     private bool IsPropTileBlockedLocked(int tileX, int tileY)
     {
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
             PlayerState state = kvp.Value;
             if (!_simulation.Entities.IsAlive(state.Entity) || !_simulation.Entities.HasTransform(state.Entity))
@@ -62,7 +62,7 @@ public sealed partial class AuthoritativeWorld
 
         float reach = (radius + 0.5f) * this.TileSize;
         Vector2 center = new((tileX + 0.5f) * this.TileSize, (tileY + 0.5f) * this.TileSize);
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players.ByConnection)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
             PlayerState state = kvp.Value;
             if (_simulation.Entities.IsAlive(state.Entity) && _simulation.Entities.HasTransform(state.Entity) &&
@@ -125,7 +125,7 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            return _players.ByConnection.TryGetValue(connectionId, out PlayerState? state)
+            return _players.TryGetByConnection(connectionId, out PlayerState? state)
                 ? this.PlantSaplingLocked(state, tileX, tileY)
                 : OpStatus.Forbidden;
         }
@@ -145,14 +145,13 @@ public sealed partial class AuthoritativeWorld
             return OpStatus.NotFound;
         }
 
-        PlantResult result = _chunkWorld.TryPlantTree(tileX, tileY, _propRegrowth, _currentTick, this.TickRate, out MapProp planted);
-        if (result != PlantResult.Planted)
+        PlantOutcome result = _chunkWorld.TryPlantTree(tileX, tileY, _propRegrowth, _currentTick, this.TickRate, out MapProp planted);
+        if (result != PlantOutcome.Planted)
         {
-            return result == PlantResult.Occupied ? OpStatus.Conflict : OpStatus.Invalid;
+            return result == PlantOutcome.Occupied ? OpStatus.Conflict : OpStatus.Invalid;
         }
 
-        ItemSlot left = held.Quantity > 1 ? held with { Quantity = held.Quantity - 1 } : ItemSlot.Empty;
-        state.Inventory.SetSlot(slotIndex, in left);
+        _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot left);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, slotIndex, left));
         this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
         _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
@@ -179,7 +178,7 @@ public sealed partial class AuthoritativeWorld
             {
                 int x = spawnX + dx;
                 int y = spawnY + dy;
-                if (_chunkWorld.TryPlantTree(x, y, _propRegrowth, _currentTick, this.TickRate, out MapProp sapling) != PlantResult.Planted)
+                if (_chunkWorld.TryPlantTree(x, y, _propRegrowth, _currentTick, this.TickRate, out MapProp sapling) != PlantOutcome.Planted)
                 {
                     continue;
                 }

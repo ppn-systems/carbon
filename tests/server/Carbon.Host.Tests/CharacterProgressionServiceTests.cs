@@ -7,7 +7,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
-using Carbon.Combat.Attacks;
 using Carbon.Combat.Components;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;

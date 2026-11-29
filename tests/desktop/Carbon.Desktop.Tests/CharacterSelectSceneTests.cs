@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Numerics;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity;
@@ -13,13 +13,14 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Widgets;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
-using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
@@ -63,8 +64,8 @@ public sealed class CharacterSelectSceneTests : IDisposable
     private static readonly string s_twoRaceJson = TwoRaceJson();
 
     private readonly IWorldSession _session = Substitute.For<IWorldSession>();
-    private readonly IInputManager _input = Substitute.For<IInputManager>();
-    private readonly ISceneManager _scenes = Substitute.For<ISceneManager>();
+    private readonly IInputState _input = Substitute.For<IInputState>();
+    private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
     private readonly List<IScene> _changedTo = [];
     private readonly SceneContext _context;
     private readonly CharacterSelectScene _scene;

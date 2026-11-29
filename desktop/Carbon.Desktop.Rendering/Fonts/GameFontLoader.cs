@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
@@ -10,7 +12,6 @@ using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
 
 namespace Carbon.Desktop.Rendering.Fonts;
@@ -28,36 +29,25 @@ public static class GameFontLoader
     private const int FallbackAtlasHeight = 6 * CellSize;
 
     /// <summary>Searches standard runtime directories for the game's bundled TrueType font.</summary>
-    public static string? TryFindFontPath()
-    {
-        string[] roots = [AppContext.BaseDirectory, Directory.GetCurrentDirectory()];
-        for (int i = 0; i < roots.Length; i++)
-        {
-            DirectoryInfo? cursor = new(roots[i]);
-            while (cursor is not null)
+    public static string? TryFindFontPath() =>
+        ResourcePathLocator.TryFind(
+            fontsDir =>
             {
-                string fontsDir = Path.Combine(cursor.FullName, "resources", "fonts");
-                if (Directory.Exists(fontsDir))
+                if (!Directory.Exists(fontsDir))
                 {
-                    string preferred = Path.Combine(fontsDir, "thaleah_fat.ttf");
-                    if (File.Exists(preferred))
-                    {
-                        return preferred;
-                    }
-
-                    string[] ttfFiles = Directory.GetFiles(fontsDir, "*.ttf");
-                    if (ttfFiles.Length > 0)
-                    {
-                        return ttfFiles[0];
-                    }
+                    return null;
                 }
 
-                cursor = cursor.Parent;
-            }
-        }
+                string preferred = Path.Combine(fontsDir, "thaleah_fat.ttf");
+                if (File.Exists(preferred))
+                {
+                    return preferred;
+                }
 
-        return null;
-    }
+                string[] ttfFiles = Directory.GetFiles(fontsDir, "*.ttf");
+                return ttfFiles.Length > 0 ? ttfFiles[0] : null;
+            },
+            "fonts");
 
     /// <summary>Searches standard runtime directories for <c>resources/fonts</c>.</summary>
     /// <returns>The fonts directory, or <see langword="null"/> when not found.</returns>
@@ -113,10 +103,6 @@ public static class GameFontLoader
     public static BitmapFont LoadFont(IGraphicsDevice device, LocaleInfo? locale, float uiScale)
     {
         ArgumentNullException.ThrowIfNull(device);
-        if (device is not GraphicsDevice concrete)
-        {
-            throw new ArgumentException("Requires concrete GraphicsDevice to allocate font textures.", nameof(device));
-        }
 
         LocaleInfo active = locale ?? GameText.Current.Locale;
         string? fontsDir = TryFindFontsDirectory();
@@ -125,18 +111,18 @@ public static class GameFontLoader
             List<FontFaceSource> faces = LoadFaces(active, fontsDir);
             if (faces.Count > 0)
             {
-                return TrueTypeFontLoader.CreateFromTrueType(active.Code, concrete, faces, UnicodeGlyphRanges.LatinFull, uiScale);
+                return TrueTypeFontLoader.CreateFromTrueType(active.Code, device, faces, UnicodeGlyphRanges.LatinFull, uiScale);
             }
 
             string? anyFont = TryFindFontPath();
             if (anyFont is not null)
             {
                 FontFaceSource[] fallback = [new FontFaceSource("ThaleahFat", File.ReadAllBytes(anyFont), 16f)];
-                return TrueTypeFontLoader.CreateFromTrueType("ThaleahFat", concrete, fallback, UnicodeGlyphRanges.Ascii, uiScale);
+                return TrueTypeFontLoader.CreateFromTrueType("ThaleahFat", device, fallback, UnicodeGlyphRanges.Ascii, uiScale);
             }
         }
 
-        return CreateEmbeddedFallback(concrete);
+        return CreateEmbeddedFallback(device);
     }
 
     /// <summary>
@@ -156,10 +142,6 @@ public static class GameFontLoader
     public static (BitmapFont Font, Texture2D WhitePixel) Load(IGraphicsDevice device, float uiScale)
     {
         ArgumentNullException.ThrowIfNull(device);
-        if (device is not GraphicsDevice concrete)
-        {
-            throw new ArgumentException("Requires concrete GraphicsDevice to allocate font textures.", nameof(device));
-        }
 
         Texture2D? whitePixel = null;
         BitmapFont? font = null;
@@ -167,8 +149,8 @@ public static class GameFontLoader
         try
         {
             whitePixel = new Texture2D(
-                concrete.Gl,
-                concrete.StateCache,
+                device.Gl,
+                device.StateCache,
                 1,
                 1,
                 TextureFormat.Rgba8,
@@ -177,7 +159,7 @@ public static class GameFontLoader
             ReadOnlySpan<byte> white = [255, 255, 255, 255];
             whitePixel.SetData(white);
 
-            font = LoadFont(concrete, locale: null, uiScale);
+            font = LoadFont(device, locale: null, uiScale);
 
             BitmapFont resultFont = font;
             Texture2D resultWhite = whitePixel;
@@ -192,7 +174,7 @@ public static class GameFontLoader
         }
     }
 
-    private static BitmapFont CreateEmbeddedFallback(GraphicsDevice concrete)
+    private static BitmapFont CreateEmbeddedFallback(IGraphicsDevice device)
     {
         byte[] pixels = new byte[FallbackAtlasWidth * FallbackAtlasHeight * 4];
         Texture2D? atlasTex = null;
@@ -200,8 +182,8 @@ public static class GameFontLoader
         try
         {
             atlasTex = new Texture2D(
-                concrete.Gl,
-                concrete.StateCache,
+                device.Gl,
+                device.StateCache,
                 FallbackAtlasWidth,
                 FallbackAtlasHeight,
                 TextureFormat.Rgba8,
@@ -271,7 +253,7 @@ public static class GameFontLoader
         return s_glyphs.TryGetValue(upper, out uint[]? upperRows) ? upperRows : s_glyphs[' '];
     }
 
-    private static readonly Dictionary<char, uint[]> s_glyphs = new()
+    private static readonly FrozenDictionary<char, uint[]> s_glyphs = new Dictionary<char, uint[]>
     {
         [' '] = [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
         ['!'] = [0x04, 0x04, 0x04, 0x04, 0x00, 0x04, 0x00],
@@ -362,5 +344,5 @@ public static class GameFontLoader
         ['x'] = [0x00, 0x00, 0x11, 0x0A, 0x04, 0x0A, 0x11],
         ['y'] = [0x00, 0x11, 0x11, 0x0F, 0x01, 0x12, 0x0C],
         ['z'] = [0x00, 0x00, 0x1F, 0x02, 0x04, 0x08, 0x1F],
-    };
+    }.ToFrozenDictionary();
 }

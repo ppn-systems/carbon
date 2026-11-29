@@ -11,6 +11,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Progression;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
@@ -392,7 +393,7 @@ internal sealed class StaminaPacingWorld
             TileSize,
             0.0008f,
             TicksPerSecond,
-            Substitute.For<IChunkDeltaRepository>(),
+            Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
             entropy: TestGameplayEntropy.Create(Seed));
@@ -430,7 +431,7 @@ internal sealed class StaminaPacingWorld
             CurrentStamina: stamina ?? maxStamina,
             MaxStamina: maxStamina,
             ProgressionBlob: CharacterProgressionBinaryCodec.Serialize(progression));
-        EnterWorldResult entered = world.TryEnterWorld(HeroConnection, hero);
+        EnterWorldOutcome entered = world.TryEnterWorld(HeroConnection, hero);
         entered.Status.Should().Be(OpStatus.Ok);
         return new StaminaPacingWorld(world, sink, hero, entered.PlayerNetworkId);
     }

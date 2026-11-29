@@ -5,19 +5,22 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Numerics;
 using System.Text.Json;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.Rendering.VectorArt.Biomes;
+using Carbon.Desktop.Rendering.VectorArt.Characters;
+using Carbon.Desktop.Rendering.VectorArt.Dtos;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Rendering.VectorArt;
 
 /// <summary>
-/// File-backed <see cref="IVectorArtRepository"/> implementation compiling external <c>.cvg.json</c> blueprints
+/// File-backed <see cref="IVectorArtStore"/> implementation compiling external <c>.cvg.json</c> blueprints
 /// into direct <c>O(1)</c> flat lookup tables using Native-AOT JSON serialization with zero raster image dependencies.
 /// </summary>
-public sealed class CarbonVectorArtLibrary : IVectorArtRepository
+public sealed class CarbonVectorArtLibrary : IVectorArtStore
 {
     private readonly Dictionary<string, CompiledVectorRig> _characterRigs = new(StringComparer.OrdinalIgnoreCase);
     private CompiledVectorRig? _defaultCharacterRig;
@@ -41,25 +44,25 @@ public sealed class CarbonVectorArtLibrary : IVectorArtRepository
     {
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded character body rigs.</summary>
     public int CharacterCount => _characterRigs.Count;
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded monster rigs.</summary>
     public int MonsterCount => _monsterCount;
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded NPC rigs.</summary>
     public int NpcCount => _npcCount;
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded item vector definitions.</summary>
     public int ItemCount => _itemCount;
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded world prop/tree blueprints.</summary>
     public int PropCount => _propCount;
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded biome visual blueprints.</summary>
     public int BiomeCount => _biomeCount;
 
-    /// <inheritdoc/>
+    /// <summary>Gets total loaded structure blueprints.</summary>
     public int StructureCount => _structureCount;
 
     /// <summary>
@@ -482,11 +485,28 @@ public sealed class CarbonVectorArtLibrary : IVectorArtRepository
             return new RigMarkers([], [], new Vector2(0f, -headTop), accent);
         }
 
-        Vector2[] eyes = [.. m.Eyes.Select(static p => new Vector2(p.X, p.Y))];
-        Vector2[] eyesSide = [.. m.EyesSide.Select(static p => new Vector2(p.X, p.Y))];
+        Vector2[] eyes = ToVector2Array(m.Eyes);
+        Vector2[] eyesSide = ToVector2Array(m.EyesSide);
         Vector2 crown = m.Crown is null ? new Vector2(0f, -headTop) : new Vector2(m.Crown.X, m.Crown.Y);
         ColorRgba glow = string.IsNullOrWhiteSpace(m.EyeGlowColor) ? accent : ParseColor(m.EyeGlowColor, dto.Palette);
         return new RigMarkers(eyes, eyesSide, crown, glow);
+    }
+
+    private static Vector2[] ToVector2Array(List<CvgPointDto> points)
+    {
+        if (points.Count == 0)
+        {
+            return [];
+        }
+
+        Vector2[] result = new Vector2[points.Count];
+        for (int i = 0; i < points.Count; i++)
+        {
+            CvgPointDto p = points[i];
+            result[i] = new Vector2(p.X, p.Y);
+        }
+
+        return result;
     }
 
     private static CompiledItemVectorArt CompileItem(string filePath)

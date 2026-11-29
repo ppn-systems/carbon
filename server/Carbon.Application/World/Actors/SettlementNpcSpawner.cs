@@ -21,9 +21,9 @@ namespace Carbon.Application.World.Actors;
 
 /// <summary>
 /// Builds villages and spawns the world's friendly NPCs as chunks come into play (audit SOLID-1, extracted from
-/// <see cref="AuthoritativeWorld"/>): the sanctuary blacksmith beside the world spawn (once); per site, the village's real
-/// buildings (<see cref="VillageMaterializer"/>, ADR-025) and a guard at the well plus the blacksmith at the smithy's forge;
-/// a harbour master, shrine keeper or guard at other settlements. Each site is populated once.
+/// <see cref="AuthoritativeWorld"/>): per site, the village's real buildings (<see cref="VillageMaterializer"/>,
+/// ADR-025) and a guard at the well plus the blacksmith at the smithy's forge; a harbour master, shrine keeper or guard
+/// at other settlements. Each site is populated once.
 /// <see cref="SpawnActor"/> creates the replicated entity (collider, AI brain, health, threat table for monsters) and
 /// registers its <see cref="NpcActorMeta"/>. Called only under the world lock.
 /// </summary>
@@ -44,7 +44,6 @@ internal sealed class SettlementNpcSpawner
     private readonly HashSet<long> _builtSites = new();
     private readonly VillageMaterializer? _villages;
     private readonly ISet<long>? _dirtyChunks;
-    private bool _spawnedSanctuaryBlacksmith;
 
     /// <summary>Initializes a new instance of the <see cref="SettlementNpcSpawner"/> class.</summary>
     public SettlementNpcSpawner(
@@ -82,9 +81,6 @@ internal sealed class SettlementNpcSpawner
     /// <summary>Gets the number of resident chunks already populated.</summary>
     public int PopulatedChunkCount => _populatedChunks.Count;
 
-    /// <summary>Gets the village builder, when villages are built from real structures.</summary>
-    public VillageMaterializer? Villages => _villages;
-
     /// <summary>
     /// Builds the village of the site owning a chunk, once per site. Called before a chunk's delta is served and when
     /// chunks come into play, so no client ever sees a village chunk before its buildings exist.
@@ -109,48 +105,6 @@ internal sealed class SettlementNpcSpawner
     {
         int centerCx = Chunk2D.ToChunkCoord((int)MathF.Floor(worldCenter.X / _tileSize));
         int centerCy = Chunk2D.ToChunkCoord((int)MathF.Floor(worldCenter.Y / _tileSize));
-        Vector2 safeOrigin = _chunkWorld.SpawnWorldPosition;
-
-        if (!_spawnedSanctuaryBlacksmith)
-        {
-            _spawnedSanctuaryBlacksmith = true;
-            int spawnTx = (int)MathF.Floor(safeOrigin.X / _tileSize);
-            int spawnTy = (int)MathF.Floor(safeOrigin.Y / _tileSize);
-            long spawnChunkKey = Chunk2D.PackKey(Chunk2D.ToChunkCoord(spawnTx), Chunk2D.ToChunkCoord(spawnTy));
-            int[] offsets = [2, -1, -2, -1, 2, 1, 0, -2, -2, 1, 3, 0];
-            for (int oi = 0; oi < offsets.Length; oi += 2)
-            {
-                int bx = spawnTx + offsets[oi];
-                int by = spawnTy + offsets[oi + 1];
-                MapTile smithTile = _chunkWorld.GetTileAtWorld(bx, by);
-                if (!smithTile.IsSolid &&
-                    smithTile.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean) &&
-                    !_chunkWorld.HasSolidPropAt(bx, by))
-                {
-                    NpcArchetypeSpec smithSpec = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.MasterBlacksmith);
-                    Vector2 smithPos = new((bx + 0.5f) * _tileSize, (by + 0.5f) * _tileSize);
-                    this.SpawnActor(new NpcActorMeta(
-                        EntityKind.Npc,
-                        smithSpec.ArchetypeId,
-                        smithSpec.Name,
-                        smithSpec.Level,
-                        smithPos,
-                        250f,
-                        45f,
-                        smithSpec.Radius,
-                        0f,
-                        0U,
-                        spawnChunkKey,
-                        StarterGameCatalog.IronOre,
-                        1,
-                        0U,
-                        TraderProfileId: TradeService.BlacksmithProfile,
-                        TraderKey: TraderKeyOf(spawnTx, spawnTy, VillageBuildingRole.Smithy),
-                        TraderStyle: (byte)VillageStyle.Temperate));
-                    break;
-                }
-            }
-        }
 
         for (int dy = -radius; dy <= radius; dy++)
         {
@@ -173,7 +127,7 @@ internal sealed class SettlementNpcSpawner
                     PointOfInterest poi = chunk.PointsOfInterest[i];
                     if (_populatedSites.Add(Chunk2D.PackKey(poi.TileX, poi.TileY)))
                     {
-                        this.SpawnSettlementNpcs(in poi, key);
+                        this.SpawnSettlementNpcs(in poi);
                     }
                 }
             }
@@ -182,12 +136,10 @@ internal sealed class SettlementNpcSpawner
 
     private void OnChunkEvicted(long chunkKey) => _ = _populatedChunks.Remove(chunkKey);
 
-    private void SpawnSettlementNpcs(in PointOfInterest poi, long chunkKey)
+    private void SpawnSettlementNpcs(in PointOfInterest poi)
     {
         if (poi.Type is not (PointOfInterestType.RiverVillage or
-            PointOfInterestType.Harbor or
             PointOfInterestType.MountainShrine or
-            PointOfInterestType.LakesideCamp or
             PointOfInterestType.DesertVillage or
             PointOfInterestType.SnowVillage or
             PointOfInterestType.SwampVillage))
@@ -195,15 +147,23 @@ internal sealed class SettlementNpcSpawner
             return;
         }
 
-        int npcTx = poi.TileX + 1;
-        int npcTy = poi.TileY + 1;
+        VillageBuildingRole anchorRole = poi.Type == PointOfInterestType.MountainShrine
+            ? VillageBuildingRole.Shrine
+            : VillageBuildingRole.Plaza;
+        (int npcTx, int npcTy) = poi.Type == PointOfInterestType.MountainShrine
+            ? (poi.TileX + 1, poi.TileY + 1)
+            : (poi.TileX, poi.TileY);
+        if (this.TryFindNpcTile(in poi, anchorRole, out int resolvedX, out int resolvedY))
+        {
+            npcTx = resolvedX;
+            npcTy = resolvedY;
+        }
+
         if (this.IsStandable(npcTx, npcTy))
         {
-            ushort npcArchetype = poi.Type == PointOfInterestType.Harbor
-                ? WorldActorCatalog.HarbourMaster
-                : poi.Type == PointOfInterestType.MountainShrine
-                    ? WorldActorCatalog.ShrineKeeper
-                    : WorldActorCatalog.VillageGuard;
+            ushort npcArchetype = poi.Type == PointOfInterestType.MountainShrine
+                ? WorldActorCatalog.ShrineKeeper
+                : WorldActorCatalog.VillageGuard;
             NpcArchetypeSpec npcSpec = WorldActorCatalog.GetNpcSpec(npcArchetype);
             this.SpawnActor(new NpcActorMeta(
                 EntityKind.Npc,
@@ -216,7 +176,6 @@ internal sealed class SettlementNpcSpawner
                 npcSpec.Radius,
                 0f,
                 0U,
-                chunkKey,
                 StarterGameCatalog.BerryHerb,
                 1,
                 0U));
@@ -227,7 +186,7 @@ internal sealed class SettlementNpcSpawner
             return;
         }
 
-        // The blacksmith works at the smithy's forge; without a smithy (cramped site) he stands by the well.
+        // The blacksmith works at the smithy's forge; without a smithy (cramped site) he stands at the plaza edge.
         (int smithTx, int smithTy) = (poi.TileX - 1, poi.TileY + 1);
         float patrol = 64f;
         if (this.TryFindNpcTile(in poi, VillageBuildingRole.Smithy, out int sTx, out int sTy))
@@ -236,8 +195,10 @@ internal sealed class SettlementNpcSpawner
             patrol = 12f;
         }
 
-        this.SpawnTrader(in poi, VillageBuildingRole.Stall, WorldActorCatalog.VillageMerchant, "merchant", chunkKey);
-        this.SpawnTrader(in poi, VillageBuildingRole.Store, WorldActorCatalog.GeneralTrader, "general", chunkKey);
+        this.SpawnTrader(in poi, VillageBuildingRole.Stall, WorldActorCatalog.VillageMerchant, "merchant");
+        this.SpawnTrader(in poi, VillageBuildingRole.Store, WorldActorCatalog.GeneralTrader, "general");
+        this.SpawnTrader(in poi, VillageBuildingRole.OreExchange, WorldActorCatalog.OreBroker, TradeService.OreBrokerProfile);
+        this.SpawnTrader(in poi, VillageBuildingRole.FoodMarket, WorldActorCatalog.Provisioner, TradeService.ProvisionerProfile);
 
         if (this.IsStandable(smithTx, smithTy))
         {
@@ -253,7 +214,6 @@ internal sealed class SettlementNpcSpawner
                 vSmith.Radius,
                 0f,
                 0U,
-                chunkKey,
                 StarterGameCatalog.IronOre,
                 1,
                 0U,
@@ -286,15 +246,11 @@ internal sealed class SettlementNpcSpawner
         PointOfInterestType.DesertVillage => (byte)VillageStyle.Desert,
         PointOfInterestType.SnowVillage => (byte)VillageStyle.Snow,
         PointOfInterestType.SwampVillage => (byte)VillageStyle.Swamp,
-        PointOfInterestType.None or PointOfInterestType.RiverVillage or PointOfInterestType.Harbor or
-        PointOfInterestType.MountainShrine or PointOfInterestType.LakesideCamp or PointOfInterestType.WorldTree or
-        PointOfInterestType.MineEntrance or PointOfInterestType.AncientRuins or PointOfInterestType.BanditCamp or
-        PointOfInterestType.Watchtower or PointOfInterestType.BossArena => (byte)VillageStyle.Temperate,
-        _ => (byte)VillageStyle.Temperate,
+        PointOfInterestType.RiverVillage or PointOfInterestType.MountainShrine or PointOfInterestType.None or _ => (byte)VillageStyle.Temperate,
     };
 
     // A trader stands at its building's NPC spot (behind the market stall, at the store counter) and barely moves.
-    private void SpawnTrader(in PointOfInterest poi, VillageBuildingRole role, ushort archetype, string profile, long chunkKey)
+    private void SpawnTrader(in PointOfInterest poi, VillageBuildingRole role, ushort archetype, string profile)
     {
         if (!this.TryFindNpcTile(in poi, role, out int tx, out int ty) || !this.IsStandable(tx, ty))
         {
@@ -313,7 +269,6 @@ internal sealed class SettlementNpcSpawner
             spec.Radius,
             0f,
             0U,
-            chunkKey,
             StarterGameCatalog.BerryHerb,
             1,
             0U,

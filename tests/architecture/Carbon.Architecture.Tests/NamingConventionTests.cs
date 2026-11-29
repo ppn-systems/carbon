@@ -19,6 +19,7 @@ public sealed partial class NamingConventionTests
 {
     /// <summary>Top-level folders whose projects these rules cover: the product layers and their tests.</summary>
     private static readonly string[] s_projectFolders = [.. RepositoryLayout.Layers, "tests"];
+    private static readonly string[] s_vagueTypeSuffixes = ["Manager", "Helper", "Util", "Utils"];
 
     [Fact]
     public void Namespaces_EqualRootNamespacePlusFolderPath()
@@ -74,6 +75,26 @@ public sealed partial class NamingConventionTests
 
         Violations.ShouldBeEmpty(violations, "interface names are 'I' + PascalCase (IPacketHandler)");
     }
+
+    [Fact]
+    public void ProductionTypes_ShouldNotUseVagueSuffixes()
+    {
+        List<string> violations = [.. ProductionTypes()
+            .Where(type => HasVagueSuffix(StripGenericArity(type.Name)))
+            .Select(type => type.FullName!)
+            .OrderBy(name => name, StringComparer.Ordinal)];
+
+        Violations.ShouldBeEmpty(violations, "type names must say what the type is; do not end production type names with Manager, Helper, Util or Utils");
+    }
+
+    private static string StripGenericArity(string name)
+    {
+        int backtick = name.IndexOf('`', StringComparison.Ordinal);
+        return backtick >= 0 ? name[..backtick] : name;
+    }
+
+    private static bool HasVagueSuffix(string name) =>
+        s_vagueTypeSuffixes.Any(suffix => name.EndsWith(suffix, StringComparison.Ordinal));
 
     /// <summary>Every source-declared type of every production assembly, without compiler- or tool-generated types.</summary>
     internal static IEnumerable<Type> ProductionTypes() =>

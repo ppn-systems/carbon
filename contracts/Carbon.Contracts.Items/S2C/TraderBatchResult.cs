@@ -17,12 +17,6 @@ namespace Carbon.Contracts.Items.S2C;
 [SerializePackable(SerializeLayout.Explicit)]
 public sealed partial class TraderBatchResult : PacketBase<TraderBatchResult>, IPacketStaticOpcode
 {
-    /// <summary>The reply answers a sell basket.</summary>
-    public const byte KindSell = 1;
-
-    /// <summary>The reply answers a buy cart.</summary>
-    public const byte KindBuy = 2;
-
     /// <summary>Value of <see cref="Line"/> when no single line is to blame.</summary>
     public const byte NoLine = byte.MaxValue;
 
@@ -33,9 +27,9 @@ public sealed partial class TraderBatchResult : PacketBase<TraderBatchResult>, I
     [SerializeOrder(0)]
     public ulong TraderNetworkId { get; set; }
 
-    /// <summary><see cref="KindSell"/> or <see cref="KindBuy"/>.</summary>
+    /// <summary>Direction of the committed batch (<see cref="TradeBatchKind"/>).</summary>
     [SerializeOrder(1)]
-    public byte Kind { get; set; }
+    public TradeBatchKind Kind { get; set; }
 
     /// <summary><see cref="OpStatus.Ok"/> when every line was applied, otherwise the queue or world status.</summary>
     [SerializeOrder(2)]

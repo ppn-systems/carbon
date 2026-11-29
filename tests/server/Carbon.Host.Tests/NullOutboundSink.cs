@@ -45,7 +45,7 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
-    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot)
+    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
     {
     }
 
@@ -58,6 +58,30 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     }
 
     public void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot)
+    {
+    }
+
+    public void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries)
+    {
+    }
+
+    public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel)
+    {
+    }
+
+    public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount)
+    {
+    }
+
+    public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock)
+    {
+    }
+
+    public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death)
+    {
+    }
+
+    public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen)
     {
     }
 

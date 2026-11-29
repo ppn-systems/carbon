@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 2,
+  "structureType": 22,
+  "id": "wood_fence",
+  "displayName": "Wood Fence",
+  "palette": {
+    "post": "#6E4B2A",
+    "rail": "#A87747",
+    "trim": "#3E2916"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 11,
+      "w": 28,
+      "h": 5,
+      "color": "$rail",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 20,
+      "w": 28,
+      "h": 4,
+      "color": "$rail",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 5,
+      "y": 5,
+      "w": 5,
+      "h": 24,
+      "color": "$post",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 22,
+      "y": 5,
+      "w": 5,
+      "h": 24,
+      "color": "$post",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    }
+  ]
+}

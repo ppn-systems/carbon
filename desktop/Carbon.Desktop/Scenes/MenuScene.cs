@@ -5,6 +5,8 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Capture;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Forms;
+using Carbon.Desktop.Menu.Widgets;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching;
@@ -37,7 +39,7 @@ internal abstract class MenuScene : GameScene
 
     private readonly MenuSceneCapture _capture;
     private readonly MenuTransition _transition;
-    private IInputManager? _boundInput;
+    private IInputState? _boundInput;
     private float _backspaceHoldTime;
     private float _backspaceRepeatTime;
     private bool _shiftDown;
@@ -220,7 +222,7 @@ internal abstract class MenuScene : GameScene
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: panel);
         if (this.Header is { } header)
         {
-            TextMeasureResult headerMeasure = font.MeasureString(header, TextLayoutOptions.Default, 1f);
+            TextMeasureOutcome headerMeasure = font.MeasureString(header, TextLayoutOptions.Default, 1f);
             spriteBatch.DrawOutlinedString(font, header, new Vector2(MathF.Floor(card.X + ((card.Width - headerMeasure.Width) * 0.5f)), card.Y + 26f), CarbonUiPalette.TextWarm, black, 1, 1f);
         }
 
@@ -239,7 +241,7 @@ internal abstract class MenuScene : GameScene
             // The contents rise out of the panel body: a body-coloured veil over them fades away.
             geometry.Begin(panel);
             RectangleF inner = new(card.X + 8f, card.Y + 8f, card.Width - 16f, card.Height - 16f);
-            geometry.FillRectangle(in inner, MenuPalette.WithAlpha(CarbonUiPalette.WindowFill with { A = 255 }, _transition.Veil));
+            geometry.FillRectangle(in inner, CarbonUiPalette.WindowFill.WithAlpha(255).WithAlphaFactor(_transition.Veil));
             geometry.End();
         }
 
@@ -305,7 +307,7 @@ internal abstract class MenuScene : GameScene
             pending = create();
 
             // Menu to menu: no fade to black, the shared backdrop and title stay and the new panel slides in.
-            context.SceneManager.ChangeScene(pending, transitionDuration: pending is MenuScene ? 0f : 0.15f);
+            context.Scenes.ChangeScene(pending, transitionDuration: pending is MenuScene ? 0f : 0.15f);
             pending = null;
         }
         finally
@@ -390,12 +392,12 @@ internal abstract class MenuScene : GameScene
     {
         ColorRgba black = CarbonUiPalette.TextOutline;
         string title = GameText.Get("login.title");
-        TextMeasureResult titleMeasure = font.MeasureString(title, TextLayoutOptions.Default, 3f);
+        TextMeasureOutcome titleMeasure = font.MeasureString(title, TextLayoutOptions.Default, 3f);
         Vector2 titlePos = new(MathF.Floor((width - titleMeasure.Width) * 0.5f), top);
         spriteBatch.DrawOutlinedString(font, title, titlePos + new Vector2(0f, 3f), new ColorRgba(60, 40, 18, 200), black, 2, 3f);
         spriteBatch.DrawOutlinedString(font, title, titlePos, CarbonUiPalette.TextWarm, black, 2, 3f);
         string subtitle = GameText.Get("login.subtitle");
-        TextMeasureResult subMeasure = font.MeasureString(subtitle, TextLayoutOptions.Default, 1f);
+        TextMeasureOutcome subMeasure = font.MeasureString(subtitle, TextLayoutOptions.Default, 1f);
         spriteBatch.DrawOutlinedString(font, subtitle, new Vector2(MathF.Floor((width - subMeasure.Width) * 0.5f), top + 58f), CarbonUiPalette.TextMuted, black, 1, 1f);
     }
 
@@ -407,7 +409,7 @@ internal abstract class MenuScene : GameScene
         }
 
         string fitted = CarbonUiSkin.TruncateToWidth(font, hint, width - 32f, 1f);
-        TextMeasureResult measure = font.MeasureString(fitted, TextLayoutOptions.Default, 1f);
+        TextMeasureOutcome measure = font.MeasureString(fitted, TextLayoutOptions.Default, 1f);
         spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), CarbonUiPalette.TextMuted, CarbonUiPalette.TextOutline, 1, 1f);
     }
 

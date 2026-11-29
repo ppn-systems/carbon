@@ -9,8 +9,8 @@ using Carbon.AI.Navigation;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
 using Carbon.Combat.Attacks;
-using Carbon.Combat.Projectiles;
 using Carbon.Combat.Stats;
+using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -623,7 +623,7 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
         arena.Threat(second).AddThreat(player, 75f);
 
         second.Id.Should().Be(first.Id, "the new life reuses the freed slot");
-        EntityManager entities = arena.World.Entities;
+        EntityRegistry entities = arena.World.Entities;
         entities.GetAttachmentStore<StatSheet>().TryGet(first, out _).Should().BeFalse("a stale handle reaches no sheet");
         entities.GetAttachmentStore<ThreatTable>().TryGet(first, out _).Should().BeFalse("a stale handle reaches no threat table");
         entities.GetAttachmentStore<ThreatTable>().TryGet(second, out ThreatTable? threat).Should().BeTrue();
@@ -641,7 +641,7 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
             arena.StepTick();
         }
 
-        EntityManager entities = arena.World.Entities;
+        EntityRegistry entities = arena.World.Entities;
         if (!entities.GetAttachmentStore<StatSheet>().TryGet(golem, out StatSheet? sheet) ||
             !entities.GetAttachmentStore<PathWaypointBuffer>().TryGet(golem, out PathWaypointBuffer? path))
         {
@@ -678,8 +678,8 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
                 new FixedBiomeSampler(BiomeType.LushPlains),
                 Vector2.Zero,
                 entropy: TestGameplayKeys.Entropy(7UL),
+                effects: new TestCreatureAttackEffects(),
                 ai: this.Ai);
-            this.World.RegisterSystem(new ProjectileSystem());
         }
 
         public MonsterCatalog Catalog { get; } = CreatureTestData.LoadCatalog();

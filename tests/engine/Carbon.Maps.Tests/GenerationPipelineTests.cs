@@ -13,12 +13,10 @@ namespace Carbon.Maps.Tests;
 
 public sealed class GenerationPipelineTests
 {
-    // Pins tiles, props and landmarks over 81 scattered chunks plus 90k pure samples (generator version 20: villages off
-    // the road network, wider and drier (ADR-027 revision 2); on top of 19's water depth tiers (ADR-032), 17's starter
-    // forage and 18's street villages). Every generated field is hashed by value, never a record's GetHashCode, so a field
-    // the generator never sets (such as MapProp.GrowthStage, ADR-040) does not move it. Update it only together with
-    // GeneratorVersion.
-    private const ulong GoldenWorldFingerprint = 14213290101313462171UL;
+    // Pins tiles, props and landmarks over 81 scattered chunks plus 90k pure samples (generator version 26: sparser
+    // mineral veins and stray field boulders). Every generated field is hashed by value, never a record's GetHashCode.
+    // Update it only together with GeneratorVersion.
+    private const ulong GoldenWorldFingerprint = 4054407248313787377UL;
 
     [Fact]
     public void Generate_WorldFingerprint_IsStable() =>

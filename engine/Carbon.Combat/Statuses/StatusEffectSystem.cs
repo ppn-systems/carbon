@@ -30,7 +30,7 @@ public sealed class StatusEffectSystem : ISimulationSystem
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        EntityManager entities = world.Entities;
+        EntityRegistry entities = world.Entities;
         EntityAttachmentStore<StatusEffectBuffer> store = entities.GetAttachmentStore<StatusEffectBuffer>();
         ReadOnlySpan<Entity> active = entities.ActiveEntitiesSpan;
         Span<StatusPulseEvent> pulses = stackalloc StatusPulseEvent[MaxPulsesPerEntity];
@@ -68,11 +68,14 @@ public sealed class StatusEffectSystem : ISimulationSystem
                 if (pulse.TotalMagnitude > 0f && entities.HasHealth(entity))
                 {
                     ref HealthComponent health = ref entities.GetHealth(entity);
+                    float amount = pulse.IsPercentMaxHealth
+                        ? pulse.TotalMagnitude * health.Max
+                        : pulse.TotalMagnitude;
                     if (!health.IsDead && pulse.IsDamage && (controlMask & CrowdControlMask.Invulnerable) == 0)
                     {
                         // ADR-029 D5: a non-lethal effect never takes the last hit point.
                         float floor = pulse.Lethal ? 0f : MathF.Min(1f, health.Current);
-                        float nextHp = MathF.Max(floor, health.Current - pulse.TotalMagnitude);
+                        float nextHp = MathF.Max(floor, health.Current - amount);
                         applied = health.Current - nextHp;
                         if (applied > 0f)
                         {
@@ -83,7 +86,7 @@ public sealed class StatusEffectSystem : ISimulationSystem
                     }
                     else if (!health.IsDead && !pulse.IsDamage)
                     {
-                        float nextHp = MathF.Min(health.Max, health.Current + pulse.TotalMagnitude);
+                        float nextHp = MathF.Min(health.Max, health.Current + amount);
                         applied = nextHp - health.Current;
                         if (applied > 0f)
                         {

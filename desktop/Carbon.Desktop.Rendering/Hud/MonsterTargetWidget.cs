@@ -2,19 +2,21 @@
 
 using System;
 using System.Numerics;
-using Carbon.Items.Races;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Items.Races;
 
 namespace Carbon.Desktop.Rendering.Hud;
 
@@ -36,7 +38,7 @@ internal sealed class MonsterTargetWidget
     {
         if (feedback is not null)
         {
-            _hasTarget = feedback.TryResolveTargetEntity(world, aimedWorldPos, out _activeTarget, out _ghostRatio);
+            _hasTarget = feedback.TryResolveTargetEntity(world, world, aimedWorldPos, out _activeTarget, out _ghostRatio);
         }
         else
         {
@@ -65,7 +67,7 @@ internal sealed class MonsterTargetWidget
         skin.DrawSlot(spriteBatch, new RectangleF(x + 10f, y + 11f, 52f, 52f), CarbonUiPalette.SlotFill, frameBorder);
     }
 
-    public void DrawGeometry(GeometryBatch batch, IVectorArtRepository? art, int viewportWidth, float animTime)
+    public void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, int viewportWidth, float animTime)
     {
         if (!_hasTarget)
         {
@@ -123,7 +125,7 @@ internal sealed class MonsterTargetWidget
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IVectorArtRepository? art, int viewportWidth)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IVectorArtStore? art, int viewportWidth)
     {
         if (!_hasTarget)
         {
@@ -148,7 +150,7 @@ internal sealed class MonsterTargetWidget
             : CarbonUiPalette.TextPrimary;
 
         string safeSub = CarbonUiSkin.TruncateToWidth(font, subtitle, 92f, 1f);
-        TextMeasureResult subSize = font.MeasureString(safeSub, TextLayoutOptions.Default, 1f);
+        TextMeasureOutcome subSize = font.MeasureString(safeSub, TextLayoutOptions.Default, 1f);
         float maxNameWidth = MathF.Max(80f, cardW - 72f - subSize.Width - 20f);
         string fullTitle = CarbonUiSkin.TruncateToWidth(
             font,
@@ -165,7 +167,7 @@ internal sealed class MonsterTargetWidget
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, hpText, new RectangleF(x + 70f, y + 40f, 256f, 20f), CarbonUiPalette.TextPrimary, black, 1f);
     }
 
-    private static CompiledVectorRig? ResolveRig(IVectorArtRepository? art, RaceCatalog? races, in RemoteEntityView target, out CharacterPalette palette)
+    private static CompiledVectorRig? ResolveRig(IVectorArtStore? art, RaceCatalog? races, in RemoteEntityView target, out CharacterPalette palette)
     {
         palette = CharacterPalette.Default;
         if (art is null)

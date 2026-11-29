@@ -9,7 +9,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.Batching.Shaders;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.States;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
@@ -27,7 +26,7 @@ namespace Carbon.Desktop.Rendering.World;
 public sealed partial class ChunkTerrainRenderer : IDisposable
 {
     private readonly IGraphicsDevice _device;
-    private readonly IVectorArtRepository? _art;
+    private readonly IVectorArtStore? _art;
     private readonly GlStateCache _stateCache;
     private readonly GlShader _shader;
     private readonly int _uViewProjLocation;
@@ -88,28 +87,15 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
     }
 
     /// <summary>
-    /// Gets the count of currently cached static chunk GPU meshes.
-    /// </summary>
-    public int CachedMeshCount => _meshCache.Count;
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="ChunkTerrainRenderer"/> class.
     /// </summary>
     /// <param name="device">The graphics device used for GPU buffer allocation.</param>
     /// <param name="art">Optional vector art repository supplying biome &amp; structure <c>.cvg.json</c> blueprints.</param>
-    public ChunkTerrainRenderer(IGraphicsDevice device, IVectorArtRepository? art = null)
+    public ChunkTerrainRenderer(IGraphicsDevice device, IVectorArtStore? art = null)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
         _art = art;
-
-        if (device is GraphicsDevice concrete)
-        {
-            _stateCache = concrete.StateCache;
-        }
-        else
-        {
-            throw new ArgumentException("The graphics device must be a valid GraphicsDevice instance.", nameof(device));
-        }
+        _stateCache = device.StateCache;
 
         _shader = BuiltinShaders.CreateSpriteShader(device.Gl, _stateCache);
         _uViewProjLocation = _shader.GetUniformLocation("uViewProjection");

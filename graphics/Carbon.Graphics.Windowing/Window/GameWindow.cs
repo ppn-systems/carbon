@@ -21,15 +21,29 @@ public sealed class GameWindow : IGameWindow
 {
     private readonly IWindow _silkWindow;
     private GraphicsDevice? _device;
-    private InputManager? _inputManager;
+    private InputState? _inputState;
     private bool _faultedInRunLoop;
     private bool _disposed;
 
     /// <inheritdoc/>
-    public IGraphicsDevice Device => _device ?? throw new InvalidOperationException("GraphicsDevice is not initialized until the Load event fires.");
+    public IGraphicsDevice Device
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _device ?? throw new InvalidOperationException("GraphicsDevice is not initialized until the Load event fires.");
+        }
+    }
 
     /// <inheritdoc/>
-    public IInputManager Input => _inputManager ?? throw new InvalidOperationException("InputManager is not initialized until the Load event fires.");
+    public IInputState Input
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _inputState ?? throw new InvalidOperationException("InputState is not initialized until the Load event fires.");
+        }
+    }
 
     /// <inheritdoc/>
     public int Width => _silkWindow.Size.X;
@@ -45,7 +59,7 @@ public sealed class GameWindow : IGameWindow
     }
 
     /// <inheritdoc/>
-    public bool VSync
+    public bool IsVSyncEnabled
     {
         get => _silkWindow.VSync;
         set => _silkWindow.VSync = value;
@@ -80,7 +94,7 @@ public sealed class GameWindow : IGameWindow
         WindowOptions options = WindowOptions.Default;
         options.Title = config.Title;
         options.Size = new Vector2D<int>(config.Width, config.Height);
-        options.VSync = config.VSync;
+        options.VSync = config.IsVSyncEnabled;
         options.API = new GraphicsAPI(ContextAPI.OpenGL, ContextProfile.Core, ContextFlags.Default, new APIVersion(3, 3));
         options.Samples = config.Samples;
 
@@ -114,6 +128,7 @@ public sealed class GameWindow : IGameWindow
     /// <inheritdoc/>
     public void Run()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         _faultedInRunLoop = false;
         try
         {
@@ -127,7 +142,11 @@ public sealed class GameWindow : IGameWindow
     }
 
     /// <inheritdoc/>
-    public void Close() => _silkWindow.Close();
+    public void Close()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        _silkWindow.Close();
+    }
 
     private void OnLoad()
     {
@@ -135,7 +154,7 @@ public sealed class GameWindow : IGameWindow
         _device = new GraphicsDevice(gl);
 
         Silk.NET.Input.IInputContext silkInput = _silkWindow.CreateInput();
-        _inputManager = new InputManager(silkInput);
+        _inputState = new InputState(silkInput);
 
         _device.SetViewport(0, 0, (uint)Math.Max(1, _silkWindow.Size.X), (uint)Math.Max(1, _silkWindow.Size.Y));
 
@@ -144,7 +163,7 @@ public sealed class GameWindow : IGameWindow
 
     private void OnUpdate(double dt)
     {
-        _inputManager?.Update();
+        _inputState?.Update();
         this.Update?.Invoke(this, dt);
     }
 
@@ -177,7 +196,7 @@ public sealed class GameWindow : IGameWindow
         _silkWindow.Resize -= this.OnResize;
         _silkWindow.Closing -= this.OnClosing;
 
-        _inputManager?.Dispose();
+        _inputState?.Dispose();
         _device?.Dispose();
 
         if (!_faultedInRunLoop)
@@ -196,5 +215,7 @@ public sealed class GameWindow : IGameWindow
                 // skip Reset()/Dispose() so the original exception propagates unmasked.
             }
         }
+
+        GC.SuppressFinalize(this);
     }
 }

@@ -16,7 +16,6 @@ namespace Carbon.Creatures;
 /// <summary>
 /// Wires the creature pipeline into a <see cref="WorldSimulation"/> in the required order:
 /// <c>AiBehaviorSystem -> MonsterBrainSystem -> AttackSystem</c> (PreUpdate) and <c>MonsterSpawnerSystem</c> (PostUpdate).
-/// Projectile hit resolution needs <see cref="Combat.Projectiles.ProjectileSystem"/> registered once on the world.
 /// </summary>
 public sealed class CreatureSystems
 {
@@ -53,8 +52,8 @@ public sealed class CreatureSystems
     /// <param name="surface">Spawn surface (walkability + biome).</param>
     /// <param name="worldOrigin">World origin / first player spawn point.</param>
     /// <param name="entropy">Secret roll key source for spawn rolls (ADR-026; never the world seed).</param>
+    /// <param name="effects">Host attack side effects.</param>
     /// <param name="ai">Optional pre-built AI system (e.g. with a walkability grid); must not already be registered.</param>
-    /// <param name="effects">Optional host attack side effects (defaults to <see cref="DefaultAttackEffects"/>).</param>
     /// <param name="lairs">Optional boss lair source; with <c>spawning.json → bossLairs</c> it registers <see cref="BossLairSystem"/>.</param>
     /// <returns>The registered systems.</returns>
     public static CreatureSystems Register(
@@ -64,12 +63,13 @@ public sealed class CreatureSystems
         ISpawnSurface surface,
         Vector2 worldOrigin,
         IGameplayEntropy entropy,
+        IAttackEffects effects,
         AiBehaviorSystem? ai = null,
-        IAttackEffects? effects = null,
         ILairSource? lairs = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(effects);
 
         AiBehaviorSystem aiSystem = ai ?? new AiBehaviorSystem();
         AttackSystem attacks = new(catalog.AttackProfiles, effects);

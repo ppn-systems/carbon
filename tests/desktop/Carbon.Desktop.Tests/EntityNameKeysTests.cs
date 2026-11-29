@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.IO;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Tests;
 /// <summary>Client-side name keys for replicated monsters, NPCs and loot (ADR-023 D4).</summary>
 public sealed class EntityNameKeysTests
 {
-    private static readonly string s_configDirectory = Path.Combine(FindRepositoryRoot(), "resources", "config");
+    private static readonly string s_configDirectory = RepositoryPaths.ConfigDirectory;
 
     [Fact]
     public void Resolve_Monster_MapsArchetypeToMonsterIdKey()
@@ -68,7 +68,6 @@ public sealed class EntityNameKeysTests
 
     [Theory]
     [InlineData("Village Guard", "npc.village_guard.name")]
-    [InlineData("Harbour Master", "npc.harbour_master.name")]
     public void NpcKey_SnakeCasesTheCatalogName(string specName, string expected) =>
         EntityNameKeys.NpcKey(specName).Should().Be(expected);
 
@@ -82,16 +81,5 @@ public sealed class EntityNameKeysTests
         }
 
         return new ConfigCatalog(version, entries);
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new DirectoryNotFoundException("Carbon.slnx not found above the test output directory.");
     }
 }

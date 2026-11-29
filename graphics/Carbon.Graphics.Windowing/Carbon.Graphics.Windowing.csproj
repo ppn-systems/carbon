@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <RootNamespace>Carbon.Graphics.Windowing</RootNamespace>
     </PropertyGroup>
 

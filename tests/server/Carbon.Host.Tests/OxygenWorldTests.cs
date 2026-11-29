@@ -273,7 +273,7 @@ public sealed class OxygenWorldTests
             Tile,
             ProceduralWorldGenerator.DefaultFrequency,
             TickRate,
-            Substitute.For<IChunkDeltaRepository>(),
+            Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
             entropy: TestGameplayEntropy.Create(7UL));
