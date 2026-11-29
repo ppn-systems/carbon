@@ -90,11 +90,7 @@ public sealed partial class ServerAuthorityTests
     /// Do NOT add new entries for gameplay values; purely visual values (animation timing, UI layout) may be renamed
     /// to avoid gameplay terms or added here with a comment.
     /// </summary>
-    private static readonly HashSet<string> s_numericConstantAllowlist = new(StringComparer.Ordinal)
-    {
-        // Visual only: terrain apron mesh extent ("reach" is a false positive).
-        "desktop/Carbon.Desktop.Rendering/World/ChunkGeometryBaker.cs|apronReach",
-    };
+    private static readonly HashSet<string> s_numericConstantAllowlist = new(StringComparer.Ordinal);
 
     [Fact]
     public void Desktop_ShouldNotUseNewGameplayBalanceTypes()

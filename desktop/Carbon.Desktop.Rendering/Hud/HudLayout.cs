@@ -89,13 +89,13 @@ internal static class HudLayout
     internal const float VitalsClusterWidth = 526f;
 
     /// <summary>Square size of one active skill slot above the Level/HP/MP vitals row.</summary>
-    internal const float SkillBarSlotSize = 34f;
+    internal const float SkillBarSlotSize = 28f;
 
     /// <summary>Gap between active skill slots.</summary>
     internal const float SkillBarGap = 3f;
 
     /// <summary>Inner padding around the active skill bar.</summary>
-    internal const float SkillBarPad = 5f;
+    internal const float SkillBarPad = 4f;
 
     /// <summary>Total pixel width of an N-slot horizontal active skill bar frame.</summary>
     internal static float SkillBarFrameWidth => GetSkillBarFrameWidth(SkillBarSlotCount);

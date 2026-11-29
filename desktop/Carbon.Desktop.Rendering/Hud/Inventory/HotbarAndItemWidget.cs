@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Fonts;
+using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
@@ -181,7 +182,9 @@ internal sealed class HotbarAndItemWidget
             ItemSlot hItem = slots[hoveredSlot];
             if (!hItem.IsEmpty)
             {
-                DrawTooltipGeometry(batch, inventory, art, startX + (hoveredSlot * (SlotSize + Gap)), barsY - 10f, viewportWidth, in hItem);
+                float slotX = startX + (hoveredSlot * (SlotSize + Gap));
+                float tipTopY = ComputeTooltipTopY(combat, viewportWidth, viewportHeight, barsY - 10f, slotX);
+                DrawTooltipGeometry(batch, inventory, art, slotX, tipTopY, viewportWidth, in hItem);
             }
         }
 
@@ -242,9 +245,31 @@ internal sealed class HotbarAndItemWidget
             ItemSlot hItem = slots[hoveredSlot];
             if (!hItem.IsEmpty)
             {
-                this.DrawTooltipText(spriteBatch, uiFont, inventory, startX + (hoveredSlot * (SlotSize + Gap)), barsY - 10f, viewportWidth, in hItem);
+                float slotX = startX + (hoveredSlot * (SlotSize + Gap));
+                float tipTopY = ComputeTooltipTopY(combat, viewportWidth, viewportHeight, barsY - 10f, slotX);
+                this.DrawTooltipText(spriteBatch, uiFont, inventory, slotX, tipTopY, viewportWidth, in hItem);
             }
         }
+    }
+
+    private static float ComputeTooltipTopY(IWorldCombatView combat, int viewportWidth, int viewportHeight, float defaultTopY, float slotX)
+    {
+        Span<ushort> skillScratch = stackalloc ushort[HudLayout.SkillBarSlotCount];
+        int visibleSkills = SkillBarWidget.CountVisibleSlots(combat, skillScratch);
+        if (visibleSkills == 0)
+        {
+            return defaultTopY;
+        }
+
+        const float cardW = 264f;
+        float tipX = Math.Clamp(MathF.Floor(slotX + (SlotSize * 0.5f) - (cardW * 0.5f)), 12f, viewportWidth - cardW - 12f);
+        RectangleF skillFrame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleSkills);
+        if (tipX < skillFrame.Right && tipX + cardW > skillFrame.X)
+        {
+            return MathF.Min(defaultTopY, skillFrame.Y - 6f);
+        }
+
+        return defaultTopY;
     }
 
     private static void DrawTooltipGeometry(

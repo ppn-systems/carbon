@@ -344,67 +344,119 @@ internal sealed partial class ChunkGeometryBaker
         }
 
         float s = tileSize;
-        ColorRgba slopeBed = this.ResolveBiomeColor(tile.Biome, tile.ColorRgba, art);
-        (ColorRgba rockCheek, _, _, _) = this.GetCliffPalette(tile.Biome, art);
+        ColorRgba groundBed = this.ResolveBiomeColor(tile.Biome, tile.ColorRgba, art);
+        (ColorRgba rockBase, ColorRgba rockStrata, ColorRgba rockHighlight, ColorRgba rockShadow) = this.GetCliffPalette(tile.Biome, art);
 
-        // Subtle natural foot-worn trail down the center
-        ColorRgba wornDirt = new(
-            (byte)Math.Clamp((slopeBed.R * 0.88f) + 10, 0, 255),
-            (byte)Math.Clamp((slopeBed.G * 0.88f) + 8, 0, 255),
-            (byte)Math.Clamp((slopeBed.B * 0.82f) + 6, 0, 255),
-            slopeBed.A);
+        ColorRgba stairBed = new(
+            (byte)Math.Clamp((groundBed.R * 0.55f) + (rockBase.R * 0.45f), 0, 255),
+            (byte)Math.Clamp((groundBed.G * 0.55f) + (rockBase.G * 0.45f), 0, 255),
+            (byte)Math.Clamp((groundBed.B * 0.55f) + (rockBase.B * 0.45f), 0, 255),
+            255);
+        ColorRgba treadTop = new(
+            (byte)Math.Clamp(rockHighlight.R + 14, 0, 255),
+            (byte)Math.Clamp(rockHighlight.G + 14, 0, 255),
+            (byte)Math.Clamp(rockHighlight.B + 14, 0, 255),
+            255);
+        ColorRgba treadAlt = rockBase;
+        ColorRgba riserShadow = new(rockShadow.R, rockShadow.G, rockShadow.B, 225);
+        ColorRgba footShadow = new(0, 0, 0, 58);
 
-        ColorRgba embeddedStone = new(95, 102, 108, 120);
+        const float wallW = 4.5f;
+        const int steps = 4;
 
         if (ramp is RampDirection.West or RampDirection.East)
         {
-            // Horizontal Natural Mountain Pass (West <-> East)
-            const float apronReach = 6f;
-            float trailX = ramp == RampDirection.West ? x - apronReach : x;
-            float trailW = s + apronReach;
+            bool upMate = world.NavGrid.GetRamp(wtx, wty - 1) == ramp;
+            bool downMate = world.NavGrid.GetRamp(wtx, wty + 1) == ramp;
+            float padTop = upMate ? 0f : wallW;
+            float padBot = downMate ? 0f : wallW;
+            const float apron = 5f;
+            float trailX = ramp == RampDirection.West ? x - apron : x;
+            float trailW = s + apron;
+            float innerY = y + padTop;
+            float innerH = s - padTop - padBot;
 
-            // 1. Natural earthen chute bed connecting the height levels
-            builder.AddRectangle(new RectangleF(trailX, y + 2f, trailW, s - 4f), slopeBed);
+            // Blended compacted earthen-stone bed + gravel foot shadow.
+            builder.AddRectangle(new RectangleF(trailX, innerY, trailW, innerH), stairBed);
+            float footX = ramp == RampDirection.West ? trailX - 3f : trailX + trailW;
+            builder.AddRectangle(new RectangleF(footX, innerY + 1f, 3f, innerH - 2f), footShadow);
 
-            // 2. Foot-worn center dirt trail
-            builder.AddRectangle(new RectangleF(trailX, y + 6f, trailW, s - 12f), wornDirt);
+            // Exterior carved stone curbs only on true outside edges so 2-tile stairs fuse seamlessly.
+            if (!upMate)
+            {
+                builder.AddRectangle(new RectangleF(trailX, y, trailW, wallW), rockBase);
+                builder.AddRectangle(new RectangleF(trailX, y + wallW - 1.5f, trailW, 1.5f), rockShadow);
+                builder.AddRectangle(new RectangleF(trailX, y, trailW, 1.2f), rockHighlight);
+            }
 
-            // 3. Flanking natural rock shoulders framing the pass
-            builder.AddRectangle(new RectangleF(trailX, y, trailW, 2.5f), rockCheek);
-            builder.AddRectangle(new RectangleF(trailX, y + s - 2.5f, trailW, 2.5f), rockCheek);
+            if (!downMate)
+            {
+                builder.AddRectangle(new RectangleF(trailX, y + s - wallW, trailW, wallW), rockBase);
+                builder.AddRectangle(new RectangleF(trailX, y + s - wallW, trailW, 1.2f), rockHighlight);
+                builder.AddRectangle(new RectangleF(trailX, y + s - 1.5f, trailW, 1.5f), rockShadow);
+            }
 
-            // 4. Subtle embedded natural stepping stones
-            builder.AddRectangle(new RectangleF(trailX + (trailW * 0.30f), y + 9f, 3f, s - 18f), embeddedStone);
-            builder.AddRectangle(new RectangleF(trailX + (trailW * 0.70f), y + 8f, 3f, s - 16f), embeddedStone);
-
-            // 5. Soft ground shadow at lower terminus
-            float footX = ramp == RampDirection.West ? trailX - 2f : trailX + trailW;
-            builder.AddRectangle(new RectangleF(footX, y + 2f, 2.5f, s - 4f), new ColorRgba(0, 0, 0, 45));
+            // 4 carved vertical stone treads with beveled riser drop shadows along slope.
+            float stepW = (trailW - 4f) / steps;
+            float treadY = innerY + (upMate ? 0f : 2f);
+            float treadH = innerH - (upMate ? 0f : 2f) - (downMate ? 0f : 2f);
+            for (int i = 0; i < steps; i++)
+            {
+                int logicalStep = ramp == RampDirection.West ? steps - 1 - i : i;
+                float sx = trailX + 2f + (logicalStep * stepW);
+                ColorRgba treadColor = (i & 1) == 0 ? treadTop : treadAlt;
+                builder.AddRectangle(new RectangleF(sx + 1f, treadY, MathF.Max(2f, stepW - 2.5f), treadH), treadColor);
+                float lipX = ramp == RampDirection.West ? sx : sx + stepW - 2f;
+                builder.AddRectangle(new RectangleF(lipX, treadY, 2f, treadH), riserShadow);
+                builder.AddRectangle(new RectangleF(sx + 1f, treadY, MathF.Max(2f, stepW - 2.5f), 1.2f), rockHighlight);
+            }
         }
         else
         {
-            // Vertical Natural Mountain Pass (North <-> South)
-            const float apronReach = 6f;
-            float trailY = ramp == RampDirection.South ? y : y - apronReach;
-            float trailH = s + apronReach;
+            bool leftMate = world.NavGrid.GetRamp(wtx - 1, wty) == ramp;
+            bool rightMate = world.NavGrid.GetRamp(wtx + 1, wty) == ramp;
+            float padLeft = leftMate ? 0f : wallW;
+            float padRight = rightMate ? 0f : wallW;
+            const float apron = 6f;
+            float trailY = ramp == RampDirection.South ? y : y - apron;
+            float trailH = s + apron;
+            float innerX = x + padLeft;
+            float innerW = s - padLeft - padRight;
 
-            // 1. Natural earthen chute bed connecting the height levels
-            builder.AddRectangle(new RectangleF(x + 2f, trailY, s - 4f, trailH), slopeBed);
+            // Blended compacted earthen-stone ramp bed + bottom shadow apron.
+            builder.AddRectangle(new RectangleF(innerX, trailY, innerW, trailH), stairBed);
+            float footY = ramp == RampDirection.South ? trailY + trailH : trailY - 3f;
+            builder.AddRectangle(new RectangleF(innerX + 1f, footY, innerW - 2f, 3f), footShadow);
 
-            // 2. Foot-worn center dirt trail
-            builder.AddRectangle(new RectangleF(x + 6f, trailY, s - 12f, trailH), wornDirt);
+            // Outer stone retaining walls aligned with adjacent cliff rock thickness (merged across paired tiles).
+            if (!leftMate)
+            {
+                builder.AddRectangle(new RectangleF(x, trailY, wallW, trailH), rockBase);
+                builder.AddRectangle(new RectangleF(x, trailY, 1.5f, trailH), rockShadow);
+                builder.AddRectangle(new RectangleF(x + wallW - 1.2f, trailY, 1.2f, trailH), rockHighlight);
+            }
 
-            // 3. Flanking natural rock shoulders framing the pass
-            builder.AddRectangle(new RectangleF(x, trailY, 2.5f, trailH), rockCheek);
-            builder.AddRectangle(new RectangleF(x + s - 2.5f, trailY, 2.5f, trailH), rockCheek);
+            if (!rightMate)
+            {
+                builder.AddRectangle(new RectangleF(x + s - wallW, trailY, wallW, trailH), rockBase);
+                builder.AddRectangle(new RectangleF(x + s - wallW, trailY, 1.2f, trailH), rockHighlight);
+                builder.AddRectangle(new RectangleF(x + s - 1.5f, trailY, 1.5f, trailH), rockShadow);
+            }
 
-            // 4. Subtle embedded natural stepping stones
-            builder.AddRectangle(new RectangleF(x + 9f, trailY + (trailH * 0.30f), s - 18f, 3f), embeddedStone);
-            builder.AddRectangle(new RectangleF(x + 8f, trailY + (trailH * 0.70f), s - 16f, 3f), embeddedStone);
-
-            // 5. Soft ground shadow at lower terminus
-            float footY = ramp == RampDirection.South ? trailY + trailH : trailY - 2f;
-            builder.AddRectangle(new RectangleF(x + 2f, footY, s - 4f, 2.5f), new ColorRgba(0, 0, 0, 45));
+            // 4 crisp horizontal carved stone stair treads with sunlit top edge and dark riser underneath.
+            float stepH = (trailH - 4f) / steps;
+            float treadX = innerX + (leftMate ? 0f : 2f);
+            float treadW = innerW - (leftMate ? 0f : 2f) - (rightMate ? 0f : 2f);
+            for (int i = 0; i < steps; i++)
+            {
+                int logicalStep = ramp == RampDirection.North ? steps - 1 - i : i;
+                float sy = trailY + 2f + (logicalStep * stepH);
+                ColorRgba treadColor = (i & 1) == 0 ? treadTop : treadAlt;
+                float slabH = MathF.Max(2f, stepH - 2.5f);
+                builder.AddRectangle(new RectangleF(treadX, sy, treadW, slabH), treadColor);
+                builder.AddRectangle(new RectangleF(treadX, sy, treadW, 1.2f), rockStrata);
+                builder.AddRectangle(new RectangleF(treadX, sy + slabH, treadW, 2.2f), riserShadow);
+            }
         }
     }
 

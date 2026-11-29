@@ -164,15 +164,15 @@ internal sealed class SkillBarWidget
             bool hasResources = world.LocalPlayerMana >= manaCost && world.LocalPlayerStamina >= staminaCost;
             bool ready = cd <= 0.02f && gcdRem <= 0.02f && hasResources;
 
-            DrawSkillGlyph(batch, skill.AnimArchetype, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.44f)), accent, ready, spec.VisualTier);
+            DrawSkillGlyph(batch, skill.AnimArchetype, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.50f)), accent, ready, spec.VisualTier, scale: 0.78f);
 
-            // Rank pips along bottom edge
+            // Rank pips centered neatly along the bottom border without overlapping top/right numbers.
             for (int r = 0; r < rank && r < skill.MaxRank; r++)
             {
                 ColorRgba pipColor = spec.VisualTier >= 3
                     ? new ColorRgba(250, 204, 21, 255)
                     : (spec.VisualTier == 2 ? new ColorRgba(96, 165, 250, 255) : CarbonUiPalette.BorderActive);
-                batch.FillRectangle(new RectangleF(sx + 4f + (r * 4.5f), sy + SlotSize - 5.5f, 3f, 2.5f), pipColor);
+                batch.FillRectangle(new RectangleF(sx + 3f + (r * 3.8f), sy + SlotSize - 4.2f, 2.5f, 2f), pipColor);
             }
 
             // Cooldown dim overlay + rising progress veil (or shared cast-lock GCD sweep across other skills)
@@ -257,11 +257,11 @@ internal sealed class SkillBarWidget
                 spriteBatch.DrawOutlinedString(
                     numericFont,
                     keyLabel,
-                    new Vector2(sx + 3f, sy + 2f),
+                    new Vector2(sx + 2.5f, sy + 1.5f),
                     CarbonUiPalette.TextWarm,
                     black,
                     1,
-                    0.78f);
+                    0.64f);
             }
 
             if (skillId == hoveredSkillId)
@@ -276,19 +276,20 @@ internal sealed class SkillBarWidget
             if (cd > 0.05f)
             {
                 ReadOnlySpan<char> cdSpan = FormatCooldownSpan(cd, labelBuf);
-                CarbonUiSkin.DrawCenteredText(spriteBatch, numericFont, cdSpan, in rect, CarbonUiPalette.TextPrimary, black, 0.95f);
+                CarbonUiSkin.DrawCenteredText(spriteBatch, numericFont, cdSpan, in rect, CarbonUiPalette.TextPrimary, black, 0.85f);
             }
             else
             {
                 ReadOnlySpan<char> mpSpan = FormatManaCostSpan(in spec, labelBuf);
+                float mpW = numericFont.MeasureString(mpSpan, scale: 0.62f).Width;
                 spriteBatch.DrawOutlinedString(
                     numericFont,
                     mpSpan,
-                    new Vector2(sx + SlotSize - 21f, sy + SlotSize - 15f),
+                    new Vector2(sx + SlotSize - mpW - 2f, sy + 1.5f),
                     new ColorRgba(125, 211, 252, 235),
                     black,
                     1,
-                    0.74f);
+                    0.62f);
             }
         }
 
@@ -320,7 +321,7 @@ internal sealed class SkillBarWidget
         }
     }
 
-    internal static void DrawSkillGlyph(GeometryBatch batch, SkillAnimArchetype anim, Vector2 center, ColorRgba accent, bool ready, byte tier = 1)
+    internal static void DrawSkillGlyph(GeometryBatch batch, SkillAnimArchetype anim, Vector2 center, ColorRgba accent, bool ready, byte tier = 1, float scale = 1f)
     {
         byte alpha = ready ? (byte)245 : (byte)135;
         ColorRgba col = accent.WithAlpha(alpha);
@@ -331,33 +332,33 @@ internal sealed class SkillBarWidget
         switch (anim)
         {
             case SkillAnimArchetype.SpinSlash:
-                batch.DrawCircle(center, 11.5f, col, 16, 2.3f);
-                batch.DrawCircle(center, 6.2f, core, 12, 1.5f);
-                batch.DrawLine(center - new Vector2(10.5f, -5.5f), center + new Vector2(10.5f, 5.5f), core, 2.0f);
+                batch.DrawCircle(center, 11.5f * scale, col, 16, 2.3f * scale);
+                batch.DrawCircle(center, 6.2f * scale, core, 12, 1.5f * scale);
+                batch.DrawLine(center - (new Vector2(10.5f, -5.5f) * scale), center + (new Vector2(10.5f, 5.5f) * scale), core, 2.0f * scale);
                 break;
 
             case SkillAnimArchetype.ArcaneWave:
-                Vector2 tTop = center + new Vector2(0f, -12.5f);
-                Vector2 tRight = center + new Vector2(11.5f, 9f);
-                Vector2 tLeft = center + new Vector2(-11.5f, 9f);
+                Vector2 tTop = center + (new Vector2(0f, -12.5f) * scale);
+                Vector2 tRight = center + (new Vector2(11.5f, 9f) * scale);
+                Vector2 tLeft = center + (new Vector2(-11.5f, 9f) * scale);
                 batch.FillTriangle(tTop, tRight, tLeft, col.WithAlpha((byte)(alpha * 0.65f)));
-                batch.DrawLine(tTop, tRight, core, 1.8f);
-                batch.DrawLine(tRight, tLeft, core, 1.8f);
-                batch.DrawLine(tLeft, tTop, core, 1.8f);
-                batch.FillCircle(center + new Vector2(0f, 1f), 3.4f, core, 10);
+                batch.DrawLine(tTop, tRight, core, 1.8f * scale);
+                batch.DrawLine(tRight, tLeft, core, 1.8f * scale);
+                batch.DrawLine(tLeft, tTop, core, 1.8f * scale);
+                batch.FillCircle(center + (new Vector2(0f, 1f) * scale), 3.4f * scale, core, 10);
                 break;
 
             case SkillAnimArchetype.EarthSlam:
-                batch.FillRectangle(new RectangleF(center.X - 11f, center.Y + 4f, 22f, 5f), col);
-                batch.DrawLine(center + new Vector2(-8f, -10f), center + new Vector2(0f, 4f), core, 2.3f);
-                batch.DrawLine(center + new Vector2(8f, -10f), center + new Vector2(0f, 4f), core, 2.3f);
-                batch.DrawCircle(center + new Vector2(0f, 4f), 9f, col.WithAlpha((byte)(alpha * 0.7f)), 12, 1.4f);
+                batch.FillRectangle(new RectangleF(center.X - (11f * scale), center.Y + (4f * scale), 22f * scale, 5f * scale), col);
+                batch.DrawLine(center + (new Vector2(-8f, -10f) * scale), center + (new Vector2(0f, 4f) * scale), core, 2.3f * scale);
+                batch.DrawLine(center + (new Vector2(8f, -10f) * scale), center + (new Vector2(0f, 4f) * scale), core, 2.3f * scale);
+                batch.DrawCircle(center + (new Vector2(0f, 4f) * scale), 9f * scale, col.WithAlpha((byte)(alpha * 0.7f)), 12, 1.4f * scale);
                 break;
 
             case SkillAnimArchetype.ShadowDash:
-                batch.FillTriangle(center + new Vector2(-12f, 7f), center + new Vector2(12f, -9f), center + new Vector2(3f, 8f), col);
-                batch.DrawLine(center + new Vector2(-12f, 0f), center + new Vector2(6f, -10f), core, 2.0f);
-                batch.DrawLine(center + new Vector2(-8f, 9f), center + new Vector2(10f, -2f), core, 1.6f);
+                batch.FillTriangle(center + (new Vector2(-12f, 7f) * scale), center + (new Vector2(12f, -9f) * scale), center + (new Vector2(3f, 8f) * scale), col);
+                batch.DrawLine(center + (new Vector2(-12f, 0f) * scale), center + (new Vector2(6f, -10f) * scale), core, 2.0f * scale);
+                batch.DrawLine(center + (new Vector2(-8f, 9f) * scale), center + (new Vector2(10f, -2f) * scale), core, 1.6f * scale);
                 break;
 
             case SkillAnimArchetype.VolleyShot:
@@ -365,36 +366,54 @@ internal sealed class SkillBarWidget
                 {
                     float ang = b * 0.34f;
                     Vector2 dir = new(MathF.Cos(ang - 0.6f), MathF.Sin(ang - 0.6f));
-                    batch.DrawLine(center - (dir * 9f), center + (dir * 10f), b == 0 ? core : col, 1.9f);
+                    batch.DrawLine(center - (dir * (9f * scale)), center + (dir * (10f * scale)), b == 0 ? core : col, 1.9f * scale);
                 }
                 break;
 
             case SkillAnimArchetype.FlameBurst:
-                batch.FillCircle(center + new Vector2(0f, 2f), 8.5f, col.WithAlpha((byte)(alpha * 0.8f)), 14);
-                batch.FillTriangle(center + new Vector2(-7f, 2f), center + new Vector2(0f, -13f), center + new Vector2(7f, 2f), col);
-                batch.FillCircle(center + new Vector2(0f, 2f), 4f, core, 10);
+                batch.FillCircle(center + (new Vector2(0f, 2f) * scale), 8.5f * scale, col.WithAlpha((byte)(alpha * 0.8f)), 14);
+                batch.FillTriangle(center + (new Vector2(-7f, 2f) * scale), center + (new Vector2(0f, -13f) * scale), center + (new Vector2(7f, 2f) * scale), col);
+                batch.FillCircle(center + (new Vector2(0f, 2f) * scale), 4f * scale, core, 10);
                 break;
 
             case SkillAnimArchetype.LightningStrike:
-                batch.DrawLine(center + new Vector2(3f, -13f), center + new Vector2(-5f, -1f), col, 2.6f);
-                batch.DrawLine(center + new Vector2(-5f, -1f), center + new Vector2(5f, 1f), core, 2.4f);
-                batch.DrawLine(center + new Vector2(5f, 1f), center + new Vector2(-3f, 13f), col, 2.6f);
+                batch.DrawLine(center + (new Vector2(3f, -13f) * scale), center + (new Vector2(-5f, -1f) * scale), col, 2.6f * scale);
+                batch.DrawLine(center + (new Vector2(-5f, -1f) * scale), center + (new Vector2(5f, 1f) * scale), core, 2.4f * scale);
+                batch.DrawLine(center + (new Vector2(5f, 1f) * scale), center + (new Vector2(-3f, 13f) * scale), col, 2.6f * scale);
                 break;
 
             case SkillAnimArchetype.GuardAegis:
-                batch.FillCircle(center, 9.5f, col.WithAlpha((byte)(alpha * 0.45f)), 14);
-                batch.DrawCircle(center, 10.5f, core, 16, 2.0f);
-                batch.FillRectangle(new RectangleF(center.X - 2.2f, center.Y - 6.5f, 4.4f, 13f), core);
-                batch.FillRectangle(new RectangleF(center.X - 6.5f, center.Y - 2.2f, 13f, 4.4f), core);
+                batch.FillCircle(center, 9.5f * scale, col.WithAlpha((byte)(alpha * 0.45f)), 14);
+                batch.DrawCircle(center, 10.5f * scale, core, 16, 2.0f * scale);
+                batch.FillRectangle(new RectangleF(center.X - (2.2f * scale), center.Y - (6.5f * scale), 4.4f * scale, 13f * scale), core);
+                batch.FillRectangle(new RectangleF(center.X - (6.5f * scale), center.Y - (2.2f * scale), 13f * scale, 4.4f * scale), core);
                 break;
 
             case SkillAnimArchetype.SelfAura:
             default:
-                batch.DrawCircle(center, 10.5f, col, 14, 1.8f);
-                batch.FillRectangle(new RectangleF(center.X - 2.2f, center.Y - 7.5f, 4.4f, 15f), core);
-                batch.FillRectangle(new RectangleF(center.X - 7.5f, center.Y - 2.2f, 15f, 4.4f), core);
+                batch.DrawCircle(center, 10.5f * scale, col, 14, 1.8f * scale);
+                batch.FillRectangle(new RectangleF(center.X - (2.2f * scale), center.Y - (7.5f * scale), 4.4f * scale, 15f * scale), core);
+                batch.FillRectangle(new RectangleF(center.X - (7.5f * scale), center.Y - (2.2f * scale), 15f * scale, 4.4f * scale), core);
                 break;
         }
+    }
+
+    internal static int CountVisibleSlots(IWorldCombatView world, Span<ushort> buffer)
+    {
+        world.CopyEquippedSkillSlots(buffer);
+        int count = 0;
+        for (int i = 0; i < buffer.Length && i < SlotCount; i++)
+        {
+            ushort skillId = buffer[i];
+            if (skillId != 0 &&
+                SkillCatalog.Skills.TryGet(skillId, out _) &&
+                world.GetSkillRank(skillId) > 0)
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     internal static ColorRgba ResolveAccentColor(SkillDefinition skill) =>

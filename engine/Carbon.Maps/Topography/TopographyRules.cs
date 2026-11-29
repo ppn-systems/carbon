@@ -97,15 +97,21 @@ public static class TopographyRules
 
         // Paths follow rivers: beside a river every straight cliff tile may carry a ramp, the way trails
         // run up a valley next to a waterfall. Elsewhere ramps appear once per jittered 11-tile block.
+        // Strictly require both flanking edge tiles >= currentHeight so diagonal corners never get boxy rotated ramps.
         bool rampColumn = isRiverside || IsRampColumn(worldTileX, worldTileY);
         bool rampRow = isRiverside || IsRampRow(worldTileX, worldTileY);
 
+        byte n = heightQuery(worldTileX, worldTileY - 1);
+        byte s = heightQuery(worldTileX, worldTileY + 1);
+        byte e = heightQuery(worldTileX + 1, worldTileY);
+        byte w = heightQuery(worldTileX - 1, worldTileY);
+
         // 1. South Face Grand Ramp (Incline connects down to South)
-        // Must sit against a higher plateau backing and at least one supporting flank (or riverside pass)
         if (rampColumn &&
-            heightQuery(worldTileX, worldTileY + 1) == currentHeight - 1 &&
-            heightQuery(worldTileX, worldTileY - 1) >= currentHeight &&
-            (isRiverside || heightQuery(worldTileX - 1, worldTileY) >= currentHeight || heightQuery(worldTileX + 1, worldTileY) >= currentHeight) &&
+            s == currentHeight - 1 &&
+            n >= currentHeight &&
+            w >= currentHeight &&
+            e >= currentHeight &&
             !isWaterQuery(worldTileX, worldTileY + 1) &&
             !isWaterQuery(worldTileX, worldTileY))
         {
@@ -114,9 +120,10 @@ public static class TopographyRules
 
         // 2. North Face Grand Ramp (Incline connects down to North)
         if (rampColumn &&
-            heightQuery(worldTileX, worldTileY - 1) == currentHeight - 1 &&
-            heightQuery(worldTileX, worldTileY + 1) >= currentHeight &&
-            (isRiverside || heightQuery(worldTileX - 1, worldTileY) >= currentHeight || heightQuery(worldTileX + 1, worldTileY) >= currentHeight) &&
+            n == currentHeight - 1 &&
+            s >= currentHeight &&
+            w >= currentHeight &&
+            e >= currentHeight &&
             !isWaterQuery(worldTileX, worldTileY - 1) &&
             !isWaterQuery(worldTileX, worldTileY))
         {
@@ -125,9 +132,10 @@ public static class TopographyRules
 
         // 3. East Face Grand Ramp (Incline connects down to East)
         if (rampRow &&
-            heightQuery(worldTileX + 1, worldTileY) == currentHeight - 1 &&
-            heightQuery(worldTileX - 1, worldTileY) >= currentHeight &&
-            (isRiverside || heightQuery(worldTileX, worldTileY - 1) >= currentHeight || heightQuery(worldTileX, worldTileY + 1) >= currentHeight) &&
+            e == currentHeight - 1 &&
+            w >= currentHeight &&
+            n >= currentHeight &&
+            s >= currentHeight &&
             !isWaterQuery(worldTileX + 1, worldTileY) &&
             !isWaterQuery(worldTileX, worldTileY))
         {
@@ -136,9 +144,10 @@ public static class TopographyRules
 
         // 4. West Face Grand Ramp (Incline connects down to West)
         if (rampRow &&
-            heightQuery(worldTileX - 1, worldTileY) == currentHeight - 1 &&
-            heightQuery(worldTileX + 1, worldTileY) >= currentHeight &&
-            (isRiverside || heightQuery(worldTileX, worldTileY - 1) >= currentHeight || heightQuery(worldTileX, worldTileY + 1) >= currentHeight) &&
+            w == currentHeight - 1 &&
+            e >= currentHeight &&
+            n >= currentHeight &&
+            s >= currentHeight &&
             !isWaterQuery(worldTileX - 1, worldTileY) &&
             !isWaterQuery(worldTileX, worldTileY))
         {

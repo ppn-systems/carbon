@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World;
@@ -218,6 +219,20 @@ public sealed class UnderwaterViewTests
         {
             await ((IAsyncDisposable)fake).DisposeAsync().ConfigureAwait(true);
         }
+    }
+
+    [Theory]
+    [InlineData(72, 262, "72/262")]
+    [InlineData(999, 999, "999/999")]
+    [InlineData(1000, 1000, "1K/1K")]
+    [InlineData(1275, 1275, "1.3K/1.3K")]
+    [InlineData(2814, 2814, "2.8K/2.8K")]
+    [InlineData(12000, 12500, "12K/12.5K")]
+    public void VitalsCluster_FormatsCompactThousandRatios(int current, int max, string expected)
+    {
+        Span<char> buffer = stackalloc char[24];
+        string actual = new(VitalsClusterWidget.FormatCompactRatio(buffer, current, max));
+        actual.Should().Be(expected);
     }
 
     private static bool Overlaps(RectangleF a, RectangleF b) =>

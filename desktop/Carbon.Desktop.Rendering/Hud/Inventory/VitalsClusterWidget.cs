@@ -133,18 +133,19 @@ internal sealed class VitalsClusterWidget
 
         float hpX = startX + lvW + segGap;
         Span<char> hpBuffer = stackalloc char[24];
-        _ = hpBuffer.TryWrite($"{(int)MathF.Ceiling(world.LocalPlayerHealth)}/{(int)MathF.Ceiling(world.LocalPlayerMaxHealth)}", out int hpTextLength);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, hpBuffer[..hpTextLength], new RectangleF(hpX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, textScale);
+        ReadOnlySpan<char> hpText = FormatCompactRatio(hpBuffer, (int)MathF.Ceiling(world.LocalPlayerHealth), (int)MathF.Ceiling(world.LocalPlayerMaxHealth));
+        CarbonUiSkin.DrawCenteredText(spriteBatch, font, hpText, new RectangleF(hpX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, textScale);
 
         float mpX = hpX + barW + segGap;
         Span<char> mpBuffer = stackalloc char[24];
-        _ = mpBuffer.TryWrite($"{(int)MathF.Floor(world.LocalPlayerMana)}/{(int)MathF.Ceiling(world.LocalPlayerMaxMana)}", out int mpTextLength);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, mpBuffer[..mpTextLength], new RectangleF(mpX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, textScale);
+        ReadOnlySpan<char> mpText = FormatCompactRatio(mpBuffer, (int)MathF.Floor(world.LocalPlayerMana), (int)MathF.Ceiling(world.LocalPlayerMaxMana));
+        CarbonUiSkin.DrawCenteredText(spriteBatch, font, mpText, new RectangleF(mpX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, textScale);
 
         float staX = mpX + barW + segGap;
         Span<char> staBuffer = stackalloc char[24];
-        _ = staBuffer.TryWrite($"{(int)MathF.Floor(world.LocalPlayerStamina)}/{(int)MathF.Ceiling(world.LocalPlayerMaxStamina)}", out int staTextLength);
-        ReadOnlySpan<char> staText = world.LocalPlayerStaminaExhausted ? GameText.Get("stamina.exhausted") : staBuffer[..staTextLength];
+        ReadOnlySpan<char> staText = world.LocalPlayerStaminaExhausted
+            ? GameText.Get("stamina.exhausted")
+            : FormatCompactRatio(staBuffer, (int)MathF.Floor(world.LocalPlayerStamina), (int)MathF.Ceiling(world.LocalPlayerMaxStamina));
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, staText, new RectangleF(staX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, textScale);
 
         float foodX = staX + barW + segGap;
@@ -152,6 +153,47 @@ internal sealed class VitalsClusterWidget
 
         float restX = foodX + barW + segGap;
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, this.BuildRestLabel(world), new RectangleF(restX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, textScale);
+    }
+
+    internal static ReadOnlySpan<char> FormatCompactRatio(Span<char> buffer, int current, int max)
+    {
+        int pos = WriteCompactNumber(buffer, current);
+        if (pos < buffer.Length)
+        {
+            buffer[pos++] = '/';
+        }
+
+        pos += WriteCompactNumber(buffer[pos..], max);
+        return buffer[..pos];
+    }
+
+    private static int WriteCompactNumber(Span<char> buffer, int value)
+    {
+        if (value < 1000)
+        {
+            return value.TryFormat(buffer, out int len, provider: System.Globalization.CultureInfo.InvariantCulture) ? len : 0;
+        }
+
+        int tenths = (int)MathF.Round(value / 100f);
+        int whole = tenths / 10;
+        int frac = tenths % 10;
+        if (!whole.TryFormat(buffer, out int pos, provider: System.Globalization.CultureInfo.InvariantCulture))
+        {
+            return 0;
+        }
+
+        if (frac > 0 && pos + 1 < buffer.Length)
+        {
+            buffer[pos++] = '.';
+            buffer[pos++] = (char)('0' + frac);
+        }
+
+        if (pos < buffer.Length)
+        {
+            buffer[pos++] = 'K';
+        }
+
+        return pos;
     }
 
     /// <summary>

@@ -99,4 +99,30 @@ public sealed class TopographyAndCliffAutotilerTests
         bool canStepExtreme = CliffAutotiler.CanStepAcross(10, 10, 10, 9, GetExtremeHeight, GetRampNorth);
         Assert.False(canStepExtreme);
     }
+
+    [Fact]
+    public void ResolveProceduralRamp_ExcludesDiagonalCornerSteps_EvenBesideRivers()
+    {
+        // Diagonal 45-degree cliff corner: height 1 at (x, y) when x + y <= 10, else height 0.
+        static byte DiagonalHeight(int x, int y) => (byte)(x + y <= 10 ? 1 : 0);
+        static bool NeverWater(int x, int y) => false;
+
+        for (int y = 0; y <= 11; y++)
+        {
+            for (int x = 0; x <= 11; x++)
+            {
+                if (DiagonalHeight(x, y) == 0)
+                {
+                    continue;
+                }
+
+                // Flanking orthogonal tiles also drop to 0 on diagonal edges, so neither non-riverside nor
+                // riverside passes may spawn rotated corner ramps that break chamfered diagonal cliffs.
+                RampDirection nonRiver = TopographyRules.ResolveProceduralRamp(x, y, 1, DiagonalHeight, NeverWater, isRiverside: false);
+                RampDirection riverSide = TopographyRules.ResolveProceduralRamp(x, y, 1, DiagonalHeight, NeverWater, isRiverside: true);
+                Assert.Equal(RampDirection.None, nonRiver);
+                Assert.Equal(RampDirection.None, riverSide);
+            }
+        }
+    }
 }

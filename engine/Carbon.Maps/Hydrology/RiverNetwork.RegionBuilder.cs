@@ -316,7 +316,9 @@ internal sealed partial class RiverNetwork
             (float ax, float ay) = RiverNetworkStamper.CellPoint(_seed, a, g, gx0, gy0);
             (float bx, float by) = RiverNetworkStamper.CellPoint(_seed, b, g, gx0, gy0);
             (float x3p, float y3p) = RiverNetworkStamper.CellPoint(_seed, p3, g, gx0, gy0);
-            float ha = RiverNetworkStamper.HalfWidth(flow[a], mouth[a]);
+            float ha = prev[a] < 0
+                ? RiverNetworkStamper.HeadwaterHalfWidth
+                : RiverNetworkStamper.HalfWidth(flow[a], mouth[a]);
             float hb = RiverNetworkStamper.HalfWidth(flow[b], mouth[b]);
 
             for (int i = 0; i <= CurveSteps; i++)
