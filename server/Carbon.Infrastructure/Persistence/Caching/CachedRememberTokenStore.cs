@@ -64,9 +64,11 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
 
         lock (_mutationGate)
         {
+            // Advance epoch on every insert because keepPerAccount > 0 may still prune an older cold DB token.
+            _ = Interlocked.Increment(ref _mutationEpoch);
+
             if (keepPerAccount <= 0)
             {
-                _ = Interlocked.Increment(ref _mutationEpoch);
                 this.ClearAccountTokensLocked(record.AccountId, record.TokenHash);
                 return;
             }

@@ -25,41 +25,48 @@ public static class PersistenceStoreFactory
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
         PersistenceMemoryCache cache = new();
-        if (provider == DatabaseProvider.Postgres)
+        try
         {
-            NpgsqlDataSource postgresSource = PostgresDataSourceFactory.Create(connectionString);
-            return new PersistenceStores(
-                cache,
-                postgresSource,
-                sqliteFactory: null,
-                new PostgresSchemaMigrator(postgresSource),
-                new CachedAccountStore(new PostgresAccountStore(postgresSource), cache.Cache),
-                new CachedCharacterStore(new PostgresCharacterStore(postgresSource), cache.Cache),
-                new PostgresChunkDeltaStore(postgresSource),
-                new PostgresTraderStockStore(postgresSource),
-                new PostgresBuildPermissionStore(postgresSource),
-                new PostgresGameplaySecretStore(postgresSource),
-                new CachedRememberTokenStore(new PostgresRememberTokenStore(postgresSource), cache.Cache));
-        }
+            if (provider == DatabaseProvider.Postgres)
+            {
+                NpgsqlDataSource postgresSource = PostgresDataSourceFactory.Create(connectionString);
+                return new PersistenceStores(
+                    cache,
+                    postgresSource,
+                    sqliteFactory: null,
+                    new PostgresSchemaMigrator(postgresSource),
+                    new CachedAccountStore(new PostgresAccountStore(postgresSource), cache.Cache),
+                    new CachedCharacterStore(new PostgresCharacterStore(postgresSource), cache.Cache),
+                    new PostgresChunkDeltaStore(postgresSource),
+                    new PostgresTraderStockStore(postgresSource),
+                    new PostgresBuildPermissionStore(postgresSource),
+                    new PostgresGameplaySecretStore(postgresSource),
+                    new CachedRememberTokenStore(new PostgresRememberTokenStore(postgresSource), cache.Cache));
+            }
 
-        if (provider == DatabaseProvider.Sqlite)
+            if (provider == DatabaseProvider.Sqlite)
+            {
+                SqliteConnectionFactory sqliteFactory = new(connectionString);
+                return new PersistenceStores(
+                    cache,
+                    postgresSource: null,
+                    sqliteFactory,
+                    new SqliteSchemaMigrator(sqliteFactory),
+                    new CachedAccountStore(new SqliteAccountStore(sqliteFactory), cache.Cache),
+                    new CachedCharacterStore(new SqliteCharacterStore(sqliteFactory), cache.Cache),
+                    new SqliteChunkDeltaStore(sqliteFactory),
+                    new SqliteTraderStockStore(sqliteFactory),
+                    new SqliteBuildPermissionStore(sqliteFactory),
+                    new SqliteGameplaySecretStore(sqliteFactory),
+                    new CachedRememberTokenStore(new SqliteRememberTokenStore(sqliteFactory), cache.Cache));
+            }
+
+            throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
+        }
+        catch
         {
-            SqliteConnectionFactory sqliteFactory = new(connectionString);
-            return new PersistenceStores(
-                cache,
-                postgresSource: null,
-                sqliteFactory,
-                new SqliteSchemaMigrator(sqliteFactory),
-                new CachedAccountStore(new SqliteAccountStore(sqliteFactory), cache.Cache),
-                new CachedCharacterStore(new SqliteCharacterStore(sqliteFactory), cache.Cache),
-                new SqliteChunkDeltaStore(sqliteFactory),
-                new SqliteTraderStockStore(sqliteFactory),
-                new SqliteBuildPermissionStore(sqliteFactory),
-                new SqliteGameplaySecretStore(sqliteFactory),
-                new CachedRememberTokenStore(new SqliteRememberTokenStore(sqliteFactory), cache.Cache));
+            cache.Dispose();
+            throw;
         }
-
-        cache.Dispose();
-        throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
     }
 }

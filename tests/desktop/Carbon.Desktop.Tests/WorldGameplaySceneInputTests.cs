@@ -103,7 +103,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Space);
 
         Vector2 expected = _player + (Vector2.UnitX * (32f * 1.25f));
-        _session.Received(1).TriggerPrimaryAction(expected, out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(expected, out Arg.Any<(int, int)>());
     }
 
     [Theory]
@@ -230,7 +230,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Space);
         this.Press(Key.F);
 
-        _session.DidNotReceive().TriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
         _session.DidNotReceive().TryHarvestNearbyProp(out Arg.Any<(int, int)>());
     }
 
@@ -274,7 +274,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Space);
 
         Vector2 expected = _player - (Vector2.UnitX * (32f * 1.25f));
-        _session.Received(1).TriggerPrimaryAction(expected, out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(expected, out Arg.Any<(int, int)>());
     }
 
     [Fact]
@@ -286,7 +286,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 
         this.Press(Key.Space);
 
-        _session.Received(1).TriggerPrimaryAction(target, out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(target, out Arg.Any<(int, int)>());
     }
 
     [Fact]
@@ -315,7 +315,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.H);
         this.Press(Key.Z);
 
-        _session.DidNotReceive().TriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
         _session.DidNotReceive().TryHarvestNearbyProp(out Arg.Any<(int, int)>());
         _session.DidNotReceive().TryPlaceStructure(
             Arg.Any<int>(),
@@ -365,7 +365,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, cursor);
 
         Vector2 aim = _camera.ScreenToWorld(in cursor);
-        _session.Received(1).TriggerPrimaryAction(aim, out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(aim, out Arg.Any<(int, int)>());
     }
 
     [Fact]
@@ -379,7 +379,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, cursor);
 
         _session.Received(1).SetLockedTarget(77UL);
-        _session.Received(1).TriggerPrimaryAction(aim, out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(aim, out Arg.Any<(int, int)>());
     }
 
     [Fact]
@@ -396,7 +396,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, cursor);
 
         this.Hud.ShowForgeModal.Should().BeTrue("clicking a forge artisan in reach opens the forge");
-        _session.DidNotReceive().TriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
     }
 
     [Fact]
@@ -432,7 +432,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 
         this.Hud.HasActiveModal.Should().BeFalse("dying closes every window");
         this.Hud.ShowSettingsModal.Should().BeFalse();
-        _session.DidNotReceive().TriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
     }
 
     [Fact]

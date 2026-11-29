@@ -196,7 +196,7 @@ internal sealed class WorldInteractionInput
                     }
                     else
                     {
-                        _ = _session.TriggerPrimaryAction(aimWorld, out _);
+                        _ = _session.TryTriggerPrimaryAction(aimWorld, out _);
                     }
                 }
             }
@@ -218,7 +218,7 @@ internal sealed class WorldInteractionInput
                 if (!blockRepeat)
                 {
                     Vector2 aimWorld = _camera.ScreenToWorld(in mouseScreen);
-                    _ = _session.TriggerPrimaryAction(aimWorld, out _);
+                    _ = _session.TryTriggerPrimaryAction(aimWorld, out _);
                 }
             }
         }
@@ -255,7 +255,7 @@ internal sealed class WorldInteractionInput
                 }
             }
 
-            _ = _session.TriggerPrimaryAction(spaceAim, out _);
+            _ = _session.TryTriggerPrimaryAction(spaceAim, out _);
         }
 
         if (input.InteractOrPickupPressed)

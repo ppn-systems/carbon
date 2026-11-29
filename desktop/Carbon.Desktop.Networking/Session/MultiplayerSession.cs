@@ -81,7 +81,9 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly PredictionReconciler _reconciler = new(128);
     private readonly SemaphoreSlim _connectGate = new(1, 1);
     private readonly SemaphoreSlim _udpGate = new(1, 1);
+    private readonly CancellationTokenSource _disposeCts = new();
     private readonly Lock _worldGate = new();
+    private int _disposedFlag;
 
     /// <summary>
     /// World mutations received on network threads, applied on the main thread at the start of <see cref="Update"/> so
@@ -890,24 +892,39 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _disposedFlag, 1) != 0)
+        {
+            return;
+        }
+
         _autoReconnectEnabled = false;
         _activeCharacterId = Guid.Empty;
         _lastUsername = string.Empty;
         _lastPassword = string.Empty;
         Bytes32.Wipe(ref _lastToken);
-        await this.TearDownTransportsAsync().ConfigureAwait(false);
-        this.ClearWorldState();
-        if (_sessionCts is not null)
+        await _disposeCts.CancelAsync().ConfigureAwait(false);
+
+        await _connectGate.WaitAsync().ConfigureAwait(false);
+        try
         {
-            await _sessionCts.CancelAsync().ConfigureAwait(false);
-            _sessionCts.Dispose();
-            _sessionCts = null;
+            await this.TearDownTransportsAsync().ConfigureAwait(false);
+            this.ClearWorldState();
+            _config.DiscardPendingManifest();
+        }
+        finally
+        {
+            _ = _connectGate.Release();
         }
 
-        _config.DiscardPendingManifest();
+        // Wait once on _udpGate so any in-flight UDP fault handler exits before disposal.
+        await _udpGate.WaitAsync().ConfigureAwait(false);
+        _ = _udpGate.Release();
 
+        _sessionCts?.Dispose();
+        _sessionCts = null;
         _connectGate.Dispose();
         _udpGate.Dispose();
+        _disposeCts.Dispose();
     }
 
     private void ClearWorldState()

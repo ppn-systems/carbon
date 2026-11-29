@@ -206,7 +206,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public ProceduralWorldGenerator? TryCreateWorldGenerator(ulong seed) => null;
     public void Update(double dt, Vector2 moveDir, bool sprint) => Unused<bool>();
     public void SelectHotbarSlot(byte slotIndex) => Unused<bool>();
-    public bool TriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk) => throw NotUsed();
+    public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk) => throw NotUsed();
     public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1) => Unused<bool>();
     public IRepairSession Repair => Unused<IRepairSession>();
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk) => throw NotUsed();

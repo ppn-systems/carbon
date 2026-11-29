@@ -41,6 +41,6 @@ internal sealed class AutoAttackDriver
         }
 
         _untilNext = intervalSeconds;
-        _ = controller.TriggerPrimaryAction(world.LocalPlayerInterpolatedPosition + new Vector2(24f, 0f), out _);
+        _ = controller.TryTriggerPrimaryAction(world.LocalPlayerInterpolatedPosition + new Vector2(24f, 0f), out _);
     }
 }

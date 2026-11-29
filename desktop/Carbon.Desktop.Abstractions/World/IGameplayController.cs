@@ -21,7 +21,7 @@ public interface IGameplayController
     void SelectHotbarSlot(byte slotIndex);
 
     /// <summary>Executes primary attack, structure placement, tool harvest, or consumable action aimed toward <paramref name="aimWorldPosition"/>.</summary>
-    bool TriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk);
+    bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk);
 
     /// <summary>Attempts to craft <paramref name="quantity"/> instances of <paramref name="recipeId"/>.</summary>
     bool TryCraftRecipe(ushort recipeId, ushort quantity = 1);

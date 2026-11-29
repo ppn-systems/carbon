@@ -51,7 +51,7 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public bool TriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
+    public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
     {
         invalidatedChunk = default;
         if (!this.IsReady || _tcpSession is not { IsConnected: true })

@@ -226,7 +226,7 @@ public sealed class MultiplayerSessionTests
                 clientB.CopyInventorySlots(copiedSlots);
                 copiedSlots[2].ItemId.Should().Be(StarterGameCatalog.ArcaneStaff);
                 clientB.SelectHotbarSlot(2);
-                _ = clientB.TriggerPrimaryAction(clientB.LocalPlayerInterpolatedPosition + new Vector2(64f, 0f), out _);
+                _ = clientB.TryTriggerPrimaryAction(clientB.LocalPlayerInterpolatedPosition + new Vector2(64f, 0f), out _);
                 clientB.CurrentAction.Kind.Should().Be(ActionAnimationKind.StaffCast);
 
                 // 4. Drive UDP movement + fixed server ticks until peer spawns and moves over AoI.
@@ -253,17 +253,17 @@ public sealed class MultiplayerSessionTests
                 // 4b. Verify hotbar slots classify distinct client animations for Axe, Pickaxe, and Sword.
                 Vector2 swingAim = clientA.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
                 clientA.SelectHotbarSlot(0);
-                _ = clientA.TriggerPrimaryAction(swingAim, out _);
+                _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.AxeChop);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
                 clientA.SelectHotbarSlot(1);
-                _ = clientA.TriggerPrimaryAction(swingAim, out _);
+                _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.PickaxeMine);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
                 clientA.SelectHotbarSlot(2);
-                _ = clientA.TriggerPrimaryAction(swingAim, out _);
+                _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.SwordSlash);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 

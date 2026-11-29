@@ -216,7 +216,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     void global::Carbon.Desktop.Abstractions.World.IGameplayController.SelectHotbarSlot(global::System.Byte slotIndex) => this.Inner.SelectHotbarSlot(slotIndex);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TriggerPrimaryAction(global::System.Numerics.Vector2 aimWorldPosition, out (global::System.Int32, global::System.Int32) invalidatedChunk) => this.Inner.TriggerPrimaryAction(aimWorldPosition, out invalidatedChunk);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryTriggerPrimaryAction(global::System.Numerics.Vector2 aimWorldPosition, out (global::System.Int32, global::System.Int32) invalidatedChunk) => this.Inner.TryTriggerPrimaryAction(aimWorldPosition, out invalidatedChunk);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryCraftRecipe(global::System.UInt16 recipeId, global::System.UInt16 quantity) => this.Inner.TryCraftRecipe(recipeId, quantity);
 

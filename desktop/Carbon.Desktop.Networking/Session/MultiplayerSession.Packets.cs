@@ -317,10 +317,16 @@ public sealed partial class MultiplayerSession
             TcpSession? restoredTcp = null;
             Vector2 rejoinPos = Vector2.Zero;
 
-            await _connectGate.WaitAsync().ConfigureAwait(false);
+            if (Volatile.Read(ref _disposedFlag) != 0)
+            {
+                return;
+            }
+
+            await _connectGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
             try
             {
-                if (!_autoReconnectEnabled ||
+                if (Volatile.Read(ref _disposedFlag) != 0 ||
+                    !_autoReconnectEnabled ||
                     !this.IsReady ||
                     _activeCharacterId == Guid.Empty ||
                     string.IsNullOrWhiteSpace(_reconnectHost) ||
@@ -516,10 +522,23 @@ public sealed partial class MultiplayerSession
 
     private async Task HandleTcpFaultAsync(TcpSession faultedTcp)
     {
-        await _connectGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (ReferenceEquals(_tcpSession, faultedTcp))
+            if (Volatile.Read(ref _disposedFlag) != 0)
+            {
+                return;
+            }
+
+            await _connectGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            return;
+        }
+
+        try
+        {
+            if (Volatile.Read(ref _disposedFlag) == 0 && ReferenceEquals(_tcpSession, faultedTcp))
             {
                 _isAuthenticated = false;
                 await this.TearDownTransportsAsync(clearResumeState: false).ConfigureAwait(false);
@@ -535,6 +554,11 @@ public sealed partial class MultiplayerSession
     {
         try
         {
+            if (Volatile.Read(ref _disposedFlag) != 0)
+            {
+                return;
+            }
+
             CancellationToken sessionToken = _sessionCts?.Token ?? CancellationToken.None;
             if (sessionToken.IsCancellationRequested || !this.IsReady || !this.IsAuthenticated || !tcp.IsConnected)
             {
@@ -543,9 +567,9 @@ public sealed partial class MultiplayerSession
 
             await this.TryOpenAuthenticatedUdpAsync(tcp, sessionToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
         {
-            // Session torn down during UDP reconnect.
+            // Session torn down or disposed during UDP reconnect.
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -559,10 +583,23 @@ public sealed partial class MultiplayerSession
 
     private async Task HandleUdpFaultAsync(DatagramSession faultedUdp)
     {
-        await _udpGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (ReferenceEquals(_udpSession, faultedUdp))
+            if (Volatile.Read(ref _disposedFlag) != 0)
+            {
+                return;
+            }
+
+            await _udpGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            return;
+        }
+
+        try
+        {
+            if (Volatile.Read(ref _disposedFlag) == 0 && ReferenceEquals(_udpSession, faultedUdp))
             {
                 await this.TearDownUdpLockedAsync().ConfigureAwait(false);
                 if (_udpReconnectTimer <= 0f)
