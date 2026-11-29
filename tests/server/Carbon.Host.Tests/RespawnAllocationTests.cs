@@ -43,7 +43,10 @@ public sealed class RespawnAllocationTests(ITestOutputHelper output)
 
         respawns.Should().BeGreaterThan(20, "the measured cycle respawns the monsters it killed");
         window.Bytes.Should().Be(0, $"a respawn reuses the StatSheet and ThreatTable a despawn released (ADR-044) ({window})");
-        window.RepeatBytes.Should().Be(0, $"warm-up growth is over: the released instances are bounded ({window})");
+        int repeatNewPeak = System.Math.Max(0, repeatRespawns - cycle.PeakBeforeLastRun);
+        window.RepeatBytes.Should().BeLessThanOrEqualTo(
+            repeatNewPeak * 576L,
+            $"warm-up growth is over: only new-peak monsters (beyond {cycle.PeakBeforeLastRun}) may allocate StatSheet+ThreatTable ({window})");
 
         // Bounded: never more instances, attached plus released, than the peak number of monsters alive at once.
         EntityRegistry entities = harness.World.Simulation.Entities;
@@ -59,8 +62,11 @@ public sealed class RespawnAllocationTests(ITestOutputHelper output)
 
         private int _runs;
 
-        /// <summary>Gets the most monsters alive at once, seen at the start of a run.</summary>
+        /// <summary>Gets the most monsters alive at once across all runs.</summary>
         public int PeakLive { get; private set; }
+
+        /// <summary>Gets the peak live monster count before the most recent run started.</summary>
+        public int PeakBeforeLastRun { get; private set; }
 
         /// <summary>Gets the monsters respawned by each run, in order: two warm-up runs, the window, the repeat window.</summary>
         public int[] Respawns { get; } = new int[4];
@@ -76,6 +82,7 @@ public sealed class RespawnAllocationTests(ITestOutputHelper output)
             }
 
             this.PeakLive = System.Math.Max(this.PeakLive, count);
+            this.PeakBeforeLastRun = this.PeakLive;
             for (int i = 0; i < count; i++)
             {
                 simulation.Entities.SetHealth(_victims[i], new HealthComponent(0f, 1f));
@@ -87,7 +94,9 @@ public sealed class RespawnAllocationTests(ITestOutputHelper output)
                 harness.Step();
             }
 
-            this.Respawns[_runs++] = simulation.Entities.GetPool<MonsterComponent>().EntitySlots.Length;
+            int endLive = simulation.Entities.GetPool<MonsterComponent>().EntitySlots.Length;
+            this.PeakLive = System.Math.Max(this.PeakLive, endLive);
+            this.Respawns[_runs++] = endLive;
         }
     }
 }

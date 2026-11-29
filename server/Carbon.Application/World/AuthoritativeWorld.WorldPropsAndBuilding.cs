@@ -724,6 +724,22 @@ public sealed partial class AuthoritativeWorld
         Vector2 nearest = new(
             Math.Clamp(pos.X, tileX * this.TileSize, (tileX + 1) * this.TileSize),
             Math.Clamp(pos.Y, tileY * this.TileSize, (tileY + 1) * this.TileSize));
+        if (_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision)
+        {
+            float clearRadius = prop.CollisionRadius + 1f;
+            if (Vector2.DistanceSquared(nearest, prop.WorldPosition) < clearRadius * clearRadius)
+            {
+                Vector2 fromProp = pos - prop.WorldPosition;
+                float distFromProp = fromProp.Length();
+                if (distFromProp <= clearRadius)
+                {
+                    return true;
+                }
+
+                nearest = prop.WorldPosition + (fromProp / distFromProp * clearRadius);
+            }
+        }
+
         return _combat.HasLineOfSight(pos, nearest);
     }
 

@@ -18,6 +18,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Navigation;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
@@ -167,7 +168,7 @@ public sealed class SurvivalBootstrapWorldTests
 
             // 3. A boulder resists bare hands but breaks to the wood pickaxe, dropping stone.
             (int X, int Y) boulder = FindProps(mirror, spawnTile, 60, MapPropType.Boulder).First();
-            WalkTo(world, sink, TileCenter(boulder));
+            WalkTo(world, sink, TileCenter(boulder), TileSize * 1.5f, mirror);
             SelectEmptyHotbarSlot(world);
             StepTicks(world, 30);
             world.TryHarvestProp(Connection, boulder.X, boulder.Y).Status.Should().Be(OpStatus.Forbidden, "bare hands cannot mine a boulder");
@@ -243,12 +244,59 @@ public sealed class SurvivalBootstrapWorldTests
         return [.. found.OrderBy(t => ((t.X - center.X) * (t.X - center.X)) + ((t.Y - center.Y) * (t.Y - center.Y)))];
     }
 
-    /// <summary>Steers the character toward <paramref name="target"/> with simple perpendicular obstacle avoidance.</summary>
-    private static void WalkTo(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, Vector2 target)
+    /// <summary>Steers the character toward <paramref name="target"/>, using <paramref name="navWorld"/> A* waypoints when provided.</summary>
+    private static void WalkTo(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, Vector2 target, float stopDistance = TileSize, ChunkWorld2D? navWorld = null)
+    {
+        if (navWorld is not null)
+        {
+            Vector2 startPos = sink.SelfPositions[Connection];
+            (int X, int Y) startTile = ((int)MathF.Floor(startPos.X / TileSize), (int)MathF.Floor(startPos.Y / TileSize));
+            (int X, int Y) goalTile = ((int)MathF.Floor(target.X / TileSize), (int)MathF.Floor(target.Y / TileSize));
+            (int X, int Y)? approachTile = FindWalkableNeighbor(navWorld, goalTile);
+            if (approachTile.HasValue)
+            {
+                Span<(int X, int Y)> path = stackalloc (int X, int Y)[512];
+                GridPathfinder pathfinder = new(2048);
+                if (pathfinder.FindPath(navWorld.NavGrid, startTile, approachTile.Value, path, out int pathLen) == PathSearchStatus.Found)
+                {
+                    for (int i = 1; i < pathLen; i++)
+                    {
+                        WalkToDirect(world, sink, TileCenter(path[i]), i == pathLen - 1 ? TileSize * 0.5f : TileSize * 0.75f);
+                    }
+
+                    if (Vector2.Distance(sink.SelfPositions[Connection], target) <= stopDistance)
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+
+        WalkToDirect(world, sink, target, stopDistance);
+    }
+
+    private static (int X, int Y)? FindWalkableNeighbor(ChunkWorld2D navWorld, (int X, int Y) tile)
+    {
+        ReadOnlySpan<(int Dx, int Dy)> dirs = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
+        foreach ((int dx, int dy) in dirs)
+        {
+            (int nx, int ny) = (tile.X + dx, tile.Y + dy);
+            if (navWorld.NavGrid.IsWalkable(nx, ny) &&
+                (!navWorld.TryGetPropAt(nx, ny, out MapProp prop) || !prop.HasCollision))
+            {
+                return (nx, ny);
+            }
+        }
+
+        return null;
+    }
+
+    private static void WalkToDirect(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, Vector2 target, float stopDistance)
     {
         uint clientTick = 1U;
         Vector2 lastCheckPos = default;
         int detourTicksRemaining = 0;
+        int consecutiveDetours = 0;
         float detourSign = 1f;
         for (int tick = 0; tick < 30 * 90; tick++)
         {
@@ -260,7 +308,7 @@ public sealed class SurvivalBootstrapWorldTests
             }
 
             Vector2 toTarget = target - at;
-            if (toTarget.Length() <= TileSize)
+            if (toTarget.Length() <= stopDistance)
             {
                 world.EnqueueMoveInput(Connection, clientTick++, Vector2.Zero, sprint: false);
                 world.StepFixedTick();
@@ -280,8 +328,17 @@ public sealed class SurvivalBootstrapWorldTests
             {
                 if (Vector2.Distance(at, lastCheckPos) < 2f)
                 {
-                    detourTicksRemaining = 12;
-                    detourSign = -detourSign;
+                    consecutiveDetours++;
+                    detourTicksRemaining = 24;
+                    if (consecutiveDetours >= 15)
+                    {
+                        detourSign = -detourSign;
+                        consecutiveDetours = 0;
+                    }
+                }
+                else
+                {
+                    consecutiveDetours = 0;
                 }
 
                 lastCheckPos = at;
