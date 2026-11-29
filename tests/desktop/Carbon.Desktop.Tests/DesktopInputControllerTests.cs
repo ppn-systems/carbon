@@ -100,7 +100,7 @@ public sealed class DesktopInputControllerTests
 
         frame.MoveDirection.Should().Be(Vector2.Zero);
         frame.NumberSlotPressed.Should().BeNull();
-        frame.SkillPressed.Should().BeNull();
+        frame.SkillSlotPressed.Should().BeNull();
         frame.ZoomMultiplier.Should().BeNull();
         frame.LeftClickPressed.Should().BeFalse();
     }

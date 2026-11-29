@@ -152,6 +152,16 @@ internal sealed class WorldModalInputRouter(
                 {
                     _ = session.TryAllocateCharacterPoint(PointAllocationKind.Skill, skillId, 1);
                 }
+                else if (hud.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: false, out byte slotIndex, out ushort assignId))
+                {
+                    _ = session.TryEquipSkillSlot(slotIndex, assignId);
+                }
+            }
+            else if (input.RightClickPressed &&
+                     hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight) &&
+                     hud.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: true, out byte clearSlot, out ushort clearId))
+            {
+                _ = session.TryEquipSkillSlot(clearSlot, clearId);
             }
         }
         else if (hudState.ActivePlayerTab == PlayerModalTab.Crafting)

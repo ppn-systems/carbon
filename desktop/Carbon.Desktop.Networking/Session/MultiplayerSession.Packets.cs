@@ -994,6 +994,16 @@ public sealed partial class MultiplayerSession
                 else if (SkillCatalog.Skills.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef))
                 {
                     caster.ActiveActionKind = MapSkillAnimKind(skillDef.AnimArchetype);
+                    Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : caster.FacingDir;
+                    SkillSpec remoteSpec = skillDef.EvaluateRank(Math.Max((byte)1, pkt.SkillRank));
+                    this.EmitSkillVfxLocked(
+                        caster.Position,
+                        new Vector2(pkt.AimX, pkt.AimY),
+                        aimDir,
+                        skillDef,
+                        in remoteSpec,
+                        caster.NetworkId,
+                        followLocal: false);
                 }
                 else
                 {
@@ -1016,6 +1026,26 @@ public sealed partial class MultiplayerSession
             }
 
             attacker.ApplyAttackPhase(pkt, _tickRate);
+            if (pkt.Phase == AttackPhase.Active && pkt.VisualVfxId != 0 && Enum.IsDefined((VfxClipId)pkt.VisualVfxId))
+            {
+                Vector2 vfxPos = pkt.AttackKind is AttackKind.Spell or AttackKind.Leap
+                    ? attacker.AttackTarget
+                    : attacker.Position + (attacker.AttackDirection * 22f);
+                float rotation = MathF.Atan2(attacker.AttackDirection.Y, attacker.AttackDirection.X);
+                float vfxScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 46f, 0.85f, 2.5f) : 1.0f;
+                _vfxEvents.Add(new WorldVfxEvent((VfxClipId)pkt.VisualVfxId, vfxPos, rotation, vfxScale));
+            }
+            else if (pkt.Phase == AttackPhase.Windup &&
+                     attacker.Rank >= MonsterRank.Elite &&
+                     pkt.AttackKind is AttackKind.Spell or AttackKind.Leap)
+            {
+                _vfxEvents.Add(new WorldVfxEvent(
+                    VfxClipId.SymbolWarningSmall,
+                    attacker.Position + new Vector2(0f, -26f),
+                    0f,
+                    0.95f));
+            }
+
             _remoteViewsDirty = true;
         }
     }

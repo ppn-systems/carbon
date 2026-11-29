@@ -20,7 +20,7 @@ internal readonly record struct DesktopInputFrame(
     int ScrollSlotDelta,
     Vector2 MouseScreenPosition,
     byte? NumberSlotPressed,
-    ushort? SkillPressed,
+    byte? SkillSlotPressed,
     bool ToggleInventoryPressed,
     bool CycleTargetPressed,
     bool InteractOrPickupPressed,

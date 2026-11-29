@@ -285,13 +285,27 @@ public sealed class AttackSystem : ISimulationSystem
 
             case AttackPhase.Active:
                 SetVelocity(world, attacker, Vector2.Zero);
+                if (state.PhaseElapsedTicks == 1 && (profile.SelfHealFraction > 0f || profile.SummonCount > 0))
+                {
+                    if (profile.SelfHealFraction > 0f && entities.HasHealth(attacker))
+                    {
+                        HealthComponent hp = entities.GetHealth(attacker);
+                        entities.SetHealth(attacker, HealthMath.Heal(in hp, hp.Max * profile.SelfHealFraction));
+                        world.MarkDirty(attacker, EntityDirtyMask.Health);
+                    }
+
+                    world.PublishEvent(new AttackUtilityEvent(attacker, state.ProfileId, profile.SelfHealFraction, profile.SummonCount));
+                }
+
                 return state.Kind switch
                 {
                     AttackKind.Melee => this.ResolveArc(world, attacker, in state, pos, profile.AreaRadius, profile.HalfAngleRadians),
                     AttackKind.Projectile when state.PhaseElapsedTicks == 1 => this.LaunchProjectile(world, attacker, in state, in profile, pos, deltaTime),
-                    AttackKind.Spell when state.PhaseElapsedTicks == 1 => profile.Shape == AttackAreaShape.Cone
-                        ? this.ResolveArc(world, attacker, in state, pos, profile.AreaRadius, profile.HalfAngleRadians)
-                        : this.ResolveCircle(world, attacker, in state, state.TargetPosition, profile.AreaRadius),
+                    AttackKind.Spell when state.PhaseElapsedTicks == 1 => profile.AreaRadius <= 0f
+                        ? state
+                        : (profile.Shape == AttackAreaShape.Cone
+                            ? this.ResolveArc(world, attacker, in state, pos, profile.AreaRadius, profile.HalfAngleRadians)
+                            : this.ResolveCircle(world, attacker, in state, state.TargetPosition, profile.AreaRadius)),
                     AttackKind.Leap when state.PhaseElapsedTicks == 1 => this.ResolveCircle(world, attacker, in state, pos, profile.AreaRadius),
                     _ => state
                 };
@@ -363,23 +377,34 @@ public sealed class AttackSystem : ISimulationSystem
     {
         EntityRegistry entities = world.Entities;
         float attackerRadius = entities.HasCollider(attacker) ? entities.GetCollider(attacker).Radius : 0f;
-        Vector2 spawn = pos + (state.Direction * (attackerRadius + profile.ProjectileRadius + 1f));
-        Vector2 velocity = state.Direction * profile.ProjectileSpeed;
         float stepDistance = MathF.Max(1e-3f, profile.ProjectileSpeed * MathF.Max(deltaTime, 1e-3f));
-        uint flightTicks = (uint)MathF.Ceiling(Vector2.Distance(spawn, state.TargetPosition) / stepDistance);
         uint lifetimeTicks = (uint)MathF.Ceiling(profile.MaxRange * 1.25f / stepDistance) + 1U;
+        int count = Math.Clamp((int)profile.ProjectileCount, 1, 9);
+        float baseAngle = MathF.Atan2(state.Direction.Y, state.Direction.X);
+        float spreadRad = profile.SpreadDegrees * (MathF.PI / 180f);
 
-        ProjectileLaunchRequest request = new(
-            attacker,
-            spawn,
-            velocity,
-            state.Damage,
-            state.TargetLayerMask,
-            lifetimeTicks,
-            profile.ProjectileRadius,
-            profile.ProjectileVisual);
-        Entity projectile = _effects.LaunchProjectile(world, in request);
-        world.PublishEvent(new ProjectileLaunchedEvent(attacker, projectile, spawn, velocity, profile.ArcHeight, flightTicks));
+        for (int p = 0; p < count; p++)
+        {
+            float t = count == 1 ? 0f : ((p / (float)(count - 1)) - 0.5f);
+            float angle = baseAngle + (t * spreadRad);
+            Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle));
+            Vector2 spawn = pos + (dir * (attackerRadius + profile.ProjectileRadius + 1f));
+            Vector2 velocity = dir * profile.ProjectileSpeed;
+            uint flightTicks = (uint)MathF.Ceiling(Vector2.Distance(spawn, state.TargetPosition) / stepDistance);
+
+            ProjectileLaunchRequest request = new(
+                attacker,
+                spawn,
+                velocity,
+                state.Damage,
+                state.TargetLayerMask,
+                lifetimeTicks,
+                profile.ProjectileRadius,
+                profile.ProjectileVisual);
+            Entity projectile = _effects.LaunchProjectile(world, in request);
+            world.PublishEvent(new ProjectileLaunchedEvent(attacker, projectile, spawn, velocity, profile.ArcHeight, flightTicks));
+        }
+
         return state;
     }
 
@@ -445,7 +470,8 @@ public sealed class AttackSystem : ISimulationSystem
             state.Kind == AttackKind.Leap ? AttackAreaShape.Circle : (state.Kind == AttackKind.Melee ? AttackAreaShape.Cone : profile.Shape),
             state.PhaseDurationTicks,
             progress,
-            interrupted));
+            interrupted,
+            profile.VisualVfxId));
     }
 
     private static void SetVelocity(WorldSimulation world, Entity entity, Vector2 linear)

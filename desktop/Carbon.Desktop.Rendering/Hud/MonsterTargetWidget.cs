@@ -139,15 +139,21 @@ internal sealed class MonsterTargetWidget
 
         CompiledVectorRig? rig = ResolveRig(art, _races, in _activeTarget, out _palette);
         ushort displayLv = _activeTarget.Level > 0 ? _activeTarget.Level : (rig is not null ? rig.Level : (ushort)1);
+        (ColorRgba rankAccent, string rankKey) = _activeTarget.Kind == EntityKind.Monster
+            ? CarbonUiPalette.ResolveMonsterRankAppearance(_activeTarget.Rank)
+            : (CarbonUiPalette.TextWarm, string.Empty);
+
         string subtitle = _isLocked
             ? GameText.Get("hud.target.locked")
-            : (rig is not null && !string.IsNullOrWhiteSpace(rig.Subtitle)
-                ? rig.Subtitle
-                : GameText.Get(_activeTarget.Kind == EntityKind.Npc ? "hud.target.npc" : "hud.target.hostile"));
+            : (!string.IsNullOrEmpty(rankKey) && GameText.Current.TryGet(rankKey, out string rankLabel)
+                ? rankLabel
+                : (rig is not null && !string.IsNullOrWhiteSpace(rig.Subtitle)
+                    ? rig.Subtitle
+                    : GameText.Get(_activeTarget.Kind == EntityKind.Npc ? "hud.target.npc" : "hud.target.hostile")));
 
         ColorRgba nameColor = _activeTarget.Kind == EntityKind.Npc
             ? CarbonUiPalette.TextWarm
-            : CarbonUiPalette.TextPrimary;
+            : (_activeTarget.Rank != MonsterRank.Normal ? rankAccent : CarbonUiPalette.TextPrimary);
 
         string safeSub = CarbonUiSkin.TruncateToWidth(font, subtitle, 92f, 1f);
         TextMeasureOutcome subSize = font.MeasureString(safeSub, TextLayoutOptions.Default, 1f);

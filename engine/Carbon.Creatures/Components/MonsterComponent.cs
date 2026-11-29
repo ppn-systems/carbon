@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Entities;
 using Carbon.Simulation.Spatial;
 
 namespace Carbon.Creatures.Components;
@@ -12,9 +13,11 @@ namespace Carbon.Creatures.Components;
 /// <param name="IsElite">Whether this is an elite variant.</param>
 /// <param name="Damage">Scaled base damage (multiplied per attack profile).</param>
 /// <param name="SpawnCell">Spawner density cell that owns this monster.</param>
+/// <param name="Rank">Rolled threat/elite rank (<c>Normal..Boss</c>, ADR-048).</param>
 public readonly record struct MonsterComponent(
     ushort MonsterIndex,
     int Level,
     bool IsElite,
     float Damage,
-    CellCoord SpawnCell);
+    CellCoord SpawnCell,
+    MonsterRank Rank = MonsterRank.Normal);

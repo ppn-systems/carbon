@@ -25,6 +25,9 @@ public static class EntityOpCode
     /// <summary>Client request to sit/sleep (rest) or stand up (ADR-018).</summary>
     public const ushort RestRequest = 0x1205;
 
+    /// <summary>Client request to assign or clear an active skill bar slot (ADR-048).</summary>
+    public const ushort EquipSkill = 0x1206;
+
     // ── S2C: Server → Client push (0x1230–0x12FF) ───────────────────────────
 
     /// <summary>Notifies a client that an entity entered its Area of Interest.</summary>

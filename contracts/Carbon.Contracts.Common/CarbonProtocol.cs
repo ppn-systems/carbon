@@ -16,7 +16,10 @@ public static class CarbonProtocol
     /// (ADR-038 batch 3). 7: <c>MapChunkDelta</c> and <c>MapPropChanged</c> carry the tree growth stage, and
     /// <c>MapChunkDelta</c> the trees players planted (ADR-040). 8: the packed appearance byte leaves
     /// <c>CharacterCreate</c>, <c>CharacterSummary</c> and <c>CharacterEnterWorld</c> for a structured look (race id, body
-    /// type, option choices), which <c>EntitySpawn</c> also carries for players (ADR-042).
+    /// type, option choices), which <c>EntitySpawn</c> also carries for players (ADR-042). 9: active skill bar slot
+    /// assignment (<c>EntityEquipSkill</c>, <c>PlayerStatsSync.EquippedSkillIds</c>), skill rank visual evolution
+    /// (<c>SkillCastBroadcast.SkillRank</c>), per-attack monster VFX (<c>EntityAttackPhase.VisualVfxId</c>), and monster
+    /// elite ranks (<c>EntitySpawn.MonsterRank</c>) (ADR-048).
     /// </summary>
-    public const ushort Version = 8;
+    public const ushort Version = 9;
 }

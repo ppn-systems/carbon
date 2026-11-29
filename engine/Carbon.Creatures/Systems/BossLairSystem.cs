@@ -53,16 +53,35 @@ public sealed class BossLairSystem : ISimulationSystem
     /// <param name="worldOrigin">World origin; distance from it sets the boss's level.</param>
     /// <exception cref="ArgumentException">Thrown when the config has no boss, or names a monster that is not a boss.</exception>
     public BossLairSystem(MonsterCatalog catalog, SpawningConfig config, MonsterScaling scaling, ILairSource lairs, Vector2 worldOrigin)
+        : this(
+            catalog,
+            config,
+            (config ?? throw new ArgumentNullException(nameof(config))).BossLairs ?? throw new ArgumentException("spawning.json has no bossLairs block.", nameof(config)),
+            scaling,
+            lairs,
+            worldOrigin)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="BossLairSystem"/> class for an explicit <see cref="BossLairConfig"/> (ADR-048).</summary>
+    public BossLairSystem(
+        MonsterCatalog catalog,
+        SpawningConfig config,
+        BossLairConfig lairConfig,
+        MonsterScaling scaling,
+        ILairSource lairs,
+        Vector2 worldOrigin)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(lairConfig);
         ArgumentNullException.ThrowIfNull(scaling);
         ArgumentNullException.ThrowIfNull(lairs);
 
-        _lairConfig = config.BossLairs ?? throw new ArgumentException("spawning.json has no bossLairs block.", nameof(config));
+        _lairConfig = lairConfig;
         if (!catalog.TryGetIndex(_lairConfig.Monster, out _bossIndex) || !catalog.GetDefinition(_bossIndex).IsBoss)
         {
-            throw new ArgumentException($"bossLairs.monster '{_lairConfig.Monster}' must be a monsters.json entry with isBoss.", nameof(config));
+            throw new ArgumentException($"bossLairs.monster '{_lairConfig.Monster}' must be a monsters.json entry with isBoss.", nameof(lairConfig));
         }
 
         _catalog = catalog;

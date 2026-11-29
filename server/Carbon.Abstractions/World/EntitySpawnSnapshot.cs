@@ -36,4 +36,5 @@ public readonly record struct EntitySpawnSnapshot(
     LootCurrency LootCurrency = LootCurrency.None,
     ulong LootOwnerNetworkId = 0UL,
     uint LootProtectionMs = 0U,
-    CharacterLook Look = default);
+    CharacterLook Look = default,
+    byte MonsterRank = 0);

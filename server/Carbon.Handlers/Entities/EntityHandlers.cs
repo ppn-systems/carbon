@@ -122,6 +122,24 @@ public sealed partial class EntityHandlers
         await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.RestRequest, ct).ConfigureAwait(false);
     }
 
+    /// <summary>Opcode <c>0x1206</c>. Assigns or clears one of the 5 active HUD skill slots (ADR-048).</summary>
+    [PacketOpcode(EntityOpCode.EquipSkill)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    public async ValueTask HandleEquipSkillAsync(IPacketContext<EntityEquipSkill> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        WorldMutationOutcome outcome = await _world.SubmitEquipSkillAsync(
+            connectionId,
+            context.Packet.SlotIndex,
+            context.Packet.SkillId).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.EquipSkill, ct).ConfigureAwait(false);
+    }
+
     /// <summary>Opcode <c>0x4079</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
     [PacketOpcode(ItemOpCode.RespawnRequest)]
     [PacketPermission(PermissionLevel.USER)]

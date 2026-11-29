@@ -23,7 +23,7 @@ public sealed class ResourceTests
     /// Folders (repo-relative, with trailing slash) where raster images were already committed.
     /// resources/ui holds nine-slice panel textures (ADR-008); resources/fonts holds font atlases if any.
     /// </summary>
-    private static readonly string[] s_rasterAllowedFolders = ["resources/ui/", "resources/fonts/"];
+    private static readonly string[] s_rasterAllowedFolders = ["resources/ui/", "resources/fonts/", "resources/vfx/"];
 
     private static string ResourcesRoot => Path.Combine(RepositoryLayout.Root, "resources");
 

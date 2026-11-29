@@ -50,6 +50,12 @@ public static class WorldActorCatalog
     /// <summary>Abyss Leviathan boss (risen at its abyss lair, ADR-032 D15) archetype identifier.</summary>
     public const ushort AbyssLeviathan = 114;
 
+    /// <summary>Crimson Overlord land boss (volcanic/mesa lairs, ADR-048) archetype identifier.</summary>
+    public const ushort CrimsonOverlord = 115;
+
+    /// <summary>Glacial Titan land boss (tundra/peaks lairs, ADR-048) archetype identifier.</summary>
+    public const ushort GlacialTitan = 116;
+
     /// <summary>Village Guard NPC archetype identifier.</summary>
     public const ushort VillageGuard = 201;
 
@@ -87,6 +93,8 @@ public static class WorldActorCatalog
         new(DriftJelly, "Drift Jelly", BaseLevel: 10, BaseMaxHealth: 120f, MoveSpeed: 92f, Radius: 9f, BaseAttackDamage: 14f, WindupTicks: 24U, StarterGameCatalog.ManaCrystal, 1, 2, AttackRange: 160f, SecondaryDropItemId: StarterGameCatalog.ManaTonic, SecondaryDropQuantity: 1, SecondaryDropChance: 0.40f),
         new(AbyssEel, "Abyss Eel", BaseLevel: 25, BaseMaxHealth: 200f, MoveSpeed: 175f, Radius: 9.5f, BaseAttackDamage: 22f, WindupTicks: 10U, StarterGameCatalog.RoastMeat, 1, 3, AttackRange: 44f, SecondaryDropItemId: StarterGameCatalog.BeastPelt, SecondaryDropQuantity: 1, SecondaryDropChance: 0.45f),
         new(AbyssLeviathan, "Abyss Leviathan", BaseLevel: 1, BaseMaxHealth: 2400f, MoveSpeed: 120f, Radius: 22f, BaseAttackDamage: 36f, WindupTicks: 20U, StarterGameCatalog.ManaCrystal, 3, 5, AttackRange: 46f, SecondaryDropItemId: StarterGameCatalog.ManaTonic, SecondaryDropQuantity: 2, SecondaryDropChance: 0.80f, RareDropItemId: StarterGameCatalog.CrystalStaff, RareDropChance: 0.25f),
+        new(CrimsonOverlord, "Crimson Overlord", BaseLevel: 1, BaseMaxHealth: 2600f, MoveSpeed: 124f, Radius: 20f, BaseAttackDamage: 40f, WindupTicks: 20U, StarterGameCatalog.DemonEmber, 3, 5, AttackRange: 48f, SecondaryDropItemId: StarterGameCatalog.ManaCrystal, SecondaryDropQuantity: 3, SecondaryDropChance: 0.85f, RareDropItemId: StarterGameCatalog.DemonCleaver, RareDropChance: 0.30f),
+        new(GlacialTitan, "Glacial Titan", BaseLevel: 1, BaseMaxHealth: 2800f, MoveSpeed: 112f, Radius: 21f, BaseAttackDamage: 38f, WindupTicks: 22U, StarterGameCatalog.IronOre, 4, 6, AttackRange: 48f, SecondaryDropItemId: StarterGameCatalog.ManaCrystal, SecondaryDropQuantity: 3, SecondaryDropChance: 0.85f, RareDropItemId: StarterGameCatalog.CrystalStaff, RareDropChance: 0.25f),
     ];
 
     private static readonly NpcArchetypeSpec[] s_npcs =

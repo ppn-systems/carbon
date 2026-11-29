@@ -174,6 +174,7 @@ internal sealed partial class WorldOutboundSink
             pkt.RaceId = spawn.Look.RaceId;
             pkt.BodyType = spawn.Look.BodyType;
             pkt.AppearanceOptions = spawn.Look.ToOptionArray(pkt.AppearanceOptions);
+            pkt.MonsterRank = spawn.MonsterRank;
 
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }

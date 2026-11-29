@@ -122,7 +122,7 @@ internal sealed class WorldInteractionInput
             }
             else if (_hud.TryHitTestSkill(_session, mouseScreen, width, height, out ushort skillFromClick))
             {
-                _ = _session.TryCastSkill(skillFromClick, mouseWorld);
+                _ = _session.TryCastSkill(skillFromClick, this.ResolveSmartSkillAim());
             }
             else if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureType.None)
             {
@@ -228,9 +228,14 @@ internal sealed class WorldInteractionInput
             _ = _session.TryQuickMoveInventorySlot(quickSlot);
         }
 
-        if (!rotatedThisFrame && input.SkillPressed is ushort skillId)
+        if (!rotatedThisFrame && input.SkillSlotPressed is byte slotIdx)
         {
-            _ = _session.TryCastSkill(skillId, mouseWorld);
+            Span<ushort> equipped = stackalloc ushort[5];
+            _session.CopyEquippedSkillSlots(equipped);
+            if (slotIdx < equipped.Length && equipped[slotIdx] != 0)
+            {
+                _ = _session.TryCastSkill(equipped[slotIdx], mouseWorld);
+            }
         }
 
         if (input.SpaceActionPressed)
@@ -290,6 +295,43 @@ internal sealed class WorldInteractionInput
                 _ = _session.TryDemolishStructure(mouseWorld, out _);
             }
         }
+    }
+
+    private Vector2 ResolveSmartSkillAim()
+    {
+        Vector2 playerPos = _session.LocalPlayerInterpolatedPosition;
+        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+
+        if (_session.LockedTargetNetworkId != 0UL)
+        {
+            for (int i = 0; i < remotes.Count; i++)
+            {
+                if (remotes[i].NetworkId == _session.LockedTargetNetworkId && remotes[i].CurrentHealth > 0f)
+                {
+                    return remotes[i].Position;
+                }
+            }
+        }
+
+        float bestDistSq = 250f * 250f;
+        Vector2 bestPos = playerPos + (_lastMoveDirection * 96f);
+        for (int i = 0; i < remotes.Count; i++)
+        {
+            RemoteEntityView r = remotes[i];
+            if (r.Kind != EntityKind.Monster || r.CurrentHealth <= 0f)
+            {
+                continue;
+            }
+
+            float dSq = Vector2.DistanceSquared(playerPos, r.Position);
+            if (dSq < bestDistSq)
+            {
+                bestDistSq = dSq;
+                bestPos = r.Position;
+            }
+        }
+
+        return bestPos;
     }
 
     private static bool IsPlacingBlueprint(IWorldSession session, BuildPaletteState palette) =>

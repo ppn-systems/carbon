@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
@@ -236,7 +237,7 @@ internal sealed class WorldEntityOverlayRenderer
                 : MathF.Floor(screenPt.Y - 18f);
 
             ColorRgba labelColor = r.Kind == EntityKind.Monster
-                ? new ColorRgba(254, 215, 215, 255)
+                ? (r.Rank != MonsterRank.Normal ? CarbonUiPalette.ResolveMonsterRankAppearance(r.Rank).Accent : new ColorRgba(254, 215, 215, 255))
                 : r.Kind == EntityKind.Npc
                     ? new ColorRgba(253, 224, 71, 255)
                     : new ColorRgba(110, 231, 183, 255);
@@ -293,6 +294,11 @@ internal sealed class WorldEntityOverlayRenderer
 
     private static ColorRgba ResolveEntityAccent(in RemoteEntityView remote, IVectorArtStore? art)
     {
+        if (remote.Kind == EntityKind.Monster && remote.Rank != MonsterRank.Normal)
+        {
+            return CarbonUiPalette.ResolveMonsterRankAppearance(remote.Rank).Accent;
+        }
+
         if (art is not null)
         {
             if (remote.Kind == EntityKind.Monster && art.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? mr))
@@ -342,7 +348,18 @@ internal sealed class WorldEntityOverlayRenderer
             return GameText.Format("hud.nameplate.forge", new TextArg("name", r.Name));
         }
 
-        return (r.Kind is EntityKind.Monster or EntityKind.Player) && r.Level > 0
+        if (r.Kind == EntityKind.Monster)
+        {
+            string baseTitle = r.Level > 0
+                ? GameText.Format("hud.nameplate.level", new TextArg("level", r.Level), new TextArg("name", r.Name))
+                : r.Name;
+            string rankKey = CarbonUiPalette.ResolveMonsterRankAppearance(r.Rank).TitleKey;
+            return !string.IsNullOrEmpty(rankKey) && GameText.Current.TryGet(rankKey, out string rankBadge)
+                ? $"[{rankBadge}] {baseTitle}"
+                : baseTitle;
+        }
+
+        return r.Kind == EntityKind.Player && r.Level > 0
             ? GameText.Format("hud.nameplate.level", new TextArg("level", r.Level), new TextArg("name", r.Name))
             : r.Name;
     }

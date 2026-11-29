@@ -586,6 +586,14 @@ public sealed class PlayerActionServiceTests
         }
 
         public void BroadcastEquipment(PlayerState state) => this.EquipmentBroadcasts++;
+
+        public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec)
+        {
+        }
+
+        public void ApplySkillProcToMonsters(PlayerState state, SkillDefinition skill, in SkillSpec spec, ReadOnlySpan<Entity> targets)
+        {
+        }
     }
 
     private sealed class NoProjectileHits : IProjectileHitHandler

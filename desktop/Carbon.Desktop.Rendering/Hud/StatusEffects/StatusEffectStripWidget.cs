@@ -318,6 +318,7 @@ internal sealed class StatusEffectStripWidget
             StatusSource.Food => GameText.Get("status_effects.source.food"),
             StatusSource.Needs => GameText.Get("status_effects.source.needs"),
             StatusSource.Sleep => GameText.Get("status_effects.source.sleep"),
+            StatusSource.Skill => GameText.Get("status_effects.source.skill"),
             StatusSource.None => GameText.Get("status_effects.source.none"),
             _ => GameText.Get("status_effects.source.none"),
         };

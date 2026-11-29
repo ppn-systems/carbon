@@ -119,4 +119,8 @@ public sealed partial class EntitySpawn : PacketBase<EntitySpawn>, IPacketStatic
     /// <summary>One choice index per appearance option of the race, in the race's option order; empty for non-players (ADR-042).</summary>
     [SerializeOrder(24)]
     public byte[] AppearanceOptions { get; set; } = [];
+
+    /// <summary>Monster elite/boss threat rank (<see cref="MonsterRank"/>, ADR-048); <c>0</c> for normal or non-monsters.</summary>
+    [SerializeOrder(25)]
+    public byte MonsterRank { get; set; }
 }

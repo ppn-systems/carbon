@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
@@ -276,7 +277,10 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
             monsterIndex = eliteIndex;
         }
 
-        ScaledMonsterStats stats = _scaling.Compute(originDistance, isNight, _catalog.GetDefinition(monsterIndex));
+        MonsterDefinition pickedDef = _catalog.GetDefinition(monsterIndex);
+        MonsterRank rolledRank = MonsterRankPolicy.RollRank(pickedDef.IsBoss, pickedDef.IsElite, originDistance, isNight, rng.NextFloat());
+        ScaledMonsterStats baseStats = _scaling.Compute(originDistance, isNight, pickedDef);
+        ScaledMonsterStats stats = MonsterRankPolicy.ApplyRank(in baseStats, rolledRank);
         Entity monster = MonsterFactory.Spawn(
             world,
             _catalog,
@@ -285,7 +289,8 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
             in stats,
             _config.MonsterLayer,
             _config.TargetLayerMask,
-            cell);
+            cell,
+            rolledRank);
 
         _tracked.Add(new TrackedMonster(monster, cell));
         return true;

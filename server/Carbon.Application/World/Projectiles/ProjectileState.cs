@@ -15,4 +15,7 @@ internal readonly record struct ProjectileState(
     float Damage,
     bool IsCritical,
     Vector2 Velocity,
-    uint RemainingTicks);
+    uint RemainingTicks,
+    string? ProcEffectKey = null,
+    float ProcChance = 0f,
+    byte ProcLevel = 1);

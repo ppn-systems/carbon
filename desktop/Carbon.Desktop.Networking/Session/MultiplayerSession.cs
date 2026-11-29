@@ -71,6 +71,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly List<PropImpactEvent> _propImpactEvents = new(16);
     private readonly List<StrikeImpactEvent> _strikeImpactEvents = new(16);
     private readonly List<ItemBreakEvent> _itemBreakEvents = new(4);
+    private readonly List<WorldVfxEvent> _vfxEvents = new(32);
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunks = new(16);
     private readonly List<string> _hudNotifications = new(16);
     private readonly MapMutationApplier _mapMutations;
@@ -314,6 +315,18 @@ public sealed partial class MultiplayerSession : IWorldSession
     }
 
     /// <inheritdoc/>
+    public ushort LocalPlayerRaceId => _local.Look.RaceId == 0 ? (ushort)1 : _local.Look.RaceId;
+
+    /// <inheritdoc/>
+    public void CopyEquippedSkillSlots(Span<ushort> destination)
+    {
+        lock (_worldGate)
+        {
+            _local.Progression.CopyEquippedSkills(destination);
+        }
+    }
+
+    /// <inheritdoc/>
     public byte SelectedHotbarSlot => _selectedSlot;
 
     /// <inheritdoc/>
@@ -510,7 +523,8 @@ public sealed partial class MultiplayerSession : IWorldSession
                         s.LootCurrency,
                         this.IsLootLockedForLocalPlayer(s),
                         s.ComboStep,
-                        s.Look));
+                        s.Look,
+                        s.Rank));
                 }
 
                 _cachedRemoteViews = target;

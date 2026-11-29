@@ -98,11 +98,11 @@ public sealed class UnderwaterViewTests
     public void GetOxygenBarRect_SitsAboveTheVitalsClearOfTheHotbarStatusStripAndColumn(int width, int height)
     {
         RectangleF bar = HudLayout.GetOxygenBarRect(width, height);
-        RectangleF vitals = new((width - 526f) * 0.5f, HudLayout.GetVitalsTop(height), 526f, 20f);
+        RectangleF skillBar = HudLayout.GetSkillBarFrameRect(width, height);
         RectangleF hotbar = new((width - 526f) * 0.5f, height - 54f - 16f, 526f, 54f);
 
-        bar.Bottom.Should().BeLessThan(vitals.Y, "the bar sits above the vitals");
-        (vitals.Y - bar.Bottom).Should().BeLessThan(12f, "and close enough to read as one of them");
+        bar.Bottom.Should().BeLessThan(skillBar.Y, "the bar sits above the active skill bar and vitals");
+        (skillBar.Y - bar.Bottom).Should().BeLessThan(12f, "and close enough to read with the vitals cluster");
         Overlaps(bar, hotbar).Should().BeFalse();
         Overlaps(bar, HudLayout.GetStatusStripRect(width, showMinimap: true, StatusEffectStripLayout.MaxRows)).Should().BeFalse();
         Overlaps(bar, HudLayout.GetMinimapFrameRect(width)).Should().BeFalse();

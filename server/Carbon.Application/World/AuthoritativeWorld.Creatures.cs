@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.AI.Components;
 using Carbon.AI.Systems;
@@ -13,6 +14,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Events;
+using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
@@ -21,6 +23,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World;
@@ -56,7 +59,8 @@ public sealed partial class AuthoritativeWorld
             entropy,
             effects,
             new AiBehaviorSystem(chunkWorld.NavGrid, tileSize),
-            content.Spawning.BossLairs is { } lairs ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance) : null);
+            content.Spawning.BossLairs is { } lairs ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance) : null,
+            landLairFactory: lairCfg => new LandBossLairSource(chunkWorld, lairCfg));
     }
 
     private void BindSpawnedMonstersLocked()
@@ -81,6 +85,9 @@ public sealed partial class AuthoritativeWorld
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(evt.Monster);
             MonsterComponent monster = _simulation.Entities.GetComponent<MonsterComponent>(evt.Monster);
 
+            uint baseExp = _progressionService.Config.ComputeBaseKillExperience(hp.Max, evt.Level, evt.IsElite, evt.IsNight);
+            uint scaledExp = (uint)MathF.Round(baseExp * MonsterRankPolicy.GetExperienceMultiplier(evt.Rank));
+
             _actorsByNetworkId[netId] = new NpcActorMeta(
                 EntityKind.Monster,
                 def.ArchetypeId,
@@ -94,12 +101,80 @@ public sealed partial class AuthoritativeWorld
                 0U,
                 legacyDrop.DropItemId,
                 legacyDrop.DropMinQuantity,
-                _progressionService.Config.ComputeBaseKillExperience(hp.Max, evt.Level, evt.IsElite, evt.IsNight),
+                scaledExp,
                 brain.AttackRange,
-                LootTableId: def.LootTableId);
+                LootTableId: def.LootTableId,
+                Rank: evt.Rank);
         }
 
         _simulation.ClearEvents<MonsterSpawnedEvent>();
+    }
+
+    private void ProcessAttackUtilitiesLocked()
+    {
+        ReadOnlySpan<AttackUtilityEvent> events = _simulation.ReadEvents<AttackUtilityEvent>();
+        for (int i = 0; i < events.Length; i++)
+        {
+            AttackUtilityEvent util = events[i];
+            if (!_simulation.Entities.IsAlive(util.Attacker) || !_simulation.Entities.HasTransform(util.Attacker))
+            {
+                continue;
+            }
+
+            if (util.SelfHealFraction > 0f && _simulation.Entities.HasHealth(util.Attacker))
+            {
+                HealthComponent hp = _simulation.Entities.GetHealth(util.Attacker);
+                float heal = MathF.Max(1f, hp.Max * util.SelfHealFraction);
+                float nextHp = MathF.Min(hp.Max, hp.Current + heal);
+                if (nextHp > hp.Current)
+                {
+                    _simulation.Entities.SetHealth(util.Attacker, hp with { Current = nextHp });
+                    _simulation.MarkDirty(util.Attacker, EntityDirtyMask.Health);
+                }
+            }
+
+            if (util.SummonCount > 0 &&
+                _creatureCatalog.TryGetAttackProfileDefinition(util.ProfileId, out AttackProfileDefinition? prof) &&
+                prof is not null &&
+                !string.IsNullOrEmpty(prof.SummonMonsterId) &&
+                _creatureCatalog.TryGetIndex(prof.SummonMonsterId, out ushort summonIndex))
+            {
+                Vector2 center = _simulation.Entities.GetTransform(util.Attacker).Position;
+                _simulation.OverlapCircle(center, 260f, _combatHitScratch, out int nearbyMobs, MonsterLayer);
+                int allowed = Math.Max(0, 6 - nearbyMobs);
+                int toSpawn = Math.Min(util.SummonCount, allowed);
+                if (toSpawn <= 0)
+                {
+                    continue;
+                }
+
+                MonsterDefinition summonDef = _creatureCatalog.GetDefinition(summonIndex);
+                float distance = Vector2.Distance(center, _chunkWorld.SpawnWorldPosition);
+                ScaledMonsterStats summonStats = _creatures.Spawner.Scaling.Compute(distance, _creatures.Spawner.IsNight, summonDef);
+                for (int s = 0; s < toSpawn; s++)
+                {
+                    float angle = s / (float)toSpawn * MathF.Tau;
+                    Vector2 spawnPos = center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 46f);
+                    if (_chunkWorld.NavGrid is { } nav &&
+                        !nav.IsWalkable((int)MathF.Floor(spawnPos.X / 32f), (int)MathF.Floor(spawnPos.Y / 32f)))
+                    {
+                        spawnPos = center;
+                    }
+
+                    _ = MonsterFactory.Spawn(
+                        _simulation,
+                        _creatureCatalog,
+                        summonIndex,
+                        spawnPos,
+                        in summonStats,
+                        MonsterLayer,
+                        PlayerLayer,
+                        rankOverride: MonsterRank.Normal);
+                }
+            }
+        }
+
+        _simulation.ClearEvents<AttackUtilityEvent>();
     }
 
     private DamageKind ResolveMonsterDamageKindLocked(ulong attackerNetworkId, AttackKind kind) =>
@@ -142,7 +217,8 @@ public sealed partial class AuthoritativeWorld
                     evt.AreaRadius,
                     evt.HalfAngleRadians,
                     (ushort)Math.Min(evt.PhaseDurationTicks, ushort.MaxValue),
-                    evt.Progress)));
+                    evt.Progress,
+                    evt.VisualVfxId)));
         }
 
         _simulation.ClearEvents<AttackPhaseChangedEvent>();
@@ -161,6 +237,10 @@ public sealed partial class AuthoritativeWorld
         _ = _players.TryGetByNetworkId(victimNet.NetworkId, out PlayerState? victimState);
 
         AttackKind kind = _simulation.Entities.TryGetComponent(attacker, out AttackStateComponent attack) ? attack.Kind : AttackKind.Melee;
+        string? procEffectKey = attack.Phase != AttackPhase.None &&
+            _creatureCatalog.TryGetAttackProfileDefinition(attack.ProfileId, out AttackProfileDefinition? prof)
+            ? prof?.ProcEffectKey
+            : null;
         _ = this.ApplyDamageToPlayerLocked(
             victimState,
             attackerNet.NetworkId,
@@ -168,7 +248,8 @@ public sealed partial class AuthoritativeWorld
             victimNet.NetworkId,
             _simulation.Entities.GetTransform(victim).Position,
             damage,
-            this.ResolveMonsterDamageKindLocked(attackerNet.NetworkId, kind));
+            this.ResolveMonsterDamageKindLocked(attackerNet.NetworkId, kind),
+            procEffectKey);
         return true;
     }
 

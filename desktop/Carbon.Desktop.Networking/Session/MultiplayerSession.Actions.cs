@@ -184,7 +184,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (!SkillCatalog.CanCharacterAccessSkill(skillDef, _local.Class, _local.Traits, this.LocalUnlockedSkillMask))
+        if (!SkillCatalog.CanRaceAccessSkill(skillDef, this.LocalPlayerRaceId, _local.Level, _local.Class, _local.Traits, this.LocalUnlockedSkillMask))
         {
             return false;
         }
@@ -257,9 +257,96 @@ public sealed partial class MultiplayerSession
             _attackSwingTimer = duration;
         }
 
+        lock (_worldGate)
+        {
+            this.EmitSkillVfxLocked(pos, aimWorldPosition, aimDir, skillDef, in spec, followEntityId: 0UL, followLocal: true);
+        }
+
         byte abilityCode = AbilityInputEncoding.EncodeSkill(skillId);
         _ = this.DispatchAttackInputAsync(targetNetId, aimWorldPosition, abilityCode);
         return true;
+    }
+
+    private void EmitSkillVfxLocked(
+        Vector2 origin,
+        Vector2 aimTarget,
+        Vector2 aimDir,
+        SkillDefinition skillDef,
+        in SkillSpec spec,
+        ulong followEntityId,
+        bool followLocal)
+    {
+        if (spec.PrimaryVfx == VfxClipId.None)
+        {
+            return;
+        }
+
+        byte tier = spec.VisualTier;
+        float tierScale = tier switch
+        {
+            >= 3 => 1.30f,
+            2 => 1.05f,
+            _ => 0.78f,
+        };
+
+        float rotation = skillDef.EffectKind is SkillEffectKind.ArcStrike or SkillEffectKind.ProjectileVolley or SkillEffectKind.DashStrike
+            ? MathF.Atan2(aimDir.Y, aimDir.X)
+            : 0f;
+        if (skillDef.Id == SkillCatalog.WhirlwindId)
+        {
+            rotation = 0f;
+        }
+
+        Vector2 vfxPos = origin + new Vector2(0f, -8f);
+        if (skillDef.EffectKind == SkillEffectKind.GroundNova)
+        {
+            float aimDist = Vector2.Distance(origin, aimTarget);
+            float clamped = MathF.Min(aimDist, spec.CastRange > 0f ? spec.CastRange : 200f);
+            vfxPos = origin + (aimDir * clamped);
+        }
+        else if (skillDef.EffectKind == SkillEffectKind.DashStrike)
+        {
+            float dash = spec.CastRange > 0f ? spec.CastRange : 72f;
+            _vfxEvents.Add(new WorldVfxEvent(VfxClipId.WarpDashLarge, vfxPos, rotation, tierScale * 0.75f, DelaySeconds: 0f));
+            vfxPos += aimDir * dash;
+        }
+
+        bool follow = skillDef.EffectKind is SkillEffectKind.SelfRestore or SkillEffectKind.SelfBuff;
+        uint primaryTint = tier >= 3
+            ? WorldVfxEvent.PackRgba(255, 248, 220, 255)
+            : WorldVfxEvent.ColorWhite;
+
+        _vfxEvents.Add(new WorldVfxEvent(
+            spec.PrimaryVfx,
+            vfxPos,
+            rotation,
+            tierScale,
+            primaryTint,
+            FollowEntityId: follow && !followLocal ? followEntityId : 0UL,
+            FollowLocalPlayer: follow && followLocal));
+
+        if (tier >= 2 && skillDef.EffectKind is SkillEffectKind.GroundNova or SkillEffectKind.ArcStrike && skillDef.Id != SkillCatalog.WhirlwindId)
+        {
+            _vfxEvents.Add(new WorldVfxEvent(
+                VfxClipId.ChargeUpSmall,
+                origin + new Vector2(0f, -8f),
+                0f,
+                tier >= 3 ? 1.1f : 0.85f,
+                FollowEntityId: followLocal ? 0UL : followEntityId,
+                FollowLocalPlayer: followLocal));
+        }
+
+        if (spec.AccentVfx != VfxClipId.None)
+        {
+            _vfxEvents.Add(new WorldVfxEvent(
+                spec.AccentVfx,
+                vfxPos,
+                rotation,
+                tierScale * 1.1f,
+                DelaySeconds: 0.11f,
+                FollowEntityId: follow && !followLocal ? followEntityId : 0UL,
+                FollowLocalPlayer: follow && followLocal));
+        }
     }
 
     /// <inheritdoc/>
@@ -675,6 +762,30 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
+    public bool TryEquipSkillSlot(byte slotIndex, ushort skillId)
+    {
+        if (!this.IsReady ||
+            _tcpSession is not { IsConnected: true } ||
+            slotIndex >= CharacterProgressionState.MaxEquippedSkillSlots)
+        {
+            return false;
+        }
+
+        lock (_worldGate)
+        {
+            if (skillId != 0 && _local.Progression.GetSkillRank(skillId) == 0)
+            {
+                return false;
+            }
+
+            _local.Progression.SetEquippedSkill(slotIndex, skillId);
+        }
+
+        _ = this.DispatchEquipSkillAsync(slotIndex, skillId);
+        return true;
+    }
+
+    /// <inheritdoc/>
     public bool TryToggleRest()
     {
         if (!this.IsReady || _tcpSession is not { IsConnected: true })
@@ -807,6 +918,21 @@ public sealed partial class MultiplayerSession
             }
 
             _combatEvents.Clear();
+        }
+    }
+
+    /// <inheritdoc/>
+    public void DrainVfxEvents(List<WorldVfxEvent> destination)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        lock (_worldGate)
+        {
+            for (int i = 0; i < _vfxEvents.Count; i++)
+            {
+                destination.Add(_vfxEvents[i]);
+            }
+
+            _vfxEvents.Clear();
         }
     }
 
@@ -1195,6 +1321,15 @@ public sealed partial class MultiplayerSession
         await this.SendTcpPacketAsync(p).ConfigureAwait(false);
     }
 
+    private async Task DispatchEquipSkillAsync(byte slotIndex, ushort skillId)
+    {
+        using PacketScope<EntityEquipSkill> lease = PacketFactory<EntityEquipSkill>.Acquire();
+        EntityEquipSkill p = lease.Value;
+        p.SlotIndex = slotIndex;
+        p.SkillId = skillId;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
     private async Task DispatchRestRequestAsync(bool rest)
     {
         using PacketScope<EntityRestRequest> lease = PacketFactory<EntityRestRequest>.Acquire();
@@ -1337,6 +1472,12 @@ public sealed partial class MultiplayerSession
     {
         SkillAnimArchetype.SpinSlash => ActionAnimationKind.SpinSlash,
         SkillAnimArchetype.ArcaneWave => ActionAnimationKind.ArcaneWave,
+        SkillAnimArchetype.EarthSlam => ActionAnimationKind.EarthSlam,
+        SkillAnimArchetype.ShadowDash => ActionAnimationKind.ShadowDash,
+        SkillAnimArchetype.VolleyShot => ActionAnimationKind.VolleyShot,
+        SkillAnimArchetype.FlameBurst => ActionAnimationKind.FlameBurst,
+        SkillAnimArchetype.LightningStrike => ActionAnimationKind.LightningStrike,
+        SkillAnimArchetype.GuardAegis => ActionAnimationKind.GuardAegis,
         SkillAnimArchetype.SelfAura or _ => ActionAnimationKind.SelfAura,
     };
 
@@ -1361,6 +1502,12 @@ public sealed partial class MultiplayerSession
         ActionAnimationKind.SpinSlash => 0.42f,
         ActionAnimationKind.ArcaneWave => 0.45f,
         ActionAnimationKind.SelfAura => 0.48f,
+        ActionAnimationKind.EarthSlam => 0.46f,
+        ActionAnimationKind.ShadowDash => 0.32f,
+        ActionAnimationKind.VolleyShot => 0.30f,
+        ActionAnimationKind.FlameBurst => 0.38f,
+        ActionAnimationKind.LightningStrike => 0.38f,
+        ActionAnimationKind.GuardAegis => 0.48f,
         ActionAnimationKind.SwordSlash
             or ActionAnimationKind.MonsterStrike
             or ActionAnimationKind.MonsterBowShot

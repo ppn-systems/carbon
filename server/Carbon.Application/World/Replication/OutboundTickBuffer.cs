@@ -216,7 +216,8 @@ internal sealed class OutboundTickBuffer
                 cast.CasterNetworkId,
                 cast.AbilitySlot,
                 cast.AimX,
-                cast.AimY);
+                cast.AimY,
+                cast.SkillRank);
         }
 
         for (int i = 0; i < batch.AttackPhases.Count; i++)

@@ -1,9 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Progression;
+using Carbon.Simulation.ECS;
 
 namespace Carbon.Application.World.Actions;
 
@@ -27,4 +30,10 @@ internal interface IPlayerActionHost
 
     /// <summary>Broadcasts the player's visible armor and held weapon to nearby players (after an item broke, ADR-035).</summary>
     void BroadcastEquipment(PlayerState state);
+
+    /// <summary>Applies self-targeted status cleanses or buffs from an active player skill (ADR-048).</summary>
+    void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec);
+
+    /// <summary>Applies skill status procs (bleed, burn, poison, stun, slow) to struck monsters (ADR-048).</summary>
+    void ApplySkillProcToMonsters(PlayerState state, SkillDefinition skill, in SkillSpec spec, ReadOnlySpan<Entity> targets);
 }

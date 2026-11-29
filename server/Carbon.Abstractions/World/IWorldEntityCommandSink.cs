@@ -31,6 +31,12 @@ public interface IWorldEntityCommandSink
         byte amount = 1);
 
     /// <summary>
+    /// Queues assigning or clearing one of the 5 active HUD skill bar slots (ADR-048).
+    /// </summary>
+    ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(ulong connectionId, byte slotIndex, ushort skillId) =>
+        ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0));
+
+    /// <summary>
     /// Queues a request to start resting (sleeping in a bed within reach, otherwise sitting) or to stand the player
     /// up (ADR-018). It runs on the next fixed tick (ADR-017).
     /// </summary>

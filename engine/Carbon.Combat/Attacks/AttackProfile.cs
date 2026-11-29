@@ -7,8 +7,7 @@ namespace Carbon.Combat.Attacks;
 
 /// <summary>
 /// Immutable, data-driven description of one attack: its <see cref="AttackKind"/>, usable range window,
-/// phase timeline (in fixed ticks), and hit geometry. Profiles are registered once in an <see cref="AttackSystem"/>
-/// and referenced by index from <see cref="AttackStateComponent.ProfileId"/>.
+/// phase timeline (in fixed ticks), hit geometry, rank/HP gating, multi-projectile spread, and VFX (ADR-048).
 /// </summary>
 public readonly record struct AttackProfile
 {
@@ -63,14 +62,40 @@ public readonly record struct AttackProfile
     /// <summary>Gets the client projectile visual id passed to <see cref="IAttackEffects.LaunchProjectile"/>.</summary>
     public byte ProjectileVisual { get; init; }
 
+    /// <summary>Minimum <see cref="MonsterRank"/> byte (<c>0..5</c>) required for a monster to use this attack (ADR-048).</summary>
+    public byte RequiredRank { get; init; }
+
+    /// <summary>Minimum HP ratio (<c>[0, 1]</c>) required to start this attack (0 = always).</summary>
+    public float MinHpFraction { get; init; }
+
+    /// <summary>Maximum HP ratio (<c>(0, 1]</c>; <c>&lt;= 0</c> = 1.0 no cap) for phase-gated boss skills (ADR-048).</summary>
+    public float MaxHpFraction { get; init; }
+
+    /// <summary>Spritesheet VFX clip ID (<see cref="VfxClipId"/>, ADR-048) rendered by clients on impact/detonation.</summary>
+    public byte VisualVfxId { get; init; }
+
+    /// <summary>Number of projectiles released per shot (<c>&lt;= 1</c> = single projectile; ADR-048).</summary>
+    public byte ProjectileCount { get; init; }
+
+    /// <summary>Total fan spread angle in degrees when <see cref="ProjectileCount"/> &gt; 1.</summary>
+    public float SpreadDegrees { get; init; }
+
+    /// <summary>Optional fraction of max HP the caster heals on active tick (<c>0..1</c>).</summary>
+    public float SelfHealFraction { get; init; }
+
+    /// <summary>Optional minion spawn count triggered on active tick (ADR-048).</summary>
+    public byte SummonCount { get; init; }
+
     /// <summary>Gets the total timeline length in ticks (windup + travel + active + recovery).</summary>
     public uint TotalTicks => this.WindupTicks + this.TravelTicks + this.ActiveTicks + this.RecoveryTicks;
 
-    /// <summary>
-    /// Gets the duration in ticks of <paramref name="phase"/> for this profile.
-    /// </summary>
-    /// <param name="phase">Timeline phase.</param>
-    /// <returns>Phase duration in ticks (0 for <see cref="AttackPhase.None"/>).</returns>
+    /// <summary>Gets whether this profile can run at the monster's current rank and normalized health.</summary>
+    public bool CanUseAt(byte rank, float hpFraction) =>
+        rank >= this.RequiredRank &&
+        hpFraction >= this.MinHpFraction &&
+        (this.MaxHpFraction <= 0f || hpFraction <= this.MaxHpFraction);
+
+    /// <summary>Gets the duration in ticks of <paramref name="phase"/> for this profile.</summary>
     public uint GetPhaseTicks(AttackPhase phase) => phase switch
     {
         AttackPhase.Windup => this.WindupTicks,
@@ -81,10 +106,7 @@ public readonly record struct AttackProfile
         _ => 0U
     };
 
-    /// <summary>
-    /// Validates that the profile is internally consistent.
-    /// </summary>
-    /// <exception cref="ArgumentException">Thrown when a field is out of range for the attack kind.</exception>
+    /// <summary>Validates that the profile is internally consistent.</summary>
     public void Validate()
     {
         if (!Enum.IsDefined(this.Kind) || !Enum.IsDefined(this.Shape))
@@ -99,51 +121,24 @@ public readonly record struct AttackProfile
 
         if (this.ActiveTicks == 0)
         {
-            throw new ArgumentException($"{this.Kind} attack must have at least one active tick.");
+            throw new ArgumentException($"{this.Kind} attack must have at least 1 active tick.");
         }
 
-        if (this.DamageMultiplier < 0f || this.AreaRadius < 0f || this.HalfAngleRadians < 0f)
+        if (this.DamageMultiplier < 0f || float.IsNaN(this.DamageMultiplier))
         {
-            throw new ArgumentException($"{this.Kind} attack has negative damage or geometry.");
+            throw new ArgumentException($"{this.Kind} attack damage multiplier must be non-negative.");
         }
 
-        switch (this.Kind)
+        if (this.Kind == AttackKind.Projectile)
         {
-            case AttackKind.Melee:
-                if (this.AreaRadius <= 0f || this.HalfAngleRadians <= 0f)
-                {
-                    throw new ArgumentException("Melee attack requires a positive reach and arc half-angle.");
-                }
-
-                if (this.LungeDistance > 0f && this.TravelTicks == 0)
-                {
-                    throw new ArgumentException("Melee lunge distance requires lunge (travel) ticks.");
-                }
-
-                break;
-            case AttackKind.Projectile:
-                if (this.ProjectileSpeed <= 0f || this.ProjectileRadius <= 0f)
-                {
-                    throw new ArgumentException("Projectile attack requires a positive projectile speed and radius.");
-                }
-
-                break;
-            case AttackKind.Spell:
-                if (this.AreaRadius <= 0f || (this.Shape == AttackAreaShape.Cone && this.HalfAngleRadians <= 0f))
-                {
-                    throw new ArgumentException("Spell attack requires a positive area radius (and cone half-angle).");
-                }
-
-                break;
-            case AttackKind.Leap:
-                if (this.AreaRadius <= 0f || this.TravelTicks == 0)
-                {
-                    throw new ArgumentException("Leap attack requires a positive impact radius and airborne (travel) ticks.");
-                }
-
-                break;
-            default:
-                break;
+            if (this.ProjectileSpeed <= 0f || this.ProjectileRadius <= 0f)
+            {
+                throw new ArgumentException("Projectile attack requires positive speed and radius.");
+            }
+        }
+        else if (this.AreaRadius <= 0f && this.SelfHealFraction <= 0f && this.SummonCount == 0)
+        {
+            throw new ArgumentException($"{this.Kind} attack requires positive areaRadius.");
         }
     }
 }

@@ -225,6 +225,18 @@ internal sealed class LocalPlayerState
         this.UnspentSkillPoints = pkt.UnspentSkillPoints;
         _ = CharacterProgressionBinaryCodec.TryDeserializeInto(pkt.ProgressionBlob.Span, this.Progression);
         this.Progression.SetUnlockedSkillMask(this.Progression.UnlockedSkillMask | pkt.UnlockedSkillMask);
+        if (pkt.EquippedSkillIds.Length > 0)
+        {
+            ReadOnlySpan<ushort> eq = pkt.EquippedSkillIds.Span;
+            int eqCount = Math.Min(eq.Length, CharacterProgressionState.MaxEquippedSkillSlots);
+            for (int i = 0; i < eqCount; i++)
+            {
+                if (this.Progression.GetEquippedSkill(i) != eq[i])
+                {
+                    this.Progression.SetEquippedSkill(i, eq[i]);
+                }
+            }
+        }
 
         this.SkillCooldowns.Clear();
         ReadOnlySpan<ushort> cdIds = pkt.CooldownSkillIds.Span;

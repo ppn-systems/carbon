@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.AI.Systems;
 using Carbon.Combat.Attacks;
@@ -19,13 +20,20 @@ namespace Carbon.Creatures;
 /// </summary>
 public sealed class CreatureSystems
 {
-    private CreatureSystems(AiBehaviorSystem ai, MonsterBrainSystem brain, AttackSystem attacks, MonsterSpawnerSystem spawner, BossLairSystem? bossLairs)
+    private CreatureSystems(
+        AiBehaviorSystem ai,
+        MonsterBrainSystem brain,
+        AttackSystem attacks,
+        MonsterSpawnerSystem spawner,
+        BossLairSystem? bossLairs,
+        IReadOnlyList<BossLairSystem> landBossLairs)
     {
         this.Ai = ai;
         this.Brain = brain;
         this.Attacks = attacks;
         this.Spawner = spawner;
         this.BossLairs = bossLairs;
+        this.LandBossLairs = landBossLairs;
     }
 
     /// <summary>Gets the AI behavior system.</summary>
@@ -43,6 +51,9 @@ public sealed class CreatureSystems
     /// <summary>Gets the abyss boss lairs (ADR-032 D15), or <see langword="null"/> without a lair source or <c>bossLairs</c>.</summary>
     public BossLairSystem? BossLairs { get; }
 
+    /// <summary>Gets registered land-biome boss lair systems (ADR-048).</summary>
+    public IReadOnlyList<BossLairSystem> LandBossLairs { get; }
+
     /// <summary>
     /// Creates and registers the creature systems on <paramref name="world"/>.
     /// </summary>
@@ -55,6 +66,7 @@ public sealed class CreatureSystems
     /// <param name="effects">Host attack side effects.</param>
     /// <param name="ai">Optional pre-built AI system (e.g. with a walkability grid); must not already be registered.</param>
     /// <param name="lairs">Optional boss lair source; with <c>spawning.json → bossLairs</c> it registers <see cref="BossLairSystem"/>.</param>
+    /// <param name="landLairFactory">Optional factory creating <see cref="ILairSource"/> instances for land boss lairs.</param>
     /// <returns>The registered systems.</returns>
     public static CreatureSystems Register(
         WorldSimulation world,
@@ -65,7 +77,8 @@ public sealed class CreatureSystems
         IGameplayEntropy entropy,
         IAttackEffects effects,
         AiBehaviorSystem? ai = null,
-        ILairSource? lairs = null)
+        ILairSource? lairs = null,
+        Func<BossLairConfig, ILairSource>? landLairFactory = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -88,6 +101,19 @@ public sealed class CreatureSystems
             world.RegisterSystem(bossLairs);
         }
 
-        return new CreatureSystems(aiSystem, brain, attacks, spawner, bossLairs);
+        List<BossLairSystem> landLairs = [];
+        if (landLairFactory is not null && config.LandBossLairs.Count > 0)
+        {
+            for (int i = 0; i < config.LandBossLairs.Count; i++)
+            {
+                BossLairConfig lairConfig = config.LandBossLairs[i];
+                ILairSource source = landLairFactory(lairConfig);
+                BossLairSystem system = new(catalog, config, lairConfig, spawner.Scaling, source, worldOrigin);
+                world.RegisterSystem(system);
+                landLairs.Add(system);
+            }
+        }
+
+        return new CreatureSystems(aiSystem, brain, attacks, spawner, bossLairs, landLairs);
     }
 }

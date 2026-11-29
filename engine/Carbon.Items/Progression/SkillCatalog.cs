@@ -10,18 +10,39 @@ using Carbon.Data.Registry;
 namespace Carbon.Items.Progression;
 
 /// <summary>
-/// Central AOT registry of active class-gated skills indexed by open <see cref="ushort"/> identifier.
+/// Central AOT registry of race-gated active skills indexed by open <see cref="ushort"/> identifier (ADR-048).
+/// Human (<c>raceId = 1</c>) accesses all schools (Melee, Ranged, Magic, Survival) upon reaching <see cref="SkillDefinition.MinLevel"/>.
 /// </summary>
 public static class SkillCatalog
 {
-    /// <summary>360-degree spinning cleave skill identifier (<see cref="HeroArchetypeClass.Vanguard"/>).</summary>
+    private static readonly ushort[] s_humanAndAllRaces = [1];
+
+    /// <summary>360-degree spinning cleave skill identifier.</summary>
     public const ushort WhirlwindId = 1;
 
-    /// <summary>Long-range crystal shockwave cone skill identifier (<see cref="HeroArchetypeClass.Arcanist"/>).</summary>
+    /// <summary>Long-range crystal shockwave cone skill identifier.</summary>
     public const ushort ArcaneNovaId = 2;
 
-    /// <summary>Self restoration + stamina surge burst skill identifier (<see cref="HeroArchetypeClass.Ranger"/>).</summary>
+    /// <summary>Self restoration + stamina surge burst skill identifier.</summary>
     public const ushort VitalSurgeId = 3;
+
+    /// <summary>Heavy ground-shatter leap slam causing stun.</summary>
+    public const ushort EarthshatterId = 4;
+
+    /// <summary>High-speed directional dash cleave causing bleeding.</summary>
+    public const ushort ShadowDashId = 5;
+
+    /// <summary>Multi-projectile poison/frost volley fan.</summary>
+    public const ushort VenomVolleyId = 6;
+
+    /// <summary>Targeted flame explosion leaving burning DoT.</summary>
+    public const ushort FlameBurstId = 7;
+
+    /// <summary>Targeted lightning bolt strike causing stun.</summary>
+    public const ushort ThunderstrikeId = 8;
+
+    /// <summary>Defensive fortitude &amp; war-haste aura buff.</summary>
+    public const ushort IronAegisId = 9;
 
     /// <summary>Registered active skills ordered cleanly for UI &amp; server lookup.</summary>
     public static DefinitionRegistry<ushort, SkillDefinition> Skills { get; } = new(
@@ -30,17 +51,17 @@ public static class SkillCatalog
             Id: WhirlwindId,
             Code: "whirlwind",
             DisplayName: "Whirlwind",
-            DefaultKeyLabel: "Q",
+            DefaultKeyLabel: string.Empty,
             Summary: "360 Cleave Strike",
-            AccentHex: "#D4BA82",
+            AccentHex: "#38BDF8",
             RequiredClass: HeroArchetypeClass.Vanguard,
             EffectKind: SkillEffectKind.ArcStrike,
             ScalingMode: SkillScalingMode.PhysicalWeapon,
             AnimArchetype: SkillAnimArchetype.SpinSlash,
             MaxRank: 5,
-            BaseManaCost: 18f,
-            ManaPerRank: 3f,
-            BaseStaminaCost: 22f,
+            BaseManaCost: 16f,
+            ManaPerRank: 2f,
+            BaseStaminaCost: 20f,
             StaminaCostPerRank: 0f,
             BaseCooldownSeconds: 3.5f,
             CooldownReductionPerRank: 0.35f,
@@ -48,79 +69,361 @@ public static class SkillCatalog
             Radius: 96f,
             HalfAngleRad: MathF.PI,
             BaseDamageMultiplier: 1.55f,
-            DamageBonusRatioPerRank: 0.16f,
+            DamageBonusRatioPerRank: 0.18f,
             BaseSelfHealRatio: 0f,
             SelfHealRatioPerRank: 0f,
             BaseStaminaRestore: 0f,
             StaminaRestorePerRank: 0f,
-            KnockbackSpeed: 120f),
+            KnockbackSpeed: 120f,
+            School: SkillSchool.Melee,
+            MinLevel: 1,
+            AllowedRaceIds: s_humanAndAllRaces,
+            RadiusPerTier: 16f,
+            ProcEffectKey: "bleeding",
+            ProcChance: 0.45f,
+            ProcBaseLevel: 1,
+            Tier1Vfx: VfxClipId.ImpactBlueSmall,
+            Tier2Vfx: VfxClipId.ImpactBlueLarge,
+            Tier3Vfx: VfxClipId.ImpactGoldLarge,
+            AccentVfx: VfxClipId.LightBurstLarge),
         new SkillDefinition(
             Id: ArcaneNovaId,
             Code: "arcane_nova",
             DisplayName: "Arcane Nova",
-            DefaultKeyLabel: "R",
+            DefaultKeyLabel: string.Empty,
             Summary: "Arcane Shockwave Cone",
-            AccentHex: "#6E9ED8",
+            AccentHex: "#A855F7",
             RequiredClass: HeroArchetypeClass.Arcanist,
             EffectKind: SkillEffectKind.ArcStrike,
             ScalingMode: SkillScalingMode.ArcaneSpell,
             AnimArchetype: SkillAnimArchetype.ArcaneWave,
             MaxRank: 5,
-            BaseManaCost: 30f,
+            BaseManaCost: 26f,
             ManaPerRank: 3f,
-            BaseStaminaCost: 10f,
+            BaseStaminaCost: 8f,
             StaminaCostPerRank: 0f,
-            BaseCooldownSeconds: 5.0f,
+            BaseCooldownSeconds: 4.8f,
             CooldownReductionPerRank: 0.40f,
-            MinCooldownSeconds: 2.4f,
-            Radius: 175f,
+            MinCooldownSeconds: 2.3f,
+            Radius: 170f,
             HalfAngleRad: 0.72f,
             BaseDamageMultiplier: 2.10f,
-            DamageBonusRatioPerRank: 0.16f,
+            DamageBonusRatioPerRank: 0.18f,
             BaseSelfHealRatio: 0f,
             SelfHealRatioPerRank: 0f,
             BaseStaminaRestore: 0f,
             StaminaRestorePerRank: 0f,
-            KnockbackSpeed: 105f),
+            KnockbackSpeed: 105f,
+            School: SkillSchool.Magic,
+            MinLevel: 1,
+            AllowedRaceIds: s_humanAndAllRaces,
+            RadiusPerTier: 22f,
+            ProcEffectKey: "slowed",
+            ProcChance: 0.55f,
+            ProcBaseLevel: 1,
+            Tier1Vfx: VfxClipId.ChargeUpSmall,
+            Tier2Vfx: VfxClipId.ExplosionVoidLarge,
+            Tier3Vfx: VfxClipId.ExplosionVoidLarge,
+            AccentVfx: VfxClipId.LightBurstLarge),
         new SkillDefinition(
             Id: VitalSurgeId,
             Code: "vital_surge",
             DisplayName: "Vital Surge",
-            DefaultKeyLabel: "V",
+            DefaultKeyLabel: string.Empty,
             Summary: "Restore HP & Stamina",
-            AccentHex: "#66B58B",
+            AccentHex: "#34D399",
             RequiredClass: HeroArchetypeClass.Ranger,
             EffectKind: SkillEffectKind.SelfRestore,
             ScalingMode: SkillScalingMode.VitalMaxHealth,
             AnimArchetype: SkillAnimArchetype.SelfAura,
             MaxRank: 5,
-            BaseManaCost: 35f,
+            BaseManaCost: 30f,
             ManaPerRank: 3f,
             BaseStaminaCost: 0f,
             StaminaCostPerRank: 0f,
             BaseCooldownSeconds: 8.0f,
-            CooldownReductionPerRank: 0.55f,
+            CooldownReductionPerRank: 0.60f,
             MinCooldownSeconds: 3.5f,
             Radius: 0f,
             HalfAngleRad: 0f,
             BaseDamageMultiplier: 0f,
             DamageBonusRatioPerRank: 0f,
-            BaseSelfHealRatio: 0.40f,
-            SelfHealRatioPerRank: 0.05f,
+            BaseSelfHealRatio: 0.38f,
+            SelfHealRatioPerRank: 0.06f,
             BaseStaminaRestore: 45f,
-            StaminaRestorePerRank: 7f,
-            KnockbackSpeed: 0f),
+            StaminaRestorePerRank: 8f,
+            KnockbackSpeed: 0f,
+            School: SkillSchool.Survival,
+            MinLevel: 1,
+            AllowedRaceIds: s_humanAndAllRaces,
+            Tier1Vfx: VfxClipId.SpellHealSmall,
+            Tier2Vfx: VfxClipId.SpellHealLarge,
+            Tier3Vfx: VfxClipId.SpellHealLarge,
+            AccentVfx: VfxClipId.SparkleBurstSmall),
+        new SkillDefinition(
+            Id: EarthshatterId,
+            Code: "earthshatter_slam",
+            DisplayName: "Earthshatter Slam",
+            DefaultKeyLabel: string.Empty,
+            Summary: "Leap & Stun Shockwave",
+            AccentHex: "#F97316",
+            RequiredClass: HeroArchetypeClass.None,
+            EffectKind: SkillEffectKind.DashStrike,
+            ScalingMode: SkillScalingMode.PhysicalWeapon,
+            AnimArchetype: SkillAnimArchetype.EarthSlam,
+            MaxRank: 5,
+            BaseManaCost: 22f,
+            ManaPerRank: 3f,
+            BaseStaminaCost: 24f,
+            StaminaCostPerRank: 0f,
+            BaseCooldownSeconds: 6.5f,
+            CooldownReductionPerRank: 0.50f,
+            MinCooldownSeconds: 3.4f,
+            Radius: 72f,
+            HalfAngleRad: MathF.PI,
+            BaseDamageMultiplier: 1.95f,
+            DamageBonusRatioPerRank: 0.20f,
+            BaseSelfHealRatio: 0f,
+            SelfHealRatioPerRank: 0f,
+            BaseStaminaRestore: 0f,
+            StaminaRestorePerRank: 0f,
+            KnockbackSpeed: 145f,
+            School: SkillSchool.Melee,
+            MinLevel: 3,
+            AllowedRaceIds: s_humanAndAllRaces,
+            CastRange: 56f,
+            RadiusPerTier: 18f,
+            ProcEffectKey: "stunned",
+            ProcChance: 0.65f,
+            ProcBaseLevel: 1,
+            Tier1Vfx: VfxClipId.SmokeSlamLarge,
+            Tier2Vfx: VfxClipId.ImpactHeavyLarge,
+            Tier3Vfx: VfxClipId.ExplosionShockLarge,
+            AccentVfx: VfxClipId.LightBurstLarge),
+        new SkillDefinition(
+            Id: ShadowDashId,
+            Code: "shadow_dash",
+            DisplayName: "Shadow Lunge",
+            DefaultKeyLabel: string.Empty,
+            Summary: "Spectral Dash & Bleed",
+            AccentHex: "#C084FC",
+            RequiredClass: HeroArchetypeClass.None,
+            EffectKind: SkillEffectKind.DashStrike,
+            ScalingMode: SkillScalingMode.PhysicalWeapon,
+            AnimArchetype: SkillAnimArchetype.ShadowDash,
+            MaxRank: 5,
+            BaseManaCost: 18f,
+            ManaPerRank: 2f,
+            BaseStaminaCost: 18f,
+            StaminaCostPerRank: 0f,
+            BaseCooldownSeconds: 4.5f,
+            CooldownReductionPerRank: 0.40f,
+            MinCooldownSeconds: 2.2f,
+            Radius: 56f,
+            HalfAngleRad: MathF.PI,
+            BaseDamageMultiplier: 1.50f,
+            DamageBonusRatioPerRank: 0.18f,
+            BaseSelfHealRatio: 0f,
+            SelfHealRatioPerRank: 0f,
+            BaseStaminaRestore: 0f,
+            StaminaRestorePerRank: 0f,
+            KnockbackSpeed: 80f,
+            School: SkillSchool.Melee,
+            MinLevel: 4,
+            AllowedRaceIds: s_humanAndAllRaces,
+            CastRange: 108f,
+            RadiusPerTier: 12f,
+            ProcEffectKey: "bleeding",
+            ProcChance: 0.75f,
+            ProcBaseLevel: 1,
+            Tier1Vfx: VfxClipId.WarpDashLarge,
+            Tier2Vfx: VfxClipId.ImpactVioletLarge,
+            Tier3Vfx: VfxClipId.ExplosionVoidLarge,
+            AccentVfx: VfxClipId.WarpDashLarge),
+        new SkillDefinition(
+            Id: VenomVolleyId,
+            Code: "venom_volley",
+            DisplayName: "Venom Volley",
+            DefaultKeyLabel: string.Empty,
+            Summary: "Multi-Arrow Poison Fan",
+            AccentHex: "#84CC16",
+            RequiredClass: HeroArchetypeClass.None,
+            EffectKind: SkillEffectKind.ProjectileVolley,
+            ScalingMode: SkillScalingMode.PhysicalWeapon,
+            AnimArchetype: SkillAnimArchetype.VolleyShot,
+            MaxRank: 5,
+            BaseManaCost: 20f,
+            ManaPerRank: 2f,
+            BaseStaminaCost: 16f,
+            StaminaCostPerRank: 0f,
+            BaseCooldownSeconds: 4.0f,
+            CooldownReductionPerRank: 0.35f,
+            MinCooldownSeconds: 2.0f,
+            Radius: 24f,
+            HalfAngleRad: 0.42f,
+            BaseDamageMultiplier: 1.15f,
+            DamageBonusRatioPerRank: 0.16f,
+            BaseSelfHealRatio: 0f,
+            SelfHealRatioPerRank: 0f,
+            BaseStaminaRestore: 0f,
+            StaminaRestorePerRank: 0f,
+            KnockbackSpeed: 65f,
+            School: SkillSchool.Ranged,
+            MinLevel: 2,
+            AllowedRaceIds: s_humanAndAllRaces,
+            CastRange: 250f,
+            BaseProjectileCount: 3,
+            ProjectilesPerTier: 2,
+            ProjectileSpeed: 410f,
+            ProjectileVisual: 3,
+            ProcEffectKey: "poisoned",
+            ProcChance: 0.60f,
+            ProcBaseLevel: 1,
+            Tier1Vfx: VfxClipId.ImpactWhiteSmall,
+            Tier2Vfx: VfxClipId.SpellPoisonLarge,
+            Tier3Vfx: VfxClipId.ImpactYellowLarge,
+            AccentVfx: VfxClipId.SpellPoisonLarge),
+        new SkillDefinition(
+            Id: FlameBurstId,
+            Code: "flame_burst",
+            DisplayName: "Flame Burst",
+            DefaultKeyLabel: string.Empty,
+            Summary: "Explosive Fire Detonation",
+            AccentHex: "#EF4444",
+            RequiredClass: HeroArchetypeClass.None,
+            EffectKind: SkillEffectKind.GroundNova,
+            ScalingMode: SkillScalingMode.ArcaneSpell,
+            AnimArchetype: SkillAnimArchetype.FlameBurst,
+            MaxRank: 5,
+            BaseManaCost: 34f,
+            ManaPerRank: 4f,
+            BaseStaminaCost: 0f,
+            StaminaCostPerRank: 0f,
+            BaseCooldownSeconds: 6.2f,
+            CooldownReductionPerRank: 0.45f,
+            MinCooldownSeconds: 3.2f,
+            Radius: 70f,
+            HalfAngleRad: MathF.PI,
+            BaseDamageMultiplier: 2.35f,
+            DamageBonusRatioPerRank: 0.22f,
+            BaseSelfHealRatio: 0f,
+            SelfHealRatioPerRank: 0f,
+            BaseStaminaRestore: 0f,
+            StaminaRestorePerRank: 0f,
+            KnockbackSpeed: 110f,
+            School: SkillSchool.Magic,
+            MinLevel: 5,
+            AllowedRaceIds: s_humanAndAllRaces,
+            CastRange: 205f,
+            RadiusPerTier: 20f,
+            ProcEffectKey: "burning",
+            ProcChance: 0.70f,
+            ProcBaseLevel: 1,
+            Tier1Vfx: VfxClipId.ExplosionFlameSmall,
+            Tier2Vfx: VfxClipId.ExplosionEpicLarge,
+            Tier3Vfx: VfxClipId.ExplosionNovaLarge,
+            AccentVfx: VfxClipId.FireInfernoLarge),
+        new SkillDefinition(
+            Id: ThunderstrikeId,
+            Code: "thunderstrike",
+            DisplayName: "Thunderstrike",
+            DefaultKeyLabel: string.Empty,
+            Summary: "Sky Lightning & Stun",
+            AccentHex: "#38BDF8",
+            RequiredClass: HeroArchetypeClass.None,
+            EffectKind: SkillEffectKind.GroundNova,
+            ScalingMode: SkillScalingMode.ArcaneSpell,
+            AnimArchetype: SkillAnimArchetype.LightningStrike,
+            MaxRank: 5,
+            BaseManaCost: 38f,
+            ManaPerRank: 4f,
+            BaseStaminaCost: 0f,
+            StaminaCostPerRank: 0f,
+            BaseCooldownSeconds: 7.0f,
+            CooldownReductionPerRank: 0.50f,
+            MinCooldownSeconds: 3.5f,
+            Radius: 68f,
+            HalfAngleRad: MathF.PI,
+            BaseDamageMultiplier: 2.55f,
+            DamageBonusRatioPerRank: 0.24f,
+            BaseSelfHealRatio: 0f,
+            SelfHealRatioPerRank: 0f,
+            BaseStaminaRestore: 0f,
+            StaminaRestorePerRank: 0f,
+            KnockbackSpeed: 90f,
+            School: SkillSchool.Magic,
+            MinLevel: 6,
+            AllowedRaceIds: s_humanAndAllRaces,
+            CastRange: 225f,
+            RadiusPerTier: 22f,
+            ProcEffectKey: "stunned",
+            ProcChance: 0.80f,
+            ProcBaseLevel: 1,
+            Tier1Vfx: VfxClipId.LightningBurstSmall,
+            Tier2Vfx: VfxClipId.LightningStrikeLarge,
+            Tier3Vfx: VfxClipId.LightningStrikeLarge,
+            AccentVfx: VfxClipId.LightningAuraLarge),
+        new SkillDefinition(
+            Id: IronAegisId,
+            Code: "iron_aegis",
+            DisplayName: "Iron Aegis",
+            DefaultKeyLabel: string.Empty,
+            Summary: "Fortitude & Haste Aura",
+            AccentHex: "#FACC15",
+            RequiredClass: HeroArchetypeClass.None,
+            EffectKind: SkillEffectKind.SelfBuff,
+            ScalingMode: SkillScalingMode.VitalMaxHealth,
+            AnimArchetype: SkillAnimArchetype.GuardAegis,
+            MaxRank: 5,
+            BaseManaCost: 32f,
+            ManaPerRank: 3f,
+            BaseStaminaCost: 0f,
+            StaminaCostPerRank: 0f,
+            BaseCooldownSeconds: 12.0f,
+            CooldownReductionPerRank: 0.80f,
+            MinCooldownSeconds: 7.0f,
+            Radius: 0f,
+            HalfAngleRad: 0f,
+            BaseDamageMultiplier: 0f,
+            DamageBonusRatioPerRank: 0f,
+            BaseSelfHealRatio: 0.18f,
+            SelfHealRatioPerRank: 0.04f,
+            BaseStaminaRestore: 25f,
+            StaminaRestorePerRank: 5f,
+            KnockbackSpeed: 0f,
+            School: SkillSchool.Survival,
+            MinLevel: 3,
+            AllowedRaceIds: s_humanAndAllRaces,
+            ProcEffectKey: "iron_aegis",
+            ProcChance: 1f,
+            ProcBaseLevel: 1,
+            Tier1Vfx: VfxClipId.SpellDefenseLarge,
+            Tier2Vfx: VfxClipId.SpellDefenseLarge,
+            Tier3Vfx: VfxClipId.SpellHasteLarge,
+            AccentVfx: VfxClipId.SpellAttackLarge),
     ]);
 
     /// <summary>Total learnable mastery ranks summed across all registered skills.</summary>
     public static int TotalLearnableRanks { get; } = ComputeTotalLearnableRanks();
 
     /// <summary>
-    /// Returns <see langword="true"/> when a character of <paramref name="heroClass"/> with <paramref name="traits"/>
-    /// and <paramref name="unlockedMask"/> is permitted to view, learn, and cast <paramref name="skill"/>.
+    /// Legacy class-gate helper preserved for compatibility; forwards to race access with default human race (<c>1</c>) at Lv 1.
     /// </summary>
     public static bool CanCharacterAccessSkill(
         SkillDefinition skill,
+        HeroArchetypeClass heroClass,
+        CharacterTraits traits,
+        CharacterSkillMask unlockedMask) =>
+        CanRaceAccessSkill(skill, raceId: 1, level: 99, heroClass, traits, unlockedMask);
+
+    /// <summary>
+    /// Returns <see langword="true"/> when a character of <paramref name="raceId"/> at <paramref name="level"/>
+    /// (or with legacy class traits / unlocked mask) may learn and cast <paramref name="skill"/> (ADR-048).
+    /// </summary>
+    public static bool CanRaceAccessSkill(
+        SkillDefinition skill,
+        ushort raceId,
+        ushort level,
         HeroArchetypeClass heroClass,
         CharacterTraits traits,
         CharacterSkillMask unlockedMask)
@@ -131,18 +434,23 @@ public static class SkillCatalog
             return true;
         }
 
+        if (skill.IsAllowedForRace(raceId) && level >= skill.MinLevel)
+        {
+            return true;
+        }
+
         return (traits & CharacterTraits.ClassAdvanced) != 0 && skill.RequiredClass == heroClass;
     }
 
     /// <summary>
-    /// Collects every skill accessible to the given character sorted by <see cref="SkillDefinition.Id"/>.
-    /// Returns an empty list for starter characters prior to job/class advancement.
+    /// Collects every skill visible in the character's race skill book (sorted by <see cref="SkillDefinition.MinLevel"/>, then <see cref="SkillDefinition.Id"/>).
     /// </summary>
     public static void CollectCharacterSkills(
         HeroArchetypeClass heroClass,
         CharacterTraits traits,
         CharacterSkillMask unlockedMask,
-        List<SkillDefinition> destination)
+        List<SkillDefinition> destination,
+        ushort raceId = 1)
     {
         ArgumentNullException.ThrowIfNull(destination);
         destination.Clear();
@@ -150,13 +458,20 @@ public static class SkillCatalog
         ReadOnlySpan<SkillDefinition> all = Skills.All;
         for (int i = 0; i < all.Length; i++)
         {
-            if (CanCharacterAccessSkill(all[i], heroClass, traits, unlockedMask))
+            SkillDefinition skill = all[i];
+            if (skill.IsAllowedForRace(raceId) ||
+                CharacterSkillMasks.HasSkill(unlockedMask, skill.Id) ||
+                ((traits & CharacterTraits.ClassAdvanced) != 0 && skill.RequiredClass == heroClass))
             {
-                destination.Add(all[i]);
+                destination.Add(skill);
             }
         }
 
-        destination.Sort(static (a, b) => a.Id.CompareTo(b.Id));
+        destination.Sort(static (a, b) =>
+        {
+            int cmp = a.MinLevel.CompareTo(b.MinLevel);
+            return cmp != 0 ? cmp : a.Id.CompareTo(b.Id);
+        });
     }
 
     private static int ComputeTotalLearnableRanks()

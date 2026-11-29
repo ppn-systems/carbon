@@ -41,6 +41,16 @@ public interface ICombatAndStatusSink
         float aimX,
         float aimY);
 
+    /// <summary>Broadcasts active ability cast VFX coordinates and rank tier (ADR-048) to AoI observers.</summary>
+    void SendSkillCastBroadcast(
+        ReadOnlySpan<ulong> recipientConnectionIds,
+        ulong casterNetworkId,
+        byte abilitySlot,
+        float aimX,
+        float aimY,
+        byte skillRank) =>
+        this.SendSkillCastBroadcast(recipientConnectionIds, casterNetworkId, abilitySlot, aimX, aimY);
+
     /// <summary>Broadcasts the start of a monster attack phase to AoI observers.</summary>
     void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot);
 }

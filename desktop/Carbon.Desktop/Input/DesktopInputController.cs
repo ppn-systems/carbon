@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
-using Carbon.Items.Progression;
 using Silk.NET.Input;
 
 namespace Carbon.Desktop.Input;
@@ -14,7 +13,7 @@ namespace Carbon.Desktop.Input;
 /// </summary>
 internal static class DesktopInputController
 {
-    public static DesktopInputFrame Poll(IInputState input)
+    public static DesktopInputFrame Poll(IInputState input, string[]? skillKeybinds = null)
     {
         ArgumentNullException.ThrowIfNull(input);
 
@@ -53,9 +52,7 @@ internal static class DesktopInputController
         }
 
         byte? numberSlot = PollNumberKey(keyboard);
-        ushort? skillPressed = keyboard.IsKeyPressed(Key.Q)
-            ? SkillCatalog.WhirlwindId
-            : (keyboard.IsKeyPressed(Key.R) ? SkillCatalog.ArcaneNovaId : (keyboard.IsKeyPressed(Key.V) ? SkillCatalog.VitalSurgeId : null));
+        byte? skillSlotPressed = PollOptionalSkillKeybind(keyboard, skillKeybinds);
         int scrollDelta = mouse.ScrollDelta.Y > 0.01f
             ? -1
             : (mouse.ScrollDelta.Y < -0.01f ? 1 : 0);
@@ -74,7 +71,7 @@ internal static class DesktopInputController
             ScrollSlotDelta: scrollDelta,
             MouseScreenPosition: mouse.Position,
             NumberSlotPressed: numberSlot,
-            SkillPressed: skillPressed,
+            SkillSlotPressed: skillSlotPressed,
             ToggleInventoryPressed: keyboard.IsKeyPressed(Key.I),
             CycleTargetPressed: keyboard.IsKeyPressed(Key.Tab),
             InteractOrPickupPressed: keyboard.IsKeyPressed(Key.E),
@@ -143,6 +140,29 @@ internal static class DesktopInputController
         if (keyboard.IsKeyPressed(Key.Number9) || keyboard.IsKeyPressed(Key.Keypad9))
         {
             return 8;
+        }
+
+        return null;
+    }
+
+    private static byte? PollOptionalSkillKeybind(KeyboardSnapshot keyboard, string[]? skillKeybinds)
+    {
+        if (skillKeybinds is null || skillKeybinds.Length == 0)
+        {
+            return null;
+        }
+
+        int count = Math.Min(skillKeybinds.Length, 5);
+        for (int i = 0; i < count; i++)
+        {
+            string raw = skillKeybinds[i];
+            if (!string.IsNullOrWhiteSpace(raw) &&
+                Enum.TryParse<Key>(raw.Trim(), ignoreCase: true, out Key key) &&
+                key != Key.Unknown &&
+                keyboard.IsKeyPressed(key))
+            {
+                return (byte)i;
+            }
         }
 
         return null;

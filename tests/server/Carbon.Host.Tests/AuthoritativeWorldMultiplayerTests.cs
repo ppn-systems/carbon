@@ -355,17 +355,18 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.TryGetInventorySnapshot(404UL, slayerInv).Should().BeTrue();
             slayerInv.Should().Contain(s => s.Slot.ItemId == StarterGameCatalog.WoodAxe);
 
-            // Rank-0 skill must be rejected (not free!), and starter characters without ClassAdvanced cannot unlock class skills.
+            // Rank-0 unlearned skill must still be rejected (not free!), and level-gated skills (Lv.12 Thunderstrike) stay forbidden at Lv.1.
             world.EnqueueAttackInput(404UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId)).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             sink.SkillCasts.Should().BeEmpty("unlearned rank-0 skills cannot be cast for free");
-            world.TryAllocateCharacterPoint(404UL, PointAllocationKind.Skill, SkillCatalog.WhirlwindId, 1).Should().Be(OpStatus.Forbidden);
+            world.TryAllocateCharacterPoint(404UL, PointAllocationKind.Skill, SkillCatalog.ThunderstrikeId, 1).Should().Be(OpStatus.Forbidden);
 
-            // An advanced Vanguard character can unlock Vanguard skills, while another class's skill stays forbidden.
+            // Under ADR-048, Human characters can learn skills across schools (Arcane + Melee) and customize the 5-slot active bar.
             CharacterRecord vanguardAdv = scout with
             {
                 Id = Guid.NewGuid(),
                 Name = "vanguard_adv",
+                Level = 5,
                 Class = HeroArchetypeClass.Vanguard,
                 Flags = CharacterTraits.ClassAdvanced,
                 PositionX = mobSpawn.Value.PositionX + 40f,
@@ -374,8 +375,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
             EnterWorldOutcome advEnter = world.TryEnterWorld(connectionId: 405UL, vanguardAdv);
             advEnter.Status.Should().Be(OpStatus.Ok);
 
-            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Forbidden);
+            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Ok);
             world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.WhirlwindId, 1).Should().Be(OpStatus.Ok);
+            world.TryEquipSkillSlot(405UL, 0, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Ok);
+            world.TryEquipSkillSlot(405UL, 1, SkillCatalog.WhirlwindId).Should().Be(OpStatus.Ok);
             world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId)).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             sink.SkillCasts.Should().Contain(c => c.CasterNetworkId == advEnter.PlayerNetworkId && c.AbilitySlot == SkillCatalog.WhirlwindId);

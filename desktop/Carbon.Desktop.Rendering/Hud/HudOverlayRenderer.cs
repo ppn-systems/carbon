@@ -272,6 +272,24 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _skillsModal.TryHitTestUpgradeButton(world, mousePos, viewportWidth, viewportHeight, out skillId);
     }
 
+    /// <summary>Handles skill selection or active bar slot assignment inside the Skills modal (ADR-048).</summary>
+    public bool TryHandleSkillBarAssignment(
+        IWorldReadModel world,
+        Vector2 mousePos,
+        int viewportWidth,
+        int viewportHeight,
+        bool isRightClick,
+        out byte slotIndex,
+        out ushort skillId)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        slotIndex = 0;
+        skillId = 0;
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Skills && viewportWidth > 0 && viewportHeight > 0 &&
+            _skillsModal.TryHandleBarAssignmentClick(world, mousePos, viewportWidth, viewportHeight, isRightClick, out slotIndex, out skillId);
+    }
+
     /// <summary>Hit-tests the header <c>Back to Inventory</c> button inside the Character Info modal.</summary>
     public bool TryHitTestCharacterBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -360,7 +378,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         return false;
     }
 
-    /// <summary>Hit-tests screen-space coordinates against the right-edge class skill bar.</summary>
+    /// <summary>Hit-tests screen-space coordinates against the 5-slot active skill bar above vitals.</summary>
     public bool TryHitTestSkill(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -368,7 +386,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         skillId = 0;
         return _state.IsVisible && viewportWidth > 0 && viewportHeight > 0 &&
             this.PrepareSkillBar(viewportWidth) &&
-            _skillBar.TryHitTestSkill(world, mousePos, viewportWidth, viewportHeight, out skillId);
+            _skillBar.TryHitTestSkill(world, mousePos, viewportWidth, viewportHeight, out skillId, hideBar: this.IsBuildPaletteVisible);
     }
 
     /// <summary>Gets the window-pixel centre of inventory slot <paramref name="slotIndex"/> (screenshot previews).</summary>
@@ -710,7 +728,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.SkillBar:
-                _skillBar.DrawSkin(spriteBatch, _uiSkin, f.World, f.ViewportWidth, f.ViewportHeight);
+                _skillBar.KeyLabels = this.Settings.SkillKeybinds;
+                _skillBar.DrawSkin(spriteBatch, _uiSkin, f.World, f.ViewportWidth, f.ViewportHeight, hideBar: this.IsBuildPaletteVisible);
                 break;
             case HudElement.Toasts:
                 _toasts.DrawSkin(spriteBatch, _uiSkin, f.Font, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows));
@@ -765,7 +784,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.SkillBar:
-                hoveredSkill = _skillBar.DrawGeometry(_geometryBatch, f.World, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
+                hoveredSkill = _skillBar.DrawGeometry(_geometryBatch, f.World, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, hideBar: this.IsBuildPaletteVisible);
                 break;
             case HudElement.StatusEffects:
                 _statusStrip.DrawGeometry(_geometryBatch, f.World, _art, f.ViewportWidth);
@@ -818,7 +837,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.SkillBar:
-                _skillBar.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSkill);
+                _skillBar.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSkill, hideBar: this.IsBuildPaletteVisible);
                 break;
             case HudElement.Toasts:
                 _toasts.DrawText(spriteBatch, f.Font, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows));

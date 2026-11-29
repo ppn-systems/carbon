@@ -12,6 +12,7 @@ using Carbon.Combat.Damage;
 using Carbon.Combat.Statuses;
 using Carbon.Items.Progression;
 using Carbon.Physics.Obstacles;
+using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
@@ -204,6 +205,25 @@ internal sealed class CombatService
         return !_worldPhysics.Raycast(in ray, out _);
     }
 
+    /// <summary>Computes a wall-safe dash landing point along <paramref name="aimDir"/> up to <paramref name="distance"/>.</summary>
+    public Vector2 ComputeDashLanding(Vector2 from, Vector2 aimDir, float distance)
+    {
+        if (distance <= 1f || aimDir.LengthSquared() <= 1e-4f)
+        {
+            return from;
+        }
+
+        Vector2 dir = Vector2.Normalize(aimDir);
+        Ray2D ray = new(from, dir, distance + 10f);
+        if (_worldPhysics.Raycast(in ray, out RaycastHit2D hit))
+        {
+            float safeDist = MathF.Max(0f, hit.Distance - 12f);
+            return from + (dir * MathF.Min(distance, safeDist));
+        }
+
+        return from + (dir * distance);
+    }
+
     /// <summary>Broadcasts a combat hit (or a heal, as negative damage) to the players near <paramref name="worldPos"/>.</summary>
     public void QueueCombatHit(
         Vector2 worldPos,
@@ -239,7 +259,7 @@ internal sealed class CombatService
     }
 
     /// <summary>Broadcasts a skill or projectile cast from <paramref name="origin"/> aimed along <paramref name="aimDir"/>.</summary>
-    public void QueueSkillCast(Vector2 origin, Vector2 aimDir, ulong casterNetId, byte abilitySlot)
+    public void QueueSkillCast(Vector2 origin, Vector2 aimDir, ulong casterNetId, byte abilitySlot, byte skillRank = 1)
     {
         _collectNearbyConnections(origin, _recipients);
         if (_recipients.Count == 0)
@@ -256,6 +276,7 @@ internal sealed class CombatService
             casterNetId,
             abilitySlot,
             origin.X + (aimDir.X * 64f),
-            origin.Y + (aimDir.Y * 64f)));
+            origin.Y + (aimDir.Y * 64f),
+            skillRank));
     }
 }

@@ -177,7 +177,9 @@ internal sealed class StatusEffectService
         float victimMaxHealth,
         ulong tick,
         int attackerLevel = 1,
-        bool isNight = false)
+        bool isNight = false,
+        int extraProcLevel = 0,
+        string? attackProcEffectKey = null)
     {
         if (dealt <= 0f)
         {
@@ -189,6 +191,12 @@ internal sealed class StatusEffectService
         if (catalog.HeavyHitEffect is { } heavy && victimMaxHealth > 0f && dealt >= catalog.HeavyHitMinDamageFraction * victimMaxHealth)
         {
             changed |= this.Apply(victim, heavy, attacker, StatusSource.HeavyHit, attackerArchetypeId);
+        }
+
+        if (!string.IsNullOrEmpty(attackProcEffectKey) && catalog.TryGetByKey(attackProcEffectKey, out StatusEffectDefinition attackProc))
+        {
+            byte attackLevel = attackProc.ClampLevel((byte)Math.Clamp(1 + extraProcLevel, 1, byte.MaxValue));
+            changed |= this.Apply(victim, attackProc, attacker, StatusSource.Monster, attackerArchetypeId, level: attackLevel);
         }
 
         if (!_procsByArchetype.TryGetValue(attackerArchetypeId, out MonsterProcEntry[]? procs))
@@ -207,7 +215,8 @@ internal sealed class StatusEffectService
 
             if (StatusProcRoll.Sample(in key, tick, victimNetworkId, attackerNetworkId, i) < proc.Chance)
             {
-                byte level = catalog.ResolveProcLevel(proc, attackerLevel, isNight);
+                int rawLevel = catalog.ResolveProcLevel(proc, attackerLevel, isNight) + extraProcLevel;
+                byte level = proc.Effect.ClampLevel((byte)Math.Clamp(rawLevel, 1, byte.MaxValue));
                 changed |= this.Apply(victim, proc.Effect, attacker, StatusSource.Monster, attackerArchetypeId, proc.DurationSeconds, level: level);
             }
         }

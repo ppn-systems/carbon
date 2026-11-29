@@ -15,7 +15,11 @@ public sealed class CharacterProgressionState
     /// <summary>Maximum attribute slot count backed directly in a flat array for zero-alloc hot-path reads.</summary>
     public const int MaxAttributeSlots = 16;
 
+    /// <summary>Number of active skill slots shown on the player's HUD bar (ADR-048).</summary>
+    public const int MaxEquippedSkillSlots = 5;
+
     private readonly ushort[] _attributePoints = new ushort[MaxAttributeSlots];
+    private readonly ushort[] _equippedSkillSlots = new ushort[MaxEquippedSkillSlots];
     private readonly Dictionary<ushort, byte> _skillRanks = new(8);
 
     /// <summary>Gets or sets unlocked skill bitmask (<c>1..64</c>).</summary>
@@ -35,6 +39,25 @@ public sealed class CharacterProgressionState
 
     /// <summary>The <see cref="Revision"/> that <see cref="CachedBlob"/> was built from.</summary>
     internal uint CachedBlobRevision { get; set; }
+
+    internal ushort[]? CachedEquippedArray { get; set; }
+
+    internal uint CachedEquippedRevision { get; set; }
+
+    /// <summary>Returns a shared read-only snapshot of the 5 equipped active skill slots, rebuilding only when <see cref="Revision"/> changes.</summary>
+    public ReadOnlyMemory<ushort> GetOrSerializeEquippedSkillsShared()
+    {
+        if (this.CachedEquippedArray is not null && this.CachedEquippedRevision == this.Revision)
+        {
+            return this.CachedEquippedArray;
+        }
+
+        ushort[] copy = new ushort[MaxEquippedSkillSlots];
+        _equippedSkillSlots.CopyTo(copy, 0);
+        this.CachedEquippedArray = copy;
+        this.CachedEquippedRevision = this.Revision;
+        return copy;
+    }
 
     /// <summary>Returns allocated points for <paramref name="attr"/>.</summary>
     public ushort GetAttribute(PrimaryAttributeId attr)
@@ -102,6 +125,70 @@ public sealed class CharacterProgressionState
         this.UnlockedSkillMask |= bit;
     }
 
+    /// <summary>Gets the skill ID assigned to active bar slot <paramref name="slotIndex"/> (<c>0</c> if empty).</summary>
+    public ushort GetEquippedSkill(int slotIndex) =>
+        (uint)slotIndex < MaxEquippedSkillSlots ? _equippedSkillSlots[slotIndex] : (ushort)0;
+
+    /// <summary>Assigns <paramref name="skillId"/> (<c>0</c> = empty) to active bar slot <paramref name="slotIndex"/>, removing any duplicate slot.</summary>
+    public void SetEquippedSkill(int slotIndex, ushort skillId)
+    {
+        if ((uint)slotIndex >= MaxEquippedSkillSlots)
+        {
+            return;
+        }
+
+        if (skillId != 0)
+        {
+            for (int i = 0; i < MaxEquippedSkillSlots; i++)
+            {
+                if (i != slotIndex && _equippedSkillSlots[i] == skillId)
+                {
+                    _equippedSkillSlots[i] = _equippedSkillSlots[slotIndex];
+                    break;
+                }
+            }
+        }
+
+        _equippedSkillSlots[slotIndex] = skillId;
+        this.Revision++;
+    }
+
+    /// <summary>Automatically places <paramref name="skillId"/> into the first empty bar slot if not already equipped.</summary>
+    public bool TryAutoAssignSkill(ushort skillId)
+    {
+        if (skillId == 0)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < MaxEquippedSkillSlots; i++)
+        {
+            if (_equippedSkillSlots[i] == skillId)
+            {
+                return false;
+            }
+        }
+
+        for (int i = 0; i < MaxEquippedSkillSlots; i++)
+        {
+            if (_equippedSkillSlots[i] == 0)
+            {
+                _equippedSkillSlots[i] = skillId;
+                this.Revision++;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Copies up to <see cref="MaxEquippedSkillSlots"/> active skill IDs into <paramref name="destination"/>.</summary>
+    public void CopyEquippedSkills(Span<ushort> destination)
+    {
+        int count = Math.Min(destination.Length, MaxEquippedSkillSlots);
+        _equippedSkillSlots.AsSpan(0, count).CopyTo(destination);
+    }
+
     /// <summary>Gets total skill points spent across all learned skills.</summary>
     public int GetTotalSpentSkillPoints()
     {
@@ -142,10 +229,11 @@ public sealed class CharacterProgressionState
         }
     }
 
-    /// <summary>Resets all attribute allocations, skill ranks, and unlock flags to empty.</summary>
+    /// <summary>Resets all attribute allocations, skill ranks, equipped slots, and unlock flags to empty.</summary>
     public void Clear()
     {
         Array.Clear(_attributePoints);
+        Array.Clear(_equippedSkillSlots);
         _skillRanks.Clear();
         this.UnlockedSkillMask = CharacterSkillMask.None;
         this.Revision++;
@@ -156,6 +244,7 @@ public sealed class CharacterProgressionState
     {
         ArgumentNullException.ThrowIfNull(destination);
         Array.Copy(_attributePoints, destination._attributePoints, MaxAttributeSlots);
+        Array.Copy(_equippedSkillSlots, destination._equippedSkillSlots, MaxEquippedSkillSlots);
         destination._skillRanks.Clear();
         foreach (KeyValuePair<ushort, byte> kvp in _skillRanks)
         {

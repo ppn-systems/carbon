@@ -111,6 +111,9 @@ public interface IGameplayController
     /// <summary>Allocates unspent attribute points or unlocks/ranks up an active skill.</summary>
     bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, byte amount = 1);
 
+    /// <summary>Assigns or clears an active skill bar slot (<c>0..4</c>) (ADR-048).</summary>
+    bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
+
     /// <summary>
     /// Asks the server to rest (sleep in a nearby bed, otherwise sit) or, when already resting, to stand up (ADR-018).
     /// </summary>

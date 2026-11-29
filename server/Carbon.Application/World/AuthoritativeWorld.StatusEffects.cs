@@ -23,39 +23,72 @@ public sealed partial class AuthoritativeWorld
         {
             StatusPulseEvent pulse = pulses[i];
             if (!pulse.IsDamage || pulse.Applied <= 0f ||
-                !_players.TryGetByEntity(_simulation, pulse.Target, out PlayerState? state) ||
-                !_simulation.Entities.HasTransform(state.Entity) ||
-                !_simulation.Entities.HasHealth(state.Entity))
+                !_simulation.Entities.HasTransform(pulse.Target) ||
+                !_simulation.Entities.HasHealth(pulse.Target))
             {
                 continue;
             }
 
-            ulong victimNetId = state.Session.PlayerNetworkId;
-            ulong attackerNetId = _simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster) ? caster.NetworkId : victimNetId;
-            HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
-            state.IsStatsDirty = true;
-
-            // Flag only: the next flush builds the record (audit round 3, ALLOC-2). Snapshotting here built a whole
-            // CharacterRecord, progression blob and status string included, on every pulse of every afflicted player.
-            state.IsPersistenceDirty = true;
-            this.QueueCombatHitLocked(
-                _simulation.Entities.GetTransform(state.Entity).Position,
-                attackerNetId,
-                victimNetId,
-                pulse.Applied,
-                hp.Current,
-                false,
-                false,
-                (ushort)pulse.EffectId,
-                pulse.Level);
-
-            if (hp.Current <= 0f && !state.IsDead)
+            if (_players.TryGetByEntity(_simulation, pulse.Target, out PlayerState? state))
             {
-                // A lethal pulse (bleeding) enters the same dead state as a hit (ADR-031), which also clears every effect.
-                Vector2 deathPos = _simulation.Entities.GetTransform(state.Entity).Position;
-                DeathCause cause = _oxygen.IsDrowningEffect((ushort)pulse.EffectId) ? DeathCause.Drowning : DeathCause.Monster;
-                this.KillPlayerLocked(state, attackerNetId, deathPos, cause);
-                this.QueueCombatHitLocked(deathPos, attackerNetId, victimNetId, 0f, 0f, false, true);
+                ulong victimNetId = state.Session.PlayerNetworkId;
+                ulong attackerNetId = _simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster) ? caster.NetworkId : victimNetId;
+                HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
+                state.IsStatsDirty = true;
+
+                // Flag only: the next flush builds the record (audit round 3, ALLOC-2). Snapshotting here built a whole
+                // CharacterRecord, progression blob and status string included, on every pulse of every afflicted player.
+                state.IsPersistenceDirty = true;
+                this.QueueCombatHitLocked(
+                    _simulation.Entities.GetTransform(state.Entity).Position,
+                    attackerNetId,
+                    victimNetId,
+                    pulse.Applied,
+                    hp.Current,
+                    false,
+                    false,
+                    (ushort)pulse.EffectId,
+                    pulse.Level);
+
+                if (hp.Current <= 0f && !state.IsDead)
+                {
+                    // A lethal pulse (bleeding) enters the same dead state as a hit (ADR-031), which also clears every effect.
+                    Vector2 deathPos = _simulation.Entities.GetTransform(state.Entity).Position;
+                    DeathCause cause = _oxygen.IsDrowningEffect((ushort)pulse.EffectId) ? DeathCause.Drowning : DeathCause.Monster;
+                    this.KillPlayerLocked(state, attackerNetId, deathPos, cause);
+                    this.QueueCombatHitLocked(deathPos, attackerNetId, victimNetId, 0f, 0f, false, true);
+                }
+            }
+            else if (_simulation.TryGetNetworkIdentity(pulse.Target, out NetworkIdentity monsterNet))
+            {
+                HealthComponent hp = _simulation.Entities.GetHealth(pulse.Target);
+                Vector2 mPos = _simulation.Entities.GetTransform(pulse.Target).Position;
+                ulong attackerNetId = _simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster) ? caster.NetworkId : 0UL;
+                bool killed = hp.Current <= 0f;
+                this.QueueCombatHitLocked(
+                    mPos,
+                    attackerNetId,
+                    monsterNet.NetworkId,
+                    pulse.Applied,
+                    MathF.Max(0f, hp.Current),
+                    false,
+                    killed,
+                    (ushort)pulse.EffectId,
+                    pulse.Level);
+
+                if (killed)
+                {
+                    if (_players.TryGetByEntity(_simulation, pulse.Caster, out PlayerState? killer))
+                    {
+                        this.OnMonsterKilledLocked(killer, monsterNet.NetworkId, mPos);
+                    }
+                    else
+                    {
+                        _ = _actorsByNetworkId.Remove(monsterNet.NetworkId);
+                    }
+
+                    _simulation.DespawnEntity(pulse.Target);
+                }
             }
         }
 

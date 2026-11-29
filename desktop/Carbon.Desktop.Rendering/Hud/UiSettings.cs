@@ -63,6 +63,11 @@ public sealed class UiSettings
     /// </summary>
     public string Language { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Optional user-assigned key names for the 5 active skill slots (empty = click-only default) (ADR-048).
+    /// </summary>
+    public string[] SkillKeybinds { get; } = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
+
     /// <summary>Loads settings from <paramref name="filePath"/> (or the default <c>settings.ini</c>) if present.</summary>
     /// <param name="filePath">Optional settings file path.</param>
     /// <returns>The loaded settings, or defaults when the file is missing, unreadable or malformed.</returns>
@@ -86,6 +91,13 @@ public sealed class UiSettings
         $"camera_zoom = {this.CameraZoomPreset.ToString(CultureInfo.InvariantCulture)}",
         $"graphics_quality = {(this.GraphicsQuality is { } quality ? GraphicsQualityPolicy.ToSettingValue(quality) : "auto")}",
         $"ui_scale = {UiScale.ToSettingValue(this.UiScaleChoice)}",
+        string.Empty,
+        "[keybinds]",
+        $"skill_1 = {IniDocument.Escape(this.SkillKeybinds[0])}",
+        $"skill_2 = {IniDocument.Escape(this.SkillKeybinds[1])}",
+        $"skill_3 = {IniDocument.Escape(this.SkillKeybinds[2])}",
+        $"skill_4 = {IniDocument.Escape(this.SkillKeybinds[3])}",
+        $"skill_5 = {IniDocument.Escape(this.SkillKeybinds[4])}",
     ];
 
     internal void Apply(IniDocument document)
@@ -98,6 +110,14 @@ public sealed class UiSettings
         foreach (IniEntry entry in document.InSection("display"))
         {
             this.Set(entry.Key, entry.Value);
+        }
+
+        for (int i = 0; i < this.SkillKeybinds.Length; i++)
+        {
+            if (document.TryGetValue($"keybinds.skill_{i + 1}", out string keyName))
+            {
+                this.SkillKeybinds[i] = keyName.Trim();
+            }
         }
     }
 

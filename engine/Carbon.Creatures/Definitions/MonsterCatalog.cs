@@ -19,6 +19,7 @@ public sealed class MonsterCatalog
     private readonly DefinitionRegistry<string, MonsterDefinition> _registry;
     private readonly FrozenDictionary<string, ushort> _indexById;
     private readonly AttackProfile[] _profiles;
+    private readonly AttackProfileDefinition[] _profileDefinitions;
     private readonly ushort[] _firstProfile;
     private readonly byte[] _profileCount;
     private readonly int[] _eliteVariantIndex;
@@ -42,6 +43,7 @@ public sealed class MonsterCatalog
 
         Dictionary<string, ushort> indexById = new(all.Length, StringComparer.Ordinal);
         List<AttackProfile> profiles = new(all.Length * 2);
+        List<AttackProfileDefinition> profileDefinitions = new(all.Length * 2);
         _firstProfile = new ushort[all.Length];
         _profileCount = new byte[all.Length];
         _eliteVariantIndex = new int[all.Length];
@@ -72,7 +74,9 @@ public sealed class MonsterCatalog
             {
                 try
                 {
-                    profiles.Add(def.Attacks[a].ToProfile());
+                    AttackProfileDefinition attackDef = def.Attacks[a];
+                    profiles.Add(attackDef.ToProfile());
+                    profileDefinitions.Add(attackDef);
                 }
                 catch (ArgumentException ex)
                 {
@@ -88,6 +92,7 @@ public sealed class MonsterCatalog
 
         _indexById = indexById.ToFrozenDictionary(StringComparer.Ordinal);
         _profiles = [.. profiles];
+        _profileDefinitions = [.. profileDefinitions];
 
         for (int i = 0; i < all.Length; i++)
         {
@@ -169,6 +174,19 @@ public sealed class MonsterCatalog
     {
         firstProfileId = _firstProfile[monsterIndex];
         count = _profileCount[monsterIndex];
+    }
+
+    /// <summary>Gets the source definition for compiled <paramref name="profileId"/>, when in bounds.</summary>
+    public bool TryGetAttackProfileDefinition(ushort profileId, out AttackProfileDefinition? definition)
+    {
+        if (profileId < _profileDefinitions.Length)
+        {
+            definition = _profileDefinitions[profileId];
+            return true;
+        }
+
+        definition = null;
+        return false;
     }
 
     /// <summary>

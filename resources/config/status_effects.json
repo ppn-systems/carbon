@@ -17,7 +17,9 @@
     { "id": 11, "key": "weakness", "icon": "status_weakness", "category": "Debuff", "durationSeconds": 8, "stacking": "Strongest", "damageDealtMultiplier": 0.75, "maxLevel": 3, "damageDealtMultiplierPerLevel": -0.1 },
     { "id": 12, "key": "blindness", "icon": "status_blindness", "category": "Debuff", "durationSeconds": 5, "stacking": "Strongest", "viewRadiusMultiplier": 0.5, "maxLevel": 3, "viewRadiusMultiplierPerLevel": -0.1 },
     { "id": 13, "key": "burning", "icon": "status_burning", "category": "Debuff", "durationSeconds": 5, "stacking": "Stack", "maxStacks": 3, "tickIntervalSeconds": 1, "isPercentMaxHealth": true, "magnitude": 0.02, "maxLevel": 5, "magnitudePerLevel": 0.005, "lethal": true, "extinguishedByWater": true },
-    { "id": 14, "key": "frostbite", "icon": "status_frostbite", "category": "Debuff", "durationSeconds": 6, "stacking": "Refresh", "tickIntervalSeconds": 2, "isPercentMaxHealth": true, "magnitude": 0.015, "staminaRegenMultiplier": 0.6, "maxLevel": 3, "magnitudePerLevel": 0.005, "staminaRegenMultiplierPerLevel": -0.1, "lethal": false }
+    { "id": 14, "key": "frostbite", "icon": "status_frostbite", "category": "Debuff", "durationSeconds": 6, "stacking": "Refresh", "tickIntervalSeconds": 2, "isPercentMaxHealth": true, "magnitude": 0.015, "staminaRegenMultiplier": 0.6, "maxLevel": 3, "magnitudePerLevel": 0.005, "staminaRegenMultiplierPerLevel": -0.1, "lethal": false },
+    { "id": 15, "key": "iron_aegis", "icon": "status_iron_aegis", "category": "Buff", "durationSeconds": 8, "stacking": "Refresh", "healthRegenMultiplier": 1.6, "staminaRegenMultiplier": 1.35, "maxLevel": 3, "healthRegenMultiplierPerLevel": 0.25, "staminaRegenMultiplierPerLevel": 0.15 },
+    { "id": 16, "key": "war_haste", "icon": "status_war_haste", "category": "Buff", "durationSeconds": 8, "stacking": "Refresh", "moveSpeedMultiplier": 1.22, "staminaRegenMultiplier": 1.35, "damageDealtMultiplier": 1.12, "maxLevel": 3, "moveSpeedMultiplierPerLevel": 0.08, "damageDealtMultiplierPerLevel": 0.08 }
   ],
   "monsterProcs": [
     { "monster": "wild_slime", "effect": "slowed", "chance": 0.35 },
@@ -41,6 +43,12 @@
     { "monster": "abyss_eel", "effect": "stunned", "chance": 1, "minDamageFraction": 0.12 },
     { "monster": "abyss_eel", "effect": "bleeding", "chance": 0.2 },
     { "monster": "abyss_leviathan", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
-    { "monster": "abyss_leviathan", "effect": "bleeding", "chance": 0.4, "level": 2 }
+    { "monster": "abyss_leviathan", "effect": "bleeding", "chance": 0.4, "level": 2 },
+    { "monster": "crimson_overlord", "effect": "burning", "chance": 0.65, "level": 3 },
+    { "monster": "crimson_overlord", "effect": "bleeding", "chance": 0.4, "level": 2 },
+    { "monster": "crimson_overlord", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
+    { "monster": "glacial_titan", "effect": "frostbite", "chance": 0.7, "level": 3 },
+    { "monster": "glacial_titan", "effect": "slowed", "chance": 0.5, "level": 2 },
+    { "monster": "glacial_titan", "effect": "stunned", "chance": 1, "minDamageFraction": 0.14 }
   ]
 }

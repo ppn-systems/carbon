@@ -169,4 +169,15 @@ public interface IWorldCombatView
     void DrainItemBreakEvents(List<ItemBreakEvent> destination)
     {
     }
+
+    /// <summary>Drains queued spritesheet VFX spawn requests since the last frame (ADR-048).</summary>
+    void DrainVfxEvents(List<WorldVfxEvent> destination)
+    {
+    }
+
+    /// <summary>Gets the local character's race ID from <c>races.json</c> (ADR-042 / ADR-048).</summary>
+    ushort LocalPlayerRaceId => 1;
+
+    /// <summary>Copies the 5 active skill bar slot IDs into <paramref name="destination"/> (0 = empty).</summary>
+    void CopyEquippedSkillSlots(System.Span<ushort> destination) => destination.Clear();
 }

@@ -96,9 +96,9 @@ public sealed class CharacterProgressionCodecCacheTests
         List<(ushort SkillId, byte Rank)> skills = [];
         state.CopyLearnedSkills(skills);
 
-        byte[] expected = new byte[12 + (attributes.Count * 3) + (skills.Count * 3)];
+        byte[] expected = new byte[12 + (attributes.Count * 3) + (skills.Count * 3) + 1 + (CharacterProgressionState.MaxEquippedSkillSlots * 2)];
         Span<byte> span = expected;
-        span[0] = 1;
+        span[0] = 2;
         BinaryPrimitives.WriteUInt64LittleEndian(span.Slice(1, 8), (ulong)state.UnlockedSkillMask);
         span[9] = (byte)attributes.Count;
         BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(10, 2), (ushort)skills.Count);
@@ -115,6 +115,15 @@ public sealed class CharacterProgressionCodecCacheTests
             BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(offset, 2), skillId);
             span[offset + 2] = rank;
             offset += 3;
+        }
+
+        span[offset++] = CharacterProgressionState.MaxEquippedSkillSlots;
+        Span<ushort> equipped = stackalloc ushort[CharacterProgressionState.MaxEquippedSkillSlots];
+        state.CopyEquippedSkills(equipped);
+        for (int i = 0; i < equipped.Length; i++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(offset, 2), equipped[i]);
+            offset += 2;
         }
 
         return expected;

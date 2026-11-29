@@ -422,21 +422,46 @@ internal sealed class PlayerActionService
         Vector2 rawAim = state.PendingAttackAim - pos;
         Vector2 aimDir = rawAim.LengthSquared() > 1e-4f ? Vector2.Normalize(rawAim) : Vector2.UnitX;
 
-        _combat.QueueSkillCast(pos, aimDir, state.Session.PlayerNetworkId, (byte)skillId);
+        Vector2 castCenter = pos;
+        if (skillDef.EffectKind == SkillEffectKind.GroundNova)
+        {
+            float aimDist = rawAim.Length();
+            float clamped = MathF.Min(aimDist, spec.CastRange > 0f ? spec.CastRange : 200f);
+            castCenter = pos + (aimDir * clamped);
+        }
+        else if (skillDef.EffectKind == SkillEffectKind.DashStrike)
+        {
+            float dashDist = spec.CastRange > 0f ? spec.CastRange : 80f;
+            Vector2 landing = _combat.ComputeDashLanding(pos, aimDir, dashDist);
+            Transform2D curTx = _simulation.Entities.GetTransform(state.Entity);
+            _simulation.Entities.SetTransform(state.Entity, curTx with { Position = landing });
+            _simulation.MarkDirty(state.Entity, EntityDirtyMask.Transform);
+            castCenter = landing;
+        }
 
-        if (skillDef.EffectKind == SkillEffectKind.SelfRestore)
+        _combat.QueueSkillCast(castCenter, aimDir, state.Session.PlayerNetworkId, (byte)skillId, rank);
+
+        if (skillDef.EffectKind is SkillEffectKind.SelfRestore or SkillEffectKind.SelfBuff)
         {
             if (_simulation.Entities.HasHealth(state.Entity))
             {
                 HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
-                float healAmt = MathF.Max(20f, hp.Max * spec.SelfHealRatio);
-                HealthComponent healed = HealthMath.Heal(in hp, healAmt);
-                _simulation.Entities.SetHealth(state.Entity, in healed);
-                _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-                _ = state.RestoreStamina(spec.StaminaRestore);
-                _combat.QueueCombatHit(pos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, -healAmt, healed.Current, false, false);
+                float healAmt = spec.SelfHealRatio > 0f ? MathF.Max(12f, hp.Max * spec.SelfHealRatio) : 0f;
+                if (healAmt > 0f)
+                {
+                    HealthComponent healed = HealthMath.Heal(in hp, healAmt);
+                    _simulation.Entities.SetHealth(state.Entity, in healed);
+                    _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
+                    _combat.QueueCombatHit(pos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, -healAmt, healed.Current, false, false);
+                }
+
+                if (spec.StaminaRestore > 0f)
+                {
+                    _ = state.RestoreStamina(spec.StaminaRestore);
+                }
             }
 
+            _host.ApplySkillSelfStatus(state, skillDef, in spec);
             _host.MarkCharacterDirty(state, inventoryChanged: false);
             return;
         }
@@ -449,10 +474,49 @@ internal sealed class PlayerActionService
             : ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot).Damage * state.Stats.AttackMultiplier;
         float skillDamage = basePower * spec.DamageMultiplier;
 
-        HitboxQuery.QueryArc(_simulation, pos, aimDir, spec.Radius, spec.HalfAngleRad, _hitScratch, out int hitCount, _monsterLayer, state.Entity);
+        if (skillDef.EffectKind == SkillEffectKind.ProjectileVolley)
+        {
+            int count = Math.Clamp((int)spec.ProjectileCount, 1, 9);
+            float spreadTotal = skillDef.HalfAngleRad * 2f;
+            float baseAngle = MathF.Atan2(aimDir.Y, aimDir.X);
+            float speed = skillDef.ProjectileSpeed > 0f ? skillDef.ProjectileSpeed : 390f;
+            float range = spec.CastRange > 0f ? spec.CastRange : 240f;
+            uint lifeTicks = (uint)Math.Max(12, MathF.Ceiling(range / speed * _tickRate));
+            ushort visual = skillDef.ProjectileVisual > 0 ? skillDef.ProjectileVisual : (ushort)3;
+
+            for (int p = 0; p < count; p++)
+            {
+                float t = count == 1 ? 0f : ((p / (float)(count - 1)) - 0.5f);
+                float angle = baseAngle + (t * spreadTotal);
+                Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle));
+                _ = _projectiles.Spawn(
+                    state.Session.PlayerNetworkId,
+                    state.Session.ConnectionId,
+                    fromPlayer: true,
+                    pos + (dir * 10f),
+                    dir * speed,
+                    visual,
+                    skillDamage,
+                    isCritical: spec.VisualTier >= 3,
+                    lifeTicks,
+                    skillDef.ProcEffectKey,
+                    skillDef.ProcChance,
+                    spec.ProcLevel);
+            }
+
+            _host.MarkCharacterDirty(state, inventoryChanged: false);
+            return;
+        }
+
+        float hitAngle = skillDef.EffectKind is SkillEffectKind.GroundNova or SkillEffectKind.DashStrike
+            ? MathF.PI
+            : spec.HalfAngleRad;
+        HitboxQuery.QueryArc(_simulation, castCenter, aimDir, spec.Radius, hitAngle, _hitScratch, out int hitCount, _monsterLayer, state.Entity);
         if (hitCount > 0)
         {
-            _ = _combat.ApplyMonsterHits(state, pos, aimDir, _hitScratch.AsSpan(0, hitCount), skillDamage, isCritical: false, knockbackSpeed: skillDef.KnockbackSpeed);
+            ReadOnlySpan<Entity> hits = _hitScratch.AsSpan(0, hitCount);
+            _ = _combat.ApplyMonsterHits(state, castCenter, aimDir, hits, skillDamage, isCritical: spec.VisualTier >= 3, knockbackSpeed: skillDef.KnockbackSpeed);
+            _host.ApplySkillProcToMonsters(state, skillDef, in spec, hits);
         }
 
         _host.MarkCharacterDirty(state, inventoryChanged: false);

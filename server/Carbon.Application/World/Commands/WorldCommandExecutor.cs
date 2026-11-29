@@ -70,6 +70,9 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.AllocateCharacterPoint => new(
             _handlers.TryAllocateCharacterPoint(command.ConnectionId, (PointAllocationKind)command.Arg0, command.Arg1, (byte)command.Arg2),
             0),
+        WorldCommandKind.EquipSkillSlot => new(
+            _handlers.TryEquipSkillSlot(command.ConnectionId, (byte)command.Arg0, command.Arg1),
+            0),
         WorldCommandKind.Respawn => new(_handlers.TryRespawn(command.ConnectionId), 0),
         // Trading runs on TradeService's own queue (drained on the same tick, under the same lock).
         WorldCommandKind.TraderOpen or WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch => new WorldMutationOutcome(OpStatus.Invalid, 0),

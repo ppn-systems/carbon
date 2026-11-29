@@ -73,6 +73,7 @@ public sealed partial class PacketResetCoverageTests
         "PlayerStatsSync.EatProgress",
         "PlayerStatsSync.Level",
         "PlayerStatsSync.XpToNextLevel",
+        "SkillCastBroadcast.SkillRank",
     ];
 
     [Fact]

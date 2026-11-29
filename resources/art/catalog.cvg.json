@@ -142,6 +142,24 @@
       "level": 50,
       "accentColor": "#0EA5E9",
       "file": "monsters/abyss_leviathan.cvg.json"
+    },
+    {
+      "archetypeId": 115,
+      "id": "crimson_overlord",
+      "title": "Crimson Overlord",
+      "subtitle": "VOLCANIC WARLORD BOSS",
+      "level": 60,
+      "accentColor": "#F97316",
+      "file": "monsters/crimson_overlord.cvg.json"
+    },
+    {
+      "archetypeId": 116,
+      "id": "glacial_titan",
+      "title": "Glacial Titan",
+      "subtitle": "FROST CITADEL BOSS",
+      "level": 60,
+      "accentColor": "#38BDF8",
+      "file": "monsters/glacial_titan.cvg.json"
     }
   ],
   "npcs": [
@@ -1354,6 +1372,14 @@
     {
       "id": "status_rested",
       "file": "ui/status_rested.cvg.json"
+    },
+    {
+      "id": "status_iron_aegis",
+      "file": "ui/status_iron_aegis.cvg.json"
+    },
+    {
+      "id": "status_war_haste",
+      "file": "ui/status_war_haste.cvg.json"
     },
     {
       "id": "repair",

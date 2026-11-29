@@ -100,6 +100,9 @@ public sealed class WorldGameplayScene : GameScene
     /// <summary>Gets the HUD's window state (tests).</summary>
     internal HudUiState HudState => _hudState;
 
+    /// <summary>Gets the HUD's UI settings (tests).</summary>
+    internal UiSettings Settings => _hudRenderer!.Settings;
+
     /// <inheritdoc/>
     public override void Load(SceneContext context)
     {
@@ -173,7 +176,7 @@ public sealed class WorldGameplayScene : GameScene
         }
 
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        DesktopInputFrame input = _screenshotAids.PinMouse(DesktopInputController.Poll(context.Input));
+        DesktopInputFrame input = _screenshotAids.PinMouse(DesktopInputController.Poll(context.Input, _hudRenderer.Settings.SkillKeybinds));
         _mouseScreenPosition = _screenshotAids.Apply(_hudRenderer, _session, context.WindowWidth, context.WindowHeight, _worldRenderer.FeedbackTracker) ?? input.MouseScreenPosition;
         _mouseWorldPosition = _camera.ScreenToWorld(in _mouseScreenPosition);
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;

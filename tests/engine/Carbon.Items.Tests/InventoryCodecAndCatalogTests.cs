@@ -230,7 +230,8 @@ public sealed class InventoryCodecAndCatalogTests
         CharacterProgressionPolicy.GetUnspentSkillPoints(1, zeroPts).Should().Be(1);
         s_progression.GetUnspentStatPoints(5, zeroPts).Should().Be(s_progression.GetTotalStatPoints(5));
         CharacterProgressionPolicy.GetUnspentSkillPoints(5, zeroPts).Should().Be(5);
-        CharacterProgressionPolicy.GetTotalSkillPointsForLevel(20).Should().Be((ushort)SkillCatalog.TotalLearnableRanks);
+        CharacterProgressionPolicy.GetTotalSkillPointsForLevel(20).Should().Be(20);
+        CharacterProgressionPolicy.GetTotalSkillPointsForLevel(60).Should().Be((ushort)SkillCatalog.TotalLearnableRanks);
         CharacterProgressionPolicy.TryGetSkillSpec(99, 1, out _).Should().BeFalse();
         CharacterProgressionPolicy.TryGetSkillSpec(SkillCatalog.WhirlwindId, 1, out SkillSpec r1).Should().BeTrue();
         CharacterProgressionPolicy.TryGetSkillSpec(SkillCatalog.WhirlwindId, 3, out SkillSpec r3).Should().BeTrue();

@@ -342,5 +342,25 @@
     "respawnTicks": 54000,
     "idleDespawnTicks": 3600,
     "combatGraceTicks": 600
-  }
+  },
+  "landBossLairs": [
+    {
+      "monster": "crimson_overlord",
+      "biomes": [ "VolcanicAshland", "RedMesa" ],
+      "lairChance": 0.40,
+      "activationRadius": 1280,
+      "respawnTicks": 54000,
+      "idleDespawnTicks": 3600,
+      "combatGraceTicks": 600
+    },
+    {
+      "monster": "glacial_titan",
+      "biomes": [ "FrozenTundra", "AlpinePeaks" ],
+      "lairChance": 0.40,
+      "activationRadius": 1280,
+      "respawnTicks": 54000,
+      "idleDespawnTicks": 3600,
+      "combatGraceTicks": 600
+    }
+  ]
 }

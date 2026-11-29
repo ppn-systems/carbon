@@ -11,9 +11,9 @@ namespace Carbon.Application.World.Replication.Messages;
 /// </summary>
 internal sealed class OutboundBatch
 {
-    public List<OutboundSpawn> Spawns { get; } = new(64);
+    public List<OutboundSpawn> Spawns { get; } = new(256);
 
-    public List<OutboundDespawn> Despawns { get; } = new(64);
+    public List<OutboundDespawn> Despawns { get; } = new(256);
 
     public List<OutboundDelta> Deltas { get; } = new(64);
 

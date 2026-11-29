@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
@@ -59,6 +60,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly ImpactPresenter _impact = new();
     private readonly WorldEntityOverlayRenderer _overlays = new();
     private readonly ConstructionOverlayRenderer _construction = new();
+    private readonly SpriteVfxLayer _vfxLayer = new();
+    private SpriteVfxLibrary? _vfxLibrary;
     private RoofRenderer? _roofs;
     private readonly List<PointLight> _lights = new(128);
     private SunShadow.State _sun;
@@ -218,6 +221,10 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
         _impact.Update(world, frameDt, this.Feel, _feedback);
+        if (_vfxLibrary is not null)
+        {
+            _vfxLayer.Update(world, _vfxLibrary, frameDt);
+        }
 
         _device.SetViewport(0, 0, (uint)viewportWidth, (uint)viewportHeight);
         cameraRig.Resize(viewportWidth, viewportHeight);
@@ -395,6 +402,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _geometryBatch.End();
 
+        if (spriteBatch is not null && _vfxLibrary is not null)
+        {
+            _vfxLayer.Draw(spriteBatch, _vfxLibrary, in viewProj, additivePass: false);
+            _vfxLayer.AppendLights(_lights, _vfxLibrary);
+        }
+
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
         if (post is not null)
         {
@@ -415,6 +428,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _geometryBatch.Begin(viewProj, BlendState.Additive);
             _atmosphere.DrawLights(_geometryBatch, _lights);
             _geometryBatch.End();
+        }
+
+        if (spriteBatch is not null && _vfxLibrary is not null)
+        {
+            _vfxLayer.Draw(spriteBatch, _vfxLibrary, in viewProj, additivePass: true);
         }
 
         // Pass 6: Screen-space proportional monster/NPC/player plates, ghost-trail HP bars & combat numbers
@@ -491,6 +509,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             if (_gpuReady)
             {
                 _post?.Dispose();
+                _vfxLibrary?.Dispose();
                 _terrainRenderer.Dispose();
                 _geometryBatch.Dispose();
             }
@@ -525,6 +544,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         _geometryBatch = new GeometryBatch(_device);
         _terrainRenderer = new ChunkTerrainRenderer(_device, _art);
+        _vfxLibrary = SpriteVfxLibrary.Load(_device);
         _gpuRenderer = _device.Capabilities?.Renderer;
         _gpuReady = true;
         this.RefreshQuality();

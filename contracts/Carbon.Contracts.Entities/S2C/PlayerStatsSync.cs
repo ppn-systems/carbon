@@ -135,4 +135,8 @@ public sealed partial class PlayerStatsSync : PacketBase<PlayerStatsSync>, IPack
     /// <summary>How the player is resting right now.</summary>
     [SerializeOrder(28)]
     public RestMode RestMode { get; set; }
+
+    /// <summary>5 active skill bar slot IDs (<c>0</c> = unassigned, ADR-048).</summary>
+    [SerializeOrder(29)]
+    public ReadOnlyMemory<ushort> EquippedSkillIds { get; set; }
 }
