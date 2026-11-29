@@ -95,66 +95,77 @@ public static class TopographyRules
             return RampDirection.None;
         }
 
-        // Paths follow rivers: beside a river every straight cliff tile may carry a ramp, the way trails
-        // run up a valley next to a waterfall. Elsewhere ramps appear once per jittered 11-tile block.
-        // Strictly require both flanking edge tiles >= currentHeight so diagonal corners never get boxy rotated ramps.
+        // Only allow ramps on clean straight cliff walls where flanking tiles keep the same wall face
+        // (excluding corner zigzags and diagonal chamfers from clipping across steps).
         bool rampColumn = isRiverside || IsRampColumn(worldTileX, worldTileY);
         bool rampRow = isRiverside || IsRampRow(worldTileX, worldTileY);
 
-        byte n = heightQuery(worldTileX, worldTileY - 1);
-        byte s = heightQuery(worldTileX, worldTileY + 1);
-        byte e = heightQuery(worldTileX + 1, worldTileY);
-        byte w = heightQuery(worldTileX - 1, worldTileY);
-
-        // 1. South Face Grand Ramp (Incline connects down to South)
-        if (rampColumn &&
-            s == currentHeight - 1 &&
-            n >= currentHeight &&
-            w >= currentHeight &&
-            e >= currentHeight &&
-            !isWaterQuery(worldTileX, worldTileY + 1) &&
-            !isWaterQuery(worldTileX, worldTileY))
+        if (rampColumn)
         {
-            return RampDirection.South;
+            if (IsCleanStraightCliff(worldTileX, worldTileY, currentHeight, dx: 0, dy: 1, heightQuery, isWaterQuery))
+            {
+                return RampDirection.South;
+            }
+
+            if (IsCleanStraightCliff(worldTileX, worldTileY, currentHeight, dx: 0, dy: -1, heightQuery, isWaterQuery))
+            {
+                return RampDirection.North;
+            }
         }
 
-        // 2. North Face Grand Ramp (Incline connects down to North)
-        if (rampColumn &&
-            n == currentHeight - 1 &&
-            s >= currentHeight &&
-            w >= currentHeight &&
-            e >= currentHeight &&
-            !isWaterQuery(worldTileX, worldTileY - 1) &&
-            !isWaterQuery(worldTileX, worldTileY))
+        if (rampRow)
         {
-            return RampDirection.North;
-        }
+            if (IsCleanStraightCliff(worldTileX, worldTileY, currentHeight, dx: 1, dy: 0, heightQuery, isWaterQuery))
+            {
+                return RampDirection.East;
+            }
 
-        // 3. East Face Grand Ramp (Incline connects down to East)
-        if (rampRow &&
-            e == currentHeight - 1 &&
-            w >= currentHeight &&
-            n >= currentHeight &&
-            s >= currentHeight &&
-            !isWaterQuery(worldTileX + 1, worldTileY) &&
-            !isWaterQuery(worldTileX, worldTileY))
-        {
-            return RampDirection.East;
-        }
-
-        // 4. West Face Grand Ramp (Incline connects down to West)
-        if (rampRow &&
-            w == currentHeight - 1 &&
-            e >= currentHeight &&
-            n >= currentHeight &&
-            s >= currentHeight &&
-            !isWaterQuery(worldTileX - 1, worldTileY) &&
-            !isWaterQuery(worldTileX, worldTileY))
-        {
-            return RampDirection.West;
+            if (IsCleanStraightCliff(worldTileX, worldTileY, currentHeight, dx: -1, dy: 0, heightQuery, isWaterQuery))
+            {
+                return RampDirection.West;
+            }
         }
 
         return RampDirection.None;
+    }
+
+    private static bool IsCleanStraightCliff(
+        int x,
+        int y,
+        byte currentHeight,
+        int dx,
+        int dy,
+        Func<int, int, byte> heightQuery,
+        Func<int, int, bool> isWaterQuery)
+    {
+        if (isWaterQuery(x, y) || isWaterQuery(x + dx, y + dy))
+        {
+            return false;
+        }
+
+        // Front step must drop exactly 1 height level; backing must stay on the plateau.
+        if (heightQuery(x + dx, y + dy) != currentHeight - 1 || heightQuery(x - dx, y - dy) < currentHeight)
+        {
+            return false;
+        }
+
+        // Perpendicular axis along the cliff face: both immediate flanks and their step fronts must continue
+        // straight without turning into diagonal chamfer corners.
+        int px = dy;
+        int py = -dx;
+        if (heightQuery(x - px, y - py) < currentHeight || heightQuery(x + px, y + py) < currentHeight)
+        {
+            return false;
+        }
+
+        if (heightQuery(x - px + dx, y - py + dy) != currentHeight - 1 ||
+            heightQuery(x + px + dx, y + py + dy) != currentHeight - 1)
+        {
+            return false;
+        }
+
+        return heightQuery(x - (2 * px), y - (2 * py)) >= currentHeight &&
+            heightQuery(x + (2 * px), y + (2 * py)) >= currentHeight;
     }
 
     // Ramps are 2 tiles wide and appear once per 11-tile block along a cliff. The position inside each

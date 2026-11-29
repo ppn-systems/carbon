@@ -120,7 +120,7 @@ public sealed class ProceduralWorldGenerator : ITileSource
         List<IChunkStage> chunkStages =
         [
             new LandmarkStage(_landmarks),
-            new PropStage(seed, _landmarks),
+            new PropStage(seed, _landmarks, elevation),
             new SpawnClearingStage(_spawn),
         ];
         if (extraChunkStages != null)

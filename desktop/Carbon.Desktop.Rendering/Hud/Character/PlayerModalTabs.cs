@@ -40,22 +40,37 @@ internal static class PlayerModalTabs
     private const float CraftingHeaderBandH = 36f;
     private const float CraftingBottomPad = 14f;
 
-    /// <summary>
-    /// Computes the dedicated compact Crafting Workshop window layout (~25% smaller than <see cref="ComputeLayout"/>).
-    /// </summary>
-    public static PlayerModalLayout ComputeCraftingLayout(int viewportWidth, int viewportHeight)
+    private const float SkillsPanelW = 676f;
+    private const float SkillsPanelH = 500f;
+
+    /// <summary>Computes the compact Crafting Workshop window layout (~25% smaller than <see cref="ComputeLayout"/>).</summary>
+    public static PlayerModalLayout ComputeCraftingLayout(int viewportWidth, int viewportHeight) =>
+        ComputeFixedPanelLayout(viewportWidth, viewportHeight, CraftingPanelW, CraftingPanelH, CraftingSidePad, CraftingHeaderBandH, CraftingBottomPad);
+
+    /// <summary>Computes the compact Class Skills window layout harmonized with Inventory and Crafting.</summary>
+    public static PlayerModalLayout ComputeSkillsLayout(int viewportWidth, int viewportHeight) =>
+        ComputeFixedPanelLayout(viewportWidth, viewportHeight, SkillsPanelW, SkillsPanelH, CraftingSidePad, CraftingHeaderBandH, CraftingBottomPad);
+
+    private static PlayerModalLayout ComputeFixedPanelLayout(
+        int viewportWidth,
+        int viewportHeight,
+        float basePanelW,
+        float basePanelH,
+        float baseSidePad,
+        float baseHeaderH,
+        float baseBottomPad)
     {
-        float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / CraftingPanelW) : 1f;
-        float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / CraftingPanelH) : 1f;
+        float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / basePanelW) : 1f;
+        float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / basePanelH) : 1f;
         float scale = Math.Clamp(MathF.Min(fitW, fitH), 0.72f, 1.0f);
         const float textScale = 1.0f;
         const float titleScale = 1.15f;
 
-        float panelW = MathF.Round(CraftingPanelW * scale);
-        float panelH = MathF.Round(CraftingPanelH * scale);
-        float sidePad = MathF.Round(CraftingSidePad * scale);
-        float headerBandH = MathF.Round(CraftingHeaderBandH * scale);
-        float bottomPad = MathF.Round(CraftingBottomPad * scale);
+        float panelW = MathF.Round(basePanelW * scale);
+        float panelH = MathF.Round(basePanelH * scale);
+        float sidePad = MathF.Round(baseSidePad * scale);
+        float headerBandH = MathF.Round(baseHeaderH * scale);
+        float bottomPad = MathF.Round(baseBottomPad * scale);
         float contentW = panelW - (sidePad * 2f);
         float contentH = panelH - headerBandH - bottomPad;
 

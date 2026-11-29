@@ -190,15 +190,7 @@ internal sealed class WorldModalInputRouter(
             {
                 if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
                 {
-                    if (hudState.ReturnToInventoryOnClose)
-                    {
-                        hudState.ReturnToInventoryOnClose = false;
-                        hudState.ActivePlayerTab = PlayerModalTab.Inventory;
-                    }
-                    else
-                    {
-                        hudState.ShowPlayerModal = false;
-                    }
+                    CloseOrReturnFromPopupTab(hudState);
                 }
                 else if (hud.TryHitTestCharacterBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
                 {
@@ -217,15 +209,7 @@ internal sealed class WorldModalInputRouter(
             {
                 if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
                 {
-                    if (hudState.ReturnToInventoryOnClose)
-                    {
-                        hudState.ReturnToInventoryOnClose = false;
-                        hudState.ActivePlayerTab = PlayerModalTab.Inventory;
-                    }
-                    else
-                    {
-                        hudState.ShowPlayerModal = false;
-                    }
+                    CloseOrReturnFromPopupTab(hudState);
                 }
                 else if (hud.TryHitTestSkillsBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
                 {
@@ -309,6 +293,19 @@ internal sealed class WorldModalInputRouter(
         if (inventoryInput.CarriedSlot >= afterDrop.Length || afterDrop[inventoryInput.CarriedSlot].Quantity <= 1)
         {
             inventoryInput.ResetDragState();
+        }
+    }
+
+    private static void CloseOrReturnFromPopupTab(HudUiState hudState)
+    {
+        if (hudState.ReturnToInventoryOnClose)
+        {
+            hudState.ReturnToInventoryOnClose = false;
+            hudState.ActivePlayerTab = PlayerModalTab.Inventory;
+        }
+        else
+        {
+            hudState.ShowPlayerModal = false;
         }
     }
 }

@@ -562,7 +562,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Skills);
 
-        PlayerModalLayout skillsLayout = PlayerModalTabs.ComputeLayout(1280, 720);
+        PlayerModalLayout skillsLayout = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
         RectangleF backBtn = ClassSkillsModalWidget.GetBackToInventoryButtonRectForTesting(in skillsLayout);
         this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
 

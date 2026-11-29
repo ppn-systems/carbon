@@ -164,15 +164,15 @@ internal sealed class SkillBarWidget
             bool hasResources = world.LocalPlayerMana >= manaCost && world.LocalPlayerStamina >= staminaCost;
             bool ready = cd <= 0.02f && gcdRem <= 0.02f && hasResources;
 
-            DrawSkillGlyph(batch, skill.AnimArchetype, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.50f)), accent, ready, spec.VisualTier, scale: 0.78f);
+            DrawSkillGlyph(batch, skill.AnimArchetype, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.44f)), accent, ready, spec.VisualTier);
 
-            // Rank pips centered neatly along the bottom border without overlapping top/right numbers.
+            // Compact rank pips tucked bottom-left below icon, leaving bottom-right clear for mana cost %.
             for (int r = 0; r < rank && r < skill.MaxRank; r++)
             {
                 ColorRgba pipColor = spec.VisualTier >= 3
                     ? new ColorRgba(250, 204, 21, 255)
                     : (spec.VisualTier == 2 ? new ColorRgba(96, 165, 250, 255) : CarbonUiPalette.BorderActive);
-                batch.FillRectangle(new RectangleF(sx + 3f + (r * 3.8f), sy + SlotSize - 4.2f, 2.5f, 2f), pipColor);
+                batch.FillRectangle(new RectangleF(sx + 3.5f + (r * 3.5f), sy + SlotSize - 5f, 2.5f, 2f), pipColor);
             }
 
             // Cooldown dim overlay + rising progress veil (or shared cast-lock GCD sweep across other skills)
@@ -257,11 +257,11 @@ internal sealed class SkillBarWidget
                 spriteBatch.DrawOutlinedString(
                     numericFont,
                     keyLabel,
-                    new Vector2(sx + 2.5f, sy + 1.5f),
+                    new Vector2(sx + 3f, sy + 2f),
                     CarbonUiPalette.TextWarm,
                     black,
                     1,
-                    0.64f);
+                    0.72f);
             }
 
             if (skillId == hoveredSkillId)
@@ -276,20 +276,20 @@ internal sealed class SkillBarWidget
             if (cd > 0.05f)
             {
                 ReadOnlySpan<char> cdSpan = FormatCooldownSpan(cd, labelBuf);
-                CarbonUiSkin.DrawCenteredText(spriteBatch, numericFont, cdSpan, in rect, CarbonUiPalette.TextPrimary, black, 0.85f);
+                CarbonUiSkin.DrawCenteredText(spriteBatch, numericFont, cdSpan, in rect, CarbonUiPalette.TextPrimary, black, 0.92f);
             }
             else
             {
                 ReadOnlySpan<char> mpSpan = FormatManaCostSpan(in spec, labelBuf);
-                float mpW = numericFont.MeasureString(mpSpan, scale: 0.62f).Width;
+                float mpW = numericFont.MeasureString(mpSpan, scale: 0.68f).Width;
                 spriteBatch.DrawOutlinedString(
                     numericFont,
                     mpSpan,
-                    new Vector2(sx + SlotSize - mpW - 2f, sy + 1.5f),
+                    new Vector2(sx + SlotSize - mpW - 2.5f, sy + SlotSize - 15f),
                     new ColorRgba(125, 211, 252, 235),
                     black,
                     1,
-                    0.62f);
+                    0.68f);
             }
         }
 

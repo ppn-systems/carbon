@@ -49,6 +49,15 @@ public sealed class ElevationStage : ITileStage, IRoutingTerrain
         return elevation;
     }
 
+    /// <summary>Samples the discrete terrain height level (<c>0..2</c>) at arbitrary world tile coordinates.</summary>
+    public byte SampleTerrainHeightLevel(int worldX, int worldY)
+    {
+        float fx = worldX * _frequency;
+        float fy = worldY * _frequency;
+        this.SynthesizeElevation(worldX, worldY, fx, fy, out float elevation, out float relief);
+        return Topography.TopographyRules.ResolveTerrainHeightLevel(relief, elevation);
+    }
+
     private void SynthesizeElevation(int worldX, int worldY, float fx, float fy, out float elevation, out float relief)
     {
         float cont = _warp.EvaluateWithCoarse(fx, fy, warpStrength: 0.16f, fullOctaves: 4, coarseOctaves: 2, out float coarseCont);

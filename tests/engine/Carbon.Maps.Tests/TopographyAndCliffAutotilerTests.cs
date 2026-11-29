@@ -125,4 +125,35 @@ public sealed class TopographyAndCliffAutotilerTests
             }
         }
     }
+
+    [Fact]
+    public void ResolveProceduralRamp_RejectsCliffFlankedByCornerDrop()
+    {
+        // Plateau tile (10, 10) has a straight west drop to (9, 10),
+        // north plateau neighbor (10, 9), and south plateau neighbor (10, 11),
+        // EXCEPT outer corner (10, 12) drops to height 0 so (10, 11) renders a chamfered corner wall
+        // whose upward bevel would slice into a West ramp placed at (10, 10).
+        static byte ChamferFlankedHeight(int x, int y)
+        {
+            if (x < 10)
+            {
+                return 0;
+            }
+
+            if (x == 10 && y == 12)
+            {
+                return 0;
+            }
+
+            return 1;
+        }
+
+        static bool NeverWater(int x, int y) => false;
+
+        RampDirection nonRiver = TopographyRules.ResolveProceduralRamp(10, 10, 1, ChamferFlankedHeight, NeverWater, isRiverside: false);
+        RampDirection riverSide = TopographyRules.ResolveProceduralRamp(10, 10, 1, ChamferFlankedHeight, NeverWater, isRiverside: true);
+
+        Assert.Equal(RampDirection.None, nonRiver);
+        Assert.Equal(RampDirection.None, riverSide);
+    }
 }

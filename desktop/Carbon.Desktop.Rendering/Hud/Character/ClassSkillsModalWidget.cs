@@ -47,13 +47,13 @@ internal sealed class ClassSkillsModalWidget
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         return PlayerModalTabs.ContainsWindow(in layout, mousePos);
     }
 
     public bool TryHitTestBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         return PlayerModalTabs.GetBackToInventoryButtonRect(in layout).Contains(mousePos);
     }
 
@@ -63,7 +63,7 @@ internal sealed class ClassSkillsModalWidget
     public bool TryHitTestUpgradeButton(IWorldCombatView world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
     {
         _ = PlayerModalTabs.HasClassSkills(world, _skills);
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         for (int i = 0; i < _skills.Count && i < MaxRenderedCards; i++)
         {
             if (GetUpgradeButtonRect(in layout, i).Contains(mousePos))
@@ -94,7 +94,7 @@ internal sealed class ClassSkillsModalWidget
         assignSkillId = 0;
         _ = PlayerModalTabs.HasClassSkills(world, _skills);
         world.CopyEquippedSkillSlots(_equippedSlots);
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
 
         if (!isRightClick)
         {
@@ -148,7 +148,7 @@ internal sealed class ClassSkillsModalWidget
         int viewportHeight,
         Vector2? mouseScreenPos)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
         _ = PlayerModalTabs.HasClassSkills(world, _skills);
         world.CopyEquippedSkillSlots(_equippedSlots);
@@ -160,7 +160,7 @@ internal sealed class ClassSkillsModalWidget
         skin.DrawCard(spriteBatch, in contentCard, CarbonUiPalette.BorderSubtle, bodyAlpha: 236);
 
         ushort unspent = world.LocalUnspentSkillPoints;
-        float iconSize = MathF.Round(44f * s);
+        float iconSize = MathF.Round(38f * s);
         for (int i = 0; i < _skills.Count && i < MaxRenderedCards; i++)
         {
             SkillDefinition skill = _skills[i];
@@ -173,7 +173,7 @@ internal sealed class ClassSkillsModalWidget
                 : (rank > 0 ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
             skin.DrawInset(spriteBatch, in cardRect, CarbonUiPalette.SlotFill, border);
 
-            RectangleF iconSocket = new(cardRect.X + MathF.Round(10f * s), cardRect.Y + MathF.Round(16f * s), iconSize, iconSize);
+            RectangleF iconSocket = new(cardRect.X + MathF.Round(8f * s), cardRect.Y + MathF.Round(14f * s), iconSize, iconSize);
             skin.DrawSlot(spriteBatch, in iconSocket, CarbonUiPalette.WindowFill, CarbonUiPalette.BorderOuter);
 
             RectangleF btnRect = GetUpgradeButtonRect(in layout, i);
@@ -204,7 +204,7 @@ internal sealed class ClassSkillsModalWidget
     {
         _ = PlayerModalTabs.HasClassSkills(world, _skills);
         world.CopyEquippedSkillSlots(_equippedSlots);
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
 
         for (int i = 0; i < _skills.Count && i < MaxRenderedCards; i++)
@@ -213,8 +213,8 @@ internal sealed class ClassSkillsModalWidget
             byte rank = world.GetSkillRank(skill.Id);
             byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
             RectangleF cardRect = GetCardRect(in layout, i);
-            Vector2 center = new(cardRect.X + MathF.Round(32f * s), cardRect.Y + MathF.Round(38f * s));
-            SkillBarWidget.DrawSkillGlyph(batch, skill.AnimArchetype, center, SkillBarWidget.ResolveAccentColor(skill), rank > 0, tier);
+            Vector2 center = new(cardRect.X + MathF.Round(27f * s), cardRect.Y + MathF.Round(33f * s));
+            SkillBarWidget.DrawSkillGlyph(batch, skill.AnimArchetype, center, SkillBarWidget.ResolveAccentColor(skill), rank > 0, tier, scale: 0.88f);
         }
 
         for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
@@ -243,7 +243,7 @@ internal sealed class ClassSkillsModalWidget
         BitmapFont uiFont = fonts.Ui;
         BitmapFont arcaneFont = fonts.Arcane;
         BitmapFont numericFont = fonts.Numeric;
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
         _ = PlayerModalTabs.HasClassSkills(world, _skills);
         world.CopyEquippedSkillSlots(_equippedSlots);
@@ -272,9 +272,9 @@ internal sealed class ClassSkillsModalWidget
             SkillSpec curSpec = skill.EvaluateRank(previewRank);
             RectangleF cardRect = GetCardRect(in layout, i);
             RectangleF btnRect = GetUpgradeButtonRect(in layout, i);
-            float textX = cardRect.X + MathF.Round(62f * s);
+            float textX = cardRect.X + MathF.Round(52f * s);
             float maxTitleW = cardRect.Right - textX - MathF.Round(8f * s);
-            float titleScale = 0.84f * layout.TextScale;
+            float titleScale = 0.86f * layout.TextScale;
 
             spriteBatch.DrawOutlinedString(
                 arcaneFont,
@@ -287,7 +287,7 @@ internal sealed class ClassSkillsModalWidget
                         new TextArg("max", skill.MaxRank)),
                     maxTitleW,
                     titleScale),
-                new Vector2(textX, cardRect.Y + MathF.Round(8f * s)),
+                new Vector2(textX, cardRect.Y + MathF.Round(6f * s)),
                 rank > 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary,
                 black,
                 1,
@@ -324,8 +324,8 @@ internal sealed class ClassSkillsModalWidget
                     new TextArg("cd", curSpec.CooldownSeconds, decimals: 1));
             }
 
-            float detailMaxW = MathF.Max(60f, btnRect.X - textX - MathF.Round(8f * s));
-            float detailScale = 0.80f * layout.TextScale;
+            float detailMaxW = MathF.Max(60f, btnRect.X - textX - MathF.Round(6f * s));
+            float detailScale = 0.71f * layout.TextScale;
             BitmapFont detailFont = isLockedLevel ? uiFont : numericFont;
             TextLayoutOptions wrap = new(detailMaxW, wordWrap: true);
             _ = DrawWrappedLine(
@@ -333,7 +333,7 @@ internal sealed class ClassSkillsModalWidget
                 detailFont,
                 detail,
                 textX,
-                cardRect.Y + MathF.Round(33f * s),
+                cardRect.Y + MathF.Round(29f * s),
                 detailMaxW,
                 in wrap,
                 detailScale,
@@ -363,27 +363,27 @@ internal sealed class ClassSkillsModalWidget
                 activeBtn = upgradeCost > 0 && sp >= upgradeCost;
             }
 
-            CarbonUiSkin.DrawCenteredText(spriteBatch, uiFont, btnTxt, in btnRect, activeBtn ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, black, 0.84f * layout.TextScale);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, uiFont, btnTxt, in btnRect, activeBtn ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, black, 0.78f * layout.TextScale);
         }
 
         RectangleF strip = GetBarStripRect(in layout);
         float maxCaptionW = MathF.Max(60f, GetBarSlotRect(in layout, 0).X - strip.X - MathF.Round(22f * s));
-        float capX = strip.X + MathF.Round(12f * s);
+        float capX = strip.X + MathF.Round(10f * s);
         string barCaption = CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get("hud.skills.active_bar"), maxCaptionW, layout.TextScale);
         spriteBatch.DrawOutlinedString(
             uiFont,
             barCaption,
-            new Vector2(capX, strip.Y + MathF.Round(14f * s)),
+            new Vector2(capX, strip.Y + MathF.Round(10f * s)),
             CarbonUiPalette.TextPrimary,
             black,
             1,
             layout.TextScale);
-        float hintScale = 0.82f * layout.TextScale;
+        float hintScale = 0.80f * layout.TextScale;
         string barHint = CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get("hud.skills.active_bar_hint"), maxCaptionW, hintScale);
         spriteBatch.DrawOutlinedString(
             uiFont,
             barHint,
-            new Vector2(capX, strip.Y + MathF.Round(36f * s)),
+            new Vector2(capX, strip.Y + MathF.Round(30f * s)),
             CarbonUiPalette.TextMuted,
             black,
             1,
@@ -417,7 +417,7 @@ internal sealed class ClassSkillsModalWidget
         }
 
         ColorRgba accent = SkillBarWidget.ResolveAccentColor(skill);
-        float s = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight).Scale;
+        float s = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight).Scale;
         batch.FillRectangle(tipRect, CarbonUiPalette.WindowFill);
         batch.FillRectangle(new RectangleF(tipRect.X, tipRect.Y, tipRect.Width, MathF.Max(2f, MathF.Round(3f * s))), accent);
         batch.DrawRectangle(tipRect, accent, 1.5f);
@@ -445,13 +445,13 @@ internal sealed class ClassSkillsModalWidget
             return;
         }
 
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
-        float tipScale = 0.90f * layout.TextScale;
-        float padX = MathF.Round(12f * s);
-        float padY = MathF.Round(10f * s);
+        float tipScale = 0.82f * layout.TextScale;
+        float padX = MathF.Round(10f * s);
+        float padY = MathF.Round(8f * s);
         float innerW = tipRect.Width - (padX * 2f);
-        float gap = MathF.Round(4f * s);
+        float gap = MathF.Round(3f * s);
         ColorRgba black = CarbonUiPalette.TextOutline;
         TextLayoutOptions wrap = new(innerW, wordWrap: true);
 
@@ -500,7 +500,7 @@ internal sealed class ClassSkillsModalWidget
 
         _ = PlayerModalTabs.HasClassSkills(world, _skills);
         world.CopyEquippedSkillSlots(_equippedSlots);
-        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         if (!this.TryFindHoveredSkill(in layout, mouseScreenPos.Value, out skill))
         {
             rank = 0;
@@ -600,11 +600,11 @@ internal sealed class ClassSkillsModalWidget
         text = new TooltipTextBlock(header, summary, power, cost, proc, progress);
 
         float s = layout.Scale;
-        float tipScale = 0.90f * layout.TextScale;
-        float tipW = MathF.Round(370f * s * layout.TextScale);
-        float padX = MathF.Round(12f * s);
-        float padY = MathF.Round(10f * s);
-        float gap = MathF.Round(4f * s);
+        float tipScale = 0.82f * layout.TextScale;
+        float tipW = MathF.Round(286f * s * layout.TextScale);
+        float padX = MathF.Round(10f * s);
+        float padY = MathF.Round(8f * s);
+        float gap = MathF.Round(3f * s);
         float innerW = tipW - (padX * 2f);
 
         float totalH = (padY * 2f)
@@ -684,11 +684,11 @@ internal sealed class ClassSkillsModalWidget
     private static RectangleF GetCardRect(in PlayerModalLayout layout, int index)
     {
         float s = layout.Scale;
-        float pad = MathF.Round(12f * s);
-        float gap = MathF.Round(10f * s);
+        float pad = MathF.Round(10f * s);
+        float gap = MathF.Round(8f * s);
         float cardW = (layout.ContentW - (pad * 2f) - gap) * 0.5f;
-        float cardH = MathF.Round(78f * s);
-        float rowGap = MathF.Round(8f * s);
+        float cardH = MathF.Round(66f * s);
+        float rowGap = MathF.Round(6f * s);
         int col = index % Columns;
         int row = index / Columns;
         return new RectangleF(
@@ -702,16 +702,16 @@ internal sealed class ClassSkillsModalWidget
     {
         float s = layout.Scale;
         RectangleF card = GetCardRect(in layout, index);
-        float btnW = MathF.Round(74f * s);
-        float btnH = MathF.Round(32f * s);
-        return new RectangleF(card.Right - btnW - MathF.Round(10f * s), card.Y + MathF.Round(34f * s), btnW, btnH);
+        float btnW = MathF.Round(66f * s);
+        float btnH = MathF.Round(26f * s);
+        return new RectangleF(card.Right - btnW - MathF.Round(8f * s), card.Y + MathF.Round(30f * s), btnW, btnH);
     }
 
     private static RectangleF GetBarStripRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
-        float pad = MathF.Round(12f * s);
-        float stripH = MathF.Round(68f * s);
+        float pad = MathF.Round(10f * s);
+        float stripH = MathF.Round(56f * s);
         return new RectangleF(
             layout.ContentX + pad,
             layout.ContentY + layout.ContentH - stripH - pad,
@@ -723,10 +723,10 @@ internal sealed class ClassSkillsModalWidget
     {
         float s = layout.Scale;
         RectangleF strip = GetBarStripRect(in layout);
-        float slotSize = MathF.Round(34f * s);
+        float slotSize = MathF.Round(30f * s);
         float gap = MathF.Round(4f * s);
-        float startX = strip.Right - MathF.Round(12f * s) - ((HudLayout.SkillBarSlotCount * slotSize) + ((HudLayout.SkillBarSlotCount - 1) * gap));
-        return new RectangleF(startX + (slotIndex * (slotSize + gap)), strip.Y + MathF.Round(17f * s), slotSize, slotSize);
+        float startX = strip.Right - MathF.Round(10f * s) - ((HudLayout.SkillBarSlotCount * slotSize) + ((HudLayout.SkillBarSlotCount - 1) * gap));
+        return new RectangleF(startX + (slotIndex * (slotSize + gap)), strip.Y + MathF.Round(13f * s), slotSize, slotSize);
     }
 
     private static bool TryFindSkill(List<SkillDefinition> list, ushort skillId, out SkillDefinition found)

@@ -345,120 +345,80 @@ internal sealed partial class ChunkGeometryBaker
 
         float s = tileSize;
         ColorRgba groundBed = this.ResolveBiomeColor(tile.Biome, tile.ColorRgba, art);
-        (ColorRgba rockBase, ColorRgba rockStrata, ColorRgba rockHighlight, ColorRgba rockShadow) = this.GetCliffPalette(tile.Biome, art);
+        (ColorRgba rockBase, _, ColorRgba rockHighlight, ColorRgba rockShadow) = this.GetCliffPalette(tile.Biome, art);
 
-        ColorRgba stairBed = new(
-            (byte)Math.Clamp((groundBed.R * 0.55f) + (rockBase.R * 0.45f), 0, 255),
-            (byte)Math.Clamp((groundBed.G * 0.55f) + (rockBase.G * 0.45f), 0, 255),
-            (byte)Math.Clamp((groundBed.B * 0.55f) + (rockBase.B * 0.45f), 0, 255),
-            255);
-        ColorRgba treadTop = new(
-            (byte)Math.Clamp(rockHighlight.R + 14, 0, 255),
-            (byte)Math.Clamp(rockHighlight.G + 14, 0, 255),
-            (byte)Math.Clamp(rockHighlight.B + 14, 0, 255),
-            255);
-        ColorRgba treadAlt = rockBase;
-        ColorRgba riserShadow = new(rockShadow.R, rockShadow.G, rockShadow.B, 225);
-        ColorRgba footShadow = new(0, 0, 0, 58);
+        // Warm natural earthen-stone pathway blended smoothly into the local ground rather than mechanical grating bars.
+        ColorRgba earthPath = BlendColor(groundBed, 0.62f, 60f, 52f, 41f);
+        ColorRgba stoneFlagLight = BlendColor(groundBed, 0.35f, 118f, 108f, 92f);
+        ColorRgba stoneFlagWarm = BlendColor(groundBed, 0.35f, 100f, 90f, 76f);
+        ColorRgba softEdgeCrease = new(rockShadow.R, rockShadow.G, rockShadow.B, 115);
+        ColorRgba curbColor = BlendColor(rockBase, 0.65f, 46f, 42f, 34f, 230);
+        ColorRgba footShadow = new(0, 0, 0, 42);
 
-        const float wallW = 4.5f;
-        const int steps = 4;
+        const float wallW = 3.5f;
+        const int steps = 3;
+        const float apron = 5f;
 
-        if (ramp is RampDirection.West or RampDirection.East)
+        bool horizontal = ramp is RampDirection.West or RampDirection.East;
+        bool extendsNegative = ramp is RampDirection.West or RampDirection.North;
+        bool mateBefore = horizontal
+            ? world.NavGrid.GetRamp(wtx, wty - 1) == ramp
+            : world.NavGrid.GetRamp(wtx - 1, wty) == ramp;
+        bool mateAfter = horizontal
+            ? world.NavGrid.GetRamp(wtx, wty + 1) == ramp
+            : world.NavGrid.GetRamp(wtx + 1, wty) == ramp;
+
+        float originA = horizontal ? x : y;
+        float originB = horizontal ? y : x;
+        float padBefore = mateBefore ? 0f : wallW;
+        float padAfter = mateAfter ? 0f : wallW;
+        float trailA = extendsNegative ? originA - apron : originA;
+        float trailLen = s + apron;
+        float innerB = originB + padBefore;
+        float innerCross = s - padBefore - padAfter;
+
+        builder.AddRectangle(OrientRect(horizontal, trailA, innerB, trailLen, innerCross), earthPath);
+        float footA = extendsNegative ? trailA - 2.5f : trailA + trailLen;
+        builder.AddRectangle(OrientRect(horizontal, footA, innerB + 1f, 2.5f, innerCross - 2f), footShadow);
+
+        if (!mateBefore)
         {
-            bool upMate = world.NavGrid.GetRamp(wtx, wty - 1) == ramp;
-            bool downMate = world.NavGrid.GetRamp(wtx, wty + 1) == ramp;
-            float padTop = upMate ? 0f : wallW;
-            float padBot = downMate ? 0f : wallW;
-            const float apron = 5f;
-            float trailX = ramp == RampDirection.West ? x - apron : x;
-            float trailW = s + apron;
-            float innerY = y + padTop;
-            float innerH = s - padTop - padBot;
-
-            // Blended compacted earthen-stone bed + gravel foot shadow.
-            builder.AddRectangle(new RectangleF(trailX, innerY, trailW, innerH), stairBed);
-            float footX = ramp == RampDirection.West ? trailX - 3f : trailX + trailW;
-            builder.AddRectangle(new RectangleF(footX, innerY + 1f, 3f, innerH - 2f), footShadow);
-
-            // Exterior carved stone curbs only on true outside edges so 2-tile stairs fuse seamlessly.
-            if (!upMate)
-            {
-                builder.AddRectangle(new RectangleF(trailX, y, trailW, wallW), rockBase);
-                builder.AddRectangle(new RectangleF(trailX, y + wallW - 1.5f, trailW, 1.5f), rockShadow);
-                builder.AddRectangle(new RectangleF(trailX, y, trailW, 1.2f), rockHighlight);
-            }
-
-            if (!downMate)
-            {
-                builder.AddRectangle(new RectangleF(trailX, y + s - wallW, trailW, wallW), rockBase);
-                builder.AddRectangle(new RectangleF(trailX, y + s - wallW, trailW, 1.2f), rockHighlight);
-                builder.AddRectangle(new RectangleF(trailX, y + s - 1.5f, trailW, 1.5f), rockShadow);
-            }
-
-            // 4 carved vertical stone treads with beveled riser drop shadows along slope.
-            float stepW = (trailW - 4f) / steps;
-            float treadY = innerY + (upMate ? 0f : 2f);
-            float treadH = innerH - (upMate ? 0f : 2f) - (downMate ? 0f : 2f);
-            for (int i = 0; i < steps; i++)
-            {
-                int logicalStep = ramp == RampDirection.West ? steps - 1 - i : i;
-                float sx = trailX + 2f + (logicalStep * stepW);
-                ColorRgba treadColor = (i & 1) == 0 ? treadTop : treadAlt;
-                builder.AddRectangle(new RectangleF(sx + 1f, treadY, MathF.Max(2f, stepW - 2.5f), treadH), treadColor);
-                float lipX = ramp == RampDirection.West ? sx : sx + stepW - 2f;
-                builder.AddRectangle(new RectangleF(lipX, treadY, 2f, treadH), riserShadow);
-                builder.AddRectangle(new RectangleF(sx + 1f, treadY, MathF.Max(2f, stepW - 2.5f), 1.2f), rockHighlight);
-            }
+            builder.AddRectangle(OrientRect(horizontal, trailA, originB, trailLen, wallW), curbColor);
+            builder.AddRectangle(OrientRect(horizontal, trailA, originB + wallW - 1f, trailLen, 1f), rockHighlight);
         }
-        else
+
+        if (!mateAfter)
         {
-            bool leftMate = world.NavGrid.GetRamp(wtx - 1, wty) == ramp;
-            bool rightMate = world.NavGrid.GetRamp(wtx + 1, wty) == ramp;
-            float padLeft = leftMate ? 0f : wallW;
-            float padRight = rightMate ? 0f : wallW;
-            const float apron = 6f;
-            float trailY = ramp == RampDirection.South ? y : y - apron;
-            float trailH = s + apron;
-            float innerX = x + padLeft;
-            float innerW = s - padLeft - padRight;
+            builder.AddRectangle(OrientRect(horizontal, trailA, originB + s - wallW, trailLen, wallW), curbColor);
+            builder.AddRectangle(OrientRect(horizontal, trailA, originB + s - wallW, trailLen, 1f), rockHighlight);
+        }
 
-            // Blended compacted earthen-stone ramp bed + bottom shadow apron.
-            builder.AddRectangle(new RectangleF(innerX, trailY, innerW, trailH), stairBed);
-            float footY = ramp == RampDirection.South ? trailY + trailH : trailY - 3f;
-            builder.AddRectangle(new RectangleF(innerX + 1f, footY, innerW - 2f, 3f), footShadow);
-
-            // Outer stone retaining walls aligned with adjacent cliff rock thickness (merged across paired tiles).
-            if (!leftMate)
-            {
-                builder.AddRectangle(new RectangleF(x, trailY, wallW, trailH), rockBase);
-                builder.AddRectangle(new RectangleF(x, trailY, 1.5f, trailH), rockShadow);
-                builder.AddRectangle(new RectangleF(x + wallW - 1.2f, trailY, 1.2f, trailH), rockHighlight);
-            }
-
-            if (!rightMate)
-            {
-                builder.AddRectangle(new RectangleF(x + s - wallW, trailY, wallW, trailH), rockBase);
-                builder.AddRectangle(new RectangleF(x + s - wallW, trailY, 1.2f, trailH), rockHighlight);
-                builder.AddRectangle(new RectangleF(x + s - 1.5f, trailY, 1.5f, trailH), rockShadow);
-            }
-
-            // 4 crisp horizontal carved stone stair treads with sunlit top edge and dark riser underneath.
-            float stepH = (trailH - 4f) / steps;
-            float treadX = innerX + (leftMate ? 0f : 2f);
-            float treadW = innerW - (leftMate ? 0f : 2f) - (rightMate ? 0f : 2f);
-            for (int i = 0; i < steps; i++)
-            {
-                int logicalStep = ramp == RampDirection.North ? steps - 1 - i : i;
-                float sy = trailY + 2f + (logicalStep * stepH);
-                ColorRgba treadColor = (i & 1) == 0 ? treadTop : treadAlt;
-                float slabH = MathF.Max(2f, stepH - 2.5f);
-                builder.AddRectangle(new RectangleF(treadX, sy, treadW, slabH), treadColor);
-                builder.AddRectangle(new RectangleF(treadX, sy, treadW, 1.2f), rockStrata);
-                builder.AddRectangle(new RectangleF(treadX, sy + slabH, treadW, 2.2f), riserShadow);
-            }
+        float stepSpan = (trailLen - 4f) / steps;
+        float flagB = innerB + (mateBefore ? 0f : 2f);
+        float flagCross = innerCross - (mateBefore ? 0f : 2f) - (mateAfter ? 0f : 2f);
+        float slabSpan = MathF.Max(3f, stepSpan - 2f);
+        for (int i = 0; i < steps; i++)
+        {
+            int logicalStep = extendsNegative ? steps - 1 - i : i;
+            float sa = trailA + 2f + (logicalStep * stepSpan);
+            ColorRgba tone = (i & 1) == 0 ? stoneFlagLight : stoneFlagWarm;
+            builder.AddRectangle(OrientRect(horizontal, sa + 0.5f, flagB, slabSpan, flagCross), tone);
+            float creaseA = extendsNegative ? sa : sa + slabSpan + 0.5f;
+            builder.AddRectangle(OrientRect(horizontal, creaseA, flagB, 1.5f, flagCross), softEdgeCrease);
         }
     }
+
+    private static RectangleF OrientRect(bool horizontal, float axisPos, float crossPos, float axisLen, float crossLen) =>
+        horizontal
+            ? new RectangleF(axisPos, crossPos, axisLen, crossLen)
+            : new RectangleF(crossPos, axisPos, crossLen, axisLen);
+
+    private static ColorRgba BlendColor(ColorRgba source, float weight, float rBias, float gBias, float bBias, byte alpha = 255) =>
+        new(
+            (byte)Math.Clamp((source.R * weight) + rBias, 0, 255),
+            (byte)Math.Clamp((source.G * weight) + gBias, 0, 255),
+            (byte)Math.Clamp((source.B * weight) + bBias, 0, 255),
+            alpha);
 
     private static void BakeTileBuildings(
         ChunkMeshBuilder builder,
