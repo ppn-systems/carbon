@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading;
@@ -762,7 +763,7 @@ public sealed partial class MultiplayerSession
         int cx0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _tileSize));
         int cy0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _tileSize));
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
-        int count = _chunkRequests.Collect(cx0, cy0, keys);
+        int count = _chunkRequests.Collect(cx0, cy0, NowSeconds(), keys);
         for (int i = 0; i < count; i++)
         {
             (int cx, int cy) = Chunk2D.UnpackKey(keys[i]);
@@ -770,19 +771,25 @@ public sealed partial class MultiplayerSession
         }
     }
 
+    private static double NowSeconds() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+
     private async Task SyncChunkDeltaAsync(int cx, int cy)
     {
         long key = Chunk2D.PackKey(cx, cy);
-        TcpSession? tcp = _tcpSession;
-        if (tcp is null || !tcp.IsConnected)
-        {
-            _chunkRequests.Completed(key, ChunkRequestOutcome.Failed);
-            return;
-        }
-
-        bool receivedDelta = false;
+        bool gateAcquired = false;
         try
         {
+            await _chunkSyncGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
+            gateAcquired = true;
+
+            TcpSession? tcp = _tcpSession;
+            if (tcp is null || !tcp.IsConnected)
+            {
+                _chunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
+                return;
+            }
+
+            bool receivedDelta = false;
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
             using PacketScope<MapChunkRequest> reqLease = PacketFactory<MapChunkRequest>.Acquire();
             reqLease.Value.ChunkX = cx;
@@ -792,7 +799,7 @@ public sealed partial class MultiplayerSession
             await foreach (MapChunkDelta packet in tcp.StreamAsync<MapChunkDelta>(
                 reqLease.Value,
                 reqOpts,
-                CancellationToken.None).ConfigureAwait(false))
+                _disposeCts.Token).ConfigureAwait(false))
             {
                 if (packet.IsTerminator)
                 {
@@ -806,11 +813,24 @@ public sealed partial class MultiplayerSession
                 this.PostWorldMutation(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta));
             }
 
-            _chunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta);
+            _chunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta, NowSeconds());
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _chunkRequests.Completed(key, ChunkRequestOutcome.Failed);
+            _chunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
+        }
+        finally
+        {
+            if (gateAcquired)
+            {
+                try
+                {
+                    _ = _chunkSyncGate.Release();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            }
         }
     }
 

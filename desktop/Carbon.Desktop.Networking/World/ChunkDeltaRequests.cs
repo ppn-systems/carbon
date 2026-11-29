@@ -9,52 +9,83 @@ namespace Carbon.Desktop.Networking.World;
 
 /// <summary>
 /// Which chunk deltas the client has asked the server for, around the local player (the ring of <see cref="Radius"/>
-/// chunks). Called from the frame (<see cref="Collect"/>) and from request completions (<see cref="Completed"/>).
-/// Requests go out when the player's chunk changes, and a request that brought no delta is forgotten, so the next chunk
-/// change asks again (audit SA-10): the server refuses a chunk beyond its reach of the player, and a client whose
-/// predicted position ran two chunks ahead (after a stall) would otherwise never load that chunk's buildings or edits.
+/// chunks). Called from the frame (<see cref="Collect(int, int, double, Span{long})"/>) and from request completions
+/// (<see cref="Completed(long, ChunkRequestOutcome, double)"/>). Requests go out nearest-first when the player's
+/// chunk changes; failed requests enter a short cooldown so they retry even while the player stays in the same chunk.
 /// </summary>
 internal sealed class ChunkDeltaRequests
 {
     /// <summary>Chunks requested around the player's chunk, on each axis (the server's stream radius).</summary>
     public const int Radius = 2;
 
-    /// <summary>The most chunks one <see cref="Collect"/> can return.</summary>
+    /// <summary>Cooldown in seconds before a failed chunk delta request is retried while standing in the same chunk.</summary>
+    public const double FailedRetryDelaySeconds = 1.0;
+
+    /// <summary>The most chunks one <see cref="Collect(int, int, double, Span{long})"/> can return.</summary>
     public const int MaxPerCollect = ((2 * Radius) + 1) * ((2 * Radius) + 1);
 
     private readonly Lock _gate = new();
     private readonly HashSet<long> _requested = [];
+    private readonly Dictionary<long, double> _retryAfter = [];
     private long _center = long.MinValue;
 
     /// <summary>
-    /// When the player's chunk changed since the last call, writes the packed keys of the chunks around
-    /// (<paramref name="centerChunkX"/>, <paramref name="centerChunkY"/>) that are not requested yet into
-    /// <paramref name="output"/>, and marks them requested. Writes nothing while the player stays in the same chunk.
+    /// Collects missing or retry-ready chunk keys around (<paramref name="centerChunkX"/>, <paramref name="centerChunkY"/>)
+    /// nearest-first into <paramref name="output"/> without considering timed retries.
+    /// </summary>
+    public int Collect(int centerChunkX, int centerChunkY, Span<long> output) =>
+        this.Collect(centerChunkX, centerChunkY, nowSeconds: 0d, output);
+
+    /// <summary>
+    /// Collects chunk keys around (<paramref name="centerChunkX"/>, <paramref name="centerChunkY"/>) nearest-first into
+    /// <paramref name="output"/>: all unrequested chunks when the player's chunk changed, plus any previously failed
+    /// chunks in range whose retry cooldown has elapsed by <paramref name="nowSeconds"/>.
     /// </summary>
     /// <param name="centerChunkX">The player's chunk X.</param>
     /// <param name="centerChunkY">The player's chunk Y.</param>
+    /// <param name="nowSeconds">Monotonic current time in seconds.</param>
     /// <param name="output">At least <see cref="MaxPerCollect"/> keys.</param>
     /// <returns>How many keys were written.</returns>
-    public int Collect(int centerChunkX, int centerChunkY, Span<long> output)
+    public int Collect(int centerChunkX, int centerChunkY, double nowSeconds, Span<long> output)
     {
         int count = 0;
         long center = Chunk2D.PackKey(centerChunkX, centerChunkY);
         lock (_gate)
         {
-            if (center == _center)
+            bool centerChanged = center != _center;
+            if (!centerChanged && _retryAfter.Count == 0)
             {
                 return 0;
             }
 
             _center = center;
-            for (int dy = -Radius; dy <= Radius; dy++)
+            for (int ring = 0; ring <= Radius; ring++)
             {
-                for (int dx = -Radius; dx <= Radius; dx++)
+                for (int dy = -ring; dy <= ring; dy++)
                 {
-                    long key = Chunk2D.PackKey(centerChunkX + dx, centerChunkY + dy);
-                    if (_requested.Add(key))
+                    for (int dx = -ring; dx <= ring; dx++)
                     {
-                        output[count++] = key;
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring)
+                        {
+                            continue;
+                        }
+
+                        long key = Chunk2D.PackKey(centerChunkX + dx, centerChunkY + dy);
+                        if (centerChanged)
+                        {
+                            if (_requested.Add(key))
+                            {
+                                _ = _retryAfter.Remove(key);
+                                output[count++] = key;
+                            }
+                        }
+                        else if (_retryAfter.TryGetValue(key, out double retryAt) &&
+                            retryAt <= nowSeconds &&
+                            _requested.Add(key))
+                        {
+                            _ = _retryAfter.Remove(key);
+                            output[count++] = key;
+                        }
                     }
                 }
             }
@@ -64,31 +95,48 @@ internal sealed class ChunkDeltaRequests
     }
 
     /// <summary>
-    /// A request ended. One that failed or brought no delta (an unmodified chunk, or one the server refused) is forgotten,
-    /// so it is asked again at the next chunk change. A chunk whose delta arrived is never asked again; its later changes
-    /// arrive live.
+    /// Records completion of a chunk delta request at time zero.
+    /// </summary>
+    public void Completed(long key, ChunkRequestOutcome outcome) =>
+        this.Completed(key, outcome, nowSeconds: 0d);
+
+    /// <summary>
+    /// Records completion of a chunk delta request. A request that succeeded stays marked loaded; one that returned no
+    /// delta is asked again on the next chunk change; one that failed is eligible for retry after
+    /// <see cref="FailedRetryDelaySeconds"/> even within the same chunk.
     /// </summary>
     /// <param name="key">The chunk's packed key.</param>
     /// <param name="outcome">How it ended.</param>
-    public void Completed(long key, ChunkRequestOutcome outcome)
+    /// <param name="nowSeconds">Monotonic current time in seconds.</param>
+    public void Completed(long key, ChunkRequestOutcome outcome, double nowSeconds)
     {
-        if (outcome == ChunkRequestOutcome.Delta)
-        {
-            return;
-        }
-
         lock (_gate)
         {
+            if (outcome == ChunkRequestOutcome.Delta)
+            {
+                _ = _retryAfter.Remove(key);
+                return;
+            }
+
             _ = _requested.Remove(key);
+            if (outcome == ChunkRequestOutcome.Failed)
+            {
+                _retryAfter[key] = nowSeconds + FailedRetryDelaySeconds;
+            }
+            else
+            {
+                _ = _retryAfter.Remove(key);
+            }
         }
     }
 
-    /// <summary>Forgets every request (a new world or a reconnect).</summary>
+    /// <summary>Forgets every request and scheduled retry (a new world or a reconnect).</summary>
     public void Reset()
     {
         lock (_gate)
         {
             _requested.Clear();
+            _retryAfter.Clear();
             _center = long.MinValue;
         }
     }

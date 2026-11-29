@@ -51,6 +51,7 @@ public sealed partial class MultiplayerSession : IWorldSession
 {
     private const double InterpolationDelaySeconds = 0.065;
     private const float IdleKeepAliveSeconds = 2.5f;
+    private const int MaxConcurrentChunkSyncs = 4;
 
     private readonly DesktopOptions _options;
     private readonly SyncedItemCatalog _items = new();
@@ -81,6 +82,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly PredictionReconciler _reconciler = new(128);
     private readonly SemaphoreSlim _connectGate = new(1, 1);
     private readonly SemaphoreSlim _udpGate = new(1, 1);
+    private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
     private readonly CancellationTokenSource _disposeCts = new();
     private readonly Lock _worldGate = new();
     private int _disposedFlag;
@@ -924,6 +926,7 @@ public sealed partial class MultiplayerSession : IWorldSession
         _sessionCts = null;
         _connectGate.Dispose();
         _udpGate.Dispose();
+        _chunkSyncGate.Dispose();
         _disposeCts.Dispose();
     }
 
