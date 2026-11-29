@@ -175,6 +175,12 @@ public sealed class VectorArtCatalogTests
         {
             lib!.TryGetItem(item.Id, out CompiledItemVectorArt? itemArt).Should().BeTrue($"item {item.Id} ({item.DisplayName}) must have compiled cvg.json art");
             itemArt.Should().NotBeNull();
+            if ((item.Capabilities & ToolCapabilities.RangedBow) != 0)
+            {
+                itemArt!.IsHeldVisible.Should().BeTrue($"bow '{item.DisplayName}' must be visible when held");
+                itemArt.Shapes.Count(s => s.Kind == VectorShapeKind.Capsule).Should().BeGreaterThanOrEqualTo(3, $"bow '{item.DisplayName}' must define upper, riser, and lower capsule limbs");
+                itemArt.Shapes.Should().NotContain(s => s.Kind == VectorShapeKind.Ring, $"bow '{item.DisplayName}' must not use a ring placeholder");
+            }
         }
 
         lib!.TryGetUiIcon("coin", out CompiledItemVectorArt? coinIcon).Should().BeTrue("the wallet HUD needs a gold coin icon");
