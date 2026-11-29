@@ -137,14 +137,19 @@ public sealed class PlayerActionServiceTests
         Entity mob = h.SpawnMonster(health: 500f);
         h.Simulation.Entities.SetTransform(mob, new Transform2D(new Vector2(20f, 0f)));
 
-        // Heavy skill (Thunderstrike, 0.80s cast lock = 24 ticks at 30 Hz) locks skill chaining and normal attacks.
+        SkillCatalog.Skills.TryGet(SkillCatalog.ThunderstrikeId, out SkillDefinition? thunderDef).Should().BeTrue();
+        SkillCatalog.Skills.TryGet(SkillCatalog.ShadowDashId, out SkillDefinition? dashDef).Should().BeTrue();
+        uint thunderLockTicks = (uint)MathF.Ceiling(thunderDef!.CastLockSeconds * 30f);
+        uint dashLockTicks = (uint)MathF.Ceiling(dashDef!.CastLockSeconds * 30f);
+
+        // Heavy skill (Thunderstrike, 1.00s cast lock = 30 ticks at 30 Hz) locks skill chaining and normal attacks.
         h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.ThunderstrikeId);
         h.Actions.Attack(h.Player);
         float manaAfterThunder = h.Player.CurrentMana;
 
         h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeFalse();
 
-        // Advance 5 ticks (~0.17s) inside 0.80s lock: ShadowDash must be blocked, and normal attack must be blocked.
+        // Advance 5 ticks (~0.17s) inside lock: ShadowDash must be blocked, and normal attack must be blocked.
         h.Tick += 5;
         h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.ShadowDashId);
         h.Actions.Attack(h.Player);
@@ -155,17 +160,17 @@ public sealed class PlayerActionServiceTests
         h.Actions.Attack(h.Player);
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(500f, "basic attacks must be locked while skill cast lock is active");
 
-        // Advance past Thunderstrike's 24-tick lock (5 + 20 = 25 ticks): normal attack and ShadowDash unlock cleanly.
-        h.Tick += 20;
+        // Advance past Thunderstrike's cast lock: normal attack and ShadowDash unlock cleanly.
+        h.Tick += thunderLockTicks - 4;
         h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeTrue();
 
         h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.ShadowDashId);
         h.Actions.Attack(h.Player);
         h.Player.CurrentMana.Should().BeLessThan(manaAfterThunder, "second skill succeeds once cast lock expires");
-        h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeFalse("ShadowDash starts its shorter 0.35s cast lock");
+        h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeFalse("ShadowDash starts its shorter 0.45s cast lock");
 
-        // Advance past ShadowDash's shorter 0.35s lock (11 ticks at 30 Hz) -> normal attack works again.
-        h.Tick += 11;
+        // Advance past ShadowDash's shorter lock -> normal attack works again.
+        h.Tick += dashLockTicks + 1;
         h.Simulation.Entities.SetTransform(mob, new Transform2D(h.Simulation.Entities.GetTransform(h.Player.Entity).Position + new Vector2(18f, 0f)));
         h.Player.PendingAttackAim = h.Simulation.Entities.GetTransform(mob).Position;
         h.Player.PendingAttackAbility = 0;

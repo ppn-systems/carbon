@@ -177,13 +177,17 @@ public sealed class SkillCatalogTests
             SkillSpec r1 = def.EvaluateRank(1);
             SkillSpec r5 = def.EvaluateRank(def.MaxRank);
             r5.CooldownSeconds.Should().BeLessThanOrEqualTo(r1.CooldownSeconds);
-            r5.CooldownSeconds.Should().BeGreaterThanOrEqualTo(3.4f, $"{def.Code} must not spam faster than 3.4s even at MaxRank");
+            r5.CooldownSeconds.Should().BeGreaterThanOrEqualTo(5.5f, $"{def.Code} must maintain long anti-spam cooldown even at MaxRank");
         }
 
+        SkillCatalog.Skills.TryGet(SkillCatalog.WhirlwindId, out SkillDefinition? whirlwind).Should().BeTrue();
+        SkillCatalog.Skills.TryGet(SkillCatalog.ThunderstrikeId, out SkillDefinition? thunder).Should().BeTrue();
+        thunder!.EvaluateRank(1).CooldownSeconds.Should().BeGreaterThan(whirlwind!.EvaluateRank(1).CooldownSeconds, "stronger heavy skills scale with longer cooldowns");
+
         SkillCatalog.Skills.TryGet(SkillCatalog.IronAegisId, out SkillDefinition? aegis).Should().BeTrue();
-        aegis!.EvaluateRank(aegis.MaxRank).CooldownSeconds.Should().BeGreaterThanOrEqualTo(12.0f, "8s Iron Aegis buff cannot have 100% uptime");
+        aegis!.EvaluateRank(aegis.MaxRank).CooldownSeconds.Should().BeGreaterThanOrEqualTo(18.0f, "8s Iron Aegis buff cannot have permanent uptime");
 
         SkillCatalog.Skills.TryGet(SkillCatalog.VitalSurgeId, out SkillDefinition? surge).Should().BeTrue();
-        surge!.EvaluateRank(surge.MaxRank).CooldownSeconds.Should().BeGreaterThanOrEqualTo(9.5f);
+        surge!.EvaluateRank(surge.MaxRank).CooldownSeconds.Should().BeGreaterThanOrEqualTo(16.0f);
     }
 }
