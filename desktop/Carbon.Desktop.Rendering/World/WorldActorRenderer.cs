@@ -67,6 +67,26 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         _slowTrailTime = animTime;
         _slowTrail.Draw(batch, col.Radius * 1.1f);
 
+        ActionState action = ShownAction(world.CurrentAction, impact);
+        Vector2 facing = action.IsActive
+            ? action.AimDirection
+            : (world.LocalFacingDirection.LengthSquared() > 1e-4f ? world.LocalFacingDirection : world.LastAttackDirection);
+        Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
+        bool downed = previewDowned || world.LocalDeath is not null;
+        bool moving = velocity.LengthSquared() > 9f;
+        string clip = downed ? DownedClip : ResolveCharacterClip(action, world.AttackSwingTimer, moving);
+        bool isNorm = downed || action.IsActive || world.AttackSwingTimer > 0f;
+        RestMode restMode = downed || wade.IsWading ? RestMode.None : world.LocalPlayerRestMode;
+        string? restClip = !isNorm && !moving ? RestClip(restMode) : null;
+        if (!isNorm && SwimClip(wade.State) is string swimClip)
+        {
+            clip = swimClip; // ADR-032: strokes on the surface, a breaststroke under it
+        }
+        else if (restClip is not null)
+        {
+            clip = restClip;
+        }
+
         if (wade.IsWading)
         {
             WadingRenderer.DrawBehind(batch, footPos, in wade, animTime, 1u);
@@ -74,20 +94,10 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         else
         {
             DrawActorShadow(batch, in sun, footPos, col.Radius);
-            batch.DrawCircle(footPos, col.Radius + 3.5f, new ColorRgba(56, 189, 248, 150), 14, 1.3f);
-        }
-
-        ActionState action = ShownAction(world.CurrentAction, impact);
-        Vector2 facing = action.IsActive
-            ? action.AimDirection
-            : (world.LocalFacingDirection.LengthSquared() > 1e-4f ? world.LocalFacingDirection : world.LastAttackDirection);
-        Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
-        bool downed = previewDowned || world.LocalDeath is not null;
-        string clip = downed ? DownedClip : ResolveCharacterClip(action, world.AttackSwingTimer, velocity.LengthSquared() > 9f);
-        bool isNorm = downed || action.IsActive || world.AttackSwingTimer > 0f;
-        if (!isNorm && SwimClip(wade.State) is string swimClip)
-        {
-            clip = swimClip; // ADR-032: strokes on the surface, a breaststroke under it
+            ColorRgba footRing = restClip is not null
+                ? ResolveRestRingColor(restMode, animTime)
+                : new ColorRgba(56, 189, 248, 150);
+            batch.DrawCircle(footPos, col.Radius + 3.5f, footRing, 14, 1.3f);
         }
 
         float eval = downed
@@ -105,7 +115,9 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
             world.CopyInventorySlots(slots);
             ItemSlot activeItem = world.SelectedHotbarSlot < slots.Length ? slots[world.SelectedHotbarSlot] : ItemSlot.Empty;
-            uint shownId = action.IsActive && action.EquippedItemId != 0U ? action.EquippedItemId : activeItem.ItemId;
+            uint shownId = restClip is not null
+                ? 0U
+                : (action.IsActive && action.EquippedItemId != 0U ? action.EquippedItemId : activeItem.ItemId);
             CompiledItemVectorArt? equipped = null;
             if (shownId != 0U)
             {
@@ -134,7 +146,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 palette,
                 loadout,
                 art);
-            if (!downed)
+            if (!downed && restClip is null)
             {
                 WeaponTrailRenderer.Draw(batch, rig, equipped, footPos + new Vector2(0f, wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
             }
@@ -142,6 +154,11 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         else
         {
             batch.FillCircle(entityPos, col.Radius, new ColorRgba(56, 189, 248, 255));
+        }
+
+        if (restClip is not null)
+        {
+            DrawRestFeedback(batch, footPos, restMode, animTime);
         }
 
         WadingRenderer.DrawFront(batch, art, tileSize, footPos, in wade, velocity, animTime, 1u);
@@ -425,6 +442,13 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         _ => null,
     };
 
+    public static string? RestClip(RestMode mode) => mode switch
+    {
+        RestMode.Sitting => "sit",
+        RestMode.Sleeping or RestMode.SleepingComfortable => "sleep",
+        RestMode.None or _ => null,
+    };
+
     public static string ResolveCharacterClip(ActionState action, float attackSwingTimer, bool moving)
     {
         if (action.IsActive && HeroAttackPose.ClipName(HeroAttackTiming.StyleOf(action.Kind, action.ComboStep)) is string attackClip)
@@ -601,5 +625,80 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 batch.FillTriangle(pos + (vel * 8.5f), pos + (vel * 2f) + (perp * 2.8f), pos + (vel * 2f) - (perp * 2.8f), new ColorRgba(248, 250, 252, 255));
                 break;
         }
+    }
+
+    private static ColorRgba ResolveRestRingColor(RestMode mode, float animTime)
+    {
+        float pulse = 0.5f + (0.5f * MathF.Sin(animTime * 2.6f));
+        byte alpha = (byte)(125f + (pulse * 70f));
+        return mode == RestMode.SleepingComfortable
+            ? new ColorRgba(238, 212, 148, alpha)
+            : new ColorRgba(148, 140, 232, alpha);
+    }
+
+    private static void DrawRestFeedback(GeometryBatch batch, Vector2 footPos, RestMode mode, float animTime)
+    {
+        bool sleeping = mode is RestMode.Sleeping or RestMode.SleepingComfortable;
+        if (sleeping)
+        {
+            ColorRgba baseCol = mode == RestMode.SleepingComfortable
+                ? new ColorRgba(253, 230, 138, 255)
+                : new ColorRgba(199, 210, 254, 255);
+            const int count = 3;
+            for (int i = 0; i < count; i++)
+            {
+                float phase = ((animTime * 0.45f) + (i / (float)count)) % 1f;
+                float fade = MathF.Sin(phase * MathF.PI);
+                byte alpha = (byte)Math.Clamp((int)(fade * 225f), 0, 255);
+                if (alpha == 0)
+                {
+                    continue;
+                }
+
+                float swayX = MathF.Sin((phase * MathF.Tau) + (i * 1.4f)) * 2.6f;
+                Vector2 center = footPos + new Vector2(8f + (phase * 7f) + swayX, -14f - (phase * 18f));
+                float size = 2.6f + (phase * 2.2f);
+                DrawZGlyph(batch, center, size, new ColorRgba(baseCol.R, baseCol.G, baseCol.B, alpha), 1.35f);
+            }
+
+            return;
+        }
+
+        // Sitting rest: calm rising ambient recovery motes + subtle floating 'z'.
+        ColorRgba moteCol = new(167, 139, 250, 255);
+        for (int i = 0; i < 2; i++)
+        {
+            float phase = ((animTime * 0.55f) + (i * 0.5f)) % 1f;
+            float fade = MathF.Sin(phase * MathF.PI);
+            byte alpha = (byte)Math.Clamp((int)(fade * 210f), 0, 255);
+            if (alpha == 0)
+            {
+                continue;
+            }
+
+            float side = i == 0 ? -7f : 7f;
+            float sway = MathF.Sin((phase * MathF.Tau) + i) * 2.0f;
+            Vector2 pos = footPos + new Vector2(side + sway, -12f - (phase * 16f));
+            batch.FillCircle(pos, 1.4f + (phase * 0.9f), new ColorRgba(moteCol.R, moteCol.G, moteCol.B, alpha), 8);
+        }
+
+        float zPhase = animTime * 0.48f % 1f;
+        byte zAlpha = (byte)Math.Clamp((int)(MathF.Sin(zPhase * MathF.PI) * 190f), 0, 255);
+        if (zAlpha > 0)
+        {
+            Vector2 zCenter = footPos + new Vector2(7f + (MathF.Sin(zPhase * MathF.Tau) * 1.8f), -22f - (zPhase * 11f));
+            DrawZGlyph(batch, zCenter, 2.2f + (zPhase * 1.1f), new ColorRgba(196, 181, 253, zAlpha), 1.2f);
+        }
+    }
+
+    private static void DrawZGlyph(GeometryBatch batch, Vector2 center, float halfSize, ColorRgba color, float thickness)
+    {
+        Vector2 topLeft = new(center.X - halfSize, center.Y - halfSize);
+        Vector2 topRight = new(center.X + halfSize, center.Y - halfSize);
+        Vector2 botLeft = new(center.X - halfSize, center.Y + halfSize);
+        Vector2 botRight = new(center.X + halfSize, center.Y + halfSize);
+        batch.DrawLine(topLeft, topRight, color, thickness);
+        batch.DrawLine(topRight, botLeft, color, thickness);
+        batch.DrawLine(botLeft, botRight, color, thickness);
     }
 }

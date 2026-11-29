@@ -56,7 +56,7 @@ public sealed class BodyRigParityTests
         lib.TryGetCharacterRig(otherRig, out CompiledVectorRig? other).Should().BeTrue();
 
         string[] referenceClips = [.. reference!.ClipNames.Order(StringComparer.Ordinal)];
-        referenceClips.Should().Contain(["idle", "walk", "slash", "chop", "mine", "cast", "swim", "dive", "downed"]);
+        referenceClips.Should().Contain(["idle", "walk", "slash", "chop", "mine", "cast", "swim", "dive", "downed", "sit", "sleep"]);
         other!.ClipNames.Order(StringComparer.Ordinal).Should().Equal(referenceClips, $"{otherRig} must play every clip of {referenceRig}");
 
         Span<BonePose> a = stackalloc BonePose[(int)VectorBoneId.Count];
@@ -73,6 +73,22 @@ public sealed class BodyRigParityTests
                 }
             }
         }
+    }
+
+    [Fact]
+    public void RestClip_MapsEveryActiveRestModeToALoopingHeroClip()
+    {
+        Carbon.Desktop.Rendering.World.WorldSceneRenderer.RestClip(Carbon.Contracts.Entities.RestMode.None).Should().BeNull();
+        Carbon.Desktop.Rendering.World.WorldSceneRenderer.RestClip(Carbon.Contracts.Entities.RestMode.Sitting).Should().Be("sit");
+        Carbon.Desktop.Rendering.World.WorldSceneRenderer.RestClip(Carbon.Contracts.Entities.RestMode.Sleeping).Should().Be("sleep");
+        Carbon.Desktop.Rendering.World.WorldSceneRenderer.RestClip(Carbon.Contracts.Entities.RestMode.SleepingComfortable).Should().Be("sleep");
+
+        CarbonVectorArtLibrary lib = s_art.Value.Library;
+        lib.TryGetCharacterRig("characters/base_hero.cvg.json", out CompiledVectorRig? hero).Should().BeTrue();
+        hero!.TryGetAnimation("sit", out CompiledVectorAnimation? sit).Should().BeTrue();
+        hero.TryGetAnimation("sleep", out CompiledVectorAnimation? sleep).Should().BeTrue();
+        sit!.Loop.Should().BeTrue();
+        sleep!.Loop.Should().BeTrue();
     }
 
     [Theory]

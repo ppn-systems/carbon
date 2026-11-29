@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Silk.NET.OpenGL;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -462,6 +463,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
     /// <summary>Gets the character clip for a swim state (ADR-032, <c>base_hero.cvg.json</c>), or <see langword="null"/> out of deep water.</summary>
     internal static string? SwimClip(SwimState state) => WorldActorRenderer.SwimClip(state);
+
+    /// <summary>Gets the character clip for an active rest mode (<c>base_hero.cvg.json</c>), or <see langword="null"/> while awake.</summary>
+    internal static string? RestClip(RestMode mode) => WorldActorRenderer.RestClip(mode);
 
     /// <summary>Gets the hero rig clip for the local player's action (<c>base_hero.cvg.json</c>).</summary>
     public static string ResolveCharacterClip(ActionState action, float attackSwingTimer, bool moving) =>

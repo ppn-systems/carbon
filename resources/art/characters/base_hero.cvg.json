@@ -2134,6 +2134,104 @@
           }
         }
       ]
+    },
+    "sit": {
+      "duration": 2.0,
+      "loop": true,
+      "tracks": [
+        {
+          "t": 0.0,
+          "bones": {
+            "cape": { "dy": 6.4, "rotDeg": 4.0, "scaleY": 0.85 },
+            "legLeft": { "dx": -1.8, "dy": 5.2, "rotDeg": 58.0, "scaleY": 0.72 },
+            "legRight": { "dx": 1.8, "dy": 5.2, "rotDeg": -58.0, "scaleY": 0.72 },
+            "body": { "dy": 6.4, "scaleX": 1.0, "scaleY": 0.98 },
+            "armBack": { "dy": 6.2, "rotDeg": 22.0 },
+            "armFront": { "dy": 6.2, "rotDeg": -22.0 },
+            "head": { "dy": 6.6, "rotDeg": 4.0 },
+            "headgear": { "dy": 6.6, "rotDeg": 4.0 },
+            "aura": { "dy": 6.4 }
+          }
+        },
+        {
+          "t": 0.5,
+          "ease": "inOut",
+          "bones": {
+            "cape": { "dy": 7.1, "rotDeg": -2.0, "scaleY": 0.85 },
+            "legLeft": { "dx": -1.8, "dy": 5.2, "rotDeg": 58.0, "scaleY": 0.72 },
+            "legRight": { "dx": 1.8, "dy": 5.2, "rotDeg": -58.0, "scaleY": 0.72 },
+            "body": { "dy": 7.1, "scaleX": 1.03, "scaleY": 0.95 },
+            "armBack": { "dy": 6.9, "rotDeg": 17.0 },
+            "armFront": { "dy": 6.9, "rotDeg": -17.0 },
+            "head": { "dy": 7.5, "rotDeg": 9.0 },
+            "headgear": { "dy": 7.5, "rotDeg": 9.0 },
+            "aura": { "dy": 7.1 }
+          }
+        },
+        {
+          "t": 1.0,
+          "bones": {
+            "cape": { "dy": 6.4, "rotDeg": 4.0, "scaleY": 0.85 },
+            "legLeft": { "dx": -1.8, "dy": 5.2, "rotDeg": 58.0, "scaleY": 0.72 },
+            "legRight": { "dx": 1.8, "dy": 5.2, "rotDeg": -58.0, "scaleY": 0.72 },
+            "body": { "dy": 6.4, "scaleX": 1.0, "scaleY": 0.98 },
+            "armBack": { "dy": 6.2, "rotDeg": 22.0 },
+            "armFront": { "dy": 6.2, "rotDeg": -22.0 },
+            "head": { "dy": 6.6, "rotDeg": 4.0 },
+            "headgear": { "dy": 6.6, "rotDeg": 4.0 },
+            "aura": { "dy": 6.4 }
+          }
+        }
+      ]
+    },
+    "sleep": {
+      "duration": 2.6,
+      "loop": true,
+      "tracks": [
+        {
+          "t": 0.0,
+          "bones": {
+            "cape": { "rotDeg": 86.0, "dx": 7.5, "dy": 18.5 },
+            "legLeft": { "rotDeg": 84.0, "dx": 0.5, "dy": 8.6 },
+            "legRight": { "rotDeg": 86.0, "dx": -2.2, "dy": 12.6 },
+            "body": { "rotDeg": 86.0, "dx": 2.4, "dy": 14.2, "scaleX": 1.0, "scaleY": 1.0 },
+            "armBack": { "rotDeg": 78.0, "dx": 10.0, "dy": 12.2 },
+            "armFront": { "rotDeg": 94.0, "dx": 2.2, "dy": 21.8 },
+            "head": { "rotDeg": 88.0, "dx": 9.4, "dy": 19.6 },
+            "headgear": { "rotDeg": 88.0, "dx": 14.4, "dy": 24.0 },
+            "aura": { "rotDeg": 86.0, "dx": 10.6, "dy": 21.0 }
+          }
+        },
+        {
+          "t": 0.5,
+          "ease": "inOut",
+          "bones": {
+            "cape": { "rotDeg": 85.0, "dx": 7.4, "dy": 18.0 },
+            "legLeft": { "rotDeg": 84.0, "dx": 0.5, "dy": 8.6 },
+            "legRight": { "rotDeg": 86.0, "dx": -2.2, "dy": 12.6 },
+            "body": { "rotDeg": 85.0, "dx": 2.3, "dy": 13.4, "scaleX": 1.04, "scaleY": 0.97 },
+            "armBack": { "rotDeg": 75.0, "dx": 9.8, "dy": 11.7 },
+            "armFront": { "rotDeg": 91.0, "dx": 2.0, "dy": 21.3 },
+            "head": { "rotDeg": 85.0, "dx": 9.2, "dy": 19.0 },
+            "headgear": { "rotDeg": 85.0, "dx": 14.2, "dy": 23.4 },
+            "aura": { "rotDeg": 85.0, "dx": 10.4, "dy": 20.5 }
+          }
+        },
+        {
+          "t": 1.0,
+          "bones": {
+            "cape": { "rotDeg": 86.0, "dx": 7.5, "dy": 18.5 },
+            "legLeft": { "rotDeg": 84.0, "dx": 0.5, "dy": 8.6 },
+            "legRight": { "rotDeg": 86.0, "dx": -2.2, "dy": 12.6 },
+            "body": { "rotDeg": 86.0, "dx": 2.4, "dy": 14.2, "scaleX": 1.0, "scaleY": 1.0 },
+            "armBack": { "rotDeg": 78.0, "dx": 10.0, "dy": 12.2 },
+            "armFront": { "rotDeg": 94.0, "dx": 2.2, "dy": 21.8 },
+            "head": { "rotDeg": 88.0, "dx": 9.4, "dy": 19.6 },
+            "headgear": { "rotDeg": 88.0, "dx": 14.4, "dy": 24.0 },
+            "aura": { "rotDeg": 86.0, "dx": 10.6, "dy": 21.0 }
+          }
+        }
+      ]
     }
   },
   "supportsModularHuman": true
