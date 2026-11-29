@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Items.Catalog;
@@ -77,9 +78,12 @@ internal sealed class ItemTooltipBuilder
         _ = rules.ItemCatalog.TryGet(slot.ItemId, out ItemCatalogEntry? entry);
         ItemRarity rarity = entry?.Rarity ?? ItemRarity.Common;
         string name = entry is null ? rules.GetDisplayName(slot.ItemId) : GameText.ItemName(entry.Code, rules.GetDisplayName(slot.ItemId));
+        _ = rules.Items.TryGet(slot.ItemId, out ItemArchetype? def);
+        GameFontRole titleRole = ResolveItemTitleRole(entry?.Category ?? def?.Category ?? ItemCategory.None, rarity, upg, def?.UnlocksSkillId ?? 0);
         output.Add(new ItemTooltipLine(
             upg > 0 ? GameText.Format("inventory.enhanced_name", new TextArg("name", name), new TextArg("level", upg)) : name,
-            ItemRarityColors.GetTitle(rarity)));
+            ItemRarityColors.GetTitle(rarity),
+            titleRole));
 
         string category = entry is null ? GameText.Get("tooltip.category.item") : CategoryName(entry.Category);
         string tier = entry is not null && entry.Tier > 0 ? "  " + GameText.Format("tooltip.tier", new TextArg("tier", entry.Tier)) : string.Empty;
@@ -93,7 +97,7 @@ internal sealed class ItemTooltipBuilder
                 new TextArg("equipped", equipped)),
             CarbonUiPalette.TextMuted));
 
-        if (rules.Items.TryGet(slot.ItemId, out ItemArchetype? def))
+        if (def is not null)
         {
             string? stats = def.Category switch
             {
@@ -112,7 +116,7 @@ internal sealed class ItemTooltipBuilder
             };
             if (stats is not null)
             {
-                output.Add(new ItemTooltipLine(stats, CarbonUiPalette.TextPrimary));
+                output.Add(new ItemTooltipLine(stats, CarbonUiPalette.TextPrimary, def.UnlocksSkillId > 0 ? GameFontRole.Ui : GameFontRole.Numeric));
             }
 
             if (upg > 0)
@@ -124,7 +128,8 @@ internal sealed class ItemTooltipBuilder
                         new TextArg("level", upg),
                         new TextArg("tier", GameText.Get(tierStyle.NameKey)),
                         new TextArg("multiplier", mult.ToString("0.00", CultureInfo.InvariantCulture))),
-                    tierStyle.Accent));
+                    tierStyle.Accent,
+                    GameFontRole.Numeric));
             }
 
             if (def.MaxDurability > 0f)
@@ -132,13 +137,13 @@ internal sealed class ItemTooltipBuilder
                 float max = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(def, upg));
                 string text = GameText.Format("tooltip.durability", Num("value", slot.Durability), Num("max", max));
                 DurabilityBand band = rules.Repair.GetDurabilityBand(slot.Durability, max);
-                output.Add(new ItemTooltipLine(text, band == DurabilityBand.Healthy ? CarbonUiPalette.TextMuted : DurabilityBarStyle.GetFill(rules.Repair, slot.Durability, max)));
+                output.Add(new ItemTooltipLine(text, band == DurabilityBand.Healthy ? CarbonUiPalette.TextMuted : DurabilityBarStyle.GetFill(rules.Repair, slot.Durability, max), GameFontRole.Numeric));
             }
         }
 
         if (foods is not null && foods.TryGet(items, slot.ItemId, out FoodDefinition? food))
         {
-            output.Add(new ItemTooltipLine(SyncedFoodCatalog.FormatTooltip(food, slot.FreshnessSeconds), CarbonUiPalette.StaminaFill));
+            output.Add(new ItemTooltipLine(SyncedFoodCatalog.FormatTooltip(food, slot.FreshnessSeconds), CarbonUiPalette.StaminaFill, GameFontRole.Numeric));
         }
 
         if (entry is not null && entry.BasePrice > 0)
@@ -150,7 +155,7 @@ internal sealed class ItemTooltipBuilder
                     new TextArg("total", entry.BasePrice * slot.Quantity),
                     new TextArg("count", slot.Quantity))
                 : GameText.Format("tooltip.value", new TextArg("price", entry.BasePrice));
-            output.Add(new ItemTooltipLine(value, CarbonUiPalette.TextWarm));
+            output.Add(new ItemTooltipLine(value, CarbonUiPalette.TextWarm, GameFontRole.Numeric));
         }
 
         if (rules.Items.TryGet(slot.ItemId, out ItemArchetype? hintDef) && !string.IsNullOrWhiteSpace(hintDef.ActionHint))
@@ -161,6 +166,21 @@ internal sealed class ItemTooltipBuilder
                 output.Add(new ItemTooltipLine(hint, CarbonUiPalette.TextMuted));
             }
         }
+    }
+
+    private static GameFontRole ResolveItemTitleRole(ItemCategory category, ItemRarity rarity, byte upgradeLevel, ushort unlocksSkillId)
+    {
+        if (category == ItemCategory.Quest)
+        {
+            return GameFontRole.Display;
+        }
+
+        if (unlocksSkillId > 0 || rarity >= ItemRarity.Rare || upgradeLevel >= 5)
+        {
+            return GameFontRole.Arcane;
+        }
+
+        return GameFontRole.Ui;
     }
 
     private static TextArg Num(string name, float value) => new(name, (long)MathF.Round(value));

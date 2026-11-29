@@ -189,7 +189,8 @@ internal sealed class WorldEntityOverlayRenderer
         CameraRig2D cameraRig,
         int viewportWidth,
         int viewportHeight,
-        bool showCombatNumbers = true)
+        bool showCombatNumbers = true,
+        Fonts.GameFontSet? fontSet = null)
     {
         ColorRgba outline = new(10, 12, 18, 255);
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
@@ -211,9 +212,10 @@ internal sealed class WorldEntityOverlayRenderer
                     Vector2 lootWorld = r.Position;
                     Vector2 lootScreen = cameraRig.Camera.WorldToScreen(in lootWorld);
                     string lootLabel = FormatLootLabel(in r);
-                    TextMeasureOutcome lSize = font.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
+                    BitmapFont lootFont = r.WeaponUpgradeLevel > 0 ? (fontSet?.Arcane ?? font) : font;
+                    TextMeasureOutcome lSize = lootFont.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
                     ColorRgba lootCol = r.WeaponUpgradeLevel > 0 ? new ColorRgba(34, 211, 238, 255) : new ColorRgba(253, 224, 71, 255);
-                    spriteBatch.DrawOutlinedString(font, lootLabel, new Vector2(MathF.Floor(lootScreen.X - (lSize.Width * 0.5f)), MathF.Floor(lootScreen.Y - 29f)), lootCol, outline, 1, 1f);
+                    spriteBatch.DrawOutlinedString(lootFont, lootLabel, new Vector2(MathF.Floor(lootScreen.X - (lSize.Width * 0.5f)), MathF.Floor(lootScreen.Y - 29f)), lootCol, outline, 1, 1f);
                 }
 
                 continue;
@@ -241,10 +243,13 @@ internal sealed class WorldEntityOverlayRenderer
                 : r.Kind == EntityKind.Npc
                     ? new ColorRgba(253, 224, 71, 255)
                     : new ColorRgba(110, 231, 183, 255);
+            BitmapFont nameFont = r.Kind == EntityKind.Monster && r.Rank == MonsterRank.Boss
+                ? (fontSet?.Display ?? font)
+                : font;
             string displayName = FormatDisplayTitle(in r, distSq, world);
-            TextMeasureOutcome measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
+            TextMeasureOutcome measure = nameFont.MeasureString(displayName, TextLayoutOptions.Default, 1f);
             Vector2 labelPos = new(MathF.Floor(screenPt.X - (measure.Width * 0.5f)), nameY);
-            spriteBatch.DrawOutlinedString(font, displayName, labelPos, labelColor, outline, 1, 1f);
+            spriteBatch.DrawOutlinedString(nameFont, displayName, labelPos, labelColor, outline, 1, 1f);
         }
 
         if (!showCombatNumbers)
@@ -252,6 +257,7 @@ internal sealed class WorldEntityOverlayRenderer
             return;
         }
 
+        BitmapFont combatNumFont = fontSet?.Numeric ?? font;
         IReadOnlyList<FloatingCombatText> floating = feedback.FloatingTexts;
         for (int i = 0; i < floating.Count; i++)
         {
@@ -261,9 +267,9 @@ internal sealed class WorldEntityOverlayRenderer
             byte alpha = (byte)(Math.Clamp(ft.RemainingSeconds / 0.95f, 0f, 1f) * 255f);
             ColorRgba tint = new(ft.Color.R, ft.Color.G, ft.Color.B, alpha);
             ColorRgba fadeOutline = new(10, 12, 18, alpha);
-            TextMeasureOutcome ftSize = font.MeasureString(ft.Text, TextLayoutOptions.Default, ft.Scale);
+            TextMeasureOutcome ftSize = combatNumFont.MeasureString(ft.Text, TextLayoutOptions.Default, ft.Scale);
             Vector2 pos = new(MathF.Floor(screenFt.X - (ftSize.Width * 0.5f)), MathF.Floor(screenFt.Y));
-            spriteBatch.DrawOutlinedString(font, ft.Text, pos, tint, fadeOutline, 1, ft.Scale);
+            spriteBatch.DrawOutlinedString(combatNumFont, ft.Text, pos, tint, fadeOutline, 1, ft.Scale);
         }
     }
 

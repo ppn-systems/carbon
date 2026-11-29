@@ -3,7 +3,6 @@
 desktop/Carbon.Desktop.Abstractions/Configuration/DesktopOptions.cs	Hero
 desktop/Carbon.Desktop.Networking/Configuration/SessionConfigSync.cs	Config download failed: {}
 desktop/Carbon.Desktop.Rendering/Fonts/GameFontLoader.cs	CarbonPixelFallback
-desktop/Carbon.Desktop.Rendering/Fonts/GameFontLoader.cs	ThaleahFat
 desktop/Carbon.Desktop.Rendering/VectorArt/CarbonVectorArtLibrary.cs	ADVENTURER
 desktop/Carbon.Desktop.Rendering/VectorArt/Dtos/CvgItemBlueprintDto.cs	Item
 desktop/Carbon.Desktop/Scenes/CharacterSelectScene.cs	CharacterSelect

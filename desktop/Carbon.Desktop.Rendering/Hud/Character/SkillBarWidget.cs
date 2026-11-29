@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -212,7 +213,7 @@ internal sealed class SkillBarWidget
 
     public void DrawText(
         SpriteBatch spriteBatch,
-        BitmapFont font,
+        GameFontSet fonts,
         IWorldCombatView world,
         int viewportWidth,
         int viewportHeight,
@@ -230,6 +231,9 @@ internal sealed class SkillBarWidget
             return;
         }
 
+        BitmapFont numericFont = fonts.Numeric;
+        BitmapFont arcaneFont = fonts.Arcane;
+        BitmapFont uiFont = fonts.Ui;
         RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
         ColorRgba black = CarbonUiPalette.TextOutline;
         SkillDefinition? hoveredDef = null;
@@ -251,7 +255,7 @@ internal sealed class SkillBarWidget
             if (!string.IsNullOrEmpty(keyLabel))
             {
                 spriteBatch.DrawOutlinedString(
-                    font,
+                    numericFont,
                     keyLabel,
                     new Vector2(sx + 3f, sy + 2f),
                     CarbonUiPalette.TextWarm,
@@ -272,13 +276,13 @@ internal sealed class SkillBarWidget
             if (cd > 0.05f)
             {
                 ReadOnlySpan<char> cdSpan = FormatCooldownSpan(cd, labelBuf);
-                CarbonUiSkin.DrawCenteredText(spriteBatch, font, cdSpan, in rect, CarbonUiPalette.TextPrimary, black, 0.95f);
+                CarbonUiSkin.DrawCenteredText(spriteBatch, numericFont, cdSpan, in rect, CarbonUiPalette.TextPrimary, black, 0.95f);
             }
             else
             {
                 ReadOnlySpan<char> mpSpan = FormatManaCostSpan(in spec, labelBuf);
                 spriteBatch.DrawOutlinedString(
-                    font,
+                    numericFont,
                     mpSpan,
                     new Vector2(sx + SlotSize - 21f, sy + SlotSize - 15f),
                     new ColorRgba(125, 211, 252, 235),
@@ -300,11 +304,11 @@ internal sealed class SkillBarWidget
 
             string skillName = _skillNames.Text(hoveredDef.Code, hoveredDef.DisplayName);
             string title = CarbonUiSkin.TruncateToWidth(
-                font,
+                arcaneFont,
                 _tooltipTitle.Format("hud.skills.bar_title", new TextArg("name", skillName), new TextArg("rank", rank)),
                 tipW - 18f,
                 1f);
-            spriteBatch.DrawOutlinedString(font, title, new Vector2(tipX + 9f, tipY + 8f), CarbonUiPalette.TextWarm, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(arcaneFont, title, new Vector2(tipX + 9f, tipY + 8f), CarbonUiPalette.TextWarm, black, 1, 1f);
             int mpPct = (int)MathF.Round(hoveredSpec.ManaCostPercent * 100f);
             int staPct = (int)MathF.Round(hoveredSpec.StaminaCostPercent * 100f);
             string costLine = _tooltipDetail.Format(
@@ -312,7 +316,7 @@ internal sealed class SkillBarWidget
                 new TextArg("mp", mpPct),
                 new TextArg("sta", staPct),
                 new TextArg("cd", hoveredSpec.CooldownSeconds, decimals: 1));
-            spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, costLine, tipW - 18f, 1f), new Vector2(tipX + 9f, tipY + 30f), CarbonUiPalette.TextMuted, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(uiFont, CarbonUiSkin.TruncateToWidth(uiFont, costLine, tipW - 18f, 1f), new Vector2(tipX + 9f, tipY + 30f), CarbonUiPalette.TextMuted, black, 1, 1f);
         }
     }
 

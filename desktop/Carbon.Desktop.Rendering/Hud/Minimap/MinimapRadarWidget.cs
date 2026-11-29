@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -324,14 +325,15 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     }
 
     /// <summary>Pass 3: the north letter on the top edge and tile coordinates in the footer.</summary>
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldTerrainView world, int viewportWidth)
+    public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IWorldTerrainView world, int viewportWidth)
     {
+        ArgumentNullException.ThrowIfNull(fonts);
         ArgumentNullException.ThrowIfNull(world);
         RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth);
         RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth);
         ColorRgba outline = CarbonUiPalette.TextOutline;
         RectangleF northBox = new(map.X + (map.Width * 0.5f) - 8f, map.Y - 7f, 16f, 16f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("minimap.north"), in northBox, CarbonUiPalette.TextWarm, outline);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, fonts.Ui, GameText.Get("minimap.north"), in northBox, CarbonUiPalette.TextWarm, outline);
 
         float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
         Vector2 pos = world.LocalPlayerInterpolatedPosition;
@@ -342,14 +344,14 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         if (!coords.IsEmpty)
         {
             RectangleF footerBox = new(map.X, map.Bottom + 1f, map.Width, frame.Bottom - map.Bottom - 2f);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, coords, in footerBox, CarbonUiPalette.TextMuted, outline);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, fonts.Numeric, coords, in footerBox, CarbonUiPalette.TextMuted, outline);
         }
     }
 
     /// <summary>Draws the active route banner label and distance without per-frame heap allocations.</summary>
     public static void DrawNavigationBannerText(
         SpriteBatch spriteBatch,
-        BitmapFont font,
+        GameFontSet fonts,
         IWorldTerrainView world,
         ExploredMapArchive archive,
         int viewportWidth,
@@ -363,7 +365,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ColorRgba outline = CarbonUiPalette.TextOutline;
         RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap);
         ReadOnlySpan<char> label = target.Label.AsSpan(0, Math.Min(15, target.Label.Length));
-        spriteBatch.DrawOutlinedString(font, label, new Vector2(banner.X + 30f, banner.Y + 4f), CarbonUiPalette.TextPrimary, outline, 1, 0.78f);
+        spriteBatch.DrawOutlinedString(fonts.Ui, label, new Vector2(banner.X + 30f, banner.Y + 4f), CarbonUiPalette.TextPrimary, outline, 1, 0.78f);
 
         float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
         int distTiles = Math.Max(0, (int)MathF.Round(Vector2.Distance(world.LocalPlayerInterpolatedPosition / tileSize, new Vector2(target.TileX, target.TileY))));
@@ -371,7 +373,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ReadOnlySpan<char> distText = FormatDistance(distTiles, GameText.Get("world_map.distance_unit"), distBuf);
         if (!distText.IsEmpty)
         {
-            spriteBatch.DrawOutlinedString(font, distText, new Vector2(banner.X + 30f, banner.Y + 18f), MapPinGlyphs.GetPinColor(target.Icon), outline, 1, 0.72f);
+            spriteBatch.DrawOutlinedString(fonts.Numeric, distText, new Vector2(banner.X + 30f, banner.Y + 18f), MapPinGlyphs.GetPinColor(target.Icon), outline, 1, 0.72f);
         }
     }
 

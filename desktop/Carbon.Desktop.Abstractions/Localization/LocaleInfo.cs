@@ -13,6 +13,15 @@ public sealed class LocaleInfo
     /// <summary>Gets or sets the language name written in that language (e.g. <c>Tiếng Việt</c>).</summary>
     public string NativeName { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the ordered font stack (primary first) under <c>resources/fonts</c>.</summary>
+    /// <summary>Gets or sets the ordered UI font stack (primary first) under <c>resources/fonts</c>.</summary>
     public List<LocaleFontFace> Fonts { get; set; } = [];
+
+    /// <summary>Gets or sets the ordered display font stack (game title, regions, bosses, quests).</summary>
+    public List<LocaleFontFace> DisplayFonts { get; set; } = [];
+
+    /// <summary>Gets or sets the ordered arcane font stack (magic, relics/artifacts, dungeons).</summary>
+    public List<LocaleFontFace> ArcaneFonts { get; set; } = [];
+
+    /// <summary>Gets or sets the ordered numeric/combat font stack (damage numbers, combat log, status, stats).</summary>
+    public List<LocaleFontFace> NumericFonts { get; set; } = [];
 }

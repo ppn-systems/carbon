@@ -107,7 +107,7 @@ internal abstract class MenuScene : GameScene
         this.Geometry = new GeometryBatch(context.Device);
         this.Skin = CarbonUiSkin.Load(context.Device);
         IGraphicsDevice device = context.Device;
-        this.UseFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFont(device, locale: null, scale)), context.WindowWidth, context.WindowHeight);
+        this.UseFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)), context.WindowWidth, context.WindowHeight);
     }
 
     /// <inheritdoc/>
@@ -215,7 +215,8 @@ internal abstract class MenuScene : GameScene
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
         ColorRgba black = CarbonUiPalette.TextOutline;
-        DrawTitle(spriteBatch, font, canvasWidth, TitleTop(canvasHeight));
+        BitmapFont displayFont = this.Flow.Ui.GetFont(GameFontRole.Display) ?? font;
+        DrawTitle(spriteBatch, displayFont, font, canvasWidth, TitleTop(canvasHeight));
         this.DrawFooter(spriteBatch, font, canvasWidth, canvasHeight);
         spriteBatch.End();
 
@@ -388,17 +389,17 @@ internal abstract class MenuScene : GameScene
     protected static float PanelTop(int height, float panelHeight) =>
         MathF.Max(TitleTop(height) + 92f, MathF.Floor((height - panelHeight) * 0.5f) + 40f);
 
-    private static void DrawTitle(SpriteBatch spriteBatch, BitmapFont font, int width, float top)
+    private static void DrawTitle(SpriteBatch spriteBatch, BitmapFont displayFont, BitmapFont uiFont, int width, float top)
     {
         ColorRgba black = CarbonUiPalette.TextOutline;
         string title = GameText.Get("login.title");
-        TextMeasureOutcome titleMeasure = font.MeasureString(title, TextLayoutOptions.Default, 3f);
+        TextMeasureOutcome titleMeasure = displayFont.MeasureString(title, TextLayoutOptions.Default, 3f);
         Vector2 titlePos = new(MathF.Floor((width - titleMeasure.Width) * 0.5f), top);
-        spriteBatch.DrawOutlinedString(font, title, titlePos + new Vector2(0f, 3f), new ColorRgba(60, 40, 18, 200), black, 2, 3f);
-        spriteBatch.DrawOutlinedString(font, title, titlePos, CarbonUiPalette.TextWarm, black, 2, 3f);
+        spriteBatch.DrawOutlinedString(displayFont, title, titlePos + new Vector2(0f, 3f), new ColorRgba(60, 40, 18, 200), black, 2, 3f);
+        spriteBatch.DrawOutlinedString(displayFont, title, titlePos, CarbonUiPalette.TextWarm, black, 2, 3f);
         string subtitle = GameText.Get("login.subtitle");
-        TextMeasureOutcome subMeasure = font.MeasureString(subtitle, TextLayoutOptions.Default, 1f);
-        spriteBatch.DrawOutlinedString(font, subtitle, new Vector2(MathF.Floor((width - subMeasure.Width) * 0.5f), top + 58f), CarbonUiPalette.TextMuted, black, 1, 1f);
+        TextMeasureOutcome subMeasure = uiFont.MeasureString(subtitle, TextLayoutOptions.Default, 1f);
+        spriteBatch.DrawOutlinedString(uiFont, subtitle, new Vector2(MathF.Floor((width - subMeasure.Width) * 0.5f), top + 58f), CarbonUiPalette.TextMuted, black, 1, 1f);
     }
 
     private void DrawFooter(SpriteBatch spriteBatch, BitmapFont font, int width, int height)

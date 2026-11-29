@@ -80,13 +80,16 @@ public sealed class BitmapFontAtlasTests
         dir.Should().NotBeNull("test must locate repository resources/fonts directory");
         string fontsDir = Path.Combine(dir!.FullName, "resources", "fonts");
         string[] fontFiles = Directory.GetFiles(fontsDir);
-        string thaleahPath = fontFiles.Should().ContainSingle(path => string.Equals(Path.GetFileName(path), "thaleah_fat.ttf", StringComparison.OrdinalIgnoreCase),
-            "thaleah_fat.ttf is the English UI font").Which;
+        string interPath = fontFiles.Should().ContainSingle(path => string.Equals(Path.GetFileName(path), "inter_medium.ttf", StringComparison.OrdinalIgnoreCase),
+            "inter_medium.ttf is the primary UI font").Which;
+        fontFiles.Should().Contain(path => string.Equals(Path.GetFileName(path), "cinzel_bold.ttf", StringComparison.OrdinalIgnoreCase));
+        fontFiles.Should().Contain(path => string.Equals(Path.GetFileName(path), "uncial_antiqua.ttf", StringComparison.OrdinalIgnoreCase));
+        fontFiles.Should().Contain(path => string.Equals(Path.GetFileName(path), "roboto_condensed_bold.ttf", StringComparison.OrdinalIgnoreCase));
 
-        byte[] ttfBytes = File.ReadAllBytes(thaleahPath);
+        byte[] ttfBytes = File.ReadAllBytes(interPath);
 
         // Act
-        TrueTypeRasterizedFont font = TrueTypeFontLoader.RasterizeAscii("ThaleahFat", ttfBytes, 16f);
+        TrueTypeRasterizedFont font = TrueTypeFontLoader.RasterizeAscii("InterMedium", ttfBytes, 16f);
 
         // Assert
         font.AtlasWidth.Should().BeGreaterThan(0);

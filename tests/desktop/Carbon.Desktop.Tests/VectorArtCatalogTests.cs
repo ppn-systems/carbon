@@ -48,9 +48,9 @@ public sealed class VectorArtCatalogTests
 
         string? uiPanelDir = CarbonUiSkin.TryFindPanelDirectory();
         uiPanelDir.Should().NotBeNull("standardized 9-slice UI panels must exist under resources/ui/panels/");
-        File.Exists(Path.Combine(uiPanelDir!, "10.png")).Should().BeTrue();
-        File.Exists(Path.Combine(uiPanelDir!, "5.png")).Should().BeTrue();
-        File.Exists(Path.Combine(uiPanelDir!, "15.png")).Should().BeTrue();
+        File.Exists(Path.Combine(uiPanelDir!, "ornate_window.png")).Should().BeTrue();
+        File.Exists(Path.Combine(uiPanelDir!, "ornate_highlight.png")).Should().BeTrue();
+        File.Exists(Path.Combine(uiPanelDir!, "bevel_panel.png")).Should().BeTrue();
 
         CarbonVectorArtLibrary lib = CarbonVectorArtLibrary.LoadFromDirectory(artRoot!);
 

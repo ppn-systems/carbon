@@ -204,7 +204,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         BitmapFont? font = null,
         Vector2? aimedWorldPosition = null,
         bool showCombatNumbers = true,
-        BuildPaletteState? buildPalette = null)
+        BuildPaletteState? buildPalette = null,
+        Fonts.GameFontSet? fontSet = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(cameraRig);
@@ -436,7 +437,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
 
         // Pass 6: Screen-space proportional monster/NPC/player plates, ghost-trail HP bars & combat numbers
-        if (spriteBatch is not null && font is not null)
+        BitmapFont? overlayFont = fontSet?.Ui ?? font;
+        if (spriteBatch is not null && overlayFont is not null)
         {
             Matrix4x4 screenProj = Matrix4x4.CreateOrthographicOffCenter(0f, viewportWidth, viewportHeight, 0f, -1f, 1f);
             _geometryBatch.Begin(screenProj);
@@ -447,15 +449,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 _feedback,
                 cameraRig,
                 CollectionsMarshal.AsSpan(_damagedProps),
-                font,
+                overlayFont,
                 viewportWidth,
                 viewportHeight,
                 _animTime);
             _geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-            _overlays.DrawText(spriteBatch, font, world, _art, _feedback, cameraRig, viewportWidth, viewportHeight, showCombatNumbers);
-            _construction.DrawText(spriteBatch, font, cameraRig, playerPos, tileSize);
+            _overlays.DrawText(spriteBatch, overlayFont, world, _art, _feedback, cameraRig, viewportWidth, viewportHeight, showCombatNumbers, fontSet);
+            _construction.DrawText(spriteBatch, overlayFont, cameraRig, playerPos, tileSize);
             spriteBatch.End();
         }
     }

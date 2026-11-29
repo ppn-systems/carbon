@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Graphics.Batching;
@@ -628,21 +629,24 @@ internal sealed class WorldMapModalWidget : IDisposable
     /// <summary>Pass 3: modal title, pin names, biome/coordinate cursor readout, inspector editor, and list rows.</summary>
     public void DrawText(
         SpriteBatch spriteBatch,
-        BitmapFont font,
+        GameFontSet fonts,
         ExploredMapArchive archive,
         WorldMapUiState state,
         IVectorArtStore? art,
         int viewportWidth,
         int viewportHeight)
     {
+        BitmapFont font = fonts.Ui;
+        BitmapFont displayFont = fonts.Display;
+        BitmapFont numericFont = fonts.Numeric;
         WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
         WorldMapView view = CreateView(state, in layout.MapViewport);
         ColorRgba outline = CarbonUiPalette.TextOutline;
 
-        spriteBatch.DrawOutlinedString(font, GameText.Get("world_map.title"), new Vector2(layout.TitleRect.X, layout.TitleRect.Y + 2f), CarbonUiPalette.TextWarm, outline, 1, 1.05f);
+        spriteBatch.DrawOutlinedString(displayFont, GameText.Get("world_map.title"), new Vector2(layout.TitleRect.X, layout.TitleRect.Y + 2f), CarbonUiPalette.TextWarm, outline, 1, 1.05f);
 
         string exploredText = GameText.Format("world_map.explored_count", new TextArg("count", archive.ExploredChunkCount));
-        spriteBatch.DrawOutlinedString(font, exploredText, new Vector2(layout.StatsRect.X, layout.StatsRect.Y + 2f), CarbonUiPalette.TextMuted, outline, 1, 0.85f);
+        spriteBatch.DrawOutlinedString(numericFont, exploredText, new Vector2(layout.StatsRect.X, layout.StatsRect.Y + 2f), CarbonUiPalette.TextMuted, outline, 1, 0.85f);
 
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.tool_browse"), in layout.BrowseModeButton,
             state.ArmedPinIcon is null ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary, outline, 0.8f);
@@ -680,14 +684,16 @@ internal sealed class WorldMapModalWidget : IDisposable
             }
         }
 
-        // Map bottom cursor readout
+        // Map bottom cursor readout (land/biome name in Display/Cinzel when over explored terrain)
         string cursorInfo;
+        BitmapFont cursorFont = font;
         if (IsInMapPlot(in layout, _lastMouseCanvas, 2f))
         {
             (float tx, float ty) = view.ScreenToTile(_lastMouseCanvas);
             int itx = (int)MathF.Floor(tx);
             int ity = (int)MathF.Floor(ty);
-            string biomeText = archive.TryGetExploredBiome(itx, ity, out BiomeType biome)
+            bool exploredBiome = archive.TryGetExploredBiome(itx, ity, out BiomeType biome);
+            string biomeText = exploredBiome
                 ? (art?.GetBiomeDisplayName((byte)biome) ?? biome.ToString())
                 : GameText.Get("world_map.unexplored");
             cursorInfo = GameText.Format(
@@ -695,6 +701,10 @@ internal sealed class WorldMapModalWidget : IDisposable
                 new TextArg("x", itx),
                 new TextArg("y", ity),
                 new TextArg("biome", biomeText));
+            if (exploredBiome)
+            {
+                cursorFont = displayFont;
+            }
         }
         else if (state.ArmedPinIcon is not null)
         {
@@ -705,7 +715,7 @@ internal sealed class WorldMapModalWidget : IDisposable
             cursorInfo = GameText.Get("world_map.hint_default");
         }
 
-        spriteBatch.DrawOutlinedString(font, cursorInfo, new Vector2(layout.MapStatusStrip.X + 8f, layout.MapStatusStrip.Y + 4f), CarbonUiPalette.TextMuted, outline, 1, 0.78f);
+        spriteBatch.DrawOutlinedString(cursorFont, cursorInfo, new Vector2(layout.MapStatusStrip.X + 8f, layout.MapStatusStrip.Y + 4f), CarbonUiPalette.TextMuted, outline, 1, 0.78f);
 
         // Sidebar Inspector text
         spriteBatch.DrawOutlinedString(font, GameText.Get("world_map.inspector_title"), new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 8f), CarbonUiPalette.TextWarm, outline, 1, 0.9f);
@@ -714,7 +724,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         {
             Span<char> coordBuf = stackalloc char[32];
             ReadOnlySpan<char> coordSpan = FormatParenCoords((int)MathF.Floor(selectedPin.TileX), (int)MathF.Floor(selectedPin.TileY), coordBuf);
-            spriteBatch.DrawOutlinedString(font, coordSpan, new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 26f), CarbonUiPalette.TextMuted, outline, 1, 0.78f);
+            spriteBatch.DrawOutlinedString(numericFont, coordSpan, new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 26f), CarbonUiPalette.TextMuted, outline, 1, 0.78f);
 
             bool showPlaceholder = state.IsEditingPinName && state.PinNameDraftLength == 0;
             string shownText = state.IsEditingPinName
@@ -736,7 +746,7 @@ internal sealed class WorldMapModalWidget : IDisposable
             Span<char> deathBuf = stackalloc char[32];
             ReadOnlySpan<char> deathCoord = FormatParenCoords((int)MathF.Floor(dtx), (int)MathF.Floor(dty), deathBuf);
             spriteBatch.DrawOutlinedString(font, deathTitle, new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 34f), CarbonUiPalette.TextPrimary, outline, 1, 0.85f);
-            spriteBatch.DrawOutlinedString(font, deathCoord, new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 54f), CarbonUiPalette.TextMuted, outline, 1, 0.8f);
+            spriteBatch.DrawOutlinedString(numericFont, deathCoord, new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 54f), CarbonUiPalette.TextMuted, outline, 1, 0.8f);
 
             CarbonUiSkin.DrawCenteredText(spriteBatch, font,
                 GameText.Get(archive.IsTrackingDeath ? "world_map.stop_route" : "world_map.start_route"),

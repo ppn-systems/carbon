@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.UiSkin;
@@ -255,19 +256,21 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
     public void DrawText(
         SpriteBatch spriteBatch,
-        BitmapFont font,
+        GameFontSet fonts,
         IWorldReadModel world,
         int viewportWidth,
         int viewportHeight)
     {
+        BitmapFont uiFont = fonts.Ui;
+        BitmapFont numericFont = fonts.Numeric;
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
-        PlayerModalTabs.DrawWindowChromeText(spriteBatch, font, in layout, GameText.Get("hud.window.inventory"));
+        PlayerModalTabs.DrawWindowChromeText(spriteBatch, uiFont, in layout, GameText.Get("hud.window.inventory"));
 
         ColorRgba black = CarbonUiPalette.TextOutline;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
-        this.DrawSummaryText(spriteBatch, font, world, in layout);
+        this.DrawSummaryText(spriteBatch, uiFont, numericFont, world, in layout);
 
         for (int idx = 0; idx < PlayerInventoryLayout.TotalCapacity && idx < slots.Length; idx++)
         {
@@ -276,14 +279,14 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
             if (!item.IsEmpty && idx != this.CarriedSlot)
             {
-                EnhancementSlotDecor.DrawBadgeText(spriteBatch, font, in rect, ItemEnhancementPolicy.GetUpgradeLevel(in item), layout.TextScale, s);
+                EnhancementSlotDecor.DrawBadgeText(spriteBatch, numericFont, in rect, ItemEnhancementPolicy.GetUpgradeLevel(in item), layout.TextScale, s);
 
                 if (item.Quantity > 1)
                 {
                     string qTxt = $"{item.Quantity}";
-                    TextMeasureOutcome qSize = font.MeasureString(qTxt, TextLayoutOptions.Default, layout.TextScale);
+                    TextMeasureOutcome qSize = numericFont.MeasureString(qTxt, TextLayoutOptions.Default, layout.TextScale);
                     spriteBatch.DrawOutlinedString(
-                        font,
+                        numericFont,
                         qTxt,
                         new Vector2(rect.Right - qSize.Width - MathF.Round(4f * s), rect.Bottom - qSize.Height - MathF.Round(2f * s)),
                         CarbonUiPalette.TextPrimary,
@@ -295,7 +298,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         }
     }
 
-    private void DrawSummaryText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in PlayerModalLayout layout)
+    private void DrawSummaryText(SpriteBatch spriteBatch, BitmapFont uiFont, BitmapFont numericFont, IWorldReadModel world, in PlayerModalLayout layout)
     {
         float s = layout.Scale;
         float ts = layout.TextScale;
@@ -309,8 +312,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
         string hero = string.IsNullOrWhiteSpace(world.ActiveCharacterName) ? GameText.Get("character.hero") : world.ActiveCharacterName;
         string header = $"{hero}  ·  {GameText.Format("hud.level", new TextArg("level", world.LocalPlayerLevel))}";
         spriteBatch.DrawOutlinedString(
-            font,
-            CarbonUiSkin.TruncateToWidth(font, header, maxBodyW, ts),
+            uiFont,
+            CarbonUiSkin.TruncateToWidth(uiFont, header, maxBodyW, ts),
             new Vector2(textX, card.Y + MathF.Round(10f * s)),
             CarbonUiPalette.TextWarm,
             black,
@@ -323,8 +326,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
         float textOffsetY = MathF.Round(8f * ts);
         Span<char> goldBuf = stackalloc char[32];
         Span<char> diamondBuf = stackalloc char[32];
-        spriteBatch.DrawOutlinedString(font, FormatBalance(world.LocalPlayerGold, goldBuf), new Vector2(coinCenter.X + textOffsetX, coinCenter.Y - textOffsetY), s_goldText, black, 1, ts);
-        spriteBatch.DrawOutlinedString(font, FormatBalance(world.LocalPlayerDiamonds, diamondBuf), new Vector2(diamondCenter.X + textOffsetX, diamondCenter.Y - textOffsetY), s_diamondText, black, 1, ts);
+        spriteBatch.DrawOutlinedString(numericFont, FormatBalance(world.LocalPlayerGold, goldBuf), new Vector2(coinCenter.X + textOffsetX, coinCenter.Y - textOffsetY), s_goldText, black, 1, ts);
+        spriteBatch.DrawOutlinedString(numericFont, FormatBalance(world.LocalPlayerDiamonds, diamondBuf), new Vector2(diamondCenter.X + textOffsetX, diamondCenter.Y - textOffsetY), s_diamondText, black, 1, ts);
 
         // Row 3: Vitals
         string vitals = GameText.Format(
@@ -334,8 +337,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
             new TextArg("mp", (long)MathF.Floor(world.LocalPlayerMana)),
             new TextArg("max_mp", (long)MathF.Ceiling(world.LocalPlayerMaxMana)));
         spriteBatch.DrawOutlinedString(
-            font,
-            CarbonUiSkin.TruncateToWidth(font, vitals, maxBodyW, ts),
+            numericFont,
+            CarbonUiSkin.TruncateToWidth(numericFont, vitals, maxBodyW, ts),
             new Vector2(textX, card.Y + MathF.Round(64f * s)),
             CarbonUiPalette.TextPrimary,
             black,
@@ -350,8 +353,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
                 CultureInfo.InvariantCulture,
                 $"{GameText.Format("inventory.stat.atk", new TextArg("value", (int)MathF.Round(now.AttackMultiplier * 100f)))} · {GameText.Format("inventory.stat.def", new TextArg("value", (int)MathF.Round(now.Defense)))} · {GameText.Format("inventory.stat.crit", new TextArg("value", (now.CritChance * 100f).ToString("0.#", CultureInfo.InvariantCulture)))}");
         spriteBatch.DrawOutlinedString(
-            font,
-            CarbonUiSkin.TruncateToWidth(font, statsText, maxBodyW, ts),
+            numericFont,
+            CarbonUiSkin.TruncateToWidth(numericFont, statsText, maxBodyW, ts),
             new Vector2(textX, card.Y + MathF.Round(90f * s)),
             CarbonUiPalette.TextMuted,
             black,
@@ -366,8 +369,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
             : GameText.Get("inventory.details_btn");
         CarbonUiSkin.DrawCenteredText(
             spriteBatch,
-            font,
-            CarbonUiSkin.TruncateToWidth(font, btnText, detailsBtn.Width - MathF.Round(10f * s), ts),
+            uiFont,
+            CarbonUiSkin.TruncateToWidth(uiFont, btnText, detailsBtn.Width - MathF.Round(10f * s), ts),
             in detailsBtn,
             CarbonUiPalette.TextPrimary,
             black,
@@ -438,7 +441,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
     public void DrawTopOverlayText(
         SpriteBatch spriteBatch,
-        BitmapFont font,
+        GameFontSet fonts,
         IWorldInventoryView world,
         int viewportWidth,
         int viewportHeight,
@@ -453,7 +456,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (this.Dialog.IsOpen)
         {
-            _dialog.DrawText(spriteBatch, font, world, in layout);
+            _dialog.DrawText(spriteBatch, fonts.Ui, world, in layout);
             return;
         }
 
@@ -463,7 +466,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
             {
                 string qty = $"{slots[this.CarriedSlot].Quantity}";
                 spriteBatch.DrawOutlinedString(
-                    font,
+                    fonts.Numeric,
                     qty,
                     mouseScreenPos.Value + new Vector2(MathF.Round(8f * s), MathF.Round(5f * s)),
                     CarbonUiPalette.TextPrimary,
@@ -488,9 +491,10 @@ internal sealed class InventoryModalWidget(HudUiState state)
         IReadOnlyList<ItemTooltipLine> lines = _tooltip.Lines;
         for (int i = 0; i < lines.Count; i++)
         {
+            BitmapFont lineFont = fonts.Resolve(lines[i].FontRole);
             spriteBatch.DrawOutlinedString(
-                font,
-                CarbonUiSkin.TruncateToWidth(font, lines[i].Text, tip.Width - (padX * 2f), layout.TextScale),
+                lineFont,
+                CarbonUiSkin.TruncateToWidth(lineFont, lines[i].Text, tip.Width - (padX * 2f), layout.TextScale),
                 new Vector2(tip.X + padX, y),
                 lines[i].Color,
                 black,

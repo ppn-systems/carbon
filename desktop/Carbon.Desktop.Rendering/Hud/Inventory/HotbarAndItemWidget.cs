@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
@@ -189,7 +190,7 @@ internal sealed class HotbarAndItemWidget
 
     public void DrawText(
         SpriteBatch spriteBatch,
-        BitmapFont font,
+        GameFontSet fonts,
         IWorldCombatView combat,
         IWorldInventoryView inventory,
         int viewportWidth,
@@ -197,6 +198,8 @@ internal sealed class HotbarAndItemWidget
         int hoveredSlot,
         bool hideHotbarSlots = false)
     {
+        BitmapFont uiFont = fonts.Ui;
+        BitmapFont numericFont = fonts.Numeric;
         float startX = MathF.Floor((viewportWidth - TotalWidth) * 0.5f);
         float hotbarY = viewportHeight - SlotSize - 16f;
         float xpY = hideHotbarSlots
@@ -205,7 +208,7 @@ internal sealed class HotbarAndItemWidget
         float barsY = xpY - 24f;
         ColorRgba black = CarbonUiPalette.TextOutline;
 
-        _vitals.DrawText(spriteBatch, font, combat, startX, TotalWidth, barsY);
+        _vitals.DrawText(spriteBatch, numericFont, combat, startX, TotalWidth, barsY);
         if (hideHotbarSlots)
         {
             return;
@@ -223,14 +226,14 @@ internal sealed class HotbarAndItemWidget
 
             ItemSlot item = slots[i];
             RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);
-            EnhancementSlotDecor.DrawBadgeText(spriteBatch, font, in slotRect, ItemEnhancementPolicy.GetUpgradeLevel(in item), 1f, 0.8f);
+            EnhancementSlotDecor.DrawBadgeText(spriteBatch, numericFont, in slotRect, ItemEnhancementPolicy.GetUpgradeLevel(in item), 1f, 0.8f);
 
             if (!item.IsEmpty && item.Quantity > 1)
             {
                 _ = item.Quantity.TryFormat(qtyBuffer, out int qtyLength, provider: CultureInfo.CurrentCulture);
                 ReadOnlySpan<char> qty = qtyBuffer[..qtyLength];
-                TextMeasureOutcome qSize = font.MeasureString(qty, TextLayoutOptions.Default, 1f);
-                spriteBatch.DrawOutlinedString(font, qty, new Vector2(MathF.Floor(sx + SlotSize - qSize.Width - 4f), sy + SlotSize - 19f), CarbonUiPalette.TextPrimary, black, 1, 1f);
+                TextMeasureOutcome qSize = numericFont.MeasureString(qty, TextLayoutOptions.Default, 1f);
+                spriteBatch.DrawOutlinedString(numericFont, qty, new Vector2(MathF.Floor(sx + SlotSize - qSize.Width - 4f), sy + SlotSize - 19f), CarbonUiPalette.TextPrimary, black, 1, 1f);
             }
         }
 
@@ -239,7 +242,7 @@ internal sealed class HotbarAndItemWidget
             ItemSlot hItem = slots[hoveredSlot];
             if (!hItem.IsEmpty)
             {
-                this.DrawTooltipText(spriteBatch, font, inventory, startX + (hoveredSlot * (SlotSize + Gap)), barsY - 10f, viewportWidth, in hItem);
+                this.DrawTooltipText(spriteBatch, uiFont, inventory, startX + (hoveredSlot * (SlotSize + Gap)), barsY - 10f, viewportWidth, in hItem);
             }
         }
     }

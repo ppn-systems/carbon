@@ -43,17 +43,17 @@ public sealed class CarbonUiSkin : IDisposable
         string? panelDir = TryFindPanelDirectory();
         PanelSpec[] specs =
         [
-            new("10.png", new NineSliceMargins(10f)),
-            new("15.png", new NineSliceMargins(5f)),
-            new("15.png", new NineSliceMargins(4f)),
-            new("15.png", new NineSliceMargins(4f)),
-            new("15.png", new NineSliceMargins(4f)),
-            new("5.png", new NineSliceMargins(10f)),
+            new("ornate_window.png", new NineSliceMargins(10f)),
+            new("bevel_panel.png", new NineSliceMargins(5f)),
+            new("bevel_panel.png", new NineSliceMargins(4f)),
+            new("bevel_panel.png", new NineSliceMargins(4f)),
+            new("bevel_panel.png", new NineSliceMargins(4f)),
+            new("ornate_highlight.png", new NineSliceMargins(10f)),
         ];
 
         // Every style's body and frame live in one atlas texture (audit round 2, PERF-8): HUD panels drawn one after
         // another then share a texture, so the sprite batch no longer breaks its batch twice per panel. Each image is
-        // decoded once even when several styles use it ("15.png" serves four).
+        // decoded once even when several styles use it ("bevel_panel.png" serves four).
         Dictionary<string, PanelImage> images = new(StringComparer.Ordinal);
         List<PanelImage> ordered = [];
         PanelImage[] perSpec = new PanelImage[specs.Length];
@@ -83,7 +83,7 @@ public sealed class CarbonUiSkin : IDisposable
 
     /// <summary>Searches standard runtime directories for <c>resources/ui/panels</c>.</summary>
     public static string? TryFindPanelDirectory() =>
-        ResourcePathLocator.TryFindDirectory("15.png", "ui", "panels");
+        ResourcePathLocator.TryFindDirectory("bevel_panel.png", "ui", "panels");
 
     /// <summary>
     /// Draws <paramref name="text"/> centered cleanly inside <paramref name="bounds"/> with a crisp 1px dark outline.

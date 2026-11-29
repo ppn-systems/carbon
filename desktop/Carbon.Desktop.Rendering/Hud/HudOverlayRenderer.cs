@@ -42,7 +42,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     // GPU resources, created on first use (EnsureGpuResources) so the HUD's UI state can be built without a GL context.
     private GeometryBatch _geometryBatch = null!;
-    private BitmapFont _font = null!;
+    private GameFontSet _worldFontSet = null!;
     private int _fontLanguageVersion;
     private Texture2D _whitePixel = null!;
     private CarbonUiSkin _uiSkin = null!;
@@ -113,7 +113,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         get
         {
             this.EnsureGpuResources();
-            return _font;
+            return _worldFontSet.Ui;
+        }
+    }
+
+    /// <summary>Gets the 1x <see cref="GameFontSet"/> for world-space overlays (boss nameplates, relic loot, damage numbers).</summary>
+    public GameFontSet WorldFontSet
+    {
+        get
+        {
+            this.EnsureGpuResources();
+            return _worldFontSet;
         }
     }
 
@@ -683,7 +693,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
         Matrix4x4 screenProj = Matrix4x4.CreateOrthographicOffCenter(0f, windowWidth / _ui.Scale, windowHeight / _ui.Scale, 0f, -1f, 1f);
         _uiSkin.PixelScale = _ui.Scale;
-        BitmapFont hudFont = _ui.Font ?? _font;
+        GameFontSet hudFonts = _ui.FontSet ?? _worldFontSet;
+        BitmapFont hudFont = hudFonts.Ui;
         Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
         // The death screen goes on top (ADR-031): while dead the strip draws nothing and takes no clicks.
         _statusStrip.IsSuppressed = (_state.DeathPreview ?? world.LocalDeath) is not null;
@@ -695,7 +706,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _vignette.DrawGeometry(_geometryBatch, world, viewportWidth, viewportHeight, _animTime);
         _geometryBatch.End();
 
-        HudFrame frame = new(world, hudFont, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos);
+        HudFrame frame = new(world, hudFonts, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos);
         if (!_state.HasActiveModal)
         {
             // Hide the main HUD overlay whenever a modal is open so the workspace fills the screen without clutter.
@@ -732,7 +743,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     _geometryBatch.End();
 
                     spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                    _bagModal.DrawText(spriteBatch, hudFont, world, viewportWidth, viewportHeight);
+                    _bagModal.DrawText(spriteBatch, hudFonts, world, viewportWidth, viewportHeight);
                     spriteBatch.End();
 
                     _geometryBatch.Begin(screenProj);
@@ -740,7 +751,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     _geometryBatch.End();
 
                     spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                    _bagModal.DrawTopOverlayText(spriteBatch, hudFont, world, viewportWidth, viewportHeight, mouseScreenPos, hoveredModalSlot);
+                    _bagModal.DrawTopOverlayText(spriteBatch, hudFonts, world, viewportWidth, viewportHeight, mouseScreenPos, hoveredModalSlot);
                     spriteBatch.End();
                     break;
 
@@ -754,7 +765,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     _geometryBatch.End();
 
                     spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                    _characterModal.DrawText(spriteBatch, hudFont, world, viewportWidth, viewportHeight);
+                    _characterModal.DrawText(spriteBatch, hudFonts, world, viewportWidth, viewportHeight);
                     spriteBatch.End();
                     break;
 
@@ -782,7 +793,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     _geometryBatch.End();
 
                     spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                    _skillsModal.DrawText(spriteBatch, hudFont, world, viewportWidth, viewportHeight);
+                    _skillsModal.DrawText(spriteBatch, hudFonts, world, viewportWidth, viewportHeight);
                     spriteBatch.End();
 
                     _geometryBatch.Begin(screenProj);
@@ -790,7 +801,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     _geometryBatch.End();
 
                     spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                    _skillsModal.DrawTopOverlayText(spriteBatch, hudFont, world, viewportWidth, viewportHeight, mouseScreenPos);
+                    _skillsModal.DrawTopOverlayText(spriteBatch, hudFonts, world, viewportWidth, viewportHeight, mouseScreenPos);
                     spriteBatch.End();
                     break;
 
@@ -834,7 +845,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-            _worldMap.DrawText(spriteBatch, hudFont, _mapArchive, _state.WorldMap, _art, viewportWidth, viewportHeight);
+            _worldMap.DrawText(spriteBatch, hudFonts, _mapArchive, _state.WorldMap, _art, viewportWidth, viewportHeight);
             spriteBatch.End();
         }
 
@@ -1001,52 +1012,52 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         switch (element)
         {
             case HudElement.TargetFrame:
-                _targetWidget.DrawText(spriteBatch, f.Font, _art, f.ViewportWidth);
+                _targetWidget.DrawText(spriteBatch, f.Fonts, _art, f.ViewportWidth);
                 break;
             case HudElement.Clock:
-                _clock.DrawText(spriteBatch, f.Font, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
+                _clock.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
                 break;
             case HudElement.Minimap:
                 if (this.Settings.ShowMinimap)
                 {
-                    _minimap.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth);
+                    _minimap.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
                 }
 
-                MinimapRadarWidget.DrawNavigationBannerText(spriteBatch, f.Font, f.World, _mapArchive, f.ViewportWidth, this.Settings.ShowMinimap);
+                MinimapRadarWidget.DrawNavigationBannerText(spriteBatch, f.Fonts, f.World, _mapArchive, f.ViewportWidth, this.Settings.ShowMinimap);
                 break;
             case HudElement.Hotbar:
-                _hotbar.DrawText(spriteBatch, f.Font, f.World, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSlot, hideHotbarSlots: this.IsBuildPaletteVisible);
+                _hotbar.DrawText(spriteBatch, f.Fonts, f.World, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSlot, hideHotbarSlots: this.IsBuildPaletteVisible);
                 break;
             case HudElement.BuildPalette:
                 if (!_state.HasActiveModal)
                 {
-                    _buildPalette.DrawText(spriteBatch, f.Font, f.World, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
+                    _buildPalette.DrawText(spriteBatch, f.Fonts.Ui, f.World, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
                 }
 
                 break;
             case HudElement.SkillBar:
-                _skillBar.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSkill, hideBar: this.IsBuildPaletteVisible);
+                _skillBar.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSkill, hideBar: this.IsBuildPaletteVisible);
                 break;
             case HudElement.Toasts:
-                _toasts.DrawText(spriteBatch, f.Font, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows));
+                _toasts.DrawText(spriteBatch, f.Fonts.Numeric, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows));
                 break;
             case HudElement.InteractPrompt:
                 if (!_state.HasActiveModal && _state.InteractPrompt is InteractionPrompt prompt)
                 {
                     InteractionPrompt onCanvas = prompt with { ScreenAnchor = _ui.ToCanvas(prompt.ScreenAnchor) };
-                    InteractionPromptWidget.DrawText(spriteBatch, f.Font, in onCanvas);
+                    InteractionPromptWidget.DrawText(spriteBatch, f.Fonts.Ui, in onCanvas);
                 }
 
                 break;
             case HudElement.StatusEffects:
-                _statusStrip.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth);
+                _statusStrip.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
                 break;
             case HudElement.DeathScreen when f.Death is DeathView death:
-                _deathScreen.DrawText(spriteBatch, f.Font, in death, f.RespawnPending, f.ViewportWidth, f.ViewportHeight);
+                _deathScreen.DrawText(spriteBatch, f.Fonts.Ui, in death, f.RespawnPending, f.ViewportWidth, f.ViewportHeight);
                 break;
             case HudElement.OxygenBar:
                 WaterView breath = f.World.LocalWater;
-                _oxygenBar.DrawText(spriteBatch, f.Font, in breath, f.ViewportWidth, f.ViewportHeight);
+                _oxygenBar.DrawText(spriteBatch, f.Fonts.Ui, in breath, f.ViewportWidth, f.ViewportHeight);
                 break;
             case HudElement.DeathVeil:
             case HudElement.DeathScreen:
@@ -1059,14 +1070,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Per-frame inputs shared by every element of a draw list.</summary>
     private readonly record struct HudFrame(
         IWorldReadModel World,
-        BitmapFont Font,
+        GameFontSet Fonts,
         int ViewportWidth,
         int ViewportHeight,
         Vector2? BackgroundMouse,
         CombatFeedbackTracker? Feedback,
         DeathView? Death = null,
         bool RespawnPending = false,
-        Vector2? PlayerCanvasPos = null);
+        Vector2? PlayerCanvasPos = null)
+    {
+        public BitmapFont Font => this.Fonts.Ui;
+    }
 
     /// <summary>Maps a window-pixel point and window size onto the UI-scale canvas.</summary>
     private (Vector2 Point, int Width, int Height) ToCanvas(Vector2 windowPoint, int windowWidth, int windowHeight)
@@ -1100,9 +1114,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         ObjectDisposedException.ThrowIf(_disposed, this);
         _geometryBatch = new GeometryBatch(_device);
         _fontLanguageVersion = GameText.Current.Version;
-        (_font, _whitePixel) = GameFontLoader.Load(_device);
+        (_worldFontSet, _whitePixel) = GameFontLoader.LoadSet(_device);
         IGraphicsDevice device = _device;
-        _ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFont(device, locale: null, scale)));
+        _ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
         _uiSkin = CarbonUiSkin.Load(_device);
         _gpuReady = true;
     }
@@ -1117,8 +1131,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
         _fontLanguageVersion = version;
         _ui.Fonts?.Invalidate(); // the shared UI font re-bakes in the new language on its next use
-        BitmapFont previous = _font;
-        _font = GameFontLoader.LoadFont(_device);
+        GameFontSet previous = _worldFontSet;
+        _worldFontSet = GameFontLoader.LoadFontSet(_device, locale: null, 1f);
         previous.Dispose();
     }
 
@@ -1138,7 +1152,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             if (_gpuReady)
             {
                 _geometryBatch.Dispose();
-                _font.Dispose();
+                _worldFontSet.Dispose();
                 _whitePixel.Dispose();
             }
 

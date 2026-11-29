@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -224,11 +225,14 @@ internal sealed class ClassSkillsModalWidget
 
     public void DrawText(
         SpriteBatch spriteBatch,
-        BitmapFont font,
+        GameFontSet fonts,
         IWorldReadModel world,
         int viewportWidth,
         int viewportHeight)
     {
+        BitmapFont uiFont = fonts.Ui;
+        BitmapFont arcaneFont = fonts.Arcane;
+        BitmapFont numericFont = fonts.Numeric;
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
         _ = PlayerModalTabs.HasClassSkills(world, _skills);
@@ -240,7 +244,7 @@ internal sealed class ClassSkillsModalWidget
             : GameText.ClassName(world.LocalPlayerClass);
         PlayerModalTabs.DrawWindowChromeText(
             spriteBatch,
-            font,
+            uiFont,
             in layout,
             _title.Format("hud.skills.title", new TextArg("class", raceLabel)),
             _points.Format("hud.skills.points", new TextArg("points", sp)),
@@ -258,9 +262,9 @@ internal sealed class ClassSkillsModalWidget
             float maxTextW = cardRect.Width - MathF.Round(152f * s);
 
             spriteBatch.DrawOutlinedString(
-                font,
+                arcaneFont,
                 CarbonUiSkin.TruncateToWidth(
-                    font,
+                    arcaneFont,
                     _rankLines[i].Format(
                         "hud.skills.rank_line",
                         new TextArg("name", _skillNames.Text(skill.Code, skill.DisplayName)),
@@ -305,8 +309,8 @@ internal sealed class ClassSkillsModalWidget
             }
 
             spriteBatch.DrawOutlinedString(
-                font,
-                CarbonUiSkin.TruncateToWidth(font, detail, maxTextW, 0.85f * layout.TextScale),
+                uiFont,
+                CarbonUiSkin.TruncateToWidth(uiFont, detail, maxTextW, 0.85f * layout.TextScale),
                 new Vector2(textX, cardRect.Y + MathF.Round(36f * s)),
                 CarbonUiPalette.TextMuted,
                 black,
@@ -336,14 +340,14 @@ internal sealed class ClassSkillsModalWidget
                 activeBtn = upgradeCost > 0 && sp >= upgradeCost;
             }
 
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, btnTxt, in btnRect, activeBtn ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, black, 0.84f * layout.TextScale);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, uiFont, btnTxt, in btnRect, activeBtn ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, black, 0.84f * layout.TextScale);
         }
 
         RectangleF strip = GetBarStripRect(in layout);
         float maxCaptionW = MathF.Max(60f, GetBarSlotRect(in layout, 0).X - strip.X - MathF.Round(22f * s));
-        string barCaption = CarbonUiSkin.TruncateToWidth(font, GameText.Get("hud.skills.active_bar"), maxCaptionW, layout.TextScale);
+        string barCaption = CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get("hud.skills.active_bar"), maxCaptionW, layout.TextScale);
         spriteBatch.DrawOutlinedString(
-            font,
+            uiFont,
             barCaption,
             new Vector2(strip.X + MathF.Round(12f * s), strip.Y + MathF.Round(24f * s)),
             CarbonUiPalette.TextMuted,
@@ -355,7 +359,7 @@ internal sealed class ClassSkillsModalWidget
         {
             RectangleF slotRect = GetBarSlotRect(in layout, b);
             spriteBatch.DrawOutlinedString(
-                font,
+                numericFont,
                 s_slotNumbers[b],
                 new Vector2(slotRect.X + 4f, slotRect.Y + 2f),
                 _equippedSlots[b] != 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted,
@@ -387,7 +391,7 @@ internal sealed class ClassSkillsModalWidget
 
     public void DrawTopOverlayText(
         SpriteBatch spriteBatch,
-        BitmapFont font,
+        GameFontSet fonts,
         IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
@@ -395,7 +399,7 @@ internal sealed class ClassSkillsModalWidget
     {
         if (!this.TryBuildHoverTooltip(
                 world,
-                font,
+                fonts.Ui,
                 viewportWidth,
                 viewportHeight,
                 mouseScreenPos,
@@ -420,16 +424,16 @@ internal sealed class ClassSkillsModalWidget
         float x = tipRect.X + padX;
         float y = tipRect.Y + padY;
 
-        y = DrawWrappedLine(spriteBatch, font, text.Header, x, y, innerW, in wrap, tipScale, rank > 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary, black, gap);
-        y = DrawWrappedLine(spriteBatch, font, text.Summary, x, y, innerW, in wrap, tipScale, CarbonUiPalette.TextPrimary, black, gap);
-        y = DrawWrappedLine(spriteBatch, font, text.Power, x, y, innerW, in wrap, tipScale, SkillBarWidget.ResolveAccentColor(skill), black, gap);
-        y = DrawWrappedLine(spriteBatch, font, text.Cost, x, y, innerW, in wrap, tipScale, CarbonUiPalette.TextMuted, black, gap);
+        y = DrawWrappedLine(spriteBatch, fonts.Arcane, text.Header, x, y, innerW, in wrap, tipScale, rank > 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary, black, gap);
+        y = DrawWrappedLine(spriteBatch, fonts.Ui, text.Summary, x, y, innerW, in wrap, tipScale, CarbonUiPalette.TextPrimary, black, gap);
+        y = DrawWrappedLine(spriteBatch, fonts.Numeric, text.Power, x, y, innerW, in wrap, tipScale, SkillBarWidget.ResolveAccentColor(skill), black, gap);
+        y = DrawWrappedLine(spriteBatch, fonts.Numeric, text.Cost, x, y, innerW, in wrap, tipScale, CarbonUiPalette.TextMuted, black, gap);
         if (text.Proc is { Length: > 0 } proc)
         {
-            y = DrawWrappedLine(spriteBatch, font, proc, x, y, innerW, in wrap, tipScale, CarbonUiPalette.TextMuted, black, gap);
+            y = DrawWrappedLine(spriteBatch, fonts.Ui, proc, x, y, innerW, in wrap, tipScale, CarbonUiPalette.TextMuted, black, gap);
         }
 
-        _ = DrawWrappedLine(spriteBatch, font, text.Progress, x, y, innerW, in wrap, tipScale, rank > 0 ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.TextWarm, black, 0f);
+        _ = DrawWrappedLine(spriteBatch, fonts.Ui, text.Progress, x, y, innerW, in wrap, tipScale, rank > 0 ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.TextWarm, black, 0f);
     }
 
     private readonly record struct TooltipTextBlock(
