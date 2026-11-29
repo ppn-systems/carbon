@@ -101,10 +101,11 @@ internal sealed class PlayerActionService
 
     private ItemRules Rules => _itemRules();
 
-    private bool RollCritical(PlayerState state)
+    private bool RollCritical(PlayerState state, float bonusChance = 0f)
     {
         ulong tick = _currentTick();
-        return CombatService.RollCriticalHit(state.Stats.CritChance, _entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++state.CombatRollNonce);
+        float chance = Math.Clamp(state.Stats.CritChance + bonusChance, 0f, 1f);
+        return CombatService.RollCriticalHit(chance, _entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++state.CombatRollNonce);
     }
 
     private ulong Tick => _currentTick();
@@ -528,6 +529,7 @@ internal sealed class PlayerActionService
             ? MathF.Max(weaponBase, 20f + (state.Stats.MaxMana * 0.22f)) * state.Stats.SpellPowerMultiplier
             : weaponBase * state.Stats.AttackMultiplier;
         float skillDamage = basePower * spec.DamageMultiplier;
+        float skillBonusCrit = spec.VisualTier >= 3 ? 0.20f : (spec.VisualTier == 2 ? 0.10f : 0f);
 
         if (skillDef.EffectKind == SkillEffectKind.ProjectileVolley)
         {
@@ -544,6 +546,8 @@ internal sealed class PlayerActionService
                 float t = count == 1 ? 0f : ((p / (float)(count - 1)) - 0.5f);
                 float angle = baseAngle + (t * spreadTotal);
                 Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle));
+                bool projCrit = this.RollCritical(state, skillBonusCrit);
+                float projDamage = CombatRoll.ApplyCritical(skillDamage, projCrit, state.Stats.CritDamage);
                 _ = _projectiles.Spawn(
                     state.Session.PlayerNetworkId,
                     state.Session.ConnectionId,
@@ -551,8 +555,8 @@ internal sealed class PlayerActionService
                     pos + (dir * 10f),
                     dir * speed,
                     visual,
-                    skillDamage,
-                    isCritical: spec.VisualTier >= 3,
+                    projDamage,
+                    isCritical: projCrit,
                     lifeTicks,
                     skillDef.ProcEffectKey,
                     skillDef.ProcChance,
@@ -570,7 +574,9 @@ internal sealed class PlayerActionService
         if (hitCount > 0)
         {
             ReadOnlySpan<Entity> hits = _hitScratch.AsSpan(0, hitCount);
-            _ = _combat.ApplyMonsterHits(state, castCenter, aimDir, hits, skillDamage, isCritical: spec.VisualTier >= 3, knockbackSpeed: skillDef.KnockbackSpeed);
+            bool hitCrit = this.RollCritical(state, skillBonusCrit);
+            float hitDamage = CombatRoll.ApplyCritical(skillDamage, hitCrit, state.Stats.CritDamage);
+            _ = _combat.ApplyMonsterHits(state, castCenter, aimDir, hits, hitDamage, isCritical: hitCrit, knockbackSpeed: skillDef.KnockbackSpeed);
             _host.ApplySkillProcToMonsters(state, skillDef, in spec, hits);
         }
 

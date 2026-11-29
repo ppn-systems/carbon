@@ -168,4 +168,22 @@ public sealed class SkillCatalogTests
             entry.Category.Should().Be(ItemCategory.Consumable);
         }
     }
+
+    [Fact]
+    public void RebalancedCooldowns_PreventSpamAndPermanentBuffUptimeAtMaxRank()
+    {
+        foreach (SkillDefinition def in SkillCatalog.Skills.All)
+        {
+            SkillSpec r1 = def.EvaluateRank(1);
+            SkillSpec r5 = def.EvaluateRank(def.MaxRank);
+            r5.CooldownSeconds.Should().BeLessThanOrEqualTo(r1.CooldownSeconds);
+            r5.CooldownSeconds.Should().BeGreaterThanOrEqualTo(3.4f, $"{def.Code} must not spam faster than 3.4s even at MaxRank");
+        }
+
+        SkillCatalog.Skills.TryGet(SkillCatalog.IronAegisId, out SkillDefinition? aegis).Should().BeTrue();
+        aegis!.EvaluateRank(aegis.MaxRank).CooldownSeconds.Should().BeGreaterThanOrEqualTo(12.0f, "8s Iron Aegis buff cannot have 100% uptime");
+
+        SkillCatalog.Skills.TryGet(SkillCatalog.VitalSurgeId, out SkillDefinition? surge).Should().BeTrue();
+        surge!.EvaluateRank(surge.MaxRank).CooldownSeconds.Should().BeGreaterThanOrEqualTo(9.5f);
+    }
 }

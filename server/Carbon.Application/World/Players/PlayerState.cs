@@ -149,12 +149,13 @@ internal sealed class PlayerState(
         return true;
     }
 
-    /// <summary>Regenerates mana over <paramref name="deltaSeconds"/> using the player's derived regen rate.</summary>
+    /// <summary>Regenerates mana over <paramref name="deltaSeconds"/> using the player's derived regen rate plus max-mana scaling.</summary>
     public void RegenerateMana(float deltaSeconds)
     {
         if (deltaSeconds > 0f && this.CurrentMana < this.Stats.MaxMana)
         {
-            this.CurrentMana = MathF.Min(this.Stats.MaxMana, this.CurrentMana + (this.Stats.ManaRegenPerSecond * deltaSeconds));
+            float regenPerSecond = this.Stats.ManaRegenPerSecond + (this.Stats.MaxMana * 0.015f);
+            this.CurrentMana = MathF.Min(this.Stats.MaxMana, this.CurrentMana + (regenPerSecond * deltaSeconds));
         }
     }
 
