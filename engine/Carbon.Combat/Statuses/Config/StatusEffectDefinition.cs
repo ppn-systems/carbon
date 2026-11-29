@@ -46,8 +46,11 @@ public sealed class StatusEffectDefinition
     /// <summary>Gets the seconds between damage pulses (0 = no pulses).</summary>
     public float TickIntervalSeconds { get; set; }
 
-    /// <summary>Gets the damage per pulse per stack.</summary>
+    /// <summary>Gets the damage per pulse per stack (or fraction of target max HP when <see cref="IsPercentMaxHealth"/> is true).</summary>
     public float Magnitude { get; set; }
+
+    /// <summary>Gets whether <see cref="Magnitude"/> and <see cref="MagnitudePerLevel"/> represent a fraction of the target's max health per stack per pulse.</summary>
+    public bool IsPercentMaxHealth { get; set; }
 
     /// <summary>Gets whether damage pulses may take the last hit point.</summary>
     public bool Lethal { get; set; } = true;

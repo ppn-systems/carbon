@@ -359,6 +359,17 @@ internal sealed class StatusEffectStripWidget
 
         if (def.Magnitude > 0f && def.TickIntervalSeconds > 0f)
         {
+            if (def.IsPercentMaxHealth)
+            {
+                float pct = effect.Magnitude * 100f;
+                int decimals = MathF.Abs(pct - MathF.Round(pct)) < 0.005f ? 0
+                    : MathF.Abs((pct * 10f) - MathF.Round(pct * 10f)) < 0.005f ? 1 : 2;
+                return _magnitude.Format(
+                    "status_effects.magnitude.damage_percent",
+                    new TextArg("percent", pct, decimals),
+                    new TextArg("interval", DurationTextFormatter.Format(_interval, def.TickIntervalSeconds)));
+            }
+
             return _magnitude.Format(
                 "status_effects.magnitude.damage",
                 new TextArg("amount", effect.Magnitude, MathF.Round(effect.Magnitude) == effect.Magnitude ? 0 : 2),

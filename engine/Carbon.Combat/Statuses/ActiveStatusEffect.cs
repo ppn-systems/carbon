@@ -31,6 +31,7 @@ namespace Carbon.Combat.Statuses;
 /// <param name="DamageDealtMultiplier">Multiplier on damage the owner deals while active (weakness).</param>
 /// <param name="ViewRadiusMultiplier">Multiplier on the owner's view radius while active (blindness).</param>
 /// <param name="ExtinguishedByWater">Whether water removes the effect (burning).</param>
+/// <param name="IsPercentMaxHealth">Whether <paramref name="MagnitudePerStack"/> is a fraction of target max health.</param>
 public readonly record struct ActiveStatusEffect(
     uint EffectId,
     Entity Caster,
@@ -53,7 +54,8 @@ public readonly record struct ActiveStatusEffect(
     byte Level = 1,
     float DamageDealtMultiplier = 1f,
     float ViewRadiusMultiplier = 1f,
-    bool ExtinguishedByWater = false)
+    bool ExtinguishedByWater = false,
+    bool IsPercentMaxHealth = false)
 {
     /// <summary>
     /// Gets the strength used by <see cref="StatusStacking.Strongest"/> at one level: magnitude plus the speed, damage and

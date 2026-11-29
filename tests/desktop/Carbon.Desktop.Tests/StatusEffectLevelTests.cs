@@ -86,7 +86,7 @@ public sealed class StatusEffectLevelTests
         GameText.Current = s_english;
         try
         {
-            LocalStatusEffect poison = new(1, 2, 8f, 10f, 4f, 1, 106, Level: 2);
+            LocalStatusEffect poison = new(1, 2, 8f, 10f, 0.065f, 1, 106, Level: 2);
             LocalStatusEffect rested = new(9, 1, 300f, 600f, 1.25f, 5, 0);
             IWorldReadModel world = Substitute.For<IWorldReadModel>();
             world.LocalStatusEffects.Returns([poison, rested]);
@@ -102,6 +102,7 @@ public sealed class StatusEffectLevelTests
             strip.PanelTitle.Should().Be("Poisoned II");
             strip.PanelLines.Should().Contain("Level: II", "the details panel states the level");
             strip.PanelLines.Should().Contain("Stacks: 2", "level and stacks are shown apart");
+            strip.PanelLines.Should().Contain("6.5% max HP every 2s");
         }
         finally
         {

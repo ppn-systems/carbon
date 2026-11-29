@@ -33,7 +33,10 @@ public sealed class StatusEffectWorldTests
 
         Step(world, 1);
         (ulong[] recipients, ulong defender, float damage, float remaining, ushort effect, byte level) = sink.CombatHits.Single(h => h.StatusEffectId == Bleeding);
-        (defender, damage, remaining, effect, level).Should().Be((entered.PlayerNetworkId, 1.5f, 98.5f, Bleeding, 1), "two stacks of 0.75; a legacy row loads at level I");
+        (defender, effect, level).Should().Be((entered.PlayerNetworkId, Bleeding, 1), "a legacy row loads at level I");
+        float expectedDamage = 0.024f * entered.MaxHealth;
+        damage.Should().BeApproximately(expectedDamage, 1e-3f, "two stacks of 1.2% max HP");
+        remaining.Should().BeApproximately(entered.CurrentHealth - expectedDamage, 1e-3f);
         recipients.Should().Contain(1UL);
     }
 
@@ -46,7 +49,8 @@ public sealed class StatusEffectWorldTests
         Step(world, 30);
 
         (_, ulong defender, float damage, _, _, byte level) = sink.CombatHits.Single(h => h.StatusEffectId == Bleeding);
-        (defender, damage, level).Should().Be((entered.PlayerNetworkId, 2.5f, 2), "two stacks of bleeding II (0.75 + 0.5)");
+        (defender, level).Should().Be((entered.PlayerNetworkId, 2));
+        damage.Should().BeApproximately(0.030f * entered.MaxHealth, 1e-3f, "two stacks of bleeding II ((1.2% + 0.3%) * 2 * max HP)");
         sink.StatusSyncs.Last(s => s.ConnectionId == 1UL).Entries
             .Should().ContainSingle(e => e.EffectId == Bleeding).Which.Level.Should().Be(2, "the owner's list carries the level");
     }
@@ -84,7 +88,8 @@ public sealed class StatusEffectWorldTests
         Step(world, 2);
 
         StatusEffectEntry poison = sink.StatusSyncs.Where(s => s.ConnectionId == 1UL).SelectMany(s => s.Entries).First(e => e.EffectId == Poisoned);
-        (poison.Stacks, poison.Magnitude).Should().Be((2, 2f));
+        poison.Stacks.Should().Be(2);
+        poison.Magnitude.Should().BeApproximately(0.05f, 1e-4f, "two stacks of 2.5% max HP");
         sink.StatusSyncs.Where(s => s.ConnectionId != 1UL).SelectMany(s => s.Entries)
             .Should().NotContain(e => e.EffectId == Poisoned, "effects are private to their owner");
         sink.StatusSyncs.Should().Contain(s => s.ConnectionId == 2UL, "the other player gets its own list (well fed)");

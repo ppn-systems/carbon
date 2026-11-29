@@ -127,9 +127,11 @@ public sealed class StatusEffectServiceTests
         loaded.Service.Restore(loaded.Player, persisted, loaded.Needs);
 
         loaded.Buffer.TryGet(1, out ActiveStatusEffect poison).Should().BeTrue();
-        (poison.Level, poison.MagnitudePerStack).Should().Be((3, 3f), "poison III restores with its level-3 damage");
+        poison.Level.Should().Be(3, "poison III restores with its level-3 damage");
+        poison.MagnitudePerStack.Should().BeApproximately(0.04f, 1e-6f);
         loaded.Buffer.TryGet(3, out ActiveStatusEffect bleed).Should().BeTrue();
-        (bleed.Level, bleed.MagnitudePerStack).Should().Be((2, 1.25f));
+        bleed.Level.Should().Be(2);
+        bleed.MagnitudePerStack.Should().BeApproximately(0.015f, 1e-6f);
     }
 
     [Fact]
@@ -138,7 +140,8 @@ public sealed class StatusEffectServiceTests
         Harness legacy = new(entropyLabel: 1UL, spawnBuffer: false);
         legacy.Service.Restore(legacy.Player, "poisoned:4000:2", legacy.Needs);
         legacy.Buffer.TryGet(1, out ActiveStatusEffect poison).Should().BeTrue();
-        (poison.Level, poison.Stacks, poison.MagnitudePerStack).Should().Be((1, 2, 1f), "three-field shorthand loads as level I");
+        (poison.Level, poison.Stacks).Should().Be((1, 2), "three-field shorthand loads as level I");
+        poison.MagnitudePerStack.Should().BeApproximately(0.025f, 1e-6f);
 
         Harness v2 = new(entropyLabel: 1UL, spawnBuffer: false);
         v2.Service.Restore(v2.Player, "v2;poisoned:4000:1:0;bleeding:4000:1:200;rested:1000:1", v2.Needs);

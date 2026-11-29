@@ -207,6 +207,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
                         DamageDealtMultiplier = values.DamageDealtMultiplier,
                         ViewRadiusMultiplier = values.ViewRadiusMultiplier,
                         ExtinguishedByWater = values.ExtinguishedByWater,
+                        IsPercentMaxHealth = values.IsPercentMaxHealth,
                     };
                     break;
             }
@@ -295,7 +296,8 @@ public sealed class StatusEffectBuffer : IReusableAttachment
                             effect.MagnitudePerStack * effect.Stacks,
                             effect.IsDamage,
                             effect.Lethal,
-                            Level: effect.Level);
+                            Level: effect.Level,
+                            IsPercentMaxHealth: effect.IsPercentMaxHealth);
                     }
 
                     pulseTimer = effect.PulseIntervalTicks;
