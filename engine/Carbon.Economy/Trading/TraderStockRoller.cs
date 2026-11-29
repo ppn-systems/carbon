@@ -73,13 +73,13 @@ public static class TraderStockRoller
 
     /// <summary>
     /// Gets the unit price of a rolled slot for a buyer: the list price (base × buy markup, consumables by the buyer's
-    /// level band) shifted by the slot offset, never at or below the vendor's buy-back price.
+    /// level band) shifted by the slot offset, never at or below any trader's buy-back price.
     /// </summary>
     public static long UnitPrice(PriceBook prices, in TraderStockSlot slot, int buyerLevel)
     {
         ArgumentNullException.ThrowIfNull(prices);
         long list = prices.GetListPrice(slot.ItemId, buyerLevel);
         long price = (long)Math.Ceiling(list * (100 + slot.PriceOffsetPercent) / 100.0);
-        return Math.Max(Math.Max(1, price), prices.GetSellPrice(slot.ItemId) + 1);
+        return Math.Max(Math.Max(1, price), prices.GetMaxSellPrice(slot.ItemId) + 1);
     }
 }

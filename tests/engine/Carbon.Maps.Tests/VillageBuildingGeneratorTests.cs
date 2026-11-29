@@ -59,6 +59,8 @@ public sealed class VillageBuildingGeneratorTests
     [InlineData(VillageBuildingRole.House)]
     [InlineData(VillageBuildingRole.Smithy)]
     [InlineData(VillageBuildingRole.Store)]
+    [InlineData(VillageBuildingRole.OreExchange)]
+    [InlineData(VillageBuildingRole.FoodMarket)]
     [InlineData(VillageBuildingRole.Shrine)]
     public void Generate_EveryBuilding_IsEnclosedWithItsEntranceOnTheSouthWall(VillageBuildingRole role)
     {
@@ -98,6 +100,8 @@ public sealed class VillageBuildingGeneratorTests
     [InlineData(VillageBuildingRole.House)]
     [InlineData(VillageBuildingRole.Smithy)]
     [InlineData(VillageBuildingRole.Store)]
+    [InlineData(VillageBuildingRole.OreExchange)]
+    [InlineData(VillageBuildingRole.FoodMarket)]
     [InlineData(VillageBuildingRole.Shrine)]
     public void Generate_EveryRoomAndNpcSpot_IsReachableFromTheEntranceAroundTheFurniture(VillageBuildingRole role)
     {
@@ -174,11 +178,49 @@ public sealed class VillageBuildingGeneratorTests
         Assert.NotNull(plaza.NpcSpot);
 
         VillageBuildingTemplate shrine = VillageBuildingGenerator.Generate(VillageBuildingRole.Shrine, 7UL, s_structures);
+        Assert.Equal(9, shrine.Width);
+        Assert.Equal(11, shrine.Height);
         Assert.Equal(1, shrine.RoomCount);
         Assert.Equal(2, Count(shrine, StructureType.Campfire));
         Assert.Equal(1, Count(shrine, StructureType.WoodTable));
-        Assert.Equal(2, CountCells(shrine, VillageBuildingTemplate.PillarCell));
+        Assert.Equal(2, Count(shrine, StructureType.WoodShelf));
+        Assert.Equal(2, Count(shrine, StructureType.WoodChest));
+        Assert.Equal(4, CountCells(shrine, VillageBuildingTemplate.PillarCell));
         Assert.NotNull(shrine.NpcSpot);
+
+        VillageBuildingTemplate compactShrine = VillageBuildingGenerator.Generate(VillageBuildingRole.Shrine, 7UL, s_structures, compact: true);
+        Assert.Equal(7, compactShrine.Width);
+        Assert.Equal(9, compactShrine.Height);
+        Assert.Equal(1, compactShrine.RoomCount);
+        Assert.Equal(2, Count(compactShrine, StructureType.Campfire));
+        Assert.Equal(1, Count(compactShrine, StructureType.WoodTable));
+        Assert.Equal(2, CountCells(compactShrine, VillageBuildingTemplate.PillarCell));
+        Assert.NotNull(compactShrine.NpcSpot);
+        bool[] compactBlocked = FurnitureMask(compactShrine, s_structures);
+        HashSet<(int, int)> compactReach = Reach(compactShrine, compactBlocked);
+        Assert.Contains(compactShrine.NpcSpot!.Value, compactReach);
+
+        VillageBuildingTemplate oreExchange = VillageBuildingGenerator.Generate(VillageBuildingRole.OreExchange, 7UL, s_structures);
+        Assert.Equal(7, oreExchange.Width);
+        Assert.Equal(6, oreExchange.Height);
+        Assert.Equal(1, oreExchange.RoomCount);
+        Assert.Equal(1, Count(oreExchange, StructureType.MarketStall));
+        Assert.Equal(1, Count(oreExchange, StructureType.WoodTable));
+        Assert.Equal(2, Count(oreExchange, StructureType.WoodChest));
+        Assert.Equal(2, CountCells(oreExchange, VillageBuildingTemplate.PillarCell));
+        Assert.NotNull(oreExchange.NpcSpot);
+
+        VillageBuildingTemplate foodMarket = VillageBuildingGenerator.Generate(VillageBuildingRole.FoodMarket, 7UL, s_structures);
+        Assert.Equal(7, foodMarket.Width);
+        Assert.Equal(6, foodMarket.Height);
+        Assert.Equal(1, foodMarket.RoomCount);
+        Assert.Equal(1, Count(foodMarket, StructureType.Stove));
+        Assert.Equal(1, Count(foodMarket, StructureType.WoodShelf));
+        Assert.Equal(1, Count(foodMarket, StructureType.WoodChest));
+        Assert.Equal(1, Count(foodMarket, StructureType.MarketStall));
+        Assert.Equal(1, Count(foodMarket, StructureType.WoodTable));
+        Assert.Equal(4, CountCells(foodMarket, VillageBuildingTemplate.PillarCell));
+        Assert.NotNull(foodMarket.NpcSpot);
     }
 
     internal static int CountRooms(VillageBuildingTemplate t)

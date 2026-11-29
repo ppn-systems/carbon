@@ -49,8 +49,26 @@ internal sealed class VillageDraft(LandmarkPlanContext context, int salt)
         }
     }
 
-    // Enough homes first, then as many buildings as possible.
-    public int Rank => (this.Houses >= MinHousesWanted ? 1000 : 0) + this.Plots.Count;
+    public int CommercialCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (VillagePlot p in this.Plots)
+            {
+                if (p.Role is VillageBuildingRole.Smithy or VillageBuildingRole.Store or
+                    VillageBuildingRole.OreExchange or VillageBuildingRole.FoodMarket or VillageBuildingRole.Stall)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+    }
+
+    // All commercial buildings first, then enough homes, then total buildings.
+    public int Rank => (this.CommercialCount * 10_000) + (this.Houses >= MinHousesWanted ? 1000 : 0) + this.Plots.Count;
 
     public uint Hash(int i) => context.Hash(i + salt);
 

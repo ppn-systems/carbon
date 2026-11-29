@@ -22,4 +22,10 @@ public enum VillageBuildingRole : byte
 
     /// <summary>A stone mountain sanctuary built from standard blocks (shrine keeper NPC).</summary>
     Shrine = 5,
+
+    /// <summary>An ore assay and mineral exchange depot (ore trader NPC).</summary>
+    OreExchange = 6,
+
+    /// <summary>A grocer and bakery market (food merchant NPC).</summary>
+    FoodMarket = 7,
 }

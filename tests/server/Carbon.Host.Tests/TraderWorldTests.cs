@@ -63,8 +63,11 @@ public sealed class TraderWorldTests
             stock.CanRepair.Should().BeFalse("only the blacksmith repairs");
             stock.ItemIds.IsEmpty.Should().BeFalse();
             stock.SecondsUntilRestock.Should().BeInRange(1, 30 * 60);
+            world.Economy!.Traders!.TryGet("merchant", out TraderProfile merchantProfile).Should().BeTrue();
             int slot = Enumerable.Range(0, stock.Remaining.Length)
-                .First(i => stock.Remaining.Span[i] >= 2 && stock.UnitPrices.Span[i] >= 4);
+                .First(i => stock.Remaining.Span[i] >= 2 &&
+                            stock.UnitPrices.Span[i] >= 4 &&
+                            world.Economy.Prices.GetSellPrice(stock.ItemIds.Span[i], merchantProfile) > 0);
             slot.Should().BeGreaterThanOrEqualTo(0);
 
             long goldBefore = sink.WalletSyncs.Count > 0 ? sink.WalletSyncs.Last().Gold : 5_000L;
@@ -82,7 +85,7 @@ public sealed class TraderWorldTests
             (await Run(world, BuyLine(world, merchant, stock, 99, 1, stock.Epoch))).Should().Be(OpStatus.Invalid);
             (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn, 0xDEADUL))).Should().Be(OpStatus.NotFound);
 
-            // Sell what was bought back: the trader pays the vendor sell price (the 25 % spread), never more than it charged.
+            // Sell what was bought back: the trader pays its specialized buyback price, never more than it charged.
             int sellPrice = after.SellPrices.Span[after.SellItemIds.Span.IndexOf(boughtItemId)];
             sellPrice.Should().BeLessThan(stock.UnitPrices.Span[slot], "buy-then-sell never mints gold");
             ushort bagSlot = sink.SlotChanges.Last(c => c.ConnectionId == Conn && c.ItemId == boughtItemId).SlotIndex;
@@ -206,35 +209,35 @@ public sealed class TraderWorldTests
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            uint crystal = world.Economy!.Items.ResolveId("mana_crystal");
+            uint leather = world.Economy!.Items.ResolveId("leather");
             uint pelt = world.Economy.Items.ResolveId("beast_pelt");
-            world.TryEnterWorld(Conn, Character("Seller", fx, fy, gold: 100, new ItemSlot(crystal, 10), new ItemSlot(pelt, 20))).Status.Should().Be(OpStatus.Ok);
+            world.TryEnterWorld(Conn, Character("Seller", fx, fy, gold: 100, new ItemSlot(leather, 10), new ItemSlot(pelt, 20))).Status.Should().Be(OpStatus.Ok);
             Step(world, 12);
             ulong merchant = sink.Spawns.First(s => s.Snapshot.Kind == EntityKind.Npc && s.Snapshot.ArchetypeId == WorldActorCatalog.VillageMerchant).Snapshot.NetworkId;
             (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn, merchant))).Should().Be(OpStatus.Ok);
             TraderStockSnapshot stock = sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock;
-            long total = (7L * SellPrice(stock, crystal)) + (20L * SellPrice(stock, pelt));
+            long total = (7L * SellPrice(stock, leather)) + (20L * SellPrice(stock, pelt));
 
             // One line asks for more pelts than the bag holds: nothing is sold, not even the good line.
             int wallets = sink.WalletSyncs.Count;
-            WorldMutationOutcome bad = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, merchant, [0, 1], [(ushort)crystal, (ushort)pelt], [7, 21], total + SellPrice(stock, pelt)));
+            WorldMutationOutcome bad = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, merchant, [0, 1], [(ushort)leather, (ushort)pelt], [7, 21], total + SellPrice(stock, pelt)));
             bad.Status.Should().Be(OpStatus.Conflict);
             TradeBatchReceipt.Unpack(bad.Revision).Should().Be(new TradeBatchReceipt(TradeBatchError.BagChanged, 1));
             sink.WalletSyncs.Count.Should().Be(wallets, "a refused basket pays nothing");
-            Bag(world).Should().Equal([new ItemSlot(crystal, 10), new ItemSlot(pelt, 20)], "a refused basket leaves the bag as it was");
+            Bag(world).Should().Equal([new ItemSlot(leather, 10), new ItemSlot(pelt, 20)], "a refused basket leaves the bag as it was");
 
             // A total the server does not agree with is refused, and a fresh stock is pushed for the re-confirm.
             int stocks = sink.TraderStocks.Count;
-            WorldMutationOutcome stale = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, merchant, [0, 1], [(ushort)crystal, (ushort)pelt], [7, 20], total - 1));
+            WorldMutationOutcome stale = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, merchant, [0, 1], [(ushort)leather, (ushort)pelt], [7, 20], total - 1));
             TradeBatchReceipt.Unpack(stale.Revision).Error.Should().Be(TradeBatchError.PricesChanged);
             sink.TraderStocks.Count.Should().Be(stocks + 1, "the window gets the current prices to re-confirm against");
-            Bag(world).Should().Equal([new ItemSlot(crystal, 10), new ItemSlot(pelt, 20)]);
+            Bag(world).Should().Equal([new ItemSlot(leather, 10), new ItemSlot(pelt, 20)]);
 
             // The confirmed basket: exactly its gold in, exactly its units out.
-            WorldMutationOutcome ok = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, merchant, [0, 1], [(ushort)crystal, (ushort)pelt], [7, 20], total));
+            WorldMutationOutcome ok = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, merchant, [0, 1], [(ushort)leather, (ushort)pelt], [7, 20], total));
             ok.Status.Should().Be(OpStatus.Ok);
             sink.WalletSyncs.Last(w => w.ConnectionId == Conn).Gold.Should().Be(100 + total);
-            Bag(world).Should().Equal([new ItemSlot(crystal, 3), ItemSlot.Empty]);
+            Bag(world).Should().Equal([new ItemSlot(leather, 3), ItemSlot.Empty]);
         }
         finally
         {
@@ -289,6 +292,124 @@ public sealed class TraderWorldTests
             TradeBatchReceipt.Unpack(restocked.Revision).Error.Should().Be(TradeBatchError.PricesChanged);
             sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock.Epoch.Should().Be(stock.Epoch + 1, "the re-confirm is against the new stock");
             sink.WalletSyncs.Last(w => w.ConnectionId == Conn).Gold.Should().Be(gold);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task OreBroker_AtOreExchange_BuysOreAt35PercentAndRefusesFood()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-ore-broker-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
+            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            (int fx, int fy) = FrontTileOf(VillageBuildingRole.OreExchange);
+
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
+            await world.InitializeFromStoreAsync().ConfigureAwait(true);
+            uint ironOre = world.Economy!.Items.ResolveId("iron_ore");
+            uint bread = world.Economy.Items.ResolveId("bread");
+            uint berries = world.Economy.Items.ResolveId("berries");
+            world.TryEnterWorld(Conn, CharacterWithBag("Miner", fx, fy, gold: 100, new ItemSlot(ironOre, 5), new ItemSlot(bread, 2), new ItemSlot(berries, 3))).Status.Should().Be(OpStatus.Ok);
+            Step(world, 12);
+
+            System.Numerics.Vector2 door = new((fx + 0.5f) * 32f, (fy + 0.5f) * 32f);
+            ulong broker = sink.Spawns
+                .Where(s => s.Snapshot.Kind == EntityKind.Npc && s.Snapshot.ArchetypeId == WorldActorCatalog.OreBroker)
+                .OrderBy(s => System.Numerics.Vector2.DistanceSquared(new(s.Snapshot.PositionX, s.Snapshot.PositionY), door))
+                .First().Snapshot.NetworkId;
+
+            (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn, broker))).Should().Be(OpStatus.Ok);
+            TraderStockSnapshot stock = sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock;
+            stock.Kind.Should().Be(TraderKind.OreBroker);
+            stock.CanRepair.Should().BeFalse();
+            SellPrice(stock, ironOre).Should().Be(2, "iron_ore basePrice 6 * 35% buyback ratio = 2");
+            stock.SellItemIds.Span.Contains((ushort)bread).Should().BeFalse("out-of-specialty food is excluded from sell quotes");
+            stock.SellItemIds.Span.Contains((ushort)berries).Should().BeFalse();
+
+            WorldMutationOutcome refuseBread = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, broker, [1], [(ushort)bread], [2], 4));
+            refuseBread.Status.Should().Be(OpStatus.Invalid);
+            TradeBatchReceipt.Unpack(refuseBread.Revision).Should().Be(new TradeBatchReceipt(TradeBatchError.NotSellable, 0));
+
+            WorldMutationOutcome refuseBerries = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, broker, [2], [(ushort)berries], [3], 0));
+            refuseBerries.Status.Should().Be(OpStatus.Invalid);
+            TradeBatchReceipt.Unpack(refuseBerries.Revision).Should().Be(new TradeBatchReceipt(TradeBatchError.NotSellable, 0));
+
+            WorldMutationOutcome acceptOre = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, broker, [0], [(ushort)ironOre], [5], 10));
+            acceptOre.Status.Should().Be(OpStatus.Ok);
+            sink.WalletSyncs.Last(w => w.ConnectionId == Conn).Gold.Should().Be(110);
+            Bag(world)[0].IsEmpty.Should().BeTrue();
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Provisioner_AtFoodMarket_BuysFoodAt35PercentAndRefusesOreAndStone()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-provisioner-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
+            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            (int fx, int fy) = FrontTileOf(VillageBuildingRole.FoodMarket);
+
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
+            await world.InitializeFromStoreAsync().ConfigureAwait(true);
+            uint bread = world.Economy!.Items.ResolveId("bread");
+            uint roastMeat = world.Economy.Items.ResolveId("roast_meat");
+            uint ironOre = world.Economy.Items.ResolveId("iron_ore");
+            uint stoneChunk = world.Economy.Items.ResolveId("stone_chunk");
+            world.TryEnterWorld(Conn, CharacterWithBag("Chef", fx, fy, gold: 100, new ItemSlot(bread, 3), new ItemSlot(roastMeat, 2), new ItemSlot(ironOre, 4), new ItemSlot(stoneChunk, 5))).Status.Should().Be(OpStatus.Ok);
+            Step(world, 12);
+
+            System.Numerics.Vector2 door = new((fx + 0.5f) * 32f, (fy + 0.5f) * 32f);
+            ulong provisioner = sink.Spawns
+                .Where(s => s.Snapshot.Kind == EntityKind.Npc && s.Snapshot.ArchetypeId == WorldActorCatalog.Provisioner)
+                .OrderBy(s => System.Numerics.Vector2.DistanceSquared(new(s.Snapshot.PositionX, s.Snapshot.PositionY), door))
+                .First().Snapshot.NetworkId;
+
+            (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn, provisioner))).Should().Be(OpStatus.Ok);
+            TraderStockSnapshot stock = sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock;
+            stock.Kind.Should().Be(TraderKind.Provisioner);
+            stock.CanRepair.Should().BeFalse();
+            SellPrice(stock, bread).Should().Be(2, "bread basePrice 8 * 35% buyback ratio = 2");
+            SellPrice(stock, roastMeat).Should().Be(4, "roast_meat basePrice 14 * 35% buyback ratio = 4");
+            stock.SellItemIds.Span.Contains((ushort)ironOre).Should().BeFalse("out-of-specialty ore is excluded from sell quotes");
+            stock.SellItemIds.Span.Contains((ushort)stoneChunk).Should().BeFalse("out-of-specialty stone is excluded from sell quotes");
+
+            WorldMutationOutcome refuseOre = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, provisioner, [2], [(ushort)ironOre], [4], 8));
+            refuseOre.Status.Should().Be(OpStatus.Invalid);
+            TradeBatchReceipt.Unpack(refuseOre.Revision).Should().Be(new TradeBatchReceipt(TradeBatchError.NotSellable, 0));
+
+            WorldMutationOutcome refuseStone = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, provisioner, [3], [(ushort)stoneChunk], [5], 5));
+            refuseStone.Status.Should().Be(OpStatus.Invalid);
+            TradeBatchReceipt.Unpack(refuseStone.Revision).Should().Be(new TradeBatchReceipt(TradeBatchError.NotSellable, 0));
+
+            WorldMutationOutcome acceptFood = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, provisioner, [0, 1], [(ushort)bread, (ushort)roastMeat], [3, 2], 14));
+            acceptFood.Status.Should().Be(OpStatus.Ok);
+            sink.WalletSyncs.Last(w => w.ConnectionId == Conn).Gold.Should().Be(114);
+            Bag(world).Should().Equal([ItemSlot.Empty, ItemSlot.Empty]);
         }
         finally
         {
@@ -594,17 +715,18 @@ public sealed class TraderWorldTests
             entropy: entropy);
     }
 
-    private static CharacterRecord Character(string name, int tileX, int tileY, long gold, ItemSlot firstBagItem = default, ItemSlot secondBagItem = default)
+    private static CharacterRecord Character(string name, int tileX, int tileY, long gold, ItemSlot firstBagItem = default, ItemSlot secondBagItem = default) =>
+        CharacterWithBag(name, tileX, tileY, gold, firstBagItem, secondBagItem);
+
+    private static CharacterRecord CharacterWithBag(string name, int tileX, int tileY, long gold, params ItemSlot[] bagItems)
     {
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
-        if (!firstBagItem.IsEmpty)
+        for (int i = 0; i < bagItems.Length; i++)
         {
-            bag.SetSlot(0, in firstBagItem);
-        }
-
-        if (!secondBagItem.IsEmpty)
-        {
-            bag.SetSlot(1, in secondBagItem);
+            if (!bagItems[i].IsEmpty)
+            {
+                bag.SetSlot(i, in bagItems[i]);
+            }
         }
 
         return new(

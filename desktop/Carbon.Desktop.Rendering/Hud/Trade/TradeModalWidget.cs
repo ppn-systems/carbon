@@ -533,6 +533,8 @@ public static class TradeModalWidget
     {
         TraderKind.Merchant => GameText.Get("trade.title_merchant"),
         TraderKind.Blacksmith => GameText.Get("trade.title_blacksmith"),
+        TraderKind.OreBroker => GameText.Get("trade.title_ore_broker"),
+        TraderKind.Provisioner => GameText.Get("trade.title_provisioner"),
         TraderKind.General or TraderKind.None or _ => GameText.Get("trade.title_general"),
     };
 

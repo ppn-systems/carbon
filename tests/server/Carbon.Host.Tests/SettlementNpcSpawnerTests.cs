@@ -7,6 +7,7 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Commerce;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Building;
@@ -160,6 +161,40 @@ public sealed class SettlementNpcSpawnerTests
     }
 
     [Fact]
+    public void PopulateAround_Village_SpawnsAllFiveDistinctTradersWithoutColliding()
+    {
+        Harness h = new(withVillages: true);
+        PointOfInterest village = FindVillageWithAllTraders(h.Chunks.Generator);
+        Vector2 centre = new((village.TileX + 0.5f) * 32f, (village.TileY + 0.5f) * 32f);
+        h.Chunks.UpdateAroundPosition(centre, chunkRadius: 2, evictionRadius: 8);
+
+        h.Spawner.PopulateAround(centre, radius: 2);
+
+        List<NpcActorMeta> traders = [.. h.Actors.Values.Where(a => a.TraderProfileId is not null && Near(a.HomePos, centre, village.Radius))];
+        traders.Should().HaveCount(5, "every village trader building spawns its own trader");
+        traders.Select(t => t.ArchetypeId).Should().BeEquivalentTo(
+            [
+                WorldActorCatalog.VillageMerchant,
+                WorldActorCatalog.GeneralTrader,
+                WorldActorCatalog.MasterBlacksmith,
+                WorldActorCatalog.OreBroker,
+                WorldActorCatalog.Provisioner,
+            ]);
+        traders.Select(t => t.TraderProfileId).Should().BeEquivalentTo(
+            [
+                "merchant",
+                "general",
+                TradeService.BlacksmithProfile,
+                TradeService.OreBrokerProfile,
+                TradeService.ProvisionerProfile,
+            ]);
+        traders.Select(t => t.TraderKey).Distinct().Should().HaveCount(5, "each trader role produces a distinct stable key");
+        traders.Select(t => t.HomePos).Distinct().Should().HaveCount(5, "village traders do not collide on the same tile");
+        traders.Single(t => t.ArchetypeId == WorldActorCatalog.OreBroker).PatrolRadius.Should().Be(6f);
+        traders.Single(t => t.ArchetypeId == WorldActorCatalog.Provisioner).PatrolRadius.Should().Be(6f);
+    }
+
+    [Fact]
     public void VillageStructures_PlayerDeconstructAndDamage_AreRefused()
     {
         Harness h = new(withVillages: true);
@@ -204,6 +239,45 @@ public sealed class SettlementNpcSpawnerTests
         }
 
         throw new System.InvalidOperationException("No river village with a smithy near the origin.");
+    }
+
+    private static PointOfInterest FindVillageWithAllTraders(ProceduralWorldGenerator generator)
+    {
+        for (int ring = 0; ring < 10; ring++)
+        {
+            for (int sy = -ring; sy <= ring; sy++)
+            {
+                for (int sx = -ring; sx <= ring; sx++)
+                {
+                    PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
+                    if (poi.Type != PointOfInterestType.RiverVillage)
+                    {
+                        continue;
+                    }
+
+                    bool hasStall = false;
+                    bool hasStore = false;
+                    bool hasSmithy = false;
+                    bool hasOreExchange = false;
+                    bool hasFoodMarket = false;
+                    foreach (VillagePlot plot in generator.Landmarks.GetLayout(sx, sy).Plots)
+                    {
+                        hasStall |= plot.Role == VillageBuildingRole.Stall;
+                        hasStore |= plot.Role == VillageBuildingRole.Store;
+                        hasSmithy |= plot.Role == VillageBuildingRole.Smithy;
+                        hasOreExchange |= plot.Role == VillageBuildingRole.OreExchange;
+                        hasFoodMarket |= plot.Role == VillageBuildingRole.FoodMarket;
+                    }
+
+                    if (hasStall && hasStore && hasSmithy && hasOreExchange && hasFoodMarket)
+                    {
+                        return poi;
+                    }
+                }
+            }
+        }
+
+        throw new System.InvalidOperationException("No river village with all five trader buildings near the origin.");
     }
 
     private static NpcActorMeta Meta(EntityKind kind, float attackRange) => new(

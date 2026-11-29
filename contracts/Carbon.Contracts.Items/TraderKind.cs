@@ -16,4 +16,10 @@ public enum TraderKind : byte
 
     /// <summary>Blacksmith (weapons, armor, tools, and forge repair).</summary>
     Blacksmith = 3,
+
+    /// <summary>Ore broker (ores, stones, crystals, and mining tools).</summary>
+    OreBroker = 4,
+
+    /// <summary>Food provisioner (crops, rations, and cooked provisions).</summary>
+    Provisioner = 5,
 }

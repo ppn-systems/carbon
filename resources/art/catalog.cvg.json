@@ -192,6 +192,22 @@
       "subtitle": "GENERAL GOODS",
       "accentColor": "#2DD4BF",
       "file": "npcs/general_trader.cvg.json"
+    },
+    {
+      "archetypeId": 207,
+      "id": "ore_broker",
+      "title": "Ore Broker",
+      "subtitle": "MINING ASSAY",
+      "accentColor": "#EAB308",
+      "file": "npcs/ore_broker.cvg.json"
+    },
+    {
+      "archetypeId": 208,
+      "id": "provisioner",
+      "title": "Food Provisioner",
+      "subtitle": "PROVISIONS",
+      "accentColor": "#84CC16",
+      "file": "npcs/provisioner.cvg.json"
     }
   ],
   "items": [

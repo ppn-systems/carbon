@@ -51,6 +51,8 @@ internal static class VillageBuildingFurnisher
             case VillageBuildingRole.Stall:
             case VillageBuildingRole.Plaza:
             case VillageBuildingRole.Shrine:
+            case VillageBuildingRole.OreExchange:
+            case VillageBuildingRole.FoodMarket:
             default:
                 bool bed = FurnishBackRooms(b, main, ref rng, bedroomFirst: true);
                 if (!bed || b.RoomCount == 1)

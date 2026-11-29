@@ -19,8 +19,9 @@ namespace Carbon.Maps.Tests;
 public sealed class VillageGenerationTests
 {
     // Pins every village plot (generated footprint, furniture, origin, turns) and every paved tile of seed 42 over a 13x13
-    // site window (generator version 24: standard-block POIs and overhauled villages). Update it only together with GeneratorVersion.
-    private const ulong GoldenVillagePlotFingerprint = 1103993927036131484UL;
+    // site window (generator version 25: orthogonal grid villages, OreExchange, FoodMarket, 9x11 shrine, style porches).
+    // Update it only together with GeneratorVersion.
+    private const ulong GoldenVillagePlotFingerprint = 1772799715022191104UL;
 
     private readonly ITestOutputHelper _output;
 
@@ -37,6 +38,64 @@ public sealed class VillageGenerationTests
         Assert.Throws<FormatException>(() => VillageBuildingCatalog.Parse(Doc("""{ "wall": "WoodFloor", "door": "WoodDoor", "floor": "WoodFloor" }""")));
         Assert.Throws<FormatException>(() => VillageBuildingCatalog.Parse(Doc("""{ "wall": "Nope", "door": "WoodDoor", "floor": "WoodFloor" }""")));
         Assert.Throws<FormatException>(() => VillageBuildingCatalog.Parse("""{ "styles": { "temperate": { "wall": "WoodWall", "door": "WoodDoor", "floor": "WoodFloor" } } }"""));
+    }
+
+    [Fact]
+    public void Catalog_Default_HasExpectedStylePorches()
+    {
+        VillageBuildingCatalog catalog = VillageBuildingCatalog.Default;
+        Assert.Equal(StructureType.WoodFloor, catalog.Palette(VillageStyle.Temperate).Porch);
+        Assert.Equal(StructureType.StoneFloor, catalog.Palette(VillageStyle.Desert).Porch);
+        Assert.Equal(StructureType.WoodFloor, catalog.Palette(VillageStyle.Snow).Porch);
+        Assert.Equal(StructureType.PlankDeck, catalog.Palette(VillageStyle.Swamp).Porch);
+    }
+
+    [Fact]
+    public void Plan_MountainShrines_UseBuildableSanctuaryAndStoneForecourt()
+    {
+        int shrines = 0;
+        foreach (ulong seed in new[] { 42UL, 1UL, 2UL, 1337UL })
+        {
+            ProceduralWorldGenerator gen = SharedGenerators.ForSeed(seed);
+            for (int sy = -10; sy <= 10; sy++)
+            {
+                for (int sx = -10; sx <= 10; sx++)
+                {
+                    PointOfInterest poi = gen.Landmarks.GetSite(sx, sy);
+                    if (poi.Type != PointOfInterestType.MountainShrine)
+                    {
+                        continue;
+                    }
+
+                    LandmarkLayout layout = gen.Landmarks.GetLayout(sx, sy);
+                    if (layout.Plots.IsEmpty)
+                    {
+                        continue;
+                    }
+
+                    shrines++;
+                    VillagePlot plot = layout.Plots[0];
+                    Assert.Equal(VillageBuildingRole.Shrine, plot.Role);
+                    Assert.True((plot.Width == 9 && plot.Height == 11) || (plot.Width == 7 && plot.Height == 9));
+
+                    byte level = gen.SampleTile(poi.TileX, poi.TileY).HeightLevel;
+                    for (int y = plot.OriginY; y < plot.OriginY + plot.Height; y++)
+                    {
+                        for (int x = plot.OriginX; x < plot.OriginX + plot.Width; x++)
+                        {
+                            MapTile t = gen.SampleTile(x, y);
+                            Assert.False(t.IsSolid);
+                            Assert.Equal(level, t.HeightLevel);
+                            Assert.False(t.Biome is Biomes.BiomeType.ShallowWater or Biomes.BiomeType.DeepOcean);
+                        }
+                    }
+
+                    Assert.False(layout.PavedTiles.IsEmpty);
+                }
+            }
+        }
+
+        Assert.True(shrines > 0, "Expected at least one mountain shrine across test seeds.");
     }
 
     [Fact]
@@ -69,7 +128,7 @@ public sealed class VillageGenerationTests
             _ = gen;
             villages++;
             byType[poi.Type] = byType.GetValueOrDefault(poi.Type) + 1;
-            bool plaza = false, stall = false, smithy = false, store = false;
+            bool plaza = false, stall = false, smithy = false, store = false, oreExchange = false, foodMarket = false;
             int houses = 0;
             foreach (VillagePlot plot in layout.Plots)
             {
@@ -77,10 +136,12 @@ public sealed class VillageGenerationTests
                 stall |= plot.Role == VillageBuildingRole.Stall;
                 smithy |= plot.Role == VillageBuildingRole.Smithy;
                 store |= plot.Role == VillageBuildingRole.Store;
+                oreExchange |= plot.Role == VillageBuildingRole.OreExchange;
+                foodMarket |= plot.Role == VillageBuildingRole.FoodMarket;
                 houses += plot.Role == VillageBuildingRole.House ? 1 : 0;
             }
 
-            if (plaza && stall && smithy && store && houses >= 3)
+            if (plaza && stall && smithy && store && oreExchange && foodMarket && houses >= 3)
             {
                 complete++;
             }
@@ -90,7 +151,7 @@ public sealed class VillageGenerationTests
 
         _output.WriteLine($"{villages} villages, {complete} complete; {string.Join(", ", byType)}");
         Assert.True(villages >= 4, $"Only {villages} villages found.");
-        Assert.True(complete * 10 >= villages * 8, $"Only {complete} of {villages} villages have plaza, stall, smithy, store and 3+ houses.");
+        Assert.True(complete * 10 >= villages * 8, $"Only {complete} of {villages} villages have plaza, smithy, store, ore exchange, food market, stall and 3+ houses.");
     }
 
     [Theory]

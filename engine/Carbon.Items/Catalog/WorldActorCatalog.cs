@@ -65,6 +65,12 @@ public static class WorldActorCatalog
     /// <summary>Village general goods trader NPC archetype identifier (ADR-025).</summary>
     public const ushort GeneralTrader = 206;
 
+    /// <summary>Ore broker NPC archetype identifier.</summary>
+    public const ushort OreBroker = 207;
+
+    /// <summary>Food provisioner NPC archetype identifier.</summary>
+    public const ushort Provisioner = 208;
+
     private static readonly MonsterArchetypeSpec[] s_monsters =
     [
         new(WildSlime, "Wild Slime", BaseLevel: 1, BaseMaxHealth: 75f, MoveSpeed: 130f, Radius: 8f, BaseAttackDamage: 9f, WindupTicks: 8U, StarterGameCatalog.BerryHerb, 1, 2, SecondaryDropItemId: StarterGameCatalog.ManaCrystal, SecondaryDropQuantity: 1, SecondaryDropChance: 0.22f),
@@ -90,6 +96,8 @@ public static class WorldActorCatalog
         new(MasterBlacksmith, "Master Blacksmith", Level: 15, Radius: 8.5f, NpcCapabilities.ForgeArtisan | NpcCapabilities.Trader),
         new(VillageMerchant, "Village Merchant", Level: 8, Radius: 8f, NpcCapabilities.Trader),
         new(GeneralTrader, "General Trader", Level: 8, Radius: 8f, NpcCapabilities.Trader),
+        new(OreBroker, "Ore Broker", Level: 10, Radius: 8f, NpcCapabilities.Trader),
+        new(Provisioner, "Food Provisioner", Level: 8, Radius: 8f, NpcCapabilities.Trader),
     ];
 
     /// <summary>Resolves static baseline specs for <paramref name="archetypeId"/> (defaults to <see cref="WildSlime"/>).</summary>

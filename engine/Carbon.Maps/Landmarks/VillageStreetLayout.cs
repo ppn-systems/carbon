@@ -6,53 +6,95 @@ using System.Collections.Generic;
 namespace Carbon.Maps.Landmarks;
 
 /// <summary>
-/// Generates and prunes the radiating boulevards and side lanes of a village layout.
+/// Generates and prunes orthogonal Minecraft-style avenues and side lanes of a village layout.
 /// </summary>
 internal static class VillageStreetLayout
 {
-    public const float MainStreetWidth = 2.2f;
-    private const float LaneWidth = 1.6f;
-    private const float ArmStartOffset = 4.6f;
-    private const float StreetTail = 1f;
+    public const float MainStreetWidth = 3.0f;
+    private const float LaneWidth = 2.0f;
+    private const int ArmStartTileOffset = 4;
+    private const int MinArmLength = 4;
+    private const float StreetTail = 1.0f;
     private const float JunctionTolerance = 0.05f;
 
-    // The main street (two or three arms radiating from outside the plaza) and three or four side lanes.
+    public static (int Min, int Max) CrossTileBounds(float center, float width)
+    {
+        if (width >= 2.5f)
+        {
+            int c = (int)MathF.Floor(center);
+            return (c - 1, c + 1);
+        }
+
+        if (width >= 1.5f)
+        {
+            int min = (int)MathF.Floor(center - 0.5f);
+            return (min, min + 1);
+        }
+
+        int single = (int)MathF.Floor(center);
+        return (single, single);
+    }
+
+    // Orthogonal 3-wide main/cross avenues radiating from outside the 7x7 plaza square, plus 2-wide side lanes at 90 degrees.
     public static List<LandmarkPath> LayStreets(VillageDraft c, VillageSiteTerrain terrain)
     {
-        float heading = c.Hash01(700) * MathF.Tau;
-        List<float> headings = [heading, heading + MathF.PI + ((c.Hash01(701) - 0.5f) * 0.7f)];
-        if (c.Hash(702) % 2 == 0)
-        {
-            headings.Add(heading + (MathF.PI * 0.5f) + ((c.Hash01(703) - 0.5f) * 0.8f));
-        }
+        int cx = c.Poi.TileX;
+        int cy = c.Poi.TileY;
+        bool mainHorizontal = (c.Hash(700) & 1) == 0;
+        bool mirrorLanes = (c.Hash(701) & 1) == 0;
+        int laneOffset = 15 + (int)(c.Hash(702) % 4);
 
         List<LandmarkPath> streets = [];
-        List<(int First, int Count, float Length, float Angle, float Bend)> arms = [];
-        float reach = c.Radius - ArmStartOffset - 1.5f;
-        for (int i = 0; i < Math.Min(headings.Count, 3); i++)
+        int maxReach = Math.Max(MinArmLength, (int)MathF.Floor(c.Radius) - ArmStartTileOffset - 2);
+
+        (int Dx, int Dy)[] primaryDirs = mainHorizontal ? [(1, 0), (-1, 0)] : [(0, 1), (0, -1)];
+        (int Dx, int Dy)[] crossDirs = mainHorizontal ? [(0, 1), (0, -1)] : [(1, 0), (-1, 0)];
+        (int Dx, int Dy)[] allDirs = [primaryDirs[0], primaryDirs[1], crossDirs[0], crossDirs[1]];
+
+        int[] armLengths = new int[4];
+        for (int i = 0; i < 4; i++)
         {
-            float bend = (c.Hash01(710 + i) - 0.5f) * 0.6f;
-            float sx = c.CenterX + (LandmarkPlanContext.Cos(headings[i]) * ArmStartOffset);
-            float sy = c.CenterY + (LandmarkPlanContext.Sin(headings[i]) * ArmStartOffset);
-            int first = streets.Count;
-            float length = AddArm(c, terrain, streets, sx, sy, headings[i], bend, reach, MainStreetWidth);
-            if (length > 0f)
-            {
-                arms.Add((first, streets.Count - first, length, headings[i], bend));
-            }
+            (int dx, int dy) = allDirs[i];
+            float sx = cx + 0.5f + (dx * ArmStartTileOffset);
+            float sy = cy + 0.5f + (dy * ArmStartTileOffset);
+            armLengths[i] = AddCardinalArm(c, terrain, streets, sx, sy, dx, dy, maxReach, MainStreetWidth);
         }
 
-        int lanes = arms.Count == 0 ? 0 : 3 + (int)(c.Hash(720) % 2);
-        for (int i = 0; i < lanes; i++)
+        for (int i = 0; i < 4; i++)
         {
-            (int first, int count, float length, float armAngle, float armBend) = arms[(int)(c.Hash(721 + i) % (uint)arms.Count)];
-            float at = length * (0.40f + (c.Hash01(725 + i) * 0.45f));
-            (float sx, float sy, int segment) = PointAlong(streets, first, count, at);
-            float angle = armAngle + (segment * armBend);
-            float side = (c.Hash(730 + i) & 1) == 0 ? 1f : -1f;
-            float laneAngle = angle + (side * ((MathF.PI / 2f) + ((c.Hash01(735 + i) - 0.5f) * 0.6f)));
-            float laneLength = 10f + (c.Hash01(740 + i) * 8f);
-            _ = AddArm(c, terrain, streets, sx, sy, laneAngle, (c.Hash01(745 + i) - 0.5f) * 0.5f, laneLength, LaneWidth);
+            int armLen = armLengths[i];
+            if (armLen < MinArmLength + 2)
+            {
+                continue;
+            }
+
+            int distFromCenter = Math.Min(laneOffset, ArmStartTileOffset + armLen - 2);
+            if (distFromCenter < 12)
+            {
+                continue;
+            }
+
+            (int adx, int ady) = allDirs[i];
+            int ldx = mirrorLanes ? -ady : ady;
+            int ldy = mirrorLanes ? adx : -adx;
+
+            float sx;
+            float sy;
+            if (adx != 0)
+            {
+                int edgeX = cx + (adx * distFromCenter);
+                sx = adx > 0 ? edgeX : edgeX + 1;
+                sy = cy + 0.5f;
+            }
+            else
+            {
+                int edgeY = cy + (ady * distFromCenter);
+                sx = cx + 0.5f;
+                sy = ady > 0 ? edgeY : edgeY + 1;
+            }
+
+            int maxLane = 14 + (int)(c.Hash(730 + i) % 5);
+            _ = AddCardinalArm(c, terrain, streets, sx, sy, ldx, ldy, maxLane, LaneWidth);
         }
 
         return streets;
@@ -106,27 +148,6 @@ internal static class VillageStreetLayout
         return streets;
     }
 
-    // The point at a distance along an arm's segments, and which of its segments (0 or 1) it lies on.
-    private static (float X, float Y, int Segment) PointAlong(List<LandmarkPath> streets, int first, int count, float distance)
-    {
-        for (int i = first; i < first + count; i++)
-        {
-            LandmarkPath s = streets[i];
-            float dx = s.X1 - s.X0;
-            float dy = s.Y1 - s.Y0;
-            float length = MathF.Sqrt((dx * dx) + (dy * dy));
-            if (distance <= length || i == first + count - 1)
-            {
-                float t = length <= 1e-6f ? 0f : Math.Clamp(distance / length, 0f, 1f);
-                return (s.X0 + (dx * t), s.Y0 + (dy * t), i - first);
-            }
-
-            distance -= length;
-        }
-
-        return (streets[first].X0, streets[first].Y0, 0);
-    }
-
     // How far along a street a point joins it (tiles from the street's start), or -1 when it does not join it. Another street
     // starting where this one starts (the square, where every main arm begins) is not a junction; a door path there is.
     private static float JunctionAlong(in LandmarkPath street, float x, float y, bool atStart)
@@ -140,62 +161,64 @@ internal static class VillageStreetLayout
         return along < 0.01f && !atStart ? -1f : along;
     }
 
-    // Adds a street arm of two bent segments that stops where the ground stops being buildable. Returns its length.
-    private static float AddArm(VillageDraft c, VillageSiteTerrain terrain, List<LandmarkPath> streets, float x, float y, float angle, float bend, float maxLength, float width)
+    // Adds a strictly cardinal street arm stopping cleanly before unbuildable terrain or village perimeter. Returns its tile length.
+    private static int AddCardinalArm(VillageDraft c, VillageSiteTerrain terrain, List<LandmarkPath> streets, float sx, float sy, int dx, int dy, int maxLength, float width)
     {
-        float half = maxLength * 0.5f;
-        float total = 0f;
-        for (int segment = 0; segment < 2; segment++)
+        if (!IsCrossSectionBuildable(c, terrain, sx, sy, dx, width))
         {
-            float a = angle + (segment * bend);
-            float dx = LandmarkPlanContext.Cos(a);
-            float dy = LandmarkPlanContext.Sin(a);
-            int prevTx = (int)MathF.Floor(x);
-            int prevTy = (int)MathF.Floor(y);
-            if (!terrain.IsBuildable(prevTx, prevTy))
+            return 0;
+        }
+
+        int length = 0;
+        while (length < maxLength)
+        {
+            float nx = sx + (dx * (length + 1));
+            float ny = sy + (dy * (length + 1));
+            if (!IsCrossSectionBuildable(c, terrain, nx, ny, dx, width))
             {
                 break;
             }
 
-            float length = 0f;
-            while (length < half)
+            length++;
+        }
+
+        if (length < MinArmLength)
+        {
+            return 0;
+        }
+
+        streets.Add(new LandmarkPath(sx, sy, sx + (dx * length), sy + (dy * length), width));
+        return length;
+    }
+
+    private static bool IsCrossSectionBuildable(VillageDraft c, VillageSiteTerrain terrain, float x, float y, int dx, float width)
+    {
+        float limit = c.Radius - 1.5f;
+        if (dx != 0)
+        {
+            int tx = (int)MathF.Floor(x);
+            (int minY, int maxY) = CrossTileBounds(y, width);
+            for (int ty = minY; ty <= maxY; ty++)
             {
-                float nx = x + (dx * (length + 0.5f));
-                float ny = y + (dy * (length + 0.5f));
-                int tx = (int)MathF.Floor(nx);
-                int ty = (int)MathF.Floor(ny);
-                if (!terrain.IsBuildable(tx, ty) || !c.WithinRadius(nx, ny, c.Radius - 1f))
+                if (!terrain.IsBuildable(tx, ty) || !c.WithinRadius(tx + 0.5f, ty + 0.5f, limit))
                 {
-                    break;
+                    return false;
                 }
-
-                if (tx != prevTx && ty != prevTy && !terrain.IsBuildable(tx, prevTy) && !terrain.IsBuildable(prevTx, ty))
+            }
+        }
+        else
+        {
+            int ty = (int)MathF.Floor(y);
+            (int minX, int maxX) = CrossTileBounds(x, width);
+            for (int tx = minX; tx <= maxX; tx++)
+            {
+                if (!terrain.IsBuildable(tx, ty) || !c.WithinRadius(tx + 0.5f, ty + 0.5f, limit))
                 {
-                    break;
+                    return false;
                 }
-
-                prevTx = tx;
-                prevTy = ty;
-                length += 0.5f;
-            }
-
-            if (length < 1f)
-            {
-                break;
-            }
-
-            float ex = x + (dx * length);
-            float ey = y + (dy * length);
-            streets.Add(new LandmarkPath(x, y, ex, ey, width));
-            total += length;
-            x = ex;
-            y = ey;
-            if (length < half)
-            {
-                break;
             }
         }
 
-        return total;
+        return true;
     }
 }

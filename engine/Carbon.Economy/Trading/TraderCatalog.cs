@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -54,21 +55,27 @@ public sealed class TraderCatalog
             JsonElement root = document.RootElement;
             int maxVariance = root.TryGetProperty("maxPriceVariancePercent", out JsonElement mv) ? mv.GetInt32() : 50;
 
-            // The cheapest roll (list × (100 − variance) %) must stay above the vendor sell ratio: no buy-sell loop mints gold.
-            int ceiling = config.Vendor.BuyMarkupPercent - config.Vendor.SellRatioPercent - 1;
-            if (maxVariance < 0 || maxVariance > ceiling)
-            {
-                throw Fail($"maxPriceVariancePercent must be within 0..{ceiling} (buy markup minus sell ratio).");
-            }
-
             Dictionary<string, TraderProfile> profiles = new(StringComparer.Ordinal);
+            int maxBuyRatioPercent = config.Vendor.SellRatioPercent;
             foreach (JsonElement p in root.GetProperty("profiles").EnumerateArray())
             {
-                TraderProfile profile = ParseProfile(p, items, maxVariance);
+                TraderProfile profile = ParseProfile(p, items, config, maxVariance);
                 if (!profiles.TryAdd(profile.Id, profile))
                 {
                     throw Fail($"profile '{profile.Id}' is defined more than once.");
                 }
+
+                if (profile.BuyRatioPercent > maxBuyRatioPercent)
+                {
+                    maxBuyRatioPercent = profile.BuyRatioPercent;
+                }
+            }
+
+            // The cheapest roll (list × (100 − variance) %) must stay above the highest buyback ratio: no buy-sell loop mints gold.
+            int ceiling = config.Vendor.BuyMarkupPercent - maxBuyRatioPercent - 1;
+            if (maxVariance < 0 || maxVariance > ceiling)
+            {
+                throw Fail($"maxPriceVariancePercent must be within 0..{ceiling} (buy markup minus max buy ratio).");
             }
 
             return new TraderCatalog(profiles);
@@ -79,7 +86,7 @@ public sealed class TraderCatalog
         }
     }
 
-    private static TraderProfile ParseProfile(JsonElement p, ItemCatalog items, int maxVariance)
+    private static TraderProfile ParseProfile(JsonElement p, ItemCatalog items, EconomyConfig config, int maxVariance)
     {
         string id = p.GetProperty("id").GetString() ?? string.Empty;
         if (id.Length == 0)
@@ -91,6 +98,9 @@ public sealed class TraderCatalog
         int variance = p.GetProperty("priceVariancePercent").GetInt32();
         int restockMinutes = p.GetProperty("restockMinutes").GetInt32();
         int jitterMinutes = p.TryGetProperty("restockJitterMinutes", out JsonElement j) ? j.GetInt32() : 0;
+        int buyRatioPercent = p.TryGetProperty("buyRatioPercent", out JsonElement br)
+            ? br.GetInt32()
+            : config.Vendor.SellRatioPercent;
         if (slots is < 1 or > MaxSlots)
         {
             throw Fail($"profile '{id}' slots must be 1..{MaxSlots}.");
@@ -101,10 +111,21 @@ public sealed class TraderCatalog
             throw Fail($"profile '{id}' priceVariancePercent must be 0..{maxVariance}.");
         }
 
+        if (buyRatioPercent < 1 || buyRatioPercent >= config.Vendor.BuyMarkupPercent)
+        {
+            throw Fail($"profile '{id}' buyRatioPercent must be within 1..{config.Vendor.BuyMarkupPercent - 1}.");
+        }
+
         if (restockMinutes is < 1 or > 7 * 24 * 60 || jitterMinutes < 0 || jitterMinutes >= restockMinutes)
         {
             throw Fail($"profile '{id}' needs restockMinutes 1..10080 and 0 <= restockJitterMinutes < restockMinutes.");
         }
+
+        FrozenSet<ItemCategory> acceptCategories = ParseCategories(p, id, "acceptCategories");
+        FrozenSet<string> acceptTags = ParseTags(p, id, "acceptTags");
+        FrozenSet<string> excludeTags = ParseTags(p, id, "excludeTags");
+        FrozenSet<uint> acceptItemIds = ParseItemIds(p, id, "acceptItems", items);
+        FrozenSet<uint> excludeItemIds = ParseItemIds(p, id, "excludeItems", items);
 
         List<TraderStockEntry> entries = [];
         HashSet<uint> seen = [];
@@ -165,7 +186,79 @@ public sealed class TraderCatalog
             RestockSeconds = restockMinutes * 60,
             RestockJitterSeconds = jitterMinutes * 60,
             Entries = entries.AsReadOnly(),
+            BuyRatioPercent = buyRatioPercent,
+            AcceptCategories = acceptCategories,
+            AcceptTags = acceptTags,
+            ExcludeTags = excludeTags,
+            AcceptItemIds = acceptItemIds,
+            ExcludeItemIds = excludeItemIds,
         };
+    }
+
+    private static FrozenSet<ItemCategory> ParseCategories(JsonElement profile, string profileId, string propertyName)
+    {
+        if (!profile.TryGetProperty(propertyName, out JsonElement element))
+        {
+            return FrozenSet<ItemCategory>.Empty;
+        }
+
+        HashSet<ItemCategory> set = [];
+        foreach (JsonElement item in element.EnumerateArray())
+        {
+            string raw = item.GetString() ?? string.Empty;
+            if (!Enum.TryParse(raw, ignoreCase: true, out ItemCategory category) || !Enum.IsDefined(category) || category == ItemCategory.None)
+            {
+                throw Fail($"profile '{profileId}' has unknown category '{raw}' in '{propertyName}'.");
+            }
+
+            _ = set.Add(category);
+        }
+
+        return set.Count == 0 ? FrozenSet<ItemCategory>.Empty : set.ToFrozenSet();
+    }
+
+    private static FrozenSet<string> ParseTags(JsonElement profile, string profileId, string propertyName)
+    {
+        if (!profile.TryGetProperty(propertyName, out JsonElement element))
+        {
+            return FrozenSet<string>.Empty;
+        }
+
+        HashSet<string> set = new(StringComparer.OrdinalIgnoreCase);
+        foreach (JsonElement item in element.EnumerateArray())
+        {
+            string tag = item.GetString() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(tag))
+            {
+                throw Fail($"profile '{profileId}' has an empty tag in '{propertyName}'.");
+            }
+
+            _ = set.Add(tag);
+        }
+
+        return set.Count == 0 ? FrozenSet<string>.Empty : set.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static FrozenSet<uint> ParseItemIds(JsonElement profile, string profileId, string propertyName, ItemCatalog items)
+    {
+        if (!profile.TryGetProperty(propertyName, out JsonElement element))
+        {
+            return FrozenSet<uint>.Empty;
+        }
+
+        HashSet<uint> set = [];
+        foreach (JsonElement entry in element.EnumerateArray())
+        {
+            string code = entry.GetString() ?? string.Empty;
+            if (!items.TryGetByCode(code, out ItemCatalogEntry? item))
+            {
+                throw Fail($"profile '{profileId}' references unknown item '{code}' in '{propertyName}'.");
+            }
+
+            _ = set.Add(item.Id);
+        }
+
+        return set.Count == 0 ? FrozenSet<uint>.Empty : set.ToFrozenSet();
     }
 
     private static InvalidDataException Fail(string message, Exception? inner = null) =>

@@ -29,9 +29,11 @@ public static class VillageBuildingGenerator
         ArgumentNullException.ThrowIfNull(structures);
         return role switch
         {
-            VillageBuildingRole.Stall => VillagePrefabTemplates.Stall(seed),
-            VillageBuildingRole.Plaza => VillagePrefabTemplates.Plaza(),
-            VillageBuildingRole.Shrine => VillagePrefabTemplates.Shrine(),
+            VillageBuildingRole.Stall => VillagePrefabTemplates.CreateStall(seed),
+            VillageBuildingRole.Plaza => VillagePrefabTemplates.CreatePlaza(),
+            VillageBuildingRole.Shrine => compact ? VillagePrefabTemplates.CreateCompactShrine() : VillagePrefabTemplates.CreateShrine(),
+            VillageBuildingRole.OreExchange => VillagePrefabTemplates.CreateOreExchange(),
+            VillageBuildingRole.FoodMarket => VillagePrefabTemplates.CreateFoodMarket(),
             VillageBuildingRole.House or VillageBuildingRole.Store or VillageBuildingRole.Smithy or _ => GenerateCompound(role, seed, structures, compact),
         };
     }
@@ -65,13 +67,15 @@ public static class VillageBuildingGenerator
             VillageBuildingRole.House => (8, 12, 7, 10, 0.4f),
             VillageBuildingRole.Smithy => (9, 11, 7, 8, 0f),
             VillageBuildingRole.Store => (8, 10, 7, 9, 0.3f),
-            VillageBuildingRole.Stall or VillageBuildingRole.Plaza or VillageBuildingRole.Shrine or _ => (7, 10, 6, 8, 0f),
+            VillageBuildingRole.Stall or VillageBuildingRole.Plaza or VillageBuildingRole.Shrine or
+            VillageBuildingRole.OreExchange or VillageBuildingRole.FoodMarket or _ => (7, 10, 6, 8, 0f),
         };
         (int apronRows, char apronCell) = role switch
         {
             VillageBuildingRole.Smithy => (3, VillageBuildingTemplate.YardCell),
             VillageBuildingRole.Store => (2, VillageBuildingTemplate.YardCell),
-            VillageBuildingRole.House or VillageBuildingRole.Stall or VillageBuildingRole.Plaza or VillageBuildingRole.Shrine or _ => (1, VillageBuildingTemplate.PorchCell),
+            VillageBuildingRole.House or VillageBuildingRole.Stall or VillageBuildingRole.Plaza or VillageBuildingRole.Shrine or
+            VillageBuildingRole.OreExchange or VillageBuildingRole.FoodMarket or _ => (1, VillageBuildingTemplate.PorchCell),
         };
 
         int w = rng.NextInt(minW, maxW + 1);

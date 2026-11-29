@@ -147,8 +147,9 @@ public sealed class VendorExchange
     /// <param name="slotLimit">Only slots below this index can be sold (the bag, never equipment).</param>
     /// <param name="expectedGold">The total the player confirmed.</param>
     /// <param name="tick">Simulation tick (ledger).</param>
+    /// <param name="trader">Optional trader profile enforcing buyback specialization and ratio.</param>
     /// <returns>The outcome.</returns>
-    public TradeBatchOutcome TrySellBatch(Wallet wallet, InventoryContainer inventory, ReadOnlySpan<TradeLine> lines, int slotLimit, long expectedGold, ulong tick = 0)
+    public TradeBatchOutcome TrySellBatch(Wallet wallet, InventoryContainer inventory, ReadOnlySpan<TradeLine> lines, int slotLimit, long expectedGold, ulong tick = 0, TraderProfile? trader = null)
     {
         ArgumentNullException.ThrowIfNull(wallet);
         ArgumentNullException.ThrowIfNull(inventory);
@@ -181,7 +182,7 @@ public sealed class VendorExchange
                 return TradeBatchOutcome.Fail(TradeBatchError.BagChanged, i);
             }
 
-            long unit = this.Prices.GetSellPrice(slot.ItemId);
+            long unit = this.Prices.GetSellPrice(slot.ItemId, trader);
             if (unit <= 0 || !TryMultiply(unit, line.Quantity, out long amount) || !TryAdd(total, amount, out total))
             {
                 return TradeBatchOutcome.Fail(TradeBatchError.NotSellable, i);

@@ -14,18 +14,13 @@ namespace Carbon.Maps.Landmarks;
 /// </summary>
 internal sealed class VillagePlanner(VillageStyle style) : ILandmarkPlanner
 {
-    private const int MaxHouses = 14;
+    private const int MaxHouses = 12;
     private const int MinHouses = 8;
     private const float SpurWidth = 1.0f;
     private const float SquareRadius = 4.2f;
     private const int FootprintTries = 6;
     private const int MaxHouseFailures = 3;
     private const int LayoutVariants = 4;
-    private const int MaxSetback = 3;
-    private const float MaxSpurLength = 12f;
-
-    // Door direction (outwards) of a building turned by 0..3 clockwise quarter turns.
-    private static readonly (int X, int Y)[] s_doorDirections = [(0, 1), (-1, 0), (0, -1), (1, 0)];
 
     public void Plan(LandmarkPlanContext c)
     {
@@ -43,7 +38,7 @@ internal sealed class VillagePlanner(VillageStyle style) : ILandmarkPlanner
                 best = draft;
             }
 
-            if (draft.Houses >= VillageDraft.MinHousesWanted)
+            if (draft.CommercialCount >= 5 && draft.Houses >= VillageDraft.MinHousesWanted)
             {
                 break;
             }
@@ -93,7 +88,14 @@ internal sealed class VillagePlanner(VillageStyle style) : ILandmarkPlanner
         List<LandmarkPath> streets = [.. c.Paths];
         List<VillageBuildingTemplate> built = [];
         int houses = MinHouses + (int)(c.Hash(600) % (MaxHouses - MinHouses + 1));
-        VillageBuildingRole[] order = [VillageBuildingRole.Smithy, VillageBuildingRole.Store, VillageBuildingRole.Stall];
+        VillageBuildingRole[] order =
+        [
+            VillageBuildingRole.Smithy,
+            VillageBuildingRole.Store,
+            VillageBuildingRole.OreExchange,
+            VillageBuildingRole.FoodMarket,
+            VillageBuildingRole.Stall,
+        ];
         int failures = 0;
         for (int k = 0; k < order.Length + houses + MaxHouseFailures && failures < MaxHouseFailures && built.Count < order.Length + houses; k++)
         {
@@ -130,8 +132,7 @@ internal sealed class VillagePlanner(VillageStyle style) : ILandmarkPlanner
         VillageBuildingRole role,
         int order)
     {
-        int clearance = 3 + (int)(c.Hash(800 + order) % 2);
-        float gap = c.Hash(820 + order) % 2 * 0.5f;
+        int clearance = 2 + (int)(c.Hash(800 + order) % 2);
         bool compact = false;
         for (int attempt = 0; attempt < FootprintTries; attempt++)
         {
@@ -142,17 +143,8 @@ internal sealed class VillagePlanner(VillageStyle style) : ILandmarkPlanner
                 continue; // Every building of a village has its own footprint: roll another.
             }
 
-            // Frontage on a street first; when none is left, stand back anywhere with a longer path to the nearest street.
             candidates.Clear();
-            this.StreetCandidates(c, streets, template, role, order, gap, candidates);
-            if (this.TryCommitBest(c, terrain, candidates, clearance))
-            {
-                built.Add(template);
-                return true;
-            }
-
-            candidates.Clear();
-            this.BackCandidates(c, terrain, streets, template, role, order, candidates);
+            this.StreetCandidates(c, streets, template, role, order, candidates);
             if (this.TryCommitBest(c, terrain, candidates, clearance))
             {
                 built.Add(template);
@@ -177,87 +169,63 @@ internal sealed class VillagePlanner(VillageStyle style) : ILandmarkPlanner
         VillageBuildingTemplate template,
         VillageBuildingRole role,
         int order,
-        float gap,
         List<Candidate> output)
     {
         foreach (LandmarkPath street in streets)
         {
-            float dx = street.X1 - street.X0;
-            float dy = street.Y1 - street.Y0;
-            float length = MathF.Sqrt((dx * dx) + (dy * dy));
-            if (length < 0.5f)
+            bool horizontal = MathF.Abs(street.Y1 - street.Y0) < 1e-4f;
+            bool vertical = MathF.Abs(street.X1 - street.X0) < 1e-4f;
+            if (!horizontal && !vertical)
             {
                 continue;
             }
 
-            dx /= length;
-            dy /= length;
-            for (float t = 0f; t <= length; t += 1f)
+            if (horizontal)
             {
-                float px = street.X0 + (dx * t);
-                float py = street.Y0 + (dy * t);
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    float nx = -dy * side;
-                    float ny = dx * side;
-                    int turns = FacingTurns(-nx, -ny);
-                    (int w, int h) = template.RotatedSize(turns);
-                    VillagePlot probe = new(template, role, style, 0, 0, (byte)turns, (byte)w, (byte)h);
-                    (int f0x, int f0y) = VillageBlueprint.FrontTile(probe);
+                int minTx = (int)MathF.Ceiling(MathF.Min(street.X0, street.X1) - 0.5f);
+                int maxTx = (int)MathF.Floor(MathF.Max(street.X0, street.X1) - 0.5f);
+                (int streetMinY, int streetMaxY) = VillageStreetLayout.CrossTileBounds(street.Y0, street.Width);
 
-                    // Set back from the street by a varied distance, so the frontage is not one straight row.
-                    for (int extra = 0; extra < MaxSetback; extra++)
+                for (int tx = minTx; tx <= maxTx; tx++)
+                {
+                    for (int side = -1; side <= 1; side += 2)
                     {
-                        float setback = (street.Width * 0.5f) + 1f + gap + extra;
-                        int fx = (int)MathF.Floor(px + (nx * setback));
-                        int fy = (int)MathF.Floor(py + (ny * setback));
-                        VillagePlot plot = probe with { OriginX = fx - f0x, OriginY = fy - f0y };
-                        float score = Score(c, role, fx, fy, output.Count, order) + (extra * 0.6f);
-                        output.Add(new Candidate(plot, fx, fy, px, py, score, output.Count));
+                        int turns = side < 0 ? 0 : 2;
+                        (int w, int h) = template.RotatedSize(turns);
+                        VillagePlot probe = new(template, role, style, 0, 0, (byte)turns, (byte)w, (byte)h);
+                        (int f0x, int f0y) = VillageBlueprint.FrontTile(probe);
+                        int originX = tx - f0x;
+                        int originY = side < 0 ? streetMinY - 1 - h : streetMaxY + 2;
+                        VillagePlot plot = probe with { OriginX = originX, OriginY = originY };
+                        int fx = originX + f0x;
+                        int fy = originY + f0y;
+                        float score = Score(c, role, fx, fy, output.Count, order);
+                        output.Add(new Candidate(plot, fx, fy, tx + 0.5f, street.Y0, score, output.Count));
                     }
                 }
             }
-        }
-    }
-
-    private void BackCandidates(
-        VillageDraft c,
-        VillageSiteTerrain terrain,
-        List<LandmarkPath> streets,
-        VillageBuildingTemplate template,
-        VillageBuildingRole role,
-        int order,
-        List<Candidate> output)
-    {
-        float limit = c.Radius - 0.5f;
-        for (int oy = terrain.MinY; oy <= terrain.MaxY; oy++)
-        {
-            for (int ox = terrain.MinX; ox <= terrain.MaxX; ox++)
+            else
             {
-                for (int turns = 0; turns < 4; turns++)
+                int minTy = (int)MathF.Ceiling(MathF.Min(street.Y0, street.Y1) - 0.5f);
+                int maxTy = (int)MathF.Floor(MathF.Max(street.Y0, street.Y1) - 0.5f);
+                (int streetMinX, int streetMaxX) = VillageStreetLayout.CrossTileBounds(street.X0, street.Width);
+
+                for (int ty = minTy; ty <= maxTy; ty++)
                 {
-                    (int w, int h) = template.RotatedSize(turns);
-                    if (!c.WithinRadius(ox + 0.5f, oy + 0.5f, limit) || !c.WithinRadius(ox + w - 0.5f, oy + h - 0.5f, limit))
+                    for (int side = -1; side <= 1; side += 2)
                     {
-                        continue;
+                        int turns = side < 0 ? 3 : 1;
+                        (int w, int h) = template.RotatedSize(turns);
+                        VillagePlot probe = new(template, role, style, 0, 0, (byte)turns, (byte)w, (byte)h);
+                        (int f0x, int f0y) = VillageBlueprint.FrontTile(probe);
+                        int originX = side < 0 ? streetMinX - 1 - w : streetMaxX + 2;
+                        int originY = ty - f0y;
+                        VillagePlot plot = probe with { OriginX = originX, OriginY = originY };
+                        int fx = originX + f0x;
+                        int fy = originY + f0y;
+                        float score = Score(c, role, fx, fy, output.Count, order);
+                        output.Add(new Candidate(plot, fx, fy, street.X0, ty + 0.5f, score, output.Count));
                     }
-
-                    VillagePlot plot = new(template, role, style, ox, oy, (byte)turns, (byte)w, (byte)h);
-                    (int fx, int fy) = VillageBlueprint.FrontTile(plot);
-                    if (!NearestStreetPoint(streets, fx + 0.5f, fy + 0.5f, out float px, out float py, out float distance) || distance > MaxSpurLength)
-                    {
-                        continue;
-                    }
-
-                    (int doorX, int doorY) = s_doorDirections[turns];
-                    float facing = ((doorX * (px - fx - 0.5f)) + (doorY * (py - fy - 0.5f))) / MathF.Max(distance, 0.01f);
-                    if (facing < 0.6f)
-                    {
-                        continue;
-                    }
-
-                    float score = Score(c, role, fx, fy, output.Count, order) + 3f + distance;
-                    output.Add(new Candidate(plot, fx, fy, px, py, score, output.Count));
                 }
             }
         }
@@ -295,53 +263,10 @@ internal sealed class VillagePlanner(VillageStyle style) : ILandmarkPlanner
         return role switch
         {
             VillageBuildingRole.Stall => distance,
-            VillageBuildingRole.Smithy or VillageBuildingRole.Store => distance + (noise * 4f),
+            VillageBuildingRole.Smithy or VillageBuildingRole.Store or VillageBuildingRole.OreExchange or VillageBuildingRole.FoodMarket => distance + (noise * 4f),
             VillageBuildingRole.House => noise * 2f,
             VillageBuildingRole.Plaza or VillageBuildingRole.Shrine or _ => noise,
         };
-    }
-
-    private static bool NearestStreetPoint(List<LandmarkPath> streets, float x, float y, out float px, out float py, out float distance)
-    {
-        px = 0f;
-        py = 0f;
-        float best = float.MaxValue;
-        foreach (LandmarkPath s in streets)
-        {
-            float dx = s.X1 - s.X0;
-            float dy = s.Y1 - s.Y0;
-            float len2 = (dx * dx) + (dy * dy);
-            float t = len2 <= 1e-6f ? 0f : Math.Clamp((((x - s.X0) * dx) + ((y - s.Y0) * dy)) / len2, 0f, 1f);
-            float qx = s.X0 + (dx * t);
-            float qy = s.Y0 + (dy * t);
-            float d2 = ((qx - x) * (qx - x)) + ((qy - y) * (qy - y));
-            if (d2 < best)
-            {
-                best = d2;
-                px = qx;
-                py = qy;
-            }
-        }
-
-        distance = MathF.Sqrt(best);
-        return streets.Count > 0;
-    }
-
-    private static int FacingTurns(float dirX, float dirY)
-    {
-        int best = 0;
-        float bestDot = float.MinValue;
-        for (int t = 0; t < 4; t++)
-        {
-            float dot = (s_doorDirections[t].X * dirX) + (s_doorDirections[t].Y * dirY);
-            if (dot > bestDot)
-            {
-                bestDot = dot;
-                best = t;
-            }
-        }
-
-        return best;
     }
 
     // Cheap checks first (radius, square, other buildings, paths), terrain last: every terrain sample is expensive.

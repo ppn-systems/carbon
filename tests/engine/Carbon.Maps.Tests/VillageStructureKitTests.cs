@@ -29,14 +29,17 @@ public sealed class VillageStructureKitTests
             {
                 for (ulong seed = 1; seed <= 200; seed++)
                 {
-                    VillageBuildingTemplate template = VillageBuildingGenerator.Generate(role, seed, s_structures);
-                    (int w, int h) = template.RotatedSize(0);
-                    VillagePlot plot = new(template, role, style, 0, 0, 0, (byte)w, (byte)h);
-                    placements.Clear();
-                    VillageBlueprint.Expand(VillageBuildingCatalog.Default, structures, plot, placements);
-                    foreach (VillagePlacement p in placements)
+                    foreach (bool compact in new[] { false, true })
                     {
-                        _ = emitted.Add(p.Type);
+                        VillageBuildingTemplate template = VillageBuildingGenerator.Generate(role, seed, s_structures, compact);
+                        (int w, int h) = template.RotatedSize(0);
+                        VillagePlot plot = new(template, role, style, 0, 0, 0, (byte)w, (byte)h);
+                        placements.Clear();
+                        VillageBlueprint.Expand(VillageBuildingCatalog.Default, structures, plot, placements);
+                        foreach (VillagePlacement p in placements)
+                        {
+                            _ = emitted.Add(p.Type);
+                        }
                     }
                 }
             }

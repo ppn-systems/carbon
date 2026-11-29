@@ -8,6 +8,7 @@ using System.Text.Json;
 using Carbon.Economy.Config;
 using Carbon.Economy.Loot;
 using Carbon.Economy.Serialization;
+using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -275,6 +276,84 @@ public sealed class ConfigIntegrityTests
         {
             targets.GoldPerHour.Should().ContainSingle(b => b.MinLevel <= level && level <= b.MaxLevel, $"gold band for level {level}");
             targets.DiamondsPerHour.Should().ContainSingle(b => b.MinLevel <= level && level <= b.MaxLevel, $"diamond band for level {level}");
+        }
+    }
+
+    [Fact]
+    public void Traders_ShippedProfiles_HaveZeroStockOverlap_AndCoverAllFourBiomes()
+    {
+        TraderCatalog catalog = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
+        catalog.Profiles.Should().HaveCount(5);
+        TraderCatalog.StyleNames.Should().HaveCount(4);
+
+        string[] expectedIds = ["ore_broker", "provisioner", "blacksmith", "merchant", "general"];
+        foreach (string id in expectedIds)
+        {
+            catalog.TryGet(id, out _).Should().BeTrue($"profile '{id}' must exist in traders.json");
+        }
+
+        Dictionary<uint, string> seenItems = [];
+        foreach (TraderProfile profile in catalog.Profiles)
+        {
+            profile.Slots.Should().BeLessThanOrEqualTo(9);
+            foreach (TraderStockEntry entry in profile.Entries)
+            {
+                seenItems.TryAdd(entry.ItemId, profile.Id).Should().BeTrue(
+                    $"item {entry.ItemId} is stocked by '{seenItems.GetValueOrDefault(entry.ItemId)}' and '{profile.Id}'");
+            }
+
+            for (byte style = 0; style < TraderCatalog.StyleNames.Count; style++)
+            {
+                profile.Entries.Should().Contain(
+                    e => e.AppliesTo(style),
+                    $"profile '{profile.Id}' must have stock for biome style '{TraderCatalog.StyleNames[style]}'");
+            }
+        }
+    }
+
+    [Fact]
+    public void Traders_ShippedBuybackSpecialization_CoversEverySellableItemWithoutOverlap()
+    {
+        TraderCatalog catalog = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
+
+        foreach (ItemCatalogEntry item in ShippedConfig.Items.All)
+        {
+            if (item.BasePrice <= 0)
+            {
+                continue;
+            }
+
+            List<string> buyers = [];
+            foreach (TraderProfile profile in catalog.Profiles)
+            {
+                if (profile.AcceptsItem(item))
+                {
+                    buyers.Add(profile.Id);
+                }
+            }
+
+            buyers.Should().ContainSingle(
+                $"sellable item '{item.Code}' (category={item.Category}, tags=[{string.Join(",", item.Tags)}]) must be accepted by exactly one trader");
+        }
+    }
+
+    [Fact]
+    public void Traders_ShippedBuybackRatiosAndStockPrices_NeverAllowArbitrage()
+    {
+        TraderCatalog catalog = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
+        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, catalog);
+
+        foreach (TraderProfile profile in catalog.Profiles)
+        {
+            foreach (TraderStockEntry entry in profile.Entries)
+            {
+                foreach (int level in new[] { 1, 30, 80 })
+                {
+                    long minBuyPrice = TraderStockRoller.UnitPrice(prices, new TraderStockSlot(entry.ItemId, 1, -profile.PriceVariancePercent), level);
+                    long maxSellPrice = prices.GetMaxSellPrice(entry.ItemId);
+                    minBuyPrice.Should().BeGreaterThan(maxSellPrice, $"buying '{entry.ItemId}' from '{profile.Id}' at min roll and selling anywhere must not mint gold");
+                }
+            }
         }
     }
 

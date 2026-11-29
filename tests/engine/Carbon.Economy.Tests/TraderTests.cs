@@ -3,10 +3,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 using Carbon.Testing;
 using FluentAssertions;
@@ -20,19 +23,33 @@ public sealed class TraderTests
     private const long Now = 1_800_000_000L;
 
     private static readonly Lazy<TraderCatalog> s_catalog = new(() => TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy));
-    private static readonly Lazy<PriceBook> s_prices = new(() => new PriceBook(ShippedConfig.Items, ShippedConfig.Economy));
+    private static readonly Lazy<PriceBook> s_prices = new(() => new PriceBook(ShippedConfig.Items, ShippedConfig.Economy, s_catalog.Value));
 
     private static TraderCatalog Catalog => s_catalog.Value;
 
     private static PriceBook Prices => s_prices.Value;
 
     [Fact]
-    public void LoadFromJson_ShippedConfig_HasTheThreeProfiles()
+    public void LoadFromJson_ShippedConfig_HasTheFiveSpecializedProfiles()
     {
-        Catalog.TryGet("merchant", out _).Should().BeTrue();
-        Catalog.TryGet("general", out _).Should().BeTrue();
+        Catalog.Profiles.Should().HaveCount(5);
+        Catalog.TryGet("ore_broker", out TraderProfile oreBroker).Should().BeTrue();
+        Catalog.TryGet("provisioner", out TraderProfile provisioner).Should().BeTrue();
         Catalog.TryGet("blacksmith", out TraderProfile smith).Should().BeTrue();
-        smith.Entries.Should().NotBeEmpty();
+        Catalog.TryGet("merchant", out TraderProfile merchant).Should().BeTrue();
+        Catalog.TryGet("general", out TraderProfile general).Should().BeTrue();
+
+        oreBroker.BuyRatioPercent.Should().Be(35);
+        provisioner.BuyRatioPercent.Should().Be(35);
+        smith.BuyRatioPercent.Should().Be(30);
+        merchant.BuyRatioPercent.Should().Be(35);
+        general.BuyRatioPercent.Should().Be(30);
+
+        foreach (TraderProfile profile in Catalog.Profiles)
+        {
+            profile.Slots.Should().BeLessThanOrEqualTo(9);
+            profile.Entries.Should().NotBeEmpty();
+        }
     }
 
     [Theory]
@@ -43,6 +60,12 @@ public sealed class TraderTests
     [InlineData("""{ "profiles": [ { "id": "a", "slots": 2, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 2 } ] } ] }""")]
     [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "priceVariancePercent": 10, "restockMinutes": 30, "restockJitterMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 2 } ] } ] }""")]
     [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 2, "styles": ["moon"] } ] } ] }""")]
+    [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "priceVariancePercent": 10, "restockMinutes": 30, "acceptCategories": ["spacecraft"], "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
+    [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "priceVariancePercent": 10, "restockMinutes": 30, "acceptItems": ["no_such_item"], "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
+    [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "priceVariancePercent": 10, "restockMinutes": 30, "excludeItems": ["no_such_item"], "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
+    [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "buyRatioPercent": 0, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
+    [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "buyRatioPercent": 100, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
+    [InlineData("""{ "maxPriceVariancePercent": 50, "profiles": [ { "id": "a", "slots": 1, "buyRatioPercent": 60, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
     public void LoadFromJson_InvalidDocument_IsRejected(string json)
     {
         Action load = () => TraderCatalog.LoadFromJson(json, ShippedConfig.Items, ShippedConfig.Economy);
@@ -112,9 +135,10 @@ public sealed class TraderTests
                 foreach (int offset in new[] { -profile.PriceVariancePercent, 0, profile.PriceVariancePercent })
                 {
                     long price = TraderStockRoller.UnitPrice(Prices, new TraderStockSlot(entry.ItemId, 1, offset), level);
-                    price.Should().BeGreaterThan(Prices.GetSellPrice(entry.ItemId), "buy-then-sell never mints gold");
+                    long maxSell = Prices.GetMaxSellPrice(entry.ItemId);
+                    price.Should().BeGreaterThan(maxSell, "buy-then-sell never mints gold at any trader");
                     price.Should().BeGreaterThanOrEqualTo((long)Math.Floor(list * (100 - profile.PriceVariancePercent) / 100.0));
-                    price.Should().BeLessThanOrEqualTo(Math.Max(Prices.GetSellPrice(entry.ItemId) + 1, (long)Math.Ceiling(list * (100 + profile.PriceVariancePercent) / 100.0)));
+                    price.Should().BeLessThanOrEqualTo(Math.Max(maxSell + 1, (long)Math.Ceiling(list * (100 + profile.PriceVariancePercent) / 100.0)));
                 }
             }
         }
@@ -216,6 +240,54 @@ public sealed class TraderTests
         TraderBook restored = new(s_stockKey);
         restored.Import(drained[0]);
         FirstOffer(restored, trader, Now).Offer.Remaining.Should().Be(offer.Remaining - 1, "sales survive a restart");
+    }
+
+    [Fact]
+    public void BuybackSpecialization_PricesAndBatchSell_EnforceAcceptsAndBuyRatio()
+    {
+        TraderProfile oreBroker = Profile("ore_broker");
+        TraderProfile blacksmith = Profile("blacksmith");
+        uint ironOre = ShippedConfig.Items.ResolveId("iron_ore");
+        uint ironSword = ShippedConfig.Items.ResolveId("iron_sword");
+
+        Prices.GetSellPrice(ironOre).Should().Be(1);
+        Prices.GetSellPrice(ironOre, oreBroker).Should().Be(2);
+        Prices.GetSellPrice(ironOre, blacksmith).Should().Be(0);
+        Prices.GetSellPrice(ironSword, blacksmith).Should().Be(33);
+        Prices.GetSellPrice(ironSword, oreBroker).Should().Be(0);
+
+        VendorExchange vendor = new(Prices);
+        Wallet wallet = new(1);
+        InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+        bag.SetSlot(0, new ItemSlot(ironOre, 5));
+        bag.SetSlot(1, new ItemSlot(ironSword, 1));
+
+        TradeBatchOutcome rejected = vendor.TrySellBatch(wallet, bag, [new(0, ironOre, 5), new(1, ironSword, 1)], PlayerInventoryLayout.BagLimit, 10, trader: oreBroker);
+        rejected.Error.Should().Be(TradeBatchError.NotSellable);
+        rejected.Line.Should().Be(1);
+        wallet.Gold.Should().Be(0);
+        bag.GetSlot(0).Quantity.Should().Be(5);
+
+        TradeBatchOutcome accepted = vendor.TrySellBatch(wallet, bag, [new(0, ironOre, 5)], PlayerInventoryLayout.BagLimit, 10, trader: oreBroker);
+        accepted.IsOk.Should().BeTrue();
+        wallet.Gold.Should().Be(10);
+        bag.GetSlot(0).IsEmpty.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AcceptsItem_DefaultEmptyAcceptSets_AcceptsNonExcludedItems()
+    {
+        TraderCatalog fallback = TraderCatalog.LoadFromJson(
+            """{ "profiles": [ { "id": "custom", "slots": 1, "priceVariancePercent": 10, "restockMinutes": 30, "excludeItems": ["bread"], "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""",
+            ShippedConfig.Items,
+            ShippedConfig.Economy);
+        fallback.TryGet("custom", out TraderProfile profile).Should().BeTrue();
+        profile.BuyRatioPercent.Should().Be(ShippedConfig.Economy.Vendor.SellRatioPercent);
+
+        ShippedConfig.Items.TryGetByCode("bread", out ItemCatalogEntry? bread).Should().BeTrue();
+        ShippedConfig.Items.TryGetByCode("iron_ore", out ItemCatalogEntry? ironOre).Should().BeTrue();
+        profile.AcceptsItem(bread!).Should().BeFalse();
+        profile.AcceptsItem(ironOre!).Should().BeTrue();
     }
 
     private static Wallet RichWallet()

@@ -197,6 +197,8 @@ internal sealed class SettlementNpcSpawner
 
         this.SpawnTrader(in poi, VillageBuildingRole.Stall, WorldActorCatalog.VillageMerchant, "merchant");
         this.SpawnTrader(in poi, VillageBuildingRole.Store, WorldActorCatalog.GeneralTrader, "general");
+        this.SpawnTrader(in poi, VillageBuildingRole.OreExchange, WorldActorCatalog.OreBroker, TradeService.OreBrokerProfile);
+        this.SpawnTrader(in poi, VillageBuildingRole.FoodMarket, WorldActorCatalog.Provisioner, TradeService.ProvisionerProfile);
 
         if (this.IsStandable(smithTx, smithTy))
         {

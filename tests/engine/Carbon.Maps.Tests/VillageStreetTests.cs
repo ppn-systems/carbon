@@ -66,6 +66,39 @@ public sealed class VillageStreetTests
     [InlineData(1UL)]
     [InlineData(2UL)]
     [InlineData(1337UL)]
+    public void Plan_StreetsAndDoorSpurs_AreStrictlyOrthogonalWithSquarePlaza(ulong seed)
+    {
+        foreach ((ProceduralWorldGenerator gen, PointOfInterest poi, LandmarkLayout layout) in VillageGenerationTests.Villages(seed))
+        {
+            Assert.False(layout.Paths.IsEmpty);
+            foreach (LandmarkPath p in layout.Paths)
+            {
+                bool orthogonal = MathF.Abs(p.X1 - p.X0) < 1e-4f || MathF.Abs(p.Y1 - p.Y0) < 1e-4f;
+                Assert.True(orthogonal, $"Path ({p.X0},{p.Y0})->({p.X1},{p.Y1}) at {poi.TileX},{poi.TileY} is not axis-aligned.");
+            }
+
+            HashSet<(int X, int Y)> paved = [.. layout.PavedTiles];
+            byte level = gen.SampleTile(poi.TileX, poi.TileY).HeightLevel;
+            for (int y = poi.TileY - 3; y <= poi.TileY + 3; y++)
+            {
+                for (int x = poi.TileX - 3; x <= poi.TileX + 3; x++)
+                {
+                    MapTile t = gen.SampleTile(x, y);
+                    bool dry = !t.IsSolid && t.HeightLevel == level && t.Biome is not (Biomes.BiomeType.ShallowWater or Biomes.BiomeType.DeepOcean);
+                    if (dry && !InPlot(layout, x, y))
+                    {
+                        Assert.Contains((x, y), paved);
+                    }
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(42UL)]
+    [InlineData(1UL)]
+    [InlineData(2UL)]
+    [InlineData(1337UL)]
     public void Plan_PavedTiles_FormOneNetworkFromTheSquareToEveryDoorAlongEveryPath(ulong seed)
     {
         foreach ((ProceduralWorldGenerator gen, PointOfInterest poi, LandmarkLayout layout) in VillageGenerationTests.Villages(seed))

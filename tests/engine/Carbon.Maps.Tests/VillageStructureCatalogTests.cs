@@ -21,7 +21,16 @@ public sealed class VillageStructureCatalogTests
     private static readonly StructureCatalog s_structures = StructureCatalog.LoadEmbedded();
 
     private static readonly VillageBuildingRole[] s_roles =
-        [VillageBuildingRole.House, VillageBuildingRole.Smithy, VillageBuildingRole.Store, VillageBuildingRole.Stall, VillageBuildingRole.Plaza, VillageBuildingRole.Shrine];
+    [
+        VillageBuildingRole.House,
+        VillageBuildingRole.Smithy,
+        VillageBuildingRole.Store,
+        VillageBuildingRole.OreExchange,
+        VillageBuildingRole.FoodMarket,
+        VillageBuildingRole.Stall,
+        VillageBuildingRole.Plaza,
+        VillageBuildingRole.Shrine,
+    ];
 
     [Fact]
     public void Generate_ShippedCatalog_BuildingsMatchThePinnedDigest()
@@ -35,7 +44,7 @@ public sealed class VillageStructureCatalogTests
             }
         }
 
-        Fnv(text).Should().Be(17652134251551902597UL, "village buildings generated from the shipped structures.json");
+        Fnv(text).Should().Be(10306845398518643381UL, "village buildings generated from the shipped structures.json");
     }
 
     [Fact]
@@ -44,7 +53,7 @@ public sealed class VillageStructureCatalogTests
         StringBuilder plots = VillagePlotText(new ProceduralWorldGenerator(42UL));
 
         plots.Length.Should().BeGreaterThan(0, "seed 42 has villages within four sites of the origin");
-        Fnv(plots).Should().Be(7824672947324970002UL, "village plots generated from the shipped structures.json");
+        Fnv(plots).Should().Be(3976266212690749346UL, "village plots generated from the shipped structures.json");
     }
 
     [Fact]
@@ -56,7 +65,7 @@ public sealed class VillageStructureCatalogTests
         string client = VillagePlotText(new ProceduralWorldGenerator(42UL, structures: StructureCatalog.Parse(ResizedFurnitureJson()))).ToString();
 
         client.Should().Be(server, "both sides plan from the same served structures.json");
-        Fnv(new StringBuilder(server)).Should().NotBe(7824672947324970002UL, "bigger beds and workbenches change the layout, so the catalog really reaches the planner");
+        Fnv(new StringBuilder(server)).Should().NotBe(3976266212690749346UL, "bigger beds and workbenches change the layout, so the catalog really reaches the planner");
     }
 
     /// <summary>The shipped <c>structures.json</c> with a 3x1 workbench and a 1x3 bed.</summary>

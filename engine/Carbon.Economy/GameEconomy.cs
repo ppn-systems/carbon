@@ -52,7 +52,7 @@ public sealed class GameEconomy
         this.Config = config;
         this.Loot = loot;
         this.ItemRules = new ItemRules(items, recipes, enhancement, repair);
-        this.Prices = new PriceBook(items, config);
+        this.Prices = new PriceBook(items, config, traders);
         this.Vendor = new VendorExchange(this.Prices);
         this.Checkout = new CraftingCheckout(this.Prices);
     }

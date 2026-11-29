@@ -83,6 +83,12 @@ internal sealed class TradeService : IWorldTradeService
     /// <summary>Profile id of the blacksmith, who also repairs gear (ADR-025 D17).</summary>
     public const string BlacksmithProfile = "blacksmith";
 
+    /// <summary>Profile id of the ore broker.</summary>
+    public const string OreBrokerProfile = "ore_broker";
+
+    /// <summary>Profile id of the food provisioner.</summary>
+    public const string ProvisionerProfile = "provisioner";
+
     /// <summary>Completes every queued, unprocessed trade command with a failure status (host shutdown, ADR-017 D4).</summary>
     public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
 
@@ -92,6 +98,8 @@ internal sealed class TradeService : IWorldTradeService
         "merchant" => TraderKind.Merchant,
         "general" => TraderKind.General,
         BlacksmithProfile => TraderKind.Blacksmith,
+        OreBrokerProfile => TraderKind.OreBroker,
+        ProvisionerProfile => TraderKind.Provisioner,
         _ => TraderKind.None,
     };
 
@@ -143,10 +151,15 @@ internal sealed class TradeService : IWorldTradeService
             return Refused(status, TradeBatchError.None);
         }
 
+        if (!economy!.Traders!.TryGet(trader.ProfileId, out TraderProfile profile))
+        {
+            return Refused(OpStatus.NotFound, TradeBatchError.None);
+        }
+
         InventoryContainer bag = state!.Inventory;
         Span<ItemSlot> before = stackalloc ItemSlot[bag.Slots.Length];
         bag.Slots.CopyTo(before);
-        TradeBatchOutcome sold = economy!.Vendor.TrySellBatch(state.Wallet, bag, lines, PlayerInventoryLayout.BagLimit, expectedGold, _tick());
+        TradeBatchOutcome sold = economy.Vendor.TrySellBatch(state.Wallet, bag, lines, PlayerInventoryLayout.BagLimit, expectedGold, _tick(), profile);
         return this.Finish(sold, state, before, traderNetworkId, trader, economy);
     }
 
@@ -381,7 +394,7 @@ internal sealed class TradeService : IWorldTradeService
             offers,
             out long epoch,
             out int secondsToRestock);
-        if (count < 0)
+        if (count < 0 || !economy.Traders!.TryGet(trader.ProfileId, out TraderProfile profile))
         {
             return OpStatus.NotFound;
         }
@@ -396,13 +409,13 @@ internal sealed class TradeService : IWorldTradeService
             pending.TraderRemaining.Add((ushort)Math.Min(ushort.MaxValue, offers[i].Remaining));
         }
 
-        // What the trader pays for each distinct item in the player's bag (the vendor sell price, a 25 % spread).
+        // What the trader pays for each distinct item in the player's bag that its specialty accepts.
         int sellOffset = pending.TraderSellItemIds.Count;
         ReadOnlySpan<ItemSlot> slots = state.Inventory.Slots;
         for (int i = 0; i < Math.Min(PlayerInventoryLayout.BagLimit, slots.Length); i++)
         {
             ItemSlot slot = slots[i];
-            long price = slot.IsEmpty ? 0 : economy.Prices.GetSellPrice(slot.ItemId);
+            long price = slot.IsEmpty ? 0 : economy.Prices.GetSellPrice(slot.ItemId, profile);
             if (price > 0)
             {
                 ushort itemId = (ushort)slot.ItemId;
