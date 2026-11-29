@@ -39,6 +39,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
     private readonly ItemTooltipBuilder _tooltip = new();
     private readonly CharacterStatsPreview _statsPreview = new();
     private readonly InventoryDialogRenderer _dialog = new();
+    private readonly List<SkillDefinition> _skillScratch = new(8);
 
     /// <summary>Gets the split/confirm dialog state shown on top of the bag.</summary>
     public InventoryDialogState Dialog => _dialog.State;
@@ -72,6 +73,12 @@ internal sealed class InventoryModalWidget(HudUiState state)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         return InventoryModalLayout.GetCharacterDetailsButtonRect(in layout).Contains(mousePos);
+    }
+
+    public bool TryHitTestSkillsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
+        return InventoryModalLayout.GetSkillsButtonRect(in layout).Contains(mousePos);
     }
 
     public InventoryDialogButton HitTestDialog(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
@@ -118,14 +125,12 @@ internal sealed class InventoryModalWidget(HudUiState state)
             skin.DrawSlot(spriteBatch, in rect, fill, border);
         }
 
-        RectangleF detailsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
-        bool detailsHover = mouseScreenPos.HasValue && detailsBtn.Contains(mouseScreenPos.Value);
-        bool hasPoints = world.LocalUnspentStatPoints > 0;
-        ColorRgba btnFill = hasPoints
-            ? (detailsHover ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill)
-            : (detailsHover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill);
-        ColorRgba btnBorder = hasPoints ? CarbonUiPalette.ConfirmBorder : (detailsHover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
-        skin.DrawButton(spriteBatch, in detailsBtn, btnFill, btnBorder);
+        RectangleF potentialsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
+        DrawSummaryActionSkin(spriteBatch, skin, in potentialsBtn, highlighted: world.LocalUnspentStatPoints > 0, enabled: true, mouseScreenPos);
+
+        RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
+        bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
+        DrawSummaryActionSkin(spriteBatch, skin, in skillsBtn, highlighted: hasClassSkills && world.LocalUnspentSkillPoints > 0, enabled: hasClassSkills, mouseScreenPos);
 
         _ = _statsPreview.Update(world, world, world.Progression?.Current, hovered: null);
     }
@@ -361,20 +366,63 @@ internal sealed class InventoryModalWidget(HudUiState state)
             1,
             ts);
 
-        // Details & Points popup button
-        RectangleF detailsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
-        ushort unspent = world.LocalUnspentStatPoints;
-        string btnText = unspent > 0
-            ? GameText.Format("inventory.details_btn_points", new TextArg("count", unspent))
-            : GameText.Get("inventory.details_btn");
+        // Potentials (left) & Skills (right) popup buttons
+        RectangleF potentialsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
+        ushort unspentStats = world.LocalUnspentStatPoints;
+        string potentialsText = unspentStats > 0
+            ? GameText.Format("inventory.potentials_btn_points", new TextArg("count", unspentStats))
+            : GameText.Get("inventory.potentials_btn");
+        DrawSummaryActionText(spriteBatch, uiFont, in potentialsBtn, potentialsText, enabled: true, s, ts);
+
+        RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
+        bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
+        ushort unspentSkills = world.LocalUnspentSkillPoints;
+        string skillsText = hasClassSkills && unspentSkills > 0
+            ? GameText.Format("inventory.skills_btn_points", new TextArg("count", unspentSkills))
+            : GameText.Get("inventory.skills_btn");
+        DrawSummaryActionText(spriteBatch, uiFont, in skillsBtn, skillsText, enabled: hasClassSkills, s, ts);
+    }
+
+    private static void DrawSummaryActionSkin(
+        SpriteBatch spriteBatch,
+        CarbonUiSkin skin,
+        in RectangleF rect,
+        bool highlighted,
+        bool enabled,
+        Vector2? mouseScreenPos)
+    {
+        bool hovered = enabled && mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
+        ColorRgba fill = !enabled
+            ? CarbonUiPalette.SlotFill
+            : highlighted
+                ? (hovered ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill)
+                : (hovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill);
+        ColorRgba border = !enabled
+            ? CarbonUiPalette.BorderSubtle
+            : highlighted
+                ? CarbonUiPalette.ConfirmBorder
+                : (hovered ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
+        skin.DrawButton(spriteBatch, in rect, fill, border);
+    }
+
+    private static void DrawSummaryActionText(
+        SpriteBatch spriteBatch,
+        BitmapFont uiFont,
+        in RectangleF rect,
+        string label,
+        bool enabled,
+        float s,
+        float ts)
+    {
+        float textScale = 0.90f * ts;
         CarbonUiSkin.DrawCenteredText(
             spriteBatch,
             uiFont,
-            CarbonUiSkin.TruncateToWidth(uiFont, btnText, detailsBtn.Width - MathF.Round(10f * s), ts),
-            in detailsBtn,
-            CarbonUiPalette.TextPrimary,
-            black,
-            ts);
+            CarbonUiSkin.TruncateToWidth(uiFont, label, rect.Width - MathF.Round(8f * s), textScale),
+            in rect,
+            enabled ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted,
+            CarbonUiPalette.TextOutline,
+            textScale);
     }
 
     private static (Vector2 CoinCenter, Vector2 DiamondCenter, float IconSize) GetWalletGeometry(in PlayerModalLayout layout)
@@ -395,6 +443,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
     public void DrawTopOverlayGeometry(
         GeometryBatch batch,
+        GameFontSet fonts,
         IWorldInventoryView world,
         IVectorArtStore? art,
         int viewportWidth,
@@ -430,7 +479,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty && mouseScreenPos.HasValue)
         {
             _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.Foods);
-            RectangleF tip = this.GetTooltipRect(in layout, mouseScreenPos.Value, viewportWidth, viewportHeight);
+            RectangleF tip = this.GetTooltipRect(in layout, fonts, mouseScreenPos.Value, viewportWidth, viewportHeight);
             ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, slots[hoveredSlot].ItemId);
             ColorRgba frame = rarity == ItemRarity.Common ? CarbonUiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
             batch.FillRectangle(tip, CarbonUiPalette.WindowFill);
@@ -484,9 +533,11 @@ internal sealed class InventoryModalWidget(HudUiState state)
         }
 
         _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.Foods);
-        RectangleF tip = this.GetTooltipRect(in layout, mouseScreenPos.Value, viewportWidth, viewportHeight);
+        RectangleF tip = this.GetTooltipRect(in layout, fonts, mouseScreenPos.Value, viewportWidth, viewportHeight);
         float padX = MathF.Round(10f * s);
-        float lineH = GetTooltipLineHeight(in layout);
+        float minLineH = GetTooltipLineHeight(in layout);
+        float innerW = tip.Width - (padX * 2f);
+        TextLayoutOptions wrap = new(innerW, wordWrap: true);
         float y = tip.Y + MathF.Round(9f * s);
         IReadOnlyList<ItemTooltipLine> lines = _tooltip.Lines;
         for (int i = 0; i < lines.Count; i++)
@@ -494,18 +545,23 @@ internal sealed class InventoryModalWidget(HudUiState state)
             BitmapFont lineFont = fonts.Resolve(lines[i].FontRole);
             spriteBatch.DrawOutlinedString(
                 lineFont,
-                CarbonUiSkin.TruncateToWidth(lineFont, lines[i].Text, tip.Width - (padX * 2f), layout.TextScale),
+                lines[i].Text,
                 new Vector2(tip.X + padX, y),
+                in wrap,
                 lines[i].Color,
                 black,
                 1,
                 layout.TextScale);
-            y += lineH;
+            float measuredH = lineFont.MeasureString(lines[i].Text, innerW, wordWrap: true, layout.TextScale).Height + MathF.Round(4f * s);
+            y += MathF.Max(minLineH, measuredH);
         }
     }
 
     internal static RectangleF GetCharacterDetailsButtonRectForTesting(in PlayerModalLayout layout) =>
         InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
+
+    internal static RectangleF GetSkillsButtonRectForTesting(in PlayerModalLayout layout) =>
+        InventoryModalLayout.GetSkillsButtonRect(in layout);
 
     internal static RectangleF GetDialogButtonRectForTesting(in PlayerModalLayout layout, InventoryDialogButton button) =>
         InventoryDialogRenderer.GetButtonRect(in layout, button);
@@ -516,11 +572,34 @@ internal sealed class InventoryModalWidget(HudUiState state)
     private static float GetTooltipLineHeight(in PlayerModalLayout layout) =>
         MathF.Round(23f * layout.Scale * layout.TextScale);
 
-    private RectangleF GetTooltipRect(in PlayerModalLayout layout, Vector2 mouse, int viewportWidth, int viewportHeight)
+    private RectangleF GetTooltipRect(in PlayerModalLayout layout, GameFontSet fonts, Vector2 mouse, int viewportWidth, int viewportHeight)
     {
         float s = layout.Scale;
-        float tipW = MathF.Round(340f * s * layout.TextScale);
-        float tipH = MathF.Round(18f * s) + (Math.Max(1, _tooltip.Lines.Count) * GetTooltipLineHeight(in layout));
+        float padX = MathF.Round(10f * s);
+        float maxLineW = 0f;
+        IReadOnlyList<ItemTooltipLine> lines = _tooltip.Lines;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            BitmapFont lineFont = fonts.Resolve(lines[i].FontRole);
+            float w = lineFont.MeasureString(lines[i].Text, TextLayoutOptions.Default, layout.TextScale).Width;
+            if (w > maxLineW)
+            {
+                maxLineW = w;
+            }
+        }
+
+        float tipW = Math.Clamp(MathF.Ceiling(maxLineW + (padX * 2f) + (4f * s)), MathF.Round(300f * s * layout.TextScale), MathF.Round(420f * s * layout.TextScale));
+        float innerW = tipW - (padX * 2f);
+        float minLineH = GetTooltipLineHeight(in layout);
+        float contentH = 0f;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            BitmapFont lineFont = fonts.Resolve(lines[i].FontRole);
+            float measuredH = lineFont.MeasureString(lines[i].Text, innerW, wordWrap: true, layout.TextScale).Height + MathF.Round(4f * s);
+            contentH += MathF.Max(minLineH, measuredH);
+        }
+
+        float tipH = MathF.Round(18f * s) + MathF.Max(minLineH, contentH);
         float tx = Math.Clamp(mouse.X + MathF.Round(16f * s), 12f, MathF.Max(12f, viewportWidth - tipW - 12f));
         float ty = Math.Clamp(mouse.Y - tipH - MathF.Round(8f * s), 12f, MathF.Max(12f, viewportHeight - tipH - 12f));
         return new RectangleF(tx, ty, tipW, tipH);

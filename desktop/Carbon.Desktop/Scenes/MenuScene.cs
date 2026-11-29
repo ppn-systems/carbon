@@ -215,7 +215,7 @@ internal abstract class MenuScene : GameScene
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
         ColorRgba black = CarbonUiPalette.TextOutline;
-        BitmapFont displayFont = this.Flow.Ui.GetFont(GameFontRole.Display) ?? font;
+        BitmapFont displayFont = this.Flow.Ui.FontSet?.DisplayTitle ?? this.Flow.Ui.GetFont(GameFontRole.Display) ?? font;
         DrawTitle(spriteBatch, displayFont, font, canvasWidth, TitleTop(canvasHeight));
         this.DrawFooter(spriteBatch, font, canvasWidth, canvasHeight);
         spriteBatch.End();

@@ -282,11 +282,11 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
 
         DrawPlayerArrow(batch, map.Center, world.LocalFacingDirection);
 
-        // North badge on the top edge (the map never rotates: north is always up).
-        Vector2 north = new(map.X + (map.Width * 0.5f), map.Y + 1f);
-        batch.FillCircle(north, 8f, s_northBadge, 14);
-        batch.DrawCircle(north, 8f, CarbonUiPalette.TextWarm, 14, 1.2f);
+        // Draw border before the north pill so the top frame stroke does not cut across the "N"/"B" badge.
         batch.DrawRectangle(in map, s_mapBorder, 1f);
+        Vector2 north = new(map.X + (map.Width * 0.5f), map.Y + 2f);
+        batch.FillCircle(north, 9f, s_northBadge, 14);
+        batch.DrawCircle(north, 9f, CarbonUiPalette.TextWarm, 14, 1.2f);
     }
 
     /// <summary>Draws the HUD navigation banner compass &amp; player-orbiting guide arrow regardless of minimap toggle.</summary>
@@ -332,8 +332,8 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth);
         RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth);
         ColorRgba outline = CarbonUiPalette.TextOutline;
-        RectangleF northBox = new(map.X + (map.Width * 0.5f) - 8f, map.Y - 7f, 16f, 16f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, fonts.Ui, GameText.Get("minimap.north"), in northBox, CarbonUiPalette.TextWarm, outline);
+        RectangleF northBox = new(map.X + (map.Width * 0.5f) - 9f, map.Y - 7f, 18f, 18f);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, fonts.Ui, GameText.Get("minimap.north"), in northBox, CarbonUiPalette.TextWarm, outline, 0.85f);
 
         float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
         Vector2 pos = world.LocalPlayerInterpolatedPosition;

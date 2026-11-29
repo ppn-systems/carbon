@@ -12,6 +12,7 @@ using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Progression;
 
@@ -38,7 +39,7 @@ internal sealed class CharacterSheetModalWidget
     public bool TryHitTestBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
-        return GetBackToInventoryButtonRect(in layout).Contains(mousePos);
+        return PlayerModalTabs.GetBackToInventoryButtonRect(in layout).Contains(mousePos);
     }
 
     public bool TryHitTestStatPlusButton(Vector2 mousePos, int viewportWidth, int viewportHeight, out PrimaryAttributeId attribute)
@@ -67,14 +68,7 @@ internal sealed class CharacterSheetModalWidget
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout);
-
-        RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
-        bool backHover = mouseScreenPos.HasValue && backBtn.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in backBtn,
-            backHover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill,
-            backHover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
+        PlayerModalTabs.DrawBackToInventorySkin(spriteBatch, skin, in layout, mouseScreenPos);
 
         RectangleF leftCard = GetLeftCardRect(in layout);
         RectangleF rightCard = GetRightCardRect(in layout);
@@ -164,16 +158,7 @@ internal sealed class CharacterSheetModalWidget
         ColorRgba black = CarbonUiPalette.TextOutline;
 
         PlayerModalTabs.DrawWindowChromeText(spriteBatch, uiFont, in layout, GameText.Get("character.title"));
-
-        RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
-        CarbonUiSkin.DrawCenteredText(
-            spriteBatch,
-            uiFont,
-            CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get("character.back_to_inventory"), backBtn.Width - MathF.Round(8f * s), ts),
-            in backBtn,
-            CarbonUiPalette.TextPrimary,
-            black,
-            ts);
+        PlayerModalTabs.DrawBackToInventoryText(spriteBatch, uiFont, in layout);
 
         // Left card: compact identity + XP readout + single-column derived stats
         RectangleF leftCard = GetLeftCardRect(in layout);
@@ -239,7 +224,7 @@ internal sealed class CharacterSheetModalWidget
             RectangleF rowRect = GetStatRowRect(in layout, i);
             RectangleF plusRect = GetStatPlusRect(in layout, i);
             float textPadX = MathF.Round(10f * s);
-            float textW = plusRect.X - rowRect.X - MathF.Round(16f * s);
+            float textW = plusRect.X - rowRect.X - MathF.Round(12f * s);
             bool previewing = _preview.PreviewAttribute == attr;
             spriteBatch.DrawOutlinedString(
                 numericFont,
@@ -249,28 +234,22 @@ internal sealed class CharacterSheetModalWidget
                 black,
                 1,
                 ts);
+            TextLayoutOptions descWrap = new(textW, wordWrap: true);
             spriteBatch.DrawOutlinedString(
-                uiFont,
-                CarbonUiSkin.TruncateToWidth(uiFont, _preview.DescribePerPoint(attr), textW, ts),
-                new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(36f * s)),
+                numericFont,
+                _preview.DescribePerPoint(attr),
+                new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(32f * s)),
+                in descWrap,
                 CarbonUiPalette.TextMuted,
                 black,
                 1,
-                ts);
+                0.76f * ts);
             CarbonUiSkin.DrawCenteredText(spriteBatch, numericFont, "+", in plusRect, unspentAp > 0 ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, black, layout.TitleScale);
         }
     }
 
     internal static RectangleF GetBackToInventoryButtonRectForTesting(in PlayerModalLayout layout) =>
-        GetBackToInventoryButtonRect(in layout);
-
-    private static RectangleF GetBackToInventoryButtonRect(in PlayerModalLayout layout)
-    {
-        float s = layout.Scale;
-        float w = MathF.Round(104f * s);
-        float h = MathF.Round(26f * s);
-        return new RectangleF(layout.ContentX + layout.ContentW - w, layout.Oy + MathF.Round(6f * s), w, h);
-    }
+        PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
 
     private static RectangleF GetLeftCardRect(in PlayerModalLayout layout)
     {

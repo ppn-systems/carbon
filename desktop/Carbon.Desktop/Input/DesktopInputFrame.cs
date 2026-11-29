@@ -27,7 +27,6 @@ internal readonly record struct DesktopInputFrame(
     bool DropItemPressed,
     bool ToggleCraftPressed,
     bool ToggleForgePressed,
-    bool ToggleSkillsPressed,
     bool ToggleMinimapPressed,
     bool ToggleRestPressed,
     bool ToggleHudPressed,

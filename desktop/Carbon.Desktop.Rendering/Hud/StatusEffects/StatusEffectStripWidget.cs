@@ -281,20 +281,22 @@ internal sealed class StatusEffectStripWidget
             if (effect.Stacks > 1)
             {
                 _ = effect.Stacks.TryFormat(stack, out int written, provider: System.Globalization.CultureInfo.InvariantCulture);
-                spriteBatch.DrawOutlinedString(numericFont, stack[..written], new Vector2(rect.X + rect.Width - 9f, rect.Y + 1f), CarbonUiPalette.TextPrimary, outline, 1, 0.85f);
+                ReadOnlySpan<char> stackSpan = stack[..written];
+                float stackW = numericFont.MeasureString(stackSpan, TextLayoutOptions.Default, 0.72f).Width;
+                spriteBatch.DrawOutlinedString(numericFont, stackSpan, new Vector2(rect.X + rect.Width - stackW - 2f, rect.Y + 1f), CarbonUiPalette.TextPrimary, outline, 1, 0.72f);
             }
 
             if (this.IconNumeral(in effect) is { } numeral)
             {
                 // Top left: the stack count keeps the top right and the countdown the bottom left.
-                spriteBatch.DrawOutlinedString(numericFont, numeral, new Vector2(rect.X + 2f, rect.Y + 1f), s_ring, outline, 1, 0.8f);
+                spriteBatch.DrawOutlinedString(numericFont, numeral, new Vector2(rect.X + 2f, rect.Y + 1f), s_ring, outline, 1, 0.70f);
             }
 
             if (effect.IsTimed)
             {
                 string countdown = DurationTextFormatter.FormatShort(_countdowns[i], effect.RemainingSeconds);
                 // The next row (or the toasts) sits right under each icon, so the countdown goes inside it, bottom left.
-                spriteBatch.DrawOutlinedString(numericFont, countdown, new Vector2(rect.X + 2f, rect.Y + rect.Height - 13f), CarbonUiPalette.TextPrimary, outline, 1, 0.75f);
+                spriteBatch.DrawOutlinedString(numericFont, countdown, new Vector2(rect.X + 2f, rect.Y + rect.Height - 11f), CarbonUiPalette.TextPrimary, outline, 1, 0.68f);
             }
         }
 

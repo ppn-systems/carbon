@@ -51,6 +51,15 @@ internal sealed class ClassSkillsModalWidget
         return PlayerModalTabs.ContainsWindow(in layout, mousePos);
     }
 
+    public bool TryHitTestBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
+        return PlayerModalTabs.GetBackToInventoryButtonRect(in layout).Contains(mousePos);
+    }
+
+    internal static RectangleF GetBackToInventoryButtonRectForTesting(in PlayerModalLayout layout) =>
+        PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
+
     public bool TryHitTestUpgradeButton(IWorldCombatView world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
     {
         _ = PlayerModalTabs.HasClassSkills(world, _skills);
@@ -146,6 +155,7 @@ internal sealed class ClassSkillsModalWidget
         ushort selected = this.ResolveSelectedSkill(world);
 
         PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout);
+        PlayerModalTabs.DrawBackToInventorySkin(spriteBatch, skin, in layout, mouseScreenPos);
         RectangleF contentCard = new(layout.ContentX, layout.ContentY, layout.ContentW, layout.ContentH);
         skin.DrawCard(spriteBatch, in contentCard, CarbonUiPalette.BorderSubtle, bodyAlpha: 236);
 
@@ -242,13 +252,16 @@ internal sealed class ClassSkillsModalWidget
         string raceLabel = world.Races.Current?.FindRace(world.LocalPlayerRaceId) is { } rDef
             ? GameText.Get(rDef.NameKey)
             : GameText.ClassName(world.LocalPlayerClass);
+        RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
         PlayerModalTabs.DrawWindowChromeText(
             spriteBatch,
             uiFont,
             in layout,
             _title.Format("hud.skills.title", new TextArg("class", raceLabel)),
             _points.Format("hud.skills.points", new TextArg("points", sp)),
-            sp > 0);
+            sp > 0,
+            rightReservedWidth: backBtn.Width + MathF.Round(12f * s));
+        PlayerModalTabs.DrawBackToInventoryText(spriteBatch, uiFont, in layout);
 
         ColorRgba black = CarbonUiPalette.TextOutline;
         for (int i = 0; i < _skills.Count && i < MaxRenderedCards; i++)
@@ -258,8 +271,10 @@ internal sealed class ClassSkillsModalWidget
             byte previewRank = rank > 0 ? rank : (byte)1;
             SkillSpec curSpec = skill.EvaluateRank(previewRank);
             RectangleF cardRect = GetCardRect(in layout, i);
+            RectangleF btnRect = GetUpgradeButtonRect(in layout, i);
             float textX = cardRect.X + MathF.Round(62f * s);
-            float maxTextW = cardRect.Width - MathF.Round(152f * s);
+            float maxTitleW = cardRect.Right - textX - MathF.Round(8f * s);
+            float titleScale = 0.84f * layout.TextScale;
 
             spriteBatch.DrawOutlinedString(
                 arcaneFont,
@@ -270,17 +285,18 @@ internal sealed class ClassSkillsModalWidget
                         new TextArg("name", _skillNames.Text(skill.Code, skill.DisplayName)),
                         new TextArg("rank", rank),
                         new TextArg("max", skill.MaxRank)),
-                    maxTextW,
-                    layout.TextScale),
-                new Vector2(textX, cardRect.Y + MathF.Round(10f * s)),
+                    maxTitleW,
+                    titleScale),
+                new Vector2(textX, cardRect.Y + MathF.Round(8f * s)),
                 rank > 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary,
                 black,
                 1,
-                layout.TextScale);
+                titleScale);
 
             int mpPct = (int)MathF.Round(curSpec.ManaCostPercent * 100f);
+            bool isLockedLevel = world.LocalPlayerLevel < skill.MinLevel && rank == 0;
             string detail;
-            if (world.LocalPlayerLevel < skill.MinLevel && rank == 0)
+            if (isLockedLevel)
             {
                 detail = _details[i].Format(
                     "hud.skills.locked_detail",
@@ -308,16 +324,23 @@ internal sealed class ClassSkillsModalWidget
                     new TextArg("cd", curSpec.CooldownSeconds, decimals: 1));
             }
 
-            spriteBatch.DrawOutlinedString(
-                uiFont,
-                CarbonUiSkin.TruncateToWidth(uiFont, detail, maxTextW, 0.85f * layout.TextScale),
-                new Vector2(textX, cardRect.Y + MathF.Round(36f * s)),
+            float detailMaxW = MathF.Max(60f, btnRect.X - textX - MathF.Round(8f * s));
+            float detailScale = 0.80f * layout.TextScale;
+            BitmapFont detailFont = isLockedLevel ? uiFont : numericFont;
+            TextLayoutOptions wrap = new(detailMaxW, wordWrap: true);
+            _ = DrawWrappedLine(
+                spriteBatch,
+                detailFont,
+                detail,
+                textX,
+                cardRect.Y + MathF.Round(33f * s),
+                detailMaxW,
+                in wrap,
+                detailScale,
                 CarbonUiPalette.TextMuted,
                 black,
-                1,
-                0.85f * layout.TextScale);
+                0f);
 
-            RectangleF btnRect = GetUpgradeButtonRect(in layout, i);
             bool levelOk = world.LocalPlayerLevel >= skill.MinLevel || rank > 0;
             int upgradeCost = rank > 0 && rank < skill.MaxRank ? world.GetSkillUpgradeCost(rank) : 0;
             string btnTxt;
@@ -345,15 +368,26 @@ internal sealed class ClassSkillsModalWidget
 
         RectangleF strip = GetBarStripRect(in layout);
         float maxCaptionW = MathF.Max(60f, GetBarSlotRect(in layout, 0).X - strip.X - MathF.Round(22f * s));
+        float capX = strip.X + MathF.Round(12f * s);
         string barCaption = CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get("hud.skills.active_bar"), maxCaptionW, layout.TextScale);
         spriteBatch.DrawOutlinedString(
             uiFont,
             barCaption,
-            new Vector2(strip.X + MathF.Round(12f * s), strip.Y + MathF.Round(24f * s)),
-            CarbonUiPalette.TextMuted,
+            new Vector2(capX, strip.Y + MathF.Round(14f * s)),
+            CarbonUiPalette.TextPrimary,
             black,
             1,
             layout.TextScale);
+        float hintScale = 0.82f * layout.TextScale;
+        string barHint = CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get("hud.skills.active_bar_hint"), maxCaptionW, hintScale);
+        spriteBatch.DrawOutlinedString(
+            uiFont,
+            barHint,
+            new Vector2(capX, strip.Y + MathF.Round(36f * s)),
+            CarbonUiPalette.TextMuted,
+            black,
+            1,
+            hintScale);
 
         for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
         {
@@ -668,9 +702,9 @@ internal sealed class ClassSkillsModalWidget
     {
         float s = layout.Scale;
         RectangleF card = GetCardRect(in layout, index);
-        float btnW = MathF.Round(76f * s);
-        float btnH = MathF.Round(34f * s);
-        return new RectangleF(card.Right - btnW - MathF.Round(10f * s), card.Y + MathF.Round(22f * s), btnW, btnH);
+        float btnW = MathF.Round(74f * s);
+        float btnH = MathF.Round(32f * s);
+        return new RectangleF(card.Right - btnW - MathF.Round(10f * s), card.Y + MathF.Round(34f * s), btnW, btnH);
     }
 
     private static RectangleF GetBarStripRect(in PlayerModalLayout layout)

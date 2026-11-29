@@ -36,8 +36,8 @@ internal sealed class VitalsClusterWidget
         float barsY,
         float xpY)
     {
-        const float lvW = 58f;
-        const float segGap = 6f;
+        const float lvW = 62f;
+        const float segGap = 5f;
         float barW = (totalWidth - lvW - (VitalsBarCount * segGap)) / VitalsBarCount;
         const float barH = 20f;
 
@@ -112,10 +112,11 @@ internal sealed class VitalsClusterWidget
         float totalWidth,
         float barsY)
     {
-        const float lvW = 58f;
-        const float segGap = 6f;
+        const float lvW = 62f;
+        const float segGap = 5f;
         float barW = (totalWidth - lvW - (VitalsBarCount * segGap)) / VitalsBarCount;
         const float barH = 20f;
+        const float textScale = 0.88f;
         ColorRgba black = CarbonUiPalette.TextOutline;
 
         string lvText = _levelLabel.Format(
@@ -128,31 +129,29 @@ internal sealed class VitalsClusterWidget
             new RectangleF(startX, barsY, lvW, barH),
             world.LocalUnspentStatPoints > 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary,
             black,
-            1f);
+            textScale);
 
         float hpX = startX + lvW + segGap;
         Span<char> hpBuffer = stackalloc char[24];
         _ = hpBuffer.TryWrite($"{(int)MathF.Ceiling(world.LocalPlayerHealth)}/{(int)MathF.Ceiling(world.LocalPlayerMaxHealth)}", out int hpTextLength);
-        ReadOnlySpan<char> hpText = hpBuffer[..hpTextLength];
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, hpText, new RectangleF(hpX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, 1f);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, font, hpBuffer[..hpTextLength], new RectangleF(hpX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, textScale);
 
         float mpX = hpX + barW + segGap;
         Span<char> mpBuffer = stackalloc char[24];
         _ = mpBuffer.TryWrite($"{(int)MathF.Floor(world.LocalPlayerMana)}/{(int)MathF.Ceiling(world.LocalPlayerMaxMana)}", out int mpTextLength);
-        ReadOnlySpan<char> mpText = mpBuffer[..mpTextLength];
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, mpText, new RectangleF(mpX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, 1f);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, font, mpBuffer[..mpTextLength], new RectangleF(mpX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, textScale);
 
         float staX = mpX + barW + segGap;
         Span<char> staBuffer = stackalloc char[24];
         _ = staBuffer.TryWrite($"{(int)MathF.Floor(world.LocalPlayerStamina)}/{(int)MathF.Ceiling(world.LocalPlayerMaxStamina)}", out int staTextLength);
         ReadOnlySpan<char> staText = world.LocalPlayerStaminaExhausted ? GameText.Get("stamina.exhausted") : staBuffer[..staTextLength];
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, staText, new RectangleF(staX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, 1f);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, font, staText, new RectangleF(staX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, textScale);
 
         float foodX = staX + barW + segGap;
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, this.BuildHungerLabel(world), new RectangleF(foodX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, 1f);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, font, this.BuildHungerLabel(world), new RectangleF(foodX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, textScale);
 
         float restX = foodX + barW + segGap;
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, this.BuildRestLabel(world), new RectangleF(restX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, 1f);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, font, this.BuildRestLabel(world), new RectangleF(restX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, textScale);
     }
 
     /// <summary>

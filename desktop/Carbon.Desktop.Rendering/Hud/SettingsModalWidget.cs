@@ -47,7 +47,6 @@ internal sealed class SettingsModalWidget
         ("settings.key.inventory", "settings.action.inventory"),
         ("settings.key.build", "settings.action.build"),
         ("settings.key.craft", "settings.action.craft"),
-        ("settings.key.class_skills", "settings.action.class_skills"),
         ("settings.key.map", "settings.action.map"),
         ("settings.key.menu", "settings.action.menu"),
     ];
@@ -231,8 +230,8 @@ internal sealed class SettingsModalWidget
         else
         {
             skin.DrawCard(spriteBatch, new RectangleF(ox + 20f, oy + 54f, ControlsPanelW - 40f, 290f), CarbonUiPalette.BorderSubtle, bodyAlpha: 238);
-            DrawKeycapColumn(spriteBatch, skin, ox + 32f, oy, 96f, s_controlsLeft.Length);
-            DrawKeycapColumn(spriteBatch, skin, ox + 312f, oy, 64f, s_controlsRight.Length);
+            DrawKeycapColumn(spriteBatch, skin, ox + 32f, oy, 108f, s_controlsLeft.Length);
+            DrawKeycapColumn(spriteBatch, skin, ox + 322f, oy, 64f, s_controlsRight.Length);
         }
 
         RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page);
@@ -309,10 +308,10 @@ internal sealed class SettingsModalWidget
         else
         {
             spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.combat"), new Vector2(ox + 32f, oy + 66f), CarbonUiPalette.TextWarm, black, 1, 1f);
-            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.menus"), new Vector2(ox + 312f, oy + 66f), CarbonUiPalette.TextWarm, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.menus"), new Vector2(ox + 322f, oy + 66f), CarbonUiPalette.TextWarm, black, 1, 1f);
 
-            DrawControlColumnText(spriteBatch, font, black, ox + 32f, oy, 96f, 158f, s_controlsLeft);
-            DrawControlColumnText(spriteBatch, font, black, ox + 312f, oy, 64f, 186f, s_controlsRight);
+            DrawControlColumnText(spriteBatch, font, black, ox + 32f, oy, 108f, 160f, s_controlsLeft);
+            DrawControlColumnText(spriteBatch, font, black, ox + 322f, oy, 64f, 174f, s_controlsRight);
         }
 
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page), CarbonUiPalette.TextPrimary, black, 1f);
@@ -449,11 +448,11 @@ internal sealed class SettingsModalWidget
             CarbonUiSkin.DrawCenteredText(
                 spriteBatch,
                 font,
-                CarbonUiSkin.TruncateToWidth(font, GameText.Get(rows[i].KeyLabel), keyW - 8f, 1f),
+                CarbonUiSkin.TruncateToWidth(font, GameText.Get(rows[i].KeyLabel), keyW - 8f, 0.90f),
                 in cap,
                 CarbonUiPalette.TextWarm,
                 outline,
-                1f);
+                0.90f);
 
             string actionText = CarbonUiSkin.TruncateToWidth(font, GameText.Get(rows[i].ActionLabel), actionW, 1f);
             float textH = font.MeasureString(actionText, TextLayoutOptions.Default, 1f).Height;

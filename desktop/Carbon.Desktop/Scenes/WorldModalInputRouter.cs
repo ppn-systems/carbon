@@ -165,6 +165,20 @@ internal sealed class WorldModalInputRouter(
                 hudState.ReturnToInventoryOnClose = true;
                 hudState.ActivePlayerTab = PlayerModalTab.Character;
             }
+            else if (input.LeftClickPressed &&
+                     hud.TryHitTestInventorySkillsButton(mouseScreen, windowWidth, windowHeight))
+            {
+                if (hudState.HasAccessibleClassSkills(session))
+                {
+                    inventoryInput.ResetDragState();
+                    hudState.ReturnToInventoryOnClose = true;
+                    hudState.ActivePlayerTab = PlayerModalTab.Skills;
+                }
+                else
+                {
+                    hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"));
+                }
+            }
             else
             {
                 inventoryInput.HandleTabInput(in input, windowWidth, windowHeight);
@@ -203,7 +217,20 @@ internal sealed class WorldModalInputRouter(
             {
                 if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
                 {
-                    hudState.ShowPlayerModal = false;
+                    if (hudState.ReturnToInventoryOnClose)
+                    {
+                        hudState.ReturnToInventoryOnClose = false;
+                        hudState.ActivePlayerTab = PlayerModalTab.Inventory;
+                    }
+                    else
+                    {
+                        hudState.ShowPlayerModal = false;
+                    }
+                }
+                else if (hud.TryHitTestSkillsBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
+                {
+                    hudState.ReturnToInventoryOnClose = false;
+                    hudState.ActivePlayerTab = PlayerModalTab.Inventory;
                 }
                 else if (hud.TryHitTestSkillUpgrade(session, mouseScreen, windowWidth, windowHeight, out ushort skillId))
                 {

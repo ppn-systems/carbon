@@ -125,16 +125,15 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
-    public void SkillsKey_WithoutClassSkills_OpensNothing()
+    public void SkillsKey_K_DoesNothing()
     {
-        _session.LocalPlayerRaceId.Returns((ushort)99);
         this.Press(Key.K);
 
-        this.Hud.ShowPlayerModal.Should().BeFalse("the Skills tab needs a class skill");
+        this.Hud.ShowPlayerModal.Should().BeFalse("Skills is opened from Inventory [I], not standalone K");
     }
 
     [Fact]
-    public void SkillsKey_WithoutClassSkillsWhileCarryingItem_PreservesCarriedItem()
+    public void Inventory_SkillsButton_WithoutClassSkillsWhileCarryingItem_PreservesCarriedItem()
     {
         _session.LocalPlayerRaceId.Returns((ushort)99);
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
@@ -147,11 +146,12 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Frame();
         this.Hud.CarriedInventorySlot.Should().Be(0);
 
-        this.Press(Key.K);
+        RectangleF skillsBtn = InventoryModalWidget.GetSkillsButtonRectForTesting(in layout);
+        this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue("the failed Skills switch must leave Inventory open");
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
-        this.Hud.CarriedInventorySlot.Should().Be(0, "pressing Skills while classless must not drop the carried item");
+        this.Hud.CarriedInventorySlot.Should().Be(0, "clicking Skills while classless must not drop the carried item");
 
         this.Click(MouseButton.Left, new Vector2(slot1.X + (slot1.Width * 0.5f), slot1.Y + (slot1.Height * 0.5f)));
         _session.Received(1).TryMoveInventorySlot(0, 1);
@@ -534,6 +534,36 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Character);
 
         RectangleF backBtn = CharacterSheetModalWidget.GetBackToInventoryButtonRectForTesting(in layout);
+        this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
+
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
+        this.Hud.ReturnToInventoryOnClose.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Inventory_SkillsButton_OpensSkillsAndEscapeOrBackReturnsToInventory()
+    {
+        this.Press(Key.I);
+        PlayerModalLayout compactLayout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
+        RectangleF skillsBtn = InventoryModalWidget.GetSkillsButtonRectForTesting(in compactLayout);
+        this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));
+
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Skills);
+        this.Hud.ReturnToInventoryOnClose.Should().BeTrue();
+
+        this.Press(Key.Escape);
+
+        this.Hud.ShowPlayerModal.Should().BeTrue("Esc returns from Skills popup back to Inventory");
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
+        this.Hud.ReturnToInventoryOnClose.Should().BeFalse();
+
+        this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Skills);
+
+        PlayerModalLayout skillsLayout = PlayerModalTabs.ComputeLayout(1280, 720);
+        RectangleF backBtn = ClassSkillsModalWidget.GetBackToInventoryButtonRectForTesting(in skillsLayout);
         this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue();

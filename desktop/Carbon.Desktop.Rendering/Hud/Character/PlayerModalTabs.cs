@@ -201,7 +201,8 @@ internal static class PlayerModalTabs
         in PlayerModalLayout layout,
         string headerTitle,
         string? rightBadge = null,
-        bool highlightBadge = false)
+        bool highlightBadge = false,
+        float rightReservedWidth = 0f)
     {
         ColorRgba black = CarbonUiPalette.TextOutline;
         spriteBatch.DrawOutlinedString(
@@ -216,7 +217,7 @@ internal static class PlayerModalTabs
         if (!string.IsNullOrEmpty(rightBadge))
         {
             TextMeasureOutcome badgeSize = font.MeasureString(rightBadge, TextLayoutOptions.Default, layout.TextScale);
-            float bx = layout.ContentX + layout.ContentW - badgeSize.Width;
+            float bx = layout.ContentX + layout.ContentW - rightReservedWidth - badgeSize.Width;
             float by = layout.Oy + MathF.Round(13f * layout.Scale);
             spriteBatch.DrawOutlinedString(
                 font,
@@ -227,5 +228,44 @@ internal static class PlayerModalTabs
                 1,
                 layout.TextScale);
         }
+    }
+
+    public static RectangleF GetBackToInventoryButtonRect(in PlayerModalLayout layout)
+    {
+        float s = layout.Scale;
+        float w = MathF.Round(104f * s);
+        float h = MathF.Round(26f * s);
+        return new RectangleF(layout.ContentX + layout.ContentW - w, layout.Oy + MathF.Round(6f * s), w, h);
+    }
+
+    public static void DrawBackToInventorySkin(
+        SpriteBatch spriteBatch,
+        CarbonUiSkin skin,
+        in PlayerModalLayout layout,
+        Vector2? mouseScreenPos)
+    {
+        RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
+        bool backHover = mouseScreenPos.HasValue && backBtn.Contains(mouseScreenPos.Value);
+        skin.DrawButton(
+            spriteBatch,
+            in backBtn,
+            backHover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill,
+            backHover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
+    }
+
+    public static void DrawBackToInventoryText(
+        SpriteBatch spriteBatch,
+        BitmapFont uiFont,
+        in PlayerModalLayout layout)
+    {
+        RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
+        CarbonUiSkin.DrawCenteredText(
+            spriteBatch,
+            uiFont,
+            CarbonUiSkin.TruncateToWidth(uiFont, Abstractions.Localization.GameText.Get("character.back_to_inventory"), backBtn.Width - MathF.Round(8f * layout.Scale), layout.TextScale),
+            in backBtn,
+            CarbonUiPalette.TextPrimary,
+            CarbonUiPalette.TextOutline,
+            layout.TextScale);
     }
 }

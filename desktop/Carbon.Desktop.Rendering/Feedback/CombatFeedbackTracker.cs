@@ -130,7 +130,8 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
                             ? new ColorRgba(250, 204, 21, 255)
                             : new ColorRgba(248, 113, 113, 255);
             float scale = ev.IsCritical || ev.IsHeal ? 1.25f : ev.StatusEffectId != 0 ? 0.9f : 1.0f;
-            _floatingTexts.Add(new FloatingCombatText(ev.WorldPosition + new Vector2(0f, -14f), text, color, scale, 0.95f));
+            float yOffset = ev.IsCritical ? -38f : -34f;
+            _floatingTexts.Add(new FloatingCombatText(ev.WorldPosition + new Vector2(0f, yOffset), text, color, scale, 0.95f));
         }
 
         for (int i = _floatingTexts.Count - 1; i >= 0; i--)

@@ -459,6 +459,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _characterModal.TryHitTestBackToInventoryButton(mousePos, viewportWidth, viewportHeight);
     }
 
+    /// <summary>Hit-tests the header <c>Back to Inventory</c> button inside the Class Skills modal.</summary>
+    public bool TryHitTestSkillsBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Skills && viewportWidth > 0 && viewportHeight > 0 &&
+            _skillsModal.TryHitTestBackToInventoryButton(mousePos, viewportWidth, viewportHeight);
+    }
+
     /// <summary>Hit-tests <c>+</c> attribute allocation buttons inside the Character Info tab.</summary>
     public bool TryHitTestCharacterStatPlus(Vector2 mousePos, int viewportWidth, int viewportHeight, out PrimaryAttributeId attribute)
     {
@@ -576,12 +584,20 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         return _bagModal.HitTestDialog(mousePos, viewportWidth, viewportHeight);
     }
 
-    /// <summary>Hit-tests the inventory's Details &amp; Points popup button.</summary>
+    /// <summary>Hit-tests the inventory's Potentials popup button.</summary>
     public bool TryHitTestInventoryCharacterDetailsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Inventory &&
             _bagModal.TryHitTestCharacterDetailsButton(mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests the inventory's Skills popup button.</summary>
+    public bool TryHitTestInventorySkillsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Inventory &&
+            _bagModal.TryHitTestSkillsButton(mousePos, viewportWidth, viewportHeight);
     }
 
     /// <summary>Hit-tests screen-space coordinates against any of the 42 slots in the Inventory tab.</summary>
@@ -747,7 +763,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     spriteBatch.End();
 
                     _geometryBatch.Begin(screenProj);
-                    _bagModal.DrawTopOverlayGeometry(_geometryBatch, world, _art, viewportWidth, viewportHeight, mouseScreenPos, hoveredModalSlot);
+                    _bagModal.DrawTopOverlayGeometry(_geometryBatch, hudFonts, world, _art, viewportWidth, viewportHeight, mouseScreenPos, hoveredModalSlot);
                     _geometryBatch.End();
 
                     spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);

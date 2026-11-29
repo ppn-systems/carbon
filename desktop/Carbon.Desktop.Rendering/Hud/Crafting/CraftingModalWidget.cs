@@ -414,13 +414,15 @@ internal sealed class CraftingModalWidget
         {
             RectangleF tRect = GetFilterTabRect(in layout, t);
             ColorRgba tc = t == _activeTab ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary;
-            string tabText = CarbonUiSkin.TruncateToWidth(font, GameText.Get(s_tabLabels[t]), tRect.Width - MathF.Round(8f * s), layout.TextScale);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, tabText, in tRect, tc, black, layout.TextScale);
+            float tabScale = 0.86f * layout.TextScale;
+            string tabText = CarbonUiSkin.TruncateToWidth(font, GameText.Get(s_tabLabels[t]), tRect.Width - MathF.Round(6f * s), tabScale);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, font, tabText, in tRect, tc, black, tabScale);
         }
 
         RectangleF filterRect = GetCraftableFilterRect(in layout);
-        string filterLabel = CarbonUiSkin.TruncateToWidth(font, GameText.Get(_craftableOnly ? "craft.filter.ready" : "craft.filter.all"), filterRect.Width - MathF.Round(8f * s), layout.TextScale);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, filterLabel, in filterRect, _craftableOnly ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.TextPrimary, black, layout.TextScale);
+        float filterScale = 0.86f * layout.TextScale;
+        string filterLabel = CarbonUiSkin.TruncateToWidth(font, GameText.Get(_craftableOnly ? "craft.filter.ready" : "craft.filter.all"), filterRect.Width - MathF.Round(6f * s), filterScale);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, font, filterLabel, in filterRect, _craftableOnly ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.TextPrimary, black, filterScale);
 
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, "^", GetScrollUpRect(in layout), CarbonUiPalette.TextPrimary, black, layout.TextScale);
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, "v", GetScrollDownRect(in layout), CarbonUiPalette.TextPrimary, black, layout.TextScale);

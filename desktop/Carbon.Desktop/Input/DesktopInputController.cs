@@ -78,7 +78,6 @@ internal static class DesktopInputController
             DropItemPressed: keyboard.IsKeyPressed(Key.X),
             ToggleCraftPressed: keyboard.IsKeyPressed(Key.C),
             ToggleForgePressed: keyboard.IsKeyPressed(Key.U),
-            ToggleSkillsPressed: keyboard.IsKeyPressed(Key.K),
             ToggleMinimapPressed: keyboard.IsKeyPressed(Key.M),
             ToggleRestPressed: keyboard.IsKeyPressed(Key.T),
             ToggleHudPressed: keyboard.IsKeyPressed(Key.F1),

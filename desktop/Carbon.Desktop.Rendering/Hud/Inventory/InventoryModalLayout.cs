@@ -90,12 +90,23 @@ internal static class InventoryModalLayout
         return new RectangleF(left, doll.Y, MathF.Max(120f, right - left), doll.Height);
     }
 
-    internal static RectangleF GetCharacterDetailsButtonRect(in PlayerModalLayout layout)
+    internal static RectangleF GetCharacterDetailsButtonRect(in PlayerModalLayout layout) =>
+        GetBottomButtonRect(in layout, rightHalf: false);
+
+    internal static RectangleF GetSkillsButtonRect(in PlayerModalLayout layout) =>
+        GetBottomButtonRect(in layout, rightHalf: true);
+
+    private static RectangleF GetBottomButtonRect(in PlayerModalLayout layout, bool rightHalf)
     {
         float s = layout.Scale;
         RectangleF card = GetSummaryCardRect(in layout);
         float pad = MathF.Round(10f * s);
+        float gap = MathF.Round(6f * s);
         float h = MathF.Round(34f * s);
-        return new RectangleF(card.X + pad, card.Bottom - pad - h, card.Width - (pad * 2f), h);
+        float totalW = card.Width - (pad * 2f);
+        float halfW = MathF.Floor((totalW - gap) * 0.5f);
+        float x = rightHalf ? card.X + pad + halfW + gap : card.X + pad;
+        float w = rightHalf ? totalW - halfW - gap : halfW;
+        return new RectangleF(x, card.Bottom - pad - h, w, h);
     }
 }

@@ -513,7 +513,6 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
             DropItemPressed: false,
             ToggleCraftPressed: false,
             ToggleForgePressed: false,
-            ToggleSkillsPressed: false,
             ToggleMinimapPressed: false,
             ToggleRestPressed: false,
             ToggleHudPressed: false,
