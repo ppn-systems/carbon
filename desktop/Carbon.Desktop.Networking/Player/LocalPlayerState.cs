@@ -20,6 +20,8 @@ namespace Carbon.Desktop.Networking.Player;
 internal sealed class LocalPlayerState
 {
     private readonly List<ushort> _cooldownKeyScratch = new(8);
+    private readonly List<KeyValuePair<ushort, float>> _graceCooldownScratch = new(8);
+    private float _predictionGraceSeconds;
     private long _gold;
     private long _diamonds;
     private CharacterLook _look;
@@ -202,12 +204,15 @@ internal sealed class LocalPlayerState
             xpGain = prevThresh - Math.Min(prevXp, prevThresh) + pkt.Experience;
         }
 
+        bool inPredictionGrace = _predictionGraceSeconds > 0f;
+        float prevMana = this.Mana;
+
         this.Level = Math.Max((ushort)1, pkt.Level);
         this.Experience = pkt.Experience;
         this.XpToNext = Math.Max(1U, pkt.XpToNextLevel);
         this.Health = pkt.CurrentHealth;
         this.MaxHealth = MathF.Max(1f, pkt.MaxHealth);
-        this.Mana = pkt.CurrentMana;
+        this.Mana = inPredictionGrace ? MathF.Min(prevMana, pkt.CurrentMana) : pkt.CurrentMana;
         this.MaxMana = MathF.Max(1f, pkt.MaxMana);
         this.MaxStamina = MathF.Max(1f, pkt.MaxStamina);
         this.Defense = pkt.Defense;
@@ -248,6 +253,15 @@ internal sealed class LocalPlayerState
             }
         }
 
+        _graceCooldownScratch.Clear();
+        if (inPredictionGrace)
+        {
+            foreach (KeyValuePair<ushort, float> kvp in this.SkillCooldowns)
+            {
+                _graceCooldownScratch.Add(kvp);
+            }
+        }
+
         this.SkillCooldowns.Clear();
         float syncedLock = 0f;
         ReadOnlySpan<ushort> cdIds = pkt.CooldownSkillIds.Span;
@@ -270,14 +284,32 @@ internal sealed class LocalPlayerState
             }
         }
 
-        this.SkillActionLockRemaining = syncedLock;
-        if (syncedLock <= 0f)
+        if (syncedLock > 0f)
         {
-            this.SkillActionLockDuration = 0f;
+            // Server has acknowledged an active cast: end prediction grace and trust authoritative lock/cooldowns.
+            _predictionGraceSeconds = 0f;
+            this.SkillActionLockRemaining = syncedLock;
+            if (syncedLock > this.SkillActionLockDuration)
+            {
+                this.SkillActionLockDuration = syncedLock;
+            }
         }
-        else if (syncedLock > this.SkillActionLockDuration)
+        else if (inPredictionGrace)
         {
-            this.SkillActionLockDuration = syncedLock;
+            // Preserve recently predicted cooldowns & cast lock if this sync packet left the server before the cast arrived.
+            for (int g = 0; g < _graceCooldownScratch.Count; g++)
+            {
+                (ushort gSkill, float gSec) = _graceCooldownScratch[g];
+                if (!this.SkillCooldowns.ContainsKey(gSkill) && gSec > 0.05f)
+                {
+                    this.SkillCooldowns[gSkill] = gSec;
+                }
+            }
+        }
+        else
+        {
+            this.SkillActionLockRemaining = 0f;
+            this.SkillActionLockDuration = 0f;
         }
 
         return xpGain;
@@ -301,12 +333,27 @@ internal sealed class LocalPlayerState
         }
     }
 
+    /// <summary>Applies local mana, cooldown, and cast-lock prediction with a short RTT grace window.</summary>
+    public void RecordPredictedCast(ushort skillId, float cooldownSeconds, float lockSeconds, float manaCost)
+    {
+        this.SpendMana(manaCost);
+        this.SkillCooldowns[skillId] = cooldownSeconds;
+        this.SkillActionLockRemaining = lockSeconds;
+        this.SkillActionLockDuration = lockSeconds;
+        _predictionGraceSeconds = 0.30f;
+    }
+
     /// <summary>Advances active client-predicted skill cooldown and cast-lock timers without allocating.</summary>
     public void TickCooldowns(float deltaSeconds)
     {
         if (deltaSeconds <= 0f)
         {
             return;
+        }
+
+        if (_predictionGraceSeconds > 0f)
+        {
+            _predictionGraceSeconds = MathF.Max(0f, _predictionGraceSeconds - deltaSeconds);
         }
 
         if (this.SkillActionLockRemaining > 0f)

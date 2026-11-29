@@ -85,10 +85,27 @@ internal sealed class CombatService
         ReadOnlySpan<Entity> targets,
         float damage,
         bool isCritical,
-        float knockbackSpeed)
+        float knockbackSpeed) =>
+        this.ApplyMonsterHits(attacker, attackerPos, aimDir, targets, damage, isCritical, knockbackSpeed, default, out _);
+
+    /// <summary>
+    /// Applies a player's hit of <paramref name="damage"/> to each visible, damageable target in <paramref name="targets"/>,
+    /// recording the surviving/hit targets written to <paramref name="damagedDestination"/> (<paramref name="damagedCount"/>).
+    /// </summary>
+    public bool ApplyMonsterHits(
+        PlayerState attacker,
+        Vector2 attackerPos,
+        Vector2 aimDir,
+        ReadOnlySpan<Entity> targets,
+        float damage,
+        bool isCritical,
+        float knockbackSpeed,
+        Span<Entity> damagedDestination,
+        out int damagedCount)
     {
         EntityAttachmentStore<ThreatTable> threatStore = _simulation.Entities.GetAttachmentStore<ThreatTable>();
         bool anyDamaged = false;
+        damagedCount = 0;
 
         // ADR-036 D9: weakness scales every player hit (melee, skill, projectile) before the monster's armor.
         if (_simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(attacker.Entity, out StatusEffectBuffer? statuses) && statuses is not null)
@@ -131,6 +148,11 @@ internal sealed class CombatService
 
             if (!killed)
             {
+                if (damagedCount < damagedDestination.Length)
+                {
+                    damagedDestination[damagedCount++] = target;
+                }
+
                 threatStore.GetOrAdd(target, static () => new ThreatTable()).AddThreat(attacker.Entity, dealt * 2f);
                 if (_simulation.Entities.HasComponent<AiBrainComponent>(target))
                 {
@@ -218,6 +240,25 @@ internal sealed class CombatService
         if (_worldPhysics.Raycast(in ray, out RaycastHit2D hit))
         {
             float safeDist = MathF.Max(0f, hit.Distance - 12f);
+            return from + (dir * MathF.Min(distance, safeDist));
+        }
+
+        return from + (dir * distance);
+    }
+
+    /// <summary>Clamps a targeted ground-cast center along <paramref name="aimDir"/> so it cannot jump past solid walls.</summary>
+    public Vector2 ComputeGroundCastPoint(Vector2 from, Vector2 aimDir, float distance)
+    {
+        if (distance <= 1f || aimDir.LengthSquared() <= 1e-4f)
+        {
+            return from;
+        }
+
+        Vector2 dir = Vector2.Normalize(aimDir);
+        Ray2D ray = new(from, dir, distance);
+        if (_worldPhysics.Raycast(in ray, out RaycastHit2D hit))
+        {
+            float safeDist = MathF.Max(0f, hit.Distance - 6f);
             return from + (dir * MathF.Min(distance, safeDist));
         }
 

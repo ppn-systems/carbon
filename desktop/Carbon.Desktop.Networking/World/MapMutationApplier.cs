@@ -76,9 +76,10 @@ internal sealed class MapMutationApplier
             out MapProp previous,
             out MapProp updated))
         {
-            // ADR-040: a felled tree becomes a stump (it breaks like a destroyed prop); any other stage change is growth.
+            // ADR-040: a felled tree becomes a stump (it breaks like a destroyed prop); planting or growth skips hit VFX.
             bool felled = updated.GrowthStage == TreeGrowthStage.Stump && previous.GrowthStage != TreeGrowthStage.Stump;
-            if (!felled && updated.GrowthStage != previous.GrowthStage)
+            bool appearedOrRevived = previous.Type == MapPropType.None || (!isDestroyed && previous.Destructibility.IsDestroyed);
+            if (appearedOrRevived || (!felled && updated.GrowthStage != previous.GrowthStage))
             {
                 return;
             }

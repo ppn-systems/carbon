@@ -107,6 +107,7 @@ public sealed class PlayerActionServiceTests
         Harness h = new();
         h.Player.Level = 5;
         h.Player.Progression.SetSkillRank(SkillCatalog.VitalSurgeId, 1);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.VitalSurgeId);
         h.Host.RecomputeDerivedStats(h.Player);
         h.Player.RestoreMana(999f);
         h.Player.CurrentStamina = 10f;
@@ -130,6 +131,8 @@ public sealed class PlayerActionServiceTests
         h.Player.Level = 15;
         h.Player.Progression.SetSkillRank(SkillCatalog.ShadowDashId, 1);
         h.Player.Progression.SetSkillRank(SkillCatalog.ThunderstrikeId, 1);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.ShadowDashId);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.ThunderstrikeId);
         h.Host.RecomputeDerivedStats(h.Player);
         h.Player.RestoreMana(999f);
         h.Player.RestoreStamina(999f);
@@ -696,8 +699,14 @@ public sealed class PlayerActionServiceTests
         {
         }
 
+        public int SkillProcCalls { get; private set; }
+
+        public int SkillProcTargets { get; private set; }
+
         public void ApplySkillProcToMonsters(PlayerState state, SkillDefinition skill, in SkillSpec spec, ReadOnlySpan<Entity> targets)
         {
+            this.SkillProcCalls++;
+            this.SkillProcTargets += targets.Length;
         }
     }
 
@@ -708,5 +717,45 @@ public sealed class PlayerActionServiceTests
         }
 
         public bool TryHitPlayer(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd) => false;
+    }
+
+    [Fact]
+    public void UseSkill_LearnedButNotEquippedOnBar_IsRejected()
+    {
+        Harness h = new();
+        h.Player.Level = 15;
+        h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, 1);
+        h.Host.RecomputeDerivedStats(h.Player);
+        h.Player.RestoreMana(999f);
+        h.Player.RestoreStamina(999f);
+        float manaBefore = h.Player.CurrentMana;
+
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId);
+        h.Actions.Attack(h.Player);
+
+        h.Player.CurrentMana.Should().Be(manaBefore, "unequipped skills cannot be triggered by packet spoofing");
+        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + SkillCatalog.WhirlwindId).Should().BeTrue();
+    }
+
+    [Fact]
+    public void UseSkill_InvulnerableTarget_DoesNotApplySkillProcs()
+    {
+        Harness h = new();
+        h.Player.Level = 15;
+        h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, 1);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.WhirlwindId);
+        h.Host.RecomputeDerivedStats(h.Player);
+        h.Player.RestoreMana(999f);
+        h.Player.RestoreStamina(999f);
+        h.Hold(new ItemSlot(h.Find(i => i.BaseDamage > 0f && i.ProjectileSpeed <= 0f).Id, 1));
+
+        Entity mob = h.SpawnMonster(health: 500f);
+        h.Simulation.Entities.SetTransform(mob, new Transform2D(new Vector2(20f, 0f)));
+        h.Simulation.Entities.SetComponent(mob, new Carbon.Combat.Components.CombatStateComponent(Carbon.Combat.Statuses.CrowdControlMask.Invulnerable));
+
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId);
+        h.Actions.Attack(h.Player);
+
+        h.Host.SkillProcTargets.Should().Be(0, "invulnerable targets take zero damage and must not receive skill status procs");
     }
 }

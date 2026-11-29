@@ -50,6 +50,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly IVectorArtStore? _art;
     private readonly MonsterTargetWidget _targetWidget = new();
     private readonly MinimapRadarWidget _minimap;
+    private readonly ExploredMapArchive _mapArchive = new();
+    private readonly WorldMapModalWidget _worldMap;
     private readonly DayNightClockWidget _clock = new();
     private readonly HotbarAndItemWidget _hotbar = new();
     private readonly DeathScreenWidget _deathScreen = new();
@@ -96,6 +98,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _bagModal = new InventoryModalWidget(_state);
         _art = artRepository ?? CarbonVectorArtLibrary.LoadOrDefault();
         _minimap = new MinimapRadarWidget(device);
+        _worldMap = new WorldMapModalWidget(device);
     }
 
     /// <summary>Gets the persisted client HUD &amp; display settings.</summary>
@@ -142,6 +145,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the window state this HUD draws (owned and driven by the scene, audit OOP-3).</summary>
     public HudUiState State => _state;
 
+    /// <summary>Gets the persistent exploration &amp; waypoint pin archive (tests and diagnostics).</summary>
+    internal ExploredMapArchive MapArchive => _mapArchive;
+
     /// <inheritdoc/>
     bool IInventoryInputHud.ShowPlayerModal
     {
@@ -170,8 +176,153 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _settingsModal.SelectTab(page);
     }
 
-    /// <summary>Marks a terrain chunk for a minimap re-bake (forwarded from the session's dirty-chunk feed).</summary>
-    public void InvalidateMinimapChunk(int chunkX, int chunkY) => _minimap.InvalidateChunk(chunkX, chunkY);
+    /// <summary>Marks a terrain chunk for a minimap &amp; explored-map re-bake (forwarded from the session's dirty-chunk feed).</summary>
+    public void InvalidateMinimapChunk(int chunkX, int chunkY)
+    {
+        _minimap.InvalidateChunk(chunkX, chunkY);
+        _mapArchive.InvalidateChunk(chunkX, chunkY);
+    }
+
+    /// <summary>Returns whether <paramref name="mousePos"/> clicks on the visible radar minimap.</summary>
+    public bool TryHitTestMinimap(Vector2 mousePos, int viewportWidth)
+    {
+        (mousePos, viewportWidth) = this.ToCanvas(mousePos, viewportWidth);
+        return _state.IsVisible && this.Settings.ShowMinimap && !_state.HasActiveModal && MinimapRadarWidget.ContainsPoint(mousePos, viewportWidth);
+    }
+
+    /// <summary>Handles clicking the active HUD navigation banner: <c>[X]</c> stops navigation; the banner body centers the World Map on the target.</summary>
+    public bool TryHandleMinimapNavigationBannerClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth) = this.ToCanvas(mousePos, viewportWidth);
+        if (!_state.IsVisible || _state.HasActiveModal || !_mapArchive.TryGetActiveTarget(out MapNavigationTarget target))
+        {
+            return false;
+        }
+
+        if (MinimapRadarWidget.GetNavigationCloseRect(viewportWidth, this.Settings.ShowMinimap).Contains(mousePos))
+        {
+            _mapArchive.ClearActiveNavigation();
+            return true;
+        }
+
+        if (MinimapRadarWidget.GetNavigationBannerRect(viewportWidth, this.Settings.ShowMinimap).Contains(mousePos))
+        {
+            this.OpenWorldMapModal(world);
+            _state.WorldMap.CenterOnTile(target.TileX, target.TileY);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Updates chunk exploration history, last-death capture, arrival checks, and async disk save.</summary>
+    public void UpdateExploration(IWorldReadModel world, float frameDt)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (!world.IsReady)
+        {
+            return;
+        }
+
+        _mapArchive.BindWorld(world.WorldSeed, world.ActiveCharacterName);
+        _mapArchive.RecordAroundPlayer(world.ChunkWorld, _art, world.LocalPlayerInterpolatedPosition, frameDt);
+        if (world.LocalDeath is not null)
+        {
+            _mapArchive.RecordDeathMarker(world.LocalPlayerInterpolatedPosition, world.ChunkWorld.TileSize);
+        }
+
+        if (_mapArchive.CheckArrival(world.LocalPlayerInterpolatedPosition, world.ChunkWorld.TileSize, 5f, out string arrivedLabel))
+        {
+            _toasts.Push(GameText.Format("world_map.arrived_toast", new TextArg("name", arrivedLabel)));
+        }
+    }
+
+    /// <summary>Opens the expanded World Map modal centered on the local player.</summary>
+    public void OpenWorldMapModal(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        _state.CloseAllModals();
+        _mapArchive.BindWorld(world.WorldSeed, world.ActiveCharacterName);
+        if (world.IsReady)
+        {
+            _mapArchive.RecordAroundPlayer(world.ChunkWorld, _art, world.LocalPlayerInterpolatedPosition, 0f);
+            float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
+            Vector2 pt = world.LocalPlayerInterpolatedPosition / tileSize;
+            _state.WorldMap.CenterOnTile(pt.X, pt.Y);
+        }
+
+        _state.ShowWorldMapModal = true;
+    }
+
+    /// <summary>Processes mouse clicks and drag-panning inside the World Map modal.</summary>
+    public bool HandleWorldMapInput(
+        IWorldReadModel world,
+        Vector2 mousePos,
+        bool leftClickPressed,
+        bool leftMouseDown,
+        bool rightClickPressed,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (!_state.IsVisible || !_state.ShowWorldMapModal || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        if (!_worldMap.HandleInput(mousePos, leftClickPressed, leftMouseDown, rightClickPressed, _state.WorldMap, _mapArchive, world, viewportWidth, viewportHeight))
+        {
+            _state.ShowWorldMapModal = false;
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Handles scroll-wheel zooming or pin-list scrolling inside the World Map modal.</summary>
+    public bool HandleWorldMapScroll(int delta, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        if (!_state.IsVisible || !_state.ShowWorldMapModal || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return WorldMapModalWidget.HandleScrollWheel(delta, mousePos, _state.WorldMap, _mapArchive, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Appends a typed character to the World Map pin-name editor.</summary>
+    public bool AppendWorldMapPinChar(char ch)
+    {
+        if (!_state.IsWorldMapInputCapturingText || !_state.WorldMap.AppendChar(ch))
+        {
+            return false;
+        }
+
+        WorldMapModalWidget.SyncDraftNameLive(_state.WorldMap, _mapArchive);
+        return true;
+    }
+
+    /// <summary>Removes one character from the World Map pin-name editor.</summary>
+    public bool BackspaceWorldMapPinName()
+    {
+        if (!_state.IsWorldMapInputCapturingText || !_state.WorldMap.Backspace())
+        {
+            return false;
+        }
+
+        WorldMapModalWidget.SyncDraftNameLive(_state.WorldMap, _mapArchive);
+        return true;
+    }
+
+    /// <summary>Commits the active World Map pin name draft and leaves text focus.</summary>
+    public void ConfirmWorldMapPinName()
+    {
+        WorldMapModalWidget.CommitOrRevertDraftName(_state.WorldMap, _mapArchive);
+        _state.WorldMap.IsEditingPinName = false;
+    }
 
     /// <summary>Zooms the minimap when the cursor is over it; returns whether the wheel was consumed.</summary>
     /// <param name="mousePos">Cursor position.</param>
@@ -331,6 +482,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             return RepairLayout.CloseRect(RepairLayout.Origin(viewportWidth, viewportHeight).Ox, RepairLayout.Origin(viewportWidth, viewportHeight).Oy).Contains(mousePos);
         }
 
+        if (_state.ShowWorldMapModal)
+        {
+            return WorldMapModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
+        }
+
         return false;
     }
 
@@ -341,6 +497,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         if (!_state.IsVisible || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return false;
+        }
+
+        if (_state.ShowWorldMapModal)
+        {
+            return WorldMapModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight);
         }
 
         if (_state.ShowSettingsModal)
@@ -493,7 +654,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         float frameDt,
         Vector2? mouseWindowPos = null,
         CombatFeedbackTracker? feedback = null,
-        Vector2? aimedWorldPos = null)
+        Vector2? aimedWorldPos = null,
+        Vector2? playerWindowPos = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -508,10 +670,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         int viewportWidth = _ui.CanvasWidth;
         int viewportHeight = _ui.CanvasHeight;
         Vector2? mouseScreenPos = mouseWindowPos is { } mouseWindow ? _ui.ToCanvas(mouseWindow) : null;
+        Vector2? playerCanvasPos = playerWindowPos is { } playerWin ? _ui.ToCanvas(playerWin) : null;
 
         _animTime += frameDt;
         _forgeModal.Update(frameDt, world);
         _toasts.Step(frameDt);
+        _mapArchive.BindWorld(world.WorldSeed, world.ActiveCharacterName);
 
         this.EnsureGpuResources();
         this.ReloadFontIfLanguageChanged();
@@ -531,7 +695,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _vignette.DrawGeometry(_geometryBatch, world, viewportWidth, viewportHeight, _animTime);
         _geometryBatch.End();
 
-        HudFrame frame = new(world, hudFont, viewportWidth, viewportHeight, bgMouse, feedback);
+        HudFrame frame = new(world, hudFont, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos);
         if (!_state.HasActiveModal)
         {
             // Hide the main HUD overlay whenever a modal is open so the workspace fills the screen without clutter.
@@ -660,6 +824,19 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _forgeModal.DrawText(spriteBatch, hudFont, world, world, viewportWidth, viewportHeight);
             spriteBatch.End();
         }
+        else if (_state.ShowWorldMapModal)
+        {
+            Vector2 modalMouse = mouseScreenPos ?? new Vector2(-1f, -1f);
+            _worldMap.DrawSkin(spriteBatch, _geometryBatch, screenProj, _uiSkin, world, _mapArchive, _state.WorldMap, viewportWidth, viewportHeight, modalMouse);
+
+            _geometryBatch.Begin(screenProj);
+            _worldMap.DrawGeometry(_geometryBatch, world, _mapArchive, _state.WorldMap, viewportWidth, viewportHeight, _animTime);
+            _geometryBatch.End();
+
+            spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+            _worldMap.DrawText(spriteBatch, hudFont, _mapArchive, _state.WorldMap, _art, viewportWidth, viewportHeight);
+            spriteBatch.End();
+        }
 
         // The death screen covers everything else while the player is dead (ADR-031).
         if ((_state.DeathPreview ?? world.LocalDeath) is DeathView death)
@@ -724,6 +901,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     _minimap.DrawSkin(spriteBatch, _uiSkin, f.World, _art, f.ViewportWidth);
                 }
 
+                MinimapRadarWidget.DrawNavigationBannerSkin(spriteBatch, _uiSkin, f.ViewportWidth, this.Settings.ShowMinimap, _mapArchive);
                 break;
             case HudElement.Hotbar:
                 _hotbar.DrawSkin(spriteBatch, _uiSkin, f.World, f.ViewportWidth, f.ViewportHeight, hideHotbarSlots: this.IsBuildPaletteVisible);
@@ -777,9 +955,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Minimap:
                 if (this.Settings.ShowMinimap)
                 {
-                    _minimap.DrawGeometry(_geometryBatch, f.World, f.World, f.World.LockedTargetNetworkId, _art, f.ViewportWidth);
+                    _minimap.DrawGeometry(_geometryBatch, f.World, f.World, f.World.LockedTargetNetworkId, _art, f.ViewportWidth, _mapArchive, _animTime);
                 }
 
+                MinimapRadarWidget.DrawNavigationOverlayGeometry(_geometryBatch, f.World, _mapArchive, f.ViewportWidth, this.Settings.ShowMinimap, _animTime, f.PlayerCanvasPos);
                 break;
             case HudElement.Hotbar:
                 hoveredSlot = _hotbar.DrawGeometry(_geometryBatch, f.World, f.World, _art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, _animTime, hideHotbarSlots: this.IsBuildPaletteVisible);
@@ -833,6 +1012,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     _minimap.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth);
                 }
 
+                MinimapRadarWidget.DrawNavigationBannerText(spriteBatch, f.Font, f.World, _mapArchive, f.ViewportWidth, this.Settings.ShowMinimap);
                 break;
             case HudElement.Hotbar:
                 _hotbar.DrawText(spriteBatch, f.Font, f.World, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSlot, hideHotbarSlots: this.IsBuildPaletteVisible);
@@ -885,7 +1065,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? BackgroundMouse,
         CombatFeedbackTracker? Feedback,
         DeathView? Death = null,
-        bool RespawnPending = false);
+        bool RespawnPending = false,
+        Vector2? PlayerCanvasPos = null);
 
     /// <summary>Maps a window-pixel point and window size onto the UI-scale canvas.</summary>
     private (Vector2 Point, int Width, int Height) ToCanvas(Vector2 windowPoint, int windowWidth, int windowHeight)
@@ -951,6 +1132,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _uiSkin.Dispose();
             }
 
+            _mapArchive.TrySave(force: true);
+            _worldMap.Dispose();
             _minimap.Dispose();
             if (_gpuReady)
             {

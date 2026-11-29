@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -24,6 +23,8 @@ internal sealed class ClassSkillsModalWidget
 {
     private const int MaxRenderedCards = 10;
     private const int Columns = 2;
+
+    private static readonly string[] s_slotNumbers = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
     private readonly List<SkillDefinition> _skills = new(12);
     private readonly ushort[] _equippedSlots = new ushort[HudLayout.SkillBarSlotCount];
@@ -68,7 +69,7 @@ internal sealed class ClassSkillsModalWidget
     }
 
     /// <summary>
-    /// Handles clicks on skill cards (selecting a learned skill) or on the 5 bottom active bar slots (equipping/clearing) (ADR-048).
+    /// Handles clicks on skill cards (selecting a learned skill) or on the 9 bottom active bar slots (equipping/clearing) (ADR-048).
     /// </summary>
     public bool TryHandleBarAssignmentClick(
         IWorldCombatView world,
@@ -355,7 +356,7 @@ internal sealed class ClassSkillsModalWidget
             RectangleF slotRect = GetBarSlotRect(in layout, b);
             spriteBatch.DrawOutlinedString(
                 font,
-                (b + 1).ToString(CultureInfo.InvariantCulture),
+                s_slotNumbers[b],
                 new Vector2(slotRect.X + 4f, slotRect.Y + 2f),
                 _equippedSlots[b] != 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted,
                 black,

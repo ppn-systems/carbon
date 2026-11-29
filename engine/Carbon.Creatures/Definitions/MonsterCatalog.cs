@@ -75,6 +75,11 @@ public sealed class MonsterCatalog
                 try
                 {
                     AttackProfileDefinition attackDef = def.Attacks[a];
+                    if (attackDef.VisualVfxId != 0 && !Enum.IsDefined((Contracts.Entities.VfxClipId)attackDef.VisualVfxId))
+                    {
+                        throw new ArgumentException($"Unknown visualVfxId '{attackDef.VisualVfxId}'.", nameof(definitions));
+                    }
+
                     profiles.Add(attackDef.ToProfile());
                     profileDefinitions.Add(attackDef);
                 }
@@ -109,6 +114,15 @@ public sealed class MonsterCatalog
             }
 
             _eliteVariantIndex[i] = eliteIndex;
+        }
+
+        for (int i = 0; i < profileDefinitions.Count; i++)
+        {
+            string? summonId = profileDefinitions[i].SummonMonsterId;
+            if (!string.IsNullOrEmpty(summonId) && !_indexById.ContainsKey(summonId))
+            {
+                throw new ArgumentException($"Attack profile #{i} references unknown summonMonsterId '{summonId}'.", nameof(definitions));
+            }
         }
     }
 

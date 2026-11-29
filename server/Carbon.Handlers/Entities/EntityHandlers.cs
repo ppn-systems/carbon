@@ -122,7 +122,7 @@ public sealed partial class EntityHandlers
         await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.RestRequest, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x1206</c>. Assigns or clears one of the 5 active HUD skill slots (ADR-048).</summary>
+    /// <summary>Opcode <c>0x1206</c>. Assigns or clears one of the 9 active HUD skill slots (ADR-048).</summary>
     [PacketOpcode(EntityOpCode.EquipSkill)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]

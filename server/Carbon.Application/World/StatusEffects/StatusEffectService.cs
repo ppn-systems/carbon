@@ -179,7 +179,9 @@ internal sealed class StatusEffectService
         int attackerLevel = 1,
         bool isNight = false,
         int extraProcLevel = 0,
-        string? attackProcEffectKey = null)
+        string? attackProcEffectKey = null,
+        float attackProcChance = 1f,
+        byte attackProcLevel = 1)
     {
         if (dealt <= 0f)
         {
@@ -193,9 +195,14 @@ internal sealed class StatusEffectService
             changed |= this.Apply(victim, heavy, attacker, StatusSource.HeavyHit, attackerArchetypeId);
         }
 
-        if (!string.IsNullOrEmpty(attackProcEffectKey) && catalog.TryGetByKey(attackProcEffectKey, out StatusEffectDefinition attackProc))
+        GameplayKey key = _entropy.KeyAt(tick);
+        if (!string.IsNullOrEmpty(attackProcEffectKey) &&
+            attackProcChance > 0f &&
+            catalog.TryGetByKey(attackProcEffectKey, out StatusEffectDefinition attackProc) &&
+            StatusProcRoll.Sample(in key, tick, victimNetworkId, attackerNetworkId, -1) < attackProcChance)
         {
-            byte attackLevel = attackProc.ClampLevel((byte)Math.Clamp(1 + extraProcLevel, 1, byte.MaxValue));
+            byte baseLv = attackProcLevel > 0 ? attackProcLevel : (byte)1;
+            byte attackLevel = attackProc.ClampLevel((byte)Math.Clamp(baseLv + extraProcLevel, 1, byte.MaxValue));
             changed |= this.Apply(victim, attackProc, attacker, StatusSource.Monster, attackerArchetypeId, level: attackLevel);
         }
 
@@ -204,7 +211,6 @@ internal sealed class StatusEffectService
             return changed;
         }
 
-        GameplayKey key = _entropy.KeyAt(tick);
         for (int i = 0; i < procs.Length; i++)
         {
             MonsterProcEntry proc = procs[i];

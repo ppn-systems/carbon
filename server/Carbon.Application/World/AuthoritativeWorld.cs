@@ -973,7 +973,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <summary>
-    /// Assigns or clears an active skill bar slot (<c>0..4</c>); runs on the world tick (ADR-048).
+    /// Assigns or clears an active skill bar slot (<c>0..8</c>); runs on the world tick (ADR-048).
     /// </summary>
     public OpStatus TryEquipSkillSlot(ulong connectionId, byte slotIndex, ushort skillId)
     {

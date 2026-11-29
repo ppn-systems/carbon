@@ -485,7 +485,9 @@ public sealed partial class AuthoritativeWorld
         Vector2 defPos,
         float rawDamage,
         DamageKind kind = DamageKind.Physical,
-        string? attackProcEffectKey = null)
+        string? attackProcEffectKey = null,
+        float attackProcChance = 1f,
+        byte attackProcLevel = 1)
     {
         if (!_simulation.Entities.IsAlive(targetEntity) || !_simulation.Entities.HasHealth(targetEntity) || victim?.IsDead == true)
         {
@@ -551,7 +553,9 @@ public sealed partial class AuthoritativeWorld
                     hitter.Level,
                     _creatures.Spawner.IsNight,
                     MonsterRankPolicy.GetStatusProcLevelBonus(hitter.Rank),
-                    attackProcEffectKey);
+                    attackProcEffectKey,
+                    attackProcChance,
+                    attackProcLevel);
             }
         }
 

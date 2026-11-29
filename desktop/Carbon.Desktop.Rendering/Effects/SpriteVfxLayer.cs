@@ -25,6 +25,7 @@ internal sealed class SpriteVfxLayer
     private readonly ActiveInstance[] _instances = new ActiveInstance[Capacity];
     private readonly List<WorldVfxEvent> _drainScratch = new(32);
     private int _count;
+    private ulong _nextSequence;
 
     public void Update(IWorldReadModel world, SpriteVfxLibrary library, float frameDt)
     {
@@ -42,8 +43,19 @@ internal sealed class SpriteVfxLayer
             float duration = ev.DurationOverrideSeconds > 0f ? ev.DurationOverrideSeconds : clip.NaturalDuration;
             if (_count >= Capacity)
             {
-                // Overwrite the oldest instance cleanly without allocating.
-                _instances[0] = _instances[--_count];
+                // Evict the earliest-spawned active instance cleanly without allocating.
+                int oldestIdx = 0;
+                ulong oldestSeq = _instances[0].Sequence;
+                for (int k = 1; k < _count; k++)
+                {
+                    if (_instances[k].Sequence < oldestSeq)
+                    {
+                        oldestSeq = _instances[k].Sequence;
+                        oldestIdx = k;
+                    }
+                }
+
+                _instances[oldestIdx] = _instances[--_count];
             }
 
             bool additive = ev.Additive ?? clip.DefaultAdditive;
@@ -52,6 +64,7 @@ internal sealed class SpriteVfxLayer
 
             _instances[_count++] = new ActiveInstance
             {
+                Sequence = ++_nextSequence,
                 ClipId = ev.ClipId,
                 Position = ev.Position,
                 Rotation = clip.Upright ? 0f : ev.Rotation,
@@ -187,6 +200,7 @@ internal sealed class SpriteVfxLayer
 
     private struct ActiveInstance
     {
+        public ulong Sequence;
         public VfxClipId ClipId;
         public Vector2 Position;
         public float Rotation;

@@ -108,7 +108,15 @@ internal sealed class WorldInteractionInput
         if (input.LeftClickPressed)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
-            if (_hud.TryHandleBuildPaletteClick(_session, mouseScreen, width, height))
+            if (_hud.TryHandleMinimapNavigationBannerClick(_session, mouseScreen, width))
+            {
+                // Navigation banner consumed the click.
+            }
+            else if (_hud.TryHitTestMinimap(mouseScreen, width))
+            {
+                _hud.OpenWorldMapModal(_session);
+            }
+            else if (_hud.TryHandleBuildPaletteClick(_session, mouseScreen, width, height))
             {
                 // Architect palette consumed the click.
             }

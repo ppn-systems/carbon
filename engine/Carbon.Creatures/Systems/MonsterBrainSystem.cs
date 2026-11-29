@@ -76,6 +76,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         ReadOnlySpan<MonsterComponent> monsters = pool.AsSpan();
         IWorldPhysics2D? physics = world.WorldPhysics ?? world.ObstacleGrid;
         Span<Entity> slotScratch = stackalloc Entity[MaxSlotNeighbors];
+        EntityAttachmentStore<StatusEffectBuffer> statusStore = entities.GetAttachmentStore<StatusEffectBuffer>();
 
         for (int i = 0; i < slots.Length; i++)
         {
@@ -89,13 +90,13 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             }
 
             AiBrainComponent brain = entities.GetComponent<AiBrainComponent>(entity);
-            bool dead = entities.HasHealth(entity) && entities.GetHealth(entity).IsDead;
-            float hpFraction = entities.HasHealth(entity) && entities.GetHealth(entity).Max > 0f
-                ? entities.GetHealth(entity).Current / entities.GetHealth(entity).Max
-                : 1f;
+            bool hasHealth = entities.HasHealth(entity);
+            HealthComponent hp = hasHealth ? entities.GetHealth(entity) : default;
+            bool dead = hasHealth && hp.IsDead;
+            float hpFraction = hasHealth && hp.Max > 0f ? hp.Current / hp.Max : 1f;
             float statusSpeedScale = 1f;
             bool stunned = false;
-            if (entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(entity, out StatusEffectBuffer? statusBuf) && statusBuf is not null)
+            if (statusStore.TryGet(entity, out StatusEffectBuffer? statusBuf) && statusBuf is not null)
             {
                 stunned = (statusBuf.ActiveControlMask & CrowdControlMask.Stunned) != 0;
                 statusSpeedScale = statusBuf.MoveSpeedScale;

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-
 namespace Carbon.Desktop.Rendering.Hud.Minimap;
 
 /// <summary>What a minimap marker stands for.</summary>
@@ -8,6 +7,9 @@ internal enum MinimapIconKind : byte
 {
     /// <summary>A village (from the seed-generated points of interest the client already renders).</summary>
     Village,
+
+    /// <summary>A mountain summit sanctuary shrine.</summary>
+    Shrine,
 
     /// <summary>A trading NPC (merchant or general trader) inside the area of interest.</summary>
     Trader,
@@ -21,6 +23,12 @@ internal enum MinimapIconKind : byte
     /// <summary>Another player inside the area of interest.</summary>
     Player,
 
-    /// <summary>A monster inside the area of interest.</summary>
+    /// <summary>A standard monster inside the area of interest.</summary>
     Monster,
+
+    /// <summary>An elite monster inside the area of interest.</summary>
+    MonsterElite,
+
+    /// <summary>A boss monster inside the area of interest.</summary>
+    MonsterBoss,
 }

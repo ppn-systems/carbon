@@ -92,7 +92,9 @@ internal static class DesktopInputController
             ConfirmPressed: keyboard.IsKeyPressed(Key.Enter) || keyboard.IsKeyPressed(Key.KeypadEnter),
             ToggleRepairPressed: keyboard.IsKeyPressed(Key.N),
             ToggleBuildPalettePressed: keyboard.IsKeyPressed(Key.B),
-            RotateBlueprintPressed: keyboard.IsKeyPressed(Key.R));
+            RotateBlueprintPressed: keyboard.IsKeyPressed(Key.R),
+            BackspacePressed: keyboard.IsKeyPressed(Key.Backspace),
+            BackspaceDown: keyboard.IsKeyDown(Key.Backspace));
     }
 
     private static byte? PollNumberKey(in KeyboardSnapshot keyboard)
@@ -152,7 +154,7 @@ internal static class DesktopInputController
             return null;
         }
 
-        int count = Math.Min(skillKeybinds.Length, 5);
+        int count = Math.Min(skillKeybinds.Length, Carbon.Items.Progression.CharacterProgressionState.MaxEquippedSkillSlots);
         for (int i = 0; i < count; i++)
         {
             string raw = skillKeybinds[i];

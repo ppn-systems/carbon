@@ -74,6 +74,7 @@ public sealed class WorldGameplayScene : GameScene
     private readonly InventoryInputController _inventoryInput;
     private readonly InteractionController _interaction;
     private readonly Func<Vector2, Vector2> _worldToScreen;
+    private Carbon.Graphics.Windowing.Abstractions.IInputState? _boundTextInput;
     private bool _forgePreviewStarted;
 
     /// <summary>
@@ -159,6 +160,24 @@ public sealed class WorldGameplayScene : GameScene
     }
 
     /// <inheritdoc/>
+    public override void Enter(SceneContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        base.Enter(context);
+        _boundTextInput = context.Input;
+        _boundTextInput.CharacterReceived += this.OnCharacterReceived;
+    }
+
+    /// <inheritdoc/>
+    public override void Leave(SceneContext context)
+    {
+        _boundTextInput?.CharacterReceived -= this.OnCharacterReceived;
+        _boundTextInput = null;
+
+        base.Leave(context);
+    }
+
+    /// <inheritdoc/>
     public override void Update(SceneContext context, double dt)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -220,9 +239,11 @@ public sealed class WorldGameplayScene : GameScene
             _hudState.ShowForgeModal = false;
         }
 
-        _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth);
+        _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
-        if (input.NumberSlotPressed is byte slotIdx && !_inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
+        if (!_hudState.IsWorldMapInputCapturingText &&
+            input.NumberSlotPressed is byte slotIdx &&
+            !_inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
         {
             if (_hudState.BuildPalette.IsOpen)
             {
@@ -253,6 +274,10 @@ public sealed class WorldGameplayScene : GameScene
         {
             _repair?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
         }
+        else if (_hudState.ShowWorldMapModal)
+        {
+            _modalRouter.HandleWorldMapModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
+        }
         else
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
@@ -260,18 +285,18 @@ public sealed class WorldGameplayScene : GameScene
 
         _modalRouter.HandleCarriedDrop(in input);
 
-        if (input.ToggleDebugPressed)
+        if (!_hudState.IsWorldMapInputCapturingText && input.ToggleDebugPressed)
         {
             _worldRenderer.ShowDebugOverlay = !_worldRenderer.ShowDebugOverlay;
             Console.WriteLine($"[Debug] Solid collision overlay: {(_worldRenderer.ShowDebugOverlay ? "ON" : "OFF")}");
         }
 
-        if (input.ScreenshotPressed)
+        if (!_hudState.IsWorldMapInputCapturingText && input.ScreenshotPressed)
         {
             AutoCapture.Capture(context.Window, _options.ScreenshotPath);
         }
 
-        if (input.ZoomMultiplier.HasValue)
+        if (!_hudState.IsWorldMapInputCapturingText && input.ZoomMultiplier.HasValue)
         {
             _cameraRig.AdjustZoom(input.ZoomMultiplier.Value);
         }
@@ -281,8 +306,10 @@ public sealed class WorldGameplayScene : GameScene
             _autoAttack.Update((float)dt, _options.AutoAttackSeconds, _session, _session);
         }
 
-        Vector2 move = _options.AutoWalk is (float awx, float awy) ? new Vector2(awx, awy) : input.MoveDirection;
-        _session.Update(dt, move, input.Sprint);
+        Vector2 move = _hudState.IsWorldMapInputCapturingText
+            ? Vector2.Zero
+            : (_options.AutoWalk is (float awx, float awy) ? new Vector2(awx, awy) : input.MoveDirection);
+        _session.Update(dt, move, !_hudState.IsWorldMapInputCapturingText && input.Sprint);
 
         this.FlushSessionFeeds();
 
@@ -292,6 +319,7 @@ public sealed class WorldGameplayScene : GameScene
         int pty = (int)MathF.Floor(playerPos.Y / tileSize);
 
         _telemetry.Update(context.Window, _session, _session, _worldRenderer.VectorArt, ptx, pty, (cx, cy) => _worldRenderer?.EvictDistant(cx, cy, 7));
+        _hudRenderer.UpdateExploration(_session, (float)dt);
 
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
@@ -329,6 +357,7 @@ public sealed class WorldGameplayScene : GameScene
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
         _hudState.InteractPrompt = _session.LocalDeath is null ? _interaction.BuildPrompt(_worldToScreen) : null;
+        Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition);
         _hudRenderer.Render(
             _session,
             spriteBatch,
@@ -337,7 +366,8 @@ public sealed class WorldGameplayScene : GameScene
             frameDt,
             _mouseScreenPosition,
             _worldRenderer.FeedbackTracker,
-            _mouseWorldPosition);
+            _mouseWorldPosition,
+            playerScreen);
 
         base.Render(context, spriteBatch, dt);
 
@@ -509,4 +539,12 @@ public sealed class WorldGameplayScene : GameScene
     /// <summary>Gets whether an NPC archetype trades (the village and sanctuary traders, ADR-025).</summary>
     private bool IsTraderNpc(in RemoteEntityView entity) =>
         entity.Kind == EntityKind.Npc && (_session.GetNpcCapabilities(entity.ArchetypeId) & NpcCapabilities.Trader) != 0;
+
+    private void OnCharacterReceived(char ch)
+    {
+        if (_hudState.IsWorldMapInputCapturingText)
+        {
+            _ = _hudRenderer?.AppendWorldMapPinChar(ch);
+        }
+    }
 }

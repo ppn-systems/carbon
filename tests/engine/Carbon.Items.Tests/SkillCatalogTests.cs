@@ -15,7 +15,7 @@ using Xunit;
 namespace Carbon.Items.Tests;
 
 /// <summary>
-/// Verifies race-gated active skill definitions, 5-rank evolution specs, 5-slot active bar state,
+/// Verifies race-gated active skill definitions, 5-rank evolution specs, 9-slot active bar state,
 /// and v1/v2 binary serialization compatibility (ADR-048).
 /// </summary>
 public sealed class SkillCatalogTests

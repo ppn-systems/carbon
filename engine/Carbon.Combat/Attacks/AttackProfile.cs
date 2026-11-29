@@ -124,21 +124,76 @@ public readonly record struct AttackProfile
             throw new ArgumentException($"{this.Kind} attack must have at least 1 active tick.");
         }
 
-        if (this.DamageMultiplier < 0f || float.IsNaN(this.DamageMultiplier))
+        if (this.DamageMultiplier < 0f || !float.IsFinite(this.DamageMultiplier))
         {
-            throw new ArgumentException($"{this.Kind} attack damage multiplier must be non-negative.");
+            throw new ArgumentException($"{this.Kind} attack damage multiplier must be non-negative and finite.");
         }
 
-        if (this.Kind == AttackKind.Projectile)
+        if (this.AreaRadius < 0f || this.HalfAngleRadians < 0f || this.LungeDistance < 0f || this.SpreadDegrees < 0f)
         {
-            if (this.ProjectileSpeed <= 0f || this.ProjectileRadius <= 0f)
-            {
-                throw new ArgumentException("Projectile attack requires positive speed and radius.");
-            }
+            throw new ArgumentException($"{this.Kind} attack geometry/spread parameters must be non-negative.");
         }
-        else if (this.AreaRadius <= 0f && this.SelfHealFraction <= 0f && this.SummonCount == 0)
+
+        if (!float.IsFinite(this.MinHpFraction) || !float.IsFinite(this.MaxHpFraction) ||
+            this.MinHpFraction < 0f || this.MaxHpFraction > 1f || this.MinHpFraction > this.MaxHpFraction)
         {
-            throw new ArgumentException($"{this.Kind} attack requires positive areaRadius.");
+            throw new ArgumentException($"{this.Kind} attack HP threshold window [{this.MinHpFraction}, {this.MaxHpFraction}] is invalid.");
+        }
+
+        if (!float.IsFinite(this.SelfHealFraction) || this.SelfHealFraction < 0f || this.SelfHealFraction > 1f)
+        {
+            throw new ArgumentException($"{this.Kind} attack selfHealFraction must be in [0, 1].");
+        }
+
+        if (this.ProjectileCount > 9)
+        {
+            throw new ArgumentException($"{this.Kind} attack projectileCount ({this.ProjectileCount}) exceeds max 9.");
+        }
+
+        switch (this.Kind)
+        {
+            case AttackKind.Projectile:
+                if (this.ProjectileSpeed <= 0f || this.ProjectileRadius <= 0f)
+                {
+                    throw new ArgumentException("Projectile attack requires positive speed and radius.");
+                }
+
+                break;
+
+            case AttackKind.Melee:
+                if (this.AreaRadius <= 0f || this.HalfAngleRadians <= 0f)
+                {
+                    throw new ArgumentException("Melee attack requires positive areaRadius and halfAngleRadians.");
+                }
+
+                if (this.LungeDistance > 0f && this.TravelTicks == 0)
+                {
+                    throw new ArgumentException("Melee attack with positive lungeDistance requires positive travelTicks.");
+                }
+
+                break;
+
+            case AttackKind.Leap:
+                if (this.AreaRadius <= 0f || this.TravelTicks == 0)
+                {
+                    throw new ArgumentException("Leap attack requires positive areaRadius and travelTicks.");
+                }
+
+                break;
+
+            case AttackKind.Spell:
+            default:
+                if (this.AreaRadius <= 0f && this.SelfHealFraction <= 0f && this.SummonCount == 0)
+                {
+                    throw new ArgumentException("Spell attack requires positive areaRadius or a utility effect.");
+                }
+
+                if (this.Shape == AttackAreaShape.Cone && this.AreaRadius > 0f && this.HalfAngleRadians <= 0f)
+                {
+                    throw new ArgumentException("Cone spell attack requires positive halfAngleRadians.");
+                }
+
+                break;
         }
     }
 }

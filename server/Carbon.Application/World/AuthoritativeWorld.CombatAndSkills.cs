@@ -191,7 +191,7 @@ public sealed partial class AuthoritativeWorld
                         GameplayDomain.StatusProc,
                         owner._currentTick,
                         projectile.OwnerNetworkId,
-                        (ulong)monster.Id);
+                        ((ulong)(uint)projectile.Entity.Id << 32) | (uint)monster.Id);
                     if (rng.NextFloat() < projectile.ProcChance)
                     {
                         _ = owner._statusEffects.Attach(monster);
@@ -230,7 +230,10 @@ public sealed partial class AuthoritativeWorld
                         player.Session.PlayerNetworkId,
                         playerPos,
                         projectile.Damage,
-                        owner.ResolveMonsterDamageKindLocked(projectile.OwnerNetworkId, AttackKind.Projectile));
+                        owner.ResolveMonsterDamageKindLocked(projectile.OwnerNetworkId, AttackKind.Projectile),
+                        projectile.ProcEffectKey,
+                        projectile.ProcChance,
+                        projectile.ProcLevel);
                     return true;
                 }
             }

@@ -44,7 +44,7 @@ public sealed class CharacterProgressionState
 
     internal uint CachedEquippedRevision { get; set; }
 
-    /// <summary>Returns a shared read-only snapshot of the 5 equipped active skill slots, rebuilding only when <see cref="Revision"/> changes.</summary>
+    /// <summary>Returns a shared read-only snapshot of the 9 equipped active skill slots, rebuilding only when <see cref="Revision"/> changes.</summary>
     public ReadOnlyMemory<ushort> GetOrSerializeEquippedSkillsShared()
     {
         if (this.CachedEquippedArray is not null && this.CachedEquippedRevision == this.Revision)
@@ -129,7 +129,7 @@ public sealed class CharacterProgressionState
     public ushort GetEquippedSkill(int slotIndex) =>
         (uint)slotIndex < MaxEquippedSkillSlots ? _equippedSkillSlots[slotIndex] : (ushort)0;
 
-    /// <summary>Assigns <paramref name="skillId"/> (<c>0</c> = empty) to active bar slot <paramref name="slotIndex"/>, removing any duplicate slot.</summary>
+    /// <summary>Assigns <paramref name="skillId"/> (<c>0</c> = empty) to active bar slot <paramref name="slotIndex"/>, swapping out any duplicate assignment.</summary>
     public void SetEquippedSkill(int slotIndex, ushort skillId)
     {
         if ((uint)slotIndex >= MaxEquippedSkillSlots)
@@ -152,6 +152,18 @@ public sealed class CharacterProgressionState
         _equippedSkillSlots[slotIndex] = skillId;
         this.Revision++;
     }
+
+    internal void ClearEquippedSlotsDirect() => Array.Clear(_equippedSkillSlots);
+
+    internal void SetEquippedSlotDirect(int slotIndex, ushort skillId)
+    {
+        if ((uint)slotIndex < MaxEquippedSkillSlots)
+        {
+            _equippedSkillSlots[slotIndex] = skillId;
+        }
+    }
+
+    internal void BumpRevision() => this.Revision++;
 
     /// <summary>Automatically places <paramref name="skillId"/> into the first empty bar slot if not already equipped.</summary>
     public bool TryAutoAssignSkill(ushort skillId)

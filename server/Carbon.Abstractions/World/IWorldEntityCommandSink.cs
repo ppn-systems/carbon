@@ -31,7 +31,7 @@ public interface IWorldEntityCommandSink
         byte amount = 1);
 
     /// <summary>
-    /// Queues assigning or clearing one of the 5 active HUD skill bar slots (ADR-048).
+    /// Queues assigning or clearing one of the 9 active HUD skill bar slots (ADR-048).
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(ulong connectionId, byte slotIndex, ushort skillId) =>
         ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0));

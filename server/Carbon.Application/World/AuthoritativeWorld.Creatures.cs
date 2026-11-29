@@ -23,7 +23,6 @@ using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World;
@@ -121,18 +120,8 @@ public sealed partial class AuthoritativeWorld
                 continue;
             }
 
-            if (util.SelfHealFraction > 0f && _simulation.Entities.HasHealth(util.Attacker))
-            {
-                HealthComponent hp = _simulation.Entities.GetHealth(util.Attacker);
-                float heal = MathF.Max(1f, hp.Max * util.SelfHealFraction);
-                float nextHp = MathF.Min(hp.Max, hp.Current + heal);
-                if (nextHp > hp.Current)
-                {
-                    _simulation.Entities.SetHealth(util.Attacker, hp with { Current = nextHp });
-                    _simulation.MarkDirty(util.Attacker, EntityDirtyMask.Health);
-                }
-            }
-
+            // AttackSystem.ExecutePhase already applied the authoritative self-heal once on Active tick 1;
+            // the host processes only the companion minion summons here to prevent double healing.
             if (util.SummonCount > 0 &&
                 _creatureCatalog.TryGetAttackProfileDefinition(util.ProfileId, out AttackProfileDefinition? prof) &&
                 prof is not null &&
@@ -156,7 +145,7 @@ public sealed partial class AuthoritativeWorld
                     float angle = s / (float)toSpawn * MathF.Tau;
                     Vector2 spawnPos = center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 46f);
                     if (_chunkWorld.NavGrid is { } nav &&
-                        !nav.IsWalkable((int)MathF.Floor(spawnPos.X / 32f), (int)MathF.Floor(spawnPos.Y / 32f)))
+                        !nav.IsWalkable((int)MathF.Floor(spawnPos.X / this.TileSize), (int)MathF.Floor(spawnPos.Y / this.TileSize)))
                     {
                         spawnPos = center;
                     }
@@ -237,9 +226,9 @@ public sealed partial class AuthoritativeWorld
         _ = _players.TryGetByNetworkId(victimNet.NetworkId, out PlayerState? victimState);
 
         AttackKind kind = _simulation.Entities.TryGetComponent(attacker, out AttackStateComponent attack) ? attack.Kind : AttackKind.Melee;
-        string? procEffectKey = attack.Phase != AttackPhase.None &&
-            _creatureCatalog.TryGetAttackProfileDefinition(attack.ProfileId, out AttackProfileDefinition? prof)
-            ? prof?.ProcEffectKey
+        AttackProfileDefinition? prof = attack.Phase != AttackPhase.None &&
+            _creatureCatalog.TryGetAttackProfileDefinition(attack.ProfileId, out AttackProfileDefinition? resolved)
+            ? resolved
             : null;
         _ = this.ApplyDamageToPlayerLocked(
             victimState,
@@ -249,7 +238,9 @@ public sealed partial class AuthoritativeWorld
             _simulation.Entities.GetTransform(victim).Position,
             damage,
             this.ResolveMonsterDamageKindLocked(attackerNet.NetworkId, kind),
-            procEffectKey);
+            prof?.ProcEffectKey,
+            prof?.ProcChance ?? 1f,
+            prof?.ProcLevel ?? 1);
         return true;
     }
 
@@ -260,6 +251,10 @@ public sealed partial class AuthoritativeWorld
             return Entity.Null;
         }
 
+        AttackProfileDefinition? prof = _simulation.Entities.TryGetComponent(request.Owner, out AttackStateComponent attack) &&
+            _creatureCatalog.TryGetAttackProfileDefinition(attack.ProfileId, out AttackProfileDefinition? resolved)
+            ? resolved
+            : null;
         return _projectiles.Spawn(
             ownerNet.NetworkId,
             ownerConnectionId: 0UL,
@@ -269,7 +264,10 @@ public sealed partial class AuthoritativeWorld
             request.VisualArchetype,
             request.Damage,
             isCritical: false,
-            request.LifetimeTicks);
+            request.LifetimeTicks,
+            prof?.ProcEffectKey,
+            prof?.ProcChance ?? 0f,
+            prof?.ProcLevel ?? 1);
     }
 
     /// <summary>

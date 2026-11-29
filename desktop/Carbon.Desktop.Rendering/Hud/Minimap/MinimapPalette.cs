@@ -63,6 +63,33 @@ internal static class MinimapPalette
         return Scale(baseColor, shade);
     }
 
+    /// <summary>
+    /// Bakes one chunk's <c>Chunk2D.Size x Chunk2D.Size</c> RGBA pixels and optional tile biome IDs cleanly in one pass.
+    /// </summary>
+    internal static void BakeChunk(Chunk2D chunk, IVectorArtStore? art, Span<byte> pixelDest, Span<byte> biomeDest = default)
+    {
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
+                byte north = ly > 0 ? chunk.GetTile(lx, ly - 1).HeightLevel : tile.HeightLevel;
+                ColorRgba c = GetTileColor(in tile, north, art);
+                int idx = (ly * Chunk2D.Size) + lx;
+                if (!biomeDest.IsEmpty)
+                {
+                    biomeDest[idx] = (byte)tile.Biome;
+                }
+
+                int o = idx * 4;
+                pixelDest[o] = c.R;
+                pixelDest[o + 1] = c.G;
+                pixelDest[o + 2] = c.B;
+                pixelDest[o + 3] = 255;
+            }
+        }
+    }
+
     private static ColorRgba Scale(ColorRgba color, float factor) =>
         new(
             (byte)Math.Clamp((int)MathF.Round(color.R * factor), 0, 255),

@@ -1,0 +1,202 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Minimap;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Catalog;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Explored World Map archive, custom pin workflow, navigation arrows, persistence, and icon upgrades.</summary>
+public sealed class WorldMapTests
+{
+    private const float TileSize = 32f;
+
+    [Fact]
+    public void Archive_RetainsExploredChunks_AndReloadsFromDisk()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), "carbon-worldmap-tests-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            ChunkWorld2D world = new(new ProceduralWorldGenerator(9001UL), TileSize);
+            Vector2 origin = new(16f * TileSize, 16f * TileSize);
+            world.UpdateAroundPosition(origin, chunkRadius: 2, evictionRadius: 4);
+
+            ExploredMapArchive archive = new(tempDir);
+            archive.BindWorld(9001UL, "Aria");
+            archive.RecordAroundPlayer(world, null, origin, 0f, exploreRadiusChunks: 1);
+
+            archive.ExploredChunkCount.Should().BeGreaterThanOrEqualTo(9, "3x3 chunks around player were explored");
+            archive.TryGetExploredBiome(16, 16, out _).Should().BeTrue("explored center tile retains biome history");
+
+            // Walking far away evicts old chunks from ChunkWorld2D, but archive keeps them.
+            Vector2 far = new(2000f * TileSize, 2000f * TileSize);
+            world.UpdateAroundPosition(far, chunkRadius: 1, evictionRadius: 2);
+            world.TryGetChunk(0, 0, out _).Should().BeFalse("chunk (0,0) was evicted from live streaming");
+            archive.IsChunkExplored(0, 0).Should().BeTrue("chunk (0,0) remains in explored history");
+
+            MapPinEntry? pin = archive.AddPin(42.5f, -18.25f, MapPinIcon.Home, "Base Camp", activateNavigation: true);
+            pin.Should().NotBeNull();
+            archive.TrySave(force: true);
+
+            // Reload from disk in a fresh archive instance.
+            ExploredMapArchive reloaded = new(tempDir);
+            reloaded.BindWorld(9001UL, "Aria");
+            reloaded.IsChunkExplored(0, 0).Should().BeTrue("explored chunks persist across sessions");
+            reloaded.Pins.Should().ContainSingle(p => p.Name == "Base Camp" && p.Icon == MapPinIcon.Home);
+            reloaded.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
+            target.TileX.Should().BeApproximately(42.5f, 0.01f);
+            target.TileY.Should().BeApproximately(-18.25f, 0.01f);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Archive_PinWorkflow_ArmNameTrackArriveAndDelete()
+    {
+        ExploredMapArchive archive = new(string.Empty);
+        archive.BindWorld(77UL, "Hero");
+
+        WorldMapUiState mapUi = new() { ArmedPinIcon = MapPinIcon.Treasure };
+
+        // Placing pin with chosen icon and editing its name
+        MapPinEntry? pin = archive.AddPin(100f, 50f, mapUi.ArmedPinIcon.Value, null, activateNavigation: true);
+        pin.Should().NotBeNull();
+        mapUi.SelectPin(pin, focusNameEditor: true, startBlankDraft: true);
+        mapUi.PinNameDraftLength.Should().Be(0);
+
+        // Reverting when left blank keeps the previous/default name safely
+        WorldMapModalWidget.CommitOrRevertDraftName(mapUi, archive);
+        archive.FindPin(pin!.Id)!.Name.Should().Be(mapUi.PreEditPinName);
+
+        foreach (char c in "Gold Mine")
+        {
+            mapUi.AppendChar(c).Should().BeTrue();
+        }
+
+        mapUi.PinNameDraftLength.Should().Be("Gold Mine".Length);
+        WorldMapModalWidget.CommitOrRevertDraftName(mapUi, archive);
+        archive.FindPin(pin.Id)!.Name.Should().Be("Gold Mine");
+        archive.FindPin(pin.Id)!.Icon.Should().Be(MapPinIcon.Treasure);
+
+        // Far away: not arrived yet
+        archive.CheckArrival(new Vector2(0f, 0f), TileSize, 5f, out _).Should().BeFalse();
+        archive.TryGetActiveTarget(out _).Should().BeTrue();
+
+        // Walk within arrival radius: navigation clears automatically with label
+        archive.CheckArrival(new Vector2(98f * TileSize, 51f * TileSize), TileSize, 5f, out string arrived).Should().BeTrue();
+        arrived.Should().Be("Gold Mine");
+        archive.TryGetActiveTarget(out _).Should().BeFalse();
+
+        // Pin remains saved until explicitly deleted
+        archive.Pins.Should().HaveCount(1);
+        archive.RemovePin(pin.Id).Should().BeTrue();
+        archive.Pins.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Archive_DeathMarker_TracksAndClears()
+    {
+        ExploredMapArchive archive = new(string.Empty);
+        archive.BindWorld(55UL, "Tester");
+
+        archive.RecordDeathMarker(new Vector2(20f * TileSize, -12f * TileSize), TileSize);
+        archive.LastDeathTile.Should().NotBeNull();
+
+        archive.SetTrackDeathMarker(true);
+        archive.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
+        target.IsDeathMarker.Should().BeTrue();
+        target.TileX.Should().BeApproximately(20f, 0.01f);
+
+        archive.ClearDeathMarker();
+        archive.LastDeathTile.Should().BeNull();
+        archive.TryGetActiveTarget(out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public void WorldMapView_ProjectAndScreenToTile_RoundTripAccurately()
+    {
+        RectangleF viewport = new(100f, 80f, 600f, 400f);
+        WorldMapView view = new(120f, -30f, 80f, viewport);
+
+        Vector2 screen = view.Project(145.5f, -12.25f);
+        (float tx, float ty) = view.ScreenToTile(screen);
+
+        tx.Should().BeApproximately(145.5f, 1e-3f);
+        ty.Should().BeApproximately(-12.25f, 1e-3f);
+    }
+
+    [Fact]
+    public void MinimapCollector_DistinguishesBossEliteAndShrines()
+    {
+        Vector2 origin = new(10.5f * TileSize, 10.5f * TileSize);
+        MinimapView view = MinimapView.Create(origin, TileSize, 1, new RectangleF(0f, 0f, 180f, 180f));
+        INpcCapabilityLookup npcs = new EmptyNpcLookup();
+        RemoteEntityView[] remotes =
+        [
+            new RemoteEntityView(1, EntityKind.Monster, "Goblin", origin + new Vector2(TileSize, 0f), Vector2.Zero, 10f, 10f, 10f, Rank: MonsterRank.Normal),
+            new RemoteEntityView(2, EntityKind.Monster, "Alpha", origin + new Vector2(2f * TileSize, 0f), Vector2.Zero, 10f, 10f, 10f, Rank: MonsterRank.Elite),
+            new RemoteEntityView(3, EntityKind.Monster, "Dragon", origin + new Vector2(3f * TileSize, 0f), Vector2.Zero, 10f, 10f, 10f, Rank: MonsterRank.Boss),
+        ];
+
+        Span<MinimapIcon> icons = stackalloc MinimapIcon[8];
+        int count = MinimapIconCollector.Collect(null, remotes, npcs, 0, in view, TileSize, icons);
+
+        count.Should().Be(3);
+        icons[0].Kind.Should().Be(MinimapIconKind.Monster);
+        icons[1].Kind.Should().Be(MinimapIconKind.MonsterElite);
+        icons[2].Kind.Should().Be(MinimapIconKind.MonsterBoss);
+
+        MinimapIconCollector.Classify(
+            new RemoteEntityView(4, EntityKind.Monster, "Lord", origin, Vector2.Zero, 10f, 10f, 10f, Rank: MonsterRank.Champion),
+            npcs).Should().Be(MinimapIconKind.MonsterElite);
+        MinimapIconCollector.Classify(
+            new RemoteEntityView(5, EntityKind.Monster, "Leviathan", origin, Vector2.Zero, 10f, 10f, 10f, Rank: MonsterRank.Mythic),
+            npcs).Should().Be(MinimapIconKind.MonsterBoss);
+    }
+
+    [Fact]
+    public void HudUiState_WorldMapModal_TracksActiveModalAndTextCapture()
+    {
+        HudUiState state = new();
+        state.HasActiveModal.Should().BeFalse();
+
+        state.ShowWorldMapModal = true;
+        state.WorldMap.IsEditingPinName = true;
+        state.HasActiveModal.Should().BeTrue();
+        state.IsWorldMapInputCapturingText.Should().BeTrue();
+
+        state.CloseAllModals();
+        state.ShowWorldMapModal.Should().BeFalse();
+        state.IsWorldMapInputCapturingText.Should().BeFalse();
+        state.HasActiveModal.Should().BeFalse();
+    }
+
+    [Fact]
+    public void FormatDistance_FormatsCleanlyWithoutAllocation()
+    {
+        Span<char> buf = stackalloc char[16];
+        ReadOnlySpan<char> text = MinimapRadarWidget.FormatDistance(142, "tiles", buf);
+        text.ToString().Should().Be("142 tiles");
+    }
+
+    private sealed class EmptyNpcLookup : INpcCapabilityLookup
+    {
+        public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => NpcCapabilities.None;
+    }
+}

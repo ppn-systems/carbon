@@ -65,19 +65,50 @@ public sealed partial class MultiplayerSession
         _localFacingDir = _lastAttackDir;
 
         ItemSlot activeSlot;
+        ItemArchetype? archetype = null;
+        bool hasArchetype;
         ulong targetNetId;
+        bool skillUnlocked;
+        ushort skillRank;
+        ushort playerLevel;
+        float food;
+        float maxFood;
+        float hp;
+        float maxHp;
+        float mana;
+        float maxMana;
+        float maxSta;
+        bool onActionLock;
         lock (_worldGate)
         {
             activeSlot = _inventory.GetSlot(_selectedSlot);
+            hasArchetype = activeSlot.ItemId > 0 && _items.Rules.Items.TryGet(activeSlot.ItemId, out archetype);
+            if (!hasArchetype)
+            {
+                archetype = null;
+            }
+
             targetNetId = _lockedTargetNetworkId;
+            onActionLock = _local.SkillActionLockRemaining > 0.02f;
+            skillUnlocked = hasArchetype && archetype is { UnlocksSkillId: > 0 } &&
+                (_local.Progression.IsSkillUnlocked(archetype.UnlocksSkillId) || _local.Progression.GetSkillRank(archetype.UnlocksSkillId) > 0);
+            skillRank = 0;
+            playerLevel = _local.Level;
+            food = _local.Food;
+            maxFood = _local.MaxFood;
+            hp = _local.Health;
+            maxHp = _local.MaxHealth;
+            mana = _local.Mana;
+            maxMana = _local.MaxMana;
+            maxSta = _local.MaxStamina;
         }
 
-        bool hasArchetype = _items.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? archetype);
+        _ = skillRank;
         if (hasArchetype && archetype is { Category: ItemCategory.Consumable })
         {
             if (archetype.UnlocksSkillId > 0)
             {
-                if (_local.Progression.IsSkillUnlocked(archetype.UnlocksSkillId) || _local.Progression.GetSkillRank(archetype.UnlocksSkillId) > 0)
+                if (skillUnlocked)
                 {
                     lock (_worldGate)
                     {
@@ -88,8 +119,9 @@ public sealed partial class MultiplayerSession
                 }
 
                 if (!SkillCatalog.Skills.TryGet(archetype.UnlocksSkillId, out SkillDefinition? scrollSkill) ||
+                    scrollSkill is null ||
                     !scrollSkill.IsAllowedForRace(this.LocalPlayerRaceId) ||
-                    _local.Level < scrollSkill.MinLevel)
+                    playerLevel < scrollSkill.MinLevel)
                 {
                     lock (_worldGate)
                     {
@@ -103,14 +135,12 @@ public sealed partial class MultiplayerSession
             bool healsHp = archetype.HealHealth > 0f;
             bool healsMp = archetype.RestoreMana > 0f;
             bool healsStam = archetype.RestoreStamina > 0f;
-            // Edible consumables also restore food, so only refuse when the hunger meter is (nearly) full too;
-            // the server's overeating cap is 90 %.
-            bool foodFull = _local.Food >= _local.MaxFood * 0.9f;
+            bool foodFull = food >= maxFood * 0.9f;
             if ((healsHp || healsMp || healsStam) &&
                 foodFull &&
-                (!healsHp || _local.Health >= _local.MaxHealth - 0.5f) &&
-                (!healsMp || _local.Mana >= _local.MaxMana - 0.5f) &&
-                (!healsStam || _stamina.Current >= _local.MaxStamina - 0.5f))
+                (!healsHp || hp >= maxHp - 0.5f) &&
+                (!healsMp || mana >= maxMana - 0.5f) &&
+                (!healsStam || _stamina.Current >= maxSta - 0.5f))
             {
                 lock (_worldGate)
                 {
@@ -120,7 +150,7 @@ public sealed partial class MultiplayerSession
                 return false;
             }
         }
-        else if (this.SkillActionLockRemaining > 0.02f)
+        else if (onActionLock)
         {
             return false;
         }
@@ -134,7 +164,7 @@ public sealed partial class MultiplayerSession
         }
 
         if (hasArchetype && archetype is { ProjectileSpeed: > 0f, AttackManaCost: > 0f } &&
-            _local.Mana < archetype.AttackManaCost)
+            mana < archetype.AttackManaCost)
         {
             lock (_worldGate)
             {
@@ -213,12 +243,29 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (!SkillCatalog.CanRaceAccessSkill(skillDef, this.LocalPlayerRaceId, _local.Level, _local.Class, _local.Traits, this.LocalUnlockedSkillMask))
+        bool raceAllowed;
+        byte rank;
+        float currentMana;
+        float maxMana;
+        float maxStamina;
+        float skillCd;
+        float actionLock;
+        lock (_worldGate)
+        {
+            raceAllowed = SkillCatalog.CanRaceAccessSkill(skillDef, this.LocalPlayerRaceId, _local.Level, _local.Class, _local.Traits, _local.Progression.UnlockedSkillMask);
+            rank = _local.Progression.GetSkillRank(skillId);
+            currentMana = _local.Mana;
+            maxMana = _local.MaxMana;
+            maxStamina = _local.MaxStamina;
+            skillCd = _local.SkillCooldowns.GetValueOrDefault(skillId);
+            actionLock = _local.SkillActionLockRemaining;
+        }
+
+        if (!raceAllowed)
         {
             return false;
         }
 
-        byte rank = this.GetSkillRank(skillId);
         if (rank == 0)
         {
             lock (_worldGate)
@@ -230,14 +277,14 @@ public sealed partial class MultiplayerSession
         }
 
         SkillSpec spec = skillDef.EvaluateRank(rank);
-        if (this.GetSkillCooldown(skillId) > 0.05f || this.SkillActionLockRemaining > 0.02f)
+        if (skillCd > 0.05f || actionLock > 0.02f)
         {
             return false;
         }
 
-        float manaCost = spec.ComputeManaCost(_local.MaxMana);
-        float staminaCost = spec.ComputeStaminaCost(_local.MaxStamina);
-        if (_local.Mana < manaCost)
+        float manaCost = spec.ComputeManaCost(maxMana);
+        float staminaCost = spec.ComputeStaminaCost(maxStamina);
+        if (currentMana < manaCost)
         {
             lock (_worldGate)
             {
@@ -252,12 +299,9 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _local.SpendMana(manaCost);
         lock (_worldGate)
         {
-            _local.SkillCooldowns[skillId] = spec.CooldownSeconds;
-            _local.SkillActionLockRemaining = spec.CastLockSeconds;
-            _local.SkillActionLockDuration = spec.CastLockSeconds;
+            _local.RecordPredictedCast(skillId, spec.CooldownSeconds, spec.CastLockSeconds, manaCost);
         }
 
         Vector2 pos = this.LocalPlayerInterpolatedPosition;

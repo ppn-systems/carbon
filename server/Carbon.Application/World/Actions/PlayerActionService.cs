@@ -65,6 +65,7 @@ internal sealed class PlayerActionService
     private readonly IPlayerActionHost _host;
     private readonly IGameplayEntropy _entropy;
     private readonly Entity[] _hitScratch = new Entity[32];
+    private readonly Entity[] _damagedScratch = new Entity[32];
 
     /// <summary>Initializes a new instance of the <see cref="PlayerActionService"/> class.</summary>
     public PlayerActionService(
@@ -133,10 +134,18 @@ internal sealed class PlayerActionService
             return;
         }
 
+        if (!this.IsCooldownReady(state.Entity, ActionLockAbilityId))
+        {
+            return;
+        }
+
         if (state.PendingAttackAbility < 9 && state.PendingAttackAbility != state.Session.SelectedHotbarSlot)
         {
             byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility);
             state.Session = state.Session with { SelectedHotbarSlot = state.PendingAttackAbility, SelectedHarvestTier = tier };
+            _host.RecomputeDerivedStats(state);
+            _host.BroadcastEquipment(state);
+            state.IsStatsDirty = true;
             _host.MarkCharacterDirty(state, inventoryChanged: false);
         }
 
@@ -152,8 +161,7 @@ internal sealed class PlayerActionService
         // Attacking, harvesting or building stands a resting player up (eating does not).
         _host.Wake(state);
 
-        if (!this.IsCooldownReady(state.Entity, AttackAbilityId) ||
-            !this.IsCooldownReady(state.Entity, ActionLockAbilityId))
+        if (!this.IsCooldownReady(state.Entity, AttackAbilityId))
         {
             return;
         }
@@ -328,7 +336,8 @@ internal sealed class PlayerActionService
 
         if (def.UnlocksSkillId > 0)
         {
-            return this.TryUseSkillScroll(state, def);
+            _ = this.TryUseSkillScroll(state, def);
+            return true;
         }
 
         if (!this.ApplyConsumableRestores(state, def))
@@ -440,7 +449,7 @@ internal sealed class PlayerActionService
     private void UseSkill(PlayerState state, ushort skillId)
     {
         byte rank = state.Progression.GetSkillRank(skillId);
-        if (rank == 0 || !SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef))
+        if (rank == 0 || !IsSkillEquipped(state.Progression, skillId) || !SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef))
         {
             return;
         }
@@ -481,7 +490,7 @@ internal sealed class PlayerActionService
         {
             float aimDist = rawAim.Length();
             float clamped = MathF.Min(aimDist, spec.CastRange > 0f ? spec.CastRange : 200f);
-            castCenter = pos + (aimDir * clamped);
+            castCenter = _combat.ComputeGroundCastPoint(pos, aimDir, clamped);
         }
         else if (skillDef.EffectKind == SkillEffectKind.DashStrike)
         {
@@ -541,6 +550,7 @@ internal sealed class PlayerActionService
             uint lifeTicks = (uint)Math.Max(12, MathF.Ceiling(range / speed * _tickRate));
             ushort visual = skillDef.ProjectileVisual > 0 ? skillDef.ProjectileVisual : (ushort)3;
 
+            float volleyProcChance = skillDef.ProcChance > 0f ? Math.Clamp(skillDef.ProcChance + ((spec.VisualTier - 1) * 0.15f), 0f, 1f) : 0f;
             for (int p = 0; p < count; p++)
             {
                 float t = count == 1 ? 0f : ((p / (float)(count - 1)) - 0.5f);
@@ -559,7 +569,7 @@ internal sealed class PlayerActionService
                     isCritical: projCrit,
                     lifeTicks,
                     skillDef.ProcEffectKey,
-                    skillDef.ProcChance,
+                    volleyProcChance,
                     spec.ProcLevel);
             }
 
@@ -576,8 +586,11 @@ internal sealed class PlayerActionService
             ReadOnlySpan<Entity> hits = _hitScratch.AsSpan(0, hitCount);
             bool hitCrit = this.RollCritical(state, skillBonusCrit);
             float hitDamage = CombatRoll.ApplyCritical(skillDamage, hitCrit, state.Stats.CritDamage);
-            _ = _combat.ApplyMonsterHits(state, castCenter, aimDir, hits, hitDamage, isCritical: hitCrit, knockbackSpeed: skillDef.KnockbackSpeed);
-            _host.ApplySkillProcToMonsters(state, skillDef, in spec, hits);
+            _ = _combat.ApplyMonsterHits(state, castCenter, aimDir, hits, hitDamage, isCritical: hitCrit, knockbackSpeed: skillDef.KnockbackSpeed, _damagedScratch, out int damagedCount);
+            if (damagedCount > 0)
+            {
+                _host.ApplySkillProcToMonsters(state, skillDef, in spec, _damagedScratch.AsSpan(0, damagedCount));
+            }
         }
 
         _host.MarkCharacterDirty(state, inventoryChanged: false);
@@ -678,5 +691,18 @@ internal sealed class PlayerActionService
             kind,
             before.ItemId,
             ItemEnhancementPolicy.GetUpgradeLevel(in before)));
+    }
+
+    private static bool IsSkillEquipped(CharacterProgressionState progression, ushort skillId)
+    {
+        for (int i = 0; i < CharacterProgressionState.MaxEquippedSkillSlots; i++)
+        {
+            if (progression.GetEquippedSkill(i) == skillId)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

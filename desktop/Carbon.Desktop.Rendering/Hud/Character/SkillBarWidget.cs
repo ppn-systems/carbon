@@ -234,6 +234,7 @@ internal sealed class SkillBarWidget
         ColorRgba black = CarbonUiPalette.TextOutline;
         SkillDefinition? hoveredDef = null;
         float hoveredX = frame.X;
+        Span<char> labelBuf = stackalloc char[16];
 
         for (int i = 0; i < visibleCount; i++)
         {
@@ -270,16 +271,15 @@ internal sealed class SkillBarWidget
             float cd = world.GetSkillCooldown(skillId);
             if (cd > 0.05f)
             {
-                string cdText = cd >= 10f ? $"{(int)MathF.Ceiling(cd)}" : $"{cd:F1}s";
-                CarbonUiSkin.DrawCenteredText(spriteBatch, font, cdText, in rect, CarbonUiPalette.TextPrimary, black, 0.95f);
+                ReadOnlySpan<char> cdSpan = FormatCooldownSpan(cd, labelBuf);
+                CarbonUiSkin.DrawCenteredText(spriteBatch, font, cdSpan, in rect, CarbonUiPalette.TextPrimary, black, 0.95f);
             }
             else
             {
-                int mpPct = (int)MathF.Round(spec.ManaCostPercent * 100f);
-                string mpLabel = mpPct > 0 ? $"{mpPct}%" : $"{(int)spec.ManaCost}";
+                ReadOnlySpan<char> mpSpan = FormatManaCostSpan(in spec, labelBuf);
                 spriteBatch.DrawOutlinedString(
                     font,
-                    mpLabel,
+                    mpSpan,
                     new Vector2(sx + SlotSize - 21f, sy + SlotSize - 15f),
                     new ColorRgba(125, 211, 252, 235),
                     black,
@@ -393,19 +393,42 @@ internal sealed class SkillBarWidget
         }
     }
 
-    internal static ColorRgba ResolveAccentColor(SkillDefinition skill)
+    internal static ColorRgba ResolveAccentColor(SkillDefinition skill) =>
+        CarbonUiSkin.ParseHexColor(skill.AccentHex, CarbonUiPalette.BorderActive);
+
+    private static ReadOnlySpan<char> FormatCooldownSpan(float cd, Span<char> buffer)
     {
-        if (!string.IsNullOrEmpty(skill.AccentHex) &&
-            skill.AccentHex.Length == 7 &&
-            skill.AccentHex[0] == '#' &&
-            byte.TryParse(skill.AccentHex.AsSpan(1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r) &&
-            byte.TryParse(skill.AccentHex.AsSpan(3, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g) &&
-            byte.TryParse(skill.AccentHex.AsSpan(5, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b))
+        if (cd >= 10f)
         {
-            return new ColorRgba(r, g, b, 255);
+            int secs = (int)MathF.Ceiling(cd);
+            return secs.TryFormat(buffer, out int n, provider: CultureInfo.InvariantCulture) ? buffer[..n] : [];
         }
 
-        return CarbonUiPalette.BorderActive;
+        if (cd.TryFormat(buffer, out int len, "F1", CultureInfo.InvariantCulture) && len < buffer.Length)
+        {
+            buffer[len] = 's';
+            return buffer[..(len + 1)];
+        }
+
+        return [];
+    }
+
+    private static ReadOnlySpan<char> FormatManaCostSpan(in SkillSpec spec, Span<char> buffer)
+    {
+        int mpPct = (int)MathF.Round(spec.ManaCostPercent * 100f);
+        if (mpPct > 0)
+        {
+            if (mpPct.TryFormat(buffer, out int n, provider: CultureInfo.InvariantCulture) && n < buffer.Length)
+            {
+                buffer[n] = '%';
+                return buffer[..(n + 1)];
+            }
+
+            return [];
+        }
+
+        int flat = (int)spec.ManaCost;
+        return flat.TryFormat(buffer, out int m, provider: CultureInfo.InvariantCulture) ? buffer[..m] : [];
     }
 
     private static ColorRgba ResolveTierBorder(byte tier) => tier switch

@@ -165,16 +165,20 @@ public static class CharacterProgressionBinaryCodec
         if (version >= FormatVersion && offset < data.Length)
         {
             int equippedCount = data[offset++];
-            int availSlots = Math.Min(equippedCount, (data.Length - offset) / 2);
-            for (int i = 0; i < availSlots; i++)
+            if (offset + (equippedCount * 2) > data.Length)
+            {
+                return false;
+            }
+
+            target.ClearEquippedSlotsDirect();
+            for (int i = 0; i < equippedCount; i++)
             {
                 ushort eqId = BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(offset, 2));
                 offset += 2;
-                if (i < CharacterProgressionState.MaxEquippedSkillSlots)
-                {
-                    target.SetEquippedSkill(i, eqId);
-                }
+                target.SetEquippedSlotDirect(i, eqId);
             }
+
+            target.BumpRevision();
         }
 
         return true;
