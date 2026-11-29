@@ -180,6 +180,7 @@ internal sealed partial class WorldOutboundSink
         pkt.MaxRest = snapshot.Needs.MaxRest;
         pkt.RestState = snapshot.Needs.RestState;
         pkt.RestMode = snapshot.Needs.RestMode;
+        pkt.EquippedSkillIds = snapshot.EquippedSkillIds;
     }
 
     internal static void ClearPlayerStatsColumns(PlayerStatsSync pkt)
@@ -187,6 +188,7 @@ internal sealed partial class WorldOutboundSink
         pkt.ProgressionBlob = ReadOnlyMemory<byte>.Empty;
         pkt.CooldownSkillIds = ReadOnlyMemory<ushort>.Empty;
         pkt.CooldownRemainingSeconds = ReadOnlyMemory<float>.Empty;
+        pkt.EquippedSkillIds = ReadOnlyMemory<ushort>.Empty;
     }
 
     private static async Task DispatchItemDurabilityAlertAsync(IConnection connection, DurabilityAlertKind kind, uint itemId, byte upgradeLevel, ILogger logger)

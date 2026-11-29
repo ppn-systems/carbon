@@ -63,14 +63,38 @@ public sealed class LocaleManifest
                     case "fonts":
                         locale.Fonts = ParseFonts(entry, sourceName);
                         break;
+                    case "fonts.display":
+                        locale.DisplayFonts = ParseFonts(entry, sourceName);
+                        break;
+                    case "fonts.arcane":
+                        locale.ArcaneFonts = ParseFonts(entry, sourceName);
+                        break;
+                    case "fonts.numeric":
+                        locale.NumericFonts = ParseFonts(entry, sourceName);
+                        break;
                     default:
-                        throw new IniFormatException(sourceName, entry.Line, $"unknown locale setting '{entry.Key}' (expected name, fonts)");
+                        throw new IniFormatException(sourceName, entry.Line, $"unknown locale setting '{entry.Key}' (expected name, fonts, fonts.display, fonts.arcane, fonts.numeric)");
                 }
             }
 
             if (locale.NativeName.Length == 0 || locale.Fonts.Count == 0)
             {
                 throw new IniFormatException(sourceName, 0, $"[{section}] needs both 'name' and 'fonts'");
+            }
+
+            if (locale.DisplayFonts.Count == 0)
+            {
+                locale.DisplayFonts = [.. locale.Fonts];
+            }
+
+            if (locale.ArcaneFonts.Count == 0)
+            {
+                locale.ArcaneFonts = [.. locale.Fonts];
+            }
+
+            if (locale.NumericFonts.Count == 0)
+            {
+                locale.NumericFonts = [.. locale.Fonts];
             }
 
             manifest.Locales.Add(locale);

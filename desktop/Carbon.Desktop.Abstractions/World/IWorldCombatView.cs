@@ -88,6 +88,12 @@ public interface IWorldCombatView
     /// <summary>Gets remaining cooldown in seconds for active skill <paramref name="skillId"/>.</summary>
     float GetSkillCooldown(ushort skillId);
 
+    /// <summary>Gets the remaining shared cast-lock time in seconds blocking other skills and basic attacks (ADR-048).</summary>
+    float SkillActionLockRemaining => 0f;
+
+    /// <summary>Gets the total duration of the active shared cast lock in seconds for HUD progress sweep.</summary>
+    float SkillActionLockDuration => 0f;
+
     /// <summary>Gets the character's persisted archetype class.</summary>
     HeroArchetypeClass LocalPlayerClass { get; }
 
@@ -169,4 +175,18 @@ public interface IWorldCombatView
     void DrainItemBreakEvents(List<ItemBreakEvent> destination)
     {
     }
+
+    /// <summary>Drains queued spritesheet VFX spawn requests since the last frame (ADR-048).</summary>
+    void DrainVfxEvents(List<WorldVfxEvent> destination)
+    {
+    }
+
+    /// <summary>Gets the local character's race ID from <c>races.json</c> (ADR-042 / ADR-048).</summary>
+    ushort LocalPlayerRaceId => 1;
+
+    /// <summary>Copies the 9 active skill bar slot IDs into <paramref name="destination"/> (0 = empty).</summary>
+    void CopyEquippedSkillSlots(System.Span<ushort> destination) => destination.Clear();
+
+    /// <summary>Returns the Skill Point cost to upgrade a skill from <paramref name="currentRank"/> to the next rank.</summary>
+    int GetSkillUpgradeCost(byte currentRank) => 0;
 }

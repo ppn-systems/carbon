@@ -5,6 +5,7 @@ using NSubstitute;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Progression;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -21,6 +22,9 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     /// <summary>Gets the inventory slots <c>CopyInventorySlots</c> serves.</summary>
     public ItemSlot[] Inventory { get; } = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+
+    /// <summary>Gets the equipped skill slots <c>CopyEquippedSkillSlots</c> serves.</summary>
+    public ushort[] EquippedSkills { get; } = new ushort[CharacterProgressionState.MaxEquippedSkillSlots];
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.IsAuthenticated => this.Inner.IsAuthenticated;
 
@@ -180,6 +184,13 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.UInt16 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.GetAttributePoints(global::Carbon.Contracts.Entities.PrimaryAttributeId attribute) => this.Inner.GetAttributePoints(attribute);
 
     global::System.Byte global::Carbon.Desktop.Abstractions.World.IWorldCombatView.GetSkillRank(global::System.UInt16 skillId) => this.Inner.GetSkillRank(skillId);
+
+    global::System.UInt16 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerRaceId => this.Inner.LocalPlayerRaceId;
+
+    void global::Carbon.Desktop.Abstractions.World.IWorldCombatView.CopyEquippedSkillSlots(global::System.Span<global::System.UInt16> destination) =>
+        this.EquippedSkills.AsSpan(0, global::System.Math.Min(this.EquippedSkills.Length, destination.Length)).CopyTo(destination);
+
+    void global::Carbon.Desktop.Abstractions.World.IWorldCombatView.DrainVfxEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.WorldVfxEvent> destination) => this.Inner.DrainVfxEvents(destination);
 
     global::System.String? global::Carbon.Desktop.Abstractions.World.IWorldCombatView.ResolveMonsterNameKey(global::System.UInt16 archetypeId) => this.Inner.ResolveMonsterNameKey(archetypeId);
 

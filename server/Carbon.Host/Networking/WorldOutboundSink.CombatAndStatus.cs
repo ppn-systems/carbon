@@ -117,11 +117,21 @@ internal sealed partial class WorldOutboundSink
         ulong casterNetworkId,
         byte abilitySlot,
         float aimX,
-        float aimY)
+        float aimY) =>
+        this.SendSkillCastBroadcast(recipientConnectionIds, casterNetworkId, abilitySlot, aimX, aimY, skillRank: 1);
+
+    /// <inheritdoc/>
+    public void SendSkillCastBroadcast(
+        ReadOnlySpan<ulong> recipientConnectionIds,
+        ulong casterNetworkId,
+        byte abilitySlot,
+        float aimX,
+        float aimY,
+        byte skillRank)
     {
         if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchSkillCastAsync(targets!, casterNetworkId, abilitySlot, aimX, aimY, _logger);
+            _ = DispatchSkillCastAsync(targets!, casterNetworkId, abilitySlot, aimX, aimY, skillRank, _logger);
         }
     }
 
@@ -146,6 +156,7 @@ internal sealed partial class WorldOutboundSink
             pkt.HalfAngleRadians = snapshot.HalfAngleRadians;
             pkt.PhaseDurationTicks = snapshot.PhaseDurationTicks;
             pkt.Progress = snapshot.Progress;
+            pkt.VisualVfxId = snapshot.VisualVfxId;
             await BroadcastToTargetsAsync(targets, pkt, nameof(EntityAttackPhase), logger).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -164,6 +175,7 @@ internal sealed partial class WorldOutboundSink
         byte abilitySlot,
         float aimX,
         float aimY,
+        byte skillRank,
         ILogger logger)
     {
         try
@@ -174,6 +186,7 @@ internal sealed partial class WorldOutboundSink
             pkt.AbilitySlot = abilitySlot;
             pkt.AimX = aimX;
             pkt.AimY = aimY;
+            pkt.SkillRank = skillRank;
             await BroadcastToTargetsAsync(targets, pkt, nameof(SkillCastBroadcast), logger).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

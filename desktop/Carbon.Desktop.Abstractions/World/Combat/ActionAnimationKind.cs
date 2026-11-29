@@ -55,4 +55,22 @@ public enum ActionAnimationKind : byte
 
     /// <summary>Bare-hand punch (no weapon or tool held): jab and hook alternate.</summary>
     Punch = 15,
+
+    /// <summary>Heavy leaping Earthshatter slam (ADR-048).</summary>
+    EarthSlam = 16,
+
+    /// <summary>High-speed spectral dash cleave (ADR-048).</summary>
+    ShadowDash = 17,
+
+    /// <summary>Multi-arrow / poison fan volley (ADR-048).</summary>
+    VolleyShot = 18,
+
+    /// <summary>Targeted explosive flame burst (ADR-048).</summary>
+    FlameBurst = 19,
+
+    /// <summary>Sky-to-ground thunderstrike cast (ADR-048).</summary>
+    LightningStrike = 20,
+
+    /// <summary>Protective iron shield / war-haste aura (ADR-048).</summary>
+    GuardAegis = 21,
 }

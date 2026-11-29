@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "itemId": 0,
+  "id": "status_war_haste",
+  "displayName": "War Haste",
+  "tier": 2,
+  "categoryLabel": "Status",
+  "accentColor": "#4ADE80",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.7,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "points": [[-5.0, 2.0], [1.2, -6.2], [0.8, 1.2]],
+      "color": "#4ADE80",
+      "outlineColor": "#14532D",
+      "outlineThickness": 1.0,
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "polygon",
+      "points": [[-0.8, -0.8], [5.5, -1.0], [-1.2, 6.5]],
+      "color": "#86EFAC",
+      "outlineColor": "#14532D",
+      "outlineThickness": 1.0,
+      "bone": "root",
+      "facing": "any"
+    }
+  ]
+}

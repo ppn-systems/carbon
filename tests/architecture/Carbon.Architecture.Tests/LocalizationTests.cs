@@ -31,7 +31,7 @@ public sealed class LocalizationTests
             File.Exists(Path.Combine(LocalizationStore.LocalizationDirectory, locale.Code + LocaleCatalog.TableExtension)).Should().BeTrue($"locales.ini lists '{locale.Code}'");
             locale.NativeName.Should().NotBeNullOrWhiteSpace();
             locale.Fonts.Should().NotBeEmpty($"'{locale.Code}' needs a font stack");
-            foreach (LocaleFontFace face in locale.Fonts)
+            foreach (LocaleFontFace face in locale.Fonts.Concat(locale.DisplayFonts).Concat(locale.ArcaneFonts).Concat(locale.NumericFonts))
             {
                 File.Exists(Path.Combine(LocalizationStore.FontsDirectory, face.File)).Should().BeTrue($"font '{face.File}' of '{locale.Code}' must be committed");
                 face.PixelSize.Should().BePositive();

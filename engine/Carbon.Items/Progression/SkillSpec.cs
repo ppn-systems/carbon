@@ -1,10 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using Carbon.Contracts.Entities;
 
 namespace Carbon.Items.Progression;
 
 /// <summary>
-/// Rank-evaluated combat/resource specification for an active player skill.
+/// Rank-evaluated percentage combat/resource/visual specification for an active player skill (ADR-048).
+/// Damage, healing, stamina recovery, and resource costs scale proportionally (%) with character power and max pools.
 /// </summary>
 public readonly record struct SkillSpec(
     ushort SkillId,
@@ -16,4 +19,27 @@ public readonly record struct SkillSpec(
     float HalfAngleRad,
     float DamageMultiplier,
     float SelfHealRatio,
-    float StaminaRestore);
+    float StaminaRestore,
+    byte VisualTier = 1,
+    byte ProjectileCount = 0,
+    float CastRange = 0f,
+    byte ProcLevel = 1,
+    VfxClipId PrimaryVfx = VfxClipId.None,
+    VfxClipId AccentVfx = VfxClipId.None,
+    float ManaCostPercent = 0f,
+    float StaminaCostPercent = 0f,
+    float StaminaRestoreRatio = 0f,
+    float CastLockSeconds = 0.50f)
+{
+    /// <summary>Computes percentage-scaled mana cost against <paramref name="maxMana"/> (with minimum floor <see cref="ManaCost"/>).</summary>
+    public float ComputeManaCost(float maxMana) =>
+        this.ManaCostPercent > 0f ? MathF.Max(this.ManaCost, MathF.Round(maxMana * this.ManaCostPercent)) : this.ManaCost;
+
+    /// <summary>Computes percentage-scaled stamina cost against <paramref name="maxStamina"/> (with minimum floor <see cref="StaminaCost"/>).</summary>
+    public float ComputeStaminaCost(float maxStamina) =>
+        this.StaminaCostPercent > 0f ? MathF.Max(this.StaminaCost, MathF.Round(maxStamina * this.StaminaCostPercent)) : this.StaminaCost;
+
+    /// <summary>Computes percentage-scaled stamina restoration against <paramref name="maxStamina"/>.</summary>
+    public float ComputeStaminaRestore(float maxStamina) =>
+        this.StaminaRestoreRatio > 0f ? MathF.Max(this.StaminaRestore, maxStamina * this.StaminaRestoreRatio) : this.StaminaRestore;
+}

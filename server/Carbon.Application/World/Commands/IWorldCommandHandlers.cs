@@ -50,6 +50,8 @@ internal interface IWorldCommandHandlers
 
     OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount);
 
+    OpStatus TryEquipSkillSlot(ulong connectionId, byte slotIndex, ushort skillId);
+
     OpStatus TryRespawn(ulong connectionId);
 
     /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>

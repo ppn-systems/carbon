@@ -12,6 +12,7 @@ using Carbon.Combat.Damage;
 using Carbon.Combat.Statuses;
 using Carbon.Items.Progression;
 using Carbon.Physics.Obstacles;
+using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
@@ -84,10 +85,27 @@ internal sealed class CombatService
         ReadOnlySpan<Entity> targets,
         float damage,
         bool isCritical,
-        float knockbackSpeed)
+        float knockbackSpeed) =>
+        this.ApplyMonsterHits(attacker, attackerPos, aimDir, targets, damage, isCritical, knockbackSpeed, default, out _);
+
+    /// <summary>
+    /// Applies a player's hit of <paramref name="damage"/> to each visible, damageable target in <paramref name="targets"/>,
+    /// recording the surviving/hit targets written to <paramref name="damagedDestination"/> (<paramref name="damagedCount"/>).
+    /// </summary>
+    public bool ApplyMonsterHits(
+        PlayerState attacker,
+        Vector2 attackerPos,
+        Vector2 aimDir,
+        ReadOnlySpan<Entity> targets,
+        float damage,
+        bool isCritical,
+        float knockbackSpeed,
+        Span<Entity> damagedDestination,
+        out int damagedCount)
     {
         EntityAttachmentStore<ThreatTable> threatStore = _simulation.Entities.GetAttachmentStore<ThreatTable>();
         bool anyDamaged = false;
+        damagedCount = 0;
 
         // ADR-036 D9: weakness scales every player hit (melee, skill, projectile) before the monster's armor.
         if (_simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(attacker.Entity, out StatusEffectBuffer? statuses) && statuses is not null)
@@ -130,6 +148,11 @@ internal sealed class CombatService
 
             if (!killed)
             {
+                if (damagedCount < damagedDestination.Length)
+                {
+                    damagedDestination[damagedCount++] = target;
+                }
+
                 threatStore.GetOrAdd(target, static () => new ThreatTable()).AddThreat(attacker.Entity, dealt * 2f);
                 if (_simulation.Entities.HasComponent<AiBrainComponent>(target))
                 {
@@ -204,6 +227,44 @@ internal sealed class CombatService
         return !_worldPhysics.Raycast(in ray, out _);
     }
 
+    /// <summary>Computes a wall-safe dash landing point along <paramref name="aimDir"/> up to <paramref name="distance"/>.</summary>
+    public Vector2 ComputeDashLanding(Vector2 from, Vector2 aimDir, float distance)
+    {
+        if (distance <= 1f || aimDir.LengthSquared() <= 1e-4f)
+        {
+            return from;
+        }
+
+        Vector2 dir = Vector2.Normalize(aimDir);
+        Ray2D ray = new(from, dir, distance + 10f);
+        if (_worldPhysics.Raycast(in ray, out RaycastHit2D hit))
+        {
+            float safeDist = MathF.Max(0f, hit.Distance - 12f);
+            return from + (dir * MathF.Min(distance, safeDist));
+        }
+
+        return from + (dir * distance);
+    }
+
+    /// <summary>Clamps a targeted ground-cast center along <paramref name="aimDir"/> so it cannot jump past solid walls.</summary>
+    public Vector2 ComputeGroundCastPoint(Vector2 from, Vector2 aimDir, float distance)
+    {
+        if (distance <= 1f || aimDir.LengthSquared() <= 1e-4f)
+        {
+            return from;
+        }
+
+        Vector2 dir = Vector2.Normalize(aimDir);
+        Ray2D ray = new(from, dir, distance);
+        if (_worldPhysics.Raycast(in ray, out RaycastHit2D hit))
+        {
+            float safeDist = MathF.Max(0f, hit.Distance - 6f);
+            return from + (dir * MathF.Min(distance, safeDist));
+        }
+
+        return from + (dir * distance);
+    }
+
     /// <summary>Broadcasts a combat hit (or a heal, as negative damage) to the players near <paramref name="worldPos"/>.</summary>
     public void QueueCombatHit(
         Vector2 worldPos,
@@ -239,7 +300,7 @@ internal sealed class CombatService
     }
 
     /// <summary>Broadcasts a skill or projectile cast from <paramref name="origin"/> aimed along <paramref name="aimDir"/>.</summary>
-    public void QueueSkillCast(Vector2 origin, Vector2 aimDir, ulong casterNetId, byte abilitySlot)
+    public void QueueSkillCast(Vector2 origin, Vector2 aimDir, ulong casterNetId, byte abilitySlot, byte skillRank = 1)
     {
         _collectNearbyConnections(origin, _recipients);
         if (_recipients.Count == 0)
@@ -256,6 +317,7 @@ internal sealed class CombatService
             casterNetId,
             abilitySlot,
             origin.X + (aimDir.X * 64f),
-            origin.Y + (aimDir.Y * 64f)));
+            origin.Y + (aimDir.Y * 64f),
+            skillRank));
     }
 }

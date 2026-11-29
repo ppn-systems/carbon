@@ -128,6 +128,32 @@ public sealed class PlantingTests
         Assert.Equal(sapling.WorldPosition, seen.WorldPosition);
     }
 
+    [Fact]
+    public void TrySetPropStateAt_PlantedSaplingOnLoadedOpenClientGround_CreatesPlantedSapling()
+    {
+        ChunkWorld2D server = new(new ProceduralWorldGenerator(Seed));
+        ChunkWorld2D client = new(new ProceduralWorldGenerator(Seed));
+        (int x, int y, _) = FindOpenGround(server);
+        _ = client.GetOrCreateChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
+
+        Assert.Equal(PlantOutcome.Planted, server.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
+        Assert.True(client.TrySetPropStateAt(
+            x,
+            y,
+            sapling.Destructibility.CurrentDurability,
+            isDestroyed: false,
+            TreeGrowthStage.Sapling,
+            out MapProp previous,
+            out MapProp updated));
+
+        Assert.Equal(MapPropType.None, previous.Type);
+        Assert.Equal(sapling.Type, updated.Type);
+        Assert.Equal(TreeGrowthStage.Sapling, updated.GrowthStage);
+        Assert.False(updated.Destructibility.IsDestroyed);
+        Assert.True(client.TryGetPropAt(x, y, out MapProp clientProp));
+        Assert.Equal(TreeGrowthStage.Sapling, clientProp.GrowthStage);
+    }
+
     private static (int X, int Y, BiomeType Biome) FindOpenGround(ChunkWorld2D world)
     {
         (int x, int y) = FindTile(world, (tile, prop) =>

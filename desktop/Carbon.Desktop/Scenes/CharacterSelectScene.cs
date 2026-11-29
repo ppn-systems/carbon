@@ -182,7 +182,7 @@ public sealed class CharacterSelectScene : GameScene
         _geometryBatch = new GeometryBatch(context.Device);
         _uiSkin = CarbonUiSkin.Load(context.Device);
         IGraphicsDevice device = context.Device;
-        _flow.Ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFont(device, locale: null, scale)));
+        _flow.Ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
         _flow.Ui.ReloadChoice();
         this.ApplyScale(context.WindowWidth, context.WindowHeight);
         _vectorArt = CarbonVectorArtLibrary.LoadOrDefault();

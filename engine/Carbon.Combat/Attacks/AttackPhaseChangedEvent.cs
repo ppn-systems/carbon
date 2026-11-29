@@ -25,6 +25,7 @@ namespace Carbon.Combat.Attacks;
 /// <param name="PhaseDurationTicks">Duration of the phase that starts on this tick.</param>
 /// <param name="Progress">Normalized progress <c>[0, 1]</c> through the whole attack timeline at the phase start.</param>
 /// <param name="Interrupted">Whether a <see cref="AttackPhase.None"/> event was caused by cancellation.</param>
+/// <param name="VisualVfxId">Optional Gigapack <see cref="Carbon.Contracts.Entities.VfxClipId"/> byte on attack detonation.</param>
 public readonly record struct AttackPhaseChangedEvent(
     Entity Attacker,
     AttackKind Kind,
@@ -38,4 +39,5 @@ public readonly record struct AttackPhaseChangedEvent(
     AttackAreaShape Shape,
     uint PhaseDurationTicks,
     float Progress,
-    bool Interrupted);
+    bool Interrupted,
+    byte VisualVfxId = 0);

@@ -132,17 +132,54 @@ internal sealed class ChunkWorldPropMutator
             int index = chunk.FindPropIndexAt(lx, ly);
             if (index < 0)
             {
+                if (isDestroyed ||
+                    !float.IsFinite(currentDurability) ||
+                    currentDurability <= 0f ||
+                    stage == TreeGrowthStage.Stump ||
+                    !BiomePropTables.TryGetPlantedTree(chunk.GetTile(lx, ly).Biome, out PropRule tree))
+                {
+                    previous = default;
+                    updated = default;
+                    return false;
+                }
+
+                float spawnMaxDur = stage == TreeGrowthStage.Mature
+                    ? MathF.Max(MapProp.BaselineDestructibility(tree.Type).MaxDurability, MathF.Max(1f, currentDurability))
+                    : MathF.Max(1f, currentDurability);
+                PropDestructibility spawnBasis = stage == TreeGrowthStage.Sapling
+                    ? PropDestructibility.Create(spawnMaxDur, 0)
+                    : MapProp.BaselineDestructibility(tree.Type) with { MaxDurability = spawnMaxDur };
+                float spawnClamped = Math.Clamp(currentDurability, 0f, spawnMaxDur);
+                PropDestructibility spawnState = spawnBasis with
+                {
+                    CurrentDurability = spawnClamped,
+                    IsDestroyed = false,
+                };
+                updated = BiomePropTables.CreatePlantedTree(tree.Type, lx, ly, worldTileX, worldTileY, _tileSize) with
+                {
+                    Destructibility = spawnState,
+                    GrowthStage = stage,
+                };
                 previous = default;
-                updated = default;
-                return false;
+                chunk.AddProp(updated);
+                ChunkDelta createdDelta = _deltas.GetOrAdd(cx, cy);
+                createdDelta.SetPlanted(lx, ly, tree.Type);
+                createdDelta.SetPropState(lx, ly, spawnState, 0UL, stage == TreeGrowthStage.Mature ? default : new TreeGrowth(stage, tree.Type));
+                return true;
             }
 
             previous = chunk.Props[index];
             PropDestructibility basis = previous.Destructibility;
             if (stage != previous.GrowthStage)
             {
-                // A new stage has its own durability scale; the server's value is the full durability of that stage.
-                basis = basis with { MaxDurability = MathF.Max(1f, currentDurability) };
+                // A new stage has its own durability scale and harvest tier (stump/sapling: 0; young/mature: baseline tree tier).
+                byte stageTier = stage is TreeGrowthStage.Stump or TreeGrowthStage.Sapling
+                    ? (byte)0
+                    : MapProp.BaselineDestructibility(previous.Type).HarvestTier;
+                float stageMax = stage == TreeGrowthStage.Mature
+                    ? MathF.Max(MapProp.BaselineDestructibility(previous.Type).MaxDurability, MathF.Max(1f, currentDurability))
+                    : MathF.Max(1f, currentDurability);
+                basis = basis with { MaxDurability = stageMax, HarvestTier = stageTier };
             }
 
             float maxDur = MathF.Max(1f, basis.MaxDurability);

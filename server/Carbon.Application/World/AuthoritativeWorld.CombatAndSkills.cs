@@ -8,10 +8,13 @@ using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
+using Carbon.Combat.Statuses;
+using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Progression;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 
@@ -34,7 +37,8 @@ public sealed partial class AuthoritativeWorld
     {
         if (_actorsByNetworkId.Remove(monsterNetworkId, out NpcActorMeta meta))
         {
-            if (!_commerce.TryRollLoot(attacker, meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId), meta.Level, monsterNetworkId, position))
+            string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
+            if (!_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position))
             {
                 ItemSlot loot = new(meta.DropItemId, Math.Max(1, meta.DropQuantity));
                 this.SpawnGroundLootLocked(position, in loot);
@@ -56,6 +60,16 @@ public sealed partial class AuthoritativeWorld
                         : 0f;
                     ItemSlot rareLoot = new(spec.RareDropItemId, 1, 0, dur);
                     this.SpawnGroundLootLocked(position + new Vector2(-10f, 6f), in rareLoot);
+                }
+            }
+            else
+            {
+                // ADR-048: Elite, Champion, and Mythic monsters grant bonus loot table rolls.
+                int bonusRolls = Carbon.Creatures.Scaling.MonsterRankPolicy.GetBonusLootRolls(meta.Rank);
+                for (int r = 0; r < bonusRolls; r++)
+                {
+                    Vector2 offset = new((r - 0.5f) * 14f, (r % 2 == 0 ? 1 : -1) * 10f);
+                    _ = _commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId + (ulong)(r + 1), position + offset);
                 }
             }
 
@@ -159,7 +173,7 @@ public sealed partial class AuthoritativeWorld
             if (owner._players.TryGetByConnection(projectile.OwnerConnectionId, out PlayerState? ownerState))
             {
                 owner._combatHitScratch[0] = monster;
-                _ = owner.ApplyMonsterHitsFromScratchLocked(
+                bool damaged = owner.ApplyMonsterHitsFromScratchLocked(
                     ownerState,
                     segmentStart,
                     shotDirection,
@@ -167,6 +181,29 @@ public sealed partial class AuthoritativeWorld
                     projectile.Damage,
                     projectile.IsCritical,
                     knockbackSpeed: 85f);
+
+                if (damaged &&
+                    !string.IsNullOrEmpty(projectile.ProcEffectKey) &&
+                    owner._simulation.Entities.IsAlive(monster) &&
+                    owner._statusEffects.Catalog.TryGetByKey(projectile.ProcEffectKey, out StatusEffectDefinition procDef))
+                {
+                    DeterministicRandom rng = owner._entropy.KeyAt(owner._currentTick).CreateRandom(
+                        GameplayDomain.StatusProc,
+                        owner._currentTick,
+                        projectile.OwnerNetworkId,
+                        ((ulong)(uint)projectile.Entity.Id << 32) | (uint)monster.Id);
+                    if (rng.NextFloat() < projectile.ProcChance)
+                    {
+                        _ = owner._statusEffects.Attach(monster);
+                        _ = owner._statusEffects.Apply(
+                            monster,
+                            procDef,
+                            ownerState.Entity,
+                            StatusSource.Skill,
+                            projectile.VisualArchetype,
+                            level: projectile.ProcLevel);
+                    }
+                }
             }
         }
 
@@ -193,7 +230,10 @@ public sealed partial class AuthoritativeWorld
                         player.Session.PlayerNetworkId,
                         playerPos,
                         projectile.Damage,
-                        owner.ResolveMonsterDamageKindLocked(projectile.OwnerNetworkId, AttackKind.Projectile));
+                        owner.ResolveMonsterDamageKindLocked(projectile.OwnerNetworkId, AttackKind.Projectile),
+                        projectile.ProcEffectKey,
+                        projectile.ProcChance,
+                        projectile.ProcLevel);
                     return true;
                 }
             }
@@ -221,6 +261,76 @@ public sealed partial class AuthoritativeWorld
             if (owner._simulation.Entities.HasTransform(state.Entity))
             {
                 owner.EnqueueEquipmentBroadcastLocked(state, owner._simulation.Entities.GetTransform(state.Entity).Position);
+            }
+        }
+
+        public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec)
+        {
+            if (!owner._statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer buffer))
+            {
+                buffer = owner._statusEffects.Attach(state.Entity);
+            }
+
+            if (skill.Id == SkillCatalog.VitalSurgeId && spec.VisualTier >= 2)
+            {
+                if (owner._statusEffects.Catalog.TryGetByKey("poisoned", out StatusEffectDefinition poisonDef))
+                {
+                    _ = buffer.RemoveByEffectId(poisonDef.Id);
+                }
+
+                if (owner._statusEffects.Catalog.TryGetByKey("bleeding", out StatusEffectDefinition bleedDef))
+                {
+                    _ = buffer.RemoveByEffectId(bleedDef.Id);
+                }
+
+                if (spec.VisualTier >= 3 && owner._statusEffects.Catalog.TryGetByKey("war_haste", out StatusEffectDefinition hasteDef))
+                {
+                    _ = owner._statusEffects.Apply(state.Entity, hasteDef, state.Entity, StatusSource.Skill, skill.Id, level: 1);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(skill.ProcEffectKey) &&
+                owner._statusEffects.Catalog.TryGetByKey(skill.ProcEffectKey, out StatusEffectDefinition buffDef))
+            {
+                _ = owner._statusEffects.Apply(state.Entity, buffDef, state.Entity, StatusSource.Skill, skill.Id, level: spec.ProcLevel);
+                if (skill.Id == SkillCatalog.IronAegisId &&
+                    spec.VisualTier >= 3 &&
+                    owner._statusEffects.Catalog.TryGetByKey("war_haste", out StatusEffectDefinition hasteDef))
+                {
+                    _ = owner._statusEffects.Apply(state.Entity, hasteDef, state.Entity, StatusSource.Skill, skill.Id, level: 2);
+                }
+            }
+        }
+
+        public void ApplySkillProcToMonsters(PlayerState state, SkillDefinition skill, in SkillSpec spec, ReadOnlySpan<Entity> targets)
+        {
+            if (string.IsNullOrEmpty(skill.ProcEffectKey) ||
+                skill.ProcChance <= 0f ||
+                !owner._statusEffects.Catalog.TryGetByKey(skill.ProcEffectKey, out StatusEffectDefinition procDef))
+            {
+                return;
+            }
+
+            // Tier 1 skills apply status at full chance only when designed with ProcChance; higher tiers scale level/reliability.
+            float chance = Math.Clamp(skill.ProcChance + ((spec.VisualTier - 1) * 0.15f), 0f, 1f);
+            for (int i = 0; i < targets.Length; i++)
+            {
+                Entity target = targets[i];
+                if (!owner._simulation.Entities.IsAlive(target))
+                {
+                    continue;
+                }
+
+                DeterministicRandom rng = owner._entropy.KeyAt(owner._currentTick).CreateRandom(
+                    GameplayDomain.StatusProc,
+                    owner._currentTick,
+                    skill.Id,
+                    (ulong)target.Id);
+                if (rng.NextFloat() < chance)
+                {
+                    _ = owner._statusEffects.Attach(target);
+                    _ = owner._statusEffects.Apply(target, procDef, state.Entity, StatusSource.Skill, skill.Id, level: spec.ProcLevel);
+                }
             }
         }
     }

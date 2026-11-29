@@ -14,7 +14,8 @@ namespace Carbon.Items.Serialization;
 /// </summary>
 public static class CharacterProgressionBinaryCodec
 {
-    private const byte FormatVersion = 1;
+    private const byte LegacyFormatVersion = 1;
+    private const byte FormatVersion = 2;
     private const int HeaderBytes = 12; // Version(1) + UnlockedSkillMask(8) + AttrCount(1) + SkillCount(2)
 
     /// <summary>Serializes <paramref name="state"/> into a compact little-endian byte payload.</summary>
@@ -41,7 +42,8 @@ public static class CharacterProgressionBinaryCodec
             }
         }
 
-        int totalBytes = HeaderBytes + (attrCount * 3) + (skillCount * 3);
+        int equippedCount = CharacterProgressionState.MaxEquippedSkillSlots;
+        int totalBytes = HeaderBytes + (attrCount * 3) + (skillCount * 3) + 1 + (equippedCount * 2);
         byte[] buffer = new byte[totalBytes];
         Span<byte> span = buffer;
 
@@ -74,6 +76,13 @@ public static class CharacterProgressionBinaryCodec
             BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(offset, 2), kvp.Key);
             span[offset + 2] = kvp.Value;
             offset += 3;
+        }
+
+        span[offset++] = (byte)equippedCount;
+        for (int i = 0; i < equippedCount; i++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(offset, 2), state.GetEquippedSkill(i));
+            offset += 2;
         }
 
         return buffer;
@@ -115,7 +124,8 @@ public static class CharacterProgressionBinaryCodec
             return true;
         }
 
-        if (data.Length < HeaderBytes || data[0] != FormatVersion)
+        byte version = data[0];
+        if (data.Length < HeaderBytes || (version != LegacyFormatVersion && version != FormatVersion))
         {
             return false;
         }
@@ -146,6 +156,29 @@ public static class CharacterProgressionBinaryCodec
             byte rank = data[offset + 2];
             offset += 3;
             target.SetSkillRank(skillId, rank);
+            if (version == LegacyFormatVersion && rank > 0)
+            {
+                _ = target.TryAutoAssignSkill(skillId);
+            }
+        }
+
+        if (version >= FormatVersion && offset < data.Length)
+        {
+            int equippedCount = data[offset++];
+            if (offset + (equippedCount * 2) > data.Length)
+            {
+                return false;
+            }
+
+            target.ClearEquippedSlotsDirect();
+            for (int i = 0; i < equippedCount; i++)
+            {
+                ushort eqId = BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(offset, 2));
+                offset += 2;
+                target.SetEquippedSlotDirect(i, eqId);
+            }
+
+            target.BumpRevision();
         }
 
         return true;

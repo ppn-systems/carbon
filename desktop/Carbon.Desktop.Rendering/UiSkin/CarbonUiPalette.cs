@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Entities;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.UiSkin;
@@ -95,4 +96,15 @@ public static class CarbonUiPalette
 
     /// <summary>Muted forest border for confirm/positive buttons.</summary>
     public static readonly ColorRgba ConfirmBorder = new(96, 168, 128, 245);
+
+    /// <summary>Gets the nameplate/frame tint and localization badge key for a monster rank (ADR-048).</summary>
+    public static (ColorRgba Accent, string TitleKey) ResolveMonsterRankAppearance(MonsterRank rank) => rank switch
+    {
+        MonsterRank.Veteran => (new ColorRgba(125, 211, 252, 255), "monster.rank.veteran"),
+        MonsterRank.Elite => (new ColorRgba(250, 204, 21, 255), "monster.rank.elite"),
+        MonsterRank.Champion => (new ColorRgba(192, 132, 252, 255), "monster.rank.champion"),
+        MonsterRank.Mythic => (new ColorRgba(244, 63, 94, 255), "monster.rank.mythic"),
+        MonsterRank.Boss => (new ColorRgba(251, 146, 60, 255), "monster.rank.boss"),
+        MonsterRank.Normal or _ => (new ColorRgba(254, 215, 215, 255), string.Empty),
+    };
 }

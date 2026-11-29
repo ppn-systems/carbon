@@ -27,4 +27,5 @@ public readonly record struct PlayerStatsSnapshot(
     ushort UnspentStatPoints,
     ushort UnspentSkillPoints,
     ReadOnlyMemory<byte> ProgressionBlob,
-    PlayerNeedsSnapshot Needs = default);
+    PlayerNeedsSnapshot Needs = default,
+    ReadOnlyMemory<ushort> EquippedSkillIds = default);

@@ -8,21 +8,21 @@ namespace Carbon.Desktop.Rendering.UiSkin;
 /// </summary>
 public enum UiPanelStyle
 {
-    /// <summary>Ornate corner-bracketed frame (<c>10.png</c>, downsampled 2x) for top-level dialogs.</summary>
+    /// <summary>Ornate corner-bracketed frame (<c>ornate_window.png</c>, downsampled 2x) for top-level dialogs.</summary>
     OrnateWindow = 0,
 
-    /// <summary>Clean crisp bevel card (<c>15.png</c>, downsampled 2x) for HUD panels and inspection panes.</summary>
+    /// <summary>Clean crisp bevel card (<c>bevel_panel.png</c>, downsampled 2x) for HUD panels and inspection panes.</summary>
     DoubleCard = 1,
 
-    /// <summary>Clean bevel button (<c>15.png</c>, downsampled 2x) with unobstructed interior for centered text.</summary>
+    /// <summary>Clean bevel button (<c>bevel_panel.png</c>, downsampled 2x) with unobstructed interior for centered text.</summary>
     Button = 2,
 
-    /// <summary>Clean crisp equipment/hotbar/bag socket (<c>15.png</c>, downsampled 2x).</summary>
+    /// <summary>Clean crisp equipment/hotbar/bag socket (<c>bevel_panel.png</c>, downsampled 2x).</summary>
     Slot = 3,
 
-    /// <summary>Crisp thin inset box (<c>15.png</c>, downsampled 2x) for text fields, tooltips, and badges.</summary>
+    /// <summary>Crisp thin inset box (<c>bevel_panel.png</c>, downsampled 2x) for text fields, tooltips, and badges.</summary>
     Inset = 4,
 
-    /// <summary>Ornate highlight frame (<c>5.png</c>, downsampled 2x) for featured boss/target cards.</summary>
+    /// <summary>Ornate highlight frame (<c>ornate_highlight.png</c>, downsampled 2x) for featured boss/target cards.</summary>
     OrnateHighlight = 5,
 }

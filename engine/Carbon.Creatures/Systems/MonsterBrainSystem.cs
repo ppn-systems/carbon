@@ -6,6 +6,7 @@ using Carbon.AI.Components;
 using Carbon.AI.Systems;
 using Carbon.AI.Tactics;
 using Carbon.Combat.Attacks;
+using Carbon.Combat.Statuses;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Physics.Obstacles;
@@ -75,6 +76,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         ReadOnlySpan<MonsterComponent> monsters = pool.AsSpan();
         IWorldPhysics2D? physics = world.WorldPhysics ?? world.ObstacleGrid;
         Span<Entity> slotScratch = stackalloc Entity[MaxSlotNeighbors];
+        EntityAttachmentStore<StatusEffectBuffer> statusStore = entities.GetAttachmentStore<StatusEffectBuffer>();
 
         for (int i = 0; i < slots.Length; i++)
         {
@@ -88,7 +90,28 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             }
 
             AiBrainComponent brain = entities.GetComponent<AiBrainComponent>(entity);
-            bool dead = entities.HasHealth(entity) && entities.GetHealth(entity).IsDead;
+            bool hasHealth = entities.HasHealth(entity);
+            HealthComponent hp = hasHealth ? entities.GetHealth(entity) : default;
+            bool dead = hasHealth && hp.IsDead;
+            float hpFraction = hasHealth && hp.Max > 0f ? hp.Current / hp.Max : 1f;
+            float statusSpeedScale = 1f;
+            bool stunned = false;
+            if (statusStore.TryGet(entity, out StatusEffectBuffer? statusBuf) && statusBuf is not null)
+            {
+                stunned = (statusBuf.ActiveControlMask & CrowdControlMask.Stunned) != 0;
+                statusSpeedScale = statusBuf.MoveSpeedScale;
+            }
+
+            if (stunned)
+            {
+                if (attack.IsBusy)
+                {
+                    _ = _attacks.Cancel(world, entity);
+                }
+
+                SetVelocity(world, entity, Vector2.Zero);
+                continue;
+            }
 
             if (attack.IsBusy)
             {
@@ -113,7 +136,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             float dist = toTarget.Length();
 
             uint terrainMask = entities.HasCollider(entity) ? entities.GetCollider(entity).Mask : uint.MaxValue;
-            float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrainMask) : 1f;
+            float speedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrainMask) : 1f) * statusSpeedScale;
             float speed = brain.MoveSpeed * speedMult;
             Vector2 dir = dist > 1e-3f ? toTarget / dist : Vector2.Zero;
             MonsterBehaviorDefinition behavior = def.Behavior;
@@ -153,12 +176,12 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             for (int p = 0; p < profileCount && !started && !holdFire; p++)
             {
                 ushort profileId = (ushort)(firstProfile + p);
-                if (!AttackSystem.IsReady(world, entity, profileId, tick.TickIndex))
+                ref readonly AttackProfile profile = ref _attacks.GetProfile(profileId);
+                if (!profile.CanUseAt((byte)monster.Rank, hpFraction) ||
+                    !AttackSystem.IsReady(world, entity, profileId, tick.TickIndex))
                 {
                     continue;
                 }
-
-                ref readonly AttackProfile profile = ref _attacks.GetProfile(profileId);
                 if (dist > profile.MaxRange)
                 {
                     needCloser = true;

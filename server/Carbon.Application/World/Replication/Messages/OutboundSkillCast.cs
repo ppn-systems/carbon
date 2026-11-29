@@ -9,4 +9,5 @@ internal readonly record struct OutboundSkillCast(
     ulong CasterNetworkId,
     byte AbilitySlot,
     float AimX,
-    float AimY);
+    float AimY,
+    byte SkillRank = 1);

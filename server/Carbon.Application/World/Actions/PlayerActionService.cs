@@ -38,6 +38,9 @@ internal sealed class PlayerActionService
     /// <summary>Cooldown slot of the primary attack / tool swing.</summary>
     public const uint AttackAbilityId = 1U;
 
+    /// <summary>Shared action-lock cooldown set by active skills to block skill chaining and basic attacks until cast finishes.</summary>
+    public const uint ActionLockAbilityId = 2U;
+
     /// <summary>Cooldown slot base for skills (<c>SkillAbilityIdBase + skillId</c>).</summary>
     public const uint SkillAbilityIdBase = 100U;
 
@@ -62,6 +65,7 @@ internal sealed class PlayerActionService
     private readonly IPlayerActionHost _host;
     private readonly IGameplayEntropy _entropy;
     private readonly Entity[] _hitScratch = new Entity[32];
+    private readonly Entity[] _damagedScratch = new Entity[32];
 
     /// <summary>Initializes a new instance of the <see cref="PlayerActionService"/> class.</summary>
     public PlayerActionService(
@@ -98,10 +102,11 @@ internal sealed class PlayerActionService
 
     private ItemRules Rules => _itemRules();
 
-    private bool RollCritical(PlayerState state)
+    private bool RollCritical(PlayerState state, float bonusChance = 0f)
     {
         ulong tick = _currentTick();
-        return CombatService.RollCriticalHit(state.Stats.CritChance, _entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++state.CombatRollNonce);
+        float chance = Math.Clamp(state.Stats.CritChance + bonusChance, 0f, 1f);
+        return CombatService.RollCriticalHit(chance, _entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++state.CombatRollNonce);
     }
 
     private ulong Tick => _currentTick();
@@ -129,10 +134,18 @@ internal sealed class PlayerActionService
             return;
         }
 
+        if (!this.IsCooldownReady(state.Entity, ActionLockAbilityId))
+        {
+            return;
+        }
+
         if (state.PendingAttackAbility < 9 && state.PendingAttackAbility != state.Session.SelectedHotbarSlot)
         {
             byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility);
             state.Session = state.Session with { SelectedHotbarSlot = state.PendingAttackAbility, SelectedHarvestTier = tier };
+            _host.RecomputeDerivedStats(state);
+            _host.BroadcastEquipment(state);
+            state.IsStatsDirty = true;
             _host.MarkCharacterDirty(state, inventoryChanged: false);
         }
 
@@ -321,6 +334,12 @@ internal sealed class PlayerActionService
             return true;
         }
 
+        if (def.UnlocksSkillId > 0)
+        {
+            _ = this.TryUseSkillScroll(state, def);
+            return true;
+        }
+
         if (!this.ApplyConsumableRestores(state, def))
         {
             return false;
@@ -388,55 +407,125 @@ internal sealed class PlayerActionService
         return true;
     }
 
+    private bool TryUseSkillScroll(PlayerState state, ItemArchetype def)
+    {
+        ushort skillId = def.UnlocksSkillId;
+        if (skillId == 0 ||
+            state.Progression.IsSkillUnlocked(skillId) ||
+            state.Progression.GetSkillRank(skillId) > 0)
+        {
+            return false;
+        }
+
+        if (!SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef) ||
+            !skillDef.IsAllowedForRace(state.SourceCharacter.Look.RaceId) ||
+            state.Level < skillDef.MinLevel)
+        {
+            return false;
+        }
+
+        if (!state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot))
+        {
+            return false;
+        }
+
+        state.Progression.SetSkillRank(skillId, 1);
+        _ = state.Progression.TryAutoAssignSkill(skillId);
+        state.IsStatsDirty = true;
+
+        this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 0.75f)));
+        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updatedSlot));
+        _host.MarkCharacterDirty(state, inventoryChanged: true);
+
+        if (_simulation.Entities.HasTransform(state.Entity))
+        {
+            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+            _combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)skillId, skillRank: 1);
+        }
+
+        return true;
+    }
+
     private void UseSkill(PlayerState state, ushort skillId)
     {
         byte rank = state.Progression.GetSkillRank(skillId);
-        if (rank == 0 || !SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef))
+        if (rank == 0 || !IsSkillEquipped(state.Progression, skillId) || !SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef))
         {
             return;
         }
 
         uint abilityId = SkillAbilityIdBase + skillId;
-        if (!this.IsCooldownReady(state.Entity, abilityId))
+        if (!this.IsCooldownReady(state.Entity, ActionLockAbilityId) ||
+            !this.IsCooldownReady(state.Entity, abilityId))
         {
             return;
         }
 
         SkillSpec spec = skillDef.EvaluateRank(rank);
-        if (state.CurrentMana < spec.ManaCost)
+        float manaCost = spec.ComputeManaCost(state.Stats.MaxMana);
+        float staminaCost = spec.ComputeStaminaCost(state.Stats.MaxStamina);
+        if (state.CurrentMana < manaCost)
         {
             return;
         }
 
         // ADR-033: a skill's stamina cost goes through the meter, so exhaustion blocks it and the spend delays regen.
-        if (!_stamina.TrySpend(state, spec.StaminaCost))
+        if (!_stamina.TrySpend(state, staminaCost))
         {
             return;
         }
 
-        _ = state.TrySpendMana(spec.ManaCost);
+        _ = state.TrySpendMana(manaCost);
         state.IsStatsDirty = true;
         this.StartCooldown(state.Entity, abilityId, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
+        uint castLockTicks = (uint)Math.Max(1, MathF.Ceiling(spec.CastLockSeconds * _tickRate));
+        this.StartCooldown(state.Entity, ActionLockAbilityId, castLockTicks);
 
         Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
         Vector2 rawAim = state.PendingAttackAim - pos;
         Vector2 aimDir = rawAim.LengthSquared() > 1e-4f ? Vector2.Normalize(rawAim) : Vector2.UnitX;
 
-        _combat.QueueSkillCast(pos, aimDir, state.Session.PlayerNetworkId, (byte)skillId);
+        Vector2 castCenter = pos;
+        if (skillDef.EffectKind == SkillEffectKind.GroundNova)
+        {
+            float aimDist = rawAim.Length();
+            float clamped = MathF.Min(aimDist, spec.CastRange > 0f ? spec.CastRange : 200f);
+            castCenter = _combat.ComputeGroundCastPoint(pos, aimDir, clamped);
+        }
+        else if (skillDef.EffectKind == SkillEffectKind.DashStrike)
+        {
+            float dashDist = spec.CastRange > 0f ? spec.CastRange : 80f;
+            Vector2 landing = _combat.ComputeDashLanding(pos, aimDir, dashDist);
+            Transform2D curTx = _simulation.Entities.GetTransform(state.Entity);
+            _simulation.Entities.SetTransform(state.Entity, curTx with { Position = landing });
+            _simulation.MarkDirty(state.Entity, EntityDirtyMask.Transform);
+            castCenter = landing;
+        }
 
-        if (skillDef.EffectKind == SkillEffectKind.SelfRestore)
+        _combat.QueueSkillCast(castCenter, aimDir, state.Session.PlayerNetworkId, (byte)skillId, rank);
+
+        if (skillDef.EffectKind is SkillEffectKind.SelfRestore or SkillEffectKind.SelfBuff)
         {
             if (_simulation.Entities.HasHealth(state.Entity))
             {
                 HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
-                float healAmt = MathF.Max(20f, hp.Max * spec.SelfHealRatio);
-                HealthComponent healed = HealthMath.Heal(in hp, healAmt);
-                _simulation.Entities.SetHealth(state.Entity, in healed);
-                _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-                _ = state.RestoreStamina(spec.StaminaRestore);
-                _combat.QueueCombatHit(pos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, -healAmt, healed.Current, false, false);
+                float healAmt = spec.SelfHealRatio > 0f ? MathF.Max(12f, hp.Max * spec.SelfHealRatio) : 0f;
+                if (healAmt > 0f)
+                {
+                    HealthComponent healed = HealthMath.Heal(in hp, healAmt);
+                    _simulation.Entities.SetHealth(state.Entity, in healed);
+                    _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
+                    _combat.QueueCombatHit(pos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, -healAmt, healed.Current, false, false);
+                }
+
+                float staRestore = spec.ComputeStaminaRestore(state.Stats.MaxStamina);
+                if (staRestore > 0f)
+                {
+                    _ = state.RestoreStamina(staRestore);
+                }
             }
 
+            _host.ApplySkillSelfStatus(state, skillDef, in spec);
             _host.MarkCharacterDirty(state, inventoryChanged: false);
             return;
         }
@@ -444,15 +533,64 @@ internal sealed class PlayerActionService
         ItemSlot activeSlot = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
             ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
             : ItemSlot.Empty;
+        float weaponBase = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot).Damage;
         float basePower = skillDef.ScalingMode == SkillScalingMode.ArcaneSpell
-            ? 30f * state.Stats.SpellPowerMultiplier
-            : ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot).Damage * state.Stats.AttackMultiplier;
+            ? MathF.Max(weaponBase, 20f + (state.Stats.MaxMana * 0.22f)) * state.Stats.SpellPowerMultiplier
+            : weaponBase * state.Stats.AttackMultiplier;
         float skillDamage = basePower * spec.DamageMultiplier;
+        float skillBonusCrit = spec.VisualTier >= 3 ? 0.20f : (spec.VisualTier == 2 ? 0.10f : 0f);
 
-        HitboxQuery.QueryArc(_simulation, pos, aimDir, spec.Radius, spec.HalfAngleRad, _hitScratch, out int hitCount, _monsterLayer, state.Entity);
+        if (skillDef.EffectKind == SkillEffectKind.ProjectileVolley)
+        {
+            int count = Math.Clamp((int)spec.ProjectileCount, 1, 9);
+            float spreadTotal = skillDef.HalfAngleRad * 2f;
+            float baseAngle = MathF.Atan2(aimDir.Y, aimDir.X);
+            float speed = skillDef.ProjectileSpeed > 0f ? skillDef.ProjectileSpeed : 390f;
+            float range = spec.CastRange > 0f ? spec.CastRange : 240f;
+            uint lifeTicks = (uint)Math.Max(12, MathF.Ceiling(range / speed * _tickRate));
+            ushort visual = skillDef.ProjectileVisual > 0 ? skillDef.ProjectileVisual : (ushort)3;
+
+            float volleyProcChance = skillDef.ProcChance > 0f ? Math.Clamp(skillDef.ProcChance + ((spec.VisualTier - 1) * 0.15f), 0f, 1f) : 0f;
+            for (int p = 0; p < count; p++)
+            {
+                float t = count == 1 ? 0f : ((p / (float)(count - 1)) - 0.5f);
+                float angle = baseAngle + (t * spreadTotal);
+                Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle));
+                bool projCrit = this.RollCritical(state, skillBonusCrit);
+                float projDamage = CombatRoll.ApplyCritical(skillDamage, projCrit, state.Stats.CritDamage);
+                _ = _projectiles.Spawn(
+                    state.Session.PlayerNetworkId,
+                    state.Session.ConnectionId,
+                    fromPlayer: true,
+                    pos + (dir * 10f),
+                    dir * speed,
+                    visual,
+                    projDamage,
+                    isCritical: projCrit,
+                    lifeTicks,
+                    skillDef.ProcEffectKey,
+                    volleyProcChance,
+                    spec.ProcLevel);
+            }
+
+            _host.MarkCharacterDirty(state, inventoryChanged: false);
+            return;
+        }
+
+        float hitAngle = skillDef.EffectKind is SkillEffectKind.GroundNova or SkillEffectKind.DashStrike
+            ? MathF.PI
+            : spec.HalfAngleRad;
+        HitboxQuery.QueryArc(_simulation, castCenter, aimDir, spec.Radius, hitAngle, _hitScratch, out int hitCount, _monsterLayer, state.Entity);
         if (hitCount > 0)
         {
-            _ = _combat.ApplyMonsterHits(state, pos, aimDir, _hitScratch.AsSpan(0, hitCount), skillDamage, isCritical: false, knockbackSpeed: skillDef.KnockbackSpeed);
+            ReadOnlySpan<Entity> hits = _hitScratch.AsSpan(0, hitCount);
+            bool hitCrit = this.RollCritical(state, skillBonusCrit);
+            float hitDamage = CombatRoll.ApplyCritical(skillDamage, hitCrit, state.Stats.CritDamage);
+            _ = _combat.ApplyMonsterHits(state, castCenter, aimDir, hits, hitDamage, isCritical: hitCrit, knockbackSpeed: skillDef.KnockbackSpeed, _damagedScratch, out int damagedCount);
+            if (damagedCount > 0)
+            {
+                _host.ApplySkillProcToMonsters(state, skillDef, in spec, _damagedScratch.AsSpan(0, damagedCount));
+            }
         }
 
         _host.MarkCharacterDirty(state, inventoryChanged: false);
@@ -553,5 +691,18 @@ internal sealed class PlayerActionService
             kind,
             before.ItemId,
             ItemEnhancementPolicy.GetUpgradeLevel(in before)));
+    }
+
+    private static bool IsSkillEquipped(CharacterProgressionState progression, ushort skillId)
+    {
+        for (int i = 0; i < CharacterProgressionState.MaxEquippedSkillSlots; i++)
+        {
+            if (progression.GetEquippedSkill(i) == skillId)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

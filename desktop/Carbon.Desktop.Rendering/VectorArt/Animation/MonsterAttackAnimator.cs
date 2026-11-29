@@ -43,7 +43,7 @@ public static class MonsterAttackAnimator
 
         string preferred = attackKind switch
         {
-            AttackKind.Melee => archetypeId is WorldActorCatalog.RockGolem or WorldActorCatalog.CrimsonDemon or WorldActorCatalog.OrcWarlord ? "attack_slam" : FallbackClip,
+            AttackKind.Melee => archetypeId is WorldActorCatalog.RockGolem or WorldActorCatalog.CrimsonDemon or WorldActorCatalog.OrcWarlord or WorldActorCatalog.CrimsonOverlord or WorldActorCatalog.GlacialTitan ? "attack_slam" : FallbackClip,
             AttackKind.Projectile => rig.TryGetAnimation("attack_bow", out _) ? "attack_bow" : "attack_cast",
             AttackKind.Spell => rig.TryGetAnimation("attack_spell", out _) ? "attack_spell" : "attack_cast",
             AttackKind.Leap => "attack_leap",

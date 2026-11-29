@@ -71,6 +71,12 @@ public readonly record struct HeroAttackTiming(float Anticipation, float Active,
             or ActionAnimationKind.MonsterBowShot
             or ActionAnimationKind.MonsterSpellCast
             or ActionAnimationKind.MonsterHeavySlam
+            or ActionAnimationKind.EarthSlam
+            or ActionAnimationKind.ShadowDash
+            or ActionAnimationKind.VolleyShot
+            or ActionAnimationKind.FlameBurst
+            or ActionAnimationKind.LightningStrike
+            or ActionAnimationKind.GuardAegis
             or _ => HeroAttackStyle.None,
     };
 

@@ -278,7 +278,14 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     {
                         ActionAnimationKind.AxeChop => "chop",
                         ActionAnimationKind.PickaxeMine => "mine",
-                        ActionAnimationKind.ArcaneWave or ActionAnimationKind.SelfAura or ActionAnimationKind.StaffCast or ActionAnimationKind.BowShot => "cast",
+                        ActionAnimationKind.ArcaneWave
+                        or ActionAnimationKind.SelfAura
+                        or ActionAnimationKind.StaffCast
+                        or ActionAnimationKind.BowShot
+                        or ActionAnimationKind.VolleyShot
+                        or ActionAnimationKind.FlameBurst
+                        or ActionAnimationKind.LightningStrike
+                        or ActionAnimationKind.GuardAegis => "cast",
                         ActionAnimationKind.None
                         or ActionAnimationKind.SwordSlash
                         or ActionAnimationKind.Punch
@@ -289,6 +296,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                         or ActionAnimationKind.ConsumeItem
                         or ActionAnimationKind.PlaceStructure
                         or ActionAnimationKind.SpinSlash
+                        or ActionAnimationKind.EarthSlam
+                        or ActionAnimationKind.ShadowDash
                         or _ => "slash",
                     };
                     norm = true;
@@ -308,7 +317,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             {
                 // Night empowerment and elite status are painted on the rig (eye-glow, aura, crown), never as lights.
                 overlays = ((world.AuthoritativeIsNight ?? (atmosphere.Night > 0.4f)) ? RigOverlay.NightGlow : RigOverlay.None) |
-                           (rig.IsElite ? RigOverlay.EliteCrown : RigOverlay.None);
+                           ((rig.IsElite || remote.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None);
                 if (remote.Attack.IsActive)
                 {
                     // Server-authoritative phase timeline (ADR-013): kind-specific clip, beats aligned to phase markers.
@@ -341,10 +350,33 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                         or ActionAnimationKind.SelfAura
                         or ActionAnimationKind.BowShot
                         or ActionAnimationKind.StaffCast
+                        or ActionAnimationKind.EarthSlam
+                        or ActionAnimationKind.ShadowDash
+                        or ActionAnimationKind.VolleyShot
+                        or ActionAnimationKind.FlameBurst
+                        or ActionAnimationKind.LightningStrike
+                        or ActionAnimationKind.GuardAegis
                         or _ => "attack",
                     };
                     norm = true;
                     eval = 1f - Math.Clamp(remote.AttackAnimRemaining / MathF.Max(0.05f, remote.AttackAnimDuration), 0f, 1f);
+                }
+            }
+
+            float heightOverride = 0f;
+            if (remote.Kind == EntityKind.Monster && rig is not null)
+            {
+                float rankScale = remote.Rank switch
+                {
+                    MonsterRank.Veteran => 1.05f,
+                    MonsterRank.Elite => 1.11f,
+                    MonsterRank.Champion => 1.17f,
+                    MonsterRank.Mythic => 1.24f,
+                    MonsterRank.Normal or MonsterRank.Boss or _ => 1.0f,
+                };
+                if (rankScale > 1.0f)
+                {
+                    heightOverride = rig.WorldHeight * rankScale;
                 }
             }
 
@@ -358,7 +390,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     clip,
                     eval,
                     norm,
-                    0f,
+                    heightOverride,
                     flash,
                     equippedItem: remoteWeapon,
                     action: remoteAction,
@@ -467,8 +499,17 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 or ActionAnimationKind.MonsterBowShot
                 or ActionAnimationKind.MonsterSpellCast
                 or ActionAnimationKind.MonsterHeavySlam
-                or ActionAnimationKind.SpinSlash => "slash",
-                ActionAnimationKind.ArcaneWave or ActionAnimationKind.SelfAura or ActionAnimationKind.StaffCast or ActionAnimationKind.BowShot => "cast",
+                or ActionAnimationKind.SpinSlash
+                or ActionAnimationKind.EarthSlam
+                or ActionAnimationKind.ShadowDash => "slash",
+                ActionAnimationKind.ArcaneWave
+                or ActionAnimationKind.SelfAura
+                or ActionAnimationKind.StaffCast
+                or ActionAnimationKind.BowShot
+                or ActionAnimationKind.VolleyShot
+                or ActionAnimationKind.FlameBurst
+                or ActionAnimationKind.LightningStrike
+                or ActionAnimationKind.GuardAegis => "cast",
                 ActionAnimationKind.PlaceStructure => "chop",
                 ActionAnimationKind.ConsumeItem => "idle",
                 ActionAnimationKind.Punch or ActionAnimationKind.None or _ => moving ? "walk" : "idle",

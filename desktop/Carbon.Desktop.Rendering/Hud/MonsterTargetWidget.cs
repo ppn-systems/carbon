@@ -6,6 +6,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
@@ -125,12 +126,18 @@ internal sealed class MonsterTargetWidget
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IVectorArtStore? art, int viewportWidth)
+    public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IVectorArtStore? art, int viewportWidth)
     {
         if (!_hasTarget)
         {
             return;
         }
+
+        BitmapFont uiFont = fonts.Ui;
+        BitmapFont titleFont = _activeTarget.Kind == EntityKind.Monster && _activeTarget.Rank == MonsterRank.Boss
+            ? fonts.Display
+            : uiFont;
+        BitmapFont numericFont = fonts.Numeric;
 
         const float cardW = 340f;
         float x = MathF.Floor((viewportWidth - cardW) * 0.5f);
@@ -139,32 +146,38 @@ internal sealed class MonsterTargetWidget
 
         CompiledVectorRig? rig = ResolveRig(art, _races, in _activeTarget, out _palette);
         ushort displayLv = _activeTarget.Level > 0 ? _activeTarget.Level : (rig is not null ? rig.Level : (ushort)1);
+        (ColorRgba rankAccent, string rankKey) = _activeTarget.Kind == EntityKind.Monster
+            ? CarbonUiPalette.ResolveMonsterRankAppearance(_activeTarget.Rank)
+            : (CarbonUiPalette.TextWarm, string.Empty);
+
         string subtitle = _isLocked
             ? GameText.Get("hud.target.locked")
-            : (rig is not null && !string.IsNullOrWhiteSpace(rig.Subtitle)
-                ? rig.Subtitle
-                : GameText.Get(_activeTarget.Kind == EntityKind.Npc ? "hud.target.npc" : "hud.target.hostile"));
+            : (!string.IsNullOrEmpty(rankKey) && GameText.Current.TryGet(rankKey, out string rankLabel)
+                ? rankLabel
+                : (rig is not null && !string.IsNullOrWhiteSpace(rig.Subtitle)
+                    ? rig.Subtitle
+                    : GameText.Get(_activeTarget.Kind == EntityKind.Npc ? "hud.target.npc" : "hud.target.hostile")));
 
         ColorRgba nameColor = _activeTarget.Kind == EntityKind.Npc
             ? CarbonUiPalette.TextWarm
-            : CarbonUiPalette.TextPrimary;
+            : (_activeTarget.Rank != MonsterRank.Normal ? rankAccent : CarbonUiPalette.TextPrimary);
 
-        string safeSub = CarbonUiSkin.TruncateToWidth(font, subtitle, 92f, 1f);
-        TextMeasureOutcome subSize = font.MeasureString(safeSub, TextLayoutOptions.Default, 1f);
+        string safeSub = CarbonUiSkin.TruncateToWidth(uiFont, subtitle, 92f, 1f);
+        TextMeasureOutcome subSize = uiFont.MeasureString(safeSub, TextLayoutOptions.Default, 1f);
         float maxNameWidth = MathF.Max(80f, cardW - 72f - subSize.Width - 20f);
         string fullTitle = CarbonUiSkin.TruncateToWidth(
-            font,
+            titleFont,
             displayLv > 0 ? _title.Format("hud.target.title_level", new TextArg("level", displayLv), new TextArg("name", _activeTarget.Name)) : _activeTarget.Name,
             maxNameWidth,
             1f);
 
-        spriteBatch.DrawOutlinedString(font, fullTitle, new Vector2(x + 70f, y + 13f), nameColor, black, 1, 1f);
-        spriteBatch.DrawOutlinedString(font, safeSub, new Vector2(x + cardW - subSize.Width - 14f, y + 13f), CarbonUiPalette.TextMuted, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(titleFont, fullTitle, new Vector2(x + 70f, y + 13f), nameColor, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(uiFont, safeSub, new Vector2(x + cardW - subSize.Width - 14f, y + 13f), CarbonUiPalette.TextMuted, black, 1, 1f);
 
         int curHp = (int)MathF.Ceiling(_activeTarget.CurrentHealth);
         int maxHp = (int)MathF.Ceiling(MathF.Max(1f, _activeTarget.MaxHealth));
         string hpText = $"{curHp} / {maxHp}";
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, hpText, new RectangleF(x + 70f, y + 40f, 256f, 20f), CarbonUiPalette.TextPrimary, black, 1f);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, numericFont, hpText, new RectangleF(x + 70f, y + 40f, 256f, 20f), CarbonUiPalette.TextPrimary, black, 1f);
     }
 
     private static CompiledVectorRig? ResolveRig(IVectorArtStore? art, RaceCatalog? races, in RemoteEntityView target, out CharacterPalette palette)

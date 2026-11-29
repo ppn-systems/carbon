@@ -355,27 +355,55 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.TryGetInventorySnapshot(404UL, slayerInv).Should().BeTrue();
             slayerInv.Should().Contain(s => s.Slot.ItemId == StarterGameCatalog.WoodAxe);
 
-            // Rank-0 skill must be rejected (not free!), and starter characters without ClassAdvanced cannot unlock class skills.
+            // Rank-0 unlearned skill must still be rejected (not free!), and level-gated skills (Lv.12 Thunderstrike) stay forbidden at Lv.1.
             world.EnqueueAttackInput(404UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId)).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             sink.SkillCasts.Should().BeEmpty("unlearned rank-0 skills cannot be cast for free");
-            world.TryAllocateCharacterPoint(404UL, PointAllocationKind.Skill, SkillCatalog.WhirlwindId, 1).Should().Be(OpStatus.Forbidden);
+            world.TryAllocateCharacterPoint(404UL, PointAllocationKind.Skill, SkillCatalog.ThunderstrikeId, 1).Should().Be(OpStatus.Forbidden);
 
-            // An advanced Vanguard character can unlock Vanguard skills, while another class's skill stays forbidden.
+            // Under ADR-048, skills unlock via Skill Scrolls and upgrade via progressive SP across all 9 bar slots.
+            InventoryContainer advBag = new(PlayerInventoryLayout.TotalCapacity);
+            StarterGameCatalog.GrantStarterLoadout(advBag);
+            advBag.SetSlot(5, new ItemSlot(world.ItemRules.ItemCatalog.ResolveId("scroll_arcane_nova"), 2));
+            advBag.SetSlot(8, new ItemSlot(world.ItemRules.ItemCatalog.ResolveId("scroll_whirlwind"), 1));
             CharacterRecord vanguardAdv = scout with
             {
                 Id = Guid.NewGuid(),
                 Name = "vanguard_adv",
+                Level = 5,
                 Class = HeroArchetypeClass.Vanguard,
                 Flags = CharacterTraits.ClassAdvanced,
+                InventoryBlob = InventoryBinaryCodec.Serialize(advBag),
                 PositionX = mobSpawn.Value.PositionX + 40f,
                 PositionY = mobSpawn.Value.PositionY,
             };
             EnterWorldOutcome advEnter = world.TryEnterWorld(connectionId: 405UL, vanguardAdv);
             advEnter.Status.Should().Be(OpStatus.Ok);
 
+            // Spending SP without unlocking via Skill Scroll is forbidden.
             world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Forbidden);
+
+            // Consume Arcane Nova and Whirlwind scrolls cleanly to reach Rank 1; reuse of Arcane Nova scroll is refused.
+            world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), 5).Should().Be(OpStatus.Ok);
+            world.StepFixedTick();
+            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Ok);
+            for (int cdTick = 0; cdTick < 30; cdTick++)
+            {
+                world.StepFixedTick();
+            }
+
+            // Duplicate scroll is NOT consumed when skill is already unlocked; Whirlwind scroll on slot 8 unlocks Whirlwind.
+            world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), 5).Should().Be(OpStatus.Ok);
+            world.StepFixedTick();
+            List<(ushort SlotIndex, ItemSlot Slot)> advInv = [];
+            world.TryGetInventorySnapshot(405UL, advInv).Should().BeTrue();
+            advInv.Single(s => s.SlotIndex == 5).Slot.Quantity.Should().Be(1);
+
+            world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), 8).Should().Be(OpStatus.Ok);
+            world.StepFixedTick();
             world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.WhirlwindId, 1).Should().Be(OpStatus.Ok);
+            world.TryEquipSkillSlot(405UL, 0, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Ok);
+            world.TryEquipSkillSlot(405UL, 8, SkillCatalog.WhirlwindId).Should().Be(OpStatus.Ok);
             world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId)).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             sink.SkillCasts.Should().Contain(c => c.CasterNetworkId == advEnter.PlayerNetworkId && c.AbilitySlot == SkillCatalog.WhirlwindId);
@@ -807,6 +835,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(inv, startingClass: 0);
+            inv.SetSlot(8, new ItemSlot(world.ItemRules.ItemCatalog.ResolveId("scroll_arcane_nova"), 1));
             byte[] invBytes = InventoryBinaryCodec.Serialize(inv);
 
             CharacterRecord hero = new(
@@ -838,7 +867,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.EnqueueAttackInput(601UL, 0UL, new Vector2(float.PositiveInfinity, 0f), 2).Should().Be(OpStatus.Invalid);
 
             world.TryAllocateCharacterPoint(601UL, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Vitality, 2).Should().Be(OpStatus.Ok);
-            world.TryAllocateCharacterPoint(601UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 2).Should().Be(OpStatus.Ok);
+            world.EnqueueAttackInput(601UL, 0UL, world.DefaultSpawnWorldPosition, 8).Should().Be(OpStatus.Ok);
+            world.StepFixedTick();
+            world.TryAllocateCharacterPoint(601UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Ok);
             sink.StatsSyncs.Should().Contain(s => s.ConnectionId == 601UL && s.VitPoints == 2);
 
             await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);

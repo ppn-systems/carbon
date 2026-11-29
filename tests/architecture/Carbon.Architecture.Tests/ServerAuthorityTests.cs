@@ -73,7 +73,6 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Rendering/Hud/Character/SkillBarWidget.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Rendering/VectorArt/Characters/ModularCharacterOverlays.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop/Capture/ArtShowcaseRunner.cs|WorldActorCatalog",
-        "desktop/Carbon.Desktop/Input/DesktopInputController.cs|SkillCatalog",
         "desktop/Carbon.Desktop/Scenes/CharacterSelectScene.cs|StarterGameCatalog",
 
         // NEW after the guard was written: added in #30 (creatures, owned by a parallel agent). Uses archetype id

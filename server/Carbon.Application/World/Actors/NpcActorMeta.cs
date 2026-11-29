@@ -25,4 +25,5 @@ internal readonly record struct NpcActorMeta(
     float PatrolRadius = 64f,
     string? TraderProfileId = null,
     ulong TraderKey = 0UL,
-    byte TraderStyle = 0);
+    byte TraderStyle = 0,
+    MonsterRank Rank = MonsterRank.Normal);

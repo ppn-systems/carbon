@@ -30,6 +30,59 @@ internal sealed class WorldModalInputRouter(
     Action<int> applyZoomPreset,
     Action<Task> startPendingLogout)
 {
+    private float _backspaceHoldTime;
+    private float _backspaceRepeatTime;
+
+    public void HandleWorldMapModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
+    {
+        if (hudState.IsWorldMapInputCapturingText)
+        {
+            if (input.ConfirmPressed)
+            {
+                hud.ConfirmWorldMapPinName();
+            }
+
+            if (input.BackspacePressed)
+            {
+                _backspaceHoldTime = 0f;
+                _backspaceRepeatTime = 0f;
+                _ = hud.BackspaceWorldMapPinName();
+            }
+            else if (input.BackspaceDown)
+            {
+                _backspaceHoldTime += dt;
+                if (_backspaceHoldTime >= 0.36f)
+                {
+                    _backspaceRepeatTime += dt;
+                    if (_backspaceRepeatTime >= 0.055f)
+                    {
+                        _backspaceRepeatTime = 0f;
+                        _ = hud.BackspaceWorldMapPinName();
+                    }
+                }
+            }
+            else
+            {
+                _backspaceHoldTime = 0f;
+                _backspaceRepeatTime = 0f;
+            }
+        }
+        else
+        {
+            _backspaceHoldTime = 0f;
+            _backspaceRepeatTime = 0f;
+        }
+
+        _ = hud.HandleWorldMapInput(
+            session,
+            input.MouseScreenPosition,
+            input.LeftClickPressed,
+            input.LeftMouseDown,
+            input.RightClickPressed,
+            windowWidth,
+            windowHeight);
+    }
+
     public void HandleSettingsModalClick(in DesktopInputFrame input, int windowWidth, int windowHeight)
     {
         if (!input.LeftClickPressed)
@@ -59,7 +112,7 @@ internal sealed class WorldModalInputRouter(
         }
     }
 
-    public void HandleScrollWheel(int scrollSlotDelta, Vector2 mouseScreenPosition, int windowWidth)
+    public void HandleScrollWheel(int scrollSlotDelta, Vector2 mouseScreenPosition, int windowWidth, int windowHeight)
     {
         if (scrollSlotDelta == 0)
         {
@@ -77,6 +130,10 @@ internal sealed class WorldModalInputRouter(
         else if (hudState.ShowForgeModal)
         {
             hud.ScrollForge(scrollSlotDelta);
+        }
+        else if (hudState.ShowWorldMapModal)
+        {
+            _ = hud.HandleWorldMapScroll(-scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
         }
         else if (hud.TryZoomMinimap(mouseScreenPosition, -scrollSlotDelta, windowWidth))
         {
@@ -152,6 +209,16 @@ internal sealed class WorldModalInputRouter(
                 {
                     _ = session.TryAllocateCharacterPoint(PointAllocationKind.Skill, skillId, 1);
                 }
+                else if (hud.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: false, out byte slotIndex, out ushort assignId))
+                {
+                    _ = session.TryEquipSkillSlot(slotIndex, assignId);
+                }
+            }
+            else if (input.RightClickPressed &&
+                     hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight) &&
+                     hud.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: true, out byte clearSlot, out ushort clearId))
+            {
+                _ = session.TryEquipSkillSlot(clearSlot, clearId);
             }
         }
         else if (hudState.ActivePlayerTab == PlayerModalTab.Crafting)

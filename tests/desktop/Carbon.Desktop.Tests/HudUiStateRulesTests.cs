@@ -106,6 +106,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     [Fact]
     public void OpenOrTogglePlayerTab_SkillsWithoutClassSkills_IsRefusedAndChangesNothing()
     {
+        _world.LocalPlayerRaceId.Returns((ushort)99);
         _world.LocalCharacterTraits.Returns(CharacterTraits.None);
         _state.ShowForgeModal = true;
 

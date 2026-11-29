@@ -108,6 +108,9 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
     /// </summary>
     public float AttackSpeedBonus { get; set; }
 
+    /// <summary>Gets the optional active skill ID unlocked once when consuming a Skill Scroll (<c>0</c> = none).</summary>
+    public ushort UnlocksSkillId { get; set; }
+
     /// <summary>Gets the theme tags (monster family such as <c>slime</c>, or <c>generic</c>) used by loot validation.</summary>
     public IReadOnlyList<string> Tags { get; set; } = [];
 }

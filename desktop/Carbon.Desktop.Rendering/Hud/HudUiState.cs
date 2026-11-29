@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Minimap;
 using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Items.Progression;
 
@@ -38,6 +39,12 @@ public sealed class HudUiState
     /// <summary>Gets or sets whether the System Settings &amp; Controls modal is open.</summary>
     public bool ShowSettingsModal { get; set; }
 
+    /// <summary>Gets or sets whether the expanded World Map modal is open.</summary>
+    public bool ShowWorldMapModal { get; set; }
+
+    /// <summary>Gets interactive camera, pin tool, and naming state for the expanded World Map modal.</summary>
+    public WorldMapUiState WorldMap { get; } = new();
+
     /// <summary>Gets or sets the open trader window's stock (ADR-025), or <see langword="null"/> when it is closed.</summary>
     public TraderView? Trader { get; set; }
 
@@ -65,9 +72,12 @@ public sealed class HudUiState
     /// <summary>Gets or sets the interact-key prompt to draw this frame (hidden while a window is open).</summary>
     public InteractionPrompt? InteractPrompt { get; set; }
 
-    /// <summary>Gets whether any full-screen modal (Player Window, Forge, Settings, Trader or Repair) is open.</summary>
+    /// <summary>Gets whether any full-screen modal (Player Window, Forge, Settings, Trader, Repair or World Map) is open.</summary>
     public bool HasActiveModal =>
-        this.ShowPlayerModal || this.ShowForgeModal || this.ShowSettingsModal || this.Trader is not null || this.Repair.IsOpen;
+        this.ShowPlayerModal || this.ShowForgeModal || this.ShowSettingsModal || this.ShowWorldMapModal || this.Trader is not null || this.Repair.IsOpen;
+
+    /// <summary>Gets whether the World Map modal currently captures text input for naming a pin.</summary>
+    public bool IsWorldMapInputCapturingText => this.ShowWorldMapModal && this.WorldMap.IsEditingPinName;
 
     /// <summary>Returns whether <paramref name="world"/> currently has at least one accessible class skill.</summary>
     public bool HasAccessibleClassSkills(IWorldCombatView world)
@@ -100,6 +110,8 @@ public sealed class HudUiState
         this.ReturnToInventoryOnClose = false;
         this.ShowForgeModal = false;
         this.ShowSettingsModal = false;
+        this.ShowWorldMapModal = false;
+        this.WorldMap.OnClosed();
         this.Trader = null;
         this.Repair.Close();
         this.ShowPlayerModal = true;
@@ -125,6 +137,8 @@ public sealed class HudUiState
         this.ShowPlayerModal = false;
         this.ReturnToInventoryOnClose = false;
         this.ShowForgeModal = false;
+        this.ShowWorldMapModal = false;
+        this.WorldMap.OnClosed();
         this.Trader = null;
         this.Repair.Close();
         if (!keepSettings)

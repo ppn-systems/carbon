@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -110,22 +109,6 @@ internal sealed class MinimapTerrainCache
 
     private static int SlotIndex(int chunkX, int chunkY) => ((chunkY & (RingSize - 1)) * RingSize) + (chunkX & (RingSize - 1));
 
-    private void Bake(Chunk2D chunk, IVectorArtStore? art)
-    {
-        Span<byte> px = _pixels;
-        for (int ly = 0; ly < Chunk2D.Size; ly++)
-        {
-            for (int lx = 0; lx < Chunk2D.Size; lx++)
-            {
-                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
-                byte north = ly > 0 ? chunk.GetTile(lx, ly - 1).HeightLevel : tile.HeightLevel;
-                ColorRgba c = MinimapPalette.GetTileColor(in tile, north, art);
-                int o = ((ly * Chunk2D.Size) + lx) * 4;
-                px[o] = c.R;
-                px[o + 1] = c.G;
-                px[o + 2] = c.B;
-                px[o + 3] = 255;
-            }
-        }
-    }
+    private void Bake(Chunk2D chunk, IVectorArtStore? art) =>
+        MinimapPalette.BakeChunk(chunk, art, _pixels);
 }

@@ -42,7 +42,7 @@ public sealed class DeadFieldRemovalContractTests
         Assert.Equal((byte)2, copy.AbilitySlot);
         Assert.Equal(40.5f, copy.AimX);
         Assert.Equal(-60.25f, copy.AimY);
-        Assert.Equal(sizeof(ulong) + sizeof(byte) + (2 * sizeof(float)), PayloadLength(packet.Serialize()));
+        Assert.Equal(sizeof(ulong) + (2 * sizeof(byte)) + (2 * sizeof(float)), PayloadLength(packet.Serialize()));
     }
 
     [Fact]
@@ -212,7 +212,7 @@ public sealed class DeadFieldRemovalContractTests
         Assert.Equal(0.5f, copy.HalfAngleRadians);
         Assert.Equal((ushort)24, copy.PhaseDurationTicks);
         Assert.Equal(0.25f, copy.Progress);
-        Assert.Equal(sizeof(ulong) + (3 * sizeof(byte)) + (6 * sizeof(float)) + sizeof(ushort) + sizeof(float), PayloadLength(packet.Serialize()));
+        Assert.Equal(sizeof(ulong) + (4 * sizeof(byte)) + (6 * sizeof(float)) + sizeof(ushort) + sizeof(float), PayloadLength(packet.Serialize()));
     }
 
     [Fact]

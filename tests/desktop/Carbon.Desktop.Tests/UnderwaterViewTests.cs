@@ -4,21 +4,26 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Progression;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -98,12 +103,18 @@ public sealed class UnderwaterViewTests
     public void GetOxygenBarRect_SitsAboveTheVitalsClearOfTheHotbarStatusStripAndColumn(int width, int height)
     {
         RectangleF bar = HudLayout.GetOxygenBarRect(width, height);
-        RectangleF vitals = new((width - 526f) * 0.5f, HudLayout.GetVitalsTop(height), 526f, 20f);
-        RectangleF hotbar = new((width - 526f) * 0.5f, height - 54f - 16f, 526f, 54f);
+        RectangleF emptySkillBar = HudLayout.GetSkillBarFrameRect(width, height, visibleSlotCount: 0);
+        RectangleF fullSkillBar = HudLayout.GetSkillBarFrameRect(width, height, HudLayout.SkillBarSlotCount);
+        float vitalsTop = HudLayout.GetVitalsTop(height);
+        RectangleF hotbarCard = new(((width - 526f) * 0.5f) - 7f, height - 54f - 16f - 7f, 526f + 14f, 54f + 14f);
 
-        bar.Bottom.Should().BeLessThan(vitals.Y, "the bar sits above the vitals");
-        (vitals.Y - bar.Bottom).Should().BeLessThan(12f, "and close enough to read as one of them");
-        Overlaps(bar, hotbar).Should().BeFalse();
+        emptySkillBar.Width.Should().Be(0f, "no bar renders when no skills are assigned");
+        bar.Bottom.Should().BeLessThan(fullSkillBar.Y, "the oxygen bar sits above the skill bar and vitals cluster");
+        fullSkillBar.X.Should().Be(HudLayout.GetVitalsStartX(width), "the 9-slot skill bar aligns left with the Level / HP / MP vitals row");
+        fullSkillBar.Bottom.Should().BeApproximately(vitalsTop - HudLayout.Gap, 0.5f, "sits right above the Level / HP / MP vitals row");
+        Overlaps(fullSkillBar, hotbarCard).Should().BeFalse("skill bar above vitals never overlaps the centered hotbar");
+        Overlaps(bar, fullSkillBar).Should().BeFalse();
+        Overlaps(bar, hotbarCard).Should().BeFalse();
         Overlaps(bar, HudLayout.GetStatusStripRect(width, showMinimap: true, StatusEffectStripLayout.MaxRows)).Should().BeFalse();
         Overlaps(bar, HudLayout.GetMinimapFrameRect(width)).Should().BeFalse();
         (bar.X + (bar.Width * 0.5f)).Should().BeApproximately(width * 0.5f, 1f, "the bar is centred like the vitals");
@@ -165,6 +176,47 @@ public sealed class UnderwaterViewTests
             string clip = WorldSceneRenderer.SwimClip(state)!;
             animations.TryGetProperty(clip, out JsonElement found).Should().BeTrue($"base_hero needs a '{clip}' clip");
             found.GetProperty("loop").GetBoolean().Should().BeTrue("strokes repeat");
+        }
+    }
+
+    [Fact]
+    public async Task SkillBar_RendersOnlyAssignedUnlockedSlotsAboveVitalsLeft()
+    {
+        SubstituteWorldSession fake = new();
+        try
+        {
+            SkillBarWidget widget = new();
+
+            // 0 equipped skills -> zero-width frame and no hit-testable slot above Level/HP/MP.
+            HudLayout.GetSkillBarFrameRect(1920, 1080, 0).Width.Should().Be(0f);
+            float expectedX = HudLayout.GetVitalsStartX(1920);
+            float expectedBottom = HudLayout.GetVitalsTop(1080) - HudLayout.Gap;
+            widget.TryHitTestSkill(fake, new Vector2(expectedX + 12f, expectedBottom - 12f), 1920, 1080, out _).Should().BeFalse();
+
+            // Assign skills to sparse high indices (slot 2 and slot 7) -> compacts to 2 visible slots above Level/HP/MP.
+            fake.Inner.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
+            fake.Inner.GetSkillRank(SkillCatalog.IronAegisId).Returns((byte)1);
+            fake.EquippedSkills[2] = SkillCatalog.WhirlwindId;
+            fake.EquippedSkills[7] = SkillCatalog.IronAegisId;
+
+            RectangleF frame2 = HudLayout.GetSkillBarFrameRect(1920, 1080, 2);
+            frame2.X.Should().BeApproximately(expectedX, 0.01f);
+            frame2.Bottom.Should().BeApproximately(expectedBottom, 0.01f);
+
+            RectangleF vis0 = HudLayout.GetSkillBarSlotRect(in frame2, 0, 1920);
+            RectangleF vis1 = HudLayout.GetSkillBarSlotRect(in frame2, 1, 1920);
+            RectangleF frame9 = HudLayout.GetSkillBarFrameRect(1920, 1080, 9);
+            RectangleF vis2 = HudLayout.GetSkillBarSlotRect(in frame9, 2, 1920);
+
+            widget.TryHitTestSkill(fake, new Vector2(vis0.X + (vis0.Width * 0.5f), vis0.Y + (vis0.Height * 0.5f)), 1920, 1080, out ushort id0).Should().BeTrue();
+            id0.Should().Be(SkillCatalog.WhirlwindId);
+            widget.TryHitTestSkill(fake, new Vector2(vis1.X + (vis1.Width * 0.5f), vis1.Y + (vis1.Height * 0.5f)), 1920, 1080, out ushort id1).Should().BeTrue();
+            id1.Should().Be(SkillCatalog.IronAegisId);
+            widget.TryHitTestSkill(fake, new Vector2(vis2.X + (vis2.Width * 0.5f), vis2.Y + (vis2.Height * 0.5f)), 1920, 1080, out _).Should().BeFalse("unassigned slots stay hidden");
+        }
+        finally
+        {
+            await ((IAsyncDisposable)fake).DisposeAsync().ConfigureAwait(true);
         }
     }
 

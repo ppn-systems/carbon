@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -150,23 +151,25 @@ internal sealed class CharacterSheetModalWidget
 
     public void DrawText(
         SpriteBatch spriteBatch,
-        BitmapFont font,
+        GameFontSet fonts,
         IWorldReadModel world,
         int viewportWidth,
         int viewportHeight)
     {
+        BitmapFont uiFont = fonts.Ui;
+        BitmapFont numericFont = fonts.Numeric;
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
         float ts = layout.TextScale;
         ColorRgba black = CarbonUiPalette.TextOutline;
 
-        PlayerModalTabs.DrawWindowChromeText(spriteBatch, font, in layout, GameText.Get("character.title"));
+        PlayerModalTabs.DrawWindowChromeText(spriteBatch, uiFont, in layout, GameText.Get("character.title"));
 
         RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
         CarbonUiSkin.DrawCenteredText(
             spriteBatch,
-            font,
-            CarbonUiSkin.TruncateToWidth(font, GameText.Get("character.back_to_inventory"), backBtn.Width - MathF.Round(8f * s), ts),
+            uiFont,
+            CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get("character.back_to_inventory"), backBtn.Width - MathF.Round(8f * s), ts),
             in backBtn,
             CarbonUiPalette.TextPrimary,
             black,
@@ -182,8 +185,8 @@ internal sealed class CharacterSheetModalWidget
             ? $"{heroName} · {levelText}"
             : $"{heroName} · {GameText.ClassName(world.LocalPlayerClass)} · {levelText}";
         spriteBatch.DrawOutlinedString(
-            font,
-            CarbonUiSkin.TruncateToWidth(font, identity, idW, ts),
+            uiFont,
+            CarbonUiSkin.TruncateToWidth(uiFont, identity, idW, ts),
             new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(10f * s)),
             CarbonUiPalette.TextWarm,
             black,
@@ -196,22 +199,22 @@ internal sealed class CharacterSheetModalWidget
             new TextArg("xp", world.LocalPlayerExperience.ToString("N0", CultureInfo.InvariantCulture)),
             new TextArg("next", world.LocalPlayerXpToNext.ToString("N0", CultureInfo.InvariantCulture)));
         spriteBatch.DrawOutlinedString(
-            font,
-            CarbonUiSkin.TruncateToWidth(font, xpText, idW, ts),
+            numericFont,
+            CarbonUiSkin.TruncateToWidth(numericFont, xpText, idW, ts),
             new Vector2(xpTrack.X, xpTrack.Bottom + MathF.Round(3f * s)),
             CarbonUiPalette.TextMuted,
             black,
             1,
             ts);
 
-        this.DrawDerivedStatsText(spriteBatch, font, in layout);
+        this.DrawDerivedStatsText(spriteBatch, uiFont, numericFont, in layout);
 
         // Right card: Attributes + single unspent-point readout (no bottom hint)
         RectangleF rightCard = GetRightCardRect(in layout);
         ushort unspentAp = world.LocalUnspentStatPoints;
         float rPad = MathF.Round(12f * s);
         spriteBatch.DrawOutlinedString(
-            font,
+            uiFont,
             GameText.Get("character.attributes"),
             new Vector2(rightCard.X + rPad, rightCard.Y + MathF.Round(12f * s)),
             CarbonUiPalette.TextWarm,
@@ -220,9 +223,9 @@ internal sealed class CharacterSheetModalWidget
             layout.TitleScale);
 
         string pointsText = GameText.Format("character.points_badge", new TextArg("count", unspentAp));
-        float pointsW = font.MeasureString(pointsText, scale: ts).Width;
+        float pointsW = numericFont.MeasureString(pointsText, scale: ts).Width;
         spriteBatch.DrawOutlinedString(
-            font,
+            numericFont,
             pointsText,
             new Vector2(rightCard.Right - rPad - pointsW, rightCard.Y + MathF.Round(15f * s)),
             unspentAp > 0 ? s_previewText : CarbonUiPalette.TextMuted,
@@ -239,7 +242,7 @@ internal sealed class CharacterSheetModalWidget
             float textW = plusRect.X - rowRect.X - MathF.Round(16f * s);
             bool previewing = _preview.PreviewAttribute == attr;
             spriteBatch.DrawOutlinedString(
-                font,
+                numericFont,
                 $"{CharacterStatsPreview.NameOf(attr)}  {world.GetAttributePoints(attr)}{(previewing ? " > " + (world.GetAttributePoints(attr) + 1).ToString(CultureInfo.InvariantCulture) : string.Empty)}",
                 new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(9f * s)),
                 previewing ? s_previewText : CarbonUiPalette.TextPrimary,
@@ -247,14 +250,14 @@ internal sealed class CharacterSheetModalWidget
                 1,
                 ts);
             spriteBatch.DrawOutlinedString(
-                font,
-                CarbonUiSkin.TruncateToWidth(font, _preview.DescribePerPoint(attr), textW, ts),
+                uiFont,
+                CarbonUiSkin.TruncateToWidth(uiFont, _preview.DescribePerPoint(attr), textW, ts),
                 new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(36f * s)),
                 CarbonUiPalette.TextMuted,
                 black,
                 1,
                 ts);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, "+", in plusRect, unspentAp > 0 ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, black, layout.TitleScale);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, numericFont, "+", in plusRect, unspentAp > 0 ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, black, layout.TitleScale);
         }
     }
 
@@ -352,7 +355,7 @@ internal sealed class CharacterSheetModalWidget
         _ => 10,
     };
 
-    private void DrawDerivedStatsText(SpriteBatch spriteBatch, BitmapFont font, in PlayerModalLayout layout)
+    private void DrawDerivedStatsText(SpriteBatch spriteBatch, BitmapFont uiFont, BitmapFont numericFont, in PlayerModalLayout layout)
     {
         float s = layout.Scale;
         float ts = layout.TextScale;
@@ -362,7 +365,7 @@ internal sealed class CharacterSheetModalWidget
         if (_preview.Config is null)
         {
             spriteBatch.DrawOutlinedString(
-                font,
+                uiFont,
                 GameText.Get("character.syncing"),
                 new Vector2(statsBox.X + MathF.Round(10f * s), statsBox.Y + MathF.Round(12f * s)),
                 CarbonUiPalette.TextMuted,
@@ -382,22 +385,22 @@ internal sealed class CharacterSheetModalWidget
             RectangleF rowRect = GetDerivedStatRowRect(in layout, row);
             bool changes = _preview.PreviewChanges(statIdx);
             string value = changes ? _preview.FormatStat(statIdx, in next) : _preview.FormatStat(statIdx, in now);
-            float valueW = font.MeasureString(value, scale: ts).Width;
+            float valueW = numericFont.MeasureString(value, scale: ts).Width;
             float valueRight = rowRect.Right - padX;
             float labelX = rowRect.X + padX;
             float labelW = MathF.Max(0f, valueRight - valueW - labelX - MathF.Round(6f * s));
             float textY = rowRect.Y + padY;
 
             spriteBatch.DrawOutlinedString(
-                font,
-                CarbonUiSkin.TruncateToWidth(font, CharacterStatsPreview.StatLabel(statIdx), labelW, ts),
+                uiFont,
+                CarbonUiSkin.TruncateToWidth(uiFont, CharacterStatsPreview.StatLabel(statIdx), labelW, ts),
                 new Vector2(labelX, textY),
                 CarbonUiPalette.TextMuted,
                 black,
                 1,
                 ts);
             spriteBatch.DrawOutlinedString(
-                font,
+                numericFont,
                 value,
                 new Vector2(valueRight - valueW, textY),
                 changes ? s_previewText : CarbonUiPalette.TextPrimary,

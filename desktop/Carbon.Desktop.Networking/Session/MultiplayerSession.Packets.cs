@@ -14,6 +14,7 @@ using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
+using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Contracts.Entities;
@@ -472,6 +473,9 @@ public sealed partial class MultiplayerSession
         _tickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
         _localNetworkId = enter.PlayerNetworkId;
     }
+
+    /// <inheritdoc />
+    public int GetSkillUpgradeCost(byte currentRank) => CharacterProgressionPolicy.GetUpgradeCost(currentRank);
 
     private void ApplyReconnectedWorldState(CharacterEnterWorld enter)
     {
@@ -994,6 +998,16 @@ public sealed partial class MultiplayerSession
                 else if (SkillCatalog.Skills.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef))
                 {
                     caster.ActiveActionKind = MapSkillAnimKind(skillDef.AnimArchetype);
+                    Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : caster.FacingDir;
+                    SkillSpec remoteSpec = skillDef.EvaluateRank(Math.Max((byte)1, pkt.SkillRank));
+                    this.EmitSkillVfxLocked(
+                        caster.Position,
+                        new Vector2(pkt.AimX, pkt.AimY),
+                        aimDir,
+                        skillDef,
+                        in remoteSpec,
+                        caster.NetworkId,
+                        followLocal: false);
                 }
                 else
                 {
@@ -1016,6 +1030,34 @@ public sealed partial class MultiplayerSession
             }
 
             attacker.ApplyAttackPhase(pkt, _tickRate);
+            if (pkt.Phase == AttackPhase.Active && pkt.VisualVfxId != 0 && Enum.IsDefined((VfxClipId)pkt.VisualVfxId))
+            {
+                Vector2 vfxPos = pkt.AttackKind is AttackKind.Spell or AttackKind.Leap
+                    ? attacker.AttackTarget
+                    : attacker.Position + (attacker.AttackDirection * 22f);
+                float rotation = MathF.Atan2(attacker.AttackDirection.Y, attacker.AttackDirection.X);
+                float vfxScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 46f, 0.85f, 2.5f) : 1.0f;
+                _vfxEvents.Add(new WorldVfxEvent((VfxClipId)pkt.VisualVfxId, vfxPos, rotation, vfxScale));
+            }
+            else if (pkt.Phase == AttackPhase.Windup &&
+                     attacker.Rank >= MonsterRank.Elite &&
+                     pkt.AttackKind is AttackKind.Spell or AttackKind.Leap)
+            {
+                _vfxEvents.Add(new WorldVfxEvent(
+                    VfxClipId.SymbolWarningSmall,
+                    attacker.Position + new Vector2(0f, -26f),
+                    0f,
+                    0.95f));
+                float windupSecs = pkt.PhaseDurationTicks / (float)Math.Max(1, (int)_tickRate);
+                float ringScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 48f, 0.75f, 2.0f) : 1.0f;
+                _vfxEvents.Add(new WorldVfxEvent(
+                    VfxClipId.ChargeUpSmall,
+                    attacker.AttackTarget,
+                    0f,
+                    ringScale,
+                    DurationOverrideSeconds: windupSecs > 0.1f ? windupSecs : 0.65f));
+            }
+
             _remoteViewsDirty = true;
         }
     }
@@ -1154,6 +1196,19 @@ public sealed partial class MultiplayerSession
             if (ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _localNetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
             {
                 _strikeImpactEvents.Add(strike);
+            }
+
+            if (pkt.StatusEffectId > 0 &&
+                !pkt.IsKilled &&
+                _statusEffectDefinitions.TryGet(pkt.StatusEffectId, out StatusEffectDefinition stunDef) &&
+                stunDef.Stun)
+            {
+                _vfxEvents.Add(new WorldVfxEvent(
+                    VfxClipId.StunnedStars,
+                    worldPos + new Vector2(0f, -22f),
+                    0f,
+                    0.95f,
+                    DurationOverrideSeconds: MathF.Max(0.45f, stunDef.DurationSeconds)));
             }
 
             bool isHeal = pkt.Damage < 0f;

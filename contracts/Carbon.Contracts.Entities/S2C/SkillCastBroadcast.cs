@@ -32,4 +32,8 @@ public sealed partial class SkillCastBroadcast : PacketBase<SkillCastBroadcast>,
     /// <summary>Target world aim Y coordinate.</summary>
     [SerializeOrder(3)]
     public float AimY { get; set; }
+
+    /// <summary>Learned mastery rank (<c>1..5</c>) for tier-evolved skill VFX (ADR-048).</summary>
+    [SerializeOrder(4)]
+    public byte SkillRank { get; set; } = 1;
 }

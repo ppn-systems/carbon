@@ -506,7 +506,7 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
             ScrollSlotDelta: 0,
             MouseScreenPosition: mouse,
             NumberSlotPressed: null,
-            SkillPressed: null,
+            SkillSlotPressed: null,
             ToggleInventoryPressed: false,
             CycleTargetPressed: false,
             InteractOrPickupPressed: false,

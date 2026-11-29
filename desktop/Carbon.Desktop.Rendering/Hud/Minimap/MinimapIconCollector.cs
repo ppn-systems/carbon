@@ -13,7 +13,7 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Rendering.Hud.Minimap;
 
 /// <summary>
-/// Places minimap markers. Sources are only what the client already holds: villages from the streamed chunks'
+/// Places minimap markers. Sources are only what the client already holds: villages and shrines from the streamed chunks'
 /// points of interest (seed-generated, drawn in the world anyway) and actors from the replicated area-of-interest list.
 /// Nothing outside the AoI is shown, so the minimap reveals no more than the screen around it.
 /// </summary>
@@ -22,7 +22,7 @@ internal static class MinimapIconCollector
     /// <summary>Pixels kept clear of the map edge so markers never straddle the frame.</summary>
     internal const float EdgeInset = 3f;
 
-    /// <summary>Fills <paramref name="destination"/> with markers inside <paramref name="view"/>; villages first (drawn under actors).</summary>
+    /// <summary>Fills <paramref name="destination"/> with markers inside <paramref name="view"/>; landmarks first (drawn under actors).</summary>
     /// <returns>The number of markers written.</returns>
     internal static int Collect(
         ChunkWorld2D? world,
@@ -53,7 +53,17 @@ internal static class MinimapIconCollector
                         PointOfInterest poi = chunk.PointsOfInterest[i];
 
                         // A point of interest is listed by every chunk it overlaps: count it once, from its centre chunk.
-                        if (!IsVillage(poi.Type) || Chunk2D.ToChunkCoord(poi.TileX) != cx || Chunk2D.ToChunkCoord(poi.TileY) != cy)
+                        if (Chunk2D.ToChunkCoord(poi.TileX) != cx || Chunk2D.ToChunkCoord(poi.TileY) != cy)
+                        {
+                            continue;
+                        }
+
+                        MinimapIconKind? kind = IsVillage(poi.Type)
+                            ? MinimapIconKind.Village
+                            : poi.Type == PointOfInterestType.MountainShrine
+                                ? MinimapIconKind.Shrine
+                                : null;
+                        if (kind is null)
                         {
                             continue;
                         }
@@ -61,7 +71,7 @@ internal static class MinimapIconCollector
                         Vector2 p = view.Project(poi.TileX + 0.5f, poi.TileY + 0.5f);
                         if (view.IsInside(p, EdgeInset))
                         {
-                            destination[count++] = new MinimapIcon(MinimapIconKind.Village, p);
+                            destination[count++] = new MinimapIcon(kind.Value, p);
                         }
                     }
                 }
@@ -86,7 +96,7 @@ internal static class MinimapIconCollector
         return count;
     }
 
-    /// <summary>Returns the marker kind of a replicated actor (NPC roles as the session reports them).</summary>
+    /// <summary>Returns the marker kind of a replicated actor (NPC roles and monster rank as the session reports them).</summary>
     internal static MinimapIconKind Classify(in RemoteEntityView entity, INpcCapabilityLookup npcs)
     {
         switch (entity.Kind)
@@ -99,6 +109,12 @@ internal static class MinimapIconCollector
                     ? MinimapIconKind.Blacksmith
                     : (caps & NpcCapabilities.Trader) != 0 ? MinimapIconKind.Trader : MinimapIconKind.Npc;
             case EntityKind.Monster:
+                return entity.Rank switch
+                {
+                    MonsterRank.Boss or MonsterRank.Mythic => MinimapIconKind.MonsterBoss,
+                    MonsterRank.Elite or MonsterRank.Champion => MinimapIconKind.MonsterElite,
+                    MonsterRank.Normal or MonsterRank.Veteran or _ => MinimapIconKind.Monster,
+                };
             case EntityKind.Projectile:
             case EntityKind.LootDrop:
             default:

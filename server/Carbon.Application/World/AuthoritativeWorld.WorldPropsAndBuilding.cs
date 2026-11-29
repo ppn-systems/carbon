@@ -115,7 +115,8 @@ public sealed partial class AuthoritativeWorld
 
                 // Shares the attack cooldown with the tick-path tool swing, so the packet path cannot strike faster
                 // than a normal swing (previously only the global per-connection packet limit applied).
-                if (!this.IsCooldownReadyLocked(state.Entity, AttackAbilityId))
+                if (!this.IsCooldownReadyLocked(state.Entity, AttackAbilityId) ||
+                    !this.IsCooldownReadyLocked(state.Entity, PlayerActionService.ActionLockAbilityId))
                 {
                     return new WorldMutationOutcome(OpStatus.RateLimited, 0);
                 }
@@ -723,6 +724,22 @@ public sealed partial class AuthoritativeWorld
         Vector2 nearest = new(
             Math.Clamp(pos.X, tileX * this.TileSize, (tileX + 1) * this.TileSize),
             Math.Clamp(pos.Y, tileY * this.TileSize, (tileY + 1) * this.TileSize));
+        if (_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision)
+        {
+            float clearRadius = prop.CollisionRadius + 1f;
+            if (Vector2.DistanceSquared(nearest, prop.WorldPosition) < clearRadius * clearRadius)
+            {
+                Vector2 fromProp = pos - prop.WorldPosition;
+                float distFromProp = fromProp.Length();
+                if (distFromProp <= clearRadius)
+                {
+                    return true;
+                }
+
+                nearest = prop.WorldPosition + (fromProp / distFromProp * clearRadius);
+            }
+        }
+
         return _combat.HasLineOfSight(pos, nearest);
     }
 

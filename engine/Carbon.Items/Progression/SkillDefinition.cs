@@ -1,13 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Data.Abstractions;
 
 namespace Carbon.Items.Progression;
 
 /// <summary>
-/// Declarative data-driven skill definition supporting open class-gated skill registration without hardcoding IDs.
+/// Declarative data-driven skill definition supporting race-gated learning, level thresholds, and 3 visual evolution
+/// tiers across ranks <c>1..MaxRank</c> (ADR-048).
 /// </summary>
 public sealed record SkillDefinition(
     ushort Id,
@@ -36,20 +38,76 @@ public sealed record SkillDefinition(
     float SelfHealRatioPerRank,
     float BaseStaminaRestore,
     float StaminaRestorePerRank,
-    float KnockbackSpeed) : IDataDefinition<ushort>
+    float KnockbackSpeed,
+    SkillSchool School = SkillSchool.Melee,
+    ushort MinLevel = 1,
+    ushort[]? AllowedRaceIds = null,
+    float CastRange = 0f,
+    float RadiusPerTier = 0f,
+    byte BaseProjectileCount = 0,
+    byte ProjectilesPerTier = 0,
+    float ProjectileSpeed = 0f,
+    byte ProjectileVisual = 0,
+    string? ProcEffectKey = null,
+    float ProcChance = 0f,
+    byte ProcBaseLevel = 1,
+    VfxClipId Tier1Vfx = VfxClipId.None,
+    VfxClipId Tier2Vfx = VfxClipId.None,
+    VfxClipId Tier3Vfx = VfxClipId.None,
+    VfxClipId AccentVfx = VfxClipId.None,
+    float ManaCostPercent = 0f,
+    float StaminaCostPercent = 0f,
+    float BaseStaminaRestoreRatio = 0f,
+    float StaminaRestoreRatioPerRank = 0f,
+    string UnlockScrollCode = "",
+    float CastLockSeconds = 0.50f) : IDataDefinition<ushort>
 {
-    /// <summary>Evaluates rank-scaled combat &amp; resource costs for <paramref name="rank"/> (<c>1..MaxRank</c>).</summary>
+    /// <summary>Returns whether <paramref name="raceId"/> is permitted to learn this skill (<c>null</c>/empty = all races).</summary>
+    public bool IsAllowedForRace(ushort raceId)
+    {
+        if (this.AllowedRaceIds is null || this.AllowedRaceIds.Length == 0)
+        {
+            return true;
+        }
+
+        ushort target = raceId == 0 ? (ushort)1 : raceId;
+        for (int i = 0; i < this.AllowedRaceIds.Length; i++)
+        {
+            if (this.AllowedRaceIds[i] == target)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Maps learned rank (<c>1..5</c>) to visual/mechanical evolution tier (<c>1</c>: Lv 1–2, <c>2</c>: Lv 3–4, <c>3</c>: Lv 5).</summary>
+    public static byte ResolveTier(byte rank) =>
+        rank >= 5 ? (byte)3 : (rank >= 3 ? (byte)2 : (byte)1);
+
+    /// <summary>Evaluates rank-scaled combat, resource, projectile, and visual tier specs for <paramref name="rank"/>.</summary>
     public SkillSpec EvaluateRank(byte rank)
     {
         byte effRank = Math.Clamp(rank, (byte)1, this.MaxRank);
         int bonusLevels = effRank - 1;
+        byte tier = ResolveTier(effRank);
+        int tierStep = tier - 1;
+
+        VfxClipId primaryVfx = tier switch
+        {
+            3 when this.Tier3Vfx != VfxClipId.None => this.Tier3Vfx,
+            >= 2 when this.Tier2Vfx != VfxClipId.None => this.Tier2Vfx,
+            _ => this.Tier1Vfx,
+        };
+
         return new SkillSpec(
             this.Id,
-            $"{this.DisplayName} [{this.DefaultKeyLabel}]",
+            this.DisplayName,
             ManaCost: this.BaseManaCost + (bonusLevels * this.ManaPerRank),
             StaminaCost: this.BaseStaminaCost + (bonusLevels * this.StaminaCostPerRank),
             CooldownSeconds: MathF.Max(this.MinCooldownSeconds, this.BaseCooldownSeconds - (bonusLevels * this.CooldownReductionPerRank)),
-            Radius: this.Radius,
+            Radius: this.Radius > 0f ? this.Radius + (tierStep * this.RadiusPerTier) : 0f,
             HalfAngleRad: this.HalfAngleRad,
             DamageMultiplier: this.BaseDamageMultiplier > 0f
                 ? this.BaseDamageMultiplier * (1f + (bonusLevels * this.DamageBonusRatioPerRank))
@@ -59,6 +117,18 @@ public sealed record SkillDefinition(
                 : 0f,
             StaminaRestore: this.BaseStaminaRestore > 0f
                 ? this.BaseStaminaRestore + (bonusLevels * this.StaminaRestorePerRank)
-                : 0f);
+                : 0f,
+            VisualTier: tier,
+            ProjectileCount: (byte)(this.BaseProjectileCount + (tierStep * this.ProjectilesPerTier)),
+            CastRange: this.CastRange > 0f ? this.CastRange + (tierStep * 15f) : 0f,
+            ProcLevel: (byte)Math.Clamp(this.ProcBaseLevel + tierStep, 1, 5),
+            PrimaryVfx: primaryVfx,
+            AccentVfx: tier >= 3 ? this.AccentVfx : VfxClipId.None,
+            ManaCostPercent: this.ManaCostPercent,
+            StaminaCostPercent: this.StaminaCostPercent,
+            StaminaRestoreRatio: this.BaseStaminaRestoreRatio > 0f
+                ? this.BaseStaminaRestoreRatio + (bonusLevels * this.StaminaRestoreRatioPerRank)
+                : 0f,
+            CastLockSeconds: this.CastLockSeconds);
     }
 }

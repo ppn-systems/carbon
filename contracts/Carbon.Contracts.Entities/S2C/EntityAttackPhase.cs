@@ -67,4 +67,8 @@ public sealed partial class EntityAttackPhase : PacketBase<EntityAttackPhase>, I
     /// <summary>Normalized progress <c>[0, 1]</c> through the whole attack when this phase starts.</summary>
     [SerializeOrder(11)]
     public float Progress { get; set; }
+
+    /// <summary>Client spritesheet VFX clip ID (<see cref="VfxClipId"/>, ADR-048), or <c>0</c> for generic attack VFX.</summary>
+    [SerializeOrder(12)]
+    public byte VisualVfxId { get; set; }
 }

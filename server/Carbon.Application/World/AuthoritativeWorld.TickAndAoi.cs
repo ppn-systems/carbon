@@ -14,6 +14,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Creatures.Scaling;
 using Carbon.Items.Progression;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Data;
@@ -125,6 +126,7 @@ public sealed partial class AuthoritativeWorld
             {
                 this.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
             }
+            this.ProcessAttackUtilitiesLocked();
             this.BindSpawnedMonstersLocked();
             this.QueueAttackPhasesLocked();
 
@@ -482,7 +484,10 @@ public sealed partial class AuthoritativeWorld
         ulong targetNetId,
         Vector2 defPos,
         float rawDamage,
-        DamageKind kind = DamageKind.Physical)
+        DamageKind kind = DamageKind.Physical,
+        string? attackProcEffectKey = null,
+        float attackProcChance = 1f,
+        byte attackProcLevel = 1)
     {
         if (!_simulation.Entities.IsAlive(targetEntity) || !_simulation.Entities.HasHealth(targetEntity) || victim?.IsDead == true)
         {
@@ -535,8 +540,22 @@ public sealed partial class AuthoritativeWorld
             if (victim is not null && _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorMeta hitter) &&
                 _simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attackerEntity))
             {
-                // ADR-036 D8: the proc level grows with the monster's level (distance from the origin) and with the night now.
-                _ = _statusEffects.OnMonsterHit(targetEntity, targetNetId, attackerEntity, attackerNetId, hitter.ArchetypeId, monsterDamage, hp.Max, _currentTick, hitter.Level, _creatures.Spawner.IsNight);
+                // ADR-036 D8 + ADR-048: proc level scales with monster level, night, and elite rank.
+                _ = _statusEffects.OnMonsterHit(
+                    targetEntity,
+                    targetNetId,
+                    attackerEntity,
+                    attackerNetId,
+                    hitter.ArchetypeId,
+                    monsterDamage,
+                    hp.Max,
+                    _currentTick,
+                    hitter.Level,
+                    _creatures.Spawner.IsNight,
+                    MonsterRankPolicy.GetStatusProcLevelBonus(hitter.Rank),
+                    attackProcEffectKey,
+                    attackProcChance,
+                    attackProcLevel);
             }
         }
 

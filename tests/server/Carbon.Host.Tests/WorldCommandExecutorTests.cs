@@ -180,6 +180,9 @@ public sealed class WorldCommandExecutorTests
         public OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount) =>
             this.Slot($"AllocateCharacterPoint {connectionId} {kind} {targetId} {amount}");
 
+        public OpStatus TryEquipSkillSlot(ulong connectionId, byte barSlotIndex, ushort skillId) =>
+            this.Slot($"EquipSkillSlot {connectionId} {barSlotIndex} {skillId}");
+
         private WorldMutationOutcome Tile(string call)
         {
             this.Calls.Add(call);

@@ -73,6 +73,30 @@ public static class ActionVfxRenderer
                 DrawVitalSurgeAura(batch, origin + new Vector2(0f, -8f), progress, alpha);
                 break;
 
+            case ActionAnimationKind.EarthSlam:
+                DrawMonsterHeavySlam(batch, origin, dir, progress, alpha);
+                break;
+
+            case ActionAnimationKind.ShadowDash:
+                DrawSwordCleaveRibbon(batch, origin + new Vector2(0f, -6f), baseAngle, progress, comboStep, alpha);
+                break;
+
+            case ActionAnimationKind.VolleyShot:
+                DrawBowReleaseStreak(batch, origin + new Vector2(0f, -6f), dir, progress, alpha);
+                break;
+
+            case ActionAnimationKind.FlameBurst:
+                DrawMonsterSpellCastBurst(batch, origin + new Vector2(0f, -8f), dir, progress, alpha);
+                break;
+
+            case ActionAnimationKind.LightningStrike:
+                DrawArcaneNovaCone(batch, origin + new Vector2(0f, -6f), baseAngle, progress, alpha);
+                break;
+
+            case ActionAnimationKind.GuardAegis:
+                DrawVitalSurgeAura(batch, origin + new Vector2(0f, -8f), progress, alpha);
+                break;
+
             case ActionAnimationKind.BowShot:
                 DrawBowReleaseStreak(batch, origin + new Vector2(0f, -6f), dir, progress, alpha);
                 break;

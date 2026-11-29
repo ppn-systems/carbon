@@ -81,4 +81,7 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Respawn a dead player at the sanctuary (ADR-031).</summary>
     Respawn = 31,
+
+    /// <summary>Equip or clear a skill on the 5-slot active bar (<c>Arg0</c>=slotIndex, <c>Arg1</c>=skillId) (ADR-048).</summary>
+    EquipSkillSlot = 32,
 }

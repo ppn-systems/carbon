@@ -65,27 +65,82 @@ public sealed partial class MultiplayerSession
         _localFacingDir = _lastAttackDir;
 
         ItemSlot activeSlot;
+        ItemArchetype? archetype = null;
+        bool hasArchetype;
         ulong targetNetId;
+        bool skillUnlocked;
+        ushort skillRank;
+        ushort playerLevel;
+        float food;
+        float maxFood;
+        float hp;
+        float maxHp;
+        float mana;
+        float maxMana;
+        float maxSta;
+        bool onActionLock;
         lock (_worldGate)
         {
             activeSlot = _inventory.GetSlot(_selectedSlot);
+            hasArchetype = activeSlot.ItemId > 0 && _items.Rules.Items.TryGet(activeSlot.ItemId, out archetype);
+            if (!hasArchetype)
+            {
+                archetype = null;
+            }
+
             targetNetId = _lockedTargetNetworkId;
+            onActionLock = _local.SkillActionLockRemaining > 0.02f;
+            skillUnlocked = hasArchetype && archetype is { UnlocksSkillId: > 0 } &&
+                (_local.Progression.IsSkillUnlocked(archetype.UnlocksSkillId) || _local.Progression.GetSkillRank(archetype.UnlocksSkillId) > 0);
+            skillRank = 0;
+            playerLevel = _local.Level;
+            food = _local.Food;
+            maxFood = _local.MaxFood;
+            hp = _local.Health;
+            maxHp = _local.MaxHealth;
+            mana = _local.Mana;
+            maxMana = _local.MaxMana;
+            maxSta = _local.MaxStamina;
         }
 
-        bool hasArchetype = _items.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? archetype);
+        _ = skillRank;
         if (hasArchetype && archetype is { Category: ItemCategory.Consumable })
         {
+            if (archetype.UnlocksSkillId > 0)
+            {
+                if (skillUnlocked)
+                {
+                    lock (_worldGate)
+                    {
+                        _hudNotifications.Add(GameText.Get("hud.skills.scroll_already_unlocked"));
+                    }
+
+                    return false;
+                }
+
+                if (!SkillCatalog.Skills.TryGet(archetype.UnlocksSkillId, out SkillDefinition? scrollSkill) ||
+                    scrollSkill is null ||
+                    !scrollSkill.IsAllowedForRace(this.LocalPlayerRaceId) ||
+                    playerLevel < scrollSkill.MinLevel)
+                {
+                    lock (_worldGate)
+                    {
+                        _hudNotifications.Add(GameText.Format("hud.skills.req_level", new TextArg("level", scrollSkill?.MinLevel ?? 1)));
+                    }
+
+                    return false;
+                }
+            }
+
             bool healsHp = archetype.HealHealth > 0f;
             bool healsMp = archetype.RestoreMana > 0f;
             bool healsStam = archetype.RestoreStamina > 0f;
-            // Edible consumables also restore food, so only refuse when the hunger meter is (nearly) full too;
-            // the server's overeating cap is 90 %.
-            bool foodFull = _local.Food >= _local.MaxFood * 0.9f;
+            bool foodFull = food >= maxFood * 0.9f;
             if ((healsHp || healsMp || healsStam) &&
                 foodFull &&
-                (!healsHp || _local.Health >= _local.MaxHealth - 0.5f) &&
-                (!healsMp || _local.Mana >= _local.MaxMana - 0.5f) &&
-                (!healsStam || _stamina.Current >= _local.MaxStamina - 0.5f))
+                (!healsHp || hp >= maxHp - 0.5f) &&
+                (!healsMp || mana >= maxMana - 0.5f) &&
+                (!healsStam || _stamina.Current >= maxSta - 0.5f))
             {
                 lock (_worldGate)
                 {
@@ -94,6 +149,10 @@ public sealed partial class MultiplayerSession
 
                 return false;
             }
+        }
+        else if (onActionLock)
+        {
+            return false;
         }
 
         // ADR-033 amendment: a melee, tool or bare-hand whiff is free, so only the server knows whether an exhausted swing
@@ -105,7 +164,7 @@ public sealed partial class MultiplayerSession
         }
 
         if (hasArchetype && archetype is { ProjectileSpeed: > 0f, AttackManaCost: > 0f } &&
-            _local.Mana < archetype.AttackManaCost)
+            mana < archetype.AttackManaCost)
         {
             lock (_worldGate)
             {
@@ -184,12 +243,29 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (!SkillCatalog.CanCharacterAccessSkill(skillDef, _local.Class, _local.Traits, this.LocalUnlockedSkillMask))
+        bool raceAllowed;
+        byte rank;
+        float currentMana;
+        float maxMana;
+        float maxStamina;
+        float skillCd;
+        float actionLock;
+        lock (_worldGate)
+        {
+            raceAllowed = SkillCatalog.CanRaceAccessSkill(skillDef, this.LocalPlayerRaceId, _local.Level, _local.Class, _local.Traits, _local.Progression.UnlockedSkillMask);
+            rank = _local.Progression.GetSkillRank(skillId);
+            currentMana = _local.Mana;
+            maxMana = _local.MaxMana;
+            maxStamina = _local.MaxStamina;
+            skillCd = _local.SkillCooldowns.GetValueOrDefault(skillId);
+            actionLock = _local.SkillActionLockRemaining;
+        }
+
+        if (!raceAllowed)
         {
             return false;
         }
 
-        byte rank = this.GetSkillRank(skillId);
         if (rank == 0)
         {
             lock (_worldGate)
@@ -201,12 +277,14 @@ public sealed partial class MultiplayerSession
         }
 
         SkillSpec spec = skillDef.EvaluateRank(rank);
-        if (this.GetSkillCooldown(skillId) > 0.05f)
+        if (skillCd > 0.05f || actionLock > 0.02f)
         {
             return false;
         }
 
-        if (_local.Mana < spec.ManaCost)
+        float manaCost = spec.ComputeManaCost(maxMana);
+        float staminaCost = spec.ComputeStaminaCost(maxStamina);
+        if (currentMana < manaCost)
         {
             lock (_worldGate)
             {
@@ -216,15 +294,14 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (!this.TryPredictStaminaSpend(spec.StaminaCost))
+        if (!this.TryPredictStaminaSpend(staminaCost))
         {
             return false;
         }
 
-        _local.SpendMana(spec.ManaCost);
         lock (_worldGate)
         {
-            _local.SkillCooldowns[skillId] = spec.CooldownSeconds;
+            _local.RecordPredictedCast(skillId, spec.CooldownSeconds, spec.CastLockSeconds, manaCost);
         }
 
         Vector2 pos = this.LocalPlayerInterpolatedPosition;
@@ -257,9 +334,96 @@ public sealed partial class MultiplayerSession
             _attackSwingTimer = duration;
         }
 
+        lock (_worldGate)
+        {
+            this.EmitSkillVfxLocked(pos, aimWorldPosition, aimDir, skillDef, in spec, followEntityId: 0UL, followLocal: true);
+        }
+
         byte abilityCode = AbilityInputEncoding.EncodeSkill(skillId);
         _ = this.DispatchAttackInputAsync(targetNetId, aimWorldPosition, abilityCode);
         return true;
+    }
+
+    private void EmitSkillVfxLocked(
+        Vector2 origin,
+        Vector2 aimTarget,
+        Vector2 aimDir,
+        SkillDefinition skillDef,
+        in SkillSpec spec,
+        ulong followEntityId,
+        bool followLocal)
+    {
+        if (spec.PrimaryVfx == VfxClipId.None)
+        {
+            return;
+        }
+
+        byte tier = spec.VisualTier;
+        float tierScale = tier switch
+        {
+            >= 3 => 1.30f,
+            2 => 1.05f,
+            _ => 0.78f,
+        };
+
+        float rotation = skillDef.EffectKind is SkillEffectKind.ArcStrike or SkillEffectKind.ProjectileVolley or SkillEffectKind.DashStrike
+            ? MathF.Atan2(aimDir.Y, aimDir.X)
+            : 0f;
+        if (skillDef.Id == SkillCatalog.WhirlwindId)
+        {
+            rotation = 0f;
+        }
+
+        Vector2 vfxPos = origin + new Vector2(0f, -8f);
+        if (skillDef.EffectKind == SkillEffectKind.GroundNova)
+        {
+            float aimDist = Vector2.Distance(origin, aimTarget);
+            float clamped = MathF.Min(aimDist, spec.CastRange > 0f ? spec.CastRange : 200f);
+            vfxPos = origin + (aimDir * clamped);
+        }
+        else if (skillDef.EffectKind == SkillEffectKind.DashStrike)
+        {
+            float dash = spec.CastRange > 0f ? spec.CastRange : 72f;
+            _vfxEvents.Add(new WorldVfxEvent(VfxClipId.WarpDashLarge, vfxPos, rotation, tierScale * 0.75f, DelaySeconds: 0f));
+            vfxPos += aimDir * dash;
+        }
+
+        bool follow = skillDef.EffectKind is SkillEffectKind.SelfRestore or SkillEffectKind.SelfBuff;
+        uint primaryTint = tier >= 3
+            ? WorldVfxEvent.PackRgba(255, 248, 220, 255)
+            : WorldVfxEvent.ColorWhite;
+
+        _vfxEvents.Add(new WorldVfxEvent(
+            spec.PrimaryVfx,
+            vfxPos,
+            rotation,
+            tierScale,
+            primaryTint,
+            FollowEntityId: follow && !followLocal ? followEntityId : 0UL,
+            FollowLocalPlayer: follow && followLocal));
+
+        if (tier >= 2 && skillDef.EffectKind is SkillEffectKind.GroundNova or SkillEffectKind.ArcStrike && skillDef.Id != SkillCatalog.WhirlwindId)
+        {
+            _vfxEvents.Add(new WorldVfxEvent(
+                VfxClipId.ChargeUpSmall,
+                origin + new Vector2(0f, -8f),
+                0f,
+                tier >= 3 ? 1.1f : 0.85f,
+                FollowEntityId: followLocal ? 0UL : followEntityId,
+                FollowLocalPlayer: followLocal));
+        }
+
+        if (spec.AccentVfx != VfxClipId.None)
+        {
+            _vfxEvents.Add(new WorldVfxEvent(
+                spec.AccentVfx,
+                vfxPos,
+                rotation,
+                tierScale * 1.1f,
+                DelaySeconds: 0.11f,
+                FollowEntityId: follow && !followLocal ? followEntityId : 0UL,
+                FollowLocalPlayer: follow && followLocal));
+        }
     }
 
     /// <inheritdoc/>
@@ -675,6 +839,30 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
+    public bool TryEquipSkillSlot(byte slotIndex, ushort skillId)
+    {
+        if (!this.IsReady ||
+            _tcpSession is not { IsConnected: true } ||
+            slotIndex >= CharacterProgressionState.MaxEquippedSkillSlots)
+        {
+            return false;
+        }
+
+        lock (_worldGate)
+        {
+            if (skillId != 0 && _local.Progression.GetSkillRank(skillId) == 0)
+            {
+                return false;
+            }
+
+            _local.Progression.SetEquippedSkill(slotIndex, skillId);
+        }
+
+        _ = this.DispatchEquipSkillAsync(slotIndex, skillId);
+        return true;
+    }
+
+    /// <inheritdoc/>
     public bool TryToggleRest()
     {
         if (!this.IsReady || _tcpSession is not { IsConnected: true })
@@ -811,6 +999,21 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
+    public void DrainVfxEvents(List<WorldVfxEvent> destination)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        lock (_worldGate)
+        {
+            for (int i = 0; i < _vfxEvents.Count; i++)
+            {
+                destination.Add(_vfxEvents[i]);
+            }
+
+            _vfxEvents.Clear();
+        }
+    }
+
+    /// <inheritdoc/>
     public void DrainItemBreakEvents(List<ItemBreakEvent> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
@@ -925,7 +1128,7 @@ public sealed partial class MultiplayerSession
             }
         }
 
-        if (!found)
+        if (!found || this.SkillActionLockRemaining > 0.02f)
         {
             return false;
         }
@@ -1195,6 +1398,15 @@ public sealed partial class MultiplayerSession
         await this.SendTcpPacketAsync(p).ConfigureAwait(false);
     }
 
+    private async Task DispatchEquipSkillAsync(byte slotIndex, ushort skillId)
+    {
+        using PacketScope<EntityEquipSkill> lease = PacketFactory<EntityEquipSkill>.Acquire();
+        EntityEquipSkill p = lease.Value;
+        p.SlotIndex = slotIndex;
+        p.SkillId = skillId;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
     private async Task DispatchRestRequestAsync(bool rest)
     {
         using PacketScope<EntityRestRequest> lease = PacketFactory<EntityRestRequest>.Acquire();
@@ -1337,6 +1549,12 @@ public sealed partial class MultiplayerSession
     {
         SkillAnimArchetype.SpinSlash => ActionAnimationKind.SpinSlash,
         SkillAnimArchetype.ArcaneWave => ActionAnimationKind.ArcaneWave,
+        SkillAnimArchetype.EarthSlam => ActionAnimationKind.EarthSlam,
+        SkillAnimArchetype.ShadowDash => ActionAnimationKind.ShadowDash,
+        SkillAnimArchetype.VolleyShot => ActionAnimationKind.VolleyShot,
+        SkillAnimArchetype.FlameBurst => ActionAnimationKind.FlameBurst,
+        SkillAnimArchetype.LightningStrike => ActionAnimationKind.LightningStrike,
+        SkillAnimArchetype.GuardAegis => ActionAnimationKind.GuardAegis,
         SkillAnimArchetype.SelfAura or _ => ActionAnimationKind.SelfAura,
     };
 
@@ -1361,6 +1579,12 @@ public sealed partial class MultiplayerSession
         ActionAnimationKind.SpinSlash => 0.42f,
         ActionAnimationKind.ArcaneWave => 0.45f,
         ActionAnimationKind.SelfAura => 0.48f,
+        ActionAnimationKind.EarthSlam => 0.46f,
+        ActionAnimationKind.ShadowDash => 0.32f,
+        ActionAnimationKind.VolleyShot => 0.30f,
+        ActionAnimationKind.FlameBurst => 0.38f,
+        ActionAnimationKind.LightningStrike => 0.38f,
+        ActionAnimationKind.GuardAegis => 0.48f,
         ActionAnimationKind.SwordSlash
             or ActionAnimationKind.MonsterStrike
             or ActionAnimationKind.MonsterBowShot

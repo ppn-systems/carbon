@@ -142,6 +142,24 @@
       "level": 50,
       "accentColor": "#0EA5E9",
       "file": "monsters/abyss_leviathan.cvg.json"
+    },
+    {
+      "archetypeId": 115,
+      "id": "crimson_overlord",
+      "title": "Crimson Overlord",
+      "subtitle": "VOLCANIC WARLORD BOSS",
+      "level": 60,
+      "accentColor": "#F97316",
+      "file": "monsters/crimson_overlord.cvg.json"
+    },
+    {
+      "archetypeId": 116,
+      "id": "glacial_titan",
+      "title": "Glacial Titan",
+      "subtitle": "FROST CITADEL BOSS",
+      "level": 60,
+      "accentColor": "#38BDF8",
+      "file": "monsters/glacial_titan.cvg.json"
     }
   ],
   "npcs": [
@@ -898,6 +916,78 @@
       "tier": 3,
       "accentColor": "#22D3EE",
       "file": "items/crystal_hammer.cvg.json"
+    },
+    {
+      "itemId": 222,
+      "id": "scroll_whirlwind",
+      "displayName": "Skill Scroll: Whirlwind",
+      "tier": 1,
+      "accentColor": "#38BDF8",
+      "file": "items/scroll_whirlwind.cvg.json"
+    },
+    {
+      "itemId": 223,
+      "id": "scroll_arcane_nova",
+      "displayName": "Skill Scroll: Arcane Nova",
+      "tier": 1,
+      "accentColor": "#A855F7",
+      "file": "items/scroll_arcane_nova.cvg.json"
+    },
+    {
+      "itemId": 224,
+      "id": "scroll_vital_surge",
+      "displayName": "Skill Scroll: Vital Surge",
+      "tier": 1,
+      "accentColor": "#34D399",
+      "file": "items/scroll_vital_surge.cvg.json"
+    },
+    {
+      "itemId": 225,
+      "id": "scroll_earthshatter",
+      "displayName": "Skill Scroll: Earthshatter Slam",
+      "tier": 2,
+      "accentColor": "#F97316",
+      "file": "items/scroll_earthshatter.cvg.json"
+    },
+    {
+      "itemId": 226,
+      "id": "scroll_shadow_dash",
+      "displayName": "Skill Scroll: Shadow Dash",
+      "tier": 2,
+      "accentColor": "#C084FC",
+      "file": "items/scroll_shadow_dash.cvg.json"
+    },
+    {
+      "itemId": 227,
+      "id": "scroll_venom_volley",
+      "displayName": "Skill Scroll: Venom Volley",
+      "tier": 2,
+      "accentColor": "#84CC16",
+      "file": "items/scroll_venom_volley.cvg.json"
+    },
+    {
+      "itemId": 228,
+      "id": "scroll_flame_burst",
+      "displayName": "Skill Scroll: Flame Burst",
+      "tier": 3,
+      "accentColor": "#EF4444",
+      "file": "items/scroll_flame_burst.cvg.json"
+    },
+    {
+      "itemId": 229,
+      "id": "scroll_thunderstrike",
+      "displayName": "Skill Scroll: Thunderstrike",
+      "tier": 3,
+      "accentColor": "#38BDF8",
+      "file": "items/scroll_thunderstrike.cvg.json"
+    },
+    {
+      "itemId": 230,
+      "id": "scroll_iron_aegis",
+      "displayName": "Skill Scroll: Iron Aegis",
+      "tier": 2,
+      "accentColor": "#FACC15",
+      "file": "items/scroll_iron_aegis.cvg.json"
     }
   ],
   "props": [
@@ -1354,6 +1444,14 @@
     {
       "id": "status_rested",
       "file": "ui/status_rested.cvg.json"
+    },
+    {
+      "id": "status_iron_aegis",
+      "file": "ui/status_iron_aegis.cvg.json"
+    },
+    {
+      "id": "status_war_haste",
+      "file": "ui/status_war_haste.cvg.json"
     },
     {
       "id": "repair",

@@ -20,6 +20,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
 using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -71,6 +72,113 @@ public sealed class PlayerActionServiceTests
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(2);
         h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Attack_SkillScroll_UnlocksOnceAutoEquipsAndRefusesDuplicateReuse()
+    {
+        Harness h = new();
+        uint scrollId = h.Rules.ItemCatalog.ResolveId("scroll_whirlwind");
+        h.Hold(new ItemSlot(scrollId, 2));
+        h.Player.PendingAttackAbility = 0;
+
+        h.Actions.Attack(h.Player);
+
+        h.Player.Progression.GetSkillRank(SkillCatalog.WhirlwindId).Should().Be(1);
+        h.Player.Progression.IsSkillUnlocked(SkillCatalog.WhirlwindId).Should().BeTrue();
+        h.Player.Progression.GetEquippedSkill(0).Should().Be(SkillCatalog.WhirlwindId);
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1, "consuming one scroll unlocks the skill once");
+
+        // Advance cooldown past consumable delay and attempt to use the second scroll copy -> must refuse and keep stack = 1!
+        for (int i = 0; i < 60; i++)
+        {
+            h.Tick += 1;
+        }
+
+        h.Player.PendingAttackAbility = 0;
+        h.Actions.Attack(h.Player);
+
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1, "an already-unlocked skill scroll cannot be reused or wasted");
+    }
+
+    [Fact]
+    public void UseSkill_PercentageCostAndStaminaRestore_ScaleWithMaxPools()
+    {
+        Harness h = new();
+        h.Player.Level = 5;
+        h.Player.Progression.SetSkillRank(SkillCatalog.VitalSurgeId, 1);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.VitalSurgeId);
+        h.Host.RecomputeDerivedStats(h.Player);
+        h.Player.RestoreMana(999f);
+        h.Player.CurrentStamina = 10f;
+        float maxMana = h.Player.Stats.MaxMana;
+        float maxSta = h.Player.Stats.MaxStamina;
+        SkillCatalog.Skills.TryGet(SkillCatalog.VitalSurgeId, out SkillDefinition? vitalDef).Should().BeTrue();
+        SkillSpec spec = vitalDef!.EvaluateRank(1);
+        float expectedMpCost = spec.ComputeManaCost(maxMana);
+
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.VitalSurgeId);
+        h.Actions.Attack(h.Player);
+
+        h.Player.CurrentMana.Should().BeApproximately(maxMana - expectedMpCost, 0.5f);
+        h.Player.CurrentStamina.Should().BeGreaterThan(10f + (maxSta * 0.25f));
+    }
+
+    [Fact]
+    public void UseSkill_StartsPerSkillCastLock_BlockingSkillChainingAndNormalAttacks()
+    {
+        Harness h = new();
+        h.Player.Level = 15;
+        h.Player.Progression.SetSkillRank(SkillCatalog.ShadowDashId, 1);
+        h.Player.Progression.SetSkillRank(SkillCatalog.ThunderstrikeId, 1);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.ShadowDashId);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.ThunderstrikeId);
+        h.Host.RecomputeDerivedStats(h.Player);
+        h.Player.RestoreMana(999f);
+        h.Player.RestoreStamina(999f);
+        h.Hold(new ItemSlot(h.Find(i => i.BaseDamage > 0f && i.ProjectileSpeed <= 0f).Id, 1));
+        Entity mob = h.SpawnMonster(health: 500f);
+        h.Simulation.Entities.SetTransform(mob, new Transform2D(new Vector2(20f, 0f)));
+
+        SkillCatalog.Skills.TryGet(SkillCatalog.ThunderstrikeId, out SkillDefinition? thunderDef).Should().BeTrue();
+        SkillCatalog.Skills.TryGet(SkillCatalog.ShadowDashId, out SkillDefinition? dashDef).Should().BeTrue();
+        uint thunderLockTicks = (uint)MathF.Ceiling(thunderDef!.CastLockSeconds * 30f);
+        uint dashLockTicks = (uint)MathF.Ceiling(dashDef!.CastLockSeconds * 30f);
+
+        // Heavy skill (Thunderstrike, 1.00s cast lock = 30 ticks at 30 Hz) locks skill chaining and normal attacks.
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.ThunderstrikeId);
+        h.Actions.Attack(h.Player);
+        float manaAfterThunder = h.Player.CurrentMana;
+
+        h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeFalse();
+
+        // Advance 5 ticks (~0.17s) inside lock: ShadowDash must be blocked, and normal attack must be blocked.
+        h.Tick += 5;
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.ShadowDashId);
+        h.Actions.Attack(h.Player);
+        h.Player.CurrentMana.Should().Be(manaAfterThunder, "chaining a second skill during cast lock must be rejected");
+        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + SkillCatalog.ShadowDashId).Should().BeTrue();
+
+        h.Player.PendingAttackAbility = 0;
+        h.Actions.Attack(h.Player);
+        h.Simulation.Entities.GetHealth(mob).Current.Should().Be(500f, "basic attacks must be locked while skill cast lock is active");
+
+        // Advance past Thunderstrike's cast lock: normal attack and ShadowDash unlock cleanly.
+        h.Tick += thunderLockTicks - 4;
+        h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeTrue();
+
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.ShadowDashId);
+        h.Actions.Attack(h.Player);
+        h.Player.CurrentMana.Should().BeLessThan(manaAfterThunder, "second skill succeeds once cast lock expires");
+        h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeFalse("ShadowDash starts its shorter 0.45s cast lock");
+
+        // Advance past ShadowDash's shorter lock -> normal attack works again.
+        h.Tick += dashLockTicks + 1;
+        h.Simulation.Entities.SetTransform(mob, new Transform2D(h.Simulation.Entities.GetTransform(h.Player.Entity).Position + new Vector2(18f, 0f)));
+        h.Player.PendingAttackAim = h.Simulation.Entities.GetTransform(mob).Position;
+        h.Player.PendingAttackAbility = 0;
+        h.Actions.Attack(h.Player);
+        h.Simulation.Entities.GetHealth(mob).Current.Should().BeLessThan(500f, "normal attack works again once cast lock expires");
     }
 
     [Fact]
@@ -500,7 +608,7 @@ public sealed class PlayerActionServiceTests
 
         public ItemRules Rules { get; } = ItemRules.LoadShippedDefaults();
 
-        public ulong Tick { get; } = 1000UL;
+        public ulong Tick { get; set; } = 1000UL;
 
         public WorldSimulation Simulation { get; } = new();
 
@@ -586,6 +694,20 @@ public sealed class PlayerActionServiceTests
         }
 
         public void BroadcastEquipment(PlayerState state) => this.EquipmentBroadcasts++;
+
+        public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec)
+        {
+        }
+
+        public int SkillProcCalls { get; private set; }
+
+        public int SkillProcTargets { get; private set; }
+
+        public void ApplySkillProcToMonsters(PlayerState state, SkillDefinition skill, in SkillSpec spec, ReadOnlySpan<Entity> targets)
+        {
+            this.SkillProcCalls++;
+            this.SkillProcTargets += targets.Length;
+        }
     }
 
     private sealed class NoProjectileHits : IProjectileHitHandler
@@ -595,5 +717,45 @@ public sealed class PlayerActionServiceTests
         }
 
         public bool TryHitPlayer(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd) => false;
+    }
+
+    [Fact]
+    public void UseSkill_LearnedButNotEquippedOnBar_IsRejected()
+    {
+        Harness h = new();
+        h.Player.Level = 15;
+        h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, 1);
+        h.Host.RecomputeDerivedStats(h.Player);
+        h.Player.RestoreMana(999f);
+        h.Player.RestoreStamina(999f);
+        float manaBefore = h.Player.CurrentMana;
+
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId);
+        h.Actions.Attack(h.Player);
+
+        h.Player.CurrentMana.Should().Be(manaBefore, "unequipped skills cannot be triggered by packet spoofing");
+        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + SkillCatalog.WhirlwindId).Should().BeTrue();
+    }
+
+    [Fact]
+    public void UseSkill_InvulnerableTarget_DoesNotApplySkillProcs()
+    {
+        Harness h = new();
+        h.Player.Level = 15;
+        h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, 1);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.WhirlwindId);
+        h.Host.RecomputeDerivedStats(h.Player);
+        h.Player.RestoreMana(999f);
+        h.Player.RestoreStamina(999f);
+        h.Hold(new ItemSlot(h.Find(i => i.BaseDamage > 0f && i.ProjectileSpeed <= 0f).Id, 1));
+
+        Entity mob = h.SpawnMonster(health: 500f);
+        h.Simulation.Entities.SetTransform(mob, new Transform2D(new Vector2(20f, 0f)));
+        h.Simulation.Entities.SetComponent(mob, new Carbon.Combat.Components.CombatStateComponent(Carbon.Combat.Statuses.CrowdControlMask.Invulnerable));
+
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId);
+        h.Actions.Attack(h.Player);
+
+        h.Host.SkillProcTargets.Should().Be(0, "invulnerable targets take zero damage and must not receive skill status procs");
     }
 }

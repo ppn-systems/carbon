@@ -20,6 +20,8 @@ namespace Carbon.Desktop.Networking.Player;
 internal sealed class LocalPlayerState
 {
     private readonly List<ushort> _cooldownKeyScratch = new(8);
+    private readonly List<KeyValuePair<ushort, float>> _graceCooldownScratch = new(8);
+    private float _predictionGraceSeconds;
     private long _gold;
     private long _diamonds;
     private CharacterLook _look;
@@ -90,6 +92,12 @@ internal sealed class LocalPlayerState
 
     public Dictionary<ushort, float> SkillCooldowns { get; } = new(8);
 
+    /// <summary>Gets or sets the remaining shared active-skill cast lock in seconds.</summary>
+    public float SkillActionLockRemaining { get; set; }
+
+    /// <summary>Gets or sets the full duration of the current active-skill cast lock in seconds.</summary>
+    public float SkillActionLockDuration { get; set; }
+
     /// <summary>Resets all local player fields to their pre-world defaults.</summary>
     public void Reset()
     {
@@ -110,6 +118,8 @@ internal sealed class LocalPlayerState
         _look = default;
         this.Progression.Clear();
         this.SkillCooldowns.Clear();
+        this.SkillActionLockRemaining = 0f;
+        this.SkillActionLockDuration = 0f;
     }
 
     /// <summary>Populates local character state from a <see cref="CharacterEnterWorld"/> response.</summary>
@@ -138,6 +148,8 @@ internal sealed class LocalPlayerState
         this.Class = (HeroArchetypeClass)enter.ClassId;
         this.Traits = enter.Traits;
         this.SkillCooldowns.Clear();
+        this.SkillActionLockRemaining = 0f;
+        this.SkillActionLockDuration = 0f;
         _ = CharacterProgressionBinaryCodec.TryDeserializeInto(enter.ProgressionBlob.Span, this.Progression);
         if (enter.UnlockedSkillMask != 0UL)
         {
@@ -192,12 +204,15 @@ internal sealed class LocalPlayerState
             xpGain = prevThresh - Math.Min(prevXp, prevThresh) + pkt.Experience;
         }
 
+        bool inPredictionGrace = _predictionGraceSeconds > 0f;
+        float prevMana = this.Mana;
+
         this.Level = Math.Max((ushort)1, pkt.Level);
         this.Experience = pkt.Experience;
         this.XpToNext = Math.Max(1U, pkt.XpToNextLevel);
         this.Health = pkt.CurrentHealth;
         this.MaxHealth = MathF.Max(1f, pkt.MaxHealth);
-        this.Mana = pkt.CurrentMana;
+        this.Mana = inPredictionGrace ? MathF.Min(prevMana, pkt.CurrentMana) : pkt.CurrentMana;
         this.MaxMana = MathF.Max(1f, pkt.MaxMana);
         this.MaxStamina = MathF.Max(1f, pkt.MaxStamina);
         this.Defense = pkt.Defense;
@@ -225,17 +240,76 @@ internal sealed class LocalPlayerState
         this.UnspentSkillPoints = pkt.UnspentSkillPoints;
         _ = CharacterProgressionBinaryCodec.TryDeserializeInto(pkt.ProgressionBlob.Span, this.Progression);
         this.Progression.SetUnlockedSkillMask(this.Progression.UnlockedSkillMask | pkt.UnlockedSkillMask);
+        if (pkt.EquippedSkillIds.Length > 0)
+        {
+            ReadOnlySpan<ushort> eq = pkt.EquippedSkillIds.Span;
+            int eqCount = Math.Min(eq.Length, CharacterProgressionState.MaxEquippedSkillSlots);
+            for (int i = 0; i < eqCount; i++)
+            {
+                if (this.Progression.GetEquippedSkill(i) != eq[i])
+                {
+                    this.Progression.SetEquippedSkill(i, eq[i]);
+                }
+            }
+        }
+
+        _graceCooldownScratch.Clear();
+        if (inPredictionGrace)
+        {
+            foreach (KeyValuePair<ushort, float> kvp in this.SkillCooldowns)
+            {
+                _graceCooldownScratch.Add(kvp);
+            }
+        }
 
         this.SkillCooldowns.Clear();
+        float syncedLock = 0f;
         ReadOnlySpan<ushort> cdIds = pkt.CooldownSkillIds.Span;
         ReadOnlySpan<float> cdSecs = pkt.CooldownRemainingSeconds.Span;
         int cdLen = Math.Min(cdIds.Length, cdSecs.Length);
         for (int cIdx = 0; cIdx < cdLen; cIdx++)
         {
-            if (cdSecs[cIdx] > 0f)
+            if (cdSecs[cIdx] <= 0f)
+            {
+                continue;
+            }
+
+            if (cdIds[cIdx] == AbilityInputEncoding.ActionLockCooldownId)
+            {
+                syncedLock = cdSecs[cIdx];
+            }
+            else
             {
                 this.SkillCooldowns[cdIds[cIdx]] = cdSecs[cIdx];
             }
+        }
+
+        if (syncedLock > 0f)
+        {
+            // Server has acknowledged an active cast: end prediction grace and trust authoritative lock/cooldowns.
+            _predictionGraceSeconds = 0f;
+            this.SkillActionLockRemaining = syncedLock;
+            if (syncedLock > this.SkillActionLockDuration)
+            {
+                this.SkillActionLockDuration = syncedLock;
+            }
+        }
+        else if (inPredictionGrace)
+        {
+            // Preserve recently predicted cooldowns & cast lock if this sync packet left the server before the cast arrived.
+            for (int g = 0; g < _graceCooldownScratch.Count; g++)
+            {
+                (ushort gSkill, float gSec) = _graceCooldownScratch[g];
+                if (!this.SkillCooldowns.ContainsKey(gSkill) && gSec > 0.05f)
+                {
+                    this.SkillCooldowns[gSkill] = gSec;
+                }
+            }
+        }
+        else
+        {
+            this.SkillActionLockRemaining = 0f;
+            this.SkillActionLockDuration = 0f;
         }
 
         return xpGain;
@@ -259,10 +333,44 @@ internal sealed class LocalPlayerState
         }
     }
 
-    /// <summary>Advances active client-predicted skill cooldown timers without allocating.</summary>
+    /// <summary>Applies local mana, cooldown, and cast-lock prediction with a short RTT grace window.</summary>
+    public void RecordPredictedCast(ushort skillId, float cooldownSeconds, float lockSeconds, float manaCost)
+    {
+        this.SpendMana(manaCost);
+        this.SkillCooldowns[skillId] = cooldownSeconds;
+        this.SkillActionLockRemaining = lockSeconds;
+        this.SkillActionLockDuration = lockSeconds;
+        _predictionGraceSeconds = 0.30f;
+    }
+
+    /// <summary>Advances active client-predicted skill cooldown and cast-lock timers without allocating.</summary>
     public void TickCooldowns(float deltaSeconds)
     {
-        if (this.SkillCooldowns.Count == 0 || deltaSeconds <= 0f)
+        if (deltaSeconds <= 0f)
+        {
+            return;
+        }
+
+        if (_predictionGraceSeconds > 0f)
+        {
+            _predictionGraceSeconds = MathF.Max(0f, _predictionGraceSeconds - deltaSeconds);
+        }
+
+        if (this.SkillActionLockRemaining > 0f)
+        {
+            float nextLock = this.SkillActionLockRemaining - deltaSeconds;
+            if (nextLock <= 0f)
+            {
+                this.SkillActionLockRemaining = 0f;
+                this.SkillActionLockDuration = 0f;
+            }
+            else
+            {
+                this.SkillActionLockRemaining = nextLock;
+            }
+        }
+
+        if (this.SkillCooldowns.Count == 0)
         {
             return;
         }

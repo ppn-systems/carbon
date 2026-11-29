@@ -66,7 +66,10 @@ internal sealed class ProjectileService
         ushort visualArchetype,
         float damage,
         bool isCritical,
-        uint lifetimeTicks)
+        uint lifetimeTicks,
+        string? procEffectKey = null,
+        float procChance = 0f,
+        byte procLevel = 1)
     {
         ulong netId = _allocateNetworkId();
         Entity proj = _simulation.SpawnNetworkEntity(netId, origin, 4f);
@@ -82,7 +85,10 @@ internal sealed class ProjectileService
             damage,
             isCritical,
             velocity,
-            Math.Max(2U, lifetimeTicks));
+            Math.Max(2U, lifetimeTicks),
+            procEffectKey,
+            procChance,
+            procLevel);
         return proj;
     }
 

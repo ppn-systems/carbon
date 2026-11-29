@@ -173,7 +173,8 @@ internal sealed class AoiReplicator
             id.LootCurrency,
             id.LootOwnerNetworkId,
             id.LootProtectionMs,
-            id.Look);
+            id.Look,
+            (byte)id.MonsterRank);
         return true;
     }
 }

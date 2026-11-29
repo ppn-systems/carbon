@@ -39,8 +39,14 @@ public sealed class UiScaleState : IDisposable
     /// <summary>Gets the shared font cache, or <see langword="null"/> before the first screen supplies one.</summary>
     public ScaledFontCache? Fonts => _fonts;
 
-    /// <summary>Gets the font for the current <see cref="Scale"/>, baking it only when the scale changed; <see langword="null"/> without fonts.</summary>
+    /// <summary>Gets the UI font for the current <see cref="Scale"/>, baking it only when the scale changed; <see langword="null"/> without fonts.</summary>
     public BitmapFont? Font => _fonts?.Get(this.Scale);
+
+    /// <summary>Gets all semantic role fonts for the current <see cref="Scale"/>, or <see langword="null"/> without fonts.</summary>
+    public GameFontSet? FontSet => _fonts?.GetSet(this.Scale);
+
+    /// <summary>Gets a specific role font for the current <see cref="Scale"/>, or <see langword="null"/> without fonts.</summary>
+    public BitmapFont? GetFont(GameFontRole role) => _fonts?.Get(role, this.Scale);
 
     /// <summary>Re-reads the saved choice (a menu screen does this once when it loads, never per frame).</summary>
     public void ReloadChoice() => this.Choice = _readChoice();

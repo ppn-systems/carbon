@@ -37,6 +37,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="IsLootLocked">Whether a ground loot drop is still reserved for another player (ADR-019).</param>
 /// <param name="ComboStep">Combo step of the current swing (see <see cref="AttackComboCounter"/>).</param>
 /// <param name="Look">A player's race, body type and option choices (ADR-042); default for other kinds.</param>
+/// <param name="Rank">Replicated monster elite/boss rank (ADR-048).</param>
 public readonly record struct RemoteEntityView(
     ulong NetworkId,
     EntityKind Kind,
@@ -64,4 +65,5 @@ public readonly record struct RemoteEntityView(
     LootCurrency LootCurrency = LootCurrency.None,
     bool IsLootLocked = false,
     byte ComboStep = 0,
-    CharacterLook Look = default);
+    CharacterLook Look = default,
+    MonsterRank Rank = MonsterRank.Normal);

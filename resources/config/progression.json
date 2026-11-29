@@ -69,7 +69,7 @@
     "attack": 0.03,
     "spellPower": 0.03,
     "healthRegen": 0.25,
-    "manaRegen": 0.1
+    "manaRegen": 0.25
   },
   "attributes": {
     "vitality": { "maxHealth": 14, "defense": 0.7, "healthRegen": 0.15 },

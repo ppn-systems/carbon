@@ -844,6 +844,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount = 1) =>
         _commands.SubmitAsync(WorldCommandKind.AllocateCharacterPoint, connectionId, (ushort)kind, targetId, amount);
 
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(ulong connectionId, byte slotIndex, ushort skillId) =>
+        _commands.SubmitAsync(WorldCommandKind.EquipSkillSlot, connectionId, slotIndex, skillId, 0);
+
     /// <summary>
     /// Allocates unspent attribute or skill mastery points. Synchronous form used by the tick and tests; handlers use
     /// <see cref="SubmitAllocateCharacterPointAsync"/> (ADR-017).
@@ -884,8 +888,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                         return OpStatus.Invalid;
                     }
 
-                    if (!SkillCatalog.CanCharacterAccessSkill(
+                    if (!SkillCatalog.CanRaceAccessSkill(
                         skillDef,
+                        state.SourceCharacter.Look.RaceId,
+                        state.Level,
                         state.SourceCharacter.Class,
                         state.SourceCharacter.Flags,
                         prog.UnlockedSkillMask))
@@ -895,13 +901,36 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
                     ushort unspentSkills = CharacterProgressionPolicy.GetUnspentSkillPoints(state.Level, prog);
                     byte curRank = prog.GetSkillRank(targetId);
-                    if (unspentSkills == 0 || curRank >= skillDef.MaxRank)
+                    if (curRank == 0)
+                    {
+                        // ADR-048: active skills must be unlocked once by consuming their Skill Scroll before spending SP.
+                        return OpStatus.Forbidden;
+                    }
+
+                    if (curRank >= skillDef.MaxRank)
                     {
                         return OpStatus.Conflict;
                     }
 
-                    int spend = Math.Min(requested, Math.Min(unspentSkills, skillDef.MaxRank - curRank));
-                    byte nextRank = (byte)(curRank + spend);
+                    int remainingSp = unspentSkills;
+                    byte nextRank = curRank;
+                    for (int step = 0; step < requested && nextRank < skillDef.MaxRank; step++)
+                    {
+                        int stepCost = CharacterProgressionPolicy.GetUpgradeCost(nextRank);
+                        if (stepCost <= 0 || remainingSp < stepCost)
+                        {
+                            break;
+                        }
+
+                        remainingSp -= stepCost;
+                        nextRank++;
+                    }
+
+                    if (nextRank == curRank)
+                    {
+                        return OpStatus.Conflict;
+                    }
+
                     prog.SetSkillRank(targetId, nextRank);
                     state.IsStatsDirty = true;
                     this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
@@ -910,6 +939,82 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 {
                     return OpStatus.Invalid;
                 }
+
+                if (_isTickDraining)
+                {
+                    this.EnqueueStatsSyncLocked(state, leveledUp: false);
+                }
+                else
+                {
+                    immediateSync = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+                    cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
+                    dispatchImmediate = true;
+                }
+            }
+
+            if (dispatchImmediate)
+            {
+                ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
+                    ? cooldownRented.AsSpan(0, cooldownCount)
+                    : cooldownStack[..cooldownCount];
+                IPlayerStateSink playerSink = _outboundSink;
+                playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
+            }
+
+            return OpStatus.Ok;
+        }
+        finally
+        {
+            if (cooldownRented is not null)
+            {
+                ArrayPool<CooldownEntry>.Shared.Return(cooldownRented);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Assigns or clears an active skill bar slot (<c>0..8</c>); runs on the world tick (ADR-048).
+    /// </summary>
+    public OpStatus TryEquipSkillSlot(ulong connectionId, byte slotIndex, ushort skillId)
+    {
+        if (slotIndex >= CharacterProgressionState.MaxEquippedSkillSlots)
+        {
+            return OpStatus.Invalid;
+        }
+
+        PlayerStatsSnapshot immediateSync = default;
+        Span<CooldownEntry> cooldownStack = stackalloc CooldownEntry[StackCooldownCap];
+        CooldownEntry[]? cooldownRented = null;
+        int cooldownCount = 0;
+        bool dispatchImmediate = false;
+
+        try
+        {
+            lock (_gate)
+            {
+                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                    state.IsDead ||
+                    !_simulation.Entities.IsAlive(state.Entity))
+                {
+                    return OpStatus.Forbidden;
+                }
+
+                if (skillId != 0)
+                {
+                    if (!SkillCatalog.Skills.TryGet(skillId, out _))
+                    {
+                        return OpStatus.Invalid;
+                    }
+
+                    if (state.Progression.GetSkillRank(skillId) == 0)
+                    {
+                        return OpStatus.Forbidden;
+                    }
+                }
+
+                state.Progression.SetEquippedSkill(slotIndex, skillId);
+                state.IsStatsDirty = true;
+                this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
 
                 if (_isTickDraining)
                 {
@@ -986,7 +1091,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         if (_actorsByNetworkId.TryGetValue(networkId, out NpcActorMeta meta))
         {
-            return SpawnIdentity.Unknown with { Kind = meta.Kind, Name = meta.Name, Archetype = meta.ArchetypeId, Level = meta.Level };
+            return SpawnIdentity.Unknown with { Kind = meta.Kind, Name = meta.Name, Archetype = meta.ArchetypeId, Level = meta.Level, MonsterRank = meta.Rank };
         }
 
         if (_groundLoot.TryGetSpawnIdentity(networkId, this.TickRate, out SpawnIdentity lootIdentity))
@@ -1063,7 +1168,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             unspentStats,
             unspentSkills,
             progBlob,
-            _needs.BuildSnapshot(state.Entity, state.RestMode));
+            _needs.BuildSnapshot(state.Entity, state.RestMode),
+            state.Progression.GetOrSerializeEquippedSkillsShared());
     }
 
     private void CollectCooldownsLocked(PlayerState state, List<CooldownEntry> sink)
@@ -1071,6 +1177,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         if (!_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(state.Entity, out CooldownTracker? tracker))
         {
             return;
+        }
+
+        float lockRem = this.GetCooldownSecondsRemaining(tracker, PlayerActionService.ActionLockAbilityId);
+        if (lockRem > 0f)
+        {
+            sink.Add(new CooldownEntry(AbilityInputEncoding.ActionLockCooldownId, lockRem));
         }
 
         ReadOnlySpan<SkillDefinition> skills = SkillCatalog.Skills.All;

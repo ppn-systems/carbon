@@ -21,4 +21,22 @@ public enum CharacterSkillMask : ulong
 
     /// <summary>Skill ID 3 (Vital Surge) unlocked.</summary>
     VitalSurge = 1UL << 2,
+
+    /// <summary>Skill ID 4 (Earthshatter Slam) unlocked.</summary>
+    EarthshatterSlam = 1UL << 3,
+
+    /// <summary>Skill ID 5 (Shadow Lunge) unlocked.</summary>
+    ShadowDash = 1UL << 4,
+
+    /// <summary>Skill ID 6 (Venom Volley) unlocked.</summary>
+    VenomVolley = 1UL << 5,
+
+    /// <summary>Skill ID 7 (Flame Burst) unlocked.</summary>
+    FlameBurst = 1UL << 6,
+
+    /// <summary>Skill ID 8 (Thunderstrike) unlocked.</summary>
+    Thunderstrike = 1UL << 7,
+
+    /// <summary>Skill ID 9 (Iron Aegis) unlocked.</summary>
+    IronAegis = 1UL << 8,
 }

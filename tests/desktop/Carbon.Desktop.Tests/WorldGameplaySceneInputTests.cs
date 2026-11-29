@@ -127,6 +127,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void SkillsKey_WithoutClassSkills_OpensNothing()
     {
+        _session.LocalPlayerRaceId.Returns((ushort)99);
         this.Press(Key.K);
 
         this.Hud.ShowPlayerModal.Should().BeFalse("the Skills tab needs a class skill");
@@ -135,6 +136,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void SkillsKey_WithoutClassSkillsWhileCarryingItem_PreservesCarriedItem()
     {
+        _session.LocalPlayerRaceId.Returns((ushort)99);
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         this.Press(Key.I);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
@@ -420,6 +422,8 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void SkillKey_CastsAtTheCursor()
     {
+        _scene.Settings.SkillKeybinds[0] = "Q";
+        _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
         this.Move(new Vector2(640f, 300f));
 
         this.Press(Key.Q);
@@ -445,6 +449,8 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void BuildPaletteKey_OpensAndEscapeCloses_AndRKeyRotatesWithoutCastingSkillInBuildMode()
     {
+        _scene.Settings.SkillKeybinds[1] = "R";
+        _fake.EquippedSkills[1] = SkillCatalog.ArcaneNovaId;
         this.Press(Key.B);
         this.Hud.BuildPalette.IsOpen.Should().BeTrue();
 
@@ -459,7 +465,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Escape);
         this.Hud.BuildPalette.IsOpen.Should().BeFalse();
 
-        // Outside build placement mode, R casts Arcane Nova as before.
+        // Outside build placement mode, bound skill key casts the assigned slot skill.
         this.Press(Key.R);
         _session.Received(1).TryCastSkill(SkillCatalog.ArcaneNovaId, Arg.Any<Vector2>());
     }

@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Stats;
+using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Events;
@@ -32,6 +33,7 @@ public static class MonsterFactory
     /// <param name="monsterLayer">Collider layer of the monster.</param>
     /// <param name="targetLayerMask">Collider layer mask of hostile targets.</param>
     /// <param name="spawnCell">Owning spawner cell.</param>
+    /// <param name="rankOverride">Optional explicit monster rank override instead of deriving from species flags.</param>
     /// <returns>The spawned entity.</returns>
     public static Entity Spawn(
         WorldSimulation world,
@@ -41,7 +43,8 @@ public static class MonsterFactory
         in ScaledMonsterStats stats,
         uint monsterLayer,
         uint targetLayerMask,
-        CellCoord spawnCell = default)
+        CellCoord spawnCell = default,
+        MonsterRank? rankOverride = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -88,10 +91,11 @@ public static class MonsterFactory
             SurroundRadius: behavior.SurroundRadius,
             NightAggroMultiplier: behavior.NightAggroMultiplier,
             NightLeashMultiplier: behavior.NightLeashMultiplier));
-        entities.SetComponent(monster, new MonsterComponent(monsterIndex, stats.Level, def.IsElite, stats.Damage, spawnCell));
+        MonsterRank resolvedRank = rankOverride ?? (def.IsBoss ? MonsterRank.Boss : (def.IsElite ? MonsterRank.Elite : MonsterRank.Normal));
+        entities.SetComponent(monster, new MonsterComponent(monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.Damage, spawnCell, resolvedRank));
         entities.SetComponent(monster, default(AttackStateComponent));
 
-        world.PublishEvent(new MonsterSpawnedEvent(monster, monsterIndex, stats.Level, def.IsElite, stats.IsNight, position));
+        world.PublishEvent(new MonsterSpawnedEvent(monster, monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.IsNight, position, resolvedRank));
         return monster;
     }
 }

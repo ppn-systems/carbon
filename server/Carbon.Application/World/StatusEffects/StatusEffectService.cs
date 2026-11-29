@@ -177,7 +177,11 @@ internal sealed class StatusEffectService
         float victimMaxHealth,
         ulong tick,
         int attackerLevel = 1,
-        bool isNight = false)
+        bool isNight = false,
+        int extraProcLevel = 0,
+        string? attackProcEffectKey = null,
+        float attackProcChance = 1f,
+        byte attackProcLevel = 1)
     {
         if (dealt <= 0f)
         {
@@ -191,12 +195,22 @@ internal sealed class StatusEffectService
             changed |= this.Apply(victim, heavy, attacker, StatusSource.HeavyHit, attackerArchetypeId);
         }
 
+        GameplayKey key = _entropy.KeyAt(tick);
+        if (!string.IsNullOrEmpty(attackProcEffectKey) &&
+            attackProcChance > 0f &&
+            catalog.TryGetByKey(attackProcEffectKey, out StatusEffectDefinition attackProc) &&
+            StatusProcRoll.Sample(in key, tick, victimNetworkId, attackerNetworkId, -1) < attackProcChance)
+        {
+            byte baseLv = attackProcLevel > 0 ? attackProcLevel : (byte)1;
+            byte attackLevel = attackProc.ClampLevel((byte)Math.Clamp(baseLv + extraProcLevel, 1, byte.MaxValue));
+            changed |= this.Apply(victim, attackProc, attacker, StatusSource.Monster, attackerArchetypeId, level: attackLevel);
+        }
+
         if (!_procsByArchetype.TryGetValue(attackerArchetypeId, out MonsterProcEntry[]? procs))
         {
             return changed;
         }
 
-        GameplayKey key = _entropy.KeyAt(tick);
         for (int i = 0; i < procs.Length; i++)
         {
             MonsterProcEntry proc = procs[i];
@@ -207,7 +221,8 @@ internal sealed class StatusEffectService
 
             if (StatusProcRoll.Sample(in key, tick, victimNetworkId, attackerNetworkId, i) < proc.Chance)
             {
-                byte level = catalog.ResolveProcLevel(proc, attackerLevel, isNight);
+                int rawLevel = catalog.ResolveProcLevel(proc, attackerLevel, isNight) + extraProcLevel;
+                byte level = proc.Effect.ClampLevel((byte)Math.Clamp(rawLevel, 1, byte.MaxValue));
                 changed |= this.Apply(victim, proc.Effect, attacker, StatusSource.Monster, attackerArchetypeId, proc.DurationSeconds, level: level);
             }
         }

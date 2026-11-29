@@ -34,6 +34,7 @@ namespace Carbon.Items.Definitions;
 /// <param name="AttackSpeedBonus">Attack speed added while the weapon is held (<c>0..1</c>).</param>
 /// <param name="AttackManaCost">Mana consumed per primary projectile shot/cast (<c>0</c> for physical weapons).</param>
 /// <param name="Capabilities">Explicit capability bitmask replacing heuristic damage-threshold checks.</param>
+/// <param name="UnlocksSkillId">Optional active skill ID unlocked once when consuming a Skill Scroll (<c>0</c> = none).</param>
 public sealed record ItemArchetype(
     uint Id,
     string Code,
@@ -61,4 +62,5 @@ public sealed record ItemArchetype(
     float AttackManaCost = 0f,
     ToolCapabilities Capabilities = ToolCapabilities.None,
     ItemMaterial Material = ItemMaterial.None,
-    float AttackSpeedBonus = 0f) : IDataDefinition<uint>;
+    float AttackSpeedBonus = 0f,
+    ushort UnlocksSkillId = 0) : IDataDefinition<uint>;

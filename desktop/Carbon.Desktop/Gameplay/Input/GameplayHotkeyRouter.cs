@@ -62,6 +62,10 @@ internal sealed class GameplayHotkeyRouter
                     _state.ShowSettingsModal = false;
                 }
             }
+            else if (_state.IsWorldMapInputCapturingText)
+            {
+                _hud.ConfirmWorldMapPinName();
+            }
             else if (_state.ShowPlayerModal &&
                      _state.ActivePlayerTab == PlayerModalTab.Character &&
                      _state.ReturnToInventoryOnClose)
@@ -101,15 +105,35 @@ internal sealed class GameplayHotkeyRouter
     /// <param name="input">This frame's input.</param>
     public void RouteToggles(in DesktopInputFrame input)
     {
+        if (_state.IsWorldMapInputCapturingText)
+        {
+            return;
+        }
+
         if (input.ToggleHudPressed)
         {
             _state.IsVisible = !_state.IsVisible;
         }
 
-        if (input.ToggleMinimapPressed && !_state.HasActiveModal)
+        if (input.ToggleMinimapPressed)
         {
-            _hud.Settings.ShowMinimap = !_hud.Settings.ShowMinimap;
-            _hud.Settings.Save();
+            if (input.ShiftHeld && !_state.HasActiveModal)
+            {
+                _hud.Settings.ShowMinimap = !_hud.Settings.ShowMinimap;
+                _hud.Settings.Save();
+            }
+            else if (!input.ShiftHeld)
+            {
+                if (_state.ShowWorldMapModal)
+                {
+                    _state.ShowWorldMapModal = false;
+                    _state.WorldMap.OnClosed();
+                }
+                else if (!_state.HasActiveModal)
+                {
+                    _hud.OpenWorldMapModal(_session);
+                }
+            }
         }
 
         if (input.ToggleRestPressed && !_state.HasActiveModal)

@@ -357,6 +357,27 @@
           "min": 1,
           "max": 1,
           "minLevel": 10
+        },
+        {
+          "item": "scroll_whirlwind",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_vital_surge",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_venom_volley",
+          "weight": 5,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
         }
       ]
     },
@@ -427,6 +448,27 @@
           "min": 1,
           "max": 1,
           "minLevel": 25
+        },
+        {
+          "item": "scroll_earthshatter",
+          "weight": 8,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_iron_aegis",
+          "weight": 7,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_shadow_dash",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
         }
       ]
     },
@@ -971,6 +1013,160 @@
           "weight": 12,
           "min": 1,
           "max": 2,
+          "minLevel": 1
+        }
+      ]
+    },
+    {
+      "id": "crimson_overlord",
+      "theme": "demon",
+      "boss": true,
+      "kind": "monster",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "goldBase": 10,
+      "diamondBasePpm": 55,
+      "rolls": 3,
+      "nothingWeight": 5,
+      "guaranteed": [
+        {
+          "item": "demon_ember",
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        },
+        {
+          "item": "small_health_potion",
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "demon_ember",
+          "weight": 28,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        },
+        {
+          "item": "demon_horn",
+          "weight": 20,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 18,
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
+        },
+        {
+          "item": "forge_ward_scroll",
+          "weight": 14,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 20,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_flame_burst",
+          "weight": 14,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_shadow_dash",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        }
+      ]
+    },
+    {
+      "id": "glacial_titan",
+      "theme": "water",
+      "boss": true,
+      "kind": "monster",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "goldBase": 10,
+      "diamondBasePpm": 55,
+      "rolls": 3,
+      "nothingWeight": 5,
+      "guaranteed": [
+        {
+          "item": "mana_crystal",
+          "min": 4,
+          "max": 7,
+          "minLevel": 1
+        },
+        {
+          "item": "greater_health_potion",
+          "min": 2,
+          "max": 3,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "mana_crystal",
+          "weight": 30,
+          "min": 3,
+          "max": 6,
+          "minLevel": 1
+        },
+        {
+          "item": "greater_health_potion",
+          "weight": 20,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "forge_ward_scroll",
+          "weight": 14,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 22,
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
+        },
+        {
+          "item": "slime_core",
+          "weight": 14,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_thunderstrike",
+          "weight": 14,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_arcane_nova",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
           "minLevel": 1
         }
       ]

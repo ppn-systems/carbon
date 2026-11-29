@@ -22,4 +22,7 @@ public enum StatusSource : byte
 
     /// <summary>Sleep (the rested buff).</summary>
     Sleep = 5,
+
+    /// <summary>A player active skill (buffs and procs).</summary>
+    Skill = 6,
 }
