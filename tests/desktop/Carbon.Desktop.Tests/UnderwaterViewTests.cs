@@ -109,11 +109,10 @@ public sealed class UnderwaterViewTests
         RectangleF hotbarCard = new(((width - 526f) * 0.5f) - 7f, height - 54f - 16f - 7f, 526f + 14f, 54f + 14f);
 
         emptySkillBar.Width.Should().Be(0f, "no bar renders when no skills are assigned");
-        bar.Bottom.Should().BeLessThan(vitalsTop, "the bar sits above the vitals cluster");
-        (vitalsTop - bar.Bottom).Should().BeLessThan(12f, "and close enough to read with the vitals cluster");
-        fullSkillBar.X.Should().Be(HudLayout.EdgeMargin, "the 9-slot skill bar is docked flush at the bottom-left");
-        fullSkillBar.Bottom.Should().BeApproximately(hotbarCard.Bottom, 0.5f, "aligned evenly with the hotbar bottom edge");
-        Overlaps(fullSkillBar, hotbarCard).Should().BeFalse("bottom-left 9-slot skill bar wraps neatly and never overlaps the centered hotbar");
+        bar.Bottom.Should().BeLessThan(fullSkillBar.Y, "the oxygen bar sits above the skill bar and vitals cluster");
+        fullSkillBar.X.Should().Be(HudLayout.GetVitalsStartX(width), "the 9-slot skill bar aligns left with the Level / HP / MP vitals row");
+        fullSkillBar.Bottom.Should().BeApproximately(vitalsTop - HudLayout.Gap, 0.5f, "sits right above the Level / HP / MP vitals row");
+        Overlaps(fullSkillBar, hotbarCard).Should().BeFalse("skill bar above vitals never overlaps the centered hotbar");
         Overlaps(bar, fullSkillBar).Should().BeFalse();
         Overlaps(bar, hotbarCard).Should().BeFalse();
         Overlaps(bar, HudLayout.GetStatusStripRect(width, showMinimap: true, StatusEffectStripLayout.MaxRows)).Should().BeFalse();
@@ -181,26 +180,28 @@ public sealed class UnderwaterViewTests
     }
 
     [Fact]
-    public async Task SkillBar_RendersOnlyAssignedUnlockedSlotsBottomLeftFlush()
+    public async Task SkillBar_RendersOnlyAssignedUnlockedSlotsAboveVitalsLeft()
     {
         SubstituteWorldSession fake = new();
         try
         {
             SkillBarWidget widget = new();
 
-            // 0 equipped skills -> zero-width frame and no hit-testable slot at bottom-left baseline.
+            // 0 equipped skills -> zero-width frame and no hit-testable slot above Level/HP/MP.
             HudLayout.GetSkillBarFrameRect(1920, 1080, 0).Width.Should().Be(0f);
-            widget.TryHitTestSkill(fake, new Vector2(HudLayout.EdgeMargin + 12f, 1080f - HudLayout.BottomFrameMargin - 12f), 1920, 1080, out _).Should().BeFalse();
+            float expectedX = HudLayout.GetVitalsStartX(1920);
+            float expectedBottom = HudLayout.GetVitalsTop(1080) - HudLayout.Gap;
+            widget.TryHitTestSkill(fake, new Vector2(expectedX + 12f, expectedBottom - 12f), 1920, 1080, out _).Should().BeFalse();
 
-            // Assign skills to sparse high indices (slot 2 and slot 7) -> compacts to 2 visible slots at bottom-left.
+            // Assign skills to sparse high indices (slot 2 and slot 7) -> compacts to 2 visible slots above Level/HP/MP.
             fake.Inner.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
             fake.Inner.GetSkillRank(SkillCatalog.IronAegisId).Returns((byte)1);
             fake.EquippedSkills[2] = SkillCatalog.WhirlwindId;
             fake.EquippedSkills[7] = SkillCatalog.IronAegisId;
 
             RectangleF frame2 = HudLayout.GetSkillBarFrameRect(1920, 1080, 2);
-            frame2.X.Should().BeApproximately(HudLayout.EdgeMargin, 0.01f);
-            frame2.Bottom.Should().BeApproximately(1080f - HudLayout.BottomFrameMargin, 0.01f);
+            frame2.X.Should().BeApproximately(expectedX, 0.01f);
+            frame2.Bottom.Should().BeApproximately(expectedBottom, 0.01f);
 
             RectangleF vis0 = HudLayout.GetSkillBarSlotRect(in frame2, 0, 1920);
             RectangleF vis1 = HudLayout.GetSkillBarSlotRect(in frame2, 1, 1920);
