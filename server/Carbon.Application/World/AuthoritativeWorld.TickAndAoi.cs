@@ -69,7 +69,7 @@ public sealed partial class AuthoritativeWorld
                         this.WakeLocked(state);
                     }
 
-                    wantsSprint = inputMoving && state.PendingSprint;
+                    wantsSprint = inputMoving && state.IsPendingSprint;
                 }
 
                 bool isMoving = inputMoving || this.IsPlayerMovingLocked(state);
@@ -199,7 +199,7 @@ public sealed partial class AuthoritativeWorld
                     _currentTick);
                 if ((selfDirty & EntityDirtyMask.Transform) != 0)
                 {
-                    observer.PersistenceDirty = true;
+                    observer.IsPersistenceDirty = true;
                 }
 
                 // Out-of-combat HP regeneration (progression.json: flat + % of max HP per second) after 6 s without a hit.
@@ -214,7 +214,7 @@ public sealed partial class AuthoritativeWorld
                         float healAmount = MathF.Max(0f, observer.Stats.HealthRegenPerSecond) * _statusEffects.GetHealthRegenMultiplier(observer.Entity, _needs.Config);
                         _simulation.Entities.SetHealth(observer.Entity, HealthMath.Heal(in php, healAmount));
                         _simulation.MarkDirty(observer.Entity, EntityDirtyMask.Health);
-                        observer.PersistenceDirty = true;
+                        observer.IsPersistenceDirty = true;
                     }
                 }
 
@@ -234,10 +234,10 @@ public sealed partial class AuthoritativeWorld
                 this.QueueStatusEffectSyncLocked(observer);
                 _oxygen.QueueSync(observer);
 
-                if (observer.StatsDirty || (_currentTick % 10UL) == 0UL)
+                if (observer.IsStatsDirty || (_currentTick % 10UL) == 0UL)
                 {
-                    this.EnqueueStatsSyncLocked(observer, observer.LeveledUpPending);
-                    observer.StatsDirty = false;
+                    this.EnqueueStatsSyncLocked(observer, observer.HasLeveledUpPending);
+                    observer.IsStatsDirty = false;
                 }
 
                 _stamina.QueueStatusIfChanged(observer);
@@ -310,7 +310,7 @@ public sealed partial class AuthoritativeWorld
         {
             try
             {
-                await _chunkDeltaRepo.SaveBatchAsync(chunkBatch, ct).ConfigureAwait(false);
+                await _chunkDeltaStore.SaveBatchAsync(chunkBatch, ct).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
@@ -347,7 +347,7 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        if (_buildPermissionRepo is not null && permissionBatch.Count > 0)
+        if (_buildPermissionStore is not null && permissionBatch.Count > 0)
         {
             for (int i = 0; i < permissionBatch.Count; i++)
             {
@@ -356,11 +356,11 @@ public sealed partial class AuthoritativeWorld
                 {
                     if (allow)
                     {
-                        await _buildPermissionRepo.GrantAsync(ownerId, guestId, ct).ConfigureAwait(false);
+                        await _buildPermissionStore.GrantAsync(ownerId, guestId, ct).ConfigureAwait(false);
                     }
                     else
                     {
-                        await _buildPermissionRepo.RevokeAsync(ownerId, guestId, ct).ConfigureAwait(false);
+                        await _buildPermissionStore.RevokeAsync(ownerId, guestId, ct).ConfigureAwait(false);
                     }
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -503,7 +503,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             victim.LastCombatDamageTick = _currentTick;
-            victim.StatsDirty = true;
+            victim.IsStatsDirty = true;
             _actions.WearArmor(victim, 0.5f);
             this.InterruptMealOnDamageLocked(victim);
         }

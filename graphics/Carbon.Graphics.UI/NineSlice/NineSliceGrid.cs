@@ -9,7 +9,7 @@ namespace Carbon.Graphics.UI.NineSlice;
 /// Calculates and holds the 9 source and destination rectangular regions for nine-slice panel rendering.
 /// Zero heap allocation value struct.
 /// </summary>
-public readonly struct NineSliceGrid
+public readonly record struct NineSliceGrid
 {
     /// <summary>
     /// Gets the top-left corner rectangle on the source texture.

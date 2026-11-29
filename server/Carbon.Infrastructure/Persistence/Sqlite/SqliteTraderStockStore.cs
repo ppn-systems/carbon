@@ -13,13 +13,6 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 /// <summary>SQLite store of trader sales per restock epoch (<c>trader_stock</c>, ADR-025).</summary>
 public sealed class SqliteTraderStockStore : ITraderStockStore
 {
-    private const string UpsertSql = """
-        INSERT INTO trader_stock (trader_key, epoch, sold, updated_at_utc)
-        VALUES (@key, @epoch, @sold, @updated)
-        ON CONFLICT (trader_key) DO UPDATE
-        SET epoch = excluded.epoch, sold = excluded.sold, updated_at_utc = excluded.updated_at_utc;
-        """;
-
     private readonly SqliteConnectionFactory _factory;
 
     /// <summary>Initializes a new instance of the <see cref="SqliteTraderStockStore"/> class.</summary>
@@ -50,7 +43,7 @@ public sealed class SqliteTraderStockStore : ITraderStockStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        SqliteCommand cmd = new(UpsertSql, conn, tx);
+        SqliteCommand cmd = new(PersistenceStoreSql.TraderStockUpsertSql, conn, tx);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         SqliteParameter pKey = cmd.Parameters.Add("@key", SqliteType.Integer);
         SqliteParameter pEpoch = cmd.Parameters.Add("@epoch", SqliteType.Integer);

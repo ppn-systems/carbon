@@ -37,5 +37,10 @@ public sealed class NineSliceGridTests
         NineSliceMargins uniform = new(10f);
         uniform.Should().Be(margins);
         uniform.GetHashCode().Should().Be(margins.GetHashCode());
+
+        NineSliceGrid copy = NineSliceGrid.Create(source, margins, dest);
+        grid.Should().Be(copy);
+        (grid == copy).Should().BeTrue();
+        grid.GetHashCode().Should().Be(copy.GetHashCode());
     }
 }

@@ -24,9 +24,9 @@ public static class TextLayoutEngine
     /// <param name="text">The character span to measure.</param>
     /// <param name="options">Layout constraints and spacing options.</param>
     /// <param name="scale">Scale multiplier (default 1.0).</param>
-    /// <returns>A <see cref="TextMeasureResult"/> with the measured width, height, and line count.</returns>
-    public static TextMeasureResult Measure(
-        BitmapFontAtlas atlas,
+    /// <returns>A <see cref="TextMeasureOutcome"/> with the measured width, height, and line count.</returns>
+    public static TextMeasureOutcome Measure(
+        IFontAtlas atlas,
         in FontMetrics metrics,
         ReadOnlySpan<char> text,
         in TextLayoutOptions options,
@@ -36,7 +36,7 @@ public static class TextLayoutEngine
 
         if (text.IsEmpty || scale <= 0f)
         {
-            return new TextMeasureResult(0f, 0f, 0);
+            return new TextMeasureOutcome(0f, 0f, 0);
         }
 
         float scaledSpace = metrics.SpaceWidth * scale;
@@ -58,7 +58,7 @@ public static class TextLayoutEngine
                 scaledTab,
                 scaledLetterSpacing,
                 options.MaxWidth,
-                options.WordWrap);
+                options.IsWordWrapEnabled);
 
             maxLineWidth = Math.Max(maxLineWidth, line.Width);
             lineCount++;
@@ -73,7 +73,7 @@ public static class TextLayoutEngine
         float totalHeight = ((lineCount * metrics.LineHeight)
             + (Math.Max(0, lineCount - 1) * options.LineSpacing)) * scale;
 
-        return new TextMeasureResult(maxLineWidth, totalHeight, lineCount);
+        return new TextMeasureOutcome(maxLineWidth, totalHeight, lineCount);
     }
 
     /// <summary>
@@ -93,7 +93,7 @@ public static class TextLayoutEngine
     /// <param name="layer">Render layer index.</param>
     public static void LayoutAndDraw(
         SpriteBatch spriteBatch,
-        BitmapFontAtlas atlas,
+        IFontAtlas atlas,
         in FontMetrics metrics,
         ReadOnlySpan<char> text,
         in TextLayoutOptions options,
@@ -125,7 +125,7 @@ public static class TextLayoutEngine
         float referenceWidth = options.MaxWidth;
         if ((options.Alignment == TextAlignment.Center || options.Alignment == TextAlignment.Right) && referenceWidth <= 0f)
         {
-            TextMeasureResult measure = Measure(atlas, metrics, text, options, scale);
+            TextMeasureOutcome measure = Measure(atlas, metrics, text, options, scale);
             referenceWidth = measure.Width;
         }
 
@@ -143,7 +143,7 @@ public static class TextLayoutEngine
                 scaledTab,
                 scaledLetterSpacing,
                 options.MaxWidth,
-                options.WordWrap);
+                options.IsWordWrapEnabled);
 
             float lineAlignOffset = ComputeAlignmentOffset(options.Alignment, referenceWidth, line.Width);
             float currentLineY = position.Y + (currentLineIndex * scaledLineStep);
@@ -181,7 +181,7 @@ public static class TextLayoutEngine
 
     private static void DrawLineGlyphs(
         SpriteBatch spriteBatch,
-        BitmapFontAtlas atlas,
+        IFontAtlas atlas,
         ReadOnlySpan<char> lineText,
         float startX,
         float lineY,

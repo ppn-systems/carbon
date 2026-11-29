@@ -245,6 +245,103 @@ public sealed class PersistenceCacheTests
         _ = store.TrackedAccountCount.Should().Be(0);
     }
 
+    [Fact]
+    public async Task RememberTokenStore_FindRacingWithDelete_DoesNotResurrectRevokedToken()
+    {
+        Guid accountId = Guid.NewGuid();
+        Bytes32 hash = CreateTokenHash(55);
+        RememberTokenRecord token = new(hash, accountId, s_fixedUtc.AddDays(7));
+        TaskCompletionSource<RememberTokenRecord?> findGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        GatedRememberTokenStore inner = new(token, findGate.Task);
+        using PersistenceMemoryCache cache = new();
+        CachedRememberTokenStore store = new(inner, cache.Cache);
+
+        Task<RememberTokenRecord?> inFlightFind = store.FindAsync(hash);
+        await inner.FindEntered.ConfigureAwait(true);
+
+        _ = (await store.DeleteAsync(hash).ConfigureAwait(true)).Should().BeTrue();
+        findGate.SetResult(token);
+        _ = await inFlightFind.ConfigureAwait(true);
+
+        RememberTokenRecord? afterDelete = await store.FindAsync(hash).ConfigureAwait(true);
+        _ = afterDelete.Should().BeNull("a concurrent DeleteAsync must prevent the stale FindAsync result from resurrecting the revoked token in cache");
+        _ = inner.FindCalls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task RememberTokenStore_ColdFind_TracksLoadedTokenForKeepPerAccountEviction()
+    {
+        Guid accountId = Guid.NewGuid();
+        Bytes32 hash1 = CreateTokenHash(61);
+        Bytes32 hash2 = CreateTokenHash(62);
+        RememberTokenRecord token1 = new(hash1, accountId, s_fixedUtc.AddDays(7));
+        RememberTokenRecord token2 = new(hash2, accountId, s_fixedUtc.AddDays(7));
+
+        RecordingRememberTokenStore inner = new();
+        await inner.InsertAsync(token1, keepPerAccount: 1);
+
+        using PersistenceMemoryCache cache = new();
+        CachedRememberTokenStore store = new(inner, cache.Cache);
+
+        // Cold FindAsync loads token1 and must register it in the account's tracking bucket.
+        _ = (await store.FindAsync(hash1)).Should().BeSameAs(token1);
+        _ = inner.FindCalls.Should().Be(1);
+
+        // Inserting token2 with keepPerAccount = 1 must evict token1 from cache too.
+        await store.InsertAsync(token2, keepPerAccount: 1);
+        _ = (await store.FindAsync(hash1)).Should().BeNull();
+        _ = inner.FindCalls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task RememberTokenStore_TrimTrackedAccounts_ProtectedAccountAtHeadDoesNotBlockTrimming()
+    {
+        RecordingRememberTokenStore inner = new();
+        using PersistenceMemoryCache cache = new();
+        CachedRememberTokenStore store = new(inner, cache.Cache, maxTrackedAccounts: 2);
+
+        Guid headAccount = Guid.NewGuid();
+        Guid other1 = Guid.NewGuid();
+        Guid other2 = Guid.NewGuid();
+
+        await store.InsertAsync(new RememberTokenRecord(CreateTokenHash(71), headAccount, s_fixedUtc.AddDays(7)), keepPerAccount: 2);
+        await store.InsertAsync(new RememberTokenRecord(CreateTokenHash(72), other1, s_fixedUtc.AddDays(7)), keepPerAccount: 2);
+        await store.InsertAsync(new RememberTokenRecord(CreateTokenHash(73), other2, s_fixedUtc.AddDays(7)), keepPerAccount: 2);
+
+        // Re-inserting for headAccount makes headAccount protected while at the head of the queue.
+        Guid other3 = Guid.NewGuid();
+        await store.InsertAsync(new RememberTokenRecord(CreateTokenHash(74), headAccount, s_fixedUtc.AddDays(7)), keepPerAccount: 2);
+        await store.InsertAsync(new RememberTokenRecord(CreateTokenHash(75), other3, s_fixedUtc.AddDays(7)), keepPerAccount: 2);
+        await store.InsertAsync(new RememberTokenRecord(CreateTokenHash(76), headAccount, s_fixedUtc.AddDays(7)), keepPerAccount: 2);
+
+        _ = store.TrackedAccountCount.Should().BeLessThanOrEqualTo(2);
+    }
+
+    [Fact]
+    public async Task CharacterStore_SlowFindRacingWithSaveBatch_DoesNotOverwriteNewerCachedRecord()
+    {
+        Guid accountId = Guid.NewGuid();
+        Guid charId = Guid.NewGuid();
+        CharacterRecord stale = new(charId, accountId, "Knight", 1, default, 0f, 0f, 100f, 100f, 0, [], s_fixedUtc);
+        CharacterRecord updated = stale with { Level = 9 };
+        TaskCompletionSource<CharacterRecord?> findGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        GatedCharacterStore inner = new(findGate.Task);
+        using PersistenceMemoryCache cache = new();
+        CachedCharacterStore store = new(inner, cache.Cache);
+
+        Task<CharacterRecord?> inFlightFind = store.FindByIdAsync(charId);
+        await inner.FindEntered.ConfigureAwait(true);
+
+        await store.SaveBatchAsync([updated]).ConfigureAwait(true);
+        findGate.SetResult(stale);
+        _ = await inFlightFind.ConfigureAwait(true);
+
+        CharacterRecord? current = await store.FindByIdAsync(charId).ConfigureAwait(true);
+        _ = current.Should().BeSameAs(updated);
+    }
+
     private static Bytes32 CreateTokenHash(byte seed)
     {
         Span<byte> bytes = stackalloc byte[32];
@@ -375,5 +472,73 @@ public sealed class PersistenceCacheTests
 
         public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default)
             => Task.FromResult(this._tokens.Remove(tokenHash));
+    }
+
+    private sealed class GatedRememberTokenStore(RememberTokenRecord initial, Task<RememberTokenRecord?> findResult) : IRememberTokenStore
+    {
+        private readonly TaskCompletionSource _findEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private RememberTokenRecord? _stored = initial;
+
+        public Task FindEntered => _findEntered.Task;
+
+        public int FindCalls { get; private set; }
+
+        public Task InsertAsync(RememberTokenRecord record, int keepPerAccount, CancellationToken ct = default)
+        {
+            _stored = record;
+            return Task.CompletedTask;
+        }
+
+        public Task<RememberTokenRecord?> FindAsync(Bytes32 tokenHash, CancellationToken ct = default)
+        {
+            this.FindCalls++;
+            if (this.FindCalls == 1)
+            {
+                _ = _findEntered.TrySetResult();
+                return findResult;
+            }
+
+            return Task.FromResult(_stored is not null && _stored.TokenHash == tokenHash ? _stored : null);
+        }
+
+        public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default)
+        {
+            bool existed = _stored is not null && _stored.TokenHash == tokenHash;
+            if (existed)
+            {
+                _stored = null;
+            }
+
+            return Task.FromResult(existed);
+        }
+    }
+
+    private sealed class GatedCharacterStore(Task<CharacterRecord?> findResult) : ICharacterStore
+    {
+        private readonly TaskCompletionSource _findEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _findCalls;
+
+        public Task FindEntered => _findEntered.Task;
+
+        public Task<IReadOnlyList<CharacterRecord>> ListByAccountAsync(Guid accountId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<CharacterRecord>>([]);
+
+        public Task<CharacterRecord?> FindByIdAsync(Guid characterId, CancellationToken ct = default)
+        {
+            _findCalls++;
+            if (_findCalls == 1)
+            {
+                _ = _findEntered.TrySetResult();
+                return findResult;
+            }
+
+            return Task.FromResult<CharacterRecord?>(null);
+        }
+
+        public Task<bool> TryCreateAsync(CharacterRecord character, CancellationToken ct = default) =>
+            Task.FromResult(true);
+
+        public Task SaveBatchAsync(IReadOnlyList<CharacterRecord> characters, CancellationToken ct = default) =>
+            Task.CompletedTask;
     }
 }

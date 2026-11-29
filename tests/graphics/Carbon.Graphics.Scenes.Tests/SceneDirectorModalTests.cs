@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Diagnostics.CodeAnalysis;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Scenes.Base;
@@ -86,4 +87,22 @@ public sealed class SceneDirectorModalTests
         popRoot.Should().BeFalse();
         stack.SceneCount.Should().Be(1);
     }
+
+    [Fact]
+    public void Dispose_ThenOperationalCalls_ThrowsObjectDisposedException()
+    {
+        IGameWindow fakeWindow = Substitute.For<IGameWindow>();
+        Camera2D camera = new(800f, 600f);
+        SceneDirector director = new(fakeWindow, camera);
+
+        director.Dispose();
+        director.Dispose();
+
+        FluentActions.Invoking(() => director.Update(0.016)).Should().Throw<ObjectDisposedException>();
+        FluentActions.Invoking(director.PopScene).Should().Throw<ObjectDisposedException>();
+        FluentActions.Invoking(() => director.Resize(1024, 768)).Should().Throw<ObjectDisposedException>();
+        FluentActions.Invoking(() => director.ChangeScene<ParameterlessScene>()).Should().Throw<ObjectDisposedException>();
+    }
+
+    private sealed class ParameterlessScene : GameScene;
 }

@@ -150,7 +150,7 @@ internal sealed class WorldSimulationRaycaster
             Vector2 pos = _entities.GetTransform(candidate).Position;
             bool intersected = col.Kind == ColliderKind.Circle
                 ? Raycaster2D.IntersectCircle(in boundedRay, new Circle2D(pos, col.Radius), out RaycastHit2D candidateHit)
-                : Raycaster2D.IntersectAABB(in boundedRay, col.Box.Offset(pos), out candidateHit);
+                : Raycaster2D.IntersectAabb(in boundedRay, col.Box.Offset(pos), out candidateHit);
 
             if (intersected && candidateHit.Distance <= bestDist)
             {

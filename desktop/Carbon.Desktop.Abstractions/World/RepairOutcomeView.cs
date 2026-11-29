@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="Error">Why the repair was refused (<see cref="RepairError.None"/> on success).</param>
 /// <param name="SlotIndex">The slot the request named.</param>
 /// <param name="Steps">Steps bought.</param>
-public readonly record struct RepairResultView(OpStatus Status, RepairError Error, ushort SlotIndex, byte Steps)
+public readonly record struct RepairOutcomeView(OpStatus Status, RepairError Error, ushort SlotIndex, byte Steps)
 {
     /// <summary>Gets whether the repair ran.</summary>
     public bool IsOk => this.Status == OpStatus.Ok && this.Error == RepairError.None;

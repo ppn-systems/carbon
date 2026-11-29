@@ -33,7 +33,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
 
     // The rules live on HudUiState; OpenSettings and the minimap wheel stay on the renderer, which reads the same state.
-    public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), _state);
+    public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), _state, uiSettings: new UiSettings());
 
     [Fact]
     public void NewHud_StartsVisibleWithNoWindowOpen()

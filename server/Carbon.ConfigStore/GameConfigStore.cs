@@ -52,12 +52,6 @@ public sealed class GameConfigStore
     /// <summary>Gets every current document entry (server-only ones included), ordered by name.</summary>
     public IReadOnlyList<ConfigManifestEntry> Entries => _snapshot.Entries;
 
-    /// <summary>
-    /// Gets the names of documents the server uses but never sends to clients (for example drop rates or price tunables).
-    /// They are left out of the manifest, and requests for them are rejected as unknown.
-    /// </summary>
-    public IReadOnlySet<string> ServerOnlyDocuments => _serverOnly;
-
     /// <summary>Gets the current documents, for server-side domain loaders.</summary>
     public ConfigCatalog Catalog => _snapshot.Catalog;
 

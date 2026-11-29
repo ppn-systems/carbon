@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
+using Nalix.Framework.Memory.Pools;
 
 namespace Carbon.Host.Networking;
 
@@ -166,12 +167,23 @@ internal sealed partial class WorldOutboundSink
         byte level,
         ILogger logger)
     {
-        using PacketScope<EnhancementAnnouncement> lease = PacketFactory<EnhancementAnnouncement>.Acquire();
-        EnhancementAnnouncement pkt = lease.Value;
-        pkt.PlayerName = playerName ?? string.Empty;
-        pkt.ItemId = itemId;
-        pkt.Outcome = outcome;
-        pkt.Level = level;
-        await BroadcastToTargetsAsync(targets, pkt, nameof(EnhancementAnnouncement), logger).ConfigureAwait(false);
+        try
+        {
+            using PacketScope<EnhancementAnnouncement> lease = PacketFactory<EnhancementAnnouncement>.Acquire();
+            EnhancementAnnouncement pkt = lease.Value;
+            pkt.PlayerName = playerName ?? string.Empty;
+            pkt.ItemId = itemId;
+            pkt.Outcome = outcome;
+            pkt.Level = level;
+            await BroadcastToTargetsAsync(targets, pkt, nameof(EnhancementAnnouncement), logger).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(EnhancementAnnouncement), ex);
+        }
+        finally
+        {
+            ListPool<IConnection>.Instance.Return(targets);
+        }
     }
 }

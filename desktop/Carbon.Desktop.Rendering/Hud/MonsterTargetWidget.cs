@@ -38,7 +38,7 @@ internal sealed class MonsterTargetWidget
     {
         if (feedback is not null)
         {
-            _hasTarget = feedback.TryResolveTargetEntity(world, aimedWorldPos, out _activeTarget, out _ghostRatio);
+            _hasTarget = feedback.TryResolveTargetEntity(world, world, aimedWorldPos, out _activeTarget, out _ghostRatio);
         }
         else
         {
@@ -150,7 +150,7 @@ internal sealed class MonsterTargetWidget
             : CarbonUiPalette.TextPrimary;
 
         string safeSub = CarbonUiSkin.TruncateToWidth(font, subtitle, 92f, 1f);
-        TextMeasureResult subSize = font.MeasureString(safeSub, TextLayoutOptions.Default, 1f);
+        TextMeasureOutcome subSize = font.MeasureString(safeSub, TextLayoutOptions.Default, 1f);
         float maxNameWidth = MathF.Max(80f, cardW - 72f - subSize.Width - 20f);
         string fullTitle = CarbonUiSkin.TruncateToWidth(
             font,

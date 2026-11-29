@@ -70,25 +70,27 @@ internal sealed class CharacterStatsPreview
     };
 
     /// <summary>
-    /// Recomputes from the read model. Returns <see langword="false"/> (and keeps no stats) until <c>progression.json</c>
+    /// Recomputes from the read views. Returns <see langword="false"/> (and keeps no stats) until <c>progression.json</c>
     /// has been synced.
     /// </summary>
-    /// <param name="world">Local read model.</param>
+    /// <param name="combat">Local combat and progression view.</param>
+    /// <param name="inventory">Local inventory and item rules view.</param>
     /// <param name="config">Synced progression config.</param>
     /// <param name="hovered">Attribute whose <c>+</c> button is hovered, if any.</param>
     /// <returns>Whether stats are available.</returns>
-    public bool Update(IWorldReadModel world, ProgressionConfig? config, PrimaryAttributeId? hovered)
+    public bool Update(IWorldCombatView combat, IWorldInventoryView inventory, ProgressionConfig? config, PrimaryAttributeId? hovered)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(inventory);
         Span<ushort> points = stackalloc ushort[Attributes.Length];
         for (int i = 0; i < Attributes.Length; i++)
         {
-            points[i] = world.GetAttributePoints(Attributes[i]);
+            points[i] = combat.GetAttributePoints(Attributes[i]);
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        return this.Update(config, world.Items.Rules, world.LocalPlayerLevel, world.LocalUnspentStatPoints, points, slots, world.SelectedHotbarSlot, hovered);
+        inventory.CopyInventorySlots(slots);
+        return this.Update(config, inventory.Items.Rules, combat.LocalPlayerLevel, combat.LocalUnspentStatPoints, points, slots, inventory.SelectedHotbarSlot, hovered);
     }
 
     /// <summary>Recomputes from explicit inputs (see the read-model overload).</summary>

@@ -156,7 +156,7 @@ internal sealed class NeedsService
         };
         ref NeedsComponent current = ref _simulation.Entities.GetComponent<NeedsComponent>(entity);
         current.Activity = activity;
-        current.SleepComfort = restMode == RestMode.SleepingComfortable;
+        current.HasSleepComfort = restMode == RestMode.SleepingComfortable;
     }
 
     /// <summary>Refills needs after a death, keeping at least <see cref="RespawnFoodFraction"/> of max food.</summary>
@@ -214,7 +214,7 @@ internal sealed class NeedsService
 
     /// <summary>Gets whether the needs block health regeneration.</summary>
     public bool IsHealthRegenBlocked(Entity entity) =>
-        _simulation.Entities.TryGetComponent(entity, out NeedsComponent needs) && needs.HealthRegenBlocked;
+        _simulation.Entities.TryGetComponent(entity, out NeedsComponent needs) && needs.IsHealthRegenBlocked;
 
     /// <summary>Lengthens <paramref name="baseTicks"/> by the needs' attack-speed penalty.</summary>
     public uint ScaleAttackCooldown(Entity entity, uint baseTicks)

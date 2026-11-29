@@ -168,7 +168,7 @@ public sealed class TraderWorldTests
             (await Run(world, world.SubmitRepairItemAsync(Conn, 0, (ushort)worn.ItemId, 8, RepairVenue.Blacksmith))).Should().Be(OpStatus.Ok);
             sink.WalletSyncs.Last(w => w.ConnectionId == Conn).Gold.Should().Be(goldBefore - 25);
             System.Collections.Generic.List<(ushort SlotIndex, ItemSlot Slot)> inventory = [];
-            world.GetInventorySnapshot(Conn, inventory).Should().BeTrue();
+            world.TryGetInventorySnapshot(Conn, inventory).Should().BeTrue();
             inventory.First(x => x.SlotIndex == 0).Slot.Durability.Should().Be(200f, "the sword is whole again");
             inventory.First(x => x.SlotIndex == 1).Slot.Quantity.Should().Be(2, "3 of the 5 ingots were spent");
 
@@ -305,7 +305,7 @@ public sealed class TraderWorldTests
     private static ItemSlot[] Bag(AuthoritativeWorld world)
     {
         System.Collections.Generic.List<(ushort SlotIndex, ItemSlot Slot)> inventory = [];
-        world.GetInventorySnapshot(Conn, inventory).Should().BeTrue();
+        world.TryGetInventorySnapshot(Conn, inventory).Should().BeTrue();
         ItemSlot[] first = new ItemSlot[2];
         foreach ((ushort index, ItemSlot slot) in inventory)
         {

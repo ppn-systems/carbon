@@ -151,6 +151,11 @@ internal sealed class TrueTypeGlyphRasterizer
 
         endPoints.Clear();
         int endPtsOff = go + 10;
+        if (endPtsOff + (numberOfContours * 2) + 2 > data.Length)
+        {
+            return false;
+        }
+
         for (int c = 0; c < numberOfContours; c++)
         {
             endPoints.Add(TrueTypeTableReader.ReadU16(data, endPtsOff + (c * 2)));
@@ -232,6 +237,18 @@ internal sealed class TrueTypeGlyphRasterizer
             }
 
             points.Add(Vector2.Transform(new Vector2(xs[i], cy), transform));
+        }
+
+        int expectedStart = 0;
+        for (int c = 0; c < numberOfContours; c++)
+        {
+            int contourEnd = endPoints[c];
+            if (contourEnd < expectedStart || contourEnd >= points.Count)
+            {
+                return false;
+            }
+
+            expectedStart = contourEnd + 1;
         }
 
         int contourStart = 0;

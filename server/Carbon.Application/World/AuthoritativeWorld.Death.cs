@@ -108,7 +108,7 @@ public sealed partial class AuthoritativeWorld
             victim.Session.ConnectionId,
             new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped)));
 
-        victim.StatsDirty = true;
+        victim.IsStatsDirty = true;
         this.MarkCharacterDirtyLocked(victim, inventoryChanged: false);
     }
 
@@ -134,7 +134,7 @@ public sealed partial class AuthoritativeWorld
         OxygenService.RefillBreath(state); // a full breath at the sanctuary
         this.ResetNeedsAfterDeathLocked(state);
         state.RefillVitals();
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
         this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
     }
 }

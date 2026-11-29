@@ -591,7 +591,7 @@ public sealed class CharacterSelectScene : GameScene
         spriteBatch.DrawOutlinedString(font, header, new Vector2(ox + 22f, oy + 18f), CarbonUiPalette.TextWarm, black, 2, 1.5f);
 
         string stageTitle = GameText.Get("character.stage");
-        TextMeasureResult stSize = font.MeasureString(stageTitle, TextLayoutOptions.Default, 1f);
+        TextMeasureOutcome stSize = font.MeasureString(stageTitle, TextLayoutOptions.Default, 1f);
         spriteBatch.DrawOutlinedString(font, stageTitle, new Vector2(MathF.Floor(stageCard.X + ((stageCard.Width - stSize.Width) * 0.5f)), stageCard.Y + 14f), CarbonUiPalette.TextPrimary, black, 1, 1f);
 
         if (_isCreatorMode)

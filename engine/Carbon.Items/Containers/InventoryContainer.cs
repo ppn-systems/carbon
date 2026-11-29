@@ -178,7 +178,7 @@ public sealed class InventoryContainer
     /// <param name="slotIndex">Zero-based slot index.</param>
     /// <param name="updatedSlot">The resulting slot entry after consuming one unit (or <see cref="ItemSlot.Empty"/>).</param>
     /// <returns><see langword="true"/> if one unit was consumed; <see langword="false"/> if the slot was empty.</returns>
-    public bool ConsumeOne(int slotIndex, out ItemSlot updatedSlot)
+    public bool TryConsumeOne(int slotIndex, out ItemSlot updatedSlot)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(slotIndex);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(slotIndex, _slots.Length);

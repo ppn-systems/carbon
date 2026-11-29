@@ -283,8 +283,8 @@ internal sealed class SettingsModalWidget
                     ? (toggleOn ? s_toggleOnValueText : CarbonUiPalette.TextMuted)
                     : CarbonUiPalette.TextWarm;
 
-                TextMeasureResult valMeasure = font.MeasureString(valueText, TextLayoutOptions.Default, 1f);
-                TextMeasureResult lblMeasure = font.MeasureString(labelText, TextLayoutOptions.Default, 1f);
+                TextMeasureOutcome valMeasure = font.MeasureString(valueText, TextLayoutOptions.Default, 1f);
+                TextMeasureOutcome lblMeasure = font.MeasureString(labelText, TextLayoutOptions.Default, 1f);
                 float textY = rect.Y + MathF.Floor((rect.Height - MathF.Max(lblMeasure.Height, valMeasure.Height)) * 0.5f);
                 float valueX = rect.Right - padX - valMeasure.Width;
                 float maxLabelW = MathF.Max(0f, valueX - (rect.X + padX) - 10f);

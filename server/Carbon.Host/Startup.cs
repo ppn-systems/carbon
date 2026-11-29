@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using System.Threading;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.World;
 using Carbon.ConfigStore;
@@ -41,7 +42,8 @@ internal static class Startup
         IAuthoritativeWorld world,
         SessionTransportRegistry transportRegistry,
         ILogger logger,
-        GameConfigStore? config = null)
+        GameConfigStore? config = null,
+        CancellationToken shutdownToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(authService);
@@ -52,7 +54,7 @@ internal static class Startup
         ConfigureObjectPools();
 
         GameConfigStore configStore = config ?? GameConfigStore.CreateEmpty();
-        ConfigManifestBroadcaster broadcaster = new(configStore, transportRegistry, logger);
+        ConfigManifestBroadcaster broadcaster = new(configStore, transportRegistry, logger, shutdownToken: shutdownToken);
         configStore.ManifestChanged += broadcaster.OnManifestChanged;
 
         INetworkApplicationBuilder builder = NetworkApplication.CreateBuilder()

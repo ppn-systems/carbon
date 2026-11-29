@@ -44,6 +44,8 @@ public sealed class ForgeEnhancementWorldTests
         CharacterRecord watcher = await f.CreateCharacterAsync("Watcher", new InventoryContainer(PlayerInventoryLayout.TotalCapacity), gold: 0).ConfigureAwait(true);
         f.World.TryEnterWorld(Smith, smith).Status.Should().Be(OpStatus.Ok);
         f.World.TryEnterWorld(Watcher, watcher).Status.Should().Be(OpStatus.Ok);
+        f.World.StepFixedTick();
+        f.Sink.WalletSyncs.Clear();
 
         ForgeEnhancementReceipt receipt = default;
         int attempts = 0;
@@ -62,11 +64,15 @@ public sealed class ForgeEnhancementWorldTests
         receipt.NewLevel.Should().Be(8);
         receipt.ItemId.Should().Be((ushort)StarterGameCatalog.IronSword);
 
-        f.World.StepFixedTick(); // the wallet sync and the announcement go out with the tick dispatch
         long feePerAttempt = f.Economy.ItemRules.Enhancement.GetGoldFee(f.Economy.ItemRules.Enhancement.Steps[7], ItemRarity.Uncommon);
         long expectedGold = 100_000 - (feePerAttempt * attempts);
-        f.Sink.WalletSyncs.Should().Contain(w => w.ConnectionId == Smith && w.Gold == expectedGold, "the owner gets its new balance");
-        f.Sink.Announcements.Should().ContainSingle("only the +8 success is notable (announce.successMinLevel = 7)");
+        f.Sink.WalletSyncs.Should().Contain(w => w.ConnectionId == Smith && w.Gold == expectedGold, "non-tick calls dispatch wallet syncs immediately");
+        f.Sink.Announcements.Should().ContainSingle("only the +8 success is notable (announce.successMinLevel = 7) and non-tick calls dispatch immediately");
+        int walletSyncCountBeforeTick = f.Sink.WalletSyncs.Count;
+
+        f.World.StepFixedTick();
+        f.Sink.WalletSyncs.Should().HaveCount(walletSyncCountBeforeTick, "tick must not re-send non-tick wallet syncs");
+        f.Sink.Announcements.Should().ContainSingle("tick must not re-send non-tick announcements");
         (ulong[] recipients, string name, ushort itemId, EnhancementOutcome announced, byte level) = f.Sink.Announcements[0];
         recipients.Should().BeEquivalentTo([Smith, Watcher], "the announcement goes to the whole world");
         name.Should().Be("Smith");
@@ -166,7 +172,7 @@ public sealed class ForgeEnhancementWorldTests
         destroyed.Outcome.Should().Be(EnhancementOutcome.Destroyed, "+9 destroys 15% of attempts; a dozen swords under a fixed test secret reach one");
         destroyed.PreviousLevel.Should().Be(9);
         List<(ushort SlotIndex, ItemSlot Slot)> snapshot = [];
-        f.World.GetInventorySnapshot(Smith, snapshot).Should().BeTrue();
+        f.World.TryGetInventorySnapshot(Smith, snapshot).Should().BeTrue();
         snapshot.Should().NotContain(x => x.SlotIndex == destroyedSlot, "a destroyed item leaves its slot empty");
         f.Sink.SlotChanges.Should().Contain(c => c.ConnectionId == Smith && c.SlotIndex == destroyedSlot && c.ItemId == 0U);
         f.Sink.Announcements.Should().Contain(a => a.Outcome == EnhancementOutcome.Destroyed && a.Level == 9 && a.PlayerName == "Breaker");
@@ -182,12 +188,12 @@ public sealed class ForgeEnhancementWorldTests
         CharacterRecord smith = await f.CreateCharacterAsync("Pauper", bag, gold: 1).ConfigureAwait(true);
         f.World.TryEnterWorld(Smith, smith).Status.Should().Be(OpStatus.Ok);
         List<(ushort SlotIndex, ItemSlot Slot)> before = [];
-        f.World.GetInventorySnapshot(Smith, before).Should().BeTrue();
+        f.World.TryGetInventorySnapshot(Smith, before).Should().BeTrue();
 
         f.World.TryEnhanceInventoryItem(Smith, 0, 0, 1U).Should().Be(new WorldMutationOutcome(OpStatus.Conflict, 0U));
 
         List<(ushort SlotIndex, ItemSlot Slot)> after = [];
-        f.World.GetInventorySnapshot(Smith, after).Should().BeTrue();
+        f.World.TryGetInventorySnapshot(Smith, after).Should().BeTrue();
         after.Should().Equal(before);
         f.Sink.Announcements.Should().BeEmpty();
     }

@@ -94,7 +94,7 @@ public sealed partial class LocalizationLiteralTests
         }
 
         // Keys, hex colors and INI comment lines written to config files are not player text.
-        if (LocalizationRepository.IsWellFormedKey(trimmed) || trimmed.StartsWith('#') || trimmed.StartsWith(';'))
+        if (LocalizationStore.IsWellFormedKey(trimmed) || trimmed.StartsWith('#') || trimmed.StartsWith(';'))
         {
             return false;
         }
@@ -117,14 +117,14 @@ public sealed partial class LocalizationLiteralTests
     private static Dictionary<string, SourceLiteral> ScanUiLiterals()
     {
         Dictionary<string, SourceLiteral> found = new(StringComparer.Ordinal);
-        foreach ((string path, SyntaxTree tree) in LocalizationRepository.ParseSources(s_scannedDirectories))
+        foreach ((string path, SyntaxTree tree) in LocalizationStore.ParseSources(s_scannedDirectories))
         {
             if (s_excludedPrefixes.Any(prefix => path.StartsWith(prefix, StringComparison.Ordinal)))
             {
                 continue;
             }
 
-            foreach (SourceLiteral literal in LocalizationRepository.Literals(path, tree))
+            foreach (SourceLiteral literal in LocalizationStore.Literals(path, tree))
             {
                 if (!LooksPlayerFacing(literal.Text) || IsNonUiContext(literal.Node))
                 {

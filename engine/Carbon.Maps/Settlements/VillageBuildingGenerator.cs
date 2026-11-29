@@ -52,7 +52,7 @@ public static class VillageBuildingGenerator
 
         b.LabelRooms();
         VillageBuildingFurnisher.Furnish(role, b, ref rng);
-        string id = $"{role.ToString().ToLowerInvariant()}-{b.Width}x{b.BodyHeight}-{(b.IsL ? "l" : "rect")}-{b.RoomCount}r";
+        string id = $"{role.ToString().ToLowerInvariant()}-{b.Width}x{b.BodyHeight}-{(b.IsLShaped ? "l" : "rect")}-{b.RoomCount}r";
         return new VillageBuildingTemplate(id, role, b.Width, b.Height, b.Cells, b.Furniture.AsReadOnly(), b.Npc, b.RoomCount);
     }
 

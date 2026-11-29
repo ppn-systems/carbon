@@ -151,7 +151,7 @@ public sealed partial class AuthoritativeWorld
             return result == PlantOutcome.Occupied ? OpStatus.Conflict : OpStatus.Invalid;
         }
 
-        _ = state.Inventory.ConsumeOne(slotIndex, out ItemSlot left);
+        _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot left);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, slotIndex, left));
         this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
         _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));

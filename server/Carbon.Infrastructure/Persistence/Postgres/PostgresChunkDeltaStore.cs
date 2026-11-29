@@ -16,16 +16,6 @@ namespace Carbon.Infrastructure.Persistence.Postgres;
 /// </summary>
 public sealed class PostgresChunkDeltaStore : IChunkDeltaStore
 {
-    private const string UpsertSql = """
-        INSERT INTO world_chunk_deltas (chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc)
-        VALUES (@cx, @cy, @rev, @ver, @payload, @updated)
-        ON CONFLICT (chunk_x, chunk_y) DO UPDATE
-        SET revision = EXCLUDED.revision,
-            generator_version = EXCLUDED.generator_version,
-            payload = EXCLUDED.payload,
-            updated_at_utc = EXCLUDED.updated_at_utc;
-        """;
-
     private readonly NpgsqlDataSource _dataSource;
 
     /// <summary>
@@ -68,7 +58,7 @@ public sealed class PostgresChunkDeltaStore : IChunkDeltaStore
         for (int i = 0; i < deltas.Count; i++)
         {
             PersistedChunkDelta d = deltas[i];
-            NpgsqlBatchCommand item = new(UpsertSql);
+            NpgsqlBatchCommand item = new(PersistenceStoreSql.ChunkDeltaUpsertSql);
             _ = item.Parameters.Add(new NpgsqlParameter("cx", NpgsqlDbType.Integer) { Value = d.ChunkX });
             _ = item.Parameters.Add(new NpgsqlParameter("cy", NpgsqlDbType.Integer) { Value = d.ChunkY });
             _ = item.Parameters.Add(new NpgsqlParameter("rev", NpgsqlDbType.Bigint) { Value = (long)d.Revision });

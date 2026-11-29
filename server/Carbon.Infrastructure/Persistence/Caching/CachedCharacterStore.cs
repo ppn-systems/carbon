@@ -23,6 +23,8 @@ public sealed class CachedCharacterStore : ICharacterStore
 
     private readonly ICharacterStore _inner;
     private readonly IMemoryCache _cache;
+    private readonly Lock _cacheGate = new();
+    private long _writeEpoch;
 
     /// <summary>
     /// Initializes a new <see cref="CachedCharacterStore"/> wrapping <paramref name="inner"/>.
@@ -43,14 +45,22 @@ public sealed class CachedCharacterStore : ICharacterStore
             return cached;
         }
 
+        long epochBefore = Interlocked.Read(ref _writeEpoch);
         IReadOnlyList<CharacterRecord> records = await _inner.ListByAccountAsync(accountId, ct).ConfigureAwait(false);
-        for (int i = 0; i < records.Count; i++)
+        lock (_cacheGate)
         {
-            CharacterRecord record = records[i];
-            _ = _cache.Set(("char:id", record.Id), record, s_entryOptions);
+            if (Interlocked.Read(ref _writeEpoch) == epochBefore)
+            {
+                for (int i = 0; i < records.Count; i++)
+                {
+                    CharacterRecord record = records[i];
+                    _ = _cache.Set(("char:id", record.Id), record, s_entryOptions);
+                }
+
+                _ = _cache.Set(("char:acct", accountId), records, s_entryOptions);
+            }
         }
 
-        _ = _cache.Set(("char:acct", accountId), records, s_entryOptions);
         return records;
     }
 
@@ -62,10 +72,17 @@ public sealed class CachedCharacterStore : ICharacterStore
             return cached;
         }
 
+        long epochBefore = Interlocked.Read(ref _writeEpoch);
         CharacterRecord? record = await _inner.FindByIdAsync(characterId, ct).ConfigureAwait(false);
         if (record is not null)
         {
-            _ = _cache.Set(("char:id", record.Id), record, s_entryOptions);
+            lock (_cacheGate)
+            {
+                if (Interlocked.Read(ref _writeEpoch) == epochBefore)
+                {
+                    _ = _cache.Set(("char:id", record.Id), record, s_entryOptions);
+                }
+            }
         }
 
         return record;
@@ -78,8 +95,12 @@ public sealed class CachedCharacterStore : ICharacterStore
         bool created = await _inner.TryCreateAsync(character, ct).ConfigureAwait(false);
         if (created)
         {
-            _ = _cache.Set(("char:id", character.Id), character, s_entryOptions);
-            _cache.Remove(("char:acct", character.AccountId));
+            lock (_cacheGate)
+            {
+                _ = Interlocked.Increment(ref _writeEpoch);
+                _ = _cache.Set(("char:id", character.Id), character, s_entryOptions);
+                _cache.Remove(("char:acct", character.AccountId));
+            }
         }
 
         return created;
@@ -91,11 +112,15 @@ public sealed class CachedCharacterStore : ICharacterStore
         ArgumentNullException.ThrowIfNull(characters);
         await _inner.SaveBatchAsync(characters, ct).ConfigureAwait(false);
 
-        for (int i = 0; i < characters.Count; i++)
+        lock (_cacheGate)
         {
-            CharacterRecord character = characters[i];
-            _ = _cache.Set(("char:id", character.Id), character, s_entryOptions);
-            _cache.Remove(("char:acct", character.AccountId));
+            _ = Interlocked.Increment(ref _writeEpoch);
+            for (int i = 0; i < characters.Count; i++)
+            {
+                CharacterRecord character = characters[i];
+                _ = _cache.Set(("char:id", character.Id), character, s_entryOptions);
+                _cache.Remove(("char:acct", character.AccountId));
+            }
         }
     }
 }

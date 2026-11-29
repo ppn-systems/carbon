@@ -23,16 +23,6 @@ public interface IInputState
     MouseSnapshot Mouse { get; }
 
     /// <summary>
-    /// Gets the current mouse cursor screen coordinates.
-    /// </summary>
-    Vector2 MousePosition => this.Mouse.Position;
-
-    /// <summary>
-    /// Gets the mouse movement delta vector for the current frame.
-    /// </summary>
-    Vector2 MouseDelta => this.Mouse.Delta;
-
-    /// <summary>
     /// Gets the mouse wheel scroll delta vector for the current frame.
     /// </summary>
     Vector2 ScrollDelta => this.Mouse.ScrollDelta;

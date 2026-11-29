@@ -241,7 +241,7 @@ internal sealed class MenuTextField
         if (this.IsFocused && _cursorVisible)
         {
             string display = this.ClippedDisplay(font);
-            TextMeasureResult size = font.MeasureString(display, TextLayoutOptions.Default, 1f);
+            TextMeasureOutcome size = font.MeasureString(display, TextLayoutOptions.Default, 1f);
             float cursorX = MathF.Min(this.TextRight() + 2f, this.TextLeft() + size.Width + 2f);
             batch.FillRectangle(new RectangleF(cursorX, b.Y + 9f, 2f, b.Height - 18f), CarbonUiPalette.BorderActive);
         }

@@ -355,7 +355,7 @@ internal sealed class WorldCollision
                 Aabb2D tileBox = new(
                     new Vector2(tx * _tileSize, ty * _tileSize),
                     new Vector2((tx + 1) * _tileSize, (ty + 1) * _tileSize));
-                if (Raycaster2D.IntersectAABB(in boundedRay, in tileBox, out RaycastHit2D tileHit) && tileHit.Distance <= bestDist)
+                if (Raycaster2D.IntersectAabb(in boundedRay, in tileBox, out RaycastHit2D tileHit) && tileHit.Distance <= bestDist)
                 {
                     bestHit = tileHit;
                     bestDist = tileHit.Distance;

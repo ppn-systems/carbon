@@ -21,7 +21,7 @@ public static class StaminaTick
 
         if (input.IsMoving && input.WantsSprint && meter.TryDrain(config.SprintDrainPerSecond * input.DeltaSeconds, config))
         {
-            return new StaminaTickOutcome(IsSprinting: true, IsSwimStroking: false, Drained: true);
+            return new StaminaTickOutcome(IsSprinting: true, IsSwimStroking: false, IsDrained: true);
         }
 
         if (input.IsSwimming &&
@@ -29,7 +29,7 @@ public static class StaminaTick
             config.SwimDrainPerSecond > 0f &&
             meter.TryDrain(config.SwimDrainPerSecond * input.DeltaSeconds, config))
         {
-            return new StaminaTickOutcome(IsSprinting: false, IsSwimStroking: true, Drained: true);
+            return new StaminaTickOutcome(IsSprinting: false, IsSwimStroking: true, IsDrained: true);
         }
 
         StaminaRegenContext context = new(

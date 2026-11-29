@@ -433,7 +433,7 @@ internal sealed class CraftingModalWidget
                     1,
                     layout.TextScale);
                 string countStr = _text.IngredientCount(k, have, ing.Quantity);
-                TextMeasureResult cSize = font.MeasureString(countStr, TextLayoutOptions.Default, layout.TextScale);
+                TextMeasureOutcome cSize = font.MeasureString(countStr, TextLayoutOptions.Default, layout.TextScale);
                 spriteBatch.DrawOutlinedString(
                     font,
                     countStr,

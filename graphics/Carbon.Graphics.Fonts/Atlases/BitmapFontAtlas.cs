@@ -16,15 +16,9 @@ public sealed class BitmapFontAtlas : IFontAtlas
     private readonly FontGlyph[] _asciiTable = new FontGlyph[128];
     private readonly Dictionary<int, FontGlyph> _unicodeGlyphs = [];
     private readonly Dictionary<long, float> _kerningMap = [];
-    private int _glyphCount;
 
     /// <inheritdoc/>
     public ITexture Texture { get; }
-
-    /// <summary>
-    /// Gets the total number of glyphs defined in this atlas.
-    /// </summary>
-    public int GlyphCount => _glyphCount;
 
     /// <summary>
     /// Gets or sets the fallback glyph returned when an unmapped character is queried (e.g. '?' or box).
@@ -54,11 +48,7 @@ public sealed class BitmapFontAtlas : IFontAtlas
         this.TexelsPerUnit = texelsPerUnit;
     }
 
-    /// <summary>
-    /// Gets the number of atlas texels per layout unit. A font baked at <c>20·s</c> pixels for a UI drawn <c>s</c> times
-    /// larger has <c>s</c> here, so it lays text out exactly like the <c>20</c> pixel font while each texel lands on one
-    /// screen pixel.
-    /// </summary>
+    /// <inheritdoc/>
     public float TexelsPerUnit { get; }
 
     /// <summary>
@@ -70,20 +60,10 @@ public sealed class BitmapFontAtlas : IFontAtlas
         int code = glyph.Character;
         if (code >= 0 && code < 128)
         {
-            if (!_asciiTable[code].IsValid)
-            {
-                _glyphCount++;
-            }
-
             _asciiTable[code] = glyph;
         }
         else
         {
-            if (!_unicodeGlyphs.ContainsKey(code))
-            {
-                _glyphCount++;
-            }
-
             _unicodeGlyphs[code] = glyph;
         }
     }

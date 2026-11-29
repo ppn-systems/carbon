@@ -65,7 +65,7 @@ public sealed class VertexArray : IDisposable
                 element.Location,
                 element.ComponentCount,
                 element.Type,
-                element.Normalized,
+                element.IsNormalized,
                 layout.Stride,
                 (void*)element.Offset);
         }

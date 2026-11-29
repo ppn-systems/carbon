@@ -19,6 +19,8 @@ using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Items.Progression;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
@@ -121,6 +123,29 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.K);
 
         this.Hud.ShowPlayerModal.Should().BeFalse("the Skills tab needs a class skill");
+    }
+
+    [Fact]
+    public void SkillsKey_WithoutClassSkillsWhileCarryingItem_PreservesCarriedItem()
+    {
+        _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
+        this.Press(Key.I);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
+        RectangleF slot0 = InventoryModalWidget.GetSlotRectForTesting(in layout, 0);
+        RectangleF slot1 = InventoryModalWidget.GetSlotRectForTesting(in layout, 1);
+
+        this.Click(MouseButton.Left, new Vector2(slot0.X + (slot0.Width * 0.5f), slot0.Y + (slot0.Height * 0.5f)));
+        this.Frame();
+        this.Hud.CarriedInventorySlot.Should().Be(0);
+
+        this.Press(Key.K);
+
+        this.Hud.ShowPlayerModal.Should().BeTrue("the failed Skills switch must leave Inventory open");
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
+        this.Hud.CarriedInventorySlot.Should().Be(0, "pressing Skills while classless must not drop the carried item");
+
+        this.Click(MouseButton.Left, new Vector2(slot1.X + (slot1.Width * 0.5f), slot1.Y + (slot1.Height * 0.5f)));
+        _session.Received(1).TryMoveInventorySlot(0, 1);
     }
 
     [Fact]

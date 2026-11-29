@@ -75,15 +75,6 @@ public sealed class ConstructionSite
 
     internal void SetDelivered(int costIndex, int quantity) => _delivered[costIndex] = quantity;
 
-    /// <summary>Evaluates whether a world tile lies inside the footprint anchored at (<paramref name="anchorX"/>, <paramref name="anchorY"/>).</summary>
-    /// <param name="anchorX">Anchor world tile X.</param>
-    /// <param name="anchorY">Anchor world tile Y.</param>
-    /// <param name="tileX">Tested world tile X.</param>
-    /// <param name="tileY">Tested world tile Y.</param>
-    /// <returns><c>true</c> when the tile is covered.</returns>
-    public bool Covers(int anchorX, int anchorY, int tileX, int tileY) =>
-        tileX >= anchorX && tileX < anchorX + this.Width && tileY >= anchorY && tileY < anchorY + this.Height;
-
     /// <summary>Copies the mutable state of a site with the same shape into this instance without allocating.</summary>
     /// <param name="other">The source site.</param>
     /// <returns><c>false</c> when the shapes differ and nothing was copied.</returns>

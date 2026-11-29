@@ -136,8 +136,11 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleSkillsPressed)
         {
-            _inventoryInput.ResetDragState();
-            if (!_state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Skills))
+            if (_state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Skills))
+            {
+                _inventoryInput.ResetDragState();
+            }
+            else
             {
                 _hud.PushNotification(GameText.Get("notice.skills_need_class"));
             }

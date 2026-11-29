@@ -141,7 +141,7 @@ public sealed class ItemBreakWorldTests
         public List<(ushort SlotIndex, ItemSlot Slot)> Snapshot()
         {
             List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
-            this.World.GetInventorySnapshot(Conn, slots).Should().BeTrue();
+            this.World.TryGetInventorySnapshot(Conn, slots).Should().BeTrue();
             return slots;
         }
 

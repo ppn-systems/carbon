@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.ConfigStore;
@@ -26,18 +27,27 @@ internal sealed class ConfigManifestBroadcaster
     private readonly SessionTransportRegistry _transportRegistry;
     private readonly ILogger _logger;
     private readonly Func<IConnectionGroupRegistry?> _groupRegistryResolver;
+    private readonly CancellationToken _shutdownToken;
+    private readonly Lock _gate = new();
+    private readonly HashSet<Task> _inFlight = [];
 
     /// <summary>Initializes a new instance of the <see cref="ConfigManifestBroadcaster"/> class.</summary>
     public ConfigManifestBroadcaster(
         GameConfigStore config,
         SessionTransportRegistry transportRegistry,
         ILogger logger,
-        Func<IConnectionGroupRegistry?>? groupRegistryResolver = null)
+        Func<IConnectionGroupRegistry?>? groupRegistryResolver = null,
+        CancellationToken shutdownToken = default)
     {
         _config = config ?? throw new ArgumentNullException(nameof(config));
         _transportRegistry = transportRegistry ?? throw new ArgumentNullException(nameof(transportRegistry));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _groupRegistryResolver = groupRegistryResolver ?? (static () => InstanceManager.Instance.GetExistingInstance<IConnectionGroupRegistry>());
+        _shutdownToken = shutdownToken;
+        if (shutdownToken.CanBeCanceled)
+        {
+            _ = shutdownToken.Register(static state => ((ConfigManifestBroadcaster)state!).DetachOnShutdown(), this);
+        }
     }
 
     /// <summary>Handles <see cref="GameConfigStore.ManifestChanged"/>.</summary>
@@ -45,6 +55,11 @@ internal sealed class ConfigManifestBroadcaster
     public void OnManifestChanged(ConfigReloadOutcome result)
     {
         ArgumentNullException.ThrowIfNull(result);
+        if (_shutdownToken.IsCancellationRequested)
+        {
+            return;
+        }
+
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation(
@@ -60,24 +75,47 @@ internal sealed class ConfigManifestBroadcaster
             return;
         }
 
-        _ = this.BroadcastManifestAsync(hub);
+        this.TrackBroadcast(this.BroadcastManifestAsync(hub));
     }
 
-    internal async Task BroadcastManifestAsync(IConnectionHub hub)
+    internal async Task BroadcastManifestAsync(IConnectionHub hub, CancellationToken cancellationToken = default)
     {
+        if (_shutdownToken.IsCancellationRequested || cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        CancellationTokenSource? linked = null;
+        CancellationToken ct;
+        if (_shutdownToken.CanBeCanceled && cancellationToken.CanBeCanceled)
+        {
+            linked = CancellationTokenSource.CreateLinkedTokenSource(_shutdownToken, cancellationToken);
+            ct = linked.Token;
+        }
+        else
+        {
+            ct = cancellationToken.CanBeCanceled ? cancellationToken : _shutdownToken;
+        }
+
         try
         {
+            IConnectionGroupRegistry? groups = _groupRegistryResolver();
+            if (groups is not null &&
+                groups.GetGroupMembers(ConnectionGroupNames.Authenticated).Count == 0)
+            {
+                return;
+            }
+
             using ConfigManifest manifest = _config.CreateManifest();
             if (hub is IConnectionBroadcaster broadcaster)
             {
-                if (_groupRegistryResolver() is { } groups &&
-                    groups.GetGroupMembers(ConnectionGroupNames.Authenticated).Count > 0)
+                if (groups is not null)
                 {
-                    await broadcaster.MulticastAsync(groups, ConnectionGroupNames.Authenticated, manifest, enableEncrypt: true, CancellationToken.None).ConfigureAwait(false);
+                    await broadcaster.MulticastAsync(groups, ConnectionGroupNames.Authenticated, manifest, new AuthenticatedManifestSender(_logger), ct).ConfigureAwait(false);
                     return;
                 }
 
-                await broadcaster.BroadcastAsync(manifest, new AuthenticatedManifestSender(_logger), CancellationToken.None).ConfigureAwait(false);
+                await broadcaster.BroadcastAsync(manifest, new AuthenticatedManifestSender(_logger), ct).ConfigureAwait(false);
                 return;
             }
 
@@ -85,13 +123,49 @@ internal sealed class ConfigManifestBroadcaster
             foreach (IConnection connection in hub.ListConnections())
             {
                 ConfigManifest snapshot = manifest;
-                await sender.SendAsync(connection, ref snapshot, CancellationToken.None).ConfigureAwait(false);
+                await sender.SendAsync(connection, ref snapshot, ct).ConfigureAwait(false);
             }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             _logger.LogWarning(ex, "Config manifest broadcast failed.");
         }
+        finally
+        {
+            linked?.Dispose();
+        }
+    }
+
+    private void DetachOnShutdown() => _config.ManifestChanged -= this.OnManifestChanged;
+
+    private void TrackBroadcast(Task task)
+    {
+        if (task.IsCompleted)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            _ = _inFlight.Add(task);
+        }
+
+        _ = task.ContinueWith(
+            static (completed, state) =>
+            {
+                ConfigManifestBroadcaster self = (ConfigManifestBroadcaster)state!;
+                lock (self._gate)
+                {
+                    _ = self._inFlight.Remove(completed);
+                }
+            },
+            this,
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 
     private readonly struct AuthenticatedManifestSender(ILogger logger) : IConnectionSender<ConfigManifest>
@@ -118,6 +192,9 @@ internal sealed class ConfigManifestBroadcaster
             {
                 bool encrypt = connection.Algorithm != CipherSuiteType.None;
                 await connection.SendAsync(manifest, enableEncrypt: encrypt, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {

@@ -96,7 +96,7 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
     /// <summary>
     /// Computes the world-space <see cref="Aabb2D"/> bounding box of a tile.
     /// </summary>
-    public Aabb2D TileToAABB(int tileX, int tileY)
+    public Aabb2D TileToAabb(int tileX, int tileY)
     {
         float minX = tileX * _tileSize;
         float minY = tileY * _tileSize;
@@ -141,7 +141,7 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
                     continue;
                 }
 
-                Aabb2D tileBox = this.TileToAABB(tx, ty);
+                Aabb2D tileBox = this.TileToAabb(tx, ty);
                 if (EntitySeparation.ResolveStaticAabb(ref position, in localBox, in tileBox, ref pushNormal))
                 {
                     resolvedAny = true;
@@ -192,7 +192,7 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
                     continue;
                 }
 
-                Aabb2D tileBox = this.TileToAABB(tx, ty);
+                Aabb2D tileBox = this.TileToAabb(tx, ty);
 
                 // Find closest point on the solid tile AABB to circle center
                 float closestX = Math.Clamp(circlePosition.X, tileBox.Min.X, tileBox.Max.X);
@@ -290,8 +290,8 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
             {
                 if (!_solidTiles[(ty * _width) + tx].Equals(0))
                 {
-                    Aabb2D box = this.TileToAABB(tx, ty);
-                    if (Raycaster2D.IntersectAABB(ray, box, out RaycastHit2D tileHit))
+                    Aabb2D box = this.TileToAabb(tx, ty);
+                    if (Raycaster2D.IntersectAabb(ray, box, out RaycastHit2D tileHit))
                     {
                         if (tileHit.Distance < closestDistance)
                         {

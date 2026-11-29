@@ -229,7 +229,7 @@ internal sealed class HotbarAndItemWidget
             {
                 _ = item.Quantity.TryFormat(qtyBuffer, out int qtyLength, provider: CultureInfo.CurrentCulture);
                 ReadOnlySpan<char> qty = qtyBuffer[..qtyLength];
-                TextMeasureResult qSize = font.MeasureString(qty, TextLayoutOptions.Default, 1f);
+                TextMeasureOutcome qSize = font.MeasureString(qty, TextLayoutOptions.Default, 1f);
                 spriteBatch.DrawOutlinedString(font, qty, new Vector2(MathF.Floor(sx + SlotSize - qSize.Width - 4f), sy + SlotSize - 19f), CarbonUiPalette.TextPrimary, black, 1, 1f);
             }
         }

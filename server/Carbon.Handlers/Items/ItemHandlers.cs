@@ -52,7 +52,7 @@ public sealed partial class ItemHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         try
         {
-            if (_world.GetInventorySnapshot(connectionId, snapshot))
+            if (_world.TryGetInventorySnapshot(connectionId, snapshot))
             {
                 for (int i = 0; i < snapshot.Count; i++)
                 {

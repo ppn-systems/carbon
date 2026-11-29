@@ -55,10 +55,10 @@ public sealed class ItemBreakFeedbackTests
         CombatFeedbackTracker tracker = new();
         IWorldReadModel world = BreakingWorld.Create(new ItemBreakEvent(s_player, StarterGameCatalog.IronSword, 3));
 
-        tracker.Update(world, frameDt: 0f, animTime: 1f, aimedWorldPos: null);
+        tracker.Update(world, world, frameDt: 0f, animTime: 1f, aimedWorldPos: null);
 
         tracker.LiveParticleCount.Should().Be(CombatFeedbackTracker.ItemBreakShardCount + 3, "a +3 item throws three extra shards");
-        tracker.Update(world, frameDt: 2f, animTime: 3f, aimedWorldPos: null);
+        tracker.Update(world, world, frameDt: 2f, animTime: 3f, aimedWorldPos: null);
         tracker.LiveParticleCount.Should().Be(0, "the shards fade out");
     }
 

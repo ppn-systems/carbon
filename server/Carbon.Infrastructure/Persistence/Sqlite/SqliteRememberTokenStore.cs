@@ -41,7 +41,10 @@ public sealed class SqliteRememberTokenStore : IRememberTokenStore
         SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
 
-        SqliteCommand cmd = new(InsertSql, conn);
+        SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
+
+        SqliteCommand cmd = new(InsertSql, conn, tx);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         cmd.Parameters.Add("@hash", SqliteType.Blob).Value = record.TokenHash.ToByteArray();
         _ = cmd.Parameters.AddWithValue("@account", record.AccountId.ToString("D"));
@@ -49,6 +52,8 @@ public sealed class SqliteRememberTokenStore : IRememberTokenStore
         _ = cmd.Parameters.AddWithValue("@expires", record.ExpiresAtUtc.ToUnixTimeMilliseconds());
         _ = cmd.Parameters.AddWithValue("@keep", (long)keepPerAccount);
         _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+
+        await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>

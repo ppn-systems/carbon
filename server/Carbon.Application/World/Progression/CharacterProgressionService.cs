@@ -91,7 +91,7 @@ internal sealed class CharacterProgressionService
             state.Level = (ushort)Math.Min(state.Level, config.MaxLevel);
             _ = this.RefundIfOverBudget(state);
             this.RecomputeDerivedStats(state);
-            state.StatsDirty = true;
+            state.IsStatsDirty = true;
         }
     }
 
@@ -273,7 +273,7 @@ internal sealed class CharacterProgressionService
         (float Health, float Mana, float Stamina) previousMax = VitalPools.Capture(state);
         this.RecomputeDerivedStats(state);
         VitalPools.AddGrowth(_simulation, state, previousMax);
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
         _markCharacterDirty(state);
     }
 

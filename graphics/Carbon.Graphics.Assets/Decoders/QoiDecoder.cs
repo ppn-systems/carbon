@@ -50,7 +50,13 @@ public static class QoiDecoder
             throw new FormatException("Invalid QOI dimensions or channels.");
         }
 
-        int totalPixels = width * height;
+        long pixelCount = (long)width * height;
+        if (pixelCount > Array.MaxLength / 4)
+        {
+            throw new FormatException("QOI image dimensions exceed maximum supported buffer size.");
+        }
+
+        int totalPixels = (int)pixelCount;
         byte[] output = new byte[totalPixels * 4];
         Span<uint> pixelSpan = MemoryMarshal.Cast<byte, uint>(output.AsSpan());
 
@@ -72,12 +78,22 @@ public static class QoiDecoder
 
             if (b1 == 0xFE) // QOI_OP_RGB
             {
+                if (inPos + 3 > endPos)
+                {
+                    throw new FormatException("Truncated QOI_OP_RGB chunk in QOI stream.");
+                }
+
                 r = data[inPos++];
                 g = data[inPos++];
                 b = data[inPos++];
             }
             else if (b1 == 0xFF) // QOI_OP_RGBA
             {
+                if (inPos + 4 > endPos)
+                {
+                    throw new FormatException("Truncated QOI_OP_RGBA chunk in QOI stream.");
+                }
+
                 r = data[inPos++];
                 g = data[inPos++];
                 b = data[inPos++];
@@ -99,6 +115,11 @@ public static class QoiDecoder
             }
             else if ((b1 & 0xC0) == 0x80) // QOI_OP_LUMA
             {
+                if (inPos + 1 > endPos)
+                {
+                    throw new FormatException("Truncated QOI_OP_LUMA chunk in QOI stream.");
+                }
+
                 byte b2 = data[inPos++];
                 int vg = (b1 & 0x3F) - 32;
                 r = (byte)(r + vg - 8 + ((b2 >> 4) & 0x0F));

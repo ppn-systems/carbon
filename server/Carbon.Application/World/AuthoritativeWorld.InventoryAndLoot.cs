@@ -22,7 +22,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld
 {
     /// <inheritdoc/>
-    public bool GetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output)
+    public bool TryGetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output)
     {
         ArgumentNullException.ThrowIfNull(output);
         output.Clear();
@@ -228,7 +228,7 @@ public sealed partial class AuthoritativeWorld
                 if (_isTickDraining)
                 {
                     this.StageMutationSlotsLocked(connectionId);
-                    this.EnqueueStatsSyncLocked(state, leveledUp: state.LeveledUpPending);
+                    this.EnqueueStatsSyncLocked(state, leveledUp: state.HasLeveledUpPending);
                     if (walletChanged)
                     {
                         _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, gold, diamonds, walletSequence));
@@ -310,9 +310,19 @@ public sealed partial class AuthoritativeWorld
         Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
         ulong[]? recipientRented = null;
         int recipientCount = 0;
+        Span<ulong> announceStack = stackalloc ulong[StackRecipientCap];
+        ulong[]? announceRented = null;
+        int announceCount = 0;
         Span<(ushort SlotIndex, ItemSlot Slot)> slotStack = stackalloc (ushort, ItemSlot)[StackSlotCap];
         (ushort SlotIndex, ItemSlot Slot)[]? slotRented = null;
         int slotCount = 0;
+        bool walletChanged = false;
+        long gold = 0L;
+        long diamonds = 0L;
+        ulong walletSequence = 0UL;
+        bool announce = false;
+        string playerName = string.Empty;
+        byte announceLevel = 0;
         bool dispatchImmediate = false;
 
         try
@@ -328,7 +338,7 @@ public sealed partial class AuthoritativeWorld
 
                 Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
                 OpStatus status = _inventory.Upgrade(
-                    state, slotIndex, protectionItemId, playerPos, deterministicRollSeed, _players.ConnectionIds, _mutationSlotScratch, out attempt, out uint experience);
+                    state, slotIndex, protectionItemId, playerPos, deterministicRollSeed, _mutationSlotScratch, out attempt, out uint experience);
                 if (status != OpStatus.Ok)
                 {
                     return new WorldMutationOutcome(status, 0U);
@@ -343,14 +353,37 @@ public sealed partial class AuthoritativeWorld
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
                 bool equipmentVisible = attempt.Outcome != EnhancementOutcome.NoChange &&
                     (slotIndex >= PlayerInventoryLayout.BagLimit || slotIndex == state.Session.SelectedHotbarSlot);
+                walletChanged = attempt.GoldSpent > 0L;
+                gold = state.Wallet.Gold;
+                diamonds = state.Wallet.Diamonds;
+                walletSequence = state.Wallet.Sequence;
+                announce = _itemRules.Enhancement.IsAnnounced(attempt.Outcome, attempt.NewLevel);
+                announceLevel = attempt.IsDestroyed ? attempt.PreviousLevel : attempt.NewLevel;
 
                 if (_isTickDraining)
                 {
                     this.StageMutationSlotsLocked(connectionId);
-                    this.EnqueueStatsSyncLocked(state, leveledUp: state.LeveledUpPending);
+                    this.EnqueueStatsSyncLocked(state, leveledUp: state.HasLeveledUpPending);
                     if (equipmentVisible)
                     {
                         this.EnqueueEquipmentBroadcastLocked(state, playerPos);
+                    }
+
+                    if (walletChanged)
+                    {
+                        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, gold, diamonds, walletSequence));
+                    }
+
+                    if (announce)
+                    {
+                        int offset = _outbound.Pending.Recipients.Count;
+                        foreach (ulong connection in _players.ConnectionIds)
+                        {
+                            _outbound.Pending.Recipients.Add(connection);
+                        }
+
+                        _outbound.Pending.EnhancementAnnouncements.Add(new OutboundEnhancementAnnouncement(
+                            offset, _outbound.Pending.Recipients.Count - offset, state.SourceCharacter.Name, (ushort)attempt.ItemId, attempt.Outcome, announceLevel));
                     }
                 }
                 else
@@ -361,6 +394,12 @@ public sealed partial class AuthoritativeWorld
                     if (equipmentVisible)
                     {
                         recipientCount = this.SnapshotNearbyRecipientsLocked(state, recipientStack, out recipientRented);
+                    }
+
+                    if (announce)
+                    {
+                        playerName = state.SourceCharacter.Name;
+                        announceCount = this.SnapshotAllConnectionsLocked(announceStack, out announceRented);
                     }
 
                     slotCount = CopyScratch(_mutationSlotScratch, slotStack, out slotRented);
@@ -388,6 +427,21 @@ public sealed partial class AuthoritativeWorld
                         : recipientStack[..recipientCount];
                     look.SendTo(_outboundSink, recipients);
                 }
+
+                if (walletChanged)
+                {
+                    ICommerceOutboundSink commerceSink = _outboundSink;
+                    commerceSink.SendWalletSync(connectionId, gold, diamonds, walletSequence);
+                }
+
+                if (announce && announceCount > 0)
+                {
+                    ReadOnlySpan<ulong> announceRecipients = announceRented is not null
+                        ? announceRented.AsSpan(0, announceCount)
+                        : announceStack[..announceCount];
+                    ICommerceOutboundSink commerceSink = _outboundSink;
+                    commerceSink.SendEnhancementAnnouncement(announceRecipients, playerName, (ushort)attempt.ItemId, attempt.Outcome, announceLevel);
+                }
             }
 
             return new WorldMutationOutcome(OpStatus.Ok, new ForgeEnhancementReceipt(attempt.Outcome, (ushort)attempt.ItemId, attempt.PreviousLevel, attempt.NewLevel, attempt.ProtectionConsumed).Pack());
@@ -402,6 +456,11 @@ public sealed partial class AuthoritativeWorld
             if (recipientRented is not null)
             {
                 ArrayPool<ulong>.Shared.Return(recipientRented);
+            }
+
+            if (announceRented is not null)
+            {
+                ArrayPool<ulong>.Shared.Return(announceRented);
             }
 
             if (slotRented is not null)
@@ -622,6 +681,17 @@ public sealed partial class AuthoritativeWorld
         }
 
         this.CollectNearbyConnectionsAroundWorldLocked(_simulation.Entities.GetTransform(state.Entity).Position, _aoiRecipientsScratch);
+        return CopyScratch(_aoiRecipientsScratch, stackBuffer, out rented);
+    }
+
+    private int SnapshotAllConnectionsLocked(Span<ulong> stackBuffer, out ulong[]? rented)
+    {
+        _aoiRecipientsScratch.Clear();
+        foreach (ulong connection in _players.ConnectionIds)
+        {
+            _aoiRecipientsScratch.Add(connection);
+        }
+
         return CopyScratch(_aoiRecipientsScratch, stackBuffer, out rented);
     }
 }

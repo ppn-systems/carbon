@@ -8,4 +8,4 @@ namespace Carbon.Survival.Stamina;
 public readonly record struct StaminaTickOutcome(
     bool IsSprinting,
     bool IsSwimStroking,
-    bool Drained);
+    bool IsDrained);

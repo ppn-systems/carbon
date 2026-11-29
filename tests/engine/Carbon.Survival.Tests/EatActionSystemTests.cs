@@ -160,7 +160,7 @@ public sealed class EatActionSystemTests
         sim.World.ReadEvents<MealCompletedEvent>()[0].Poisoned.Should().BeTrue();
         NeedsComponent needs = sim.Needs(player);
         needs.IsPoisoned.Should().BeTrue();
-        needs.HealthRegenBlocked.Should().BeTrue("food poisoning blocks regen");
+        needs.IsHealthRegenBlocked.Should().BeTrue("food poisoning blocks regen");
         needs.MoveSpeedScale.Should().Be(config.PoisonSpeedScale);
         needs.Mood.Should().BeApproximately(config.MoodBaseline + config.PoisonMood - 7f, 0.001f);
 

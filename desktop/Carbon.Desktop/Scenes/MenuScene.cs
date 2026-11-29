@@ -222,7 +222,7 @@ internal abstract class MenuScene : GameScene
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: panel);
         if (this.Header is { } header)
         {
-            TextMeasureResult headerMeasure = font.MeasureString(header, TextLayoutOptions.Default, 1f);
+            TextMeasureOutcome headerMeasure = font.MeasureString(header, TextLayoutOptions.Default, 1f);
             spriteBatch.DrawOutlinedString(font, header, new Vector2(MathF.Floor(card.X + ((card.Width - headerMeasure.Width) * 0.5f)), card.Y + 26f), CarbonUiPalette.TextWarm, black, 1, 1f);
         }
 
@@ -392,12 +392,12 @@ internal abstract class MenuScene : GameScene
     {
         ColorRgba black = CarbonUiPalette.TextOutline;
         string title = GameText.Get("login.title");
-        TextMeasureResult titleMeasure = font.MeasureString(title, TextLayoutOptions.Default, 3f);
+        TextMeasureOutcome titleMeasure = font.MeasureString(title, TextLayoutOptions.Default, 3f);
         Vector2 titlePos = new(MathF.Floor((width - titleMeasure.Width) * 0.5f), top);
         spriteBatch.DrawOutlinedString(font, title, titlePos + new Vector2(0f, 3f), new ColorRgba(60, 40, 18, 200), black, 2, 3f);
         spriteBatch.DrawOutlinedString(font, title, titlePos, CarbonUiPalette.TextWarm, black, 2, 3f);
         string subtitle = GameText.Get("login.subtitle");
-        TextMeasureResult subMeasure = font.MeasureString(subtitle, TextLayoutOptions.Default, 1f);
+        TextMeasureOutcome subMeasure = font.MeasureString(subtitle, TextLayoutOptions.Default, 1f);
         spriteBatch.DrawOutlinedString(font, subtitle, new Vector2(MathF.Floor((width - subMeasure.Width) * 0.5f), top + 58f), CarbonUiPalette.TextMuted, black, 1, 1f);
     }
 
@@ -409,7 +409,7 @@ internal abstract class MenuScene : GameScene
         }
 
         string fitted = CarbonUiSkin.TruncateToWidth(font, hint, width - 32f, 1f);
-        TextMeasureResult measure = font.MeasureString(fitted, TextLayoutOptions.Default, 1f);
+        TextMeasureOutcome measure = font.MeasureString(fitted, TextLayoutOptions.Default, 1f);
         spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), CarbonUiPalette.TextMuted, CarbonUiPalette.TextOutline, 1, 1f);
     }
 

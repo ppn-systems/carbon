@@ -17,6 +17,6 @@ internal readonly record struct ResolvedStructure(
     StructureRecord Record,
     StructureDefinition? Definition)
 {
-    public BuildMutationOutcome Result(BuildOutcomeCode code, ConstructionStage stage, float progress) =>
+    public BuildMutationOutcome Outcome(BuildOutcomeCode code, ConstructionStage stage, float progress) =>
         new(code, stage, this.AnchorX, this.AnchorY, this.Width, this.Height, progress);
 }

@@ -166,8 +166,8 @@ internal sealed class InventoryService
 
     /// <summary>
     /// Repairs ONE item (ADR-028): finds the venue's tier in reach, then <see cref="RepairWorkshop"/> checks the item,
-    /// tier, materials and fee and spends them exactly once. Records the changed slots in <paramref name="modified"/> and
-    /// stages the wallet sync when a fee was paid. On refusal nothing changed.
+    /// tier, materials and fee and spends them exactly once. Records the changed slots in <paramref name="modified"/>.
+    /// On refusal nothing changed.
     /// </summary>
     public RepairAttempt Repair(
         PlayerState state,
@@ -197,11 +197,6 @@ internal sealed class InventoryService
         if (!attempt.IsOk)
         {
             return attempt;
-        }
-
-        if (attempt.GoldSpent > 0)
-        {
-            _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
         }
 
         CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
@@ -393,8 +388,7 @@ internal sealed class InventoryService
     /// scroll exactly once, rolls on the server's deterministic stream and writes the outcome. Returns
     /// <see cref="OpStatus.Ok"/> once the attempt ran (<paramref name="attempt"/> tells the outcome;
     /// <paramref name="experience"/> is what a success earns), or the reason nothing was spent.
-    /// <paramref name="deterministicRollSeed"/> (tests) is mixed into the roll stream when non-zero. Stages the wallet sync
-    /// and, for notable outcomes, a world-wide announcement to <paramref name="worldConnections"/> for the tick dispatch.
+    /// <paramref name="deterministicRollSeed"/> (tests) is mixed into the roll stream when non-zero.
     /// </summary>
     public OpStatus Upgrade(
         PlayerState state,
@@ -402,7 +396,6 @@ internal sealed class InventoryService
         ushort protectionItemId,
         Vector2 playerPos,
         uint deterministicRollSeed,
-        Dictionary<ulong, PlayerState>.KeyCollection worldConnections,
         List<(ushort SlotIndex, ItemSlot Slot)> modified,
         out ForgeAttempt attempt,
         out uint experience)
@@ -439,25 +432,6 @@ internal sealed class InventoryService
         if (attempt.Outcome == EnhancementOutcome.Success)
         {
             experience = (uint)(20 + (attempt.NewLevel * 5));
-        }
-
-        OutboundBatch pending = _outbound.Pending;
-        if (attempt.GoldSpent > 0)
-        {
-            pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
-        }
-
-        if (_itemRules().Enhancement.IsAnnounced(attempt.Outcome, attempt.NewLevel))
-        {
-            int offset = pending.Recipients.Count;
-            foreach (ulong connection in worldConnections)
-            {
-                pending.Recipients.Add(connection);
-            }
-
-            byte level = attempt.IsDestroyed ? attempt.PreviousLevel : attempt.NewLevel;
-            pending.EnhancementAnnouncements.Add(new OutboundEnhancementAnnouncement(
-                offset, pending.Recipients.Count - offset, state.SourceCharacter.Name, (ushort)attempt.ItemId, attempt.Outcome, level));
         }
 
         CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);

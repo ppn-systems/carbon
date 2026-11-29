@@ -78,10 +78,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="artRepository">Optional injected declarative vector-art repository (DIP).</param>
     /// <param name="state">Window state the scene owns and drives; a new one when <see langword="null"/>.</param>
     /// <param name="uiScale">The UI scale shared with the menus; a private one (from <see cref="Settings"/>) when <see langword="null"/>.</param>
-    public HudOverlayRenderer(IGraphicsDevice device, IVectorArtStore? artRepository = null, HudUiState? state = null, UiScaleState? uiScale = null)
+    /// <param name="uiSettings">Optional HUD settings; loads persisted <c>settings.ini</c> when <see langword="null"/>.</param>
+    public HudOverlayRenderer(
+        IGraphicsDevice device,
+        IVectorArtStore? artRepository = null,
+        HudUiState? state = null,
+        UiScaleState? uiScale = null,
+        UiSettings? uiSettings = null)
     {
         ArgumentNullException.ThrowIfNull(device);
         _device = device;
+        this.Settings = uiSettings ?? UiSettings.LoadOrDefault();
         _ownsUi = uiScale is null;
         _ui = uiScale ?? new UiScaleState(() => this.Settings.UiScaleChoice);
         _ui.Choice = this.Settings.UiScaleChoice;
@@ -92,7 +99,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     }
 
     /// <summary>Gets the persisted client HUD &amp; display settings.</summary>
-    public UiSettings Settings { get; } = UiSettings.LoadOrDefault();
+    public UiSettings Settings { get; }
 
     /// <summary>
     /// Gets the 1x font for world-space nameplates and floating combat text: they follow the camera zoom, not the UI
@@ -616,7 +623,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-            _forgeModal.DrawSkin(spriteBatch, _uiSkin, world, viewportWidth, viewportHeight, mouseScreenPos);
+            _forgeModal.DrawSkin(spriteBatch, _uiSkin, world, world, viewportWidth, viewportHeight, mouseScreenPos);
             spriteBatch.End();
 
             _geometryBatch.Begin(screenProj);
@@ -624,7 +631,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-            _forgeModal.DrawText(spriteBatch, hudFont, world, viewportWidth, viewportHeight);
+            _forgeModal.DrawText(spriteBatch, hudFont, world, world, viewportWidth, viewportHeight);
             spriteBatch.End();
         }
 

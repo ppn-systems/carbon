@@ -15,16 +15,6 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 /// </summary>
 public sealed class SqliteChunkDeltaStore : IChunkDeltaStore
 {
-    private const string UpsertSql = """
-        INSERT INTO world_chunk_deltas (chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc)
-        VALUES (@cx, @cy, @rev, @ver, @payload, @updated)
-        ON CONFLICT (chunk_x, chunk_y) DO UPDATE
-        SET revision = excluded.revision,
-            generator_version = excluded.generator_version,
-            payload = excluded.payload,
-            updated_at_utc = excluded.updated_at_utc;
-        """;
-
     private readonly SqliteConnectionFactory _factory;
 
     /// <summary>
@@ -61,7 +51,7 @@ public sealed class SqliteChunkDeltaStore : IChunkDeltaStore
         SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
-        SqliteCommand cmd = new(UpsertSql, conn, tx);
+        SqliteCommand cmd = new(PersistenceStoreSql.ChunkDeltaUpsertSql, conn, tx);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
 
         SqliteParameter pCx = cmd.Parameters.Add("@cx", SqliteType.Integer);

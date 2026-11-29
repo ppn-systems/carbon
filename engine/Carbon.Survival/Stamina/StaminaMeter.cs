@@ -25,7 +25,7 @@ public struct StaminaMeter
     /// <summary>
     /// Gets a value indicating whether the body is exhausted (no stamina actions, no sprint).
     /// </summary>
-    public bool Exhausted { get; private set; }
+    public bool IsExhausted { get; private set; }
 
     /// <summary>Gets the seconds left before regen starts again.</summary>
     public float RegenDelayRemaining { get; private set; }
@@ -35,17 +35,17 @@ public struct StaminaMeter
     public StaminaMeter(float current)
     {
         this.Current = current;
-        this.Exhausted = false;
+        this.IsExhausted = false;
         this.RegenDelayRemaining = 0f;
     }
 
     /// <summary>Gets whether the body may sprint this tick.</summary>
-    public readonly bool CanSprint => !this.Exhausted && this.Current > 0f;
+    public readonly bool CanSprint => !this.IsExhausted && this.Current > 0f;
 
     /// <summary>Gets whether an action costing <paramref name="cost"/> is allowed now (free actions always are).</summary>
     /// <param name="cost">Stamina cost.</param>
     /// <returns><see langword="true"/> when the action may run.</returns>
-    public readonly bool CanAfford(float cost) => cost <= 0f || (!this.Exhausted && this.Current >= cost);
+    public readonly bool CanAfford(float cost) => cost <= 0f || (!this.IsExhausted && this.Current >= cost);
 
     /// <summary>
     /// Pays for a discrete action. Refuses it, exhausting the body, when it cannot be afforded.
@@ -63,7 +63,7 @@ public struct StaminaMeter
 
         if (!this.CanAfford(cost))
         {
-            this.Exhausted = true;
+            this.IsExhausted = true;
             return false;
         }
 
@@ -89,7 +89,7 @@ public struct StaminaMeter
 
         if (!this.CanSprint)
         {
-            this.Exhausted = true;
+            this.IsExhausted = true;
             return false;
         }
 
@@ -137,7 +137,7 @@ public struct StaminaMeter
     public void Sync(float current, bool exhausted)
     {
         this.Current = current;
-        this.Exhausted = exhausted;
+        this.IsExhausted = exhausted;
     }
 
     /// <summary>Refills the meter and clears exhaustion and delay (respawn).</summary>
@@ -145,7 +145,7 @@ public struct StaminaMeter
     public void Refill(float max)
     {
         this.Current = max;
-        this.Exhausted = false;
+        this.IsExhausted = false;
         this.RegenDelayRemaining = 0f;
     }
 
@@ -170,15 +170,15 @@ public struct StaminaMeter
         if (this.Current <= 0f)
         {
             this.Current = 0f;
-            this.Exhausted = true;
+            this.IsExhausted = true;
         }
     }
 
     private void EndExhaustionIfRecovered(float max, StaminaConfig config)
     {
-        if (this.Exhausted && this.Current >= max * config.ExhaustedRecoverFraction)
+        if (this.IsExhausted && this.Current >= max * config.ExhaustedRecoverFraction)
         {
-            this.Exhausted = false;
+            this.IsExhausted = false;
         }
     }
 }

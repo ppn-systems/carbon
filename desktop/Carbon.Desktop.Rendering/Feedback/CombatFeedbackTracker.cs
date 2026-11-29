@@ -44,42 +44,43 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     /// <summary>Gets the smoothed ghost-damage HP ratio (<c>[0..1]</c>) for the local player.</summary>
     public float LocalGhostHpRatio { get; private set; } = 1f;
 
-    /// <summary>Drains feedback events from <paramref name="world"/> and advances particles, timers, and ghost HP trails.</summary>
-    public void Update(IWorldReadModel world, float frameDt, float animTime, Vector2? aimedWorldPos)
+    /// <summary>Drains feedback events from <paramref name="combat"/> and advances particles, timers, and ghost HP trails.</summary>
+    public void Update(IWorldCombatView combat, IWorldTerrainView terrain, float frameDt, float animTime, Vector2? aimedWorldPos)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(terrain);
 
         if (_engagedTargetTimer > 0f)
         {
             _engagedTargetTimer = MathF.Max(0f, _engagedTargetTimer - frameDt);
         }
 
-        float localRatio = world.LocalPlayerMaxHealth > 0f
-            ? Math.Clamp(world.LocalPlayerHealth / world.LocalPlayerMaxHealth, 0f, 1f)
+        float localRatio = combat.LocalPlayerMaxHealth > 0f
+            ? Math.Clamp(combat.LocalPlayerHealth / combat.LocalPlayerMaxHealth, 0f, 1f)
             : 1f;
         this.LocalGhostHpRatio = StepGhostRatio(this.LocalGhostHpRatio, localRatio, frameDt);
 
         _propImpactScratch.Clear();
-        world.DrainPropImpactEvents(_propImpactScratch);
+        combat.DrainPropImpactEvents(_propImpactScratch);
         for (int i = 0; i < _propImpactScratch.Count; i++)
         {
             PropImpactEvent impact = _propImpactScratch[i];
             long key = PackTileKey(impact.TileX, impact.TileY);
             _propHits[key] = new PropHitState(ShakeTimer: 0.26f, BarTimer: impact.IsDestroyed ? 0f : 3.5f);
             _debris.SpawnImpactDebris(in impact, animTime);
-            if (!impact.WasTierBlocked && IsLocalStrike(world, impact.TileX, impact.TileY))
+            if (!impact.WasTierBlocked && IsLocalStrike(combat, terrain, impact.TileX, impact.TileY))
             {
                 // The local hero's own chop or strike also throws splinters or chips along the swing.
                 _debris.SpawnStrikeBurst(
                     impact.WorldPosition + new Vector2(0f, -6f),
-                    world.LastAttackDirection,
+                    combat.LastAttackDirection,
                     impact.Category == PropCategory.Mineral ? ImpactMaterial.Stone : ImpactMaterial.Wood,
                     impact.IsDestroyed ? 1.4f : 1f);
             }
         }
 
         _itemBreakScratch.Clear();
-        world.DrainItemBreakEvents(_itemBreakScratch);
+        combat.DrainItemBreakEvents(_itemBreakScratch);
         for (int i = 0; i < _itemBreakScratch.Count; i++)
         {
             _debris.SpawnItemBreakShatter(_itemBreakScratch[i], animTime);
@@ -111,14 +112,14 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
         _debris.Update(frameDt);
 
         _combatScratch.Clear();
-        world.DrainCombatEvents(_combatScratch);
+        combat.DrainCombatEvents(_combatScratch);
         for (int i = 0; i < _combatScratch.Count; i++)
         {
             CombatFeedbackEvent ev = _combatScratch[i];
             string text = ComposeText(ev, _levels);
             bool isXpPopup = ev.Label is not null && ev.Label.StartsWith('+') && ev.Label.EndsWith(" XP", StringComparison.Ordinal);
             ColorRgba color = ev.StatusEffectId != 0 && !ev.IsHeal
-                ? StatusEffectTints.ForEffect(world.StatusEffectDefinitions, ev.StatusEffectId)
+                ? StatusEffectTints.ForEffect(combat.StatusEffectDefinitions, ev.StatusEffectId)
                 : isXpPopup
                 ? new ColorRgba(192, 132, 252, 255)
                 : ev.Label is not null && !ev.IsHeal
@@ -150,7 +151,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
             }
         }
 
-        this.UpdateRemoteGhostRatios(world.RemoteEntities, frameDt, aimedWorldPos);
+        this.UpdateRemoteGhostRatios(terrain.RemoteEntities, frameDt, aimedWorldPos);
     }
 
     /// <summary>
@@ -185,22 +186,24 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     /// or most recently damaged/attacking monster within <c>360</c> world units for the Target Unit Frame.
     /// </summary>
     public bool TryResolveTargetEntity(
-        IWorldReadModel world,
+        IWorldCombatView combat,
+        IWorldTerrainView terrain,
         Vector2? aimedWorldPos,
         out RemoteEntityView target,
         out float ghostRatio)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(terrain);
 
-        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
-        Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
+        Vector2 playerPos = terrain.LocalPlayerInterpolatedPosition;
 
-        if (world.LockedTargetNetworkId != 0UL)
+        if (combat.LockedTargetNetworkId != 0UL)
         {
             for (int i = 0; i < remotes.Count; i++)
             {
                 RemoteEntityView r = remotes[i];
-                if (r.NetworkId == world.LockedTargetNetworkId && r.CurrentHealth > 0f)
+                if (r.NetworkId == combat.LockedTargetNetworkId && r.CurrentHealth > 0f)
                 {
                     target = r;
                     ghostRatio = this.GetEntityGhostRatio(target.NetworkId, target.CurrentHealth, target.MaxHealth);
@@ -345,9 +348,9 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     }
 
     // The local hero's own swing hit this prop: they are swinging and the tile is within the server's tool reach.
-    private static bool IsLocalStrike(IWorldReadModel world, int tileX, int tileY) =>
-        (world.CurrentAction.IsActive || world.AttackSwingTimer > 0f) &&
-        ToolReach.IsWithin(world.LocalPlayerInterpolatedPosition, tileX, tileY, world.ChunkWorld.TileSize);
+    private static bool IsLocalStrike(IWorldCombatView combat, IWorldTerrainView terrain, int tileX, int tileY) =>
+        (combat.CurrentAction.IsActive || combat.AttackSwingTimer > 0f) &&
+        ToolReach.IsWithin(terrain.LocalPlayerInterpolatedPosition, tileX, tileY, terrain.ChunkWorld.TileSize);
 
     private static long PackTileKey(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 }

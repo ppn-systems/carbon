@@ -111,9 +111,9 @@ public static class Program
         ServerGameConfig.BindHotReload(config, world);
         using AuthService authService = new(stores.Accounts, stores.Characters, hasher, time: null, () => world.ItemRules, () => world.Progression, stores.RememberTokens, () => world.Races)
         {
-            DebugForgeKit = options.DebugOverrides.ForgeKit,
+            DebugForgeKit = options.DebugOverrides.UseForgeKit,
             DebugStarterItems = options.DebugOverrides.StarterItems,
-            DebugWornGear = options.DebugOverrides.WornGear,
+            DebugWornGear = options.DebugOverrides.UseWornGear,
             DebugWornGearPercents = options.DebugOverrides.WornGearPercents,
         };
 
@@ -142,17 +142,17 @@ public static class Program
             return 0;
         }
 
-        // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
-        using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
-        NetworkApplication app = Startup.Build(options, authService, world, transportRegistry, logger, config);
-        await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
-
         using CancellationTokenSource cts = new();
         Console.CancelKeyPress += (_, e) =>
         {
             e.Cancel = true;
             cts.Cancel();
         };
+
+        // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
+        using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
+        NetworkApplication app = Startup.Build(options, authService, world, transportRegistry, logger, config, cts.Token);
+        await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
         WorldTickHostedRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickHostedRunner>(), cts.Cancel);

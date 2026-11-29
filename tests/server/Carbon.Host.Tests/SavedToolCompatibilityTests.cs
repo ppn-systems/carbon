@@ -51,7 +51,7 @@ public sealed class SavedToolCompatibilityTests
             world.TryEnterWorld(921UL, loaded!).Status.Should().Be(OpStatus.Ok);
 
             List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
-            world.GetInventorySnapshot(921UL, slots).Should().BeTrue();
+            world.TryGetInventorySnapshot(921UL, slots).Should().BeTrue();
             ItemSlot axe = slots.Single(s => s.SlotIndex == 0).Slot;
             world.ItemRules.ItemCatalog.TryGet(axe.ItemId, out ItemCatalogEntry? entry).Should().BeTrue("id 1 is never reused or renumbered");
             entry!.Code.Should().Be("wood_axe");

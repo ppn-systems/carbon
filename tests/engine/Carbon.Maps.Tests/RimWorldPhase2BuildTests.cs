@@ -124,11 +124,11 @@ public sealed class RimWorldPhase2BuildTests
         _grid.TryGetStructure(1, 0, out StructureTile damaged).Should().BeTrue();
         damaged.CurrentDurability.Should().BeApproximately(damaged.MaxDurability - 120f, 0.01f);
 
-        BuildMutationOutcome step = _service.ApplyRepairWork(Owner(), 1, 0, 5f, materials);
+        BuildMutationOutcome step = _service.ApplyRepairWork(Owner(), 1, 0, 5f);
         step.Code.Should().Be(BuildOutcomeCode.Ok);
         step.Progress.Should().BeGreaterThan(0f).And.BeLessThan(1f);
 
-        BuildMutationOutcome full = _service.ApplyRepairWork(Owner(), 1, 0, 1_000f, materials);
+        BuildMutationOutcome full = _service.ApplyRepairWork(Owner(), 1, 0, 1_000f);
         full.Code.Should().Be(BuildOutcomeCode.Ok);
         full.Progress.Should().Be(1f);
 

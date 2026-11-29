@@ -30,10 +30,10 @@ internal sealed class StaminaPredictor
 
     /// <summary>Applies an authoritative stamina value while preserving the exhaustion lock.</summary>
     /// <param name="current">Authoritative stamina from the server.</param>
-    public void SyncCurrent(float current) => _meter.Sync(current, _meter.Exhausted);
+    public void SyncCurrent(float current) => _meter.Sync(current, _meter.IsExhausted);
 
     /// <summary>Gets whether the player is exhausted (predicted, or mirrored from the server).</summary>
-    public bool IsExhausted => _meter.Exhausted;
+    public bool IsExhausted => _meter.IsExhausted;
 
     /// <summary>Gets the bar flash, from 1 just after a refusal down to 0.</summary>
     public float Flash => _flashTimer / BarFlashSeconds;
@@ -89,7 +89,7 @@ internal sealed class StaminaPredictor
     /// <returns>Whether it was paid.</returns>
     public bool TrySpend(float cost, out string refusalKey)
     {
-        bool wasExhausted = _meter.Exhausted;
+        bool wasExhausted = _meter.IsExhausted;
         StaminaConfig? config = this.Config.Current;
         bool paid = config is null ? _meter.CanAfford(cost) : _meter.TrySpend(cost, config);
         refusalKey = wasExhausted ? "stamina.too_tired" : "hud.not_enough_stamina";
@@ -105,7 +105,7 @@ internal sealed class StaminaPredictor
     public bool RefusesSwing(ItemArchetype? held)
     {
         StaminaConfig? config = this.Config.Current;
-        return _meter.Exhausted && (config is null || config.GetSwingCost(held) > 0f);
+        return _meter.IsExhausted && (config is null || config.GetSwingCost(held) > 0f);
     }
 
     /// <summary>Starts the bar flash.</summary>

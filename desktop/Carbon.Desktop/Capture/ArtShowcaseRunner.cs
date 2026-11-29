@@ -99,7 +99,7 @@ internal static class ArtShowcaseRunner
             Title = "Carbon Art Showcase Capture",
             Width = 1280,
             Height = 720,
-            VSync = false,
+            IsVSyncEnabled = false,
             IsResizable = false,
         };
 

@@ -7,7 +7,7 @@ namespace Carbon.Graphics.Fonts.Layout;
 /// <summary>
 /// Contains the geometric dimensions and line statistics resulting from measuring a text span.
 /// </summary>
-public readonly record struct TextMeasureResult
+public readonly record struct TextMeasureOutcome
 {
     /// <summary>
     /// Gets the maximum line width of the measured text in pixels.
@@ -30,12 +30,12 @@ public readonly record struct TextMeasureResult
     public Vector2 Size => new(this.Width, this.Height);
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="TextMeasureResult"/> struct.
+    /// Initializes a new instance of the <see cref="TextMeasureOutcome"/> struct.
     /// </summary>
     /// <param name="width">The measured maximum width.</param>
     /// <param name="height">The measured total height.</param>
     /// <param name="lineCount">The number of lines.</param>
-    public TextMeasureResult(float width, float height, int lineCount)
+    public TextMeasureOutcome(float width, float height, int lineCount)
     {
         this.Width = width;
         this.Height = height;

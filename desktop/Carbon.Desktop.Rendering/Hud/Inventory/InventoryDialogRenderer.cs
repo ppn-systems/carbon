@@ -199,7 +199,7 @@ internal sealed class InventoryDialogRenderer
 
     private static void DrawCentered(SpriteBatch spriteBatch, BitmapFont font, RectangleF rect, string text, ColorRgba color, float scale)
     {
-        TextMeasureResult size = font.MeasureString(text, TextLayoutOptions.Default, scale);
+        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, scale);
         spriteBatch.DrawOutlinedString(
             font,
             text,

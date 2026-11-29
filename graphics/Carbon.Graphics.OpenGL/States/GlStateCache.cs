@@ -182,18 +182,6 @@ public sealed class GlStateCache
     }
 
     /// <summary>
-    /// Disables color blending if currently enabled.
-    /// </summary>
-    public void DisableBlend()
-    {
-        if (_blendEnabled)
-        {
-            _gl.Disable(EnableCap.Blend);
-            _blendEnabled = false;
-        }
-    }
-
-    /// <summary>
     /// Applies depth stencil configuration, eliminating duplicate depth calls.
     /// </summary>
     /// <param name="state">The desired depth stencil state.</param>

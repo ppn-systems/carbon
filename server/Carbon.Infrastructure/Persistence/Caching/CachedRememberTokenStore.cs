@@ -24,9 +24,12 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
     private readonly IRememberTokenStore _inner;
     private readonly IMemoryCache _cache;
     private readonly int _maxTrackedAccounts;
+    private readonly MemoryCacheEntryOptions _entryOptions;
+    private readonly Lock _mutationGate = new();
     private readonly ConcurrentDictionary<Guid, AccountTokens> _accountTokens = new();
     private readonly ConcurrentDictionary<Bytes32, Guid> _tokenToAccount = new();
     private readonly ConcurrentQueue<Guid> _trackedAccountOrder = new();
+    private long _mutationEpoch;
 
     /// <summary>
     /// Initializes a new <see cref="CachedRememberTokenStore"/> wrapping <paramref name="inner"/>.
@@ -42,6 +45,12 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
         _inner = inner;
         _cache = cache;
         _maxTrackedAccounts = maxTrackedAccounts;
+        _entryOptions = new MemoryCacheEntryOptions
+        {
+            Size = 1,
+            SlidingExpiration = TimeSpan.FromMinutes(5),
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15),
+        }.RegisterPostEvictionCallback(s_onEvicted, this);
     }
 
     /// <summary>Gets the number of accounts currently tracked in the token index (diagnostics and tests).</summary>
@@ -53,45 +62,18 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
         ArgumentNullException.ThrowIfNull(record);
         await _inner.InsertAsync(record, keepPerAccount, ct).ConfigureAwait(false);
 
-        if (keepPerAccount <= 0)
+        lock (_mutationGate)
         {
-            this.ClearAccountTokens(record.AccountId, record.TokenHash);
-            return;
-        }
-
-        while (true)
-        {
-            AccountTokens bucket = this.GetOrAddBucket(record.AccountId, out bool added);
-            if (added)
+            if (keepPerAccount <= 0)
             {
-                _trackedAccountOrder.Enqueue(record.AccountId);
+                _ = Interlocked.Increment(ref _mutationEpoch);
+                this.ClearAccountTokensLocked(record.AccountId, record.TokenHash);
+                return;
             }
 
-            lock (bucket.Gate)
-            {
-                if (bucket.Retired)
-                {
-                    continue;
-                }
-
-                _ = bucket.Hashes.Remove(record.TokenHash);
-                bucket.Hashes.Add(record.TokenHash);
-                _tokenToAccount[record.TokenHash] = record.AccountId;
-
-                while (bucket.Hashes.Count > keepPerAccount)
-                {
-                    Bytes32 evictedHash = bucket.Hashes[0];
-                    bucket.Hashes.RemoveAt(0);
-                    _ = _tokenToAccount.TryRemove(new KeyValuePair<Bytes32, Guid>(evictedHash, record.AccountId));
-                    _cache.Remove(("rtok", evictedHash));
-                }
-
-                _ = _cache.Set(("rtok", record.TokenHash), record, this.CreateEntryOptions());
-                break;
-            }
+            this.TrackTokenLocked(record, keepPerAccount);
+            this.TrimTrackedAccountsLocked(record.AccountId);
         }
-
-        this.TrimTrackedAccountsIfNeeded(record.AccountId);
     }
 
     /// <inheritdoc />
@@ -102,10 +84,20 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
             return cached;
         }
 
+        long epochBefore = Interlocked.Read(ref _mutationEpoch);
         RememberTokenRecord? record = await _inner.FindAsync(tokenHash, ct).ConfigureAwait(false);
-        if (record is not null)
+        if (record is null)
         {
-            _ = _cache.Set(("rtok", record.TokenHash), record, this.CreateEntryOptions());
+            return null;
+        }
+
+        lock (_mutationGate)
+        {
+            if (Interlocked.Read(ref _mutationEpoch) == epochBefore)
+            {
+                this.TrackTokenLocked(record, keepPerAccount: null);
+                this.TrimTrackedAccountsLocked(record.AccountId);
+            }
         }
 
         return record;
@@ -116,31 +108,69 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
     {
         bool deleted = await _inner.DeleteAsync(tokenHash, ct).ConfigureAwait(false);
 
-        bool hasAccount = _tokenToAccount.TryRemove(tokenHash, out Guid accountId);
-        if (!hasAccount &&
-            _cache.TryGetValue(("rtok", tokenHash), out RememberTokenRecord? cached) &&
-            cached is not null)
+        lock (_mutationGate)
         {
-            accountId = cached.AccountId;
-            hasAccount = true;
-        }
+            _ = Interlocked.Increment(ref _mutationEpoch);
+            bool hasAccount = _tokenToAccount.TryRemove(tokenHash, out Guid accountId);
+            if (!hasAccount &&
+                _cache.TryGetValue(("rtok", tokenHash), out RememberTokenRecord? cached) &&
+                cached is not null)
+            {
+                accountId = cached.AccountId;
+                hasAccount = true;
+            }
 
-        _cache.Remove(("rtok", tokenHash));
-        if (hasAccount)
-        {
-            this.RemoveHashFromAccountBucket(accountId, tokenHash, onlyIfNotCached: false);
+            _cache.Remove(("rtok", tokenHash));
+            if (hasAccount)
+            {
+                this.RemoveHashFromAccountBucketLocked(accountId, tokenHash, onlyIfNotCached: false);
+            }
         }
 
         return deleted;
     }
 
-    private MemoryCacheEntryOptions CreateEntryOptions() =>
-        new MemoryCacheEntryOptions
+    private void TrackTokenLocked(RememberTokenRecord record, int? keepPerAccount)
+    {
+        while (true)
         {
-            Size = 1,
-            SlidingExpiration = TimeSpan.FromMinutes(5),
-            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15),
-        }.RegisterPostEvictionCallback(s_onEvicted, this);
+            AccountTokens bucket = this.GetOrAddBucket(record.AccountId, out bool added);
+            if (added)
+            {
+                _trackedAccountOrder.Enqueue(record.AccountId);
+            }
+
+            lock (bucket.Gate)
+            {
+                if (bucket.IsRetired)
+                {
+                    continue;
+                }
+
+                if (keepPerAccount is int limit)
+                {
+                    _ = bucket.Hashes.Remove(record.TokenHash);
+                    bucket.Hashes.Add(record.TokenHash);
+                    while (bucket.Hashes.Count > limit)
+                    {
+                        Bytes32 evictedHash = bucket.Hashes[0];
+                        bucket.Hashes.RemoveAt(0);
+                        _ = Interlocked.Increment(ref _mutationEpoch);
+                        _ = _tokenToAccount.TryRemove(new KeyValuePair<Bytes32, Guid>(evictedHash, record.AccountId));
+                        _cache.Remove(("rtok", evictedHash));
+                    }
+                }
+                else if (!bucket.Hashes.Contains(record.TokenHash))
+                {
+                    bucket.Hashes.Add(record.TokenHash);
+                }
+
+                _tokenToAccount[record.TokenHash] = record.AccountId;
+                _ = _cache.Set(("rtok", record.TokenHash), record, _entryOptions);
+                break;
+            }
+        }
+    }
 
     private AccountTokens GetOrAddBucket(Guid accountId, out bool added)
     {
@@ -161,7 +191,7 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
         }
     }
 
-    private void ClearAccountTokens(Guid accountId, Bytes32 extraHash)
+    private void ClearAccountTokensLocked(Guid accountId, Bytes32 extraHash)
     {
         _ = _tokenToAccount.TryRemove(new KeyValuePair<Bytes32, Guid>(extraHash, accountId));
         _cache.Remove(("rtok", extraHash));
@@ -173,7 +203,7 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
 
         lock (bucket.Gate)
         {
-            if (bucket.Retired)
+            if (bucket.IsRetired)
             {
                 return;
             }
@@ -186,12 +216,12 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
             }
 
             bucket.Hashes.Clear();
-            bucket.Retired = true;
+            bucket.IsRetired = true;
             _ = _accountTokens.TryRemove(new KeyValuePair<Guid, AccountTokens>(accountId, bucket));
         }
     }
 
-    private void RemoveHashFromAccountBucket(Guid accountId, Bytes32 tokenHash, bool onlyIfNotCached)
+    private void RemoveHashFromAccountBucketLocked(Guid accountId, Bytes32 tokenHash, bool onlyIfNotCached)
     {
         if (!_accountTokens.TryGetValue(accountId, out AccountTokens? bucket))
         {
@@ -200,7 +230,7 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
 
         lock (bucket.Gate)
         {
-            if (bucket.Retired)
+            if (bucket.IsRetired)
             {
                 return;
             }
@@ -214,41 +244,50 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
             _ = bucket.Hashes.Remove(tokenHash);
             if (bucket.Hashes.Count == 0)
             {
-                bucket.Retired = true;
+                bucket.IsRetired = true;
                 _ = _accountTokens.TryRemove(new KeyValuePair<Guid, AccountTokens>(accountId, bucket));
             }
         }
     }
 
-    private void TrimTrackedAccountsIfNeeded(Guid protectedAccountId)
+    private void TrimTrackedAccountsLocked(Guid protectedAccountId)
     {
-        while (_trackedAccountOrder.Count > _maxTrackedAccounts &&
-               _trackedAccountOrder.TryPeek(out Guid head) &&
+        while (_trackedAccountOrder.TryPeek(out Guid head) &&
                !_accountTokens.ContainsKey(head))
         {
             _ = _trackedAccountOrder.TryDequeue(out _);
         }
 
-        int attempts = 0;
-        int maxAttempts = _maxTrackedAccounts + 1;
+        bool requeuedProtected = false;
         while (_accountTokens.Count > _maxTrackedAccounts &&
-               attempts++ < maxAttempts &&
                _trackedAccountOrder.TryDequeue(out Guid oldestAccountId))
         {
-            if (oldestAccountId == protectedAccountId && _accountTokens.Count > 1)
-            {
-                _trackedAccountOrder.Enqueue(oldestAccountId);
-                continue;
-            }
-
             if (!_accountTokens.TryGetValue(oldestAccountId, out AccountTokens? bucket))
             {
                 continue;
             }
 
+            if (oldestAccountId == protectedAccountId && _accountTokens.Count > 1)
+            {
+                if (!requeuedProtected)
+                {
+                    _trackedAccountOrder.Enqueue(oldestAccountId);
+                    requeuedProtected = true;
+                    continue;
+                }
+
+                if (_trackedAccountOrder.IsEmpty)
+                {
+                    _trackedAccountOrder.Enqueue(oldestAccountId);
+                    break;
+                }
+
+                continue;
+            }
+
             lock (bucket.Gate)
             {
-                if (bucket.Retired)
+                if (bucket.IsRetired)
                 {
                     continue;
                 }
@@ -261,7 +300,7 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
                 }
 
                 bucket.Hashes.Clear();
-                bucket.Retired = true;
+                bucket.IsRetired = true;
                 _ = _accountTokens.TryRemove(new KeyValuePair<Guid, AccountTokens>(oldestAccountId, bucket));
             }
         }
@@ -278,23 +317,26 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
         }
 
         Bytes32 tokenHash = tuple.Item2;
-        Guid accountId;
-        if (value is RememberTokenRecord record)
+        lock (store._mutationGate)
         {
-            accountId = record.AccountId;
-        }
-        else if (!store._tokenToAccount.TryGetValue(tokenHash, out accountId))
-        {
-            return;
-        }
+            Guid accountId;
+            if (value is RememberTokenRecord record)
+            {
+                accountId = record.AccountId;
+            }
+            else if (!store._tokenToAccount.TryGetValue(tokenHash, out accountId))
+            {
+                return;
+            }
 
-        store.RemoveHashFromAccountBucket(accountId, tokenHash, onlyIfNotCached: true);
+            store.RemoveHashFromAccountBucketLocked(accountId, tokenHash, onlyIfNotCached: true);
+        }
     }
 
     private sealed class AccountTokens
     {
         public readonly Lock Gate = new();
         public readonly List<Bytes32> Hashes = [];
-        public bool Retired;
+        public bool IsRetired;
     }
 }

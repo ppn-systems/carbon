@@ -6,7 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Npgsql;
-using NpgsqlTypes;
 
 namespace Carbon.Infrastructure.Persistence.Postgres;
 
@@ -30,26 +29,6 @@ public sealed class PostgresGameplaySecretStore : IGameplaySecretStore
 
         NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        NpgsqlTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-
-        NpgsqlCommand insert = new(PersistenceStoreSql.GameplaySecretInsertIfAbsentSql, conn, tx);
-        await using (ConfiguredAsyncDisposable insertScope = insert.ConfigureAwait(false))
-        {
-            _ = insert.Parameters.Add(new NpgsqlParameter("secret", NpgsqlDbType.Bytea) { Value = candidate.ToArray() });
-            _ = insert.Parameters.Add(new NpgsqlParameter("created", NpgsqlDbType.TimestampTz) { Value = DateTimeOffset.UtcNow });
-            _ = await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-        }
-
-        byte[] secret;
-        NpgsqlCommand select = new(PersistenceStoreSql.GameplaySecretSelectSql, conn, tx);
-        await using (ConfiguredAsyncDisposable selectScope = select.ConfigureAwait(false))
-        {
-            secret = await select.ExecuteScalarAsync(ct).ConfigureAwait(false) as byte[]
-                ?? throw new InvalidOperationException("gameplay_secret has no row after insert.");
-        }
-
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        return secret;
+        return await PersistenceStoreSql.GetOrCreateGameplaySecretAsync(conn, candidate, isSqlite: false, ct).ConfigureAwait(false);
     }
 }

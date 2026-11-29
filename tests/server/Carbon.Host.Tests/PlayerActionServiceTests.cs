@@ -158,7 +158,7 @@ public sealed class PlayerActionServiceTests
 
         h.Player.Inventory.GetSlot(PlayerInventoryLayout.ChestSlot).IsEmpty.Should().BeTrue("ADR-035: armor worn to 0 is destroyed, not left worn out");
         h.Player.Stats.Defense.Should().BeLessThan(defenseWithArmor, "the broken chestplate no longer adds its defense");
-        h.Player.StatsDirty.Should().BeTrue("the owner must receive the recomputed stats");
+        h.Player.IsStatsDirty.Should().BeTrue("the owner must receive the recomputed stats");
         h.Host.EquipmentBroadcasts.Should().Be(1, "nearby players stop seeing the chestplate");
         h.Host.InventoryDirtyMarks.Should().Be(1, "the empty slot is saved");
         h.Outbound.Pending.SlotChanges.Should().ContainSingle().Which.Should().Be(
@@ -338,7 +338,7 @@ public sealed class PlayerActionServiceTests
         h.Player.CurrentStamina.Should().Be(StaminaTestConfig.MeleeCost - 1f);
         h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeTrue("a refused swing does not start the cooldown");
         h.Player.StaminaRefusals.Should().Be(1U);
-        h.Player.Stamina.Exhausted.Should().BeTrue();
+        h.Player.Stamina.IsExhausted.Should().BeTrue();
     }
 
     [Fact]

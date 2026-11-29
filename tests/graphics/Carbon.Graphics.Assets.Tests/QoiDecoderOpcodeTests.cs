@@ -104,4 +104,62 @@ public sealed class QoiDecoderOpcodeTests
         Action actZero = () => QoiDecoder.Decode(zeroDim);
         actZero.Should().Throw<FormatException>();
     }
+
+    [Theory]
+    [InlineData(32768u, 32768u)] // width * height * 4 wraps to 0 in 32-bit int
+    [InlineData(65536u, 65536u)] // width * height wraps to 0 in 32-bit int
+    public void Decode_OversizedDimensions_ShouldThrowFormatException(uint width, uint height)
+    {
+        byte[] qoiData =
+        [
+            0x71, 0x6F, 0x69, 0x66,
+            (byte)(width >> 24), (byte)(width >> 16), (byte)(width >> 8), (byte)width,
+            (byte)(height >> 24), (byte)(height >> 16), (byte)(height >> 8), (byte)height,
+            4, 0,
+            0, 0, 0, 0, 0, 0, 0, 1
+        ];
+
+        Action act = () => QoiDecoder.Decode(qoiData);
+        act.Should().Throw<FormatException>();
+    }
+
+    [Fact]
+    public void Decode_TruncatedMultiByteOpcodes_ShouldThrowFormatException()
+    {
+        // Truncated QOI_OP_RGB (requires 3 bytes after 0xFE, only 2 present before end marker)
+        byte[] truncatedRgb =
+        [
+            0x71, 0x6F, 0x69, 0x66,
+            0, 0, 0, 1,
+            0, 0, 0, 1,
+            4, 0,
+            0xFE, 0x10, 0x20,
+            0, 0, 0, 0, 0, 0, 0, 1
+        ];
+        FluentActions.Invoking(() => QoiDecoder.Decode(truncatedRgb)).Should().Throw<FormatException>();
+
+        // Truncated QOI_OP_RGBA (requires 4 bytes after 0xFF, only 3 present before end marker)
+        byte[] truncatedRgba =
+        [
+            0x71, 0x6F, 0x69, 0x66,
+            0, 0, 0, 1,
+            0, 0, 0, 1,
+            4, 0,
+            0xFF, 0x10, 0x20, 0x30,
+            0, 0, 0, 0, 0, 0, 0, 1
+        ];
+        FluentActions.Invoking(() => QoiDecoder.Decode(truncatedRgba)).Should().Throw<FormatException>();
+
+        // Truncated QOI_OP_LUMA (requires 1 extra byte after 0x80, 0 present before end marker)
+        byte[] truncatedLuma =
+        [
+            0x71, 0x6F, 0x69, 0x66,
+            0, 0, 0, 1,
+            0, 0, 0, 1,
+            4, 0,
+            0x80,
+            0, 0, 0, 0, 0, 0, 0, 1
+        ];
+        FluentActions.Invoking(() => QoiDecoder.Decode(truncatedLuma)).Should().Throw<FormatException>();
+    }
 }

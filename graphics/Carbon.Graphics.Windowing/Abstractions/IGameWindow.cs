@@ -40,7 +40,7 @@ public interface IGameWindow : IDisposable
     /// <summary>
     /// Gets or sets a value indicating whether vertical synchronization (VSync) is enabled.
     /// </summary>
-    bool VSync { get; set; }
+    bool IsVSyncEnabled { get; set; }
 
     /// <summary>
     /// Gets a value indicating whether the window is currently in the process of closing.

@@ -171,7 +171,7 @@ public sealed class InventoryServiceTests
     {
         Harness h = new();
 
-        h.Inventory.Upgrade(h.Player, 0, 0, Vector2.Zero, 1U, new Dictionary<ulong, PlayerState>().Keys, [], out ForgeAttempt attempt, out uint experience)
+        h.Inventory.Upgrade(h.Player, 0, 0, Vector2.Zero, 1U, [], out ForgeAttempt attempt, out uint experience)
             .Should().Be(OpStatus.OutOfRange);
         attempt.Outcome.Should().Be(EnhancementOutcome.None);
         experience.Should().Be(0U);

@@ -100,43 +100,45 @@ internal sealed partial class WorldOutboundSink : IWorldOutboundSink
         return true;
     }
 
-    private static async Task BroadcastToTargetsAsync<TPacket>(
+    private static ValueTask BroadcastToTargetsAsync<TPacket>(
         List<IConnection> targets,
         TPacket packet,
         string packetName,
         ILogger logger)
         where TPacket : IPacket
     {
+        if (targets.Count == 1)
+        {
+            return SendSingleStreamAsync(targets[0], packet, packetName, logger);
+        }
+
+        List<Task>? pending = null;
+        for (int i = 0; i < targets.Count; i++)
+        {
+            ValueTask vt = SendSingleStreamAsync(targets[i], packet, packetName, logger);
+            if (!vt.IsCompletedSuccessfully)
+            {
+                pending ??= ListPool<Task>.Instance.Rent(targets.Count - i);
+                pending.Add(vt.AsTask());
+            }
+        }
+
+        return pending is null ? ValueTask.CompletedTask : AwaitPendingAsync(pending);
+    }
+
+    private static async ValueTask AwaitPendingAsync(List<Task> pending)
+    {
         try
         {
-            if (targets.Count == 1)
-            {
-                await SendSingleStreamAsync(targets[0], packet, packetName, logger).ConfigureAwait(false);
-                return;
-            }
-
-            List<Task> pending = ListPool<Task>.Instance.Rent(targets.Count);
-            try
-            {
-                for (int i = 0; i < targets.Count; i++)
-                {
-                    pending.Add(SendSingleStreamAsync(targets[i], packet, packetName, logger));
-                }
-
-                await Task.WhenAll(pending).ConfigureAwait(false);
-            }
-            finally
-            {
-                ListPool<Task>.Instance.Return(pending, clearItems: true);
-            }
+            await Task.WhenAll(pending).ConfigureAwait(false);
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            ListPool<Task>.Instance.Return(pending, clearItems: true);
         }
     }
 
-    private static async Task SendSingleStreamAsync<TPacket>(
+    private static ValueTask SendSingleStreamAsync<TPacket>(
         IConnection connection,
         TPacket packet,
         string packetName,
@@ -145,7 +147,29 @@ internal sealed partial class WorldOutboundSink : IWorldOutboundSink
     {
         try
         {
-            await SendStreamAsync(connection, packet).ConfigureAwait(false);
+            ValueTask vt = SendStreamAsync(connection, packet);
+            if (vt.IsCompletedSuccessfully)
+            {
+                return ValueTask.CompletedTask;
+            }
+
+            return AwaitStreamWithLogAsync(vt, packetName, logger);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, packetName, ex);
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private static async ValueTask AwaitStreamWithLogAsync(
+        ValueTask sendTask,
+        string packetName,
+        ILogger logger)
+    {
+        try
+        {
+            await sendTask.ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -171,7 +195,7 @@ internal sealed partial class WorldOutboundSink : IWorldOutboundSink
         }
     }
 
-    private static async Task SendSerializedDatagramAsync(
+    private static async ValueTask SendSerializedDatagramAsync(
         IDatagramTransport transport,
         IPacket packet,
         DeliveryMethod method,

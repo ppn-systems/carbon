@@ -19,7 +19,7 @@ public sealed class MutationReplyFilterTests
     public void ClientWaitsForAMutationResult_ShouldPassAReplyFilter()
     {
         Violations.ShouldBeEmpty(
-            LocalizationRepository.ParseSources("desktop", "wasm")
+            LocalizationStore.ParseSources("desktop", "wasm")
                 .SelectMany(static s => s.Tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>()
                     .Where(static call => call.Expression is MemberAccessExpressionSyntax
                     {

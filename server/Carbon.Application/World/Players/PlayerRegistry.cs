@@ -52,7 +52,7 @@ internal sealed class PlayerRegistry
     }
 
     /// <summary>Removes the player for <paramref name="connectionId"/> and clears its network-id mapping.</summary>
-    public bool Remove(ulong connectionId, [NotNullWhen(true)] out PlayerState? state)
+    public bool TryRemove(ulong connectionId, [NotNullWhen(true)] out PlayerState? state)
     {
         if (!_byConnection.Remove(connectionId, out state))
         {

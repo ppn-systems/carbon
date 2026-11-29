@@ -79,6 +79,23 @@ public sealed class RepairWorldTests
     }
 
     [Fact]
+    public async Task TryRepairItem_NonTickCall_DispatchesWalletSyncImmediatelyWithoutPendingSplitBrain()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(chestDurability: 130f, ingots: 5, gold: 1_000).ConfigureAwait(true);
+        f.Sink.WalletSyncs.Clear();
+
+        WorldMutationOutcome outcome = f.World.TryRepairItem(Conn, Chest, (ushort)f.Chestplate, 5, RepairVenue.Blacksmith);
+
+        outcome.Status.Should().Be(OpStatus.Ok);
+        f.Sink.WalletSyncs.Should().ContainSingle(w => w.ConnectionId == Conn && w.Gold == 1_000 - 27,
+            "a non-tick repair must dispatch the wallet sync immediately instead of leaving it in _outbound.Pending");
+
+        f.World.StepFixedTick();
+        f.Sink.WalletSyncs.Should().ContainSingle("subsequent tick must not re-send the already-dispatched wallet sync");
+    }
+
+    [Fact]
     public async Task TryRepairItem_NotEnoughMaterials_IsRefusedWithNothingConsumed()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
@@ -221,10 +238,12 @@ public sealed class RepairWorldTests
                 30,
                 new SqliteChunkDeltaStore(factory),
                 this.Characters,
-                new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
+                this.Sink,
                 economy: economy,
                 entropy: TestGameplayEntropy.Create(1337UL));
         }
+
+        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
 
         public GameEconomy Economy { get; }
 
@@ -313,7 +332,7 @@ public sealed class RepairWorldTests
         public List<(ushort SlotIndex, ItemSlot Slot)> Snapshot()
         {
             List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
-            this.World.GetInventorySnapshot(Conn, slots).Should().BeTrue();
+            this.World.TryGetInventorySnapshot(Conn, slots).Should().BeTrue();
             return slots;
         }
 

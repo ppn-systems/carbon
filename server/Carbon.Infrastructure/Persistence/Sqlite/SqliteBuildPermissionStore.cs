@@ -13,13 +13,6 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 /// <summary>SQLite store of shared building and door access grants (<c>build_permissions</c>, ADR-046 D3).</summary>
 public sealed class SqliteBuildPermissionStore : IBuildPermissionStore
 {
-    private const string GrantSql = """
-        INSERT INTO build_permissions (owner_id, guest_id, updated_at_utc)
-        VALUES (@owner, @guest, @updated)
-        ON CONFLICT (owner_id, guest_id) DO UPDATE
-        SET updated_at_utc = excluded.updated_at_utc;
-        """;
-
     private readonly SqliteConnectionFactory _factory;
 
     /// <summary>Initializes a new instance of the <see cref="SqliteBuildPermissionStore"/> class.</summary>
@@ -41,7 +34,7 @@ public sealed class SqliteBuildPermissionStore : IBuildPermissionStore
     {
         SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        SqliteCommand cmd = new(GrantSql, conn);
+        SqliteCommand cmd = new(PersistenceStoreSql.BuildPermissionGrantSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         _ = cmd.Parameters.AddWithValue("@owner", unchecked((long)ownerId));
         _ = cmd.Parameters.AddWithValue("@guest", unchecked((long)guestId));

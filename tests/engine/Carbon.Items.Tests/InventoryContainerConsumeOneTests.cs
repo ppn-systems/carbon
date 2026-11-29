@@ -15,7 +15,7 @@ public sealed class InventoryContainerConsumeOneTests
         InventoryContainer inventory = new(4);
         inventory.SetSlot(1, new ItemSlot(10U, 3));
 
-        inventory.ConsumeOne(1, out ItemSlot updated).Should().BeTrue();
+        inventory.TryConsumeOne(1, out ItemSlot updated).Should().BeTrue();
         updated.Quantity.Should().Be(2);
         inventory.GetSlot(1).Quantity.Should().Be(2);
         inventory.OccupiedSlotCount.Should().Be(1);
@@ -27,7 +27,7 @@ public sealed class InventoryContainerConsumeOneTests
         InventoryContainer inventory = new(4);
         inventory.SetSlot(1, new ItemSlot(10U, 1));
 
-        inventory.ConsumeOne(1, out ItemSlot updated).Should().BeTrue();
+        inventory.TryConsumeOne(1, out ItemSlot updated).Should().BeTrue();
         updated.IsEmpty.Should().BeTrue();
         inventory.GetSlot(1).IsEmpty.Should().BeTrue();
         inventory.OccupiedSlotCount.Should().Be(0);
@@ -38,7 +38,7 @@ public sealed class InventoryContainerConsumeOneTests
     {
         InventoryContainer inventory = new(4);
 
-        inventory.ConsumeOne(0, out ItemSlot updated).Should().BeFalse();
+        inventory.TryConsumeOne(0, out ItemSlot updated).Should().BeFalse();
         updated.IsEmpty.Should().BeTrue();
     }
 
@@ -47,7 +47,7 @@ public sealed class InventoryContainerConsumeOneTests
     {
         InventoryContainer inventory = new(4);
 
-        Action act = () => inventory.ConsumeOne(4, out _);
+        Action act = () => inventory.TryConsumeOne(4, out _);
         _ = act.Should().Throw<ArgumentOutOfRangeException>();
     }
 }

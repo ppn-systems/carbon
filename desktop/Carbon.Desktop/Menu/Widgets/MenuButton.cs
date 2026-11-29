@@ -123,7 +123,7 @@ internal sealed class MenuButton
             ? MenuPalette.DisabledText
             : MenuPalette.Lerp(CarbonUiPalette.TextPrimary, ColorRgba.White, this.HotAmount);
         RectangleF b = this.ContentBounds();
-        TextMeasureResult measure = font.MeasureString(this.Text, TextLayoutOptions.Default, 1f);
+        TextMeasureOutcome measure = font.MeasureString(this.Text, TextLayoutOptions.Default, 1f);
         float tx = MathF.Floor(b.X + ((b.Width - measure.Width) * 0.5f));
         float ty = MathF.Floor(b.Y + ((b.Height - measure.Height) * 0.5f));
         spriteBatch.DrawOutlinedString(font, this.Text, new Vector2(tx, ty), textColor, CarbonUiPalette.TextOutline, 1, 1f);

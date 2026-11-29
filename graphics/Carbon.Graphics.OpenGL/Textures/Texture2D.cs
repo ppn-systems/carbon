@@ -28,12 +28,12 @@ public sealed class Texture2D : ITexture
     /// <summary>
     /// Gets the texture sampling filter.
     /// </summary>
-    public TextureFilter Filter { get; private set; }
+    public TextureFilter Filter { get; }
 
     /// <summary>
     /// Gets the texture coordinate wrapping mode.
     /// </summary>
-    public TextureWrap Wrap { get; private set; }
+    public TextureWrap Wrap { get; }
 
     /// <summary>
     /// Gets the pixel format of this texture.
@@ -103,19 +103,19 @@ public sealed class Texture2D : ITexture
         uint targetWidth = width == 0 ? this.Width : width;
         uint targetHeight = height == 0 ? this.Height : height;
 
-        if ((uint)x + targetWidth > this.Width)
+        if ((ulong)(uint)x + targetWidth > this.Width)
         {
             throw new ArgumentOutOfRangeException(nameof(width), "Target region exceeds texture width.");
         }
 
-        if ((uint)y + targetHeight > this.Height)
+        if ((ulong)(uint)y + targetHeight > this.Height)
         {
             throw new ArgumentOutOfRangeException(nameof(height), "Target region exceeds texture height.");
         }
 
         int bytesPerPixel = ResolveBytesPerPixel(this.Format);
-        int requiredBytes = checked((int)(targetWidth * targetHeight * (uint)bytesPerPixel));
-        if (pixels.Length < requiredBytes)
+        ulong requiredBytes = (ulong)targetWidth * targetHeight * (uint)bytesPerPixel;
+        if ((ulong)pixels.Length < requiredBytes)
         {
             throw new ArgumentException("Pixel span is smaller than the target texture region.", nameof(pixels));
         }
@@ -123,7 +123,7 @@ public sealed class Texture2D : ITexture
         this.Bind(0);
 
         // Ensure 1-byte row unpack alignment for non-4-byte-aligned row strides to prevent skew
-        bool needsUnalignedPack = targetWidth * (uint)bytesPerPixel % 4 != 0;
+        bool needsUnalignedPack = (ulong)targetWidth * (uint)bytesPerPixel % 4 != 0;
         if (needsUnalignedPack)
         {
             _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 1);
@@ -140,33 +140,6 @@ public sealed class Texture2D : ITexture
         if (needsUnalignedPack)
         {
             _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
-        }
-    }
-
-    /// <summary>
-    /// Generates mipmap chain levels for this texture on the GPU.
-    /// </summary>
-    public void GenerateMipmaps()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        this.Bind(0);
-        _gl.GenerateMipmap(TextureTarget.Texture2D);
-    }
-
-    /// <summary>
-    /// Modifies the sampling filter mode for this texture.
-    /// </summary>
-    /// <param name="filter">The new sampling filter.</param>
-    public void SetFilter(TextureFilter filter)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        if (this.Filter != filter)
-        {
-            this.Filter = filter;
-            this.Bind(0);
-            int glFilter = filter == TextureFilter.Nearest ? (int)GLEnum.Nearest : (int)GLEnum.Linear;
-            _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, glFilter);
-            _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, glFilter);
         }
     }
 

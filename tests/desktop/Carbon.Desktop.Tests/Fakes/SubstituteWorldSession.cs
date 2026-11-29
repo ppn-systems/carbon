@@ -194,6 +194,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     void global::Carbon.Desktop.Abstractions.World.IWorldCombatView.DrainPropImpactEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.PropImpactEvent> destination) => this.Inner.DrainPropImpactEvents(destination);
 
+    void global::Carbon.Desktop.Abstractions.World.IWorldCombatView.DrainStrikeImpactEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.StrikeImpactEvent> destination) => this.Inner.DrainStrikeImpactEvents(destination);
+
     void global::Carbon.Desktop.Abstractions.World.IWorldCombatView.DrainItemBreakEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.ItemBreakEvent> destination) => this.Inner.DrainItemBreakEvents(destination);
 
     void global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.DrainDirtyChunks(global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> destination) => this.Inner.DrainDirtyChunks(destination);

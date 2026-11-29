@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Graphics.OpenGL.Buffers;
@@ -11,7 +12,7 @@ namespace Carbon.Graphics.Batching.Vertices;
 /// Represents an unmanaged 2D/2.5D vertex containing position with depth, packed 32-bit color, and texture coordinates.
 /// </summary>
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
-public readonly struct Vertex2D
+public readonly struct Vertex2D : IEquatable<Vertex2D>
 {
     /// <summary>
     /// The 3D position vector where Z represents the depth coordinate for 2.5D rendering.
@@ -67,4 +68,26 @@ public readonly struct Vertex2D
             new VertexElement(1, 4, VertexAttribPointerType.UnsignedByte, true, 12),
             new VertexElement(2, 2, VertexAttribPointerType.Float, false, 16)
         ]);
+
+    /// <inheritdoc/>
+    public bool Equals(Vertex2D other) =>
+        Position.Equals(other.Position)
+        && Color == other.Color
+        && TexCoord.Equals(other.TexCoord);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is Vertex2D other && this.Equals(other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(Position, Color, TexCoord);
+
+    /// <summary>
+    /// Compares two <see cref="Vertex2D"/> instances for equality.
+    /// </summary>
+    public static bool operator ==(Vertex2D left, Vertex2D right) => left.Equals(right);
+
+    /// <summary>
+    /// Compares two <see cref="Vertex2D"/> instances for inequality.
+    /// </summary>
+    public static bool operator !=(Vertex2D left, Vertex2D right) => !left.Equals(right);
 }

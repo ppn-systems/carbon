@@ -133,10 +133,10 @@ internal sealed class CharacterPersistence
         ArgumentNullException.ThrowIfNull(state);
         if (inventoryChanged)
         {
-            state.InventoryDirty = true;
+            state.IsInventoryDirty = true;
         }
 
-        state.PersistenceDirty = true;
+        state.IsPersistenceDirty = true;
     }
 
     /// <summary>
@@ -146,8 +146,8 @@ internal sealed class CharacterPersistence
     public void SnapshotOnLeave(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        state.InventoryDirty = true;
-        state.PersistenceDirty = true;
+        state.IsInventoryDirty = true;
+        state.IsPersistenceDirty = true;
         if (_simulation.Entities.IsAlive(state.Entity) && _simulation.Entities.HasTransform(state.Entity))
         {
             this.Snapshot(state, serializeInventory: true);
@@ -214,10 +214,10 @@ internal sealed class CharacterPersistence
                 _simulation.Entities.HasTransform(state.Entity) &&
                 Vector2.DistanceSquared(_simulation.Entities.GetTransform(state.Entity).Position, state.LastSavedPosition) >= 16f;
 
-            if (state.PersistenceDirty || state.InventoryDirty || movedSinceSave)
+            if (state.IsPersistenceDirty || state.IsInventoryDirty || movedSinceSave)
             {
-                this.Snapshot(state, state.InventoryDirty);
-                state.PersistenceDirty = false;
+                this.Snapshot(state, state.IsInventoryDirty);
+                state.IsPersistenceDirty = false;
             }
         }
 
@@ -297,7 +297,7 @@ internal sealed class CharacterPersistence
         CharacterRecord updated = this.BuildRecord(state, serializeInventory);
         state.SourceCharacter = updated;
         state.LastSavedPosition = new Vector2(updated.PositionX, updated.PositionY);
-        state.InventoryDirty = false;
+        state.IsInventoryDirty = false;
         _dirty[updated.Id] = updated;
     }
 }

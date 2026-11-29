@@ -6,7 +6,6 @@ using Carbon.AI.Components;
 using Carbon.AI.Navigation;
 using Carbon.AI.Tactics;
 using Carbon.Maps.Navigation;
-using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
 using Carbon.Primitives.Math;
 using Carbon.Simulation.ECS;
@@ -20,7 +19,6 @@ namespace Carbon.AI.Systems;
 /// </summary>
 internal sealed class AiNavigationSteerer
 {
-    private const uint PatrolDefaultWaitTicks = 20;
     private const uint ChaseRepathIntervalTicks = 10;
     private const uint ReturnRepathIntervalTicks = 15;
     private const float SurroundEngageRingFactor = 6f;
@@ -198,63 +196,62 @@ internal sealed class AiNavigationSteerer
         return homeDistSq > 1e-6f ? (toHome / MathF.Sqrt(homeDistSq)) : Vector2.Zero;
     }
 
-    public AiBrainComponent StepPatrol(
+    public bool TryGetPatrolDirection(
+        WorldSimulation world,
+        Vector2 pos,
+        float entityRadius,
+        Vector2 destination,
+        in AiActorTerrain terrain,
+        out Vector2 moveDirection)
+    {
+        Vector2 toDest = destination - pos;
+        float distSq = toDest.LengthSquared();
+        if (destination == default || distSq <= 16f || !this.HasNavigationClearance(world, in terrain, pos, destination, entityRadius))
+        {
+            moveDirection = Vector2.Zero;
+            return false;
+        }
+
+        moveDirection = toDest / MathF.Sqrt(distSq);
+        return true;
+    }
+
+    public Vector2 SelectPatrolWaypoint(
         WorldSimulation world,
         Entity aiEntity,
         Vector2 pos,
         float entityRadius,
-        in AiBrainComponent brain,
+        Vector2 homePosition,
+        float patrolRadius,
         in AiActorTerrain terrain,
-        ulong tickIndex,
-        IWorldPhysics2D? physics)
+        ulong tickIndex)
     {
-        if (brain.PatrolWaitTicks > 0)
-        {
-            AiStateMachine.SetEntityVelocity(world, aiEntity, Vector2.Zero);
-            return brain with { PatrolWaitTicks = brain.PatrolWaitTicks - 1 };
-        }
+        // Pick a deterministic walkable patrol waypoint inside PatrolRadius around HomePosition.
+        Vector2 chosen = homePosition;
+        uint baseHash = (uint)(tickIndex * 2654435761UL) ^ (uint)(aiEntity.Id * 73856093);
 
-        Vector2 destination = brain.PatrolDestination;
-        Vector2 toDest = destination - pos;
-        if (destination == default || toDest.LengthSquared() <= 16f || !this.HasNavigationClearance(world, in terrain, pos, destination, entityRadius))
+        for (int attempt = 0; attempt < 6; attempt++)
         {
-            // Pick a deterministic walkable patrol waypoint inside PatrolRadius around HomePosition.
-            Vector2 chosen = brain.HomePosition;
-            uint baseHash = (uint)(tickIndex * 2654435761UL) ^ (uint)(aiEntity.Id * 73856093);
+            uint hash = baseHash ^ (uint)(attempt * 0x9E3779B9U);
+            float angle = (hash & 0xFFFF) * (6.2831853f / 65535f);
+            float radialFraction = 0.35f + (0.65f * (((hash >> 16) & 0xFFFF) / 65535f));
+            Vector2 candidate = homePosition + (new Vector2(DeterministicMath.Cos(angle), DeterministicMath.Sin(angle)) * (patrolRadius * radialFraction));
 
-            for (int attempt = 0; attempt < 6; attempt++)
+            int tx = (int)MathF.Floor(candidate.X / _tileSize);
+            int ty = (int)MathF.Floor(candidate.Y / _tileSize);
+            if (terrain.EntityGrid is not null && !terrain.EntityGrid.IsWalkable(tx, ty))
             {
-                uint hash = baseHash ^ (uint)(attempt * 0x9E3779B9U);
-                float angle = (hash & 0xFFFF) * (6.2831853f / 65535f);
-                float radialFraction = 0.35f + (0.65f * (((hash >> 16) & 0xFFFF) / 65535f));
-                Vector2 candidate = brain.HomePosition + (new Vector2(DeterministicMath.Cos(angle), DeterministicMath.Sin(angle)) * (brain.PatrolRadius * radialFraction));
-
-                int tx = (int)MathF.Floor(candidate.X / _tileSize);
-                int ty = (int)MathF.Floor(candidate.Y / _tileSize);
-                if (terrain.EntityGrid is not null && !terrain.EntityGrid.IsWalkable(tx, ty))
-                {
-                    continue;
-                }
-
-                if (this.HasNavigationClearance(world, in terrain, pos, candidate, entityRadius))
-                {
-                    chosen = candidate;
-                    break;
-                }
+                continue;
             }
 
-            AiStateMachine.SetEntityVelocity(world, aiEntity, Vector2.Zero);
-            return brain with
+            if (this.HasNavigationClearance(world, in terrain, pos, candidate, entityRadius))
             {
-                PatrolDestination = chosen,
-                PatrolWaitTicks = PatrolDefaultWaitTicks
-            };
+                chosen = candidate;
+                break;
+            }
         }
 
-        float dist = MathF.Sqrt(toDest.LengthSquared());
-        float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
-        AiStateMachine.SetEntityVelocity(world, aiEntity, toDest * (brain.MoveSpeed * 0.6f * speedMult / dist));
-        return brain;
+        return chosen;
     }
 
     private void TryRepath(

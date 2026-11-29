@@ -11,6 +11,7 @@ using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
+using Nalix.Framework.Memory.Pools;
 using Nalix.Network.Connections;
 
 namespace Carbon.Host.Networking;
@@ -114,18 +115,29 @@ internal sealed partial class WorldOutboundSink
         float maxHealth,
         ILogger logger)
     {
-        using PacketScope<EntityEquipmentChanged> lease = PacketFactory<EntityEquipmentChanged>.Acquire();
-        EntityEquipmentChanged pkt = lease.Value;
-        pkt.NetworkId = entityNetworkId;
-        pkt.EquippedHeadId = headId;
-        pkt.EquippedChestId = chestId;
-        pkt.EquippedLegsId = legsId;
-        pkt.EquippedFeetId = feetId;
-        pkt.EquippedWeaponId = weaponId;
-        pkt.WeaponUpgradeLevel = weaponUpgrade;
-        pkt.Level = level;
-        pkt.MaxHealth = maxHealth;
-        await BroadcastToTargetsAsync(targets, pkt, nameof(EntityEquipmentChanged), logger).ConfigureAwait(false);
+        try
+        {
+            using PacketScope<EntityEquipmentChanged> lease = PacketFactory<EntityEquipmentChanged>.Acquire();
+            EntityEquipmentChanged pkt = lease.Value;
+            pkt.NetworkId = entityNetworkId;
+            pkt.EquippedHeadId = headId;
+            pkt.EquippedChestId = chestId;
+            pkt.EquippedLegsId = legsId;
+            pkt.EquippedFeetId = feetId;
+            pkt.EquippedWeaponId = weaponId;
+            pkt.WeaponUpgradeLevel = weaponUpgrade;
+            pkt.Level = level;
+            pkt.MaxHealth = maxHealth;
+            await BroadcastToTargetsAsync(targets, pkt, nameof(EntityEquipmentChanged), logger).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(EntityEquipmentChanged), ex);
+        }
+        finally
+        {
+            ListPool<IConnection>.Instance.Return(targets);
+        }
     }
 
     private static async Task DispatchEntitySpawnAsync(

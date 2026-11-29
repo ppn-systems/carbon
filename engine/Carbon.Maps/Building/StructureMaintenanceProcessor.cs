@@ -60,11 +60,11 @@ internal sealed class StructureMaintenanceProcessor
         if (done < required)
         {
             _deconstructProgress[key] = done;
-            return resolved.Result(BuildOutcomeCode.Ok, ConstructionStage.Complete, done / required);
+            return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, done / required);
         }
 
         this.RemoveStructure(resolved, refundSink, _catalog.Rules.DeconstructRefundFraction);
-        return resolved.Result(BuildOutcomeCode.Ok, ConstructionStage.Removed, 1f);
+        return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Removed, 1f);
     }
 
     public BuildMutationOutcome ApplyRepairWork(in BuildActor actor, int worldTileX, int worldTileY, float workPoints)
@@ -81,12 +81,12 @@ internal sealed class StructureMaintenanceProcessor
 
         if (!_grid.TryGetStructure(resolved.AnchorX, resolved.AnchorY, out StructureTile anchorTile) || !anchorTile.Destructibility.IsDestructible)
         {
-            return resolved.Result(BuildOutcomeCode.InvalidArgument, ConstructionStage.Complete, 1f);
+            return resolved.Outcome(BuildOutcomeCode.InvalidArgument, ConstructionStage.Complete, 1f);
         }
 
         if (anchorTile.CurrentDurability >= anchorTile.MaxDurability)
         {
-            return resolved.Result(BuildOutcomeCode.Ok, ConstructionStage.Complete, 1f);
+            return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, 1f);
         }
 
         float workCost = resolved.Definition is not null && resolved.Definition.WorkAmount > 0f ? resolved.Definition.WorkAmount : 20f;
@@ -106,7 +106,7 @@ internal sealed class StructureMaintenanceProcessor
         float fraction = updatedAnchor.MaxDurability > 0f
             ? Math.Clamp(updatedAnchor.CurrentDurability / updatedAnchor.MaxDurability, 0f, 1f)
             : 1f;
-        return resolved.Result(BuildOutcomeCode.Ok, ConstructionStage.Complete, fraction);
+        return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, fraction);
     }
 
     public BuildMutationOutcome TryUninstallStructure(
@@ -124,12 +124,12 @@ internal sealed class StructureMaintenanceProcessor
 
         if (resolved.Definition is null || !resolved.Definition.Minifiable)
         {
-            return resolved.Result(BuildOutcomeCode.InvalidArgument, ConstructionStage.Complete, 0f);
+            return resolved.Outcome(BuildOutcomeCode.InvalidArgument, ConstructionStage.Complete, 0f);
         }
 
         uninstalledType = resolved.Definition.Type;
         this.RemoveStructure(resolved, refundSink, refundFraction: 1f);
-        return resolved.Result(BuildOutcomeCode.Ok, ConstructionStage.Removed, 1f);
+        return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Removed, 1f);
     }
 
     public BuildMutationOutcome ApplyDamage(int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink, ulong? attackerId)
@@ -146,7 +146,7 @@ internal sealed class StructureMaintenanceProcessor
 
         if (attackerId is ulong attacker && StructureOwners.IsFaction(resolved.Record.OwnerId) && attacker != resolved.Record.OwnerId)
         {
-            return resolved.Result(BuildOutcomeCode.ProtectedSettlement, ConstructionStage.Complete, 1f);
+            return resolved.Outcome(BuildOutcomeCode.ProtectedSettlement, ConstructionStage.Complete, 1f);
         }
 
         StructureTile anchorTile = StructureTile.Empty;
@@ -164,11 +164,11 @@ internal sealed class StructureMaintenanceProcessor
         if (!anchorTile.IsDestroyed)
         {
             float remaining = anchorTile.MaxDurability > 0f ? anchorTile.CurrentDurability / anchorTile.MaxDurability : 0f;
-            return resolved.Result(BuildOutcomeCode.Ok, ConstructionStage.Complete, remaining);
+            return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, remaining);
         }
 
         this.RemoveStructure(resolved, dropSink, _catalog.Rules.DestroyedDropFraction);
-        return resolved.Result(BuildOutcomeCode.Ok, ConstructionStage.Removed, 0f);
+        return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Removed, 0f);
     }
 
     private bool TryAuthorizeActorMutation(
@@ -187,19 +187,19 @@ internal sealed class StructureMaintenanceProcessor
 
         if (StructureOwners.IsFaction(resolved.Record.OwnerId) && actor.ActorId != resolved.Record.OwnerId)
         {
-            failure = resolved.Result(BuildOutcomeCode.ProtectedSettlement, ConstructionStage.Complete, progressOnDeny);
+            failure = resolved.Outcome(BuildOutcomeCode.ProtectedSettlement, ConstructionStage.Complete, progressOnDeny);
             return false;
         }
 
         if (!_permissions.CanModify(actor.ActorId, resolved.Record.OwnerId))
         {
-            failure = resolved.Result(BuildOutcomeCode.PermissionDenied, ConstructionStage.Complete, progressOnDeny);
+            failure = resolved.Outcome(BuildOutcomeCode.PermissionDenied, ConstructionStage.Complete, progressOnDeny);
             return false;
         }
 
         if (!ConstructionPlacementValidator.IsWithinReach(actor, resolved.AnchorX, resolved.AnchorY, resolved.Width, resolved.Height, _catalog.Rules.BuilderReachTiles))
         {
-            failure = resolved.Result(BuildOutcomeCode.OutOfReach, ConstructionStage.Complete, progressOnDeny);
+            failure = resolved.Outcome(BuildOutcomeCode.OutOfReach, ConstructionStage.Complete, progressOnDeny);
             return false;
         }
 

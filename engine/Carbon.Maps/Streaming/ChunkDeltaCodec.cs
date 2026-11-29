@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using Carbon.Maps.Biomes;
@@ -52,16 +53,37 @@ internal static class ChunkDeltaCodec
         BinaryPrimitives.WriteInt32LittleEndian(span[7..], delta.ChunkY);
         BinaryPrimitives.WriteUInt32LittleEndian(span[11..], delta.Revision);
 
-        List<int> keys = [];
-        int o = HeaderSize;
-        o = WriteTiles(delta, span, o, keys);
-        o = WritePropStates(delta, currentTick, span, o, keys);
-        o = WriteStructures(delta, span, o, keys);
-        o = WriteSites(delta, span, o, keys);
-        o = WriteRecords(delta, span, o, keys);
-        o = WritePlanted(delta, span, o, keys);
-        _ = WriteNoRoof(delta, span, o, keys);
-        return buffer;
+        int maxKeys = Math.Max(
+            delta.RawTiles.Count,
+            Math.Max(
+                delta.RawPropStates.Count,
+                Math.Max(
+                    delta.RawStructures.Count,
+                    Math.Max(
+                        delta.RawSites.Count,
+                        Math.Max(
+                            delta.RawRecords.Count,
+                            Math.Max(delta.RawPlanted.Count, delta.RawNoRoof.Count))))));
+        int[]? keyBuffer = maxKeys > 0 ? ArrayPool<int>.Shared.Rent(maxKeys) : null;
+        try
+        {
+            int o = HeaderSize;
+            o = WriteTiles(delta, span, o, keyBuffer);
+            o = WritePropStates(delta, currentTick, span, o, keyBuffer);
+            o = WriteStructures(delta, span, o, keyBuffer);
+            o = WriteSites(delta, span, o, keyBuffer);
+            o = WriteRecords(delta, span, o, keyBuffer);
+            o = WritePlanted(delta, span, o, keyBuffer);
+            _ = WriteNoRoof(delta, span, o, keyBuffer);
+            return buffer;
+        }
+        finally
+        {
+            if (keyBuffer is not null)
+            {
+                ArrayPool<int>.Shared.Return(keyBuffer);
+            }
+        }
     }
 
     public static ChunkDelta Deserialize(ReadOnlySpan<byte> data, ulong currentTick)
@@ -92,10 +114,10 @@ internal static class ChunkDeltaCodec
         return delta;
     }
 
-    private static int WriteTiles(ChunkDelta delta, Span<byte> span, int o, List<int> keys)
+    private static int WriteTiles(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
     {
-        CollectSortedKeys(delta.RawTiles, keys);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Count);
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawTiles, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
         o += 2;
         foreach (int key in keys)
         {
@@ -114,10 +136,10 @@ internal static class ChunkDeltaCodec
         return o;
     }
 
-    private static int WritePropStates(ChunkDelta delta, ulong currentTick, Span<byte> span, int o, List<int> keys)
+    private static int WritePropStates(ChunkDelta delta, ulong currentTick, Span<byte> span, int o, int[]? keyBuffer)
     {
-        CollectSortedKeys(delta.RawPropStates, keys);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Count);
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawPropStates, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
         o += 2;
         foreach (int key in keys)
         {
@@ -145,10 +167,10 @@ internal static class ChunkDeltaCodec
         return o;
     }
 
-    private static int WriteStructures(ChunkDelta delta, Span<byte> span, int o, List<int> keys)
+    private static int WriteStructures(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
     {
-        CollectSortedKeys(delta.RawStructures, keys);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Count);
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawStructures, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
         o += 2;
         foreach (int key in keys)
         {
@@ -174,10 +196,10 @@ internal static class ChunkDeltaCodec
         return o;
     }
 
-    private static int WriteSites(ChunkDelta delta, Span<byte> span, int o, List<int> keys)
+    private static int WriteSites(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
     {
-        CollectSortedKeys(delta.RawSites, keys);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Count);
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawSites, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
         o += 2;
         foreach (int key in keys)
         {
@@ -201,10 +223,10 @@ internal static class ChunkDeltaCodec
         return o;
     }
 
-    private static int WriteRecords(ChunkDelta delta, Span<byte> span, int o, List<int> keys)
+    private static int WriteRecords(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
     {
-        CollectSortedKeys(delta.RawRecords, keys);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Count);
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawRecords, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
         o += 2;
         foreach (int key in keys)
         {
@@ -221,10 +243,10 @@ internal static class ChunkDeltaCodec
         return o;
     }
 
-    private static int WritePlanted(ChunkDelta delta, Span<byte> span, int o, List<int> keys)
+    private static int WritePlanted(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
     {
-        CollectSortedKeys(delta.RawPlanted, keys);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Count);
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawPlanted, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
         o += 2;
         foreach (int key in keys)
         {
@@ -236,16 +258,10 @@ internal static class ChunkDeltaCodec
         return o;
     }
 
-    private static int WriteNoRoof(ChunkDelta delta, Span<byte> span, int o, List<int> keys)
+    private static int WriteNoRoof(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
     {
-        keys.Clear();
-        foreach (int key in delta.RawNoRoof)
-        {
-            keys.Add(key);
-        }
-
-        keys.Sort();
-        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Count);
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawNoRoof, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
         o += 2;
         foreach (int key in keys)
         {
@@ -445,15 +461,40 @@ internal static class ChunkDeltaCodec
         return o;
     }
 
-    private static void CollectSortedKeys<TValue>(Dictionary<int, TValue> source, List<int> keys)
+    private static ReadOnlySpan<int> CollectSortedKeys<TValue>(Dictionary<int, TValue> source, int[]? keyBuffer)
     {
-        keys.Clear();
-        foreach (int key in source.Keys)
+        if (source.Count == 0)
         {
-            keys.Add(key);
+            return ReadOnlySpan<int>.Empty;
         }
 
-        keys.Sort();
+        int count = 0;
+        foreach (int key in source.Keys)
+        {
+            keyBuffer![count++] = key;
+        }
+
+        Span<int> span = keyBuffer.AsSpan(0, count);
+        span.Sort();
+        return span;
+    }
+
+    private static ReadOnlySpan<int> CollectSortedKeys(HashSet<int> source, int[]? keyBuffer)
+    {
+        if (source.Count == 0)
+        {
+            return ReadOnlySpan<int>.Empty;
+        }
+
+        int count = 0;
+        foreach (int key in source)
+        {
+            keyBuffer![count++] = key;
+        }
+
+        Span<int> span = keyBuffer.AsSpan(0, count);
+        span.Sort();
+        return span;
     }
 
     private static void Require(ReadOnlySpan<byte> data, int length)

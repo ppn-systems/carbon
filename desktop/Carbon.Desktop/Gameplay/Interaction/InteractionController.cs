@@ -29,8 +29,8 @@ internal sealed class InteractionController(IWorldSession session)
     /// <summary>UI: distance in world pixels within which a ground drop is picked up (the server re-checks).</summary>
     private const float PickupRadius = 84f;
 
-    /// <summary>UI: distance in world pixels within which a trader can be talked to (the server re-checks 175 px).</summary>
-    private const float TalkRadius = 150f;
+    /// <summary>UI: distance in world pixels within which a trader can be talked to (the server re-checks <see cref="StationReach.NpcPx"/>).</summary>
+    private const float TalkRadius = StationReach.NpcPx;
 
     /// <summary>UI: distance in world pixels within which a forge (anvil or forge artisan) can be used.</summary>
     private const float ForgeRadius = StationReach.NpcPx;

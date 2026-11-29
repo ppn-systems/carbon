@@ -8,6 +8,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Repair;
 using Carbon.Items.Catalog;
@@ -71,6 +72,10 @@ public sealed partial class AuthoritativeWorld
         Span<(ushort SlotIndex, ItemSlot Slot)> slotStack = stackalloc (ushort, ItemSlot)[StackSlotCap];
         (ushort SlotIndex, ItemSlot Slot)[]? slotRented = null;
         int slotCount = 0;
+        bool walletChanged = false;
+        long gold = 0L;
+        long diamonds = 0L;
+        ulong walletSequence = 0UL;
         bool dispatchImmediate = false;
 
         try
@@ -94,11 +99,19 @@ public sealed partial class AuthoritativeWorld
 
                 this.RecomputeDerivedStatsLocked(state);
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+                walletChanged = attempt.GoldSpent > 0L;
+                gold = state.Wallet.Gold;
+                diamonds = state.Wallet.Diamonds;
+                walletSequence = state.Wallet.Sequence;
 
                 if (_isTickDraining)
                 {
                     this.StageMutationSlotsLocked(connectionId);
                     this.EnqueueStatsSyncLocked(state, leveledUp: false);
+                    if (walletChanged)
+                    {
+                        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, gold, diamonds, walletSequence));
+                    }
                 }
                 else
                 {
@@ -121,6 +134,12 @@ public sealed partial class AuthoritativeWorld
                     : cooldownStack[..cooldownCount];
                 IPlayerStateSink playerSink = _outboundSink;
                 playerSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
+
+                if (walletChanged)
+                {
+                    ICommerceOutboundSink commerceSink = _outboundSink;
+                    commerceSink.SendWalletSync(connectionId, gold, diamonds, walletSequence);
+                }
             }
 
             return new WorldMutationOutcome(OpStatus.Ok, new RepairReceipt(RepairError.None, (byte)attempt.Steps).Pack());

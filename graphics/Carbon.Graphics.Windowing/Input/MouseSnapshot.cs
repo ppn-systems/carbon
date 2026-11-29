@@ -69,13 +69,6 @@ public readonly struct MouseSnapshot : IEquatable<MouseSnapshot>
     }
 
     /// <summary>
-    /// Determines whether the specified mouse button is currently up.
-    /// </summary>
-    /// <param name="button">The mouse button to test.</param>
-    /// <returns><see langword="true"/> if up; otherwise, <see langword="false"/>.</returns>
-    public bool IsButtonUp(MouseButton button) => !this.IsButtonDown(button);
-
-    /// <summary>
     /// Determines whether the specified mouse button was newly clicked down in this frame.
     /// </summary>
     /// <param name="button">The mouse button to test.</param>

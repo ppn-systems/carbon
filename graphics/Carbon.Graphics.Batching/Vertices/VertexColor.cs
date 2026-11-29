@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Graphics.OpenGL.Buffers;
@@ -11,7 +12,7 @@ namespace Carbon.Graphics.Batching.Vertices;
 /// Represents an unmanaged vertex for non-textured colored geometry and procedural shapes.
 /// </summary>
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
-public readonly struct VertexColor
+public readonly struct VertexColor : IEquatable<VertexColor>
 {
     /// <summary>
     /// The 3D position vector where Z represents the depth coordinate.
@@ -56,4 +57,25 @@ public readonly struct VertexColor
             new VertexElement(0, 3, VertexAttribPointerType.Float, false, 0),
             new VertexElement(1, 4, VertexAttribPointerType.UnsignedByte, true, 12)
         ]);
+
+    /// <inheritdoc/>
+    public bool Equals(VertexColor other) =>
+        Position.Equals(other.Position)
+        && Color == other.Color;
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is VertexColor other && this.Equals(other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(Position, Color);
+
+    /// <summary>
+    /// Compares two <see cref="VertexColor"/> instances for equality.
+    /// </summary>
+    public static bool operator ==(VertexColor left, VertexColor right) => left.Equals(right);
+
+    /// <summary>
+    /// Compares two <see cref="VertexColor"/> instances for inequality.
+    /// </summary>
+    public static bool operator !=(VertexColor left, VertexColor right) => !left.Equals(right);
 }

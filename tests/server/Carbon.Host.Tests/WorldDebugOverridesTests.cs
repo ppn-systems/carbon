@@ -49,7 +49,7 @@ public sealed class WorldDebugOverridesTests
         overrides.SpawnOffset.Should().Be((3, 4));
         overrides.StartHour.Should().Be(23.5f);
         overrides.StartLevel.Should().Be(25);
-        overrides.ForgeKit.Should().BeTrue();
+        overrides.UseForgeKit.Should().BeTrue();
     }
 
     [Fact]

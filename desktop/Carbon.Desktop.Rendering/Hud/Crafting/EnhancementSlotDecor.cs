@@ -86,7 +86,7 @@ internal static class EnhancementSlotDecor
 
         string badge = EnhancementTierStyles.Badge(level);
         RectangleF plate = GetBadgeRect(in rect, level, scale);
-        TextMeasureResult size = font.MeasureString(badge, TextLayoutOptions.Default, textScale);
+        TextMeasureOutcome size = font.MeasureString(badge, TextLayoutOptions.Default, textScale);
         spriteBatch.DrawOutlinedString(
             font,
             badge,

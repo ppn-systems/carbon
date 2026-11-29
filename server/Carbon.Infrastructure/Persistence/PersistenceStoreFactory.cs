@@ -42,18 +42,24 @@ public static class PersistenceStoreFactory
                 new CachedRememberTokenStore(new PostgresRememberTokenStore(postgresSource), cache.Cache));
         }
 
-        SqliteConnectionFactory sqliteFactory = new(connectionString);
-        return new PersistenceStores(
-            cache,
-            postgresSource: null,
-            sqliteFactory,
-            new SqliteSchemaMigrator(sqliteFactory),
-            new CachedAccountStore(new SqliteAccountStore(sqliteFactory), cache.Cache),
-            new CachedCharacterStore(new SqliteCharacterStore(sqliteFactory), cache.Cache),
-            new SqliteChunkDeltaStore(sqliteFactory),
-            new SqliteTraderStockStore(sqliteFactory),
-            new SqliteBuildPermissionStore(sqliteFactory),
-            new SqliteGameplaySecretStore(sqliteFactory),
-            new CachedRememberTokenStore(new SqliteRememberTokenStore(sqliteFactory), cache.Cache));
+        if (provider == DatabaseProvider.Sqlite)
+        {
+            SqliteConnectionFactory sqliteFactory = new(connectionString);
+            return new PersistenceStores(
+                cache,
+                postgresSource: null,
+                sqliteFactory,
+                new SqliteSchemaMigrator(sqliteFactory),
+                new CachedAccountStore(new SqliteAccountStore(sqliteFactory), cache.Cache),
+                new CachedCharacterStore(new SqliteCharacterStore(sqliteFactory), cache.Cache),
+                new SqliteChunkDeltaStore(sqliteFactory),
+                new SqliteTraderStockStore(sqliteFactory),
+                new SqliteBuildPermissionStore(sqliteFactory),
+                new SqliteGameplaySecretStore(sqliteFactory),
+                new CachedRememberTokenStore(new SqliteRememberTokenStore(sqliteFactory), cache.Cache));
+        }
+
+        cache.Dispose();
+        throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
     }
 }

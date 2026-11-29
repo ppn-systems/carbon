@@ -344,7 +344,7 @@ public sealed class SurvivalBootstrapWorldTests
     private static List<(ushort SlotIndex, ItemSlot Slot)> Inventory(AuthoritativeWorld world)
     {
         List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
-        world.GetInventorySnapshot(Connection, slots).Should().BeTrue();
+        world.TryGetInventorySnapshot(Connection, slots).Should().BeTrue();
         return [.. slots.Where(s => !s.Slot.IsEmpty)];
     }
 

@@ -122,7 +122,7 @@ internal sealed class MenuPicker
         ArgumentNullException.ThrowIfNull(font);
         ColorRgba black = CarbonUiPalette.TextOutline;
         float ty = MathF.Floor(this.Bounds.Y + ((this.Bounds.Height - font.LineHeight) * 0.5f));
-        TextMeasureResult im = font.MeasureString(this.IndexText, TextLayoutOptions.Default, 1f);
+        TextMeasureOutcome im = font.MeasureString(this.IndexText, TextLayoutOptions.Default, 1f);
         float indexX = MathF.Floor(this.NextBounds.X - 8f - im.Width);
         float textX = this.PrevBounds.Right + 8f;
         string text = CarbonUiSkin.TruncateToWidth(font, this.Text, indexX - textX - 8f, 1f);

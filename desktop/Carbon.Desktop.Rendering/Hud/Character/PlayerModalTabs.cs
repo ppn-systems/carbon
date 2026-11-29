@@ -172,7 +172,7 @@ internal static class PlayerModalTabs
 
         if (!string.IsNullOrEmpty(rightBadge))
         {
-            TextMeasureResult badgeSize = font.MeasureString(rightBadge, TextLayoutOptions.Default, layout.TextScale);
+            TextMeasureOutcome badgeSize = font.MeasureString(rightBadge, TextLayoutOptions.Default, layout.TextScale);
             float bx = layout.ContentX + layout.ContentW - badgeSize.Width;
             float by = layout.Oy + MathF.Round(13f * layout.Scale);
             spriteBatch.DrawOutlinedString(

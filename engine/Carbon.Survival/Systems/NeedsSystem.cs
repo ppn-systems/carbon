@@ -176,7 +176,7 @@ public sealed class NeedsSystem : ISimulationSystem
 
         float restDelta = needs.Activity switch
         {
-            NeedsActivity.Sleeping => _config.RestRecoveryPerMinute * (needs.SleepComfort ? _config.ComfortRecoveryMultiplier : 1f) * minutes,
+            NeedsActivity.Sleeping => _config.RestRecoveryPerMinute * (needs.HasSleepComfort ? _config.ComfortRecoveryMultiplier : 1f) * minutes,
             NeedsActivity.Resting => _config.RestRecoveryPerMinute * _config.SitRecoveryMultiplier * minutes,
             NeedsActivity.Idle or NeedsActivity.Walking or NeedsActivity.Sprinting or NeedsActivity.Fighting or NeedsActivity.Swimming =>
                 -_config.RestDecayPerMinute * _config.RestActivity.For(needs.Activity) * minutes,
@@ -294,6 +294,6 @@ public sealed class NeedsSystem : ISimulationSystem
 
         needs.MoveSpeedScale = scale;
         needs.AttackSpeedScale = scale;
-        needs.HealthRegenBlocked = needs.Hunger >= HungerState.UrgentlyHungry || needs.IsPoisoned || needs.Fatigue == RestState.Exhausted;
+        needs.IsHealthRegenBlocked = needs.Hunger >= HungerState.UrgentlyHungry || needs.IsPoisoned || needs.Fatigue == RestState.Exhausted;
     }
 }

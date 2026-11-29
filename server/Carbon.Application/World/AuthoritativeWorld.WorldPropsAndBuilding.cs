@@ -2,6 +2,7 @@
 
 using System.Buffers;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -104,19 +105,12 @@ public sealed partial class AuthoritativeWorld
         {
             lock (_gate)
             {
-                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                    state.IsDead)
-                {
-                    return new WorldMutationOutcome(OpStatus.Forbidden, 0);
-                }
-
                 // The "harvest nearby" key deliberately reaches the interact range (the client searches +/-2 tiles).
                 // Audit SA-8: that reach is 4 tiles, so it must not reach through a wall. A tool swing on the tick path needs
                 // no such check: its 52 px reach cannot span a solid tile and the player's body.
-                if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
-                    !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
+                if (!this.TryResolveAlivePlayerInTileSightLocked(connectionId, tileX, tileY, out PlayerState? state, out WorldMutationOutcome failure))
                 {
-                    return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+                    return failure;
                 }
 
                 // Shares the attack cooldown with the tick-path tool swing, so the packet path cannot strike faster
@@ -262,8 +256,7 @@ public sealed partial class AuthoritativeWorld
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
-                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
+            if (!this.IsTileInInteractSightLocked(state.Entity, tileX, tileY))
             {
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
@@ -307,8 +300,7 @@ public sealed partial class AuthoritativeWorld
             for (int i = 0; i < tiles.Length; i++)
             {
                 (int tx, int ty) = tiles[i];
-                if (!this.IsWithinInteractRangeLocked(state.Entity, tx, ty) ||
-                    !this.HasLineOfSightToTileLocked(state.Entity, tx, ty))
+                if (!this.IsTileInInteractSightLocked(state.Entity, tx, ty))
                 {
                     if (placedCount == 0 && firstFailure.Code == BuildOutcomeCode.Ok)
                     {
@@ -345,17 +337,9 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !this.TryGetBuildActorLocked(state, out BuildActor actor))
+            if (!this.TryResolveBuildActorInRangeLocked(connectionId, tileX, tileY, out PlayerState? state, out BuildActor actor, out WorldMutationOutcome failure))
             {
-                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
-            }
-
-            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
-                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
-            {
-                return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+                return failure;
             }
 
             _playerMaterials.Bind(state);
@@ -369,21 +353,12 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !this.TryGetBuildActorLocked(state, out BuildActor actor))
+            if (!this.TryResolveBuildActorInRangeLocked(connectionId, tileX, tileY, out PlayerState? state, out BuildActor actor, out WorldMutationOutcome failure))
             {
-                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+                return failure;
             }
 
-            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
-                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
-            {
-                return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
-            }
-
-            _playerMaterials.Bind(state);
-            BuildMutationOutcome result = _construction.Repair(actor, state.Build, _playerMaterials, tileX, tileY, _construction.WorkPerTick(this.TickRate));
+            BuildMutationOutcome result = _construction.Repair(actor, state.Build, tileX, tileY, _construction.WorkPerTick(this.TickRate));
             return ConstructionService.ToOutcome(result, _construction.ChunkRevision(tileX, tileY));
         }
     }
@@ -393,17 +368,9 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !this.TryGetBuildActorLocked(state, out BuildActor actor))
+            if (!this.TryResolveBuildActorInRangeLocked(connectionId, tileX, tileY, out PlayerState? state, out BuildActor actor, out WorldMutationOutcome failure))
             {
-                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
-            }
-
-            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
-                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
-            {
-                return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+                return failure;
             }
 
             _playerMaterials.Bind(state);
@@ -427,16 +394,9 @@ public sealed partial class AuthoritativeWorld
         {
             lock (_gate)
             {
-                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                    state.IsDead)
+                if (!this.TryResolveAlivePlayerInTileSightLocked(connectionId, tileX, tileY, out _, out WorldMutationOutcome failure))
                 {
-                    return new WorldMutationOutcome(OpStatus.Forbidden, 0);
-                }
-
-                if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
-                    !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
-                {
-                    return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+                    return failure;
                 }
 
                 if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) ||
@@ -516,17 +476,9 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !this.TryGetBuildActorLocked(state, out BuildActor actor))
+            if (!this.TryResolveBuildActorInRangeLocked(connectionId, tileX, tileY, out _, out BuildActor actor, out WorldMutationOutcome failure))
             {
-                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
-            }
-
-            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
-                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
-            {
-                return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+                return failure;
             }
 
             BuildOutcomeCode code = _construction.SetNoRoof(actor, tileX, tileY, noRoof);
@@ -774,6 +726,60 @@ public sealed partial class AuthoritativeWorld
         return _combat.HasLineOfSight(pos, nearest);
     }
 
+    private bool TryResolveAlivePlayerInTileSightLocked(
+        ulong connectionId,
+        int tileX,
+        int tileY,
+        [NotNullWhen(true)] out PlayerState? state,
+        out WorldMutationOutcome failure)
+    {
+        if (!_players.TryGetByConnection(connectionId, out state) || state.IsDead)
+        {
+            failure = new WorldMutationOutcome(OpStatus.Forbidden, 0);
+            return false;
+        }
+
+        if (!this.IsTileInInteractSightLocked(state.Entity, tileX, tileY))
+        {
+            failure = new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+            return false;
+        }
+
+        failure = default;
+        return true;
+    }
+
+    private bool TryResolveBuildActorInRangeLocked(
+        ulong connectionId,
+        int tileX,
+        int tileY,
+        [NotNullWhen(true)] out PlayerState? state,
+        out BuildActor actor,
+        out WorldMutationOutcome failure)
+    {
+        if (!_players.TryGetByConnection(connectionId, out state) ||
+            state.IsDead ||
+            !this.TryGetBuildActorLocked(state, out actor))
+        {
+            actor = default;
+            failure = new WorldMutationOutcome(OpStatus.Forbidden, 0);
+            return false;
+        }
+
+        if (!this.IsTileInInteractSightLocked(state.Entity, tileX, tileY))
+        {
+            failure = new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+            return false;
+        }
+
+        failure = default;
+        return true;
+    }
+
+    private bool IsTileInInteractSightLocked(Entity entity, int tileX, int tileY) =>
+        this.IsWithinInteractRangeLocked(entity, tileX, tileY) &&
+        this.HasLineOfSightToTileLocked(entity, tileX, tileY);
+
     private bool IsWithinInteractRangeLocked(Entity entity, int tileX, int tileY)
     {
         if (!_simulation.Entities.IsAlive(entity) || !_simulation.Entities.HasTransform(entity))
@@ -960,8 +966,6 @@ public sealed partial class AuthoritativeWorld
                 this.TryGiveItem(id, quantity, maxStack);
             }
         }
-
-        public void TryGiveSingleItem(uint itemId, int maxStack) => this.TryGiveItem(itemId, 1, maxStack);
 
         private void TryGiveItem(uint id, int quantity, int maxStack)
         {

@@ -18,8 +18,6 @@ public sealed class Camera2D
     private Vector2 _origin;
     private bool _isDirty = true;
 
-    private Matrix4x4 _viewMatrix = Matrix4x4.Identity;
-    private Matrix4x4 _projectionMatrix = Matrix4x4.Identity;
     private Matrix4x4 _viewProjectionMatrix = Matrix4x4.Identity;
     private Matrix4x4 _inverseViewProjectionMatrix = Matrix4x4.Identity;
 
@@ -86,30 +84,6 @@ public sealed class Camera2D
                 _origin = value * 0.5f;
                 _isDirty = true;
             }
-        }
-    }
-
-    /// <summary>
-    /// Gets the camera view matrix.
-    /// </summary>
-    public Matrix4x4 ViewMatrix
-    {
-        get
-        {
-            this.EnsureMatricesUpdated();
-            return _viewMatrix;
-        }
-    }
-
-    /// <summary>
-    /// Gets the orthographic projection matrix.
-    /// </summary>
-    public Matrix4x4 ProjectionMatrix
-    {
-        get
-        {
-            this.EnsureMatricesUpdated();
-            return _projectionMatrix;
         }
     }
 
@@ -258,8 +232,6 @@ public sealed class Camera2D
 
         if (_viewportSize.X <= 0f || _viewportSize.Y <= 0f)
         {
-            _viewMatrix = Matrix4x4.Identity;
-            _projectionMatrix = Matrix4x4.Identity;
             _viewProjectionMatrix = Matrix4x4.Identity;
             _inverseViewProjectionMatrix = Matrix4x4.Identity;
             _isDirty = false;
@@ -271,10 +243,10 @@ public sealed class Camera2D
         Matrix4x4 scale = Matrix4x4.CreateScale(_zoom, _zoom, 1f);
         Matrix4x4 translationBack = Matrix4x4.CreateTranslation(_origin.X, _origin.Y, 0f);
 
-        _viewMatrix = translationToOrigin * rotation * scale * translationBack;
-        _projectionMatrix = Matrix4x4.CreateOrthographicOffCenter(0f, _viewportSize.X, _viewportSize.Y, 0f, -1000f, 1000f);
+        Matrix4x4 viewMatrix = translationToOrigin * rotation * scale * translationBack;
+        Matrix4x4 projectionMatrix = Matrix4x4.CreateOrthographicOffCenter(0f, _viewportSize.X, _viewportSize.Y, 0f, -1000f, 1000f);
 
-        _viewProjectionMatrix = _viewMatrix * _projectionMatrix;
+        _viewProjectionMatrix = viewMatrix * projectionMatrix;
 
         _inverseViewProjectionMatrix = Matrix4x4.Invert(_viewProjectionMatrix, out Matrix4x4 inverse)
             ? inverse

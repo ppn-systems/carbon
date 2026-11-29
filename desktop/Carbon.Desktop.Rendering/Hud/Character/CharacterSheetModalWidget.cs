@@ -104,12 +104,12 @@ internal sealed class CharacterSheetModalWidget
         }
 
         // Refresh preview once per frame here so the subsequent text pass sees matching numbers.
-        _ = _preview.Update(world, world.Progression?.Current, hovered);
+        _ = _preview.Update(world, world, world.Progression?.Current, hovered);
     }
 
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldCombatView world,
         int viewportWidth,
         int viewportHeight)
     {

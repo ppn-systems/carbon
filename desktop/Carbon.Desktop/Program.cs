@@ -61,7 +61,7 @@ public static class Program
             Title = GameText.Get("hud.window.app_title"),
             Width = options.WindowSize.Width,
             Height = options.WindowSize.Height,
-            VSync = true,
+            IsVSyncEnabled = true,
             IsResizable = true,
         };
 

@@ -124,7 +124,7 @@ public sealed class TreePlantingWorldTests
     private static int HeldSaplings(AuthoritativeWorld world)
     {
         List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
-        world.GetInventorySnapshot(RegrowthWorldFixture.Conn, slots).Should().BeTrue();
+        world.TryGetInventorySnapshot(RegrowthWorldFixture.Conn, slots).Should().BeTrue();
         int count = 0;
         foreach ((ushort _, ItemSlot slot) in slots)
         {

@@ -18,9 +18,6 @@ public static class CharacterProgressionPolicy
     /// </summary>
     public const ushort MaxLevel = 99;
 
-    /// <summary>Maximum mastery rank per active skill.</summary>
-    public const byte MaxSkillRank = 5;
-
     /// <summary>
     /// Returns cumulative skill mastery points earned by <paramref name="level"/> (<c>1 SP</c> at Lv.1,
     /// <c>+1</c> per level, capped at total spendable skill ranks across <see cref="SkillCatalog"/>).

@@ -98,7 +98,7 @@ public sealed class OpcodeWiringTests
     /// <summary>Packet type names a side's sources create, rent, or pass to one of their own renting generic helpers.</summary>
     private static HashSet<string> Sent(params string[] directories)
     {
-        List<SyntaxNode> roots = [.. LocalizationRepository.ParseSources(directories).Select(static s => s.Tree.GetRoot())];
+        List<SyntaxNode> roots = [.. LocalizationStore.ParseSources(directories).Select(static s => s.Tree.GetRoot())];
         HashSet<string> rentingHelpers = new(StringComparer.Ordinal);
         foreach (MethodDeclarationSyntax method in roots.SelectMany(static r => r.DescendantNodes().OfType<MethodDeclarationSyntax>()))
         {
@@ -134,7 +134,7 @@ public sealed class OpcodeWiringTests
     /// <summary>Packet type names the client subscribes to, requests, or streams.</summary>
     private static HashSet<string> ClientReceived() =>
     [
-        .. LocalizationRepository.ParseSources("desktop", "wasm")
+        .. LocalizationStore.ParseSources("desktop", "wasm")
             .SelectMany(static s => s.Tree.GetRoot().DescendantNodes().OfType<GenericNameSyntax>())
             .Where(static g => s_clientReceiveMethods.Contains(g.Identifier.ValueText, StringComparer.Ordinal))
             .Select(TypeArgumentName),

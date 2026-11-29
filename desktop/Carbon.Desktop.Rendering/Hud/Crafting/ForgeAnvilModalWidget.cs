@@ -164,19 +164,20 @@ internal sealed class ForgeAnvilModalWidget
     public void DrawSkin(
         SpriteBatch spriteBatch,
         CarbonUiSkin skin,
-        IWorldReadModel world,
+        IWorldInventoryView inventory,
+        IWorldEconomyView economy,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        this.CollectEligibleSlots(world.Items.Rules, slots);
+        inventory.CopyInventorySlots(slots);
+        this.CollectEligibleSlots(inventory.Items.Rules, slots);
         this.ClampScrollOffset();
 
-        ColorRgba frameCol = world.ForgeFeedbackTimer > 0f
-            ? (world.LastForgeSucceeded ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.DangerBorder)
+        ColorRgba frameCol = economy.ForgeFeedbackTimer > 0f
+            ? (economy.LastForgeSucceeded ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.DangerBorder)
             : CarbonUiPalette.BorderOuter;
         skin.DrawWindow(spriteBatch, new RectangleF(ox, oy, ForgeAnvilLayout.PanelW, ForgeAnvilLayout.PanelH), frameCol, bodyAlpha: 246);
         skin.DrawCard(spriteBatch, new RectangleF(ox + 16f, oy + 44f, 264f, 420f), CarbonUiPalette.BorderSubtle, bodyAlpha: 236);
@@ -194,7 +195,7 @@ internal sealed class ForgeAnvilModalWidget
             skin.DrawButton(spriteBatch, in dnBtn, CarbonUiPalette.CardFill, CarbonUiPalette.BorderSubtle);
         }
 
-        int activeSlot = this.ResolveTargetSlot(world);
+        int activeSlot = this.ResolveTargetSlot(inventory);
         for (int i = 0; i < ForgeAnvilLayout.MaxVisibleGearRows && (_scrollOffset + i) < _eligibleScratch.Count; i++)
         {
             ushort sIdx = _eligibleScratch[_scrollOffset + i];
@@ -211,16 +212,16 @@ internal sealed class ForgeAnvilModalWidget
         skin.DrawSlot(spriteBatch, in anvilBox, CarbonUiPalette.SlotFill, CarbonUiPalette.BorderOuter);
 
         ItemSlot target = activeSlot >= 0 && activeSlot < slots.Length ? slots[activeSlot] : ItemSlot.Empty;
-        _ = ItemEnhancementPolicy.TryGetStep(world.Items.Rules, in target, out EnhancementStep? step);
+        _ = ItemEnhancementPolicy.TryGetStep(inventory.Items.Rules, in target, out EnhancementStep? step);
         bool canForge = !this.Vfx.IsActive &&
             step is not null &&
             HasMaterials(slots, step) &&
-            world.LocalPlayerGold >= ItemEnhancementPolicy.GetGoldFee(world.Items.Rules, in target, step) &&
-            world.IsNearForgeStation();
+            economy.LocalPlayerGold >= ItemEnhancementPolicy.GetGoldFee(inventory.Items.Rules, in target, step) &&
+            economy.IsNearForgeStation();
 
         if (step is not null && step.IsRisky)
         {
-            EnhancementTable table = world.Items.Rules.Enhancement;
+            EnhancementTable table = inventory.Items.Rules.Enhancement;
             for (int i = -1; i < table.Protections.Length; i++)
             {
                 RectangleF btn = ForgeAnvilLayout.GetProtectionRect(ox, oy, i, table.Protections.Length);
@@ -331,24 +332,25 @@ internal sealed class ForgeAnvilModalWidget
     public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
-        IWorldReadModel world,
+        IWorldInventoryView inventory,
+        IWorldEconomyView economy,
         int viewportWidth,
         int viewportHeight)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
         ColorRgba black = CarbonUiPalette.TextOutline;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        this.CollectEligibleSlots(world.Items.Rules, slots);
+        inventory.CopyInventorySlots(slots);
+        this.CollectEligibleSlots(inventory.Items.Rules, slots);
 
-        this.DrawHeaderText(spriteBatch, font, world, ox, oy, black);
-        this.DrawGearListText(spriteBatch, font, world, slots, ox, oy, black);
+        this.DrawHeaderText(spriteBatch, font, economy, ox, oy, black);
+        this.DrawGearListText(spriteBatch, font, inventory, slots, ox, oy, black);
 
-        int activeSlot = this.ResolveTargetSlot(world);
+        int activeSlot = this.ResolveTargetSlot(inventory);
         ItemSlot target = activeSlot >= 0 && activeSlot < slots.Length ? slots[activeSlot] : ItemSlot.Empty;
         spriteBatch.DrawOutlinedString(font, GameText.Get("forge.enhance"), new Vector2(ox + 310f, oy + 52f), CarbonUiPalette.TextWarm, black, 1, 1f);
-        this.DrawOutcomeText(spriteBatch, font, world, slots, ox, oy, black);
-        this.DrawTargetText(spriteBatch, font, world, slots, in target, ox, oy, black);
+        this.DrawOutcomeText(spriteBatch, font, inventory, economy, slots, ox, oy, black);
+        this.DrawTargetText(spriteBatch, font, inventory, economy, slots, in target, ox, oy, black);
     }
 
     // Title, station state, close button, gear count and scroll arrows.
@@ -399,18 +401,18 @@ internal sealed class ForgeAnvilModalWidget
     }
 
     // The caption of the outcome being played or just received.
-    private void DrawOutcomeText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, float ox, float oy, ColorRgba black)
+    private void DrawOutcomeText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, IWorldEconomyView economy, ReadOnlySpan<ItemSlot> slots, float ox, float oy, ColorRgba black)
     {
         EnhancementOutcome shown = this.Vfx.PlayingOutcome != EnhancementOutcome.None
             ? this.Vfx.PlayingOutcome
-            : (world.ForgeFeedbackTimer > 0f && !this.Vfx.IsActive ? world.LastForgeOutcome : EnhancementOutcome.None);
+            : (economy.ForgeFeedbackTimer > 0f && !this.Vfx.IsActive ? economy.LastForgeOutcome : EnhancementOutcome.None);
         if (shown != EnhancementOutcome.None)
         {
-            byte shownLevel = world.LastForgeNewLevel;
+            byte shownLevel = economy.LastForgeNewLevel;
             if (this.Vfx.IsPreview)
             {
                 // A preview has no server result: label it with the level the selected item would reach.
-                int targetSlot = this.ResolveTargetSlot(world);
+                int targetSlot = this.ResolveTargetSlot(inventory);
                 byte level = targetSlot >= 0 ? ItemEnhancementPolicy.GetUpgradeLevel(in slots[targetSlot]) : (byte)0;
                 shownLevel = shown switch
                 {
@@ -433,7 +435,7 @@ internal sealed class ForgeAnvilModalWidget
     }
 
     // The selected item: level change, risk, materials, fee, chances, protection picker and the forge button.
-    private void DrawTargetText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, in ItemSlot target, float ox, float oy, ColorRgba black)
+    private void DrawTargetText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, IWorldEconomyView economy, ReadOnlySpan<ItemSlot> slots, in ItemSlot target, float ox, float oy, ColorRgba black)
     {
         if (target.IsEmpty)
         {
@@ -442,9 +444,9 @@ internal sealed class ForgeAnvilModalWidget
         }
 
         byte curLv = ItemEnhancementPolicy.GetUpgradeLevel(in target);
-        spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, $"{world.Items.GetDisplayName(target.ItemId)} (+{curLv})", 210f, 1.25f), new Vector2(ox + 440f, oy + 86f), CarbonUiPalette.TextPrimary, black, 1, 1.25f);
+        spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, $"{inventory.Items.GetDisplayName(target.ItemId)} (+{curLv})", 210f, 1.25f), new Vector2(ox + 440f, oy + 86f), CarbonUiPalette.TextPrimary, black, 1, 1.25f);
 
-        if (ItemEnhancementPolicy.TryGetStep(world.Items.Rules, in target, out EnhancementStep? step))
+        if (ItemEnhancementPolicy.TryGetStep(inventory.Items.Rules, in target, out EnhancementStep? step))
         {
             float multNow = ItemEnhancementPolicy.GetStatMultiplier(curLv);
             float multNext = ItemEnhancementPolicy.GetStatMultiplier((byte)(curLv + 1));
@@ -476,7 +478,7 @@ internal sealed class ForgeAnvilModalWidget
                 int have = CountItemInSpan(slots, materials[i].ItemId);
                 spriteBatch.DrawOutlinedString(
                     font,
-                    $"{world.Items.GetDisplayName(materials[i].ItemId)}: {have}/{materials[i].Quantity}",
+                    $"{inventory.Items.GetDisplayName(materials[i].ItemId)}: {have}/{materials[i].Quantity}",
                     new Vector2(ox + 344f, oy + ForgeAnvilLayout.MaterialRowY + (i * ForgeAnvilLayout.MaterialRowH)),
                     have >= materials[i].Quantity ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.DangerBorder,
                     black,
@@ -484,12 +486,12 @@ internal sealed class ForgeAnvilModalWidget
                     1f);
             }
 
-            long fee = ItemEnhancementPolicy.GetGoldFee(world.Items.Rules, in target, step);
+            long fee = ItemEnhancementPolicy.GetGoldFee(inventory.Items.Rules, in target, step);
             spriteBatch.DrawOutlinedString(
                 font,
                 GameText.Format("forge.fee", new TextArg("gold", fee)),
                 new Vector2(ox + 310f, oy + ForgeAnvilLayout.OutcomeBarY - 24f),
-                world.LocalPlayerGold >= fee ? CarbonUiPalette.TextWarm : CarbonUiPalette.DangerBorder,
+                economy.LocalPlayerGold >= fee ? CarbonUiPalette.TextWarm : CarbonUiPalette.DangerBorder,
                 black,
                 1,
                 1f);
@@ -499,23 +501,23 @@ internal sealed class ForgeAnvilModalWidget
             ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.downgrade"), step.DowngradePermille, new Vector2(ox + 310f, oy + ForgeAnvilLayout.OutcomeBarY + 38f), ForgeOutcomeStyle.Downgrade);
             ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.destroy"), step.DestroyPermille, new Vector2(ox + 480f, oy + ForgeAnvilLayout.OutcomeBarY + 38f), ForgeOutcomeStyle.Destroy);
 
-            DrawProtectionChoicesText(spriteBatch, font, world, slots, step, ox, oy, black);
+            DrawProtectionChoicesText(spriteBatch, font, inventory, slots, step, ox, oy, black);
 
             string action = this.Vfx.IsActive && this.Vfx.PlayingOutcome == EnhancementOutcome.None ? GameText.Get("forge.forging") : GameText.Format("forge.button", new TextArg("level", curLv + 1));
             CarbonUiSkin.DrawCenteredText(spriteBatch, font, action, ForgeAnvilLayout.GetForgeButtonRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
         }
         else
         {
-            spriteBatch.DrawOutlinedString(font, GameText.Format("forge.max_level", new TextArg("level", world.Items.Rules.Enhancement.MaxLevel)), new Vector2(ox + 440f, oy + 116f), CarbonUiPalette.TextWarm, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, GameText.Format("forge.max_level", new TextArg("level", inventory.Items.Rules.Enhancement.MaxLevel)), new Vector2(ox + 440f, oy + 116f), CarbonUiPalette.TextWarm, black, 1, 1f);
         }
     }
 
     // The "no scroll" choice plus one button per protection scroll, each with the count carried.
-    private static void DrawProtectionChoicesText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, EnhancementStep step, float ox, float oy, ColorRgba black)
+    private static void DrawProtectionChoicesText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, EnhancementStep step, float ox, float oy, ColorRgba black)
     {
         if (step.IsRisky)
         {
-            EnhancementTable table = world.Items.Rules.Enhancement;
+            EnhancementTable table = inventory.Items.Rules.Enhancement;
             for (int i = -1; i < table.Protections.Length; i++)
             {
                 RectangleF btn = ForgeAnvilLayout.GetProtectionRect(ox, oy, i, table.Protections.Length);

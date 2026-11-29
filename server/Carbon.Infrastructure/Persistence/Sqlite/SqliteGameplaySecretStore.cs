@@ -29,26 +29,6 @@ public sealed class SqliteGameplaySecretStore : IGameplaySecretStore
 
         SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-
-        SqliteCommand insert = new(PersistenceStoreSql.GameplaySecretInsertIfAbsentSql, conn, tx);
-        await using (ConfiguredAsyncDisposable insertScope = insert.ConfigureAwait(false))
-        {
-            insert.Parameters.Add("@secret", SqliteType.Blob).Value = candidate.ToArray();
-            insert.Parameters.Add("@created", SqliteType.Integer).Value = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            _ = await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-        }
-
-        byte[] secret;
-        SqliteCommand select = new(PersistenceStoreSql.GameplaySecretSelectSql, conn, tx);
-        await using (ConfiguredAsyncDisposable selectScope = select.ConfigureAwait(false))
-        {
-            secret = await select.ExecuteScalarAsync(ct).ConfigureAwait(false) as byte[]
-                ?? throw new InvalidOperationException("gameplay_secret has no row after insert.");
-        }
-
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        return secret;
+        return await PersistenceStoreSql.GetOrCreateGameplaySecretAsync(conn, candidate, isSqlite: true, ct).ConfigureAwait(false);
     }
 }

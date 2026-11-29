@@ -17,7 +17,7 @@ public interface IRepairSession
     uint ResultSerial { get; }
 
     /// <summary>Gets the server's last answer.</summary>
-    RepairResultView LastResult { get; }
+    RepairOutcomeView LastResult { get; }
 
     /// <summary>Asks the server to repair <paramref name="steps"/> steps of the item in <paramref name="slotIndex"/> at <paramref name="venue"/>.</summary>
     /// <param name="slotIndex">Bag or equipment slot.</param>

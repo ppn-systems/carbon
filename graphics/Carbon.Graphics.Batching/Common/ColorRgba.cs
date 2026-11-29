@@ -79,20 +79,6 @@ public readonly record struct ColorRgba(byte R, byte G, byte B, byte A = 255)
         (byte)(a.A * b.A / 255));
 
     /// <summary>
-    /// Creates a <see cref="ColorRgba"/> from normalized floating point components [0.0 - 1.0].
-    /// </summary>
-    /// <param name="r">Normalized red.</param>
-    /// <param name="g">Normalized green.</param>
-    /// <param name="b">Normalized blue.</param>
-    /// <param name="a">Normalized alpha.</param>
-    /// <returns>A new <see cref="ColorRgba"/> instance.</returns>
-    public static ColorRgba FromNormalized(float r, float g, float b, float a = 1.0f) => new(
-        (byte)(Math.Clamp(r, 0f, 1f) * 255f),
-        (byte)(Math.Clamp(g, 0f, 1f) * 255f),
-        (byte)(Math.Clamp(b, 0f, 1f) * 255f),
-        (byte)(Math.Clamp(a, 0f, 1f) * 255f));
-
-    /// <summary>
     /// Converts this color to a normalized floating-point <see cref="Vector4"/>.
     /// </summary>
     /// <returns>A vector containing (R, G, B, A) in [0.0, 1.0] range.</returns>

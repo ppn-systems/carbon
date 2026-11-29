@@ -20,6 +20,8 @@ internal sealed class ConfigHotReloadWatcher : IDisposable
     private readonly ILogger _logger;
     private readonly FileSystemWatcher _watcher;
     private readonly Timer _timer;
+    private readonly Lock _gate = new();
+    private bool _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="ConfigHotReloadWatcher"/> class and starts watching.</summary>
     public ConfigHotReloadWatcher(GameConfigStore config, ILogger logger)
@@ -42,15 +44,40 @@ internal sealed class ConfigHotReloadWatcher : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        _watcher.Dispose();
-        _timer.Dispose();
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _watcher.EnableRaisingEvents = false;
+            _watcher.Dispose();
+            _timer.Dispose();
+        }
     }
 
-    private void OnFileEvent(object sender, FileSystemEventArgs e) =>
-        _ = _timer.Change(s_debounce, Timeout.InfiniteTimeSpan);
+    private void OnFileEvent(object sender, FileSystemEventArgs e)
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _ = _timer.Change(s_debounce, Timeout.InfiniteTimeSpan);
+        }
+    }
 
     private void ReloadNow()
     {
+        if (Volatile.Read(ref _disposed))
+        {
+            return;
+        }
+
         try
         {
             _ = _config.Reload();

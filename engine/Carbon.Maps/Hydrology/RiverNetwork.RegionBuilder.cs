@@ -17,7 +17,6 @@ internal sealed partial class RiverNetwork
         this.ThrowIfStopped();
 
         _ = Interlocked.Increment(ref _regionBuilds);
-        _ = _regionBuildsByThread.AddOrUpdate(Environment.CurrentManagedThreadId, 1, static (_, n) => n + 1);
         int x0 = rx * RegionSize;
         int y0 = ry * RegionSize;
 

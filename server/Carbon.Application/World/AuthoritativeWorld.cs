@@ -104,9 +104,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly PlayerMaterialAdapter _playerMaterials;
     private readonly WorldSimulation _simulation;
     private readonly AoiReplicator _replication;
-    private readonly IChunkDeltaStore _chunkDeltaRepo;
+    private readonly IChunkDeltaStore _chunkDeltaStore;
     private readonly ICharacterStore _characterStore;
-    private readonly IBuildPermissionStore? _buildPermissionRepo;
+    private readonly IBuildPermissionStore? _buildPermissionStore;
     private readonly IWorldOutboundSink _outboundSink;
     private readonly TimeProvider _time;
     private readonly NeedsService _needs;
@@ -176,9 +176,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         this.TickRate = dependencies.TickRate > 0 ? dependencies.TickRate : (ushort)30;
         _entropy = dependencies.Entropy ?? GameplayEntropy.CreateEphemeral(this.TickRate);
 
-        _chunkDeltaRepo = dependencies.ChunkDeltaStore;
+        _chunkDeltaStore = dependencies.ChunkDeltaStore;
         _characterStore = dependencies.CharacterStore;
-        _buildPermissionRepo = dependencies.BuildPermissions;
+        _buildPermissionStore = dependencies.BuildPermissions;
         _outboundSink = dependencies.OutboundSink;
         _time = dependencies.Time ?? TimeProvider.System;
         _economy = dependencies.Economy;
@@ -415,7 +415,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 {
                     player.RaceModifiers = races.GetStatModifiers(player.SourceCharacter.Look);
                     _progressionService.RecomputeDerivedStats(player);
-                    player.StatsDirty = true;
+                    player.IsStatsDirty = true;
                 }
             }
 
@@ -577,7 +577,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Hydrates persisted chunk deltas and trader state from storage into the world before accepting players.</summary>
     public async Task InitializeFromStoreAsync(CancellationToken ct = default)
     {
-        IReadOnlyList<PersistedChunkDelta> deltas = await _chunkDeltaRepo.LoadAllAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<PersistedChunkDelta> deltas = await _chunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false);
         await _trade.LoadAsync(ct).ConfigureAwait(false);
         lock (_gate)
         {
@@ -712,7 +712,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 Stats = stats,
                 CurrentMana = startMana,
                 CurrentStamina = startStamina,
-                StatsDirty = true,
+                IsStatsDirty = true,
                 LastSavedPosition = spawnPos,
                 Wallet = _economy is null
                     ? new Wallet(networkId)
@@ -810,7 +810,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             if (_players.TryGetByConnection(connectionId, out PlayerState? state) && !state.IsDead)
             {
                 state.PendingDirection = direction;
-                state.PendingSprint = sprint;
+                state.IsPendingSprint = sprint;
                 state.LastClientTick = clientTick;
                 state.HasPendingInput = true;
             }
@@ -903,7 +903,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     int spend = Math.Min(requested, Math.Min(unspentSkills, skillDef.MaxRank - curRank));
                     byte nextRank = (byte)(curRank + spend);
                     prog.SetSkillRank(targetId, nextRank);
-                    state.StatsDirty = true;
+                    state.IsStatsDirty = true;
                     this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
                 }
                 else
@@ -945,7 +945,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private bool RemovePlayerLocked(ulong connectionId)
     {
-        if (!_players.Remove(connectionId, out PlayerState? state))
+        if (!_players.TryRemove(connectionId, out PlayerState? state))
         {
             return false;
         }
@@ -968,21 +968,19 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         if (_players.TryGetByNetworkId(networkId, out PlayerState? state))
         {
-            ItemSlot held = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
-                ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
-                : ItemSlot.Empty;
+            EquipmentLook look = EquipmentLook.Of(state);
             return new SpawnIdentity(
                 EntityKind.Player,
                 state.Session.CharacterName,
                 0,
-                (ushort)state.Inventory.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId,
-                (ushort)state.Inventory.GetSlot(PlayerInventoryLayout.ChestSlot).ItemId,
-                (ushort)state.Inventory.GetSlot(PlayerInventoryLayout.LegsSlot).ItemId,
-                (ushort)state.Inventory.GetSlot(PlayerInventoryLayout.FeetSlot).ItemId,
-                (ushort)held.ItemId,
-                state.Level,
+                look.HeadId,
+                look.ChestId,
+                look.LegsId,
+                look.FeetId,
+                look.WeaponId,
+                look.Level,
                 0,
-                ItemEnhancementPolicy.GetUpgradeLevel(in held),
+                look.WeaponUpgrade,
                 Look: state.SourceCharacter.Look);
         }
 
@@ -1017,21 +1015,19 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound.Pending.Recipients.Add(_aoiRecipientsScratch[i]);
         }
 
-        ItemSlot held = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
-            ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
-            : ItemSlot.Empty;
+        EquipmentLook look = EquipmentLook.Of(state);
         _outbound.Pending.EquipmentChanges.Add(new OutboundEquipmentChange(
             offset,
             _aoiRecipientsScratch.Count,
-            state.Session.PlayerNetworkId,
-            (ushort)state.Inventory.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId,
-            (ushort)state.Inventory.GetSlot(PlayerInventoryLayout.ChestSlot).ItemId,
-            (ushort)state.Inventory.GetSlot(PlayerInventoryLayout.LegsSlot).ItemId,
-            (ushort)state.Inventory.GetSlot(PlayerInventoryLayout.FeetSlot).ItemId,
-            (ushort)held.ItemId,
-            ItemEnhancementPolicy.GetUpgradeLevel(in held),
-            state.Level,
-            state.Stats.MaxHealth));
+            look.NetworkId,
+            look.HeadId,
+            look.ChestId,
+            look.LegsId,
+            look.FeetId,
+            look.WeaponId,
+            look.WeaponUpgrade,
+            look.Level,
+            look.MaxHealth));
     }
 
     private PlayerStatsSnapshot BuildPlayerStatsSnapshotLocked(PlayerState state, bool clearLevelUpPending)
@@ -1040,10 +1036,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             ? _simulation.Entities.GetHealth(state.Entity)
             : new HealthComponent(100f, state.Stats.MaxHealth);
         uint xpNext = _progressionService.Config.GetXpToNextLevel(state.Level);
-        bool leveledUp = state.LeveledUpPending;
+        bool leveledUp = state.HasLeveledUpPending;
         if (clearLevelUpPending)
         {
-            state.LeveledUpPending = false;
+            state.HasLeveledUpPending = false;
         }
 
         ushort unspentStats = _progressionService.Config.GetUnspentStatPoints(state.Level, state.Progression);
@@ -1204,8 +1200,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _currentTick = (ulong)Math.Round(seconds * this.TickRate);
             }
 
-            int staged = (overrides.TreeStages ? this.StageTreesAroundLocked(spawnX, spawnY) : 0) +
-                (overrides.PlantedGrove ? this.PlantGroveLocked(spawnX, spawnY) : 0);
+            int staged = (overrides.UseTreeStages ? this.StageTreesAroundLocked(spawnX, spawnY) : 0) +
+                (overrides.UsePlantedGrove ? this.PlantGroveLocked(spawnX, spawnY) : 0);
             string spawnText = movesSpawn ? $"{spawnX},{spawnY}" : "default";
             string hourText = overrides.StartHour?.ToString("0.##", CultureInfo.InvariantCulture) ?? "default";
             return $"spawn={spawnText}, startHour={hourText}, startLevel={overrides.StartLevel?.ToString(CultureInfo.InvariantCulture) ?? "default"}, treeStages={staged}";

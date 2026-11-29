@@ -15,10 +15,5 @@ public enum SceneTransitionEffect
     /// <summary>
     /// Smooth full-screen color fade out to black/color and fade in to new scene.
     /// </summary>
-    Fade = 1,
-
-    /// <summary>
-    /// High-intensity flash to white followed by fade-in.
-    /// </summary>
-    Flash = 2
+    Fade = 1
 }

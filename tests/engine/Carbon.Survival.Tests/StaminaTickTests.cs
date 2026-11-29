@@ -35,7 +35,7 @@ public sealed class StaminaTickTests
             Dt, MaxStamina: 100f, WantsSprint: true, IsSwimming: true, IsMoving: true,
             IsResting: false, RestState.Rested, HungerState.Fed));
 
-        result.Should().Be(new StaminaTickOutcome(IsSprinting: true, IsSwimStroking: false, Drained: true));
+        result.Should().Be(new StaminaTickOutcome(IsSprinting: true, IsSwimStroking: false, IsDrained: true));
         meter.Current.Should().Be(90f);
     }
 
@@ -49,7 +49,7 @@ public sealed class StaminaTickTests
             1f, MaxStamina: 100f, WantsSprint: false, IsSwimming: true, IsMoving: true,
             IsResting: false, RestState.Rested, HungerState.Fed));
 
-        result.Should().Be(new StaminaTickOutcome(IsSprinting: false, IsSwimStroking: true, Drained: true));
+        result.Should().Be(new StaminaTickOutcome(IsSprinting: false, IsSwimStroking: true, IsDrained: true));
         meter.Current.Should().Be(95f);
     }
 
@@ -63,7 +63,7 @@ public sealed class StaminaTickTests
             1f, MaxStamina: 100f, WantsSprint: false, IsSwimming: false, IsMoving: false,
             IsResting: false, RestState.Rested, HungerState.Fed, StatusRegenMultiplier: 0.5f));
 
-        result.Should().Be(new StaminaTickOutcome(IsSprinting: false, IsSwimStroking: false, Drained: false));
+        result.Should().Be(new StaminaTickOutcome(IsSprinting: false, IsSwimStroking: false, IsDrained: false));
         meter.Current.Should().Be(55f);
     }
 

@@ -166,11 +166,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     public ReadOnlySpan<ChunkDelta> Deltas => _deltas.All;
 
     /// <summary>
-    /// Gets the store of player-made changes.
-    /// </summary>
-    public ChunkDeltaStore DeltaStore => _deltas;
-
-    /// <summary>
     /// Gets the recorded changes of one chunk.
     /// </summary>
     /// <param name="chunkX">Chunk X coordinate.</param>

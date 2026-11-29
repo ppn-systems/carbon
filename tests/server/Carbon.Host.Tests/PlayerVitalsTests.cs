@@ -20,15 +20,15 @@ public sealed class PlayerVitalsTests
     {
         PlayerState state = CreatePlayer(maxMana: 50f, maxStamina: 80f);
         state.CurrentMana = 20f;
-        state.StatsDirty = false;
+        state.IsStatsDirty = false;
 
         state.TrySpendMana(30f).Should().BeFalse();
         state.CurrentMana.Should().Be(20f);
-        state.StatsDirty.Should().BeFalse();
+        state.IsStatsDirty.Should().BeFalse();
 
         state.TrySpendMana(12f).Should().BeTrue();
         state.CurrentMana.Should().BeApproximately(8f, 0.001f);
-        state.StatsDirty.Should().BeTrue();
+        state.IsStatsDirty.Should().BeTrue();
 
         state.RestoreMana(100f).Should().BeTrue();
         state.CurrentMana.Should().Be(50f);

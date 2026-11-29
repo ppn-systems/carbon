@@ -13,6 +13,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
+using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -91,6 +92,40 @@ public sealed class SqlitePersistenceRoundTripTests
 
             IReadOnlyList<PersistedChunkDelta> loaded = await chunks.LoadAllAsync().ConfigureAwait(true);
             loaded.Should().ContainSingle(d => d.ChunkX == 3 && d.ChunkY == -2 && d.Revision == 7U && d.Payload.Length == 5);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task TryCreateCharacter_CaseInsensitiveNameCollision_ReturnsFalseWithoutThrowing()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-host-case-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+
+            SqliteAccountStore accounts = new(factory);
+            SqliteCharacterStore characters = new(factory);
+            Guid accountId = Guid.NewGuid();
+            (await accounts.TryCreateAsync(new AccountRecord(accountId, "owner", "OWNER", Bytes32.Zero, [1, 2], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+                .Should().BeTrue();
+
+            CharacterRecord first = new(Guid.NewGuid(), accountId, "Alice", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
+            CharacterRecord collision = new(Guid.NewGuid(), accountId, "alice", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
+
+            (await characters.TryCreateAsync(first).ConfigureAwait(true)).Should().BeTrue();
+            (await characters.TryCreateAsync(collision).ConfigureAwait(true)).Should().BeFalse();
+
+            IReadOnlyList<CharacterRecord> roster = await characters.ListByAccountAsync(accountId).ConfigureAwait(true);
+            roster.Should().ContainSingle().Which.Name.Should().Be("Alice");
         }
         finally
         {

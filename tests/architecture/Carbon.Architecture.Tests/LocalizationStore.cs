@@ -22,7 +22,7 @@ namespace Carbon.Architecture.Tests;
 internal sealed record SourceLiteral(string Path, int Line, string Text, SyntaxNode Node);
 
 /// <summary>Reads <c>resources/localization</c> (INI) and scans production code for localization keys (ADR-023 D7).</summary>
-internal static partial class LocalizationRepository
+internal static partial class LocalizationStore
 {
     /// <summary>Key namespaces reserved for client text even before a key exists in <c>en.ini</c>.</summary>
     private static readonly string[] s_reservedNamespaces =

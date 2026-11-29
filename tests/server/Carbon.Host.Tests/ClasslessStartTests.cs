@@ -67,7 +67,7 @@ public sealed class ClasslessStartTests : IDisposable
         entered.Status.Should().Be(OpStatus.Ok);
         entered.ClassId.Should().Be((byte)HeroArchetypeClass.None);
         List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
-        world.GetInventorySnapshot(901UL, slots).Should().BeTrue();
+        world.TryGetInventorySnapshot(901UL, slots).Should().BeTrue();
         slots.Should().OnlyContain(s => s.Slot.IsEmpty, "the world must not hand a starter kit to a classless character");
     }
 
@@ -90,7 +90,7 @@ public sealed class ClasslessStartTests : IDisposable
         entered.Status.Should().Be(OpStatus.Ok);
         entered.ClassId.Should().Be((byte)HeroArchetypeClass.Ranger);
         List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
-        world.GetInventorySnapshot(902UL, slots).Should().BeTrue();
+        world.TryGetInventorySnapshot(902UL, slots).Should().BeTrue();
         slots.Should().Contain(s => s.Slot.ItemId == StarterGameCatalog.HuntingBow, "the kit it was created with is untouched");
     }
 

@@ -19,9 +19,9 @@ internal sealed class AutoAttackDriver
     /// <summary>Advances the driver and swings when the interval has elapsed.</summary>
     /// <param name="dt">Frame seconds.</param>
     /// <param name="intervalSeconds">Seconds between swings.</param>
-    /// <param name="world">World read model.</param>
+    /// <param name="world">Terrain and local player position view.</param>
     /// <param name="controller">Gameplay controller that sends the swing.</param>
-    public void Update(float dt, float intervalSeconds, IWorldReadModel world, IGameplayController controller)
+    public void Update(float dt, float intervalSeconds, IWorldTerrainView world, IGameplayController controller)
     {
         if (!world.IsReady)
         {

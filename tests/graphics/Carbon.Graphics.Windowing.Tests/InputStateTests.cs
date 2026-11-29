@@ -123,5 +123,11 @@ public sealed class InputStateTests
         context.Received(1).Dispose();
         Action act = input.Update;
         act.Should().Throw<ObjectDisposedException>();
+        FluentActions.Invoking(() => input.IsKeyDown(Key.Space)).Should().Throw<ObjectDisposedException>();
+        FluentActions.Invoking(() => input.IsKeyPressed(Key.Space)).Should().Throw<ObjectDisposedException>();
+        FluentActions.Invoking(() => input.IsKeyReleased(Key.Space)).Should().Throw<ObjectDisposedException>();
+        FluentActions.Invoking(() => input.IsMouseButtonDown(MouseButton.Left)).Should().Throw<ObjectDisposedException>();
+        FluentActions.Invoking(() => input.IsMouseButtonPressed(MouseButton.Left)).Should().Throw<ObjectDisposedException>();
+        FluentActions.Invoking(() => input.IsMouseButtonReleased(MouseButton.Left)).Should().Throw<ObjectDisposedException>();
     }
 }

@@ -26,7 +26,7 @@ public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify) 
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly Action<string> _notify = notify ?? throw new ArgumentNullException(nameof(notify));
     private readonly Lock _gate = new();
-    private RepairResultView _last;
+    private RepairOutcomeView _last;
     private uint _serial;
     private int _pending;
 
@@ -37,7 +37,7 @@ public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify) 
     public uint ResultSerial => Volatile.Read(ref _serial);
 
     /// <inheritdoc/>
-    public RepairResultView LastResult
+    public RepairOutcomeView LastResult
     {
         get
         {
@@ -82,7 +82,7 @@ public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify) 
 
     private async Task SendAsync(TcpSession session, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue)
     {
-        RepairResultView result;
+        RepairOutcomeView result;
         try
         {
             RequestOptions options = RequestOptions.Default.WithTimeout(4000).WithEncrypt(session.State.EncryptionEnabled);
@@ -92,11 +92,11 @@ public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify) 
             lease.Value.Steps = steps;
             lease.Value.Venue = venue;
             using RepairItemResult reply = await session.RequestAsync<RepairItemResult>(lease.Value, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
-            result = new RepairResultView(reply.Status, reply.Error, reply.SlotIndex, reply.Steps);
+            result = new RepairOutcomeView(reply.Status, reply.Error, reply.SlotIndex, reply.Steps);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            result = new RepairResultView(OpStatus.Invalid, RepairError.None, slotIndex, 0);
+            result = new RepairOutcomeView(OpStatus.Invalid, RepairError.None, slotIndex, 0);
         }
 
         lock (_gate)

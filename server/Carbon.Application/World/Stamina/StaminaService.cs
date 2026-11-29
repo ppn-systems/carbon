@@ -73,14 +73,14 @@ internal sealed class StaminaService
         {
             if (cost > 0f)
             {
-                state.StatsDirty = true;
+                state.IsStatsDirty = true;
             }
 
             return true;
         }
 
         state.StaminaRefusals++;
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
         return false;
     }
 
@@ -96,7 +96,7 @@ internal sealed class StaminaService
             return false;
         }
 
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
         return true;
     }
 
@@ -117,7 +117,7 @@ internal sealed class StaminaService
         ArgumentNullException.ThrowIfNull(state);
         if (state.Stamina.TryDrain(this.Config.BuildWorkPerSecond * deltaSeconds, this.Config) && this.Config.BuildWorkPerSecond > 0f)
         {
-            state.StatsDirty = true;
+            state.IsStatsDirty = true;
         }
     }
 
@@ -147,9 +147,9 @@ internal sealed class StaminaService
             effectScale,
             state.IsDead);
         StaminaTickOutcome result = StaminaTick.Step(ref state.Stamina, this.Config, in input);
-        if (result.Drained)
+        if (result.IsDrained)
         {
-            state.StatsDirty = true;
+            state.IsStatsDirty = true;
         }
 
         return result;
@@ -192,7 +192,7 @@ internal sealed class StaminaService
     public void QueueStatusIfChanged(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        (bool Exhausted, uint Refusals) current = (state.Stamina.Exhausted, state.StaminaRefusals);
+        (bool Exhausted, uint Refusals) current = (state.Stamina.IsExhausted, state.StaminaRefusals);
         if (current == state.StaminaStatusSent)
         {
             return;

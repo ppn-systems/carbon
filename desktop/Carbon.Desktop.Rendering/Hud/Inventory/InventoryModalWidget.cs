@@ -126,7 +126,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         ColorRgba btnBorder = hasPoints ? CarbonUiPalette.ConfirmBorder : (detailsHover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
         skin.DrawButton(spriteBatch, in detailsBtn, btnFill, btnBorder);
 
-        _ = _statsPreview.Update(world, world.Progression?.Current, hovered: null);
+        _ = _statsPreview.Update(world, world, world.Progression?.Current, hovered: null);
     }
 
     public int DrawGeometry(
@@ -281,7 +281,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
                 if (item.Quantity > 1)
                 {
                     string qTxt = $"{item.Quantity}";
-                    TextMeasureResult qSize = font.MeasureString(qTxt, TextLayoutOptions.Default, layout.TextScale);
+                    TextMeasureOutcome qSize = font.MeasureString(qTxt, TextLayoutOptions.Default, layout.TextScale);
                     spriteBatch.DrawOutlinedString(
                         font,
                         qTxt,
@@ -392,7 +392,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
     public void DrawTopOverlayGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         IVectorArtStore? art,
         int viewportWidth,
         int viewportHeight,
@@ -439,7 +439,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
     public void DrawTopOverlayText(
         SpriteBatch spriteBatch,
         BitmapFont font,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,

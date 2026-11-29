@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Carbon.Maps.Building.Structures;
 using Carbon.Primitives.Random;
 
@@ -16,8 +17,7 @@ internal sealed partial class VillageBuildingBuilder
     public bool TryPlace(StructureType type, int room, StructureRotation rotation, bool againstWall, ref DeterministicRandom rng)
     {
         (int fw, int fh) = this.FootprintOf(type, rotation);
-        List<(int X, int Y)> anchors = this.Anchors(room, fw, fh, againstWall);
-        Shuffle(anchors, ref rng);
+        ReadOnlySpan<(int X, int Y)> anchors = this.CollectShuffledAnchors(room, fw, fh, againstWall, ref rng);
         foreach ((int ax, int ay) in anchors)
         {
             if (this.TryCommit(type, ax, ay, fw, fh, rotation))
@@ -32,8 +32,7 @@ internal sealed partial class VillageBuildingBuilder
     // A station with a free tile beside it where the building's NPC stands (the smith at the anvil).
     public bool TryPlaceWithNpc(StructureType type, int room, ref DeterministicRandom rng)
     {
-        List<(int X, int Y)> anchors = this.Anchors(room, 1, 1, againstWall: false);
-        Shuffle(anchors, ref rng);
+        ReadOnlySpan<(int X, int Y)> anchors = this.CollectShuffledAnchors(room, 1, 1, againstWall: false, ref rng);
         foreach ((int ax, int ay) in anchors)
         {
             foreach ((int dx, int dy) in s_steps)
@@ -129,8 +128,7 @@ internal sealed partial class VillageBuildingBuilder
     // A shop counter (two tables side by side) with the shopkeeper behind it, on the side away from the door.
     public bool TryPlaceCounter(int room, ref DeterministicRandom rng)
     {
-        List<(int X, int Y)> anchors = this.Anchors(room, 2, 1, againstWall: false);
-        Shuffle(anchors, ref rng);
+        ReadOnlySpan<(int X, int Y)> anchors = this.CollectShuffledAnchors(room, 2, 1, againstWall: false, ref rng);
         foreach ((int ax, int ay) in anchors)
         {
             int ny = ay - 1;
@@ -243,7 +241,7 @@ internal sealed partial class VillageBuildingBuilder
         return true;
     }
 
-    private List<(int X, int Y)> Anchors(int room, int fw, int fh, bool againstWall)
+    private ReadOnlySpan<(int X, int Y)> CollectShuffledAnchors(int room, int fw, int fh, bool againstWall, ref DeterministicRandom rng)
     {
         _anchorScratch.Clear();
         for (int y = 0; y < this.BodyHeight; y++)
@@ -273,7 +271,8 @@ internal sealed partial class VillageBuildingBuilder
             }
         }
 
-        return _anchorScratch;
+        Shuffle(_anchorScratch, ref rng);
+        return CollectionsMarshal.AsSpan(_anchorScratch);
     }
 
     private bool TouchesWall(int x, int y)

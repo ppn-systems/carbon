@@ -66,8 +66,9 @@ public sealed class IndexBuffer : IIndexBuffer
         _stateCache.BindIndexBuffer(this.Handle);
 
         BufferUsageARB glUsage = ResolveGlUsage(usage);
-        _gl.BufferData(BufferTargetARB.ElementArrayBuffer, capacity * elementSize, null, glUsage);
-        _storeBytes = capacity * elementSize;
+        nuint capacityBytes = checked((nuint)((ulong)capacity * elementSize));
+        _gl.BufferData(BufferTargetARB.ElementArrayBuffer, capacityBytes, null, glUsage);
+        _storeBytes = capacityBytes;
     }
 
     /// <inheritdoc/>
@@ -97,7 +98,7 @@ public sealed class IndexBuffer : IIndexBuffer
             return;
         }
 
-        if (offsetIndices + (uint)indices.Length > this.IndexCount)
+        if ((ulong)offsetIndices + (uint)indices.Length > this.IndexCount)
         {
             throw new ArgumentOutOfRangeException(nameof(indices), "Index data exceeds buffer capacity.");
         }
@@ -107,15 +108,18 @@ public sealed class IndexBuffer : IIndexBuffer
         if (discardBuffer && offsetIndices == 0)
         {
             BufferUsageARB glUsage = ResolveGlUsage(this.Usage);
-            _gl.BufferData(BufferTargetARB.ElementArrayBuffer, this.IndexCount * sizeof(ushort), null, glUsage);
-            _storeBytes = this.IndexCount * sizeof(ushort);
+            nuint capacityBytes = checked((nuint)((ulong)this.IndexCount * sizeof(ushort)));
+            _gl.BufferData(BufferTargetARB.ElementArrayBuffer, capacityBytes, null, glUsage);
+            _storeBytes = capacityBytes;
         }
 
         fixed (ushort* ptr = indices)
         {
-            nuint sizeBytes = (nuint)(indices.Length * sizeof(ushort));
-            nint offsetBytes = (nint)(offsetIndices * sizeof(ushort));
-            EnsureStoreHolds(_storeBytes, (nuint)offsetBytes + sizeBytes);
+            ulong sizeBytesU64 = (ulong)(uint)indices.Length * sizeof(ushort);
+            ulong offsetBytesU64 = (ulong)offsetIndices * sizeof(ushort);
+            nuint sizeBytes = checked((nuint)sizeBytesU64);
+            nint offsetBytes = checked((nint)offsetBytesU64);
+            EnsureStoreHolds(_storeBytes, checked((nuint)(offsetBytesU64 + sizeBytesU64)));
             _gl.BufferSubData(BufferTargetARB.ElementArrayBuffer, offsetBytes, sizeBytes, ptr);
         }
     }
@@ -140,7 +144,7 @@ public sealed class IndexBuffer : IIndexBuffer
             return;
         }
 
-        if (offsetIndices + (uint)indices.Length > this.IndexCount)
+        if ((ulong)offsetIndices + (uint)indices.Length > this.IndexCount)
         {
             throw new ArgumentOutOfRangeException(nameof(indices), "Index data exceeds buffer capacity.");
         }
@@ -150,15 +154,18 @@ public sealed class IndexBuffer : IIndexBuffer
         if (discardBuffer && offsetIndices == 0)
         {
             BufferUsageARB glUsage = ResolveGlUsage(this.Usage);
-            _gl.BufferData(BufferTargetARB.ElementArrayBuffer, this.IndexCount * sizeof(uint), null, glUsage);
-            _storeBytes = this.IndexCount * sizeof(uint);
+            nuint capacityBytes = checked((nuint)((ulong)this.IndexCount * sizeof(uint)));
+            _gl.BufferData(BufferTargetARB.ElementArrayBuffer, capacityBytes, null, glUsage);
+            _storeBytes = capacityBytes;
         }
 
         fixed (uint* ptr = indices)
         {
-            nuint sizeBytes = (nuint)(indices.Length * sizeof(uint));
-            nint offsetBytes = (nint)(offsetIndices * sizeof(uint));
-            EnsureStoreHolds(_storeBytes, (nuint)offsetBytes + sizeBytes);
+            ulong sizeBytesU64 = (ulong)(uint)indices.Length * sizeof(uint);
+            ulong offsetBytesU64 = (ulong)offsetIndices * sizeof(uint);
+            nuint sizeBytes = checked((nuint)sizeBytesU64);
+            nint offsetBytes = checked((nint)offsetBytesU64);
+            EnsureStoreHolds(_storeBytes, checked((nuint)(offsetBytesU64 + sizeBytesU64)));
             _gl.BufferSubData(BufferTargetARB.ElementArrayBuffer, offsetBytes, sizeBytes, ptr);
         }
     }
@@ -189,7 +196,7 @@ public sealed class IndexBuffer : IIndexBuffer
         this.Bind();
         fixed (uint* ptr = indices)
         {
-            nuint sizeBytes = (nuint)(indices.Length * sizeof(uint));
+            nuint sizeBytes = checked((nuint)((ulong)(uint)indices.Length * sizeof(uint)));
             _gl.BufferData(BufferTargetARB.ElementArrayBuffer, sizeBytes, ptr, ResolveGlUsage(this.Usage));
             _storeBytes = sizeBytes;
         }

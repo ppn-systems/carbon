@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
@@ -197,8 +196,6 @@ public sealed class TraderTests
         book.TryBuy(Catalog, Prices, new TraderIdentity(10UL, "nobody", 0), Now, rich, bag, 0, 1, epoch, 10, 40).Should().Be(TradeOutcome.UnknownTrader);
         rich.Gold.Should().Be(1_000_000L);
         FirstOffer(book, trader, Now).Offer.Remaining.Should().Be(offer.Remaining, "failed purchases sell nothing");
-        TradeOutcome.SoldOut.ToOpStatus().Should().Be(OpStatus.Conflict);
-        TradeOutcome.InventoryFull.ToOpStatus().Should().Be(OpStatus.InventoryFull);
     }
 
     [Fact]

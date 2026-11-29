@@ -20,6 +20,7 @@ namespace Carbon.AI.Systems;
 internal sealed class AiStateMachine
 {
     private const float FleeProbeDistance = 28f;
+    private const uint PatrolDefaultWaitTicks = 20;
 
     private readonly AiTargetSelector _targetSelector;
     private readonly AiNavigationSteerer _steerer;
@@ -87,7 +88,7 @@ internal sealed class AiStateMachine
         }
     }
 
-    public static void SetEntityVelocity(WorldSimulation world, Entity entity, Vector2 linear)
+    private static void SetEntityVelocity(WorldSimulation world, Entity entity, Vector2 linear)
     {
         if (!world.Entities.HasVelocity(entity))
         {
@@ -133,12 +134,53 @@ internal sealed class AiStateMachine
         }
         else if (brain.State == AiState.Patrol && brain.PatrolRadius > 0f && brain.MoveSpeed > 0f)
         {
-            brain = _steerer.StepPatrol(world, aiEntity, pos, entityRadius, in brain, in terrain, tickIndex, physics);
+            this.StepPatrol(world, physics, aiEntity, pos, entityRadius, ref brain, in terrain, tickIndex);
         }
         else
         {
             SetEntityVelocity(world, aiEntity, Vector2.Zero);
         }
+    }
+
+    private void StepPatrol(
+        WorldSimulation world,
+        IWorldPhysics2D? physics,
+        Entity aiEntity,
+        Vector2 pos,
+        float entityRadius,
+        ref AiBrainComponent brain,
+        in AiActorTerrain terrain,
+        ulong tickIndex)
+    {
+        if (brain.PatrolWaitTicks > 0)
+        {
+            SetEntityVelocity(world, aiEntity, Vector2.Zero);
+            brain = brain with { PatrolWaitTicks = brain.PatrolWaitTicks - 1 };
+            return;
+        }
+
+        if (_steerer.TryGetPatrolDirection(world, pos, entityRadius, brain.PatrolDestination, in terrain, out Vector2 moveDir))
+        {
+            float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
+            SetEntityVelocity(world, aiEntity, moveDir * (brain.MoveSpeed * 0.6f * speedMult));
+            return;
+        }
+
+        Vector2 chosen = _steerer.SelectPatrolWaypoint(
+            world,
+            aiEntity,
+            pos,
+            entityRadius,
+            brain.HomePosition,
+            brain.PatrolRadius,
+            in terrain,
+            tickIndex);
+        SetEntityVelocity(world, aiEntity, Vector2.Zero);
+        brain = brain with
+        {
+            PatrolDestination = chosen,
+            PatrolWaitTicks = PatrolDefaultWaitTicks
+        };
     }
 
     private void StepChase(

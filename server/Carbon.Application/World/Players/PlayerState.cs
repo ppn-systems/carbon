@@ -32,7 +32,7 @@ internal sealed class PlayerState(
     public InventoryContainer Inventory { get; } = inventory;
     public Vector2 PendingDirection { get; set; }
     public Vector2 LastSavedPosition { get; set; }
-    public bool PendingSprint { get; set; }
+    public bool IsPendingSprint { get; set; }
     public uint LastClientTick { get; set; }
     public bool HasPendingInput { get; set; }
     public bool HasPendingAttack { get; set; }
@@ -60,7 +60,7 @@ internal sealed class PlayerState(
     public float CurrentStamina
     {
         get => _stamina.Current;
-        set => _stamina.Sync(value, _stamina.Exhausted);
+        set => _stamina.Sync(value, _stamina.IsExhausted);
     }
 
     /// <summary>Gets or sets how many actions were refused for lack of stamina this session (ADR-033).</summary>
@@ -68,16 +68,16 @@ internal sealed class PlayerState(
 
     /// <summary>Gets or sets the exhaustion and refusal count last pushed to the client.</summary>
     public (bool Exhausted, uint Refusals) StaminaStatusSent { get; set; }
-    public bool StatsDirty { get; set; }
-    public bool LeveledUpPending { get; set; }
-    public bool PersistenceDirty { get; set; }
+    public bool IsStatsDirty { get; set; }
+    public bool HasLeveledUpPending { get; set; }
+    public bool IsPersistenceDirty { get; set; }
 
     /// <summary>Gets or sets the status effect buffer version last sent to the owner (ADR-029 D9); max forces a send.</summary>
     public uint StatusSyncedVersion { get; set; } = uint.MaxValue;
 
     /// <summary>Gets or sets the derived status signature last sent to the owner; -1 forces a send.</summary>
     public int StatusSyncedDerived { get; set; } = -1;
-    public bool InventoryDirty { get; set; }
+    public bool IsInventoryDirty { get; set; }
     public int EatingSlot { get; set; } = -1;
     public uint EatingItemId { get; set; }
     public RestMode RestMode { get; set; }
@@ -133,7 +133,7 @@ internal sealed class PlayerState(
         }
 
         this.CurrentMana = MathF.Max(0f, this.CurrentMana - cost);
-        this.StatsDirty = true;
+        this.IsStatsDirty = true;
         return true;
     }
 
@@ -173,7 +173,7 @@ internal sealed class PlayerState(
     public void ClampVitalsToStats()
     {
         this.CurrentMana = Math.Clamp(this.CurrentMana, 0f, this.Stats.MaxMana);
-        _stamina.Sync(Math.Clamp(_stamina.Current, 0f, this.Stats.MaxStamina), _stamina.Exhausted);
+        _stamina.Sync(Math.Clamp(_stamina.Current, 0f, this.Stats.MaxStamina), _stamina.IsExhausted);
     }
 
     /// <summary>Adds positive maximum mana/stamina growth to the current pools, clamped to the new maxima.</summary>
@@ -182,7 +182,7 @@ internal sealed class PlayerState(
         this.CurrentMana = MathF.Min(this.Stats.MaxMana, this.CurrentMana + MathF.Max(0f, this.Stats.MaxMana - previousMaxMana));
         _stamina.Sync(
             MathF.Min(this.Stats.MaxStamina, _stamina.Current + MathF.Max(0f, this.Stats.MaxStamina - previousMaxStamina)),
-            _stamina.Exhausted);
+            _stamina.IsExhausted);
     }
 
     /// <summary>Gets whether the player dealt or took combat damage within the last <paramref name="windowSeconds"/>.</summary>

@@ -68,7 +68,7 @@ public sealed class PlayerRegistryTests
         registry.TryGetByConnection(Connection, out PlayerState? byConn).Should().BeTrue();
         byConn.Should().BeSameAs(player);
 
-        registry.Remove(Connection, out PlayerState? removed).Should().BeTrue();
+        registry.TryRemove(Connection, out PlayerState? removed).Should().BeTrue();
         removed.Should().BeSameAs(player);
         registry.ContainsConnection(Connection).Should().BeFalse();
         registry.TryGetByConnection(Connection, out _).Should().BeFalse();

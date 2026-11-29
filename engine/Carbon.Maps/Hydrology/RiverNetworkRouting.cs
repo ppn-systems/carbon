@@ -3,6 +3,7 @@
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 
 namespace Carbon.Maps.Hydrology;
 
@@ -15,7 +16,7 @@ internal static class RiverNetworkRouting
 
     private const int CoastApronCells = 16;
 
-    public static readonly (int Dx, int Dy, float Len)[] D8 =
+    public static readonly ImmutableArray<(int Dx, int Dy, float Len)> D8 =
     [
         (1, 0, 1f), (-1, 0, 1f), (0, 1, 1f), (0, -1, 1f),
         (1, 1, 1.4142135f), (1, -1, 1.4142135f), (-1, 1, 1.4142135f), (-1, -1, 1.4142135f),

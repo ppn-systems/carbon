@@ -13,7 +13,7 @@ namespace Carbon.Graphics.Fonts.Layout;
 internal static class TextLineScanner
 {
     public static TextLineSlice ScanNextLine(
-        BitmapFontAtlas atlas,
+        IFontAtlas atlas,
         ReadOnlySpan<char> text,
         int startIndex,
         float scale,

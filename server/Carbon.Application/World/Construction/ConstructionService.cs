@@ -203,9 +203,9 @@ internal sealed class ConstructionService
     /// <summary>
     /// Starts or applies one tick of repair work on an owned damaged structure (ADR-046).
     /// </summary>
-    public BuildMutationOutcome Repair(in BuildActor actor, BuildJob job, IMaterialSource materials, int tileX, int tileY, float firstTickWork)
+    public BuildMutationOutcome Repair(in BuildActor actor, BuildJob job, int tileX, int tileY, float firstTickWork)
     {
-        BuildMutationOutcome result = _building.ApplyRepairWork(actor, tileX, tileY, firstTickWork, materials);
+        BuildMutationOutcome result = _building.ApplyRepairWork(actor, tileX, tileY, firstTickWork);
         if (result.IsSuccess)
         {
             this.MarkFootprintDirty(result);
@@ -346,7 +346,7 @@ internal sealed class ConstructionService
     {
         BuildJobKind.Construct => this.AdvanceConstruction(job, actor, materials, job.TileX, job.TileY, work),
         BuildJobKind.Deconstruct => this.AdvanceDeconstruction(job, actor, materials, job.TileX, job.TileY, work),
-        BuildJobKind.Repair => this.AdvanceRepair(job, actor, materials, job.TileX, job.TileY, work),
+        BuildJobKind.Repair => this.AdvanceRepair(job, actor, job.TileX, job.TileY, work),
         BuildJobKind.None => false,
         _ => false,
     };
@@ -487,9 +487,9 @@ internal sealed class ConstructionService
         return result.IsSuccess;
     }
 
-    private bool AdvanceRepair(BuildJob job, in BuildActor actor, IMaterialSource materials, int jx, int jy, float work)
+    private bool AdvanceRepair(BuildJob job, in BuildActor actor, int jx, int jy, float work)
     {
-        BuildMutationOutcome result = _building.ApplyRepairWork(actor, jx, jy, work, materials);
+        BuildMutationOutcome result = _building.ApplyRepairWork(actor, jx, jy, work);
         if (result.IsSuccess)
         {
             this.MarkFootprintDirty(result);

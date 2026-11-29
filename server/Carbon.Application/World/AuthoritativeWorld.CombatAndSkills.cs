@@ -96,7 +96,7 @@ public sealed partial class AuthoritativeWorld
             state.Experience -= needed;
             state.Level++;
             leveledUp = true;
-            state.LeveledUpPending = true;
+            state.HasLeveledUpPending = true;
         }
 
         if (leveledUp)
@@ -112,8 +112,8 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        state.StatsDirty = true;
-        state.PersistenceDirty = true;
+        state.IsStatsDirty = true;
+        state.IsPersistenceDirty = true;
     }
 
     private bool DegradeActiveSlotDurabilityLocked(PlayerState state, in ItemSlot activeSlot, float loss, out ItemSlot updatedSlot) =>

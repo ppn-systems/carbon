@@ -15,7 +15,7 @@ public readonly record struct TextLayoutOptions
     /// <summary>
     /// Gets a value indicating whether text should automatically break into new lines when exceeding <see cref="MaxWidth"/>.
     /// </summary>
-    public bool WordWrap { get; }
+    public bool IsWordWrapEnabled { get; }
 
     /// <summary>
     /// Gets the horizontal alignment of text lines (Left, Center, Right).
@@ -53,7 +53,7 @@ public readonly record struct TextLayoutOptions
         float letterSpacing = 0f)
     {
         this.MaxWidth = maxWidth;
-        this.WordWrap = wordWrap;
+        this.IsWordWrapEnabled = wordWrap;
         this.Alignment = alignment;
         this.LineSpacing = lineSpacing;
         this.LetterSpacing = letterSpacing;

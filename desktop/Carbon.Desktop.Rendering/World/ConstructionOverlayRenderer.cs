@@ -63,7 +63,7 @@ internal sealed class ConstructionOverlayRenderer
     private BuildOutcomeCode _ghostCode;
 
     /// <summary>Snapshots the markers known to the client for this frame.</summary>
-    public void BeginFrame(IWorldReadModel world)
+    public void BeginFrame(IWorldConstructionView world)
     {
         world.CopyConstructionMarkers(_markers);
         _hasGhost = false;
@@ -255,7 +255,7 @@ internal sealed class ConstructionOverlayRenderer
         }
     }
 
-    private static bool TryResolveActiveBlueprint(IWorldReadModel world, BuildPaletteState? palette, out StructureType type)
+    private static bool TryResolveActiveBlueprint(IWorldInventoryView world, BuildPaletteState? palette, out StructureType type)
     {
         if (palette is { ToolMode: BuildToolMode.Place, SelectedStructure: not StructureType.None })
         {
@@ -266,7 +266,7 @@ internal sealed class ConstructionOverlayRenderer
         return TryGetHeldBlueprint(world, out type);
     }
 
-    private static int CountBagItem(IWorldReadModel world, string itemCode)
+    private static int CountBagItem(IWorldInventoryView world, string itemCode)
     {
         if (!world.Items.Rules.ItemCatalog.TryGetByCode(itemCode, out ItemCatalogEntry? entry))
         {
@@ -278,7 +278,7 @@ internal sealed class ConstructionOverlayRenderer
         return PlayerInventoryLayout.CountItem(slots, entry.Id);
     }
 
-    private static bool TryGetHeldBlueprint(IWorldReadModel world, out StructureType type)
+    private static bool TryGetHeldBlueprint(IWorldInventoryView world, out StructureType type)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
@@ -385,7 +385,7 @@ internal sealed class ConstructionOverlayRenderer
     private static void DrawCenteredLabel(SpriteBatch spriteBatch, BitmapFont font, CameraRig2D cameraRig, Vector2 worldTop, string label, ColorRgba color, float offsetY)
     {
         Vector2 screen = cameraRig.Camera.WorldToScreen(in worldTop);
-        TextMeasureResult size = font.MeasureString(label, TextLayoutOptions.Default, 1f);
+        TextMeasureOutcome size = font.MeasureString(label, TextLayoutOptions.Default, 1f);
         spriteBatch.DrawOutlinedString(
             font,
             label,

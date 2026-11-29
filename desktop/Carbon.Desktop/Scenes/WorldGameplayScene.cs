@@ -32,6 +32,7 @@ using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 
@@ -210,7 +211,8 @@ public sealed class WorldGameplayScene : GameScene
             this.StartForgePreview(_options.ForgePreview);
         }
 
-        if (_hudState.ShowForgeModal && _options.ForgePreview is null && !_session.IsNearForgeStation(185f))
+        // Close with 10 px hysteresis beyond StationReach.NpcPx so standing right on the 175 px boundary doesn't flicker.
+        if (_hudState.ShowForgeModal && _options.ForgePreview is null && !_session.IsNearForgeStation(StationReach.NpcPx + 10f))
         {
             _hudState.ShowForgeModal = false;
         }

@@ -298,7 +298,7 @@ internal sealed class StartScene : MenuScene
             }
 
             string initial = _initial;
-            TextMeasureResult im = font.MeasureString(initial, TextLayoutOptions.Default, 2f);
+            TextMeasureOutcome im = font.MeasureString(initial, TextLayoutOptions.Default, 2f);
             spriteBatch.DrawOutlinedString(font, initial, new Vector2(MathF.Floor(centre.X - (im.Width * 0.5f)), MathF.Floor(centre.Y - (im.Height * 0.5f))), CarbonUiPalette.TextWarm, black, 1, 2f);
 
             float tx = _identity.X + 76f;

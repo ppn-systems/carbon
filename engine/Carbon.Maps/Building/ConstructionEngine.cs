@@ -122,7 +122,7 @@ public sealed class ConstructionEngine
         }
 
         _ledger.AddSite(worldTileX, worldTileY, site);
-        return SiteResult(site, worldTileX, worldTileY, definition);
+        return SiteOutcome(site, worldTileX, worldTileY, definition);
     }
 
     /// <summary>
@@ -144,7 +144,7 @@ public sealed class ConstructionEngine
 
         if (site.Stage != ConstructionStage.Blueprint)
         {
-            return SiteResult(site, ax, ay, definition);
+            return SiteOutcome(site, ax, ay, definition);
         }
 
         int moved = 0;
@@ -175,7 +175,7 @@ public sealed class ConstructionEngine
         }
 
         _ledger.NotifySiteChanged(ax, ay, site);
-        return SiteResult(site, ax, ay, definition);
+        return SiteOutcome(site, ax, ay, definition);
     }
 
     /// <summary>
@@ -226,7 +226,7 @@ public sealed class ConstructionEngine
         if (site.WorkDone < definition.WorkAmount)
         {
             _ledger.NotifySiteChanged(ax, ay, site);
-            return SiteResult(site, ax, ay, definition);
+            return SiteOutcome(site, ax, ay, definition);
         }
 
         if (definition.IsSolid && _validator.IsAnyEntityInside(ax, ay, site.Width, site.Height))
@@ -291,12 +291,8 @@ public sealed class ConstructionEngine
         in BuildActor actor,
         int worldTileX,
         int worldTileY,
-        float workPoints,
-        IMaterialSource? materials = null)
-    {
-        _ = materials;
-        return _maintenance.ApplyRepairWork(in actor, worldTileX, worldTileY, workPoints);
-    }
+        float workPoints) =>
+        _maintenance.ApplyRepairWork(in actor, worldTileX, worldTileY, workPoints);
 
     /// <summary>
     /// Uninstalls a <see cref="StructureDefinition.Minifiable"/> structure in place, restoring any covered floor,
@@ -385,7 +381,7 @@ public sealed class ConstructionEngine
         }
     }
 
-    private static BuildMutationOutcome SiteResult(ConstructionSite site, int anchorX, int anchorY, StructureDefinition definition) =>
+    private static BuildMutationOutcome SiteOutcome(ConstructionSite site, int anchorX, int anchorY, StructureDefinition definition) =>
         new(BuildOutcomeCode.Ok, site.Stage, anchorX, anchorY, site.Width, site.Height, Progress(site, definition));
 
     private static float Progress(ConstructionSite site, StructureDefinition definition) =>

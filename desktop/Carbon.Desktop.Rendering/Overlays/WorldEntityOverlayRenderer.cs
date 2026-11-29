@@ -96,7 +96,7 @@ internal sealed class WorldEntityOverlayRenderer
                     Vector2 lootWorld = r.Position;
                     Vector2 lootScreen = cameraRig.Camera.WorldToScreen(in lootWorld);
                     string lootLabel = FormatLootLabel(in r);
-                    TextMeasureResult lSize = font.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
+                    TextMeasureOutcome lSize = font.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
                     float lpW = lSize.Width + 10f;
                     batch.FillRectangle(new RectangleF(MathF.Floor(lootScreen.X - (lpW * 0.5f)), MathF.Floor(lootScreen.Y - 30f), lpW, 18f), new ColorRgba(10, 13, 20, 200));
                 }
@@ -170,7 +170,7 @@ internal sealed class WorldEntityOverlayRenderer
             if (!string.IsNullOrEmpty(r.Name))
             {
                 string displayName = FormatDisplayTitle(in r, distSq, world);
-                TextMeasureResult measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
+                TextMeasureOutcome measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
                 float pillW = measure.Width + 12f;
                 float pillX = MathF.Floor(screenPt.X - (pillW * 0.5f));
                 float pillY = showBar ? barTopY - 21f : MathF.Floor(screenPt.Y - 19f);
@@ -210,7 +210,7 @@ internal sealed class WorldEntityOverlayRenderer
                     Vector2 lootWorld = r.Position;
                     Vector2 lootScreen = cameraRig.Camera.WorldToScreen(in lootWorld);
                     string lootLabel = FormatLootLabel(in r);
-                    TextMeasureResult lSize = font.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
+                    TextMeasureOutcome lSize = font.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
                     ColorRgba lootCol = r.WeaponUpgradeLevel > 0 ? new ColorRgba(34, 211, 238, 255) : new ColorRgba(253, 224, 71, 255);
                     spriteBatch.DrawOutlinedString(font, lootLabel, new Vector2(MathF.Floor(lootScreen.X - (lSize.Width * 0.5f)), MathF.Floor(lootScreen.Y - 29f)), lootCol, outline, 1, 1f);
                 }
@@ -241,7 +241,7 @@ internal sealed class WorldEntityOverlayRenderer
                     ? new ColorRgba(253, 224, 71, 255)
                     : new ColorRgba(110, 231, 183, 255);
             string displayName = FormatDisplayTitle(in r, distSq, world);
-            TextMeasureResult measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
+            TextMeasureOutcome measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
             Vector2 labelPos = new(MathF.Floor(screenPt.X - (measure.Width * 0.5f)), nameY);
             spriteBatch.DrawOutlinedString(font, displayName, labelPos, labelColor, outline, 1, 1f);
         }
@@ -260,7 +260,7 @@ internal sealed class WorldEntityOverlayRenderer
             byte alpha = (byte)(Math.Clamp(ft.RemainingSeconds / 0.95f, 0f, 1f) * 255f);
             ColorRgba tint = new(ft.Color.R, ft.Color.G, ft.Color.B, alpha);
             ColorRgba fadeOutline = new(10, 12, 18, alpha);
-            TextMeasureResult ftSize = font.MeasureString(ft.Text, TextLayoutOptions.Default, ft.Scale);
+            TextMeasureOutcome ftSize = font.MeasureString(ft.Text, TextLayoutOptions.Default, ft.Scale);
             Vector2 pos = new(MathF.Floor(screenFt.X - (ftSize.Width * 0.5f)), MathF.Floor(screenFt.Y));
             spriteBatch.DrawOutlinedString(font, ft.Text, pos, tint, fadeOutline, 1, ft.Scale);
         }
@@ -332,7 +332,7 @@ internal sealed class WorldEntityOverlayRenderer
         batch.FillConvexPolygon(inner, fill);
     }
 
-    private static string FormatDisplayTitle(in RemoteEntityView r, float distSq, IWorldReadModel world)
+    private static string FormatDisplayTitle(in RemoteEntityView r, float distSq, INpcCapabilityLookup world)
     {
         // Near a forge artisan (the village blacksmith too), U opens the forge (ADR-024). What E does is shown by the
         // interact prompt over its one target, not on name tags (InteractionController).

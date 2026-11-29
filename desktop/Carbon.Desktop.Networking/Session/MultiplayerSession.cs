@@ -915,10 +915,15 @@ public sealed partial class MultiplayerSession : IWorldSession
         _death.Reset();
         lock (_worldGate)
         {
+            while (_worldInbox.TryDequeue(out _))
+            {
+            }
+
             _remoteEntities.Clear();
             _chunkRequests.Reset();
             _combatEvents.Clear();
             _propImpactEvents.Clear();
+            _strikeImpactEvents.Clear();
             _itemBreakEvents.Clear();
             _dirtyChunks.Clear();
             _hudNotifications.Clear();

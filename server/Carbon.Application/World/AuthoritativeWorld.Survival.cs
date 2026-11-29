@@ -92,7 +92,7 @@ public sealed partial class AuthoritativeWorld
         {
             state.EatingSlot = state.Session.SelectedHotbarSlot;
             state.EatingItemId = activeSlot.ItemId;
-            state.StatsDirty = true;
+            state.IsStatsDirty = true;
         }
 
         // Edible items are always handled here (Conflict = already eating or too full) and never fall back to an
@@ -148,7 +148,7 @@ public sealed partial class AuthoritativeWorld
             if (_players.TryGetByEntity(_simulation, interrupts[i].Entity, out PlayerState? state))
             {
                 state.EatingSlot = -1;
-                state.StatsDirty = true;
+                state.IsStatsDirty = true;
             }
         }
 
@@ -157,7 +157,7 @@ public sealed partial class AuthoritativeWorld
         {
             if (_players.TryGetByEntity(_simulation, changes[i].Entity, out PlayerState? state))
             {
-                state.StatsDirty = true;
+                state.IsStatsDirty = true;
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             }
         }
@@ -169,7 +169,7 @@ public sealed partial class AuthoritativeWorld
             ref readonly DamageEvent hit = ref damage[i];
             if (hit.Attacker == hit.Target && _players.TryGetByEntity(_simulation, hit.Target, out PlayerState? state))
             {
-                state.StatsDirty = true;
+                state.IsStatsDirty = true;
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             }
         }
@@ -200,7 +200,7 @@ public sealed partial class AuthoritativeWorld
     {
         int slotIndex = state.EatingSlot;
         state.EatingSlot = -1;
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
         if (slotIndex < 0)
         {
             return;
@@ -229,7 +229,7 @@ public sealed partial class AuthoritativeWorld
             _ = _actions.ApplyConsumableRestores(state, def, restoreScale);
         }
 
-        _ = state.Inventory.ConsumeOne(slotIndex, out ItemSlot updated);
+        _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot updated);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)slotIndex, updated));
         this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
     }
@@ -285,7 +285,7 @@ public sealed partial class AuthoritativeWorld
                 _simulation.Entities.SetVelocity(state.Entity, new Velocity2D(0f, 0f, 5f));
             }
 
-            state.StatsDirty = true;
+            state.IsStatsDirty = true;
             return OpStatus.Ok;
         }
     }
@@ -304,7 +304,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         state.RestMode = RestMode.None;
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
     }
 
     private void ResetNeedsAfterDeathLocked(PlayerState state)

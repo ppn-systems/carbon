@@ -203,7 +203,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             sink.ConstructionChanges.Should().Contain(c => c.TileX == buildTileX && c.IsDeconstruction && c.Stage == (byte)ConstructionStage.Complete && c.Progress > 0f);
             sink.ConstructionChanges.Should().Contain(c => c.TileX == buildTileX && c.IsDeconstruction && c.Stage == (byte)ConstructionStage.Removed);
             List<(ushort SlotIndex, ItemSlot Slot)> builderSlots = [];
-            world.GetInventorySnapshot(101UL, builderSlots).Should().BeTrue();
+            world.TryGetInventorySnapshot(101UL, builderSlots).Should().BeTrue();
             builderSlots.Where(x => x.Slot.ItemId == StarterGameCatalog.WoodLog).Sum(x => x.Slot.Quantity).Should().Be(17);
 
             // Rebuild it so the persisted delta below carries a structure.
@@ -277,7 +277,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.TryCraftRecipe(101UL, recipeId: 9999, quantity: 1).Should().Be(OpStatus.NotFound);
 
             List<(ushort SlotIndex, ItemSlot Slot)> invSnapshot = [];
-            world.GetInventorySnapshot(101UL, invSnapshot).Should().BeTrue();
+            world.TryGetInventorySnapshot(101UL, invSnapshot).Should().BeTrue();
             invSnapshot.Should().Contain(s => s.Slot.ItemId == plankRecipe.Output.ItemId && s.Slot.Quantity == 4, "two crafts of 1 log → 2 planks");
 
             // Step to populate & stream AoI around world spawn (or enter near wilderness monster chunk).
@@ -319,7 +319,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             sink.CombatHits.Should().Contain(h => h.DefenderNetworkId == mobSpawn.Value.NetworkId && h.Damage > 0f);
 
             List<(ushort SlotIndex, ItemSlot Slot)> slayerInv = [];
-            world.GetInventorySnapshot(404UL, slayerInv).Should().BeTrue();
+            world.TryGetInventorySnapshot(404UL, slayerInv).Should().BeTrue();
             slayerInv.Should().Contain(s =>
                 s.Slot.ItemId == StarterGameCatalog.IronSword &&
                 s.Slot.Durability < 200f &&
@@ -352,7 +352,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.EnqueuePickupLoot(404UL, droppedLoot!.Value.NetworkId).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             slayerInv.Clear();
-            world.GetInventorySnapshot(404UL, slayerInv).Should().BeTrue();
+            world.TryGetInventorySnapshot(404UL, slayerInv).Should().BeTrue();
             slayerInv.Should().Contain(s => s.Slot.ItemId == StarterGameCatalog.WoodAxe);
 
             // Rank-0 skill must be rejected (not free!), and starter characters without ClassAdvanced cannot unlock class skills.
@@ -386,7 +386,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.Chunks.Buildings.ForcePlaceStructure(scoutTx + 1, scoutTy, StructureType.ForgeAnvil);
             world.TryUpgradeInventoryItem(101UL, 2).Should().Be(OpStatus.Ok);
             invSnapshot.Clear();
-            world.GetInventorySnapshot(101UL, invSnapshot).Should().BeTrue();
+            world.TryGetInventorySnapshot(101UL, invSnapshot).Should().BeTrue();
             invSnapshot.Should().Contain(s =>
                 s.Slot.ItemId == StarterGameCatalog.IronSword &&
                 ItemEnhancementPolicy.GetUpgradeLevel(in s.Slot) == 1);
@@ -450,7 +450,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.TryDemolishStructure(701UL, wallTx, wallTy).Status.Should().Be(OpStatus.Ok, "cancelling the blueprint refunds the stone");
             world.Chunks.Buildings.ForcePlaceStructure(wallTx, wallTy, StructureType.ForgeAnvil);
             List<(ushort SlotIndex, ItemSlot Slot)> refunded = [];
-            world.GetInventorySnapshot(701UL, refunded).Should().BeTrue();
+            world.TryGetInventorySnapshot(701UL, refunded).Should().BeTrue();
             refunded.Where(s => s.Slot.ItemId == StarterGameCatalog.StoneChunk).Sum(s => s.Slot.Quantity).Should().Be(50);
 
             // +3 -> +4 is a safe level (enhancement.json): a failed roll spends the costs but keeps +3. Fixed seeds keep it deterministic.
@@ -462,14 +462,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 if (attempt == OpStatus.EnhancementFailed)
                 {
                     postFailInv.Clear();
-                    world.GetInventorySnapshot(701UL, postFailInv).Should().BeTrue();
+                    world.TryGetInventorySnapshot(701UL, postFailInv).Should().BeTrue();
                     postFailInv.Should().Contain(s => s.SlotIndex == 0 && ItemEnhancementPolicy.GetUpgradeLevel(in s.Slot) == 3, "a safe-level failure never downgrades");
                 }
             }
 
             attempt.Should().Be(OpStatus.Ok, "an 80% roll succeeds within a few fixed seeds");
             postFailInv.Clear();
-            world.GetInventorySnapshot(701UL, postFailInv).Should().BeTrue();
+            world.TryGetInventorySnapshot(701UL, postFailInv).Should().BeTrue();
             postFailInv.Should().Contain(s => s.SlotIndex == 0 && ItemEnhancementPolicy.GetUpgradeLevel(in s.Slot) == 4);
 
             world.TryGetPendingCharacterSnapshot(hero.Id, out CharacterRecord? pending).Should().BeTrue();
@@ -1294,7 +1294,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             List<(ushort SlotIndex, ItemSlot Slot)> snapshot = [];
             StepTicks(world, 30);
-            world.GetInventorySnapshot(920UL, snapshot).Should().BeTrue();
+            world.TryGetInventorySnapshot(920UL, snapshot).Should().BeTrue();
             snapshot.Single(s => s.SlotIndex == 5).Slot.FreshnessSeconds.Should().Be(2f, "aging is server-side only");
             sink.SlotFreshness.Count(c => c.ConnectionId == 920UL && c.SlotIndex == 5).Should().Be(1, "aging sends no packets");
 
@@ -1302,7 +1302,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             sink.SlotChanges.Should().Contain(c => c.ConnectionId == 920UL && c.SlotIndex == 5 && c.ItemId == rotten && c.Quantity == 4, "spoiled meat turns into rotten food");
 
             snapshot.Clear();
-            world.GetInventorySnapshot(920UL, snapshot).Should().BeTrue();
+            world.TryGetInventorySnapshot(920UL, snapshot).Should().BeTrue();
             ItemSlot spoiled = snapshot.Single(s => s.SlotIndex == 5).Slot;
             spoiled.ItemId.Should().Be(rotten);
             spoiled.IsPerishable.Should().BeFalse();
@@ -1367,7 +1367,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             world.TryCraftRecipe(930UL, (ushort)recipe.Id, 1).Should().Be(OpStatus.Ok, "a campfire counts as a stove (the 1-gold stove fee is paid)");
             List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
-            world.GetInventorySnapshot(930UL, slots).Should().BeTrue();
+            world.TryGetInventorySnapshot(930UL, slots).Should().BeTrue();
             slots.Should().NotContain(x => x.Slot.ItemId == rawMeat, "the raw meat was cooked");
             (ushort mealSlot, ItemSlot meal) = slots.Single(x => x.Slot.ItemId == cookedMeat);
             meal.IsPerishable.Should().BeFalse("cooked food does not spoil");
@@ -1583,7 +1583,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             // The village smithy blacksmith charges a gold fee per repair (ADR-028): a live gold sink.
             List<(ushort SlotIndex, ItemSlot Slot)> inventory = [];
-            world.GetInventorySnapshot(conn, inventory).Should().BeTrue();
+            world.TryGetInventorySnapshot(conn, inventory).Should().BeTrue();
             (ushort swordSlot, ItemSlot sword) = inventory.First(x => x.Slot.ItemId == StarterGameCatalog.IronSword);
             WorldMutationOutcome whole = world.TryRepairItem(conn, swordSlot, (ushort)sword.ItemId, 1, RepairVenue.Blacksmith);
             whole.Status.Should().Be(OpStatus.Conflict);
@@ -1752,7 +1752,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             gold.Should().Be(100 - fee, "the forge fee is a gold sink");
             sink.WalletSyncs.Should().Contain(w => w.ConnectionId == 990UL && w.Gold == gold);
             List<(ushort SlotIndex, ItemSlot Slot)> inventory = [];
-            world.GetInventorySnapshot(990UL, inventory).Should().BeTrue();
+            world.TryGetInventorySnapshot(990UL, inventory).Should().BeTrue();
             inventory.Should().Contain(x => x.Slot.ItemId == copper.Output.ItemId && x.Slot.Quantity == 1);
             inventory.Should().NotContain(x => x.Slot.ItemId == economy.Items.ResolveId("copper_ore"));
 

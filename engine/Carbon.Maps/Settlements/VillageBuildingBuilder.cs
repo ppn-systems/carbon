@@ -61,7 +61,7 @@ internal sealed partial class VillageBuildingBuilder
 
     public char[] Cells { get; }
 
-    public bool IsL { get; private set; }
+    public bool IsLShaped { get; private set; }
 
     public List<VillageFurniture> Furniture { get; } = [];
 
@@ -107,7 +107,7 @@ internal sealed partial class VillageBuildingBuilder
             }
         }
 
-        this.IsL = true;
+        this.IsLShaped = true;
     }
 
     public void BuildWalls()

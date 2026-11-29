@@ -73,4 +73,11 @@ public sealed class PersistenceStoreFactoryTests
         Action act = () => _ = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, connectionString);
         act.Should().Throw<ArgumentException>();
     }
+
+    [Fact]
+    public void Create_UnknownProvider_ThrowsArgumentOutOfRangeException()
+    {
+        Action act = () => _ = PersistenceStoreFactory.Create((DatabaseProvider)(byte)99, "Data Source=:memory:");
+        act.Should().Throw<ArgumentOutOfRangeException>();
+    }
 }

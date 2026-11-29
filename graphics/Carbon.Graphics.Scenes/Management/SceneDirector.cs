@@ -57,12 +57,16 @@ public sealed class SceneDirector : ISceneDirector
     }
 
     /// <inheritdoc/>
-    public void ChangeScene<T>(SceneTransitionData? data = null, float transitionDuration = 0f) where T : IScene, new() =>
+    public void ChangeScene<T>(SceneTransitionData? data = null, float transitionDuration = 0f) where T : IScene, new()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         this.ChangeScene(new T(), data, transitionDuration);
+    }
 
     /// <inheritdoc/>
     public void ChangeScene(IScene nextScene, SceneTransitionData? data = null, float transitionDuration = 0f)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(nextScene, nameof(nextScene));
 
         if (transitionDuration <= 0f)
@@ -82,6 +86,7 @@ public sealed class SceneDirector : ISceneDirector
     /// <inheritdoc/>
     public void PushScene(IScene modalScene, SceneTransitionData? data = null)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(modalScene, nameof(modalScene));
 
         _context.TransitionData = data;
@@ -98,6 +103,8 @@ public sealed class SceneDirector : ISceneDirector
     /// <inheritdoc/>
     public bool PopScene()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         if (_sceneStack.Count <= 1)
         {
             return false;
@@ -122,6 +129,7 @@ public sealed class SceneDirector : ISceneDirector
     /// <inheritdoc/>
     public void Update(double dt)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         _transition.Update(dt);
 
         // Advance simulation on the top-level scene
@@ -134,6 +142,7 @@ public sealed class SceneDirector : ISceneDirector
     /// <inheritdoc/>
     public void Render(SpriteBatch spriteBatch, double dt)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(spriteBatch, nameof(spriteBatch));
 
         // Render stack from bottom to top so modal overlays sit properly over underlying scenes
@@ -164,6 +173,8 @@ public sealed class SceneDirector : ISceneDirector
     /// <inheritdoc/>
     public void Resize(int width, int height)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         if (width > 0 && height > 0)
         {
             _context.Camera.ViewportSize = new Vector2(width, height);
@@ -242,5 +253,6 @@ public sealed class SceneDirector : ISceneDirector
 
         _whitePixel?.Dispose();
         _whitePixel = null;
+        GC.SuppressFinalize(this);
     }
 }

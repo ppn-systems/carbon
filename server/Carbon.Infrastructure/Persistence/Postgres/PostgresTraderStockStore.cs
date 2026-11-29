@@ -14,13 +14,6 @@ namespace Carbon.Infrastructure.Persistence.Postgres;
 /// <summary>PostgreSQL store of trader sales per restock epoch (<c>trader_stock</c>, ADR-025).</summary>
 public sealed class PostgresTraderStockStore : ITraderStockStore
 {
-    private const string UpsertSql = """
-        INSERT INTO trader_stock (trader_key, epoch, sold, updated_at_utc)
-        VALUES (@key, @epoch, @sold, @updated)
-        ON CONFLICT (trader_key) DO UPDATE
-        SET epoch = EXCLUDED.epoch, sold = EXCLUDED.sold, updated_at_utc = EXCLUDED.updated_at_utc;
-        """;
-
     private readonly NpgsqlDataSource _dataSource;
 
     /// <summary>Initializes a new instance of the <see cref="PostgresTraderStockStore"/> class.</summary>
@@ -56,7 +49,7 @@ public sealed class PostgresTraderStockStore : ITraderStockStore
         DateTimeOffset now = DateTimeOffset.UtcNow;
         for (int i = 0; i < sales.Count; i++)
         {
-            NpgsqlBatchCommand item = new(UpsertSql);
+            NpgsqlBatchCommand item = new(PersistenceStoreSql.TraderStockUpsertSql);
             _ = item.Parameters.Add(new NpgsqlParameter("key", NpgsqlDbType.Bigint) { Value = sales[i].TraderKey });
             _ = item.Parameters.Add(new NpgsqlParameter("epoch", NpgsqlDbType.Bigint) { Value = sales[i].Epoch });
             _ = item.Parameters.Add(new NpgsqlParameter("sold", NpgsqlDbType.Bytea) { Value = sales[i].Sold });

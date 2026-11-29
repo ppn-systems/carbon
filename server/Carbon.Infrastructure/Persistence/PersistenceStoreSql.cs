@@ -41,9 +41,33 @@ internal static class PersistenceStoreSql
         FROM world_chunk_deltas;
         """;
 
+    internal const string ChunkDeltaUpsertSql = """
+        INSERT INTO world_chunk_deltas (chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc)
+        VALUES (@cx, @cy, @rev, @ver, @payload, @updated)
+        ON CONFLICT (chunk_x, chunk_y) DO UPDATE
+        SET revision = excluded.revision,
+            generator_version = excluded.generator_version,
+            payload = excluded.payload,
+            updated_at_utc = excluded.updated_at_utc;
+        """;
+
     internal const string TraderStockLoadAllSql = "SELECT trader_key, epoch, sold FROM trader_stock;";
 
+    internal const string TraderStockUpsertSql = """
+        INSERT INTO trader_stock (trader_key, epoch, sold, updated_at_utc)
+        VALUES (@key, @epoch, @sold, @updated)
+        ON CONFLICT (trader_key) DO UPDATE
+        SET epoch = excluded.epoch, sold = excluded.sold, updated_at_utc = excluded.updated_at_utc;
+        """;
+
     internal const string BuildPermissionLoadAllSql = "SELECT owner_id, guest_id FROM build_permissions;";
+
+    internal const string BuildPermissionGrantSql = """
+        INSERT INTO build_permissions (owner_id, guest_id, updated_at_utc)
+        VALUES (@owner, @guest, @updated)
+        ON CONFLICT (owner_id, guest_id) DO UPDATE
+        SET updated_at_utc = excluded.updated_at_utc;
+        """;
 
     internal const string BuildPermissionRevokeSql = "DELETE FROM build_permissions WHERE owner_id = @owner AND guest_id = @guest;";
 
@@ -154,5 +178,47 @@ internal static class PersistenceStoreSql
             ? DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(1))
             : await reader.GetFieldValueAsync<DateTimeOffset>(1, ct).ConfigureAwait(false);
         return new RememberTokenRecord(tokenHash, accountId, expires);
+    }
+
+    internal static async Task<byte[]> GetOrCreateGameplaySecretAsync(
+        DbConnection conn,
+        ReadOnlyMemory<byte> candidate,
+        bool isSqlite,
+        CancellationToken ct)
+    {
+        DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
+
+        DbCommand insert = conn.CreateCommand();
+        await using (ConfiguredAsyncDisposable insertScope = insert.ConfigureAwait(false))
+        {
+            insert.Transaction = tx;
+            insert.CommandText = GameplaySecretInsertIfAbsentSql;
+
+            DbParameter secretParam = insert.CreateParameter();
+            secretParam.ParameterName = "@secret";
+            secretParam.Value = candidate.ToArray();
+            _ = insert.Parameters.Add(secretParam);
+
+            DbParameter createdParam = insert.CreateParameter();
+            createdParam.ParameterName = "@created";
+            createdParam.Value = isSqlite ? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() : DateTimeOffset.UtcNow;
+            _ = insert.Parameters.Add(createdParam);
+
+            _ = await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        byte[] secret;
+        DbCommand select = conn.CreateCommand();
+        await using (ConfiguredAsyncDisposable selectScope = select.ConfigureAwait(false))
+        {
+            select.Transaction = tx;
+            select.CommandText = GameplaySecretSelectSql;
+            secret = await select.ExecuteScalarAsync(ct).ConfigureAwait(false) as byte[]
+                ?? throw new InvalidOperationException("gameplay_secret has no row after insert.");
+        }
+
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        return secret;
     }
 }

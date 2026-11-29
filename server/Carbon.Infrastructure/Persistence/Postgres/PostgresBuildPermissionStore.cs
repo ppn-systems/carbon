@@ -13,13 +13,6 @@ namespace Carbon.Infrastructure.Persistence.Postgres;
 /// <summary>PostgreSQL store of shared building and door access grants (<c>build_permissions</c>, ADR-046 D3).</summary>
 public sealed class PostgresBuildPermissionStore : IBuildPermissionStore
 {
-    private const string GrantSql = """
-        INSERT INTO build_permissions (owner_id, guest_id, updated_at_utc)
-        VALUES (@owner, @guest, @updated)
-        ON CONFLICT (owner_id, guest_id) DO UPDATE
-        SET updated_at_utc = EXCLUDED.updated_at_utc;
-        """;
-
     private readonly NpgsqlDataSource _dataSource;
 
     /// <summary>Initializes a new instance of the <see cref="PostgresBuildPermissionStore"/> class.</summary>
@@ -41,7 +34,7 @@ public sealed class PostgresBuildPermissionStore : IBuildPermissionStore
     {
         NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        NpgsqlCommand cmd = new(GrantSql, conn);
+        NpgsqlCommand cmd = new(PersistenceStoreSql.BuildPermissionGrantSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         _ = cmd.Parameters.AddWithValue("owner", unchecked((long)ownerId));
         _ = cmd.Parameters.AddWithValue("guest", unchecked((long)guestId));

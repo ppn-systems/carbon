@@ -130,21 +130,32 @@ internal sealed partial class WorldOutboundSink
         AttackPhaseSnapshot snapshot,
         ILogger logger)
     {
-        using PacketScope<EntityAttackPhase> lease = PacketFactory<EntityAttackPhase>.Acquire();
-        EntityAttackPhase pkt = lease.Value;
-        pkt.NetworkId = snapshot.NetworkId;
-        pkt.AttackKind = snapshot.AttackKind;
-        pkt.Phase = snapshot.Phase;
-        pkt.Shape = snapshot.Shape;
-        pkt.TargetX = snapshot.TargetX;
-        pkt.TargetY = snapshot.TargetY;
-        pkt.DirectionX = snapshot.DirectionX;
-        pkt.DirectionY = snapshot.DirectionY;
-        pkt.AreaRadius = snapshot.AreaRadius;
-        pkt.HalfAngleRadians = snapshot.HalfAngleRadians;
-        pkt.PhaseDurationTicks = snapshot.PhaseDurationTicks;
-        pkt.Progress = snapshot.Progress;
-        await BroadcastToTargetsAsync(targets, pkt, nameof(EntityAttackPhase), logger).ConfigureAwait(false);
+        try
+        {
+            using PacketScope<EntityAttackPhase> lease = PacketFactory<EntityAttackPhase>.Acquire();
+            EntityAttackPhase pkt = lease.Value;
+            pkt.NetworkId = snapshot.NetworkId;
+            pkt.AttackKind = snapshot.AttackKind;
+            pkt.Phase = snapshot.Phase;
+            pkt.Shape = snapshot.Shape;
+            pkt.TargetX = snapshot.TargetX;
+            pkt.TargetY = snapshot.TargetY;
+            pkt.DirectionX = snapshot.DirectionX;
+            pkt.DirectionY = snapshot.DirectionY;
+            pkt.AreaRadius = snapshot.AreaRadius;
+            pkt.HalfAngleRadians = snapshot.HalfAngleRadians;
+            pkt.PhaseDurationTicks = snapshot.PhaseDurationTicks;
+            pkt.Progress = snapshot.Progress;
+            await BroadcastToTargetsAsync(targets, pkt, nameof(EntityAttackPhase), logger).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(EntityAttackPhase), ex);
+        }
+        finally
+        {
+            ListPool<IConnection>.Instance.Return(targets);
+        }
     }
 
     private static async Task DispatchSkillCastAsync(
@@ -155,13 +166,24 @@ internal sealed partial class WorldOutboundSink
         float aimY,
         ILogger logger)
     {
-        using PacketScope<SkillCastBroadcast> lease = PacketFactory<SkillCastBroadcast>.Acquire();
-        SkillCastBroadcast pkt = lease.Value;
-        pkt.CasterNetworkId = casterNetworkId;
-        pkt.AbilitySlot = abilitySlot;
-        pkt.AimX = aimX;
-        pkt.AimY = aimY;
-        await BroadcastToTargetsAsync(targets, pkt, nameof(SkillCastBroadcast), logger).ConfigureAwait(false);
+        try
+        {
+            using PacketScope<SkillCastBroadcast> lease = PacketFactory<SkillCastBroadcast>.Acquire();
+            SkillCastBroadcast pkt = lease.Value;
+            pkt.CasterNetworkId = casterNetworkId;
+            pkt.AbilitySlot = abilitySlot;
+            pkt.AimX = aimX;
+            pkt.AimY = aimY;
+            await BroadcastToTargetsAsync(targets, pkt, nameof(SkillCastBroadcast), logger).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(SkillCastBroadcast), ex);
+        }
+        finally
+        {
+            ListPool<IConnection>.Instance.Return(targets);
+        }
     }
 
     private static async Task DispatchCombatHitBroadcastAsync(
@@ -219,6 +241,10 @@ internal sealed partial class WorldOutboundSink
                 await FanOutCombatHitAsync(datagramTargets, streamTargets, ReadOnlyMemory<byte>.Empty, pkt, logger).ConfigureAwait(false);
             }
         }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(CombatHit), ex);
+        }
         finally
         {
             ListPool<IDatagramTransport>.Instance.Return(datagramTargets);
@@ -226,35 +252,39 @@ internal sealed partial class WorldOutboundSink
         }
     }
 
-    private static async Task FanOutCombatHitAsync(
+    private static ValueTask FanOutCombatHitAsync(
         List<IDatagramTransport> datagramTargets,
         List<IConnection> streamTargets,
         ReadOnlyMemory<byte> datagramPayload,
         CombatHit pkt,
         ILogger logger)
     {
-        List<Task> pending = ListPool<Task>.Instance.Rent(datagramTargets.Count + streamTargets.Count);
-        try
+        List<Task>? pending = null;
+        int total = datagramTargets.Count + streamTargets.Count;
+        for (int i = 0; i < datagramTargets.Count; i++)
         {
-            for (int i = 0; i < datagramTargets.Count; i++)
+            ValueTask vt = SendSingleDatagramAsync(datagramTargets[i], datagramPayload, nameof(CombatHit), logger);
+            if (!vt.IsCompletedSuccessfully)
             {
-                pending.Add(SendSingleDatagramAsync(datagramTargets[i], datagramPayload, nameof(CombatHit), logger));
+                pending ??= ListPool<Task>.Instance.Rent(total - i);
+                pending.Add(vt.AsTask());
             }
-
-            for (int i = 0; i < streamTargets.Count; i++)
-            {
-                pending.Add(SendSingleStreamAsync(streamTargets[i], pkt, nameof(CombatHit), logger));
-            }
-
-            await Task.WhenAll(pending).ConfigureAwait(false);
         }
-        finally
+
+        for (int i = 0; i < streamTargets.Count; i++)
         {
-            ListPool<Task>.Instance.Return(pending, clearItems: true);
+            ValueTask vt = SendSingleStreamAsync(streamTargets[i], pkt, nameof(CombatHit), logger);
+            if (!vt.IsCompletedSuccessfully)
+            {
+                pending ??= ListPool<Task>.Instance.Rent(streamTargets.Count - i);
+                pending.Add(vt.AsTask());
+            }
         }
+
+        return pending is null ? ValueTask.CompletedTask : AwaitPendingAsync(pending);
     }
 
-    private static async Task SendSingleDatagramAsync(
+    private static ValueTask SendSingleDatagramAsync(
         IDatagramTransport transport,
         ReadOnlyMemory<byte> payload,
         string packetName,
@@ -262,11 +292,18 @@ internal sealed partial class WorldOutboundSink
     {
         try
         {
-            await transport.SendAsync(payload, DeliveryMethod.ReliableUnordered, channel: 2, CancellationToken.None).ConfigureAwait(false);
+            ValueTask vt = transport.SendAsync(payload, DeliveryMethod.ReliableUnordered, channel: 2, CancellationToken.None);
+            if (vt.IsCompletedSuccessfully)
+            {
+                return ValueTask.CompletedTask;
+            }
+
+            return AwaitStreamWithLogAsync(vt, packetName, logger);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, packetName, ex);
+            return ValueTask.CompletedTask;
         }
     }
 

@@ -327,9 +327,9 @@ internal sealed class PlayerActionService
         }
 
         this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 1.5f)));
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
 
-        _ = state.Inventory.ConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot);
+        _ = state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updatedSlot));
         _host.MarkCharacterDirty(state, inventoryChanged: true);
         return true;
@@ -415,7 +415,7 @@ internal sealed class PlayerActionService
         }
 
         _ = state.TrySpendMana(spec.ManaCost);
-        state.StatsDirty = true;
+        state.IsStatsDirty = true;
         this.StartCooldown(state.Entity, abilityId, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
 
         Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
@@ -486,7 +486,7 @@ internal sealed class PlayerActionService
             // The held weapon feeds the derived stats and the look other players see.
             _host.RecomputeDerivedStats(state);
             _host.BroadcastEquipment(state);
-            state.StatsDirty = true;
+            state.IsStatsDirty = true;
         }
 
         _host.MarkCharacterDirty(state, inventoryChanged: true);
@@ -529,7 +529,7 @@ internal sealed class PlayerActionService
         {
             _host.RecomputeDerivedStats(victim);
             _host.BroadcastEquipment(victim);
-            victim.StatsDirty = true;
+            victim.IsStatsDirty = true;
         }
 
         if (anyChanged)

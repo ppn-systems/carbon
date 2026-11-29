@@ -118,7 +118,7 @@ public sealed class CarbonUiSkin : IDisposable
             return;
         }
 
-        TextMeasureResult m = font.MeasureString(text, TextLayoutOptions.Default, scale);
+        TextMeasureOutcome m = font.MeasureString(text, TextLayoutOptions.Default, scale);
         float tx = MathF.Floor(bounds.X + ((bounds.Width - m.Width) * 0.5f));
         float ty = MathF.Floor(bounds.Y + ((bounds.Height - m.Height) * 0.5f));
         spriteBatch.DrawOutlinedString(font, text, new Vector2(tx, ty), color, outline, 1, scale);

@@ -215,7 +215,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         AdvanceAtmosphere(_atmosphere, world.AuthoritativeTimeHour, frameDt, timeScale);
         _lights.Clear();
 
-        _feedback.Update(world, frameDt, _animTime, aimedWorldPosition);
+        _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
         _impact.Update(world, frameDt, this.Feel, _feedback);
 
         _device.SetViewport(0, 0, (uint)viewportWidth, (uint)viewportHeight);
