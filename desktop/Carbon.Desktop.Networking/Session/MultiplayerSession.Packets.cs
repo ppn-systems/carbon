@@ -473,6 +473,9 @@ public sealed partial class MultiplayerSession
         _localNetworkId = enter.PlayerNetworkId;
     }
 
+    /// <inheritdoc />
+    public int GetSkillUpgradeCost(byte currentRank) => CharacterProgressionPolicy.GetUpgradeCost(currentRank);
+
     private void ApplyReconnectedWorldState(CharacterEnterWorld enter)
     {
         lock (_worldGate)

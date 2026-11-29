@@ -7,7 +7,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Entities.C2S;
 
 /// <summary>
-/// Client request to assign a learned skill to one of the 5 active HUD skill bar slots (or clear the slot with <c>0</c>) (ADR-048).
+/// Client request to assign a learned skill to one of the 9 active HUD skill bar slots (or clear the slot with <c>0</c>) (ADR-048).
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -17,7 +17,7 @@ public sealed partial class EntityEquipSkill : PacketBase<EntityEquipSkill>, IPa
     /// <inheritdoc/>
     public static ushort StaticOpCode => EntityOpCode.EquipSkill;
 
-    /// <summary>Zero-based active skill bar slot index (<c>0..4</c>).</summary>
+    /// <summary>Zero-based active skill bar slot index (<c>0..8</c>).</summary>
     [SerializeOrder(0)]
     public byte SlotIndex { get; set; }
 

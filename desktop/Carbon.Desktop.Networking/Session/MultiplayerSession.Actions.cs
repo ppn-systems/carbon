@@ -75,6 +75,31 @@ public sealed partial class MultiplayerSession
         bool hasArchetype = _items.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? archetype);
         if (hasArchetype && archetype is { Category: ItemCategory.Consumable })
         {
+            if (archetype.UnlocksSkillId > 0)
+            {
+                if (_local.Progression.IsSkillUnlocked(archetype.UnlocksSkillId) || _local.Progression.GetSkillRank(archetype.UnlocksSkillId) > 0)
+                {
+                    lock (_worldGate)
+                    {
+                        _hudNotifications.Add(GameText.Get("hud.skills.scroll_already_unlocked"));
+                    }
+
+                    return false;
+                }
+
+                if (!SkillCatalog.Skills.TryGet(archetype.UnlocksSkillId, out SkillDefinition? scrollSkill) ||
+                    !scrollSkill.IsAllowedForRace(this.LocalPlayerRaceId) ||
+                    _local.Level < scrollSkill.MinLevel)
+                {
+                    lock (_worldGate)
+                    {
+                        _hudNotifications.Add(GameText.Format("hud.skills.req_level", new TextArg("level", scrollSkill?.MinLevel ?? 1)));
+                    }
+
+                    return false;
+                }
+            }
+
             bool healsHp = archetype.HealHealth > 0f;
             bool healsMp = archetype.RestoreMana > 0f;
             bool healsStam = archetype.RestoreStamina > 0f;
@@ -206,7 +231,9 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (_local.Mana < spec.ManaCost)
+        float manaCost = spec.ComputeManaCost(_local.MaxMana);
+        float staminaCost = spec.ComputeStaminaCost(_local.MaxStamina);
+        if (_local.Mana < manaCost)
         {
             lock (_worldGate)
             {
@@ -216,12 +243,12 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (!this.TryPredictStaminaSpend(spec.StaminaCost))
+        if (!this.TryPredictStaminaSpend(staminaCost))
         {
             return false;
         }
 
-        _local.SpendMana(spec.ManaCost);
+        _local.SpendMana(manaCost);
         lock (_worldGate)
         {
             _local.SkillCooldowns[skillId] = spec.CooldownSeconds;

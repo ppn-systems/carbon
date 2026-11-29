@@ -357,6 +357,27 @@
           "min": 1,
           "max": 1,
           "minLevel": 10
+        },
+        {
+          "item": "scroll_whirlwind",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_vital_surge",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_venom_volley",
+          "weight": 5,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
         }
       ]
     },
@@ -427,6 +448,27 @@
           "min": 1,
           "max": 1,
           "minLevel": 25
+        },
+        {
+          "item": "scroll_earthshatter",
+          "weight": 8,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_iron_aegis",
+          "weight": 7,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_shadow_dash",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
         }
       ]
     },
@@ -1035,6 +1077,20 @@
           "min": 1,
           "max": 2,
           "minLevel": 1
+        },
+        {
+          "item": "scroll_flame_burst",
+          "weight": 14,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_shadow_dash",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
         }
       ]
     },
@@ -1097,6 +1153,20 @@
           "weight": 14,
           "min": 1,
           "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_thunderstrike",
+          "weight": 14,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_arcane_nova",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
           "minLevel": 1
         }
       ]

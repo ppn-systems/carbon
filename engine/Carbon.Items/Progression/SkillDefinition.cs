@@ -54,7 +54,12 @@ public sealed record SkillDefinition(
     VfxClipId Tier1Vfx = VfxClipId.None,
     VfxClipId Tier2Vfx = VfxClipId.None,
     VfxClipId Tier3Vfx = VfxClipId.None,
-    VfxClipId AccentVfx = VfxClipId.None) : IDataDefinition<ushort>
+    VfxClipId AccentVfx = VfxClipId.None,
+    float ManaCostPercent = 0f,
+    float StaminaCostPercent = 0f,
+    float BaseStaminaRestoreRatio = 0f,
+    float StaminaRestoreRatioPerRank = 0f,
+    string UnlockScrollCode = "") : IDataDefinition<ushort>
 {
     /// <summary>Returns whether <paramref name="raceId"/> is permitted to learn this skill (<c>null</c>/empty = all races).</summary>
     public bool IsAllowedForRace(ushort raceId)
@@ -117,6 +122,11 @@ public sealed record SkillDefinition(
             CastRange: this.CastRange > 0f ? this.CastRange + (tierStep * 15f) : 0f,
             ProcLevel: (byte)Math.Clamp(this.ProcBaseLevel + tierStep, 1, 5),
             PrimaryVfx: primaryVfx,
-            AccentVfx: tier >= 3 ? this.AccentVfx : VfxClipId.None);
+            AccentVfx: tier >= 3 ? this.AccentVfx : VfxClipId.None,
+            ManaCostPercent: this.ManaCostPercent,
+            StaminaCostPercent: this.StaminaCostPercent,
+            StaminaRestoreRatio: this.BaseStaminaRestoreRatio > 0f
+                ? this.BaseStaminaRestoreRatio + (bonusLevels * this.StaminaRestoreRatioPerRank)
+                : 0f);
     }
 }

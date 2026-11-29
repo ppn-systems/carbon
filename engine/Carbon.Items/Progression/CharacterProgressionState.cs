@@ -16,7 +16,7 @@ public sealed class CharacterProgressionState
     public const int MaxAttributeSlots = 16;
 
     /// <summary>Number of active skill slots shown on the player's HUD bar (ADR-048).</summary>
-    public const int MaxEquippedSkillSlots = 5;
+    public const int MaxEquippedSkillSlots = 9;
 
     private readonly ushort[] _attributePoints = new ushort[MaxAttributeSlots];
     private readonly ushort[] _equippedSkillSlots = new ushort[MaxEquippedSkillSlots];
@@ -189,13 +189,13 @@ public sealed class CharacterProgressionState
         _equippedSkillSlots.AsSpan(0, count).CopyTo(destination);
     }
 
-    /// <summary>Gets total skill points spent across all learned skills.</summary>
+    /// <summary>Gets total cumulative skill points invested across all upgraded skill ranks.</summary>
     public int GetTotalSpentSkillPoints()
     {
         int sum = 0;
         foreach (KeyValuePair<ushort, byte> kvp in _skillRanks)
         {
-            sum += kvp.Value;
+            sum += CharacterProgressionPolicy.GetCumulativeUpgradeCost(kvp.Value);
         }
 
         return sum;

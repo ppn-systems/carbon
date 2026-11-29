@@ -15,27 +15,25 @@ using Carbon.Items.Progression;
 namespace Carbon.Desktop.Rendering.Hud.Character;
 
 /// <summary>
-/// Compact 5-slot active skill bar centered directly above the HP/MP/Stamina vitals cluster (ADR-048).
-/// Supports click-to-cast, customizable slot assignment from the Skills tab, cooldown dimming + countdowns,
-/// tier-evolved slot borders, and optional user keybinds.
+/// Compact active skill bar (up to 9 slots) docked flush at the bottom-left edge of the HUD (ADR-048).
+/// Renders ONLY slots that have an unlocked skill assigned (empty slots remain hidden).
 /// </summary>
 internal sealed class SkillBarWidget
 {
     private const int SlotCount = HudLayout.SkillBarSlotCount;
     private const float SlotSize = HudLayout.SkillBarSlotSize;
-    private const float Gap = HudLayout.SkillBarGap;
-    private const float Pad = HudLayout.SkillBarPad;
 
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
-    private readonly DerivedTextCache _skillSummaries = new("skill.", ".summary");
     private readonly CachedText _tooltipTitle = new();
     private readonly CachedText _tooltipDetail = new();
     private readonly ushort[] _slots = new ushort[SlotCount];
+    private readonly int[] _visibleSlotIndices = new int[SlotCount];
+    private readonly ushort[] _visibleSkillIds = new ushort[SlotCount];
 
-    /// <summary>Optional key label per slot (<c>0..4</c>) injected from <see cref="UiSettings.SkillKeybinds"/>.</summary>
+    /// <summary>Optional key label per slot (<c>0..8</c>) injected from <see cref="UiSettings.SkillKeybinds"/>.</summary>
     public string[]? KeyLabels { get; set; }
 
-    /// <summary>Preserved compatibility property; horizontal bar now docks above Vitals in <see cref="HudLayout"/>.</summary>
+    /// <summary>Preserved compatibility property; bar docks flush bottom-left in <see cref="HudLayout"/>.</summary>
     public float MinTop { get; set; }
 
     public bool TryHitTestSkill(
@@ -52,27 +50,25 @@ internal sealed class SkillBarWidget
             return false;
         }
 
-        RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight);
+        int visibleCount = this.LoadVisibleSlots(world);
+        if (visibleCount == 0)
+        {
+            return false;
+        }
+
+        RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
         if (!frame.Contains(mousePos))
         {
             return false;
         }
 
-        this.LoadSlots(world);
-        float startX = frame.X + Pad;
-        float sy = frame.Y + Pad;
-        if (mousePos.Y < sy || mousePos.Y > sy + SlotSize)
+        for (int i = 0; i < visibleCount; i++)
         {
-            return false;
-        }
-
-        for (int i = 0; i < SlotCount; i++)
-        {
-            float sx = startX + (i * (SlotSize + Gap));
-            if (mousePos.X >= sx && mousePos.X <= sx + SlotSize)
+            RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            if (rect.Contains(mousePos))
             {
-                skillId = _slots[i];
-                return skillId != 0;
+                skillId = _visibleSkillIds[i];
+                return true;
             }
         }
 
@@ -92,33 +88,26 @@ internal sealed class SkillBarWidget
             return;
         }
 
-        this.LoadSlots(world);
-        RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight);
+        int visibleCount = this.LoadVisibleSlots(world);
+        if (visibleCount == 0)
+        {
+            return;
+        }
+
+        RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
         skin.DrawCard(spriteBatch, in frame, CarbonUiPalette.BorderOuter, bodyAlpha: 236);
 
-        float startX = frame.X + Pad;
-        float sy = frame.Y + Pad;
-        for (int i = 0; i < SlotCount; i++)
+        for (int i = 0; i < visibleCount; i++)
         {
-            float sx = startX + (i * (SlotSize + Gap));
-            RectangleF rect = new(sx, sy, SlotSize, SlotSize);
-            ushort skillId = _slots[i];
-            if (skillId == 0 || !SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skill))
-            {
-                skin.DrawSlot(spriteBatch, in rect, CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
-                continue;
-            }
-
+            RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            ushort skillId = _visibleSkillIds[i];
+            SkillDefinition skill = SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? found) ? found : null!;
             byte rank = world.GetSkillRank(skillId);
-            if (rank == 0)
-            {
-                skin.DrawSlot(spriteBatch, in rect, CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
-                continue;
-            }
-
             SkillSpec spec = skill.EvaluateRank(rank);
             float cd = world.GetSkillCooldown(skillId);
-            bool ready = cd <= 0.02f && world.LocalPlayerMana >= spec.ManaCost && world.LocalPlayerStamina >= spec.StaminaCost;
+            float manaCost = spec.ComputeManaCost(world.LocalPlayerMaxMana);
+            float staminaCost = spec.ComputeStaminaCost(world.LocalPlayerMaxStamina);
+            bool ready = cd <= 0.02f && world.LocalPlayerMana >= manaCost && world.LocalPlayerStamina >= staminaCost;
             ColorRgba border = !ready
                 ? CarbonUiPalette.BorderSubtle
                 : ResolveTierBorder(spec.VisualTier);
@@ -139,22 +128,23 @@ internal sealed class SkillBarWidget
             return 0;
         }
 
-        this.LoadSlots(world);
-        RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight);
-        float startX = frame.X + Pad;
-        float sy = frame.Y + Pad;
-        SkillDefinition? hoveredDef = null;
-        float hoveredX = startX;
-
-        for (int i = 0; i < SlotCount; i++)
+        int visibleCount = this.LoadVisibleSlots(world);
+        if (visibleCount == 0)
         {
-            float sx = startX + (i * (SlotSize + Gap));
-            RectangleF rect = new(sx, sy, SlotSize, SlotSize);
-            ushort skillId = _slots[i];
-            if (skillId == 0 || !SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skill))
-            {
-                continue;
-            }
+            return 0;
+        }
+
+        RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
+        SkillDefinition? hoveredDef = null;
+        float hoveredX = frame.X;
+
+        for (int i = 0; i < visibleCount; i++)
+        {
+            RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            float sx = rect.X;
+            float sy = rect.Y;
+            ushort skillId = _visibleSkillIds[i];
+            SkillDefinition skill = SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? found) ? found : null!;
 
             if (mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value))
             {
@@ -164,40 +154,35 @@ internal sealed class SkillBarWidget
 
             byte rank = world.GetSkillRank(skillId);
             ColorRgba accent = ResolveAccentColor(skill);
-            if (rank > 0)
+            SkillSpec spec = skill.EvaluateRank(rank);
+            float cd = world.GetSkillCooldown(skillId);
+            float manaCost = spec.ComputeManaCost(world.LocalPlayerMaxMana);
+            float staminaCost = spec.ComputeStaminaCost(world.LocalPlayerMaxStamina);
+            bool hasResources = world.LocalPlayerMana >= manaCost && world.LocalPlayerStamina >= staminaCost;
+            bool ready = cd <= 0.02f && hasResources;
+
+            DrawSkillGlyph(batch, skill.AnimArchetype, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.44f)), accent, ready, spec.VisualTier);
+
+            // Rank pips along bottom edge
+            for (int r = 0; r < rank && r < skill.MaxRank; r++)
             {
-                SkillSpec spec = skill.EvaluateRank(rank);
-                float cd = world.GetSkillCooldown(skillId);
-                bool hasResources = world.LocalPlayerMana >= spec.ManaCost && world.LocalPlayerStamina >= spec.StaminaCost;
-                bool ready = cd <= 0.02f && hasResources;
-
-                DrawSkillGlyph(batch, skill.AnimArchetype, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.45f)), accent, ready, spec.VisualTier);
-
-                // Rank pips along bottom edge
-                for (int r = 0; r < rank && r < skill.MaxRank; r++)
-                {
-                    ColorRgba pipColor = spec.VisualTier >= 3
-                        ? new ColorRgba(250, 204, 21, 255)
-                        : (spec.VisualTier == 2 ? new ColorRgba(96, 165, 250, 255) : CarbonUiPalette.BorderActive);
-                    batch.FillRectangle(new RectangleF(sx + 5f + (r * 5f), sy + SlotSize - 6f, 3.5f, 3f), pipColor);
-                }
-
-                // Cooldown dim overlay + rising progress veil
-                if (cd > 0.02f && spec.CooldownSeconds > 0.1f)
-                {
-                    batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), new ColorRgba(8, 10, 16, 145));
-                    float frac = Math.Clamp(cd / spec.CooldownSeconds, 0f, 1f);
-                    float maskH = (SlotSize - 4f) * frac;
-                    batch.FillRectangle(new RectangleF(sx + 2f, sy + SlotSize - 2f - maskH, SlotSize - 4f, maskH), new ColorRgba(12, 16, 26, 185));
-                }
-                else if (!hasResources)
-                {
-                    batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), new ColorRgba(10, 12, 22, 130));
-                }
+                ColorRgba pipColor = spec.VisualTier >= 3
+                    ? new ColorRgba(250, 204, 21, 255)
+                    : (spec.VisualTier == 2 ? new ColorRgba(96, 165, 250, 255) : CarbonUiPalette.BorderActive);
+                batch.FillRectangle(new RectangleF(sx + 4f + (r * 4.5f), sy + SlotSize - 5.5f, 3f, 2.5f), pipColor);
             }
-            else
+
+            // Cooldown dim overlay + rising progress veil
+            if (cd > 0.02f && spec.CooldownSeconds > 0.1f)
             {
-                DrawSkillGlyph(batch, skill.AnimArchetype, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.45f)), CarbonUiPalette.TextMuted, ready: false, tier: 1);
+                batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), new ColorRgba(8, 10, 16, 145));
+                float frac = Math.Clamp(cd / spec.CooldownSeconds, 0f, 1f);
+                float maskH = (SlotSize - 4f) * frac;
+                batch.FillRectangle(new RectangleF(sx + 2f, sy + SlotSize - 2f - maskH, SlotSize - 4f, maskH), new ColorRgba(12, 16, 26, 185));
+            }
+            else if (!hasResources)
+            {
+                batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), new ColorRgba(10, 12, 22, 130));
             }
         }
 
@@ -205,7 +190,7 @@ internal sealed class SkillBarWidget
         {
             const float tipW = 248f;
             const float tipH = 56f;
-            float tipX = Math.Clamp(hoveredX + (SlotSize * 0.5f) - (tipW * 0.5f), 12f, viewportWidth - tipW - 12f);
+            float tipX = Math.Clamp(hoveredX + (SlotSize * 0.5f) - (tipW * 0.5f), HudLayout.EdgeMargin, viewportWidth - tipW - HudLayout.EdgeMargin);
             float tipY = MathF.Max(12f, frame.Y - tipH - 8f);
             RectangleF tipBox = new(tipX, tipY, tipW, tipH);
             batch.FillRectangle(tipBox, CarbonUiPalette.WindowFill);
@@ -230,39 +215,39 @@ internal sealed class SkillBarWidget
             return;
         }
 
-        this.LoadSlots(world);
-        RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight);
-        float startX = frame.X + Pad;
-        float sy = frame.Y + Pad;
+        int visibleCount = this.LoadVisibleSlots(world);
+        if (visibleCount == 0)
+        {
+            return;
+        }
+
+        RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
         ColorRgba black = CarbonUiPalette.TextOutline;
         SkillDefinition? hoveredDef = null;
-        float hoveredX = startX;
+        float hoveredX = frame.X;
 
-        for (int i = 0; i < SlotCount; i++)
+        for (int i = 0; i < visibleCount; i++)
         {
-            float sx = startX + (i * (SlotSize + Gap));
-            ushort skillId = _slots[i];
+            RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            float sx = rect.X;
+            float sy = rect.Y;
+            int origSlot = _visibleSlotIndices[i];
+            ushort skillId = _visibleSkillIds[i];
+            SkillDefinition skill = SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? found) ? found : null!;
 
-            string? keyLabel = this.KeyLabels is not null && i < this.KeyLabels.Length && !string.IsNullOrWhiteSpace(this.KeyLabels[i])
-                ? this.KeyLabels[i]
+            string? keyLabel = this.KeyLabels is not null && origSlot < this.KeyLabels.Length && !string.IsNullOrWhiteSpace(this.KeyLabels[origSlot])
+                ? this.KeyLabels[origSlot]
                 : null;
             if (!string.IsNullOrEmpty(keyLabel))
             {
                 spriteBatch.DrawOutlinedString(
                     font,
                     keyLabel,
-                    new Vector2(sx + 4f, sy + 2f),
+                    new Vector2(sx + 3f, sy + 2f),
                     CarbonUiPalette.TextWarm,
                     black,
                     1,
-                    0.85f);
-            }
-
-            if (skillId == 0 || !SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skill))
-            {
-                string slotNum = (i + 1).ToString(CultureInfo.InvariantCulture);
-                CarbonUiSkin.DrawCenteredText(spriteBatch, font, slotNum, new RectangleF(sx, sy, SlotSize, SlotSize), new ColorRgba(100, 116, 139, 130), black, 0.9f);
-                continue;
+                    0.78f);
             }
 
             if (skillId == hoveredSkillId)
@@ -272,28 +257,25 @@ internal sealed class SkillBarWidget
             }
 
             byte rank = world.GetSkillRank(skillId);
-            if (rank == 0)
-            {
-                continue;
-            }
-
             SkillSpec spec = skill.EvaluateRank(rank);
             float cd = world.GetSkillCooldown(skillId);
             if (cd > 0.05f)
             {
                 string cdText = cd >= 10f ? $"{(int)MathF.Ceiling(cd)}" : $"{cd:F1}s";
-                CarbonUiSkin.DrawCenteredText(spriteBatch, font, cdText, new RectangleF(sx, sy, SlotSize, SlotSize), CarbonUiPalette.TextPrimary, black, 1.05f);
+                CarbonUiSkin.DrawCenteredText(spriteBatch, font, cdText, in rect, CarbonUiPalette.TextPrimary, black, 0.95f);
             }
             else
             {
+                int mpPct = (int)MathF.Round(spec.ManaCostPercent * 100f);
+                string mpLabel = mpPct > 0 ? $"{mpPct}%" : $"{(int)spec.ManaCost}";
                 spriteBatch.DrawOutlinedString(
                     font,
-                    $"{(int)spec.ManaCost}",
-                    new Vector2(sx + SlotSize - 19f, sy + SlotSize - 17f),
+                    mpLabel,
+                    new Vector2(sx + SlotSize - 21f, sy + SlotSize - 15f),
                     new ColorRgba(125, 211, 252, 235),
                     black,
                     1,
-                    0.85f);
+                    0.74f);
             }
         }
 
@@ -304,23 +286,23 @@ internal sealed class SkillBarWidget
             SkillSpec hoveredSpec = hoveredDef.EvaluateRank(effectiveRank);
             const float tipW = 248f;
             const float tipH = 56f;
-            float tipX = Math.Clamp(hoveredX + (SlotSize * 0.5f) - (tipW * 0.5f), 12f, viewportWidth - tipW - 12f);
+            float tipX = Math.Clamp(hoveredX + (SlotSize * 0.5f) - (tipW * 0.5f), HudLayout.EdgeMargin, viewportWidth - tipW - HudLayout.EdgeMargin);
             float tipY = MathF.Max(12f, frame.Y - tipH - 8f);
 
             string skillName = _skillNames.Text(hoveredDef.Code, hoveredDef.DisplayName);
             string title = CarbonUiSkin.TruncateToWidth(
                 font,
-                rank > 0 ? _tooltipTitle.Format("hud.skills.bar_title", new TextArg("name", skillName), new TextArg("rank", rank)) : skillName,
+                _tooltipTitle.Format("hud.skills.bar_title", new TextArg("name", skillName), new TextArg("rank", rank)),
                 tipW - 18f,
                 1f);
             spriteBatch.DrawOutlinedString(font, title, new Vector2(tipX + 9f, tipY + 8f), CarbonUiPalette.TextWarm, black, 1, 1f);
-            string costLine = rank > 0
-                ? _tooltipDetail.Format(
-                    "hud.skills.cost",
-                    new TextArg("mp", (int)hoveredSpec.ManaCost),
-                    new TextArg("sta", (int)hoveredSpec.StaminaCost),
-                    new TextArg("cd", hoveredSpec.CooldownSeconds, decimals: 1))
-                : _skillSummaries.Text(hoveredDef.Code, hoveredDef.Summary);
+            int mpPct = (int)MathF.Round(hoveredSpec.ManaCostPercent * 100f);
+            int staPct = (int)MathF.Round(hoveredSpec.StaminaCostPercent * 100f);
+            string costLine = _tooltipDetail.Format(
+                "hud.skills.cost_pct",
+                new TextArg("mp", mpPct),
+                new TextArg("sta", staPct),
+                new TextArg("cd", hoveredSpec.CooldownSeconds, decimals: 1));
             spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, costLine, tipW - 18f, 1f), new Vector2(tipX + 9f, tipY + 30f), CarbonUiPalette.TextMuted, black, 1, 1f);
         }
     }
@@ -424,5 +406,23 @@ internal sealed class SkillBarWidget
         _ => CarbonUiPalette.BorderActive,
     };
 
-    private void LoadSlots(IWorldCombatView world) => world.CopyEquippedSkillSlots(_slots);
+    private int LoadVisibleSlots(IWorldCombatView world)
+    {
+        world.CopyEquippedSkillSlots(_slots);
+        int count = 0;
+        for (int i = 0; i < SlotCount; i++)
+        {
+            ushort skillId = _slots[i];
+            if (skillId != 0 &&
+                SkillCatalog.Skills.TryGet(skillId, out _) &&
+                world.GetSkillRank(skillId) > 0)
+            {
+                _visibleSlotIndices[count] = i;
+                _visibleSkillIds[count] = skillId;
+                count++;
+            }
+        }
+
+        return count;
+    }
 }

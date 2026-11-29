@@ -230,7 +230,7 @@ internal sealed class WorldInteractionInput
 
         if (!rotatedThisFrame && input.SkillSlotPressed is byte slotIdx)
         {
-            Span<ushort> equipped = stackalloc ushort[5];
+            Span<ushort> equipped = stackalloc ushort[Carbon.Items.Progression.CharacterProgressionState.MaxEquippedSkillSlots];
             _session.CopyEquippedSkillSlots(equipped);
             if (slotIdx < equipped.Length && equipped[slotIdx] != 0)
             {

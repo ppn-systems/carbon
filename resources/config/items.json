@@ -1588,6 +1588,168 @@
       "mineralHarvestDamage": 24.0,
       "actionHint": "Builder's Hammer (T3) | Open [B] Build Palette (All Tiers incl. Metal)",
       "capabilities": "Build"
+    },
+    {
+      "id": 222,
+      "code": "scroll_whirlwind",
+      "name": "Skill Scroll: Whirlwind",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 10,
+      "basePrice": 150,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 1,
+      "actionHint": "Unlocks Whirlwind (360 Cleave Strike)"
+    },
+    {
+      "id": 223,
+      "code": "scroll_arcane_nova",
+      "name": "Skill Scroll: Arcane Nova",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 10,
+      "basePrice": 160,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 2,
+      "actionHint": "Unlocks Arcane Nova (Arcane Shockwave Cone)"
+    },
+    {
+      "id": 224,
+      "code": "scroll_vital_surge",
+      "name": "Skill Scroll: Vital Surge",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 10,
+      "basePrice": 160,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 3,
+      "actionHint": "Unlocks Vital Surge (Restore % HP & % Stamina)"
+    },
+    {
+      "id": 225,
+      "code": "scroll_earthshatter",
+      "name": "Skill Scroll: Earthshatter Slam",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 10,
+      "basePrice": 280,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 4,
+      "actionHint": "Unlocks Earthshatter Slam (Leap Stun Shockwave)"
+    },
+    {
+      "id": 226,
+      "code": "scroll_shadow_dash",
+      "name": "Skill Scroll: Shadow Dash",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 10,
+      "basePrice": 340,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 5,
+      "actionHint": "Unlocks Shadow Dash (Spectral Dash & Bleed)"
+    },
+    {
+      "id": 227,
+      "code": "scroll_venom_volley",
+      "name": "Skill Scroll: Venom Volley",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 10,
+      "basePrice": 240,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 6,
+      "actionHint": "Unlocks Venom Volley (Poison Arrow Fan)"
+    },
+    {
+      "id": 228,
+      "code": "scroll_flame_burst",
+      "name": "Skill Scroll: Flame Burst",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 10,
+      "basePrice": 480,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 7,
+      "actionHint": "Unlocks Flame Burst (Explosive Fire Blast)"
+    },
+    {
+      "id": 229,
+      "code": "scroll_thunderstrike",
+      "name": "Skill Scroll: Thunderstrike",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 10,
+      "basePrice": 560,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 8,
+      "actionHint": "Unlocks Thunderstrike (Lightning Sky Bolt)"
+    },
+    {
+      "id": 230,
+      "code": "scroll_iron_aegis",
+      "name": "Skill Scroll: Iron Aegis",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 10,
+      "basePrice": 300,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 9,
+      "actionHint": "Unlocks Iron Aegis (Guardian Ward & Haste)"
     }
   ]
 }

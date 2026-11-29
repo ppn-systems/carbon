@@ -620,6 +620,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
                     _skillsModal.DrawText(spriteBatch, hudFont, world, viewportWidth, viewportHeight);
                     spriteBatch.End();
+
+                    _geometryBatch.Begin(screenProj);
+                    _skillsModal.DrawTopOverlayGeometry(_geometryBatch, hudFont, world, viewportWidth, viewportHeight, mouseScreenPos);
+                    _geometryBatch.End();
+
+                    spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+                    _skillsModal.DrawTopOverlayText(spriteBatch, hudFont, world, viewportWidth, viewportHeight, mouseScreenPos);
+                    spriteBatch.End();
                     break;
 
                 default:

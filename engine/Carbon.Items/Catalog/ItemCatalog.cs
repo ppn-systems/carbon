@@ -203,7 +203,8 @@ public sealed class ItemCatalog : IStackSizeProvider
             item.AttackManaCost,
             item.Capabilities,
             item.Material,
-            item.AttackSpeedBonus);
+            item.AttackSpeedBonus,
+            item.UnlocksSkillId);
     }
 
     /// <inheritdoc/>

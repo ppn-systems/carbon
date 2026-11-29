@@ -321,6 +321,11 @@ internal sealed class PlayerActionService
             return true;
         }
 
+        if (def.UnlocksSkillId > 0)
+        {
+            return this.TryUseSkillScroll(state, def);
+        }
+
         if (!this.ApplyConsumableRestores(state, def))
         {
             return false;
@@ -388,6 +393,45 @@ internal sealed class PlayerActionService
         return true;
     }
 
+    private bool TryUseSkillScroll(PlayerState state, ItemArchetype def)
+    {
+        ushort skillId = def.UnlocksSkillId;
+        if (skillId == 0 ||
+            state.Progression.IsSkillUnlocked(skillId) ||
+            state.Progression.GetSkillRank(skillId) > 0)
+        {
+            return false;
+        }
+
+        if (!SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef) ||
+            !skillDef.IsAllowedForRace(state.SourceCharacter.Look.RaceId) ||
+            state.Level < skillDef.MinLevel)
+        {
+            return false;
+        }
+
+        if (!state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot))
+        {
+            return false;
+        }
+
+        state.Progression.SetSkillRank(skillId, 1);
+        _ = state.Progression.TryAutoAssignSkill(skillId);
+        state.IsStatsDirty = true;
+
+        this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 0.75f)));
+        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updatedSlot));
+        _host.MarkCharacterDirty(state, inventoryChanged: true);
+
+        if (_simulation.Entities.HasTransform(state.Entity))
+        {
+            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+            _combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)skillId, skillRank: 1);
+        }
+
+        return true;
+    }
+
     private void UseSkill(PlayerState state, ushort skillId)
     {
         byte rank = state.Progression.GetSkillRank(skillId);
@@ -403,18 +447,20 @@ internal sealed class PlayerActionService
         }
 
         SkillSpec spec = skillDef.EvaluateRank(rank);
-        if (state.CurrentMana < spec.ManaCost)
+        float manaCost = spec.ComputeManaCost(state.Stats.MaxMana);
+        float staminaCost = spec.ComputeStaminaCost(state.Stats.MaxStamina);
+        if (state.CurrentMana < manaCost)
         {
             return;
         }
 
         // ADR-033: a skill's stamina cost goes through the meter, so exhaustion blocks it and the spend delays regen.
-        if (!_stamina.TrySpend(state, spec.StaminaCost))
+        if (!_stamina.TrySpend(state, staminaCost))
         {
             return;
         }
 
-        _ = state.TrySpendMana(spec.ManaCost);
+        _ = state.TrySpendMana(manaCost);
         state.IsStatsDirty = true;
         this.StartCooldown(state.Entity, abilityId, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
 
@@ -455,9 +501,10 @@ internal sealed class PlayerActionService
                     _combat.QueueCombatHit(pos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, -healAmt, healed.Current, false, false);
                 }
 
-                if (spec.StaminaRestore > 0f)
+                float staRestore = spec.ComputeStaminaRestore(state.Stats.MaxStamina);
+                if (staRestore > 0f)
                 {
-                    _ = state.RestoreStamina(spec.StaminaRestore);
+                    _ = state.RestoreStamina(staRestore);
                 }
             }
 
@@ -469,9 +516,10 @@ internal sealed class PlayerActionService
         ItemSlot activeSlot = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
             ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
             : ItemSlot.Empty;
+        float weaponBase = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot).Damage;
         float basePower = skillDef.ScalingMode == SkillScalingMode.ArcaneSpell
-            ? 30f * state.Stats.SpellPowerMultiplier
-            : ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot).Damage * state.Stats.AttackMultiplier;
+            ? MathF.Max(weaponBase, 20f + (state.Stats.MaxMana * 0.22f)) * state.Stats.SpellPowerMultiplier
+            : weaponBase * state.Stats.AttackMultiplier;
         float skillDamage = basePower * spec.DamageMultiplier;
 
         if (skillDef.EffectKind == SkillEffectKind.ProjectileVolley)

@@ -178,6 +178,9 @@ public interface IWorldCombatView
     /// <summary>Gets the local character's race ID from <c>races.json</c> (ADR-042 / ADR-048).</summary>
     ushort LocalPlayerRaceId => 1;
 
-    /// <summary>Copies the 5 active skill bar slot IDs into <paramref name="destination"/> (0 = empty).</summary>
+    /// <summary>Copies the 9 active skill bar slot IDs into <paramref name="destination"/> (0 = empty).</summary>
     void CopyEquippedSkillSlots(System.Span<ushort> destination) => destination.Clear();
+
+    /// <summary>Returns the Skill Point cost to upgrade a skill from <paramref name="currentRank"/> to the next rank.</summary>
+    int GetSkillUpgradeCost(byte currentRank) => 0;
 }

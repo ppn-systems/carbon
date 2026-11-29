@@ -20,6 +20,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
 using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -71,6 +72,55 @@ public sealed class PlayerActionServiceTests
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(2);
         h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Attack_SkillScroll_UnlocksOnceAutoEquipsAndRefusesDuplicateReuse()
+    {
+        Harness h = new();
+        uint scrollId = h.Rules.ItemCatalog.ResolveId("scroll_whirlwind");
+        h.Hold(new ItemSlot(scrollId, 2));
+        h.Player.PendingAttackAbility = 0;
+
+        h.Actions.Attack(h.Player);
+
+        h.Player.Progression.GetSkillRank(SkillCatalog.WhirlwindId).Should().Be(1);
+        h.Player.Progression.IsSkillUnlocked(SkillCatalog.WhirlwindId).Should().BeTrue();
+        h.Player.Progression.GetEquippedSkill(0).Should().Be(SkillCatalog.WhirlwindId);
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1, "consuming one scroll unlocks the skill once");
+
+        // Advance cooldown past consumable delay and attempt to use the second scroll copy -> must refuse and keep stack = 1!
+        for (int i = 0; i < 60; i++)
+        {
+            h.Tick += 1;
+        }
+
+        h.Player.PendingAttackAbility = 0;
+        h.Actions.Attack(h.Player);
+
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1, "an already-unlocked skill scroll cannot be reused or wasted");
+    }
+
+    [Fact]
+    public void UseSkill_PercentageCostAndStaminaRestore_ScaleWithMaxPools()
+    {
+        Harness h = new();
+        h.Player.Level = 5;
+        h.Player.Progression.SetSkillRank(SkillCatalog.VitalSurgeId, 1);
+        h.Host.RecomputeDerivedStats(h.Player);
+        h.Player.RestoreMana(999f);
+        h.Player.CurrentStamina = 10f;
+        float maxMana = h.Player.Stats.MaxMana;
+        float maxSta = h.Player.Stats.MaxStamina;
+        SkillCatalog.Skills.TryGet(SkillCatalog.VitalSurgeId, out SkillDefinition? vitalDef).Should().BeTrue();
+        SkillSpec spec = vitalDef!.EvaluateRank(1);
+        float expectedMpCost = spec.ComputeManaCost(maxMana);
+
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.VitalSurgeId);
+        h.Actions.Attack(h.Player);
+
+        h.Player.CurrentMana.Should().BeApproximately(maxMana - expectedMpCost, 0.5f);
+        h.Player.CurrentStamina.Should().BeGreaterThan(10f + (maxSta * 0.25f));
     }
 
     [Fact]
@@ -500,7 +550,7 @@ public sealed class PlayerActionServiceTests
 
         public ItemRules Rules { get; } = ItemRules.LoadShippedDefaults();
 
-        public ulong Tick { get; } = 1000UL;
+        public ulong Tick { get; set; } = 1000UL;
 
         public WorldSimulation Simulation { get; } = new();
 

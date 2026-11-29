@@ -103,6 +103,8 @@ internal sealed class ItemTooltipBuilder
                     (def.BonusHealth > 0f ? "  " + GameText.Format("tooltip.bonus_hp", Num("value", def.BonusHealth * mult)) : string.Empty) +
                     (def.BonusMana > 0f ? "  " + GameText.Format("tooltip.bonus_mp", Num("value", def.BonusMana * mult)) : string.Empty),
                 ItemCategory.Tool => GameText.Format("tooltip.tool", new TextArg("tier", def.HarvestTier), Num("damage", def.BaseDamage * mult)),
+                ItemCategory.Consumable when def.UnlocksSkillId > 0 =>
+                    GameText.Get("tooltip.skill_scroll"),
                 ItemCategory.Consumable when def.HealHealth > 0f || def.RestoreMana > 0f || def.RestoreStamina > 0f =>
                     GameText.Format("tooltip.restores", Num("hp", def.HealHealth), Num("mp", def.RestoreMana), Num("st", def.RestoreStamina)),
                 ItemCategory.Accessory => GameText.Get("tooltip.accessory"),

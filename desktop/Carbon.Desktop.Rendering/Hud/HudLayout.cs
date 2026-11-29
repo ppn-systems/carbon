@@ -82,22 +82,25 @@ internal static class HudLayout
     /// <summary>Height of the oxygen bar.</summary>
     internal const float OxygenBarHeight = 14f;
 
-    /// <summary>Number of equipped active skill slots displayed above the vitals cluster (ADR-048).</summary>
-    internal const int SkillBarSlotCount = 5;
+    /// <summary>Maximum number of equipped active skill slots on the HUD bar (ADR-048).</summary>
+    internal const int SkillBarSlotCount = 9;
 
-    /// <summary>Square size of one active skill slot above HP/MP.</summary>
-    internal const float SkillBarSlotSize = 42f;
+    /// <summary>Square size of one active skill slot in the bottom-left bar.</summary>
+    internal const float SkillBarSlotSize = 34f;
 
     /// <summary>Gap between active skill slots.</summary>
-    internal const float SkillBarGap = 5f;
+    internal const float SkillBarGap = 3f;
 
-    /// <summary>Inner padding around the 5-slot skill bar.</summary>
+    /// <summary>Inner padding around the bottom-left active skill bar (fits up to 9 slots cleanly beside hotbar).</summary>
     internal const float SkillBarPad = 5f;
 
-    /// <summary>Total pixel width of the 5-slot active skill bar frame.</summary>
-    internal static float SkillBarFrameWidth => (SkillBarSlotCount * SkillBarSlotSize) + ((SkillBarSlotCount - 1) * SkillBarGap) + (SkillBarPad * 2f);
+    /// <summary>Distance from the bottom viewport edge matching the hotbar outer frame bottom (<c>16f - 7f</c>).</summary>
+    internal const float BottomFrameMargin = 9f;
 
-    /// <summary>Total pixel height of the 5-slot active skill bar frame.</summary>
+    /// <summary>Total pixel width of an N-slot horizontal active skill bar frame.</summary>
+    internal static float SkillBarFrameWidth => GetSkillBarFrameWidth(SkillBarSlotCount);
+
+    /// <summary>Total pixel height of a single-row active skill bar frame.</summary>
     internal static float SkillBarFrameHeight => SkillBarSlotSize + (SkillBarPad * 2f);
 
     /// <summary>Top of the vitals cluster (level, health, mana, stamina, food, rest) above the hotbar and XP strip.</summary>
@@ -105,22 +108,58 @@ internal static class HudLayout
     /// <returns>The cluster's top edge.</returns>
     internal static float GetVitalsTop(int viewportHeight) => viewportHeight - 54f - 16f - 15f - 24f;
 
-    /// <summary>Top-left frame rectangle of the horizontal 5-slot active skill bar centered above HP/MP (ADR-048).</summary>
-    internal static RectangleF GetSkillBarFrameRect(int viewportWidth, int viewportHeight) =>
-        new(
-            MathF.Floor((viewportWidth - SkillBarFrameWidth) * 0.5f),
-            GetVitalsTop(viewportHeight) - Gap - SkillBarFrameHeight,
-            SkillBarFrameWidth,
-            SkillBarFrameHeight);
+    /// <summary>Maximum columns per row at <paramref name="viewportWidth"/> before reaching the centered hotbar.</summary>
+    internal static int GetSkillBarMaxColumns(int viewportWidth)
+    {
+        float hotbarLeft = MathF.Floor((viewportWidth - 526f) * 0.5f) - 7f;
+        float available = MathF.Max(SkillBarSlotSize + (SkillBarPad * 2f), hotbarLeft - EdgeMargin - 8f);
+        int cols = (int)MathF.Floor((available - (SkillBarPad * 2f) + SkillBarGap) / (SkillBarSlotSize + SkillBarGap));
+        return Math.Clamp(cols, 1, SkillBarSlotCount);
+    }
+
+    internal static float GetSkillBarFrameWidth(int cols) =>
+        cols <= 0 ? 0f : (cols * SkillBarSlotSize) + ((cols - 1) * SkillBarGap) + (SkillBarPad * 2f);
 
     /// <summary>
-    /// Gets the oxygen bar (ADR-032 D13): centred above the 5-slot skill bar and vitals cluster so they never overlap.
+    /// Top-left frame rectangle for <paramref name="visibleSlotCount"/> active skill slots docked flush at bottom-left,
+    /// wrapping neatly above Row 1 on narrow viewports so it never overlaps the hotbar (ADR-048). Returns <see cref="RectangleF.Empty"/> when <c>0</c>.
+    /// </summary>
+    internal static RectangleF GetSkillBarFrameRect(int viewportWidth, int viewportHeight, int visibleSlotCount = SkillBarSlotCount)
+    {
+        if (visibleSlotCount <= 0)
+        {
+            return default;
+        }
+
+        int maxCols = GetSkillBarMaxColumns(viewportWidth);
+        int cols = Math.Min(visibleSlotCount, maxCols);
+        int rows = (visibleSlotCount + maxCols - 1) / maxCols;
+        float width = GetSkillBarFrameWidth(cols);
+        float height = (rows * SkillBarSlotSize) + ((rows - 1) * SkillBarGap) + (SkillBarPad * 2f);
+        return new RectangleF(EdgeMargin, viewportHeight - BottomFrameMargin - height, width, height);
+    }
+
+    /// <summary>Slot rectangle for <paramref name="visibleIndex"/> inside <paramref name="frame"/>.</summary>
+    internal static RectangleF GetSkillBarSlotRect(in RectangleF frame, int visibleIndex, int viewportWidth)
+    {
+        int maxCols = GetSkillBarMaxColumns(viewportWidth);
+        int row = visibleIndex / maxCols;
+        int col = visibleIndex % maxCols;
+        return new RectangleF(
+            frame.X + SkillBarPad + (col * (SkillBarSlotSize + SkillBarGap)),
+            frame.Y + SkillBarPad + (row * (SkillBarSlotSize + SkillBarGap)),
+            SkillBarSlotSize,
+            SkillBarSlotSize);
+    }
+
+    /// <summary>
+    /// Gets the oxygen bar (ADR-032 D13): centred right above the vitals cluster so it never overlaps vitals or hotbar.
     /// </summary>
     /// <param name="viewportWidth">Viewport width in pixels.</param>
     /// <param name="viewportHeight">Viewport height in pixels.</param>
     /// <returns>The bar rectangle.</returns>
     internal static RectangleF GetOxygenBarRect(int viewportWidth, int viewportHeight) =>
-        new(MathF.Floor((viewportWidth - OxygenBarWidth) * 0.5f), GetSkillBarFrameRect(viewportWidth, viewportHeight).Y - Gap - OxygenBarHeight, OxygenBarWidth, OxygenBarHeight);
+        new(MathF.Floor((viewportWidth - OxygenBarWidth) * 0.5f), GetVitalsTop(viewportHeight) - Gap - OxygenBarHeight, OxygenBarWidth, OxygenBarHeight);
 
     /// <summary>Gets the top of the first toast, under the column and the last status-strip row.</summary>
     internal static float GetToastTop(int viewportWidth, bool showMinimap, int statusRows) =>

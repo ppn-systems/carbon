@@ -64,9 +64,9 @@ public sealed class UiSettings
     public string Language { get; set; } = string.Empty;
 
     /// <summary>
-    /// Optional user-assigned key names for the 5 active skill slots (empty = click-only default) (ADR-048).
+    /// Optional user-assigned key names for the 9 active skill slots (empty = click-only default) (ADR-048).
     /// </summary>
-    public string[] SkillKeybinds { get; } = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
+    public string[] SkillKeybinds { get; } = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
 
     /// <summary>Loads settings from <paramref name="filePath"/> (or the default <c>settings.ini</c>) if present.</summary>
     /// <param name="filePath">Optional settings file path.</param>
@@ -98,6 +98,10 @@ public sealed class UiSettings
         $"skill_3 = {IniDocument.Escape(this.SkillKeybinds[2])}",
         $"skill_4 = {IniDocument.Escape(this.SkillKeybinds[3])}",
         $"skill_5 = {IniDocument.Escape(this.SkillKeybinds[4])}",
+        $"skill_6 = {IniDocument.Escape(this.SkillKeybinds[5])}",
+        $"skill_7 = {IniDocument.Escape(this.SkillKeybinds[6])}",
+        $"skill_8 = {IniDocument.Escape(this.SkillKeybinds[7])}",
+        $"skill_9 = {IniDocument.Escape(this.SkillKeybinds[8])}",
     ];
 
     internal void Apply(IniDocument document)

@@ -68,8 +68,8 @@ public static class SkillCatalog
             MinCooldownSeconds: 2.0f,
             Radius: 96f,
             HalfAngleRad: MathF.PI,
-            BaseDamageMultiplier: 1.55f,
-            DamageBonusRatioPerRank: 0.18f,
+            BaseDamageMultiplier: 1.45f,
+            DamageBonusRatioPerRank: 0.30f,
             BaseSelfHealRatio: 0f,
             SelfHealRatioPerRank: 0f,
             BaseStaminaRestore: 0f,
@@ -85,7 +85,10 @@ public static class SkillCatalog
             Tier1Vfx: VfxClipId.ImpactBlueSmall,
             Tier2Vfx: VfxClipId.ImpactBlueLarge,
             Tier3Vfx: VfxClipId.ImpactGoldLarge,
-            AccentVfx: VfxClipId.LightBurstLarge),
+            AccentVfx: VfxClipId.LightBurstLarge,
+            ManaCostPercent: 0.10f,
+            StaminaCostPercent: 0.14f,
+            UnlockScrollCode: "scroll_whirlwind"),
         new SkillDefinition(
             Id: ArcaneNovaId,
             Code: "arcane_nova",
@@ -107,8 +110,8 @@ public static class SkillCatalog
             MinCooldownSeconds: 2.3f,
             Radius: 170f,
             HalfAngleRad: 0.72f,
-            BaseDamageMultiplier: 2.10f,
-            DamageBonusRatioPerRank: 0.18f,
+            BaseDamageMultiplier: 1.85f,
+            DamageBonusRatioPerRank: 0.30f,
             BaseSelfHealRatio: 0f,
             SelfHealRatioPerRank: 0f,
             BaseStaminaRestore: 0f,
@@ -124,7 +127,10 @@ public static class SkillCatalog
             Tier1Vfx: VfxClipId.ChargeUpSmall,
             Tier2Vfx: VfxClipId.ExplosionVoidLarge,
             Tier3Vfx: VfxClipId.ExplosionVoidLarge,
-            AccentVfx: VfxClipId.LightBurstLarge),
+            AccentVfx: VfxClipId.LightBurstLarge,
+            ManaCostPercent: 0.16f,
+            StaminaCostPercent: 0.06f,
+            UnlockScrollCode: "scroll_arcane_nova"),
         new SkillDefinition(
             Id: VitalSurgeId,
             Code: "vital_surge",
@@ -148,10 +154,10 @@ public static class SkillCatalog
             HalfAngleRad: 0f,
             BaseDamageMultiplier: 0f,
             DamageBonusRatioPerRank: 0f,
-            BaseSelfHealRatio: 0.38f,
-            SelfHealRatioPerRank: 0.06f,
-            BaseStaminaRestore: 45f,
-            StaminaRestorePerRank: 8f,
+            BaseSelfHealRatio: 0.32f,
+            SelfHealRatioPerRank: 0.08f,
+            BaseStaminaRestore: 0f,
+            StaminaRestorePerRank: 0f,
             KnockbackSpeed: 0f,
             School: SkillSchool.Survival,
             MinLevel: 1,
@@ -159,7 +165,11 @@ public static class SkillCatalog
             Tier1Vfx: VfxClipId.SpellHealSmall,
             Tier2Vfx: VfxClipId.SpellHealLarge,
             Tier3Vfx: VfxClipId.SpellHealLarge,
-            AccentVfx: VfxClipId.SparkleBurstSmall),
+            AccentVfx: VfxClipId.SparkleBurstSmall,
+            ManaCostPercent: 0.18f,
+            BaseStaminaRestoreRatio: 0.35f,
+            StaminaRestoreRatioPerRank: 0.10f,
+            UnlockScrollCode: "scroll_vital_surge"),
         new SkillDefinition(
             Id: EarthshatterId,
             Code: "earthshatter_slam",
@@ -181,8 +191,8 @@ public static class SkillCatalog
             MinCooldownSeconds: 3.4f,
             Radius: 72f,
             HalfAngleRad: MathF.PI,
-            BaseDamageMultiplier: 1.95f,
-            DamageBonusRatioPerRank: 0.20f,
+            BaseDamageMultiplier: 1.80f,
+            DamageBonusRatioPerRank: 0.30f,
             BaseSelfHealRatio: 0f,
             SelfHealRatioPerRank: 0f,
             BaseStaminaRestore: 0f,
@@ -199,7 +209,10 @@ public static class SkillCatalog
             Tier1Vfx: VfxClipId.SmokeSlamLarge,
             Tier2Vfx: VfxClipId.ImpactHeavyLarge,
             Tier3Vfx: VfxClipId.ExplosionShockLarge,
-            AccentVfx: VfxClipId.LightBurstLarge),
+            AccentVfx: VfxClipId.LightBurstLarge,
+            ManaCostPercent: 0.14f,
+            StaminaCostPercent: 0.16f,
+            UnlockScrollCode: "scroll_earthshatter"),
         new SkillDefinition(
             Id: ShadowDashId,
             Code: "shadow_dash",
@@ -221,8 +234,8 @@ public static class SkillCatalog
             MinCooldownSeconds: 2.2f,
             Radius: 56f,
             HalfAngleRad: MathF.PI,
-            BaseDamageMultiplier: 1.50f,
-            DamageBonusRatioPerRank: 0.18f,
+            BaseDamageMultiplier: 1.45f,
+            DamageBonusRatioPerRank: 0.28f,
             BaseSelfHealRatio: 0f,
             SelfHealRatioPerRank: 0f,
             BaseStaminaRestore: 0f,
@@ -239,7 +252,10 @@ public static class SkillCatalog
             Tier1Vfx: VfxClipId.WarpDashLarge,
             Tier2Vfx: VfxClipId.ImpactVioletLarge,
             Tier3Vfx: VfxClipId.ExplosionVoidLarge,
-            AccentVfx: VfxClipId.WarpDashLarge),
+            AccentVfx: VfxClipId.WarpDashLarge,
+            ManaCostPercent: 0.11f,
+            StaminaCostPercent: 0.14f,
+            UnlockScrollCode: "scroll_shadow_dash"),
         new SkillDefinition(
             Id: VenomVolleyId,
             Code: "venom_volley",
@@ -262,7 +278,7 @@ public static class SkillCatalog
             Radius: 24f,
             HalfAngleRad: 0.42f,
             BaseDamageMultiplier: 1.15f,
-            DamageBonusRatioPerRank: 0.16f,
+            DamageBonusRatioPerRank: 0.25f,
             BaseSelfHealRatio: 0f,
             SelfHealRatioPerRank: 0f,
             BaseStaminaRestore: 0f,
@@ -282,7 +298,10 @@ public static class SkillCatalog
             Tier1Vfx: VfxClipId.ImpactWhiteSmall,
             Tier2Vfx: VfxClipId.SpellPoisonLarge,
             Tier3Vfx: VfxClipId.ImpactYellowLarge,
-            AccentVfx: VfxClipId.SpellPoisonLarge),
+            AccentVfx: VfxClipId.SpellPoisonLarge,
+            ManaCostPercent: 0.12f,
+            StaminaCostPercent: 0.12f,
+            UnlockScrollCode: "scroll_venom_volley"),
         new SkillDefinition(
             Id: FlameBurstId,
             Code: "flame_burst",
@@ -304,8 +323,8 @@ public static class SkillCatalog
             MinCooldownSeconds: 3.2f,
             Radius: 70f,
             HalfAngleRad: MathF.PI,
-            BaseDamageMultiplier: 2.35f,
-            DamageBonusRatioPerRank: 0.22f,
+            BaseDamageMultiplier: 2.20f,
+            DamageBonusRatioPerRank: 0.32f,
             BaseSelfHealRatio: 0f,
             SelfHealRatioPerRank: 0f,
             BaseStaminaRestore: 0f,
@@ -322,7 +341,9 @@ public static class SkillCatalog
             Tier1Vfx: VfxClipId.ExplosionFlameSmall,
             Tier2Vfx: VfxClipId.ExplosionEpicLarge,
             Tier3Vfx: VfxClipId.ExplosionNovaLarge,
-            AccentVfx: VfxClipId.FireInfernoLarge),
+            AccentVfx: VfxClipId.FireInfernoLarge,
+            ManaCostPercent: 0.20f,
+            UnlockScrollCode: "scroll_flame_burst"),
         new SkillDefinition(
             Id: ThunderstrikeId,
             Code: "thunderstrike",
@@ -344,8 +365,8 @@ public static class SkillCatalog
             MinCooldownSeconds: 3.5f,
             Radius: 68f,
             HalfAngleRad: MathF.PI,
-            BaseDamageMultiplier: 2.55f,
-            DamageBonusRatioPerRank: 0.24f,
+            BaseDamageMultiplier: 2.40f,
+            DamageBonusRatioPerRank: 0.34f,
             BaseSelfHealRatio: 0f,
             SelfHealRatioPerRank: 0f,
             BaseStaminaRestore: 0f,
@@ -362,7 +383,9 @@ public static class SkillCatalog
             Tier1Vfx: VfxClipId.LightningBurstSmall,
             Tier2Vfx: VfxClipId.LightningStrikeLarge,
             Tier3Vfx: VfxClipId.LightningStrikeLarge,
-            AccentVfx: VfxClipId.LightningAuraLarge),
+            AccentVfx: VfxClipId.LightningAuraLarge,
+            ManaCostPercent: 0.22f,
+            UnlockScrollCode: "scroll_thunderstrike"),
         new SkillDefinition(
             Id: IronAegisId,
             Code: "iron_aegis",
@@ -386,10 +409,10 @@ public static class SkillCatalog
             HalfAngleRad: 0f,
             BaseDamageMultiplier: 0f,
             DamageBonusRatioPerRank: 0f,
-            BaseSelfHealRatio: 0.18f,
-            SelfHealRatioPerRank: 0.04f,
-            BaseStaminaRestore: 25f,
-            StaminaRestorePerRank: 5f,
+            BaseSelfHealRatio: 0.20f,
+            SelfHealRatioPerRank: 0.05f,
+            BaseStaminaRestore: 0f,
+            StaminaRestorePerRank: 0f,
             KnockbackSpeed: 0f,
             School: SkillSchool.Survival,
             MinLevel: 3,
@@ -400,11 +423,18 @@ public static class SkillCatalog
             Tier1Vfx: VfxClipId.SpellDefenseLarge,
             Tier2Vfx: VfxClipId.SpellDefenseLarge,
             Tier3Vfx: VfxClipId.SpellHasteLarge,
-            AccentVfx: VfxClipId.SpellAttackLarge),
+            AccentVfx: VfxClipId.SpellAttackLarge,
+            ManaCostPercent: 0.18f,
+            BaseStaminaRestoreRatio: 0.25f,
+            StaminaRestoreRatioPerRank: 0.06f,
+            UnlockScrollCode: "scroll_iron_aegis"),
     ]);
 
     /// <summary>Total learnable mastery ranks summed across all registered skills.</summary>
     public static int TotalLearnableRanks { get; } = ComputeTotalLearnableRanks();
+
+    /// <summary>Total cumulative skill points required to upgrade every registered skill from Rank 1 to MaxRank.</summary>
+    public static int TotalUpgradeCost { get; } = ComputeTotalUpgradeCost();
 
     /// <summary>
     /// Legacy class-gate helper preserved for compatibility; forwards to race access with default human race (<c>1</c>) at Lv 1.
@@ -481,6 +511,18 @@ public static class SkillCatalog
         for (int i = 0; i < all.Length; i++)
         {
             sum += all[i].MaxRank;
+        }
+
+        return sum;
+    }
+
+    private static int ComputeTotalUpgradeCost()
+    {
+        int sum = 0;
+        ReadOnlySpan<SkillDefinition> all = Skills.All;
+        for (int i = 0; i < all.Length; i++)
+        {
+            sum += CharacterProgressionPolicy.GetCumulativeUpgradeCost(all[i].MaxRank);
         }
 
         return sum;

@@ -19,11 +19,33 @@ public static class CharacterProgressionPolicy
     public const ushort MaxLevel = 99;
 
     /// <summary>
-    /// Returns cumulative skill mastery points earned by <paramref name="level"/> (<c>1 SP</c> at Lv.1,
-    /// <c>+1</c> per level, capped at total spendable skill ranks across <see cref="SkillCatalog"/>).
+    /// Returns the skill points required to upgrade a skill from <paramref name="currentRank"/> to the next rank
+    /// (<c>1-&gt;2: 1 SP</c>, <c>2-&gt;3: 2 SP</c>, <c>3-&gt;4: 3 SP</c>, <c>4-&gt;5: 5 SP</c>). Rank <c>0-&gt;1</c> requires a Skill Scroll.
+    /// </summary>
+    public static int GetUpgradeCost(byte currentRank) => currentRank switch
+    {
+        1 => 1,
+        2 => 2,
+        3 => 3,
+        4 => 5,
+        _ => 0,
+    };
+
+    /// <summary>Returns cumulative skill points spent to reach <paramref name="rank"/> from Rank <c>1</c>.</summary>
+    public static int GetCumulativeUpgradeCost(byte rank) => rank switch
+    {
+        <= 1 => 0,
+        2 => 1,
+        3 => 3,
+        4 => 6,
+        _ => 11 + ((rank - 5) * 5),
+    };
+
+    /// <summary>
+    /// Returns cumulative skill mastery points earned by <paramref name="level"/> (<c>1 SP</c> per level up to <see cref="SkillCatalog.TotalUpgradeCost"/>).
     /// </summary>
     public static ushort GetTotalSkillPointsForLevel(ushort level) =>
-        (ushort)Math.Min(SkillCatalog.TotalLearnableRanks, Math.Max(1, (int)level));
+        (ushort)Math.Min(SkillCatalog.TotalUpgradeCost, Math.Max(1, (int)level));
 
     /// <summary>Computes unspent skill points remaining for <paramref name="level"/> after <paramref name="state"/>.</summary>
     public static ushort GetUnspentSkillPoints(ushort level, CharacterProgressionState state)

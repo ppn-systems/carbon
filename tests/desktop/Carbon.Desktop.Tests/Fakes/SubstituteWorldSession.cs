@@ -5,6 +5,7 @@ using NSubstitute;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Progression;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -23,7 +24,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
     public ItemSlot[] Inventory { get; } = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
     /// <summary>Gets the equipped skill slots <c>CopyEquippedSkillSlots</c> serves.</summary>
-    public ushort[] EquippedSkills { get; } = new ushort[5];
+    public ushort[] EquippedSkills { get; } = new ushort[CharacterProgressionState.MaxEquippedSkillSlots];
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.IsAuthenticated => this.Inner.IsAuthenticated;
 

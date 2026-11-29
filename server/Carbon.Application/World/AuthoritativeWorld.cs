@@ -901,19 +901,37 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
                     ushort unspentSkills = CharacterProgressionPolicy.GetUnspentSkillPoints(state.Level, prog);
                     byte curRank = prog.GetSkillRank(targetId);
-                    if (unspentSkills == 0 || curRank >= skillDef.MaxRank)
+                    if (curRank == 0)
+                    {
+                        // ADR-048: active skills must be unlocked once by consuming their Skill Scroll before spending SP.
+                        return OpStatus.Forbidden;
+                    }
+
+                    if (curRank >= skillDef.MaxRank)
                     {
                         return OpStatus.Conflict;
                     }
 
-                    int spend = Math.Min(requested, Math.Min(unspentSkills, skillDef.MaxRank - curRank));
-                    byte nextRank = (byte)(curRank + spend);
-                    prog.SetSkillRank(targetId, nextRank);
-                    if (curRank == 0 && nextRank > 0)
+                    int remainingSp = unspentSkills;
+                    byte nextRank = curRank;
+                    for (int step = 0; step < requested && nextRank < skillDef.MaxRank; step++)
                     {
-                        _ = prog.TryAutoAssignSkill(targetId);
+                        int stepCost = CharacterProgressionPolicy.GetUpgradeCost(nextRank);
+                        if (stepCost <= 0 || remainingSp < stepCost)
+                        {
+                            break;
+                        }
+
+                        remainingSp -= stepCost;
+                        nextRank++;
                     }
 
+                    if (nextRank == curRank)
+                    {
+                        return OpStatus.Conflict;
+                    }
+
+                    prog.SetSkillRank(targetId, nextRank);
                     state.IsStatsDirty = true;
                     this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
                 }

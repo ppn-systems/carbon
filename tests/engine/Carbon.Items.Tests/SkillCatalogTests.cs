@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
+using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Items.Serialization;
 using FluentAssertions;
@@ -108,25 +110,31 @@ public sealed class SkillCatalogTests
         SkillSpec f5 = flame.EvaluateRank(5);
         f5.Radius.Should().BeGreaterThan(f1.Radius);
         f5.PrimaryVfx.Should().NotBe(f1.PrimaryVfx);
+
+        // Percentage resource costs and stamina restore scale dynamically with MaxMana / MaxStamina.
+        rank5.ManaCostPercent.Should().BeGreaterThan(0f);
+        rank5.ComputeManaCost(300f).Should().BeGreaterThan(rank5.ComputeManaCost(80f));
+
+        SkillCatalog.Skills.TryGet(SkillCatalog.VitalSurgeId, out SkillDefinition? vital).Should().BeTrue();
+        SkillSpec v1 = vital!.EvaluateRank(1);
+        SkillSpec v5 = vital.EvaluateRank(5);
+        v5.SelfHealRatio.Should().BeGreaterThan(v1.SelfHealRatio);
+        v5.StaminaRestoreRatio.Should().BeGreaterThan(v1.StaminaRestoreRatio);
+        v5.ComputeStaminaRestore(200f).Should().BeApproximately(200f * v5.StaminaRestoreRatio, 0.01f);
     }
 
     [Fact]
-    public void EquippedSkillSlots_EnforcesFiveSlotsDeduplicatesAndRoundTripsV2Codec()
+    public void EquippedSkillSlots_EnforcesNineSlotsDeduplicatesAndRoundTripsV2Codec()
     {
         CharacterProgressionState state = new();
-        for (ushort id = 1; id <= 6; id++)
+        for (ushort id = 1; id <= 9; id++)
         {
             state.SetSkillRank(id, 1);
             bool assigned = state.TryAutoAssignSkill(id);
-            if (id <= CharacterProgressionState.MaxEquippedSkillSlots)
-            {
-                assigned.Should().BeTrue();
-            }
-            else
-            {
-                assigned.Should().BeFalse("auto-assign stops once all 5 slots are occupied");
-            }
+            assigned.Should().BeTrue($"all {CharacterProgressionState.MaxEquippedSkillSlots} slots hold up to 9 skills");
         }
+
+        state.TryAutoAssignSkill(1).Should().BeFalse("already assigned skills are not duplicated");
 
         state.SetEquippedSkill(0, SkillCatalog.FlameBurstId);
         state.GetEquippedSkill(0).Should().Be(SkillCatalog.FlameBurstId);
@@ -144,6 +152,19 @@ public sealed class SkillCatalogTests
         restored.CopyEquippedSkills(restoredSlots);
         restoredSlots[0].Should().Be(SkillCatalog.ArcaneNovaId);
         restoredSlots[1].Should().Be(SkillCatalog.FlameBurstId);
-        restoredSlots[4].Should().Be(SkillCatalog.ShadowDashId);
+        restoredSlots[8].Should().Be(SkillCatalog.IronAegisId);
+    }
+
+    [Fact]
+    public void SkillScrollItems_MatchAllNineCatalogSkills()
+    {
+        ItemCatalog items = ItemRules.LoadShippedDefaults().ItemCatalog;
+        foreach (SkillDefinition def in SkillCatalog.Skills.All)
+        {
+            def.UnlockScrollCode.Should().NotBeNullOrWhiteSpace();
+            items.TryGetByCode(def.UnlockScrollCode, out ItemCatalogEntry? entry).Should().BeTrue();
+            entry!.UnlocksSkillId.Should().Be(def.Id);
+            entry.Category.Should().Be(ItemCategory.Consumable);
+        }
     }
 }
