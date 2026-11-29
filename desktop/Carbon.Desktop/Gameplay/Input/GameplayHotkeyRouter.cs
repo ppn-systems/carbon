@@ -128,12 +128,6 @@ internal sealed class GameplayHotkeyRouter
             _ = _state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Inventory);
         }
 
-        if (input.ToggleCharacterPressed)
-        {
-            _inventoryInput.ResetDragState();
-            _ = _state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Character);
-        }
-
         if (input.ToggleSkillsPressed)
         {
             if (_state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Skills))

@@ -9,7 +9,7 @@ public enum PlayerModalTab : byte
     /// <summary>Minecraft-inspired compact backpack, hotbar, and armor equipment tab (<c>[I]</c>).</summary>
     Inventory = 0,
 
-    /// <summary>Detailed hero info, telemetry, and attribute allocator tab (<c>[Y]</c>).</summary>
+    /// <summary>Detailed hero info, telemetry, and attribute allocator tab (opened via Inventory <c>[I]</c>).</summary>
     Character = 1,
 
     /// <summary>Crafting workshop blueprint tab (<c>[C]</c>).</summary>

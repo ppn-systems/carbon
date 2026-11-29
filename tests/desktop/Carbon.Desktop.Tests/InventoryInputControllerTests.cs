@@ -508,7 +508,6 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
             NumberSlotPressed: null,
             SkillPressed: null,
             ToggleInventoryPressed: false,
-            ToggleCharacterPressed: false,
             CycleTargetPressed: false,
             InteractOrPickupPressed: false,
             DropItemPressed: false,

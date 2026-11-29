@@ -20,6 +20,9 @@ internal sealed class CraftingText
     private readonly CachedText _station = new();
     private readonly CachedText _stats = new();
     private readonly CachedText[] _ingredientCounts;
+    private int _lastMatched = -1;
+    private int _lastTotal = -1;
+    private string _matchBadge = string.Empty;
 
     /// <summary>Initializes a new instance of the <see cref="CraftingText"/> class.</summary>
     /// <param name="visibleRows">Recipe rows shown at once.</param>
@@ -29,6 +32,19 @@ internal sealed class CraftingText
         _rowNames = NewCaches(visibleRows);
         _rowTags = NewCaches(visibleRows);
         _ingredientCounts = NewCaches(maxIngredients);
+    }
+
+    /// <summary>Formats the matched recipe count badge (<c>12/36</c>) without per-frame allocations.</summary>
+    public string MatchBadge(int matched, int total)
+    {
+        if (matched != _lastMatched || total != _lastTotal)
+        {
+            _lastMatched = matched;
+            _lastTotal = total;
+            _matchBadge = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{matched}/{total}");
+        }
+
+        return _matchBadge;
     }
 
     /// <summary>Filter tab label keys, in tab order.</summary>

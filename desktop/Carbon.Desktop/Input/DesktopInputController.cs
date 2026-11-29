@@ -76,7 +76,6 @@ internal static class DesktopInputController
             NumberSlotPressed: numberSlot,
             SkillPressed: skillPressed,
             ToggleInventoryPressed: keyboard.IsKeyPressed(Key.I),
-            ToggleCharacterPressed: keyboard.IsKeyPressed(Key.Y),
             CycleTargetPressed: keyboard.IsKeyPressed(Key.Tab),
             InteractOrPickupPressed: keyboard.IsKeyPressed(Key.E),
             DropItemPressed: keyboard.IsKeyPressed(Key.X),

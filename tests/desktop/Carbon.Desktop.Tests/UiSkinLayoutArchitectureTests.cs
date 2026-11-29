@@ -40,9 +40,12 @@ public sealed class UiSkinLayoutArchitectureTests
         foreach ((int vw, int vh) in viewports)
         {
             PlayerModalLayout compact = PlayerModalTabs.ComputeCompactLayout(vw, vh);
+            PlayerModalLayout craftingLayout = PlayerModalTabs.ComputeCraftingLayout(vw, vh);
             PlayerModalLayout wide = PlayerModalTabs.ComputeLayout(vw, vh);
             compact.PanelH.Should().BeLessThanOrEqualTo(vh);
             compact.PanelW.Should().BeLessThanOrEqualTo(vw);
+            craftingLayout.PanelH.Should().BeLessThanOrEqualTo(vh);
+            craftingLayout.PanelW.Should().BeLessThanOrEqualTo(vw);
             wide.PanelH.Should().BeLessThanOrEqualTo(vh);
             wide.PanelW.Should().BeLessThanOrEqualTo(vw);
 
@@ -60,19 +63,17 @@ public sealed class UiSkinLayoutArchitectureTests
                 contains(new Vector2(compact.Ox + (compact.PanelW * 0.5f), compact.Oy + compact.PanelH + 4f)).Should().BeFalse();
             }
 
-            Func<Vector2, bool>[] wideChecks =
-            [
-                p => crafting.ContainsPoint(p, vw, vh),
-                p => skills.ContainsPoint(p, vw, vh),
-            ];
-            foreach (Func<Vector2, bool> contains in wideChecks)
-            {
-                contains(new Vector2(wide.Ox + 4f, wide.Oy + 4f)).Should().BeTrue();
-                contains(new Vector2(wide.Ox + wide.PanelW - 4f, wide.Oy + wide.PanelH - 4f)).Should().BeTrue();
-                contains(new Vector2(wide.Ox + (wide.PanelW * 0.5f), wide.Oy - 8f)).Should().BeFalse("no tab bar sits above standalone windows");
-                contains(new Vector2(wide.Ox - 4f, wide.Oy + (wide.PanelH * 0.5f))).Should().BeFalse();
-                contains(new Vector2(wide.Ox + (wide.PanelW * 0.5f), wide.Oy + wide.PanelH + 4f)).Should().BeFalse();
-            }
+            crafting.ContainsPoint(new Vector2(craftingLayout.Ox + 4f, craftingLayout.Oy + 4f), vw, vh).Should().BeTrue();
+            crafting.ContainsPoint(new Vector2(craftingLayout.Ox + craftingLayout.PanelW - 4f, craftingLayout.Oy + craftingLayout.PanelH - 4f), vw, vh).Should().BeTrue();
+            crafting.ContainsPoint(new Vector2(craftingLayout.Ox + (craftingLayout.PanelW * 0.5f), craftingLayout.Oy - 8f), vw, vh).Should().BeFalse("no tab bar sits above standalone windows");
+            crafting.ContainsPoint(new Vector2(craftingLayout.Ox - 4f, craftingLayout.Oy + (craftingLayout.PanelH * 0.5f)), vw, vh).Should().BeFalse();
+            crafting.ContainsPoint(new Vector2(craftingLayout.Ox + (craftingLayout.PanelW * 0.5f), craftingLayout.Oy + craftingLayout.PanelH + 4f), vw, vh).Should().BeFalse();
+
+            skills.ContainsPoint(new Vector2(wide.Ox + 4f, wide.Oy + 4f), vw, vh).Should().BeTrue();
+            skills.ContainsPoint(new Vector2(wide.Ox + wide.PanelW - 4f, wide.Oy + wide.PanelH - 4f), vw, vh).Should().BeTrue();
+            skills.ContainsPoint(new Vector2(wide.Ox + (wide.PanelW * 0.5f), wide.Oy - 8f), vw, vh).Should().BeFalse("no tab bar sits above standalone windows");
+            skills.ContainsPoint(new Vector2(wide.Ox - 4f, wide.Oy + (wide.PanelH * 0.5f)), vw, vh).Should().BeFalse();
+            skills.ContainsPoint(new Vector2(wide.Ox + (wide.PanelW * 0.5f), wide.Oy + wide.PanelH + 4f), vw, vh).Should().BeFalse();
 
             RectangleF hotbar0 = InventoryModalWidget.GetSlotRectForTesting(in compact, 0);
             RectangleF hotbar8 = InventoryModalWidget.GetSlotRectForTesting(in compact, 8);

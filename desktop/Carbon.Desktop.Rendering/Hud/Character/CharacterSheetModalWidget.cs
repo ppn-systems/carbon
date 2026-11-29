@@ -17,7 +17,7 @@ using Carbon.Items.Progression;
 namespace Carbon.Desktop.Rendering.Hud.Character;
 
 /// <summary>
-/// Standalone Character Info modal (<c>[Y]</c> or from Inventory Details) using the compact frame (ADR-021): header with
+/// Standalone Character Info modal (opened from Inventory <c>[I]</c> Details button) using the compact frame (ADR-021): header with
 /// back-to-inventory button, left card with compact hero identity, XP bar, and cleanly grouped single-column derived
 /// stats, and right card with attribute allocation and a single unspent-point readout.
 /// </summary>

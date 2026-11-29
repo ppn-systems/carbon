@@ -22,7 +22,6 @@ internal readonly record struct DesktopInputFrame(
     byte? NumberSlotPressed,
     ushort? SkillPressed,
     bool ToggleInventoryPressed,
-    bool ToggleCharacterPressed,
     bool CycleTargetPressed,
     bool InteractOrPickupPressed,
     bool DropItemPressed,

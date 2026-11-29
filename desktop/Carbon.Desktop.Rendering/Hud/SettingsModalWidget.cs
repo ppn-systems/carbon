@@ -45,7 +45,6 @@ internal sealed class SettingsModalWidget
     private static readonly (string KeyLabel, string ActionLabel)[] s_controlsRight =
     [
         ("settings.key.inventory", "settings.action.inventory"),
-        ("settings.key.character", "settings.action.character"),
         ("settings.key.build", "settings.action.build"),
         ("settings.key.craft", "settings.action.craft"),
         ("settings.key.class_skills", "settings.action.class_skills"),

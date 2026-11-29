@@ -107,7 +107,6 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Theory]
-    [InlineData(Key.Y, PlayerModalTab.Character)]
     [InlineData(Key.C, PlayerModalTab.Crafting)]
     public void TabKeys_OpenTheirTab(Key key, PlayerModalTab tab)
     {
@@ -115,6 +114,14 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 
         this.Hud.ShowPlayerModal.Should().BeTrue();
         this.Hud.ActivePlayerTab.Should().Be(tab);
+    }
+
+    [Fact]
+    public void CharacterKey_Y_DoesNotOpenCharacterModal()
+    {
+        this.Press(Key.Y);
+
+        this.Hud.ShowPlayerModal.Should().BeFalse("Character Info is only opened from Inventory [I]");
     }
 
     [Fact]
@@ -512,11 +519,14 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void CharacterInfo_BackToInventoryButton_SwitchesToInventory()
     {
-        this.Press(Key.Y);
+        this.Press(Key.I);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
+        RectangleF detailsBtn = InventoryModalWidget.GetCharacterDetailsButtonRectForTesting(in layout);
+        this.Click(MouseButton.Left, new Vector2(detailsBtn.X + (detailsBtn.Width * 0.5f), detailsBtn.Y + (detailsBtn.Height * 0.5f)));
+
         this.Hud.ShowPlayerModal.Should().BeTrue();
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Character);
 
-        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
         RectangleF backBtn = CharacterSheetModalWidget.GetBackToInventoryButtonRectForTesting(in layout);
         this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
 

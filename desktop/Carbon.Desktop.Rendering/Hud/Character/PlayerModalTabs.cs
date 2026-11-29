@@ -34,6 +34,48 @@ internal static class PlayerModalTabs
     private const float CompactHotbarGap = 14f;
     private const float CompactBottomPad = 16f;
 
+    private const float CraftingPanelW = 640f;
+    private const float CraftingPanelH = 496f;
+    private const float CraftingSidePad = 14f;
+    private const float CraftingHeaderBandH = 36f;
+    private const float CraftingBottomPad = 14f;
+
+    /// <summary>
+    /// Computes the dedicated compact Crafting Workshop window layout (~25% smaller than <see cref="ComputeLayout"/>).
+    /// </summary>
+    public static PlayerModalLayout ComputeCraftingLayout(int viewportWidth, int viewportHeight)
+    {
+        float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / CraftingPanelW) : 1f;
+        float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / CraftingPanelH) : 1f;
+        float scale = Math.Clamp(MathF.Min(fitW, fitH), 0.72f, 1.0f);
+        const float textScale = 1.0f;
+        const float titleScale = 1.15f;
+
+        float panelW = MathF.Round(CraftingPanelW * scale);
+        float panelH = MathF.Round(CraftingPanelH * scale);
+        float sidePad = MathF.Round(CraftingSidePad * scale);
+        float headerBandH = MathF.Round(CraftingHeaderBandH * scale);
+        float bottomPad = MathF.Round(CraftingBottomPad * scale);
+        float contentW = panelW - (sidePad * 2f);
+        float contentH = panelH - headerBandH - bottomPad;
+
+        float ox = MathF.Floor((viewportWidth - panelW) * 0.5f);
+        float oy = MathF.Max(8f, MathF.Floor((viewportHeight - panelH) * 0.5f));
+
+        return new PlayerModalLayout(
+            scale,
+            textScale,
+            titleScale,
+            ox,
+            oy,
+            panelW,
+            panelH,
+            ox + sidePad,
+            oy + headerBandH,
+            contentW,
+            contentH);
+    }
+
     public static PlayerModalLayout ComputeCompactLayout(int viewportWidth, int viewportHeight)
     {
         const float unscaledContentW = (9f * CompactSlotSize) + (8f * CompactSlotGap); // 544

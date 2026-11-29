@@ -309,7 +309,6 @@ public sealed class HudUiScaleTests : IDisposable
         NumberSlotPressed: null,
         SkillPressed: null,
         ToggleInventoryPressed: false,
-        ToggleCharacterPressed: false,
         CycleTargetPressed: false,
         InteractOrPickupPressed: false,
         DropItemPressed: false,
