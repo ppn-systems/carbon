@@ -110,4 +110,18 @@ public sealed class InputStateTests
         input.Mouse.IsButtonReleased(MouseButton.Left).Should().BeTrue();
         input.Mouse.Delta.Should().Be(Vector2.Zero);
     }
+
+    [Fact]
+    public void Dispose_WhenCalledTwice_DisposesContextOnceAndThrowsOnUpdate()
+    {
+        (IInputContext context, _, _) = CreateFakeInputContext();
+        InputState input = new(context);
+
+        input.Dispose();
+        input.Dispose();
+
+        context.Received(1).Dispose();
+        Action act = input.Update;
+        act.Should().Throw<ObjectDisposedException>();
+    }
 }

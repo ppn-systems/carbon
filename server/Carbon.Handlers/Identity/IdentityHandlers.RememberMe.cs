@@ -5,11 +5,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Handlers.Config;
 using Carbon.Handlers.Internal;
 using Carbon.Handlers.Session;
 using Nalix.Abstractions.Networking;
@@ -39,12 +37,12 @@ public sealed partial class IdentityHandlers
         CancellationToken ct = context.CancellationToken;
         if (!context.Connection.TryGetAccountId(out Guid accountId))
         {
-            await SendRememberTokenAsync(sender, OpStatus.Forbidden, Bytes32.Zero, 0L).ConfigureAwait(false);
+            await SendRememberTokenAsync(sender, OpStatus.Forbidden, Bytes32.Zero, 0L, ct).ConfigureAwait(false);
             return;
         }
 
         RememberTokenIssue issued = await _authService.IssueRememberTokenAsync(accountId, ct).ConfigureAwait(false);
-        await SendRememberTokenAsync(sender, OpStatus.Ok, issued.Token, issued.ExpiresAtUtc.ToUnixTimeSeconds()).ConfigureAwait(false);
+        await SendRememberTokenAsync(sender, OpStatus.Ok, issued.Token, issued.ExpiresAtUtc.ToUnixTimeSeconds(), ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x40A2</c>. Signs in with a remember-me token and elevates the session upon success.</summary>
@@ -71,23 +69,7 @@ public sealed partial class IdentityHandlers
             .ConfigureAwait(false);
         Bytes32.Wipe(ref token);
 
-        if (outcome.Status == AuthStatus.Ok)
-        {
-            if (connection.TryGetAccountId(out _))
-            {
-                _ = _world.LeaveWorld(connectionId);
-            }
-
-            connection.SetAccountId(outcome.AccountId);
-            connection.Level = PermissionLevel.USER;
-            await this.AddAuthenticatedGroupMemberAsync(connection, ct).ConfigureAwait(false);
-        }
-
-        await SendAuthResultAsync(sender, outcome).ConfigureAwait(false);
-        if (outcome.Status == AuthStatus.Ok)
-        {
-            await ConfigHandlers.SendManifestAsync(_config, sender, ct).ConfigureAwait(false);
-        }
+        await this.CompleteSignInAsync(connection, sender, connectionId, outcome, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x40A3</c>. Revokes a remember-me token; holding the token is the authority.</summary>
@@ -105,10 +87,15 @@ public sealed partial class IdentityHandlers
         CancellationToken ct = context.CancellationToken;
         await _authService.RevokeRememberTokenAsync(token, ct).ConfigureAwait(false);
         Bytes32.Wipe(ref token);
-        await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, ItemOpCode.RememberTokenRevoke).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, ItemOpCode.RememberTokenRevoke, ct).ConfigureAwait(false);
     }
 
-    private static ValueTask SendRememberTokenAsync(IPacketSender sender, OpStatus status, Bytes32 token, long expiresAtUnixSeconds)
+    private static ValueTask SendRememberTokenAsync(
+        IPacketSender sender,
+        OpStatus status,
+        Bytes32 token,
+        long expiresAtUnixSeconds,
+        CancellationToken ct)
     {
         PacketScope<RememberTokenResult> lease = PacketFactory<RememberTokenResult>.Acquire();
         try
@@ -117,7 +104,7 @@ public sealed partial class IdentityHandlers
             reply.Status = status;
             reply.Token = token;
             reply.ExpiresAtUnixSeconds = expiresAtUnixSeconds;
-            return sender.ReplyAsync(reply).DisposeOnCompletionAsync(lease);
+            return sender.ReplyAsync(reply, ct).DisposeOnCompletionAsync(lease);
         }
         catch
         {

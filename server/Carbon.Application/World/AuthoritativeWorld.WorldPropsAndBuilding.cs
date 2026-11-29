@@ -74,7 +74,11 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <inheritdoc/>
-    public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
+    public void FailPendingCommands()
+    {
+        _commands.FailAll(OpStatus.Conflict);
+        _trade.FailPendingCommands();
+    }
 
     /// <summary>
     /// Harvests or damages the natural prop on the tile. Runs synchronously; packet handlers go through
@@ -99,15 +103,10 @@ public sealed partial class AuthoritativeWorld
             }
 
             // The "harvest nearby" key deliberately reaches the interact range (the client searches +/-2 tiles).
-            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
-                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
-            {
-                return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
-            }
-
             // Audit SA-8: that reach is 4 tiles, so it must not reach through a wall. A tool swing on the tick path needs
             // no such check: its 52 px reach cannot span a solid tile and the player's body.
-            if (!this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
+            if (!this.IsWithinInteractRangeLocked(state.Entity, tileX, tileY) ||
+                !this.HasLineOfSightToTileLocked(state.Entity, tileX, tileY))
             {
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }

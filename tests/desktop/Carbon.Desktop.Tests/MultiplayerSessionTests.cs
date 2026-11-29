@@ -115,7 +115,6 @@ public sealed class MultiplayerSessionTests
                 hostOptions,
                 authService,
                 world,
-                outboundSink,
                 transportRegistry,
                 NullLogger.Instance,
                 ConfigRepository.Load(configDirectory)); // the client takes its gameplay config only from the server (ADR-014)

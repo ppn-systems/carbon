@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Physics.Shapes;
 
@@ -32,11 +31,6 @@ public interface IReadOnlyBuildingGrid
     /// Evaluates whether the specified world tile coordinate is covered by an overhead constructed roof.
     /// </summary>
     bool IsRoofedAt(int worldTileX, int worldTileY);
-
-    /// <summary>
-    /// Evaluates whether a structure blueprint can be legally placed on the given tile.
-    /// </summary>
-    bool CanBuildAt(int worldTileX, int worldTileY, StructureType structureType, BiomeType biome, bool hasNaturalSolidProp);
 
     /// <summary>
     /// Resolves physical circle-box collision against solid constructed walls and closed doors.

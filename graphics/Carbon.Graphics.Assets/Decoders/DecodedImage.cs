@@ -7,7 +7,7 @@ namespace Carbon.Graphics.Assets.Decoders;
 /// <summary>
 /// Represents uncompressed CPU-side raw 32-bit RGBA pixel memory ready for GPU VRAM upload.
 /// </summary>
-public readonly struct DecodedImage : IDisposable, IEquatable<DecodedImage>
+public readonly struct DecodedImage : IEquatable<DecodedImage>
 {
     private readonly byte[]? _pixels;
 
@@ -24,12 +24,12 @@ public readonly struct DecodedImage : IDisposable, IEquatable<DecodedImage>
     /// <summary>
     /// Gets a value indicating whether valid pixel data is present.
     /// </summary>
-    public bool IsValid => _pixels != null && this.Width > 0 && this.Height > 0;
+    public bool IsValid => _pixels is not null && this.Width > 0 && this.Height > 0;
 
     /// <summary>
     /// Gets a read-only memory span covering the raw 32-bit RGBA pixel bytes.
     /// </summary>
-    public ReadOnlySpan<byte> Pixels => _pixels != null ? _pixels.AsSpan() : ReadOnlySpan<byte>.Empty;
+    public ReadOnlySpan<byte> Pixels => _pixels is not null ? _pixels.AsSpan() : ReadOnlySpan<byte>.Empty;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DecodedImage"/> struct.
@@ -52,12 +52,6 @@ public readonly struct DecodedImage : IDisposable, IEquatable<DecodedImage>
         this.Width = width;
         this.Height = height;
         _pixels = pixels ?? throw new ArgumentNullException(nameof(pixels));
-    }
-
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        // Byte array managed by GC or array pool
     }
 
     /// <inheritdoc/>

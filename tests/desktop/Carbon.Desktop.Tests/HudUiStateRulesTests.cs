@@ -9,6 +9,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Capture;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Inventory;
@@ -46,10 +47,11 @@ public sealed class HudUiStateRulesTests : IDisposable
     }
 
     [Fact]
-    public void OpenOrTogglePlayerTab_FromOtherWindows_OpensTheTabAndClosesForgeSettingsAndRepair()
+    public void OpenOrTogglePlayerTab_FromOtherWindows_OpensTheTabAndClosesForgeSettingsTraderAndRepair()
     {
         _state.ShowForgeModal = true;
         _state.ShowSettingsModal = true;
+        _state.Trader = Trader();
         _state.Repair.Open(RepairVenue.Blacksmith);
 
         _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Crafting).Should().BeTrue();
@@ -58,6 +60,7 @@ public sealed class HudUiStateRulesTests : IDisposable
         _state.ActivePlayerTab.Should().Be(PlayerModalTab.Crafting);
         _state.ShowForgeModal.Should().BeFalse();
         _state.ShowSettingsModal.Should().BeFalse();
+        _state.Trader.Should().BeNull();
         _state.Repair.IsOpen.Should().BeFalse();
     }
 
@@ -152,11 +155,23 @@ public sealed class HudUiStateRulesTests : IDisposable
         _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Character);
         _state.Trader = Trader();
 
-        _hud.OpenSettings(1);
+        _hud.OpenSettings(SettingsPage.Controls);
 
         _state.ShowSettingsModal.Should().BeTrue();
         _state.ShowPlayerModal.Should().BeFalse();
         _state.Trader.Should().BeNull();
+        _hud.CurrentSettingsPage.Should().Be(SettingsPage.Controls);
+    }
+
+    [Theory]
+    [InlineData("controls", SettingsPage.Controls)]
+    [InlineData("settings", SettingsPage.Menu)]
+    public void CaptureModalOpener_SettingsModals_OpenExpectedSettingsPage(string modal, SettingsPage expectedPage)
+    {
+        CaptureModalOpener.Open(_hud, _world, modal);
+
+        _state.ShowSettingsModal.Should().BeTrue();
+        _hud.CurrentSettingsPage.Should().Be(expectedPage);
     }
 
     [Theory]

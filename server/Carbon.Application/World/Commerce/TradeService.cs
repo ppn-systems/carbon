@@ -83,8 +83,8 @@ internal sealed class TradeService : IWorldTradeService
     /// <summary>Profile id of the blacksmith, who also repairs gear (ADR-025 D17).</summary>
     public const string BlacksmithProfile = "blacksmith";
 
-    /// <summary>Gets the trader state (tests).</summary>
-    public TraderBook Book => _book;
+    /// <summary>Completes every queued, unprocessed trade command with a failure status (host shutdown, ADR-017 D4).</summary>
+    public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
 
     /// <summary>Maps a profile id to its wire kind.</summary>
     public static TraderKind KindOf(string? profileId) => profileId switch

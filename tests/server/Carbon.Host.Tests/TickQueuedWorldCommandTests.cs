@@ -216,6 +216,17 @@ public sealed class TickQueuedWorldCommandTests
         (await pending.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Conflict);
     }
 
+    [Fact]
+    public async Task FailPendingCommands_WithQueuedTradeCommand_CompletesItWithConflict()
+    {
+        using WorldFixture f = await WorldFixture.CreateAsync().ConfigureAwait(true);
+        Task<WorldMutationOutcome> pending = f.World.Trade.SubmitTraderOpenAsync(ConnectionId, 999UL).AsTask();
+
+        f.World.FailPendingCommands();
+
+        (await pending.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Conflict);
+    }
+
     private static InventoryContainer LoadSavedInventory(WorldFixture f)
     {
         f.World.TryGetPendingCharacterSnapshot(f.HeroId, out CharacterRecord? record).Should().BeTrue();

@@ -314,7 +314,7 @@ public sealed class WorldSceneRenderer : IDisposable
                     aimTileX = (int)MathF.Floor(aimedWorldPosition.Value.X / tileSize);
                     aimTileY = (int)MathF.Floor(aimedWorldPosition.Value.Y / tileSize);
                     Vector2 aimCenter = new((aimTileX + 0.5f) * tileSize, (aimTileY + 0.5f) * tileSize);
-                    float reachPx = heldArchetype.Category == Carbon.Items.Definitions.ItemCategory.Placeable ? world.BuildReachTiles * tileSize : 52f;
+                    float reachPx = heldArchetype.Category == Carbon.Items.Definitions.ItemCategory.Placeable ? world.BuildReachTiles * tileSize : ToolReach.Px;
                     hasAimTile = Vector2.DistanceSquared(playerPos, aimCenter) <= (reachPx * reachPx);
                 }
             }
@@ -753,7 +753,7 @@ public sealed class WorldSceneRenderer : IDisposable
             ushort chestId = PlayerInventoryLayout.ChestSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.ChestSlot].ItemId : (ushort)0;
             ushort legsId = PlayerInventoryLayout.LegsSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.LegsSlot].ItemId : (ushort)0;
             ushort feetId = PlayerInventoryLayout.FeetSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.FeetSlot].ItemId : (ushort)0;
-            VisualEquipmentLoadout loadout = new(headId, chestId, legsId, feetId, (ushort)shownId, ItemEnhancementPolicy.GetUpgradeLevel(in activeItem));
+            VisualEquipmentLoadout loadout = new(headId, chestId, legsId, feetId, (ushort)shownId, activeItem.UpgradeLevel);
 
             VectorRigRenderer.DrawEntityRig(
                 batch,

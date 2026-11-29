@@ -55,7 +55,7 @@ internal sealed class InventoryInputController
         {
             if (input.LeftClickPressed)
             {
-                if (!_hud.IsPointInActiveModal(_session, mouseScreen, viewportWidth, viewportHeight))
+                if (!_hud.IsPointInActiveModal(mouseScreen, viewportWidth, viewportHeight))
                 {
                     _hud.ShowPlayerModal = false;
                     return;
@@ -96,7 +96,7 @@ internal sealed class InventoryInputController
             if (!input.LeftMouseDown)
             {
                 _isHoldDragging = false;
-                if (!_hud.IsPointInActiveModal(_session, mouseScreen, viewportWidth, viewportHeight))
+                if (!_hud.IsPointInActiveModal(mouseScreen, viewportWidth, viewportHeight))
                 {
                     int dropSlot = _carriedSlot;
                     this.ResetDragState();
@@ -120,7 +120,7 @@ internal sealed class InventoryInputController
         // Click-pickup carried item mode: place into target slot or drop outside modal window
         if (input.LeftClickPressed)
         {
-            if (!_hud.IsPointInActiveModal(_session, mouseScreen, viewportWidth, viewportHeight))
+            if (!_hud.IsPointInActiveModal(mouseScreen, viewportWidth, viewportHeight))
             {
                 int dropSlot = _carriedSlot;
                 this.ResetDragState();
@@ -142,7 +142,7 @@ internal sealed class InventoryInputController
         }
         else if (input.RightClickPressed)
         {
-            if (!_hud.IsPointInActiveModal(_session, mouseScreen, viewportWidth, viewportHeight))
+            if (!_hud.IsPointInActiveModal(mouseScreen, viewportWidth, viewportHeight))
             {
                 int currentQty = _carriedSlot < invSlots.Length ? invSlots[_carriedSlot].Quantity : 0;
                 if (this.RequestDrop(_carriedSlot, 1))

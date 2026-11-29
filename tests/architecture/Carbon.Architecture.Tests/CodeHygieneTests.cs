@@ -50,13 +50,6 @@ public sealed class CodeHygieneTests
         "Carbon.Maps.Generators.ProceduralWorldGenerator.s_chunkSamples",
     };
 
-    /// <summary>
-    /// Existing <c>async void</c> methods. Entry format: <c>Namespace.Type.Method</c>. Do NOT add new entries.
-    /// </summary>
-    private static readonly HashSet<string> s_asyncVoidAllowlist = new(StringComparer.Ordinal)
-    {
-    };
-
     [Fact]
     public void ProductionCode_ShouldNotDeclareAsyncVoidMethods()
     {
@@ -69,11 +62,7 @@ public sealed class CodeHygieneTests
                 {
                     if (method.ReturnType == typeof(void) && method.IsDefined(typeof(AsyncStateMachineAttribute), false))
                     {
-                        string key = $"{type.FullName}.{method.Name}";
-                        if (!s_asyncVoidAllowlist.Contains(key))
-                        {
-                            violations.Add(key);
-                        }
+                        violations.Add($"{type.FullName}.{method.Name}");
                     }
                 }
             }

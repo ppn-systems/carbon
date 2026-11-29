@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.IO;
 using Carbon.Graphics.Assets.Decoders;
 using FluentAssertions;
 using Xunit;
@@ -30,6 +31,16 @@ public sealed class ImageDecoderTests
 
         // Assert
         act.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void Decode_WhenStreamNotReadable_ThrowsArgumentException()
+    {
+        using MemoryStream closed = new();
+        closed.Dispose();
+
+        Action act = () => ImageDecoder.Decode(closed);
+        act.Should().Throw<ArgumentException>();
     }
 }
 

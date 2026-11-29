@@ -37,7 +37,6 @@ public sealed class EconomyServiceTests
         Harness h = new(economy: null);
 
         h.Commerce.TryRollLoot(h.Player, "slime", 1, 1UL, Vector2.Zero).Should().BeFalse();
-        h.Commerce.IsEnabled.Should().BeFalse();
     }
 
     [Fact]

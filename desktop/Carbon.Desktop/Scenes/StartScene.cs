@@ -66,9 +66,6 @@ internal sealed class StartScene : MenuScene
         _model = new StartMenuModel(accounts);
     }
 
-    /// <summary>Gets the buttons on screen, in order (tests read this).</summary>
-    public IReadOnlyList<StartMenuAction> VisibleActions => _model.Actions;
-
     /// <summary>Gets the button with keyboard focus (tests read this).</summary>
     internal StartMenuAction Focus => _model.Focus;
 

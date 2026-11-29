@@ -157,6 +157,24 @@ public sealed class StaminaMeterTests
     }
 
     [Fact]
+    public void Restore_ClampsToMaxAndIgnoresNonPositiveOrFull()
+    {
+        StaminaMeter meter = new(20f);
+        meter.Restore(0f, Max).Should().BeFalse();
+        meter.Restore(-5f, Max).Should().BeFalse();
+        meter.Current.Should().Be(20f);
+
+        meter.Restore(30f, Max).Should().BeTrue();
+        meter.Current.Should().Be(50f);
+
+        meter.Restore(80f, Max).Should().BeTrue();
+        meter.Current.Should().Be(Max);
+
+        meter.Restore(10f, Max).Should().BeFalse();
+        meter.Current.Should().Be(Max);
+    }
+
+    [Fact]
     public void GetSwingCost_PerItemAndPerKind_UsesTheOverrideThenTheKindDefault()
     {
         s_testConfig.GetSwingCost(null).Should().Be(3f, "bare hand");

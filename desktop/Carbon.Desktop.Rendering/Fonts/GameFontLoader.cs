@@ -4,6 +4,7 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
@@ -29,36 +30,25 @@ public static class GameFontLoader
     private const int FallbackAtlasHeight = 6 * CellSize;
 
     /// <summary>Searches standard runtime directories for the game's bundled TrueType font.</summary>
-    public static string? TryFindFontPath()
-    {
-        string[] roots = [AppContext.BaseDirectory, Directory.GetCurrentDirectory()];
-        for (int i = 0; i < roots.Length; i++)
-        {
-            DirectoryInfo? cursor = new(roots[i]);
-            while (cursor is not null)
+    public static string? TryFindFontPath() =>
+        ResourcePathLocator.TryFind(
+            fontsDir =>
             {
-                string fontsDir = Path.Combine(cursor.FullName, "resources", "fonts");
-                if (Directory.Exists(fontsDir))
+                if (!Directory.Exists(fontsDir))
                 {
-                    string preferred = Path.Combine(fontsDir, "thaleah_fat.ttf");
-                    if (File.Exists(preferred))
-                    {
-                        return preferred;
-                    }
-
-                    string[] ttfFiles = Directory.GetFiles(fontsDir, "*.ttf");
-                    if (ttfFiles.Length > 0)
-                    {
-                        return ttfFiles[0];
-                    }
+                    return null;
                 }
 
-                cursor = cursor.Parent;
-            }
-        }
+                string preferred = Path.Combine(fontsDir, "thaleah_fat.ttf");
+                if (File.Exists(preferred))
+                {
+                    return preferred;
+                }
 
-        return null;
-    }
+                string[] ttfFiles = Directory.GetFiles(fontsDir, "*.ttf");
+                return ttfFiles.Length > 0 ? ttfFiles[0] : null;
+            },
+            "fonts");
 
     /// <summary>Searches standard runtime directories for <c>resources/fonts</c>.</summary>
     /// <returns>The fonts directory, or <see langword="null"/> when not found.</returns>

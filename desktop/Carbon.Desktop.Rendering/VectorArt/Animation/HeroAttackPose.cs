@@ -108,23 +108,21 @@ public static class HeroAttackPose
         if (p < cock)
         {
             float apex = HasApex(style) ? ApexShareOfAnticipation * cock : 0f;
-            return p < apex || apex <= 0f ? keys[0] : Lerp(keys[0], keys[1], KeyframeEasing.Apply(KeyframeEase.InOut, (p - apex) / MathF.Max(1e-4f, cock - apex)));
+            return p < apex || apex <= 0f ? keys[0] : float.Lerp(keys[0], keys[1], KeyframeEasing.Apply(KeyframeEase.InOut, (p - apex) / MathF.Max(1e-4f, cock - apex)));
         }
 
         if (p < impact)
         {
-            return Lerp(keys[1], keys[2], KeyframeEasing.Apply(KeyframeEase.Out, (p - cock) / MathF.Max(1e-4f, impact - cock)));
+            return float.Lerp(keys[1], keys[2], KeyframeEasing.Apply(KeyframeEase.Out, (p - cock) / MathF.Max(1e-4f, impact - cock)));
         }
 
         if (p < follow)
         {
-            return Lerp(keys[2], keys[3], KeyframeEasing.Apply(KeyframeEase.Out, (p - impact) / MathF.Max(1e-4f, follow - impact)));
+            return float.Lerp(keys[2], keys[3], KeyframeEasing.Apply(KeyframeEase.Out, (p - impact) / MathF.Max(1e-4f, follow - impact)));
         }
 
         return p < settle
-            ? Lerp(keys[3], keys[4], KeyframeEasing.Apply(KeyframeEase.InOut, (p - follow) / MathF.Max(1e-4f, settle - follow)))
+            ? float.Lerp(keys[3], keys[4], KeyframeEasing.Apply(KeyframeEase.InOut, (p - follow) / MathF.Max(1e-4f, settle - follow)))
             : keys[4];
     }
-
-    private static float Lerp(float a, float b, float t) => a + ((b - a) * t);
 }

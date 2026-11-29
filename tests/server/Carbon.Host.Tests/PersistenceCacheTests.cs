@@ -192,6 +192,59 @@ public sealed class PersistenceCacheTests
         _ = inner.FindCalls.Should().Be(2);
     }
 
+    [Fact]
+    public async Task RememberTokenStore_DeleteRemovedToken_DoesNotEvictLiveTokenOnNextInsert()
+    {
+        Guid accountId = Guid.NewGuid();
+        Bytes32 hash1 = CreateTokenHash(11);
+        Bytes32 hash2 = CreateTokenHash(12);
+        Bytes32 hash3 = CreateTokenHash(13);
+
+        RememberTokenRecord token1 = new(hash1, accountId, s_fixedUtc.AddDays(7));
+        RememberTokenRecord token2 = new(hash2, accountId, s_fixedUtc.AddDays(7));
+        RememberTokenRecord token3 = new(hash3, accountId, s_fixedUtc.AddDays(7));
+
+        RecordingRememberTokenStore inner = new();
+        using PersistenceMemoryCache cache = new();
+        CachedRememberTokenStore store = new(inner, cache.Cache);
+
+        await store.InsertAsync(token1, keepPerAccount: 2);
+        await store.InsertAsync(token2, keepPerAccount: 2);
+        _ = (await store.DeleteAsync(hash2)).Should().BeTrue();
+
+        // Inserting token3 should keep token1 cached (only 2 live tokens exist: token1 and token3).
+        await store.InsertAsync(token3, keepPerAccount: 2);
+
+        _ = (await store.FindAsync(hash1)).Should().BeSameAs(token1);
+        _ = (await store.FindAsync(hash3)).Should().BeSameAs(token3);
+        _ = inner.FindCalls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task RememberTokenStore_BoundsTrackedAccounts_AndCleansUpOnDelete()
+    {
+        RecordingRememberTokenStore inner = new();
+        using PersistenceMemoryCache cache = new();
+        CachedRememberTokenStore store = new(inner, cache.Cache, maxTrackedAccounts: 3);
+
+        List<Bytes32> hashes = [];
+        for (byte i = 1; i <= 6; i++)
+        {
+            Bytes32 hash = CreateTokenHash((byte)(100 + i));
+            hashes.Add(hash);
+            await store.InsertAsync(new RememberTokenRecord(hash, Guid.NewGuid(), s_fixedUtc.AddDays(7)), keepPerAccount: 2);
+        }
+
+        _ = store.TrackedAccountCount.Should().BeLessThanOrEqualTo(3);
+
+        for (int i = 0; i < hashes.Count; i++)
+        {
+            _ = await store.DeleteAsync(hashes[i]);
+        }
+
+        _ = store.TrackedAccountCount.Should().Be(0);
+    }
+
     private static Bytes32 CreateTokenHash(byte seed)
     {
         Span<byte> bytes = stackalloc byte[32];

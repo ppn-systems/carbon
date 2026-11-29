@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 
 namespace Carbon.Graphics.Fonts.Layout;
@@ -8,7 +7,7 @@ namespace Carbon.Graphics.Fonts.Layout;
 /// <summary>
 /// Contains the geometric dimensions and line statistics resulting from measuring a text span.
 /// </summary>
-public readonly struct TextMeasureResult : IEquatable<TextMeasureResult>
+public readonly record struct TextMeasureResult
 {
     /// <summary>
     /// Gets the maximum line width of the measured text in pixels.
@@ -42,26 +41,4 @@ public readonly struct TextMeasureResult : IEquatable<TextMeasureResult>
         this.Height = height;
         this.LineCount = lineCount;
     }
-
-    /// <inheritdoc/>
-    public bool Equals(TextMeasureResult other) =>
-        Math.Abs(this.Width - other.Width) < 0.0001f
-        && Math.Abs(this.Height - other.Height) < 0.0001f
-        && this.LineCount == other.LineCount;
-
-    /// <inheritdoc/>
-    public override bool Equals(object? obj) => obj is TextMeasureResult other && this.Equals(other);
-
-    /// <inheritdoc/>
-    public override int GetHashCode() => HashCode.Combine(this.Width, this.Height, this.LineCount);
-
-    /// <summary>
-    /// Compares two <see cref="TextMeasureResult"/> instances for equality.
-    /// </summary>
-    public static bool operator ==(TextMeasureResult left, TextMeasureResult right) => left.Equals(right);
-
-    /// <summary>
-    /// Compares two <see cref="TextMeasureResult"/> instances for inequality.
-    /// </summary>
-    public static bool operator !=(TextMeasureResult left, TextMeasureResult right) => !left.Equals(right);
 }

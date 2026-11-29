@@ -90,6 +90,9 @@ public static class CarbonUiPalette
     /// <summary>Muted forest fill for confirm/positive buttons.</summary>
     public static readonly ColorRgba ConfirmFill = new(34, 96, 68, 240);
 
+    /// <summary>Hovered muted forest fill for confirm/positive buttons.</summary>
+    public static readonly ColorRgba ConfirmHoverFill = new(44, 114, 82, 245);
+
     /// <summary>Muted forest border for confirm/positive buttons.</summary>
     public static readonly ColorRgba ConfirmBorder = new(96, 168, 128, 245);
 }

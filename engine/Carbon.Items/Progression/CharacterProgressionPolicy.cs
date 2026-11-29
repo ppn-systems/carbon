@@ -36,10 +36,6 @@ public static class CharacterProgressionPolicy
         return (ushort)Math.Max(0, total - state.GetTotalSpentSkillPoints());
     }
 
-    /// <summary>Resolves baseline Rank 1 specs for <paramref name="skillId"/> via <see cref="SkillCatalog"/>.</summary>
-    public static bool TryGetSkillSpec(ushort skillId, out SkillSpec spec) =>
-        TryGetSkillSpec(skillId, rank: 1, out spec);
-
     /// <summary>Resolves rank-scaled combat &amp; resource specs for <paramref name="skillId"/> via <see cref="SkillCatalog"/>.</summary>
     public static bool TryGetSkillSpec(ushort skillId, byte rank, out SkillSpec spec)
     {
@@ -51,29 +47,5 @@ public static class CharacterProgressionPolicy
 
         spec = def.EvaluateRank(rank);
         return true;
-    }
-
-    /// <summary>Returns MP cost, Stamina cost, cooldown seconds, and base name for <paramref name="skillId"/>.</summary>
-    public static bool TryGetSkillSpec(
-        ushort skillId,
-        out string displayName,
-        out float manaCost,
-        out float staminaCost,
-        out float cooldownSeconds)
-    {
-        if (TryGetSkillSpec(skillId, rank: 1, out SkillSpec spec))
-        {
-            displayName = spec.DisplayName;
-            manaCost = spec.ManaCost;
-            staminaCost = spec.StaminaCost;
-            cooldownSeconds = spec.CooldownSeconds;
-            return true;
-        }
-
-        displayName = string.Empty;
-        manaCost = 0f;
-        staminaCost = 0f;
-        cooldownSeconds = 0f;
-        return false;
     }
 }

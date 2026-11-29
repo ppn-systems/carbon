@@ -11,7 +11,7 @@ namespace Carbon.Graphics.Batching.Shaders;
 /// </summary>
 public static class BuiltinShaders
 {
-    private const string SPRITE_VERTEX_SHADER = """
+    private const string SpriteVertexShader = """
         #version 330 core
         layout(location = 0) in vec3 aPosition;
         layout(location = 1) in vec4 aColor;
@@ -30,7 +30,7 @@ public static class BuiltinShaders
         }
         """;
 
-    private const string SPRITE_FRAGMENT_SHADER = """
+    private const string SpriteFragmentShader = """
         #version 330 core
         in vec4 vColor;
         in vec2 vTexCoord;
@@ -45,7 +45,7 @@ public static class BuiltinShaders
         }
         """;
 
-    private const string COLOR_VERTEX_SHADER = """
+    private const string ColorVertexShader = """
         #version 330 core
         layout(location = 0) in vec3 aPosition;
         layout(location = 1) in vec4 aColor;
@@ -61,7 +61,7 @@ public static class BuiltinShaders
         }
         """;
 
-    private const string COLOR_FRAGMENT_SHADER = """
+    private const string ColorFragmentShader = """
         #version 330 core
         in vec4 vColor;
 
@@ -80,7 +80,7 @@ public static class BuiltinShaders
     /// <param name="stateCache">The pipeline state cache.</param>
     /// <returns>A new compiled and linked <see cref="Shader"/> instance.</returns>
     public static GlShader CreateSpriteShader(GL gl, GlStateCache stateCache) =>
-        new(gl, stateCache, SPRITE_VERTEX_SHADER, SPRITE_FRAGMENT_SHADER);
+        new(gl, stateCache, SpriteVertexShader, SpriteFragmentShader);
 
     /// <summary>
     /// Compiles and creates a new default colored geometry shader for procedural shapes and lines.
@@ -89,5 +89,5 @@ public static class BuiltinShaders
     /// <param name="stateCache">The pipeline state cache.</param>
     /// <returns>A new compiled and linked <see cref="GlShader"/> instance.</returns>
     public static GlShader CreateColorShader(GL gl, GlStateCache stateCache) =>
-        new(gl, stateCache, COLOR_VERTEX_SHADER, COLOR_FRAGMENT_SHADER);
+        new(gl, stateCache, ColorVertexShader, ColorFragmentShader);
 }

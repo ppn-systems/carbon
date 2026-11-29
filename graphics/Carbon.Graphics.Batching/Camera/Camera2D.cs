@@ -47,7 +47,7 @@ public sealed class Camera2D
         get => _zoom;
         set
         {
-            float clamped = MathF.Max(0.0001f, value);
+            float clamped = float.IsFinite(value) ? MathF.Max(0.0001f, value) : 0.0001f;
             if (_zoom != clamped)
             {
                 _zoom = clamped;
@@ -139,6 +139,11 @@ public sealed class Camera2D
     /// <returns>The corresponding world coordinate.</returns>
     public Vector2 ScreenToWorld(in Vector2 screenPosition)
     {
+        if (_viewportSize.X <= 0f || _viewportSize.Y <= 0f)
+        {
+            return Vector2.Zero;
+        }
+
         this.EnsureMatricesUpdated();
 
         // Convert screen coords [0, ViewportSize] to normalized device coordinates [-1, 1]
@@ -160,6 +165,11 @@ public sealed class Camera2D
     /// <returns>The screen pixel coordinate.</returns>
     public Vector2 WorldToScreen(in Vector2 worldPosition)
     {
+        if (_viewportSize.X <= 0f || _viewportSize.Y <= 0f)
+        {
+            return Vector2.Zero;
+        }
+
         this.EnsureMatricesUpdated();
 
         Vector4 world = new(worldPosition.X, worldPosition.Y, 0f, 1.0f);
@@ -246,6 +256,16 @@ public sealed class Camera2D
             return;
         }
 
+        if (_viewportSize.X <= 0f || _viewportSize.Y <= 0f)
+        {
+            _viewMatrix = Matrix4x4.Identity;
+            _projectionMatrix = Matrix4x4.Identity;
+            _viewProjectionMatrix = Matrix4x4.Identity;
+            _inverseViewProjectionMatrix = Matrix4x4.Identity;
+            _isDirty = false;
+            return;
+        }
+
         Matrix4x4 translationToOrigin = Matrix4x4.CreateTranslation(-_position.X, -_position.Y, 0f);
         Matrix4x4 rotation = Matrix4x4.CreateRotationZ(_rotation);
         Matrix4x4 scale = Matrix4x4.CreateScale(_zoom, _zoom, 1f);
@@ -256,10 +276,9 @@ public sealed class Camera2D
 
         _viewProjectionMatrix = _viewMatrix * _projectionMatrix;
 
-        if (Matrix4x4.Invert(_viewProjectionMatrix, out Matrix4x4 inverse))
-        {
-            _inverseViewProjectionMatrix = inverse;
-        }
+        _inverseViewProjectionMatrix = Matrix4x4.Invert(_viewProjectionMatrix, out Matrix4x4 inverse)
+            ? inverse
+            : Matrix4x4.Identity;
 
         _isDirty = false;
     }

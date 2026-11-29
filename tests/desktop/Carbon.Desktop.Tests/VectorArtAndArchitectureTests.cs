@@ -215,7 +215,6 @@ public sealed class VectorArtAndArchitectureTests
             {
                 ShowMinimap = false,
                 ShowCombatNumbers = false,
-                ShowKeybindHints = true,
                 CameraZoomPreset = 2,
             };
             saved.Save(tempCfg);
@@ -223,7 +222,6 @@ public sealed class VectorArtAndArchitectureTests
             UiSettings loaded = UiSettings.LoadOrDefault(tempCfg);
             loaded.ShowMinimap.Should().BeFalse();
             loaded.ShowCombatNumbers.Should().BeFalse();
-            loaded.ShowKeybindHints.Should().BeTrue();
             loaded.CameraZoomPreset.Should().Be(2);
         }
         finally
@@ -238,7 +236,6 @@ public sealed class VectorArtAndArchitectureTests
     [Fact]
     public void StandalonePlayerModals_ShouldCenterWithoutTabsOrCloseButtonsAndStayWithinViewport()
     {
-        IWorldReadModel fakeWorld = Substitute.For<IWorldReadModel>();
         InventoryModalWidget bag = new(new HudUiState());
         CharacterSheetModalWidget character = new();
         CraftingModalWidget crafting = new();
@@ -263,8 +260,8 @@ public sealed class VectorArtAndArchitectureTests
 
             Func<Vector2, bool>[] compactChecks =
             [
-                p => bag.ContainsPoint(fakeWorld, p, vw, vh),
-                p => character.ContainsPoint(fakeWorld, p, vw, vh),
+                p => bag.ContainsPoint(p, vw, vh),
+                p => character.ContainsPoint(p, vw, vh),
             ];
             foreach (Func<Vector2, bool> contains in compactChecks)
             {
@@ -277,8 +274,8 @@ public sealed class VectorArtAndArchitectureTests
 
             Func<Vector2, bool>[] wideChecks =
             [
-                p => crafting.ContainsPoint(fakeWorld, p, vw, vh),
-                p => skills.ContainsPoint(fakeWorld, p, vw, vh),
+                p => crafting.ContainsPoint(p, vw, vh),
+                p => skills.ContainsPoint(p, vw, vh),
             ];
             foreach (Func<Vector2, bool> contains in wideChecks)
             {

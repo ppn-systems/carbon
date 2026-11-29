@@ -97,4 +97,19 @@ public readonly record struct ColorRgba(byte R, byte G, byte B, byte A = 255)
     /// </summary>
     /// <returns>A vector containing (R, G, B, A) in [0.0, 1.0] range.</returns>
     public Vector4 ToVector4() => new(this.R / 255f, this.G / 255f, this.B / 255f, this.A / 255f);
+
+    /// <summary>
+    /// Returns a copy of this color with the alpha component replaced by <paramref name="alpha"/>.
+    /// </summary>
+    /// <param name="alpha">The new alpha component (0-255).</param>
+    /// <returns>A new <see cref="ColorRgba"/> instance with the specified alpha.</returns>
+    public ColorRgba WithAlpha(byte alpha) => new(this.R, this.G, this.B, alpha);
+
+    /// <summary>
+    /// Returns a copy of this color with its alpha component scaled by <paramref name="factor"/> clamped to [0.0, 1.0].
+    /// </summary>
+    /// <param name="factor">The normalized alpha scale factor.</param>
+    /// <returns>A new <see cref="ColorRgba"/> instance with scaled alpha.</returns>
+    public ColorRgba WithAlphaFactor(float factor) =>
+        new(this.R, this.G, this.B, (byte)(this.A * Math.Clamp(factor, 0f, 1f)));
 }

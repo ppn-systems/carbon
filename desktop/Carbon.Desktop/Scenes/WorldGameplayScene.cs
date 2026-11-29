@@ -224,7 +224,7 @@ public sealed class WorldGameplayScene : GameScene
             if (input.LeftClickPressed)
             {
                 Vector2 mouseScreen = input.MouseScreenPosition;
-                if (!_hudRenderer.IsPointInActiveModal(_session, mouseScreen, context.WindowWidth, context.WindowHeight))
+                if (!_hudRenderer.IsPointInActiveModal(mouseScreen, context.WindowWidth, context.WindowHeight))
                 {
                     _hudState.ShowSettingsModal = false;
                 }
@@ -330,7 +330,7 @@ public sealed class WorldGameplayScene : GameScene
             {
                 if (input.LeftClickPressed)
                 {
-                    if (!_hudRenderer.IsPointInActiveModal(_session, mouseScreen, context.WindowWidth, context.WindowHeight))
+                    if (!_hudRenderer.IsPointInActiveModal(mouseScreen, context.WindowWidth, context.WindowHeight))
                     {
                         if (_hudState.ReturnToInventoryOnClose)
                         {
@@ -357,7 +357,7 @@ public sealed class WorldGameplayScene : GameScene
             {
                 if (input.LeftClickPressed)
                 {
-                    if (!_hudRenderer.IsPointInActiveModal(_session, mouseScreen, context.WindowWidth, context.WindowHeight))
+                    if (!_hudRenderer.IsPointInActiveModal(mouseScreen, context.WindowWidth, context.WindowHeight))
                     {
                         _hudState.ShowPlayerModal = false;
                     }
@@ -371,7 +371,7 @@ public sealed class WorldGameplayScene : GameScene
             {
                 if (input.LeftClickPressed)
                 {
-                    if (!_hudRenderer.IsPointInActiveModal(_session, mouseScreen, context.WindowWidth, context.WindowHeight))
+                    if (!_hudRenderer.IsPointInActiveModal(mouseScreen, context.WindowWidth, context.WindowHeight))
                     {
                         _hudState.ShowPlayerModal = false;
                     }
@@ -391,7 +391,7 @@ public sealed class WorldGameplayScene : GameScene
             if (input.LeftClickPressed)
             {
                 if (_hudRenderer.TryHitTestModalCloseButton(mouseScreen, context.WindowWidth, context.WindowHeight) ||
-                    !_hudRenderer.IsPointInActiveModal(_session, mouseScreen, context.WindowWidth, context.WindowHeight))
+                    !_hudRenderer.IsPointInActiveModal(mouseScreen, context.WindowWidth, context.WindowHeight))
                 {
                     _hudState.ShowForgeModal = false;
                 }

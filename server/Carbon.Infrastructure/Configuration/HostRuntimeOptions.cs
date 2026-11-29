@@ -167,9 +167,19 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
 
         if (readEnv("CARBON_DB_PROVIDER") is { Length: > 0 } rawProvider && !string.IsNullOrWhiteSpace(rawProvider))
         {
-            copy.Provider = string.Equals(rawProvider.Trim(), "postgres", StringComparison.OrdinalIgnoreCase)
-                ? DatabaseProvider.Postgres
-                : DatabaseProvider.Sqlite;
+            string normalizedProvider = rawProvider.Trim();
+            if (string.Equals(normalizedProvider, "postgres", StringComparison.OrdinalIgnoreCase))
+            {
+                copy.Provider = DatabaseProvider.Postgres;
+            }
+            else if (string.Equals(normalizedProvider, "sqlite", StringComparison.OrdinalIgnoreCase))
+            {
+                copy.Provider = DatabaseProvider.Sqlite;
+            }
+            else
+            {
+                throw new InvalidOperationException("CARBON_DB_PROVIDER must be 'sqlite' or 'postgres'.");
+            }
         }
 
         if (readEnv("CARBON_DB_CONNECTION") is { Length: > 0 } conn && !string.IsNullOrWhiteSpace(conn))

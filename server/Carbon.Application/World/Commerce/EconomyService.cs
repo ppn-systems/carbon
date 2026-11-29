@@ -57,9 +57,6 @@ internal sealed class EconomyService
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
     }
 
-    /// <summary>Gets whether the world runs an economy (traders, loot tables, currency).</summary>
-    public bool IsEnabled => _economy() is not null;
-
     /// <summary>Maps a <see cref="WorldActorCatalog"/> monster archetype to its <c>loot.json</c> table id.</summary>
     /// <param name="archetypeId">Monster archetype id.</param>
     /// <returns>The loot table id, or <see langword="null"/> for actors without one.</returns>

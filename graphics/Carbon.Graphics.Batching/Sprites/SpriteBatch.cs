@@ -19,11 +19,11 @@ namespace Carbon.Graphics.Batching.Sprites;
 /// </summary>
 public sealed class SpriteBatch : IDisposable
 {
-    private const int MAX_BATCH_ITEMS = 4096;
-    private const int VERTICES_PER_ITEM = 4;
-    private const int INDICES_PER_ITEM = 6;
-    private const int MAX_VERTICES = MAX_BATCH_ITEMS * VERTICES_PER_ITEM;
-    private const int MAX_INDICES = MAX_BATCH_ITEMS * INDICES_PER_ITEM;
+    private const int MaxBatchItems = 4096;
+    private const int VerticesPerItem = 4;
+    private const int IndicesPerItem = 6;
+    private const int MaxVertices = MaxBatchItems * VerticesPerItem;
+    private const int MaxIndices = MaxBatchItems * IndicesPerItem;
 
     private readonly IGraphicsDevice _device;
     private readonly GlStateCache _stateCache;
@@ -32,9 +32,9 @@ public sealed class SpriteBatch : IDisposable
     private readonly VertexArray _vao;
     private readonly IShader _defaultShader;
 
-    private readonly SpriteBatchItem[] _items = new SpriteBatchItem[MAX_BATCH_ITEMS];
-    private readonly Vertex2D[] _vertexScratch = new Vertex2D[MAX_VERTICES];
-    private readonly int[] _sortIndices = new int[MAX_BATCH_ITEMS];
+    private readonly SpriteBatchItem[] _items = new SpriteBatchItem[MaxBatchItems];
+    private readonly Vertex2D[] _vertexScratch = new Vertex2D[MaxVertices];
+    private readonly int[] _sortIndices = new int[MaxBatchItems];
     private int _itemCount;
 
     private bool _hasBegun;
@@ -69,8 +69,8 @@ public sealed class SpriteBatch : IDisposable
         // Unbind any active VAO before allocating GPU buffers so GL_ELEMENT_ARRAY_BUFFER state cannot leak.
         _stateCache.BindVertexArray(0);
 
-        _vbo = new VertexBuffer<Vertex2D>(device.Gl, _stateCache, MAX_VERTICES, BufferUsage.DynamicDraw);
-        _ebo = new IndexBuffer(device.Gl, _stateCache, MAX_INDICES, DrawElementsType.UnsignedInt, BufferUsage.StaticDraw);
+        _vbo = new VertexBuffer<Vertex2D>(device.Gl, _stateCache, MaxVertices, BufferUsage.DynamicDraw);
+        _ebo = new IndexBuffer(device.Gl, _stateCache, MaxIndices, DrawElementsType.UnsignedInt, BufferUsage.StaticDraw);
         _vao = new VertexArray(device.Gl, _stateCache);
 
         _vao.AttachVertexBuffer(_vbo, Vertex2D.Layout);
@@ -93,11 +93,14 @@ public sealed class SpriteBatch : IDisposable
         in Matrix4x4? transformMatrix = null,
         IShader? customShader = null)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         if (_hasBegun)
         {
             throw new InvalidOperationException("SpriteBatch.Begin cannot be called again before End is called.");
         }
 
+        _itemCount = 0;
         _sortMode = sortMode;
         _blendState = blendState ?? BlendState.NonPremultiplied;
         _transformMatrix = transformMatrix ?? Matrix4x4.Identity;
@@ -179,6 +182,8 @@ public sealed class SpriteBatch : IDisposable
         float footY = 0f,
         int layer = 0)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         if (!_hasBegun)
         {
             throw new InvalidOperationException("SpriteBatch.Draw must be called between Begin and End.");
@@ -186,7 +191,7 @@ public sealed class SpriteBatch : IDisposable
 
         ArgumentNullException.ThrowIfNull(texture, nameof(texture));
 
-        if (_itemCount >= MAX_BATCH_ITEMS)
+        if (_itemCount >= MaxBatchItems)
         {
             this.Flush();
         }
@@ -269,6 +274,13 @@ public sealed class SpriteBatch : IDisposable
     /// </summary>
     public void Flush()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (!_hasBegun)
+        {
+            throw new InvalidOperationException("SpriteBatch.Flush must be called between Begin and End.");
+        }
+
         if (_itemCount == 0)
         {
             return;
@@ -307,6 +319,8 @@ public sealed class SpriteBatch : IDisposable
     /// </summary>
     public void End()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         if (!_hasBegun)
         {
             throw new InvalidOperationException("SpriteBatch.End called without matching Begin.");
@@ -336,7 +350,7 @@ public sealed class SpriteBatch : IDisposable
                 batchStart = i;
             }
 
-            int vBase = i * VERTICES_PER_ITEM;
+            int vBase = i * VerticesPerItem;
             _vertexScratch[vBase + 0] = _items[i].VertexTL;
             _vertexScratch[vBase + 1] = _items[i].VertexTR;
             _vertexScratch[vBase + 2] = _items[i].VertexBR;
@@ -377,7 +391,7 @@ public sealed class SpriteBatch : IDisposable
                 batchStart = i;
             }
 
-            int vBase = i * VERTICES_PER_ITEM;
+            int vBase = i * VerticesPerItem;
             _vertexScratch[vBase + 0] = _items[itemIndex].VertexTL;
             _vertexScratch[vBase + 1] = _items[itemIndex].VertexTR;
             _vertexScratch[vBase + 2] = _items[itemIndex].VertexBR;
@@ -394,19 +408,19 @@ public sealed class SpriteBatch : IDisposable
     {
         texture.Bind(0);
 
-        int vertexStart = itemStart * VERTICES_PER_ITEM;
-        int vertexCount = itemCount * VERTICES_PER_ITEM;
-        uint indexCount = (uint)(itemCount * INDICES_PER_ITEM);
+        int vertexStart = itemStart * VerticesPerItem;
+        int vertexCount = itemCount * VerticesPerItem;
+        uint indexCount = (uint)(itemCount * IndicesPerItem);
 
         _vbo.SetData(_vertexScratch.AsSpan(vertexStart, vertexCount), (uint)vertexStart, discardBuffer: itemStart == 0);
 
-        _device.DrawElements(PrimitiveType.Triangles, indexCount, DrawElementsType.UnsignedInt, (nuint)(itemStart * INDICES_PER_ITEM * sizeof(uint)));
+        _device.DrawElements(PrimitiveType.Triangles, indexCount, DrawElementsType.UnsignedInt, (nuint)(itemStart * IndicesPerItem * sizeof(uint)));
     }
 
     private void InitializeIndexBuffer()
     {
-        uint[] indices = new uint[MAX_INDICES];
-        for (uint i = 0, v = 0; i < MAX_INDICES; i += INDICES_PER_ITEM, v += VERTICES_PER_ITEM)
+        uint[] indices = new uint[MaxIndices];
+        for (uint i = 0, v = 0; i < MaxIndices; i += IndicesPerItem, v += VerticesPerItem)
         {
             indices[i + 0] = v + 0;
             indices[i + 1] = v + 1;
@@ -424,6 +438,10 @@ public sealed class SpriteBatch : IDisposable
     {
         if (!_disposed)
         {
+            _itemCount = 0;
+            _hasBegun = false;
+            _activeShader = _defaultShader;
+            Array.Clear(_items, 0, _items.Length);
             _vbo.Dispose();
             _ebo.Dispose();
             _vao.Dispose();
@@ -439,6 +457,10 @@ public sealed class SpriteBatch : IDisposable
 
         public SpriteItemComparer(SpriteBatchItem[] items) => _items = items;
 
-        public int Compare(int x, int y) => _items[x].SortKey.CompareTo(_items[y].SortKey);
+        public int Compare(int x, int y)
+        {
+            int cmp = _items[x].SortKey.CompareTo(_items[y].SortKey);
+            return cmp != 0 ? cmp : x.CompareTo(y);
+        }
     }
 }

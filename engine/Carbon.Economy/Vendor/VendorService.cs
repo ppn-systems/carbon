@@ -136,56 +136,6 @@ public sealed class VendorService
     }
 
     /// <summary>
-    /// Sells <paramref name="quantity"/> units from one specific slot (so equipped or chosen stacks are never touched implicitly).
-    /// </summary>
-    /// <param name="wallet">Seller wallet.</param>
-    /// <param name="inventory">Seller inventory.</param>
-    /// <param name="slotIndex">Slot to sell from.</param>
-    /// <param name="quantity">Positive quantity, at most the slot's quantity.</param>
-    /// <param name="tick">Simulation tick.</param>
-    /// <returns>The outcome; on failure nothing changed.</returns>
-    public EconomyResult TrySellSlot(Wallet wallet, InventoryContainer inventory, int slotIndex, int quantity, ulong tick = 0)
-    {
-        ArgumentNullException.ThrowIfNull(wallet);
-        ArgumentNullException.ThrowIfNull(inventory);
-        if (quantity <= 0 || (uint)slotIndex >= (uint)inventory.Capacity)
-        {
-            return EconomyResult.Fail(EconomyError.InvalidAmount);
-        }
-
-        ItemSlot slot = inventory.GetSlot(slotIndex);
-        if (slot.IsEmpty || slot.Quantity < quantity)
-        {
-            return EconomyResult.Fail(EconomyError.InsufficientItems);
-        }
-
-        if (!this.Prices.Items.TryGet(slot.ItemId, out _))
-        {
-            return EconomyResult.Fail(EconomyError.UnknownItem);
-        }
-
-        long unit = this.Prices.GetSellPrice(slot.ItemId);
-        if (unit <= 0)
-        {
-            return EconomyResult.Fail(EconomyError.NotForSale);
-        }
-
-        if (!TryMultiply(unit, quantity, out long total))
-        {
-            return EconomyResult.Fail(EconomyError.InvalidAmount);
-        }
-
-        EconomyResult paid = wallet.TryCredit(CurrencyKind.Gold, total, CurrencyReason.VendorSale, tick);
-        if (paid.IsOk)
-        {
-            int left = slot.Quantity - quantity;
-            inventory.SetSlot(slotIndex, left > 0 ? slot with { Quantity = left } : ItemSlot.Empty);
-        }
-
-        return paid;
-    }
-
-    /// <summary>
     /// Sells a whole basket of bag lines (ADR-025 D18): every line must name a distinct bag slot that still holds the
     /// item and units the player saw, every item must sell, and the server's total must equal
     /// <paramref name="expectedGold"/>. Then the wallet is paid and every slot is reduced together; on any failure nothing

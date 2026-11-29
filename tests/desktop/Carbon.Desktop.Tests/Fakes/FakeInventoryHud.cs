@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Items.Catalog;
 
@@ -32,7 +31,7 @@ internal sealed class FakeInventoryHud : IInventoryInputHud
 
     public void PushNotification(string message) => this.Notifications.Add(message);
 
-    public bool IsPointInActiveModal(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight) =>
+    public bool IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
         this.ShowPlayerModal && mousePos.Y >= 0f;
 
     public bool TryHitTestInventorySlot(Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort slotIndex)

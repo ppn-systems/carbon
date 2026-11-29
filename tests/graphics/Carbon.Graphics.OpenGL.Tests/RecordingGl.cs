@@ -23,19 +23,29 @@ internal static unsafe class RecordingGl
     /// <param name="HasData">Whether a data pointer was passed (orphaning passes none).</param>
     internal readonly record struct BufferCall(string Name, uint Target, long Offset, long Size, bool HasData);
 
+    /// <summary>One recorded GL state or program call.</summary>
+    internal readonly record struct StateCall(string Name, uint Arg0, uint Arg1 = 0);
+
     private static readonly StubContext s_context = new();
 
     [ThreadStatic]
     private static List<BufferCall>? s_calls;
 
+    [ThreadStatic]
+    private static List<StateCall>? s_stateCalls;
+
     /// <summary>Gets the calls recorded on this thread since <see cref="Create"/>.</summary>
     public static List<BufferCall> Calls => s_calls ??= [];
+
+    /// <summary>Gets the state/program calls recorded on this thread since <see cref="Create"/>.</summary>
+    public static List<StateCall> StateCalls => s_stateCalls ??= [];
 
     /// <summary>Creates a recording GL and clears the recorded calls.</summary>
     /// <returns>The GL.</returns>
     public static GL Create()
     {
         Calls.Clear();
+        StateCalls.Clear();
         return new GL(s_context);
     }
 
@@ -60,6 +70,27 @@ internal static unsafe class RecordingGl
     }
 
     [UnmanagedCallersOnly]
+    private static void DepthMask(byte flag) =>
+        StateCalls.Add(new StateCall("glDepthMask", flag));
+
+    [UnmanagedCallersOnly]
+    private static void DepthFunc(uint func) =>
+        StateCalls.Add(new StateCall("glDepthFunc", func));
+
+    [UnmanagedCallersOnly]
+    private static void BlendFuncSeparate(uint srcRgb, uint dstRgb, uint srcAlpha, uint dstAlpha)
+    {
+        _ = dstRgb;
+        _ = srcAlpha;
+        _ = dstAlpha;
+        StateCalls.Add(new StateCall("glBlendFuncSeparate", srcRgb));
+    }
+
+    [UnmanagedCallersOnly]
+    private static void UseProgram(uint program) =>
+        StateCalls.Add(new StateCall("glUseProgram", program));
+
+    [UnmanagedCallersOnly]
     private static nint Noop() => 0;
 
     private sealed class StubContext : INativeContext
@@ -69,6 +100,10 @@ internal static unsafe class RecordingGl
             "glBufferData" => (nint)(delegate* unmanaged<uint, nint, void*, uint, void>)&BufferData,
             "glBufferSubData" => (nint)(delegate* unmanaged<uint, nint, nint, void*, void>)&BufferSubData,
             "glGenBuffers" => (nint)(delegate* unmanaged<int, uint*, void>)&GenBuffers,
+            "glDepthMask" => (nint)(delegate* unmanaged<byte, void>)&DepthMask,
+            "glDepthFunc" => (nint)(delegate* unmanaged<uint, void>)&DepthFunc,
+            "glBlendFuncSeparate" => (nint)(delegate* unmanaged<uint, uint, uint, uint, void>)&BlendFuncSeparate,
+            "glUseProgram" => (nint)(delegate* unmanaged<uint, void>)&UseProgram,
             _ => (nint)(delegate* unmanaged<nint>)&Noop,
         };
 

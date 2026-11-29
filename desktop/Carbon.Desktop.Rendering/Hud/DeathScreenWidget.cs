@@ -57,7 +57,7 @@ internal sealed class DeathScreenWidget
         skin.DrawWindow(spriteBatch, new RectangleF(x, y, PanelWidth, PanelHeight), CarbonUiPalette.DangerBorder, bodyAlpha: 240);
         RectangleF button = GetRespawnButtonRect(viewportWidth, viewportHeight);
         bool hover = !pending && mouse is Vector2 m && button.Contains(in m);
-        ColorRgba fill = pending ? CarbonUiPalette.CardFill : (hover ? new ColorRgba(48, 128, 90, 250) : CarbonUiPalette.ConfirmFill);
+        ColorRgba fill = pending ? CarbonUiPalette.CardFill : (hover ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill);
         skin.DrawButton(spriteBatch, in button, fill, CarbonUiPalette.ConfirmBorder);
     }
 

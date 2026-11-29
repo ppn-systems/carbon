@@ -36,7 +36,7 @@ public sealed class ChunkMesh2D : IDisposable
     /// <summary>
     /// Gets the number of indices in this chunk mesh.
     /// </summary>
-    public uint IndexCount => _ebo.IndexCount;
+    public uint IndexCount { get; }
 
     /// <summary>
     /// Gets a value indicating whether this chunk contains no geometry.
@@ -61,6 +61,7 @@ public sealed class ChunkMesh2D : IDisposable
         _device = device ?? throw new ArgumentNullException(nameof(device));
         this.TextureAtlas = textureAtlas ?? throw new ArgumentNullException(nameof(textureAtlas));
         this.WorldBounds = worldBounds;
+        this.IndexCount = (uint)indices.Length;
 
         GlStateCache stateCache = device is GraphicsDevice concrete
             ? concrete.StateCache

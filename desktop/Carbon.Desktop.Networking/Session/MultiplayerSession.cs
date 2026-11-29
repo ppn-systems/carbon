@@ -143,7 +143,6 @@ public sealed partial class MultiplayerSession : IWorldSession
     private LocalStatusEffect[] _localStatusEffects = [];
     private volatile StatusEffectCatalog _statusEffectDefinitions = StatusEffectCatalog.Empty;
     private ActionState _currentAction = ActionState.None;
-    private byte _comboStep;
     private AttackComboCounter _combo;
     private float _comboClock;
     private ulong _lockedTargetNetworkId;

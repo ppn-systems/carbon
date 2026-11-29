@@ -183,7 +183,7 @@ internal sealed class StatusEffectStripWidget
 
         LocalStatusEffect effect = effects[selected];
         _panelLines.Add(effect.IsTimed
-            ? _remaining.Format("status_effects.remaining", new TextArg("time", FormatTime(_remainingTime, effect.RemainingSeconds)))
+            ? _remaining.Format("status_effects.remaining", new TextArg("time", DurationTextFormatter.Format(_remainingTime, effect.RemainingSeconds)))
             : GameText.Get("status_effects.while_active"));
         if (def.MaxLevel > 1 || effect.Level > 1)
         {
@@ -289,7 +289,7 @@ internal sealed class StatusEffectStripWidget
 
             if (effect.IsTimed)
             {
-                string countdown = FormatShortTime(_countdowns[i], effect.RemainingSeconds);
+                string countdown = DurationTextFormatter.FormatShort(_countdowns[i], effect.RemainingSeconds);
                 // The next row (or the toasts) sits right under each icon, so the countdown goes inside it, bottom left.
                 spriteBatch.DrawOutlinedString(font, countdown, new Vector2(rect.X + 2f, rect.Y + rect.Height - 13f), CarbonUiPalette.TextPrimary, outline, 1, 0.75f);
             }
@@ -308,24 +308,6 @@ internal sealed class StatusEffectStripWidget
 
     /// <summary>Gets the level numeral drawn on an icon (bottom right), or <see langword="null"/> for level I.</summary>
     internal string? IconNumeral(in LocalStatusEffect effect) => _levels.IconNumeral(effect.Level);
-
-    /// <summary>Formats seconds with the shared <c>[time]</c> keys into <paramref name="cache"/>.</summary>
-    internal static string FormatTime(CachedText cache, float seconds)
-    {
-        int total = (int)MathF.Ceiling(MathF.Max(0f, seconds));
-        return total >= 60
-            ? cache.Format("time.minutes", new TextArg("minutes", (int)MathF.Ceiling(total / 60f)))
-            : cache.Format("time.seconds", new TextArg("seconds", total));
-    }
-
-    /// <summary>Formats seconds compactly for the label under an icon (<c>[status_effects] short.*</c>).</summary>
-    internal static string FormatShortTime(CachedText cache, float seconds)
-    {
-        int total = (int)MathF.Ceiling(MathF.Max(0f, seconds));
-        return total >= 60
-            ? cache.Format("status_effects.short.minutes", new TextArg("minutes", (int)MathF.Ceiling(total / 60f)))
-            : cache.Format("status_effects.short.seconds", new TextArg("seconds", total));
-    }
 
     private static string ResolveSource(IWorldReadModel world, in LocalStatusEffect effect) =>
         (StatusSource)effect.SourceKind switch
@@ -380,7 +362,7 @@ internal sealed class StatusEffectStripWidget
             return _magnitude.Format(
                 "status_effects.magnitude.damage",
                 new TextArg("amount", effect.Magnitude, MathF.Round(effect.Magnitude) == effect.Magnitude ? 0 : 2),
-                new TextArg("interval", FormatTime(_interval, def.TickIntervalSeconds)));
+                new TextArg("interval", DurationTextFormatter.Format(_interval, def.TickIntervalSeconds)));
         }
 
         if (def.DamageDealtMultiplier != 1f)
@@ -437,7 +419,7 @@ internal sealed class StatusEffectStripWidget
         LocalStatusEffect effect = effects[_hovered];
         string name = _levels.NameWithLevel(_names.Text(def.Key, def.Key), effect.Level);
         _tooltipText = effect.IsTimed
-            ? _tooltip.Format("status_effects.tooltip", new TextArg("name", name), new TextArg("time", FormatTime(_tooltipTime, effect.RemainingSeconds)))
+            ? _tooltip.Format("status_effects.tooltip", new TextArg("name", name), new TextArg("time", DurationTextFormatter.Format(_tooltipTime, effect.RemainingSeconds)))
             : _tooltip.Format("status_effects.tooltip_untimed", new TextArg("name", name));
         float width = font.MeasureString(_tooltipText, TextLayoutOptions.Default, 1f).Width + 16f;
         _tooltipBox = StatusEffectStripLayout.Tooltip(width, _hovered, viewportWidth, this.ShowMinimap);

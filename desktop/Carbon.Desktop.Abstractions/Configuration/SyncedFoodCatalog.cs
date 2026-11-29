@@ -2,7 +2,6 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -100,13 +99,5 @@ public sealed class SyncedFoodCatalog
     /// <summary>Formats a duration as <c>"1h 05m"</c>, <c>"12m"</c> or <c>"45s"</c>.</summary>
     /// <param name="seconds">Duration in seconds.</param>
     /// <returns>The formatted duration.</returns>
-    public static string FormatDuration(float seconds)
-    {
-        int total = (int)MathF.Ceiling(MathF.Max(0f, seconds));
-        return total >= 3600
-            ? GameText.Format("time.hours_minutes", new TextArg("hours", total / 3600), new TextArg("minutes", (total % 3600 / 60).ToString("00", CultureInfo.InvariantCulture)))
-            : total >= 60
-                ? GameText.Format("time.minutes", new TextArg("minutes", (int)MathF.Ceiling(total / 60f)))
-                : GameText.Format("time.seconds", new TextArg("seconds", total));
-    }
+    public static string FormatDuration(float seconds) => DurationTextFormatter.Format(seconds);
 }

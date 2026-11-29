@@ -390,7 +390,6 @@ public sealed partial class MultiplayerSession
             _damageVignetteTimer = 0f;
             _localStatusEffects = [];
             _currentAction = ActionState.None;
-            _comboStep = 0;
             _combo.Reset();
 
             _worldSeed = enter.WorldSeed;

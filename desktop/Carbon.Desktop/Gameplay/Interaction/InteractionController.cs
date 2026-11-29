@@ -33,7 +33,7 @@ internal sealed class InteractionController(IWorldSession session)
     private const float TalkRadius = 150f;
 
     /// <summary>UI: distance in world pixels within which a forge (anvil or forge artisan) can be used.</summary>
-    private const float ForgeRadius = 175f;
+    private const float ForgeRadius = StationReach.NpcPx;
 
     /// <summary>UI: distance in tiles from the player to a door's centre within which it can be opened or closed.</summary>
     private const float DoorRadiusTiles = 2.5f;

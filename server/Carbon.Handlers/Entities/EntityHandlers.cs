@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
@@ -95,13 +96,14 @@ public sealed partial class EntityHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitAllocateCharacterPointAsync(
             connectionId,
             context.Packet.Kind,
             context.Packet.TargetId,
             context.Packet.Amount).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.AllocateCharacterPoint).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.AllocateCharacterPoint, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1205</c>. Starts resting (bed sleep or sitting) or stands the player up (ADR-018).</summary>
@@ -114,9 +116,10 @@ public sealed partial class EntityHandlers
 
         bool rest = context.Packet.Rest;
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitSetRestingAsync(connectionId, rest).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.RestRequest).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.RestRequest, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4079</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
@@ -128,8 +131,9 @@ public sealed partial class EntityHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitRespawnAsync(connectionId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.RespawnRequest).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.RespawnRequest, ct).ConfigureAwait(false);
     }
 }

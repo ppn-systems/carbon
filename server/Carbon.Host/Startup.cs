@@ -13,9 +13,11 @@ using Carbon.Handlers.Maps;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Maps.Networking;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.Options;
+using Nalix.Framework.Memory.Pools;
 using Nalix.Hosting;
 using Nalix.Hosting.Protocols;
 using Nalix.Network.Options;
@@ -37,7 +39,6 @@ internal static class Startup
         HostRuntimeOptions options,
         IAuthService authService,
         IAuthoritativeWorld world,
-        WorldOutboundSink outboundSink,
         SessionTransportRegistry transportRegistry,
         ILogger logger,
         ConfigRepository? config = null)
@@ -45,11 +46,10 @@ internal static class Startup
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(authService);
         ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(outboundSink);
         ArgumentNullException.ThrowIfNull(transportRegistry);
         ArgumentNullException.ThrowIfNull(logger);
 
-        SeedDefaultNetworkOptions(ConfigurationManager.Instance);
+        ConfigureObjectPools();
 
         ConfigRepository configRepository = config ?? ConfigRepository.CreateEmpty();
         ConfigManifestBroadcaster broadcaster = new(configRepository, transportRegistry, logger);
@@ -161,6 +161,15 @@ internal static class Startup
 
         manager.Flush();
         manager.ReloadAll();
+    }
+
+    private static void ConfigureObjectPools()
+    {
+        _ = ObjectPool.Default.SetMaxCapacity<DeltaColumns>(256);
+        _ = ObjectPool.Default.SetMaxCapacity<StatusEffectColumns>(128);
+        _ = ObjectPool.Default.SetMaxCapacity<CooldownColumns>(128);
+        _ = ObjectPool.Default.SetMaxCapacity<TraderStockColumns>(64);
+        _ = ObjectPool.Default.SetMaxCapacity<ChunkDeltaColumns>(64);
     }
 
     private static bool ContainsSection(string filePath, string sectionHeader)

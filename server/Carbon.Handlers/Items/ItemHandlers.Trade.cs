@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
@@ -32,12 +33,13 @@ public sealed partial class ItemHandlers
 
         // Captured before the first await: the pooled context may be recycled while suspended (audit TS-4).
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         ulong trader = context.Packet.TraderNetworkId;
         WorldMutationOutcome outcome = await _world.Trade.SubmitTraderOpenAsync(connectionId, trader).ConfigureAwait(false);
         if (outcome.Status != OpStatus.Ok)
         {
-            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.TraderOpen).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.TraderOpen, ct).ConfigureAwait(false);
         }
     }
 
@@ -52,6 +54,7 @@ public sealed partial class ItemHandlers
 
         // Copied before the first await: the pooled packet and its lists may be recycled while suspended.
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         IConnection connection = context.Connection;
         TraderSellBatchRequest p = context.Packet;
         ulong trader = p.TraderNetworkId;
@@ -65,7 +68,8 @@ public sealed partial class ItemHandlers
                 sender,
                 trader,
                 TradeBatchKind.Sell,
-                new WorldMutationOutcome(OpStatus.Invalid, new TradeBatchReceipt(TradeBatchError.InvalidRequest, byte.MaxValue).Pack())).ConfigureAwait(false);
+                new WorldMutationOutcome(OpStatus.Invalid, new TradeBatchReceipt(TradeBatchError.InvalidRequest, byte.MaxValue).Pack()),
+                ct).ConfigureAwait(false);
             return;
         }
 
@@ -77,7 +81,7 @@ public sealed partial class ItemHandlers
             [.. itemIds],
             [.. quantities],
             p.ExpectedGold).ConfigureAwait(false);
-        await ReplyBatchAsync(sender, trader, TradeBatchKind.Sell, outcome).ConfigureAwait(false);
+        await ReplyBatchAsync(sender, trader, TradeBatchKind.Sell, outcome, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4053</c>. Buys a whole cart, all or nothing; replies with <see cref="TraderBatchResult"/> (ADR-025 D18).</summary>
@@ -90,6 +94,7 @@ public sealed partial class ItemHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         IConnection connection = context.Connection;
         TraderBuyBatchRequest p = context.Packet;
         ulong trader = p.TraderNetworkId;
@@ -103,7 +108,8 @@ public sealed partial class ItemHandlers
                 sender,
                 trader,
                 TradeBatchKind.Buy,
-                new WorldMutationOutcome(OpStatus.Invalid, new TradeBatchReceipt(TradeBatchError.InvalidRequest, byte.MaxValue).Pack())).ConfigureAwait(false);
+                new WorldMutationOutcome(OpStatus.Invalid, new TradeBatchReceipt(TradeBatchError.InvalidRequest, byte.MaxValue).Pack()),
+                ct).ConfigureAwait(false);
             return;
         }
 
@@ -116,10 +122,10 @@ public sealed partial class ItemHandlers
             [.. itemIds],
             [.. quantities],
             p.ExpectedGold).ConfigureAwait(false);
-        await ReplyBatchAsync(sender, trader, TradeBatchKind.Buy, outcome).ConfigureAwait(false);
+        await ReplyBatchAsync(sender, trader, TradeBatchKind.Buy, outcome, ct).ConfigureAwait(false);
     }
 
-    private static async Task ReplyBatchAsync(IPacketSender sender, ulong trader, TradeBatchKind kind, WorldMutationOutcome outcome)
+    private static async Task ReplyBatchAsync(IPacketSender sender, ulong trader, TradeBatchKind kind, WorldMutationOutcome outcome, CancellationToken ct)
     {
         TradeBatchReceipt receipt = TradeBatchReceipt.Unpack(outcome.Revision);
         using PacketScope<TraderBatchResult> lease = PacketFactory<TraderBatchResult>.Acquire();
@@ -129,6 +135,6 @@ public sealed partial class ItemHandlers
         reply.Status = outcome.Status;
         reply.Error = outcome.Status == OpStatus.Ok ? TradeBatchError.None : receipt.Error;
         reply.Line = outcome.Status == OpStatus.Ok ? TraderBatchResult.NoLine : receipt.Line;
-        await sender.ReplyAsync(reply).ConfigureAwait(false);
+        await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 }

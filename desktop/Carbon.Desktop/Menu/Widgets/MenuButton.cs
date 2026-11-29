@@ -167,7 +167,7 @@ internal sealed class MenuButton
         (ColorRgba rest, ColorRgba hot, ColorRgba down, ColorRgba border) = this.Style switch
         {
             MenuButtonStyle.PrimaryGold => (new ColorRgba(70, 58, 36, 240), new ColorRgba(104, 86, 52, 248), new ColorRgba(56, 46, 30, 248), CarbonUiPalette.BorderActive),
-            MenuButtonStyle.SecondaryEmerald => (CarbonUiPalette.ConfirmFill, new ColorRgba(46, 124, 88, 248), new ColorRgba(26, 72, 50, 248), CarbonUiPalette.ConfirmBorder),
+            MenuButtonStyle.SecondaryEmerald => (CarbonUiPalette.ConfirmFill, CarbonUiPalette.ConfirmHoverFill, new ColorRgba(26, 72, 50, 248), CarbonUiPalette.ConfirmBorder),
             MenuButtonStyle.DangerRed => (CarbonUiPalette.DangerFill, new ColorRgba(156, 46, 52, 248), new ColorRgba(100, 28, 34, 248), CarbonUiPalette.DangerBorder),
             MenuButtonStyle.NeutralSlate => (CarbonUiPalette.CardFill, CarbonUiPalette.SlotHoverFill, CarbonUiPalette.SlotSelectedFill, CarbonUiPalette.BorderSubtle),
             _ => throw new InvalidOperationException($"Unknown button style {this.Style}."),

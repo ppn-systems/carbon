@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Rendering.VectorArt;
 
@@ -18,23 +19,7 @@ public static class VectorArtValidator
             return Path.GetFullPath(hintDirectory);
         }
 
-        string[] startDirs = [AppContext.BaseDirectory, Directory.GetCurrentDirectory()];
-        for (int s = 0; s < startDirs.Length; s++)
-        {
-            DirectoryInfo? cursor = new(startDirs[s]);
-            while (cursor is not null)
-            {
-                string direct = Path.Combine(cursor.FullName, "resources", "art");
-                if (File.Exists(Path.Combine(direct, "catalog.cvg.json")))
-                {
-                    return direct;
-                }
-
-                cursor = cursor.Parent;
-            }
-        }
-
-        return null;
+        return ResourcePathLocator.TryFindDirectory("catalog.cvg.json", "art");
     }
 
     /// <summary>Loads, compiles, and verifies all <c>.cvg.json</c> assets in <paramref name="artRoot"/>.</summary>

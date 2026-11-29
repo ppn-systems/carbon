@@ -16,6 +16,8 @@ namespace Carbon.Graphics.Fonts.Rendering;
 /// </summary>
 public sealed class BitmapFont : IDisposable
 {
+    private bool _disposed;
+
     /// <summary>
     /// Gets the friendly identifier or family name of this font.
     /// </summary>
@@ -80,8 +82,11 @@ public sealed class BitmapFont : IDisposable
     /// <param name="options">Layout constraints and spacing options.</param>
     /// <param name="scale">Scale multiplier (default 1.0).</param>
     /// <returns>The measured bounds and line count.</returns>
-    public TextMeasureResult MeasureString(ReadOnlySpan<char> text, in TextLayoutOptions options, float scale = 1.0f) =>
-        TextLayoutEngine.Measure(this.Atlas, this.Metrics, text, options, scale);
+    public TextMeasureResult MeasureString(ReadOnlySpan<char> text, in TextLayoutOptions options, float scale = 1.0f)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return TextLayoutEngine.Measure(this.Atlas, this.Metrics, text, options, scale);
+    }
 
     /// <summary>
     /// Measures the dimensions of the given text with optional max width and word wrapping.
@@ -91,8 +96,11 @@ public sealed class BitmapFont : IDisposable
     /// <param name="wordWrap">Whether word wrapping is enabled.</param>
     /// <param name="scale">Scale multiplier (default 1.0).</param>
     /// <returns>The measured bounds and line count.</returns>
-    public TextMeasureResult MeasureString(ReadOnlySpan<char> text, float maxWidth = 0f, bool wordWrap = false, float scale = 1.0f) =>
-        TextLayoutEngine.Measure(this.Atlas, this.Metrics, text, new TextLayoutOptions(maxWidth, wordWrap), scale);
+    public TextMeasureResult MeasureString(ReadOnlySpan<char> text, float maxWidth = 0f, bool wordWrap = false, float scale = 1.0f)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return TextLayoutEngine.Measure(this.Atlas, this.Metrics, text, new TextLayoutOptions(maxWidth, wordWrap), scale);
+    }
 
     /// <summary>
     /// Parses an AngelCode BMFont text descriptor format (.fnt) and constructs a complete <see cref="BitmapFont"/>.
@@ -211,6 +219,10 @@ public sealed class BitmapFont : IDisposable
 
         BitmapFontAtlas atlas = new(texture);
         int cols = (int)texture.Width / cellWidth;
+        if (cols <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(cellWidth), "Cell width must not exceed texture width.");
+        }
 
         for (int i = 0; i < characterSet.Length; i++)
         {
@@ -274,5 +286,13 @@ public sealed class BitmapFont : IDisposable
     /// <summary>
     /// Disposes the underlying font atlas texture.
     /// </summary>
-    public void Dispose() => this.Texture.Dispose();
+    public void Dispose()
+    {
+        if (!_disposed)
+        {
+            this.Texture.Dispose();
+            _disposed = true;
+            GC.SuppressFinalize(this);
+        }
+    }
 }

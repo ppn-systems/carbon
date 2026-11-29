@@ -20,13 +20,6 @@ namespace Carbon.Desktop.Rendering.Hud;
 /// </summary>
 internal sealed class SettingsModalWidget
 {
-    private enum SettingsPage : byte
-    {
-        Menu = 0,
-        Options = 1,
-        Controls = 2,
-    }
-
     private const float MenuPanelW = 440f;
     private const float MenuPanelH = 252f;
     private const float OptionsPanelW = 580f;
@@ -65,8 +58,13 @@ internal sealed class SettingsModalWidget
 
     private SettingsPage _page = SettingsPage.Menu;
 
-    /// <summary>Selects the Game Menu (<c>0</c>), Options (<c>1</c>), or Controls (<c>2</c>) page.</summary>
-    public void SelectTab(int tab) => _page = (SettingsPage)Math.Clamp(tab, 0, 2);
+    /// <summary>Gets the active page of the Settings modal (for tests).</summary>
+    internal SettingsPage CurrentPage => _page;
+
+    /// <summary>Selects the Game Menu, Options, or Controls page.</summary>
+    /// <param name="page">Target settings page.</param>
+    public void SelectTab(SettingsPage page) =>
+        _page = page is >= SettingsPage.Menu and <= SettingsPage.Controls ? page : SettingsPage.Menu;
 
     /// <summary>Returns from Options or Controls directly back to Game Menu; returns <see langword="false"/> on Game Menu.</summary>
     public bool HandleEscape()
@@ -196,7 +194,7 @@ internal sealed class SettingsModalWidget
             skin.DrawButton(
                 spriteBatch,
                 in backBtn,
-                backHover ? new ColorRgba(44, 114, 82, 245) : CarbonUiPalette.ConfirmFill,
+                backHover ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill,
                 CarbonUiPalette.ConfirmBorder);
 
             DrawNeutralMenuButton(spriteBatch, skin, GetMenuOptionsRect(ox, oy), mouseScreenPos);
@@ -243,7 +241,7 @@ internal sealed class SettingsModalWidget
         skin.DrawButton(
             spriteBatch,
             in doneRect,
-            hoverDone ? new ColorRgba(44, 114, 82, 245) : CarbonUiPalette.ConfirmFill,
+            hoverDone ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill,
             CarbonUiPalette.ConfirmBorder);
     }
 

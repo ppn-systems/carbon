@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -63,31 +62,6 @@ public sealed class LandmarkPlanContext
 
     /// <summary>Adds a world tile the server paves with a floor structure.</summary>
     public void AddPaved(int tileX, int tileY) => _paved.Add((tileX, tileY));
-
-    /// <summary>Returns whether a rectangle (tile units) comes within <paramref name="margin"/> of a dirt path's edge.</summary>
-    public bool NearPath(float minX, float minY, float maxX, float maxY, float margin)
-    {
-        foreach (LandmarkPath p in _paths)
-        {
-            float reach = (p.Width * 0.5f) + margin;
-            float length = MathF.Sqrt(((p.X1 - p.X0) * (p.X1 - p.X0)) + ((p.Y1 - p.Y0) * (p.Y1 - p.Y0)));
-            int steps = Math.Max(1, (int)MathF.Ceiling(length * 4f));
-            for (int k = 0; k <= steps; k++)
-            {
-                float t = k / (float)steps;
-                float px = p.X0 + ((p.X1 - p.X0) * t);
-                float py = p.Y0 + ((p.Y1 - p.Y0) * t);
-                float ex = Math.Clamp(px, minX, maxX) - px;
-                float ey = Math.Clamp(py, minY, maxY) - py;
-                if ((ex * ex) + (ey * ey) <= reach * reach)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
 
     /// <summary>Samples the pure terrain at a world tile.</summary>
     public MapTile SampleTile(int tileX, int tileY) => _tiles.SampleTile(tileX, tileY);

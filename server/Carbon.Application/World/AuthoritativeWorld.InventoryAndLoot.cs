@@ -125,11 +125,6 @@ public sealed partial class AuthoritativeWorld
             return OpStatus.Invalid;
         }
 
-        if (!_itemRules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
-        {
-            return OpStatus.NotFound;
-        }
-
         PlayerStatsSnapshot statsSnap;
         CooldownEntry[]? cooldowns;
         (ushort SlotIndex, ItemSlot Slot)[] modifiedCopy;
@@ -139,6 +134,11 @@ public sealed partial class AuthoritativeWorld
         ulong walletSequence;
         lock (_gate)
         {
+            if (!_itemRules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
+            {
+                return OpStatus.NotFound;
+            }
+
             if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 state.IsDead ||
                 !_simulation.Entities.HasTransform(state.Entity))

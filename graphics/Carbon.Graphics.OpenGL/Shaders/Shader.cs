@@ -36,36 +36,60 @@ public sealed class Shader : IShader
         ArgumentException.ThrowIfNullOrWhiteSpace(fragmentSource, nameof(fragmentSource));
 
         uint vertexShader = this.CompileShaderStage(ShaderType.VertexShader, vertexSource);
-        uint fragmentShader = this.CompileShaderStage(ShaderType.FragmentShader, fragmentSource);
+        uint fragmentShader = 0;
+        uint program = 0;
 
-        this.Handle = _gl.CreateProgram();
-        if (this.Handle == 0)
+        try
         {
+            fragmentShader = this.CompileShaderStage(ShaderType.FragmentShader, fragmentSource);
+
+            program = _gl.CreateProgram();
+            if (program == 0)
+            {
+                throw new InvalidOperationException("Failed to create OpenGL shader program.");
+            }
+
+            _gl.AttachShader(program, vertexShader);
+            _gl.AttachShader(program, fragmentShader);
+            _gl.LinkProgram(program);
+
+            _gl.GetProgram(program, ProgramPropertyARB.LinkStatus, out int linkStatus);
+            if (linkStatus == 0)
+            {
+                string infoLog = _gl.GetProgramInfoLog(program);
+                throw new InvalidOperationException($"Shader program linking failed: {infoLog}");
+            }
+
+            _gl.DetachShader(program, vertexShader);
+            _gl.DetachShader(program, fragmentShader);
             _gl.DeleteShader(vertexShader);
             _gl.DeleteShader(fragmentShader);
-            throw new InvalidOperationException("Failed to create OpenGL shader program.");
+            vertexShader = 0;
+            fragmentShader = 0;
+
+            this.Handle = program;
+            _uniformCache = new ShaderUniformCache(_gl, this.Handle);
         }
-
-        _gl.AttachShader(this.Handle, vertexShader);
-        _gl.AttachShader(this.Handle, fragmentShader);
-        _gl.LinkProgram(this.Handle);
-
-        _gl.GetProgram(this.Handle, ProgramPropertyARB.LinkStatus, out int linkStatus);
-        if (linkStatus == 0)
+        catch
         {
-            string infoLog = _gl.GetProgramInfoLog(this.Handle);
-            _gl.DeleteShader(vertexShader);
-            _gl.DeleteShader(fragmentShader);
-            _gl.DeleteProgram(this.Handle);
-            throw new InvalidOperationException($"Shader program linking failed: {infoLog}");
+            if (vertexShader != 0)
+            {
+                _gl.DeleteShader(vertexShader);
+            }
+
+            if (fragmentShader != 0)
+            {
+                _gl.DeleteShader(fragmentShader);
+            }
+
+            if (program != 0)
+            {
+                _stateCache.InvalidateProgram(program);
+                _gl.DeleteProgram(program);
+            }
+
+            throw;
         }
-
-        _gl.DetachShader(this.Handle, vertexShader);
-        _gl.DetachShader(this.Handle, fragmentShader);
-        _gl.DeleteShader(vertexShader);
-        _gl.DeleteShader(fragmentShader);
-
-        _uniformCache = new ShaderUniformCache(_gl, this.Handle);
     }
 
     /// <inheritdoc/>
@@ -220,6 +244,7 @@ public sealed class Shader : IShader
     {
         if (!_disposed)
         {
+            _stateCache.InvalidateProgram(this.Handle);
             _gl.DeleteProgram(this.Handle);
             _disposed = true;
             GC.SuppressFinalize(this);

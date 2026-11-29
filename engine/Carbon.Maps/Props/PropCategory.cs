@@ -26,10 +26,5 @@ public enum PropCategory : byte
     /// <summary>
     /// Artificial built structures, walls, fences, or ancient monuments.
     /// </summary>
-    Structure = 3,
-
-    /// <summary>
-    /// Ground-level decorative scatter (wildflowers, pebbles) with zero physical collision.
-    /// </summary>
-    Decorative = 4
+    Structure = 3
 }

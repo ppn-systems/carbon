@@ -6,7 +6,7 @@ namespace Carbon.Maps.Generators.Stages;
 
 /// <summary>
 /// A step that decorates a whole chunk once its terrain is known: landmarks, props, and future layers such
-/// as caves, roads or ore bodies. Stages run in registration order.
+/// as caves or ore bodies. Stages run in registration order.
 /// </summary>
 public interface IChunkStage
 {

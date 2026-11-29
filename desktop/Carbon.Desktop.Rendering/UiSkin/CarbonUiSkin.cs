@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Graphics.Assets.Decoders;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -86,26 +87,8 @@ public sealed class CarbonUiSkin : IDisposable
     }
 
     /// <summary>Searches standard runtime directories for <c>resources/ui/panels</c>.</summary>
-    public static string? TryFindPanelDirectory()
-    {
-        string[] roots = [AppContext.BaseDirectory, Directory.GetCurrentDirectory()];
-        for (int i = 0; i < roots.Length; i++)
-        {
-            DirectoryInfo? cursor = new(roots[i]);
-            while (cursor is not null)
-            {
-                string candidate = Path.Combine(cursor.FullName, "resources", "ui", "panels");
-                if (File.Exists(Path.Combine(candidate, "15.png")))
-                {
-                    return candidate;
-                }
-
-                cursor = cursor.Parent;
-            }
-        }
-
-        return null;
-    }
+    public static string? TryFindPanelDirectory() =>
+        ResourcePathLocator.TryFindDirectory("15.png", "ui", "panels");
 
     /// <summary>
     /// Draws <paramref name="text"/> centered cleanly inside <paramref name="bounds"/> with a crisp 1px dark outline.

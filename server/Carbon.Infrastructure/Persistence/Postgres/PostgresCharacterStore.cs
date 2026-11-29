@@ -157,7 +157,7 @@ public sealed class PostgresCharacterStore : ICharacterStore
         _ = cmd.Parameters.Add(new NpgsqlParameter("slot", NpgsqlDbType.Smallint) { Value = (short)character.SelectedHotbarSlot });
         _ = cmd.Parameters.Add(new NpgsqlParameter("inv", NpgsqlDbType.Bytea) { Value = character.InventoryBlob });
         _ = cmd.Parameters.Add(new NpgsqlParameter("updated", NpgsqlDbType.TimestampTz) { Value = character.UpdatedAtUtc });
-        _ = cmd.Parameters.Add(new NpgsqlParameter("xp", NpgsqlDbType.Integer) { Value = (int)character.Experience });
+        _ = cmd.Parameters.Add(new NpgsqlParameter("xp", NpgsqlDbType.Bigint) { Value = (long)character.Experience });
         _ = cmd.Parameters.Add(new NpgsqlParameter("mp", NpgsqlDbType.Real) { Value = character.CurrentMana });
         _ = cmd.Parameters.Add(new NpgsqlParameter("max_mp", NpgsqlDbType.Real) { Value = character.MaxMana });
         _ = cmd.Parameters.Add(new NpgsqlParameter("stam", NpgsqlDbType.Real) { Value = character.CurrentStamina });
@@ -211,7 +211,7 @@ public sealed class PostgresCharacterStore : ICharacterStore
             _ = item.Parameters.Add(new NpgsqlParameter("slot", NpgsqlDbType.Smallint) { Value = (short)c.SelectedHotbarSlot });
             _ = item.Parameters.Add(new NpgsqlParameter("inv", NpgsqlDbType.Bytea) { Value = c.InventoryBlob });
             _ = item.Parameters.Add(new NpgsqlParameter("updated", NpgsqlDbType.TimestampTz) { Value = c.UpdatedAtUtc });
-            _ = item.Parameters.Add(new NpgsqlParameter("xp", NpgsqlDbType.Integer) { Value = (int)c.Experience });
+            _ = item.Parameters.Add(new NpgsqlParameter("xp", NpgsqlDbType.Bigint) { Value = (long)c.Experience });
             _ = item.Parameters.Add(new NpgsqlParameter("mp", NpgsqlDbType.Real) { Value = c.CurrentMana });
             _ = item.Parameters.Add(new NpgsqlParameter("max_mp", NpgsqlDbType.Real) { Value = c.MaxMana });
             _ = item.Parameters.Add(new NpgsqlParameter("stam", NpgsqlDbType.Real) { Value = c.CurrentStamina });
@@ -256,7 +256,7 @@ public sealed class PostgresCharacterStore : ICharacterStore
             (byte)reader.GetInt16(9),
             inv,
             updated,
-            (uint)Math.Max(0, reader.GetInt32(12)),
+            (uint)Math.Max(0L, reader.GetInt64(12)),
             reader.GetFloat(13),
             reader.GetFloat(14),
             reader.GetFloat(15),

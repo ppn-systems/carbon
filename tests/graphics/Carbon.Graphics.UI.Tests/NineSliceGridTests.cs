@@ -33,5 +33,9 @@ public sealed class NineSliceGridTests
         // Center stretch area: width = 100 - 10 - 10 = 80; height = 80 - 10 - 10 = 60
         grid.DestCenter.Width.Should().Be(80f);
         grid.DestCenter.Height.Should().Be(60f);
+
+        NineSliceMargins uniform = new(10f);
+        uniform.Should().Be(margins);
+        uniform.GetHashCode().Should().Be(margins.GetHashCode());
     }
 }

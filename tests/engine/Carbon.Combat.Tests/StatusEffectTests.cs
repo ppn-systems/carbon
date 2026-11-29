@@ -309,6 +309,29 @@ public sealed class StatusEffectTests
         drowning.HealthRegenMultiplier.Should().Be(0f);
     }
 
+    [Fact]
+    public void ResetForReuse_ClearsEffectsAndResetsVersion_AndAttachmentStoreReusesInstance()
+    {
+        WorldSimulation world = new(tickRate: TickRate);
+        EntityAttachmentStore<StatusEffectBuffer> store = world.Entities.GetAttachmentStore<StatusEffectBuffer>();
+
+        Entity first = world.SpawnEntity(Vector2.Zero, radius: 4f);
+        StatusEffectBuffer buffer = store.GetOrAdd(first, static () => new StatusEffectBuffer());
+        buffer.ApplyOrRefresh(Create("poisoned")).Should().BeTrue();
+        buffer.Count.Should().Be(1);
+        buffer.Version.Should().Be(1u);
+
+        world.DespawnEntity(first);
+
+        buffer.Count.Should().Be(0);
+        buffer.Version.Should().Be(0u);
+        buffer.ActiveEffects.Length.Should().Be(0);
+
+        Entity second = world.SpawnEntity(Vector2.Zero, radius: 4f);
+        StatusEffectBuffer reused = store.GetOrAdd(second, static () => new StatusEffectBuffer());
+        ReferenceEquals(buffer, reused).Should().BeTrue("despawning returns IReusableAttachment instances to the pool");
+    }
+
     private static ActiveStatusEffect Create(string key, byte level = 1)
     {
         s_shipped.TryGetByKey(key, out StatusEffectDefinition def).Should().BeTrue();

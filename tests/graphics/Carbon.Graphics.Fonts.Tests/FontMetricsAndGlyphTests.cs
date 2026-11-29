@@ -63,6 +63,7 @@ public sealed class FontMetricsAndGlyphTests
         FontGlyph copy = new('A', bounds, 1f, -2f, 18f, 0);
         glyph.Should().Be(copy);
         (glyph == copy).Should().BeTrue();
+        glyph.GetHashCode().Should().Be(copy.GetHashCode());
 
         FontGlyph.Empty.IsValid.Should().BeFalse();
     }

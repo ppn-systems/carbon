@@ -177,7 +177,7 @@ public sealed class LayeredSpriteAnimator
             AnimationClip? clip = null;
             SpriteEffects effects = SpriteEffects.None;
 
-            if (animLayer.DirectionalClip != null)
+            if (animLayer.DirectionalClip is not null)
             {
                 clip = animLayer.DirectionalClip.GetClip(currentDir, out effects);
             }

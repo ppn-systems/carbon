@@ -21,7 +21,6 @@ public static class GameText
     public const string LanguageEnvironmentVariable = "CARBON_LANG";
 
     private static readonly Lock s_gate = new();
-    private static readonly string[] s_biomeKeys = BuildBiomeKeys();
     private static readonly string[] s_structureKeys = BuildStructureKeys();
     private static ILocalizer? s_current;
 
@@ -121,17 +120,6 @@ public static class GameText
         _ => heroClass.ToString(),
     };
 
-    /// <summary>Returns the localized biome name (<c>biome.&lt;snake_case&gt;</c>).</summary>
-    /// <param name="biome">The biome.</param>
-    /// <returns>The display name.</returns>
-    public static string BiomeName(BiomeType biome)
-    {
-        int index = (int)biome;
-        return index >= 0 && index < s_biomeKeys.Length && s_biomeKeys[index].Length > 0
-            ? Current.Text(s_biomeKeys[index])
-            : biome.ToString();
-    }
-
     /// <summary>Returns the localized structure name (<c>structure.&lt;snake_case&gt;</c>, e.g. <c>structure.wood_wall</c>).</summary>
     /// <param name="type">The structure type.</param>
     /// <returns>The display name.</returns>
@@ -191,29 +179,6 @@ public static class GameText
         }
 
         return current.TryGet(string.Concat(prefix, id, suffix), out string fallbackText) ? fallbackText : fallback;
-    }
-
-    private static string[] BuildBiomeKeys()
-    {
-        BiomeType[] values = Enum.GetValues<BiomeType>();
-        int max = 0;
-        for (int i = 0; i < values.Length; i++)
-        {
-            max = Math.Max(max, (int)values[i]);
-        }
-
-        string[] keys = new string[max + 1];
-        Array.Fill(keys, string.Empty);
-        for (int i = 0; i < values.Length; i++)
-        {
-            int index = (int)values[i];
-            if (index >= 0)
-            {
-                keys[index] = BiomeKey(values[i]);
-            }
-        }
-
-        return keys;
     }
 
     private static string[] BuildStructureKeys()

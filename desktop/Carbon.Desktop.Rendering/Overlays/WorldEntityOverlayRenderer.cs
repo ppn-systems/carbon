@@ -18,6 +18,7 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Races;
+using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
@@ -335,7 +336,7 @@ internal sealed class WorldEntityOverlayRenderer
     {
         // Near a forge artisan (the village blacksmith too), U opens the forge (ADR-024). What E does is shown by the
         // interact prompt over its one target, not on name tags (InteractionController).
-        if (r.Kind == EntityKind.Npc && distSq <= (175f * 175f) &&
+        if (r.Kind == EntityKind.Npc && distSq <= (StationReach.NpcPx * StationReach.NpcPx) &&
             (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0)
         {
             return GameText.Format("hud.nameplate.forge", new TextArg("name", r.Name));

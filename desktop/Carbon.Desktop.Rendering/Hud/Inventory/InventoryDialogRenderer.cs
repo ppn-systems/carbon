@@ -12,7 +12,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 
@@ -164,7 +163,7 @@ internal sealed class InventoryDialogRenderer
         }
 
         ItemSlot item = d.Item;
-        byte upg = ItemEnhancementPolicy.GetUpgradeLevel(in item);
+        byte upg = item.UpgradeLevel;
         string name = world.Items.Rules.ItemCatalog.TryGet(item.ItemId, out ItemCatalogEntry? entry)
             ? GameText.ItemName(entry.Code, world.Items.GetDisplayName(item.ItemId))
             : world.Items.GetDisplayName(item.ItemId);

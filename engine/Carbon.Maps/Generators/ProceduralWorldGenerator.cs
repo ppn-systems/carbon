@@ -69,12 +69,12 @@ public sealed class ProceduralWorldGenerator : ITileSource
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ProceduralWorldGenerator"/> class with the standard
-    /// pipeline: Elevation → Climate → Hydrology → Biome per tile, then Landmarks → Roads → Props → Spawn clearing
+    /// pipeline: Elevation → Climate → Hydrology → Biome per tile, then Landmarks → Props → Spawn clearing
     /// per chunk.
     /// </summary>
     /// <param name="seed">64-bit deterministic world seed (default frequency and tile size).</param>
     /// <param name="extraTileStages">Optional tile stages run after the biome stage (e.g. local overrides).</param>
-    /// <param name="extraChunkStages">Optional chunk stages run after props (e.g. caves, roads). Give each its own
+    /// <param name="extraChunkStages">Optional chunk stages run after props (e.g. caves, ore bodies). Give each its own
     /// seed with <see cref="StageSeed.Derive"/> so it never disturbs the existing stages.</param>
     /// <param name="structures">Building catalog for village planning; the shipped one when <see langword="null"/>.</param>
     public ProceduralWorldGenerator(

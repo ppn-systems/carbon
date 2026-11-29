@@ -17,7 +17,6 @@ using Carbon.Creatures.Spawning;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
 using Carbon.Items.Progression;
-using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
@@ -76,10 +75,6 @@ public sealed partial class AuthoritativeWorld
             _simulation.BindNetworkIdentity(evt.Monster, netId);
             _ = _simulation.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(evt.Monster, static () => new ThreatTable());
 
-            int tx = (int)MathF.Floor(evt.Position.X / this.TileSize);
-            int ty = (int)MathF.Floor(evt.Position.Y / this.TileSize);
-            long chunkKey = Chunk2D.PackKey(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
-
             // Loot is rolled from loot.json (def.LootTableId); the catalog drop only backs worlds without an economy.
             MonsterArchetypeSpec legacyDrop = WorldActorCatalog.GetMonsterSpec(def.ArchetypeId);
             HealthComponent hp = _simulation.Entities.GetHealth(evt.Monster);
@@ -97,7 +92,6 @@ public sealed partial class AuthoritativeWorld
                 def.Radius,
                 monster.Damage,
                 0U,
-                chunkKey,
                 legacyDrop.DropItemId,
                 legacyDrop.DropMinQuantity,
                 _progressionService.Config.ComputeBaseKillExperience(hp.Max, evt.Level, evt.IsElite, evt.IsNight),

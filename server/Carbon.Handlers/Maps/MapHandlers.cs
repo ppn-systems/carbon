@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
@@ -36,7 +37,6 @@ public sealed partial class MapHandlers
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
-        _ = ObjectPool.Default.SetMaxCapacity<ChunkDeltaColumns>(64);
         _chunkColumns = ObjectPool.Default.CreateTypedPool<ChunkDeltaColumns>();
     }
 
@@ -51,6 +51,7 @@ public sealed partial class MapHandlers
 
         // Captured before the first await: the pooled context may be recycled while it is suspended (audit TS-4).
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         MapChunkRequest req = context.Packet;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         int chunkX = req.ChunkX;
@@ -65,7 +66,7 @@ public sealed partial class MapHandlers
             {
                 try
                 {
-                    await sender.ReplyAsync(lease.Value).ConfigureAwait(false);
+                    await sender.ReplyAsync(lease.Value, ct).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -84,7 +85,7 @@ public sealed partial class MapHandlers
         terminator.IsTerminator = true;
         terminator.ChunkX = chunkX;
         terminator.ChunkY = chunkY;
-        await sender.ReplyAsync(terminator).ConfigureAwait(false);
+        await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1103</c>. Applies tool-tiered harvesting damage to a natural prop within range.</summary>
@@ -97,9 +98,10 @@ public sealed partial class MapHandlers
 
         MapPropHarvest req = context.Packet;
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitHarvestPropAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.PropHarvest).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.PropHarvest, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1104</c>. Places a player structure blueprint on a valid tile within range (requires owning a matching kit).</summary>
@@ -112,12 +114,13 @@ public sealed partial class MapHandlers
 
         MapStructurePlace req = context.Packet;
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         IConnection connection = context.Connection;
         if (req.StructureType == 0 ||
             !Enum.IsDefined((StructureType)req.StructureType) ||
             req.Rotation > (byte)StructureRotation.West)
         {
-            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.StructurePlace).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.StructurePlace, ct).ConfigureAwait(false);
             return;
         }
 
@@ -128,7 +131,7 @@ public sealed partial class MapHandlers
             req.TileY,
             (StructureType)req.StructureType,
             (StructureRotation)req.Rotation).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructurePlace).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructurePlace, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1107</c>. Places a batch of blueprints along a dragged line or rectangle (ADR-046).</summary>
@@ -141,6 +144,7 @@ public sealed partial class MapHandlers
 
         MapStructurePlaceBatch req = context.Packet;
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         IConnection connection = context.Connection;
         if (req.StructureType == 0 ||
             !Enum.IsDefined((StructureType)req.StructureType) ||
@@ -149,7 +153,7 @@ public sealed partial class MapHandlers
             req.TileYs is not { Length: int yLen } ys ||
             yLen != xs.Length)
         {
-            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.StructurePlaceBatch).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.StructurePlaceBatch, ct).ConfigureAwait(false);
             return;
         }
 
@@ -165,7 +169,7 @@ public sealed partial class MapHandlers
             coords,
             (StructureType)req.StructureType,
             (StructureRotation)req.Rotation).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructurePlaceBatch).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructurePlaceBatch, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1105</c>. Demolishes an existing constructed structure within range.</summary>
@@ -178,9 +182,10 @@ public sealed partial class MapHandlers
 
         MapStructureDemolish req = context.Packet;
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitDemolishStructureAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureDemolish).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureDemolish, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1106</c>. Toggles a constructed door open or closed within range.</summary>
@@ -193,9 +198,10 @@ public sealed partial class MapHandlers
 
         MapDoorToggle req = context.Packet;
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitToggleDoorAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.DoorToggle).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.DoorToggle, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1108</c>. Starts or continues repair work on a damaged constructed structure within range.</summary>
@@ -208,9 +214,10 @@ public sealed partial class MapHandlers
 
         MapStructureRepair req = context.Packet;
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitRepairStructureAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureRepair).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureRepair, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x1109</c>. Uninstalls a minifiable constructed structure within range and refunds its kit.</summary>
@@ -223,9 +230,10 @@ public sealed partial class MapHandlers
 
         MapStructureUninstall req = context.Packet;
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitUninstallStructureAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureUninstall).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureUninstall, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x110A</c>. Grants or revokes shared building and door access for a named character.</summary>
@@ -238,17 +246,18 @@ public sealed partial class MapHandlers
 
         MapBuildPermissionUpdate req = context.Packet;
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         IConnection connection = context.Connection;
         string targetName = req.TargetCharacterName ?? string.Empty;
         if (string.IsNullOrWhiteSpace(targetName) || targetName.Length > 32)
         {
-            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.BuildPermissionUpdate).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.BuildPermissionUpdate, ct).ConfigureAwait(false);
             return;
         }
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         WorldMutationOutcome outcome = await _world.SubmitBuildPermissionUpdateAsync(connectionId, targetName, req.Allow).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.BuildPermissionUpdate).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.BuildPermissionUpdate, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x110B</c>. Marks or clears an open-sky no-roof zone on a constructed tile within range.</summary>
@@ -261,8 +270,9 @@ public sealed partial class MapHandlers
 
         MapRoofToggle req = context.Packet;
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitToggleNoRoofAsync(connectionId, req.TileX, req.TileY, req.NoRoof).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.RoofToggle).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.RoofToggle, ct).ConfigureAwait(false);
     }
 }

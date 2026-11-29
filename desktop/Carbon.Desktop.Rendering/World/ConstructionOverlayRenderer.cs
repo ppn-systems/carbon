@@ -62,9 +62,6 @@ internal sealed class ConstructionOverlayRenderer
     private StructureType _ghostType;
     private BuildResultCode _ghostCode;
 
-    /// <summary>Gets the result code of the last drawn placement ghost (for tests and HUD hints).</summary>
-    public BuildResultCode LastGhostCode => _ghostCode;
-
     /// <summary>Snapshots the markers known to the client for this frame.</summary>
     public void BeginFrame(IWorldReadModel world)
     {
@@ -278,16 +275,7 @@ internal sealed class ConstructionOverlayRenderer
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
-        int total = 0;
-        for (int i = 0; i < slots.Length; i++)
-        {
-            if (slots[i].ItemId == entry.Id && slots[i].Quantity > 0)
-            {
-                total += slots[i].Quantity;
-            }
-        }
-
-        return total;
+        return PlayerInventoryLayout.CountItem(slots, entry.Id);
     }
 
     private static bool TryGetHeldBlueprint(IWorldReadModel world, out StructureType type)

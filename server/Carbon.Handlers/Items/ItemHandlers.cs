@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
@@ -46,6 +47,7 @@ public sealed partial class ItemHandlers
 
         // Captured before the first await: the pooled context may be recycled while it is suspended (audit TS-4).
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         List<(ushort SlotIndex, ItemSlot Slot)> snapshot = ListPool<(ushort SlotIndex, ItemSlot Slot)>.Instance.Rent(32);
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         try
@@ -65,7 +67,7 @@ public sealed partial class ItemHandlers
                     pkt.Durability = slot.Durability;
                     pkt.UpgradeLevel = slot.UpgradeLevel;
                     pkt.FreshnessSeconds = slot.FreshnessSeconds;
-                    await sender.ReplyAsync(pkt).ConfigureAwait(false);
+                    await sender.ReplyAsync(pkt, ct).ConfigureAwait(false);
                 }
             }
         }
@@ -78,7 +80,7 @@ public sealed partial class ItemHandlers
         InventorySlotItem terminator = termLease.Value;
         terminator.IsEndOfStream = true;
         terminator.IsTerminator = true;
-        await sender.ReplyAsync(terminator).ConfigureAwait(false);
+        await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4002</c>. Updates the active hotbar tool slot (adjusting tool harvest tier).</summary>
@@ -89,9 +91,10 @@ public sealed partial class ItemHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitSelectHotbarSlotAsync(connectionId, context.Packet.SlotIndex).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SelectHotbarSlot).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SelectHotbarSlot, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4003</c>. Validates and executes a crafting recipe request.</summary>
@@ -104,12 +107,13 @@ public sealed partial class ItemHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitCraftRecipeAsync(
             connectionId,
             context.Packet.RecipeId,
             context.Packet.Quantity).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.CraftItem).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.CraftItem, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4004</c>. Moves, swaps, merges, or equips items between slots (<c>0..39</c>).</summary>
@@ -120,13 +124,14 @@ public sealed partial class ItemHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitMoveInventorySlotAsync(
             connectionId,
             context.Packet.FromSlot,
             context.Packet.ToSlot,
             context.Packet.ExpectedItemId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.MoveInventorySlot).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.MoveInventorySlot, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4005</c>. Queues a forge enhancement attempt and answers with <see cref="EnhancementResult"/> (ADR-024).</summary>
@@ -139,6 +144,7 @@ public sealed partial class ItemHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         ushort slotIndex = context.Packet.SlotIndex;
         WorldMutationOutcome outcome = await _world.SubmitUpgradeInventoryItemAsync(
@@ -157,7 +163,7 @@ public sealed partial class ItemHandlers
         reply.Outcome = receipt.Outcome;
         reply.NewLevel = receipt.NewLevel;
         reply.ProtectionConsumed = receipt.ProtectionConsumed;
-        await sender.ReplyAsync(reply).ConfigureAwait(false);
+        await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4006</c>. Drops an inventory stack onto the ground as pickupable loot.</summary>
@@ -169,13 +175,14 @@ public sealed partial class ItemHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitDropInventoryItemAsync(
             connectionId,
             context.Packet.SlotIndex,
             context.Packet.Quantity,
             context.Packet.ExpectedItemId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.DropInventoryItem).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.DropInventoryItem, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x400A</c>. Moves part of a bag stack into another bag slot (ADR-020).</summary>
@@ -186,6 +193,7 @@ public sealed partial class ItemHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         SplitInventorySlot packet = context.Packet;
         WorldMutationOutcome outcome = await _world.SubmitSplitInventorySlotAsync(
@@ -194,7 +202,7 @@ public sealed partial class ItemHandlers
             packet.ToSlot,
             packet.Quantity,
             packet.ExpectedItemId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SplitInventorySlot).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SplitInventorySlot, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x400B</c>. Merges and sorts the backpack on the server (ADR-020).</summary>
@@ -206,9 +214,10 @@ public sealed partial class ItemHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.SubmitSortInventoryAsync(connectionId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SortInventory).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SortInventory, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x400C</c>. Destroys items in a slot permanently (ADR-020).</summary>
@@ -220,6 +229,7 @@ public sealed partial class ItemHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         DestroyInventoryItem packet = context.Packet;
         WorldMutationOutcome outcome = await _world.SubmitDestroyInventoryItemAsync(
@@ -227,7 +237,7 @@ public sealed partial class ItemHandlers
             packet.SlotIndex,
             packet.Quantity,
             packet.ExpectedItemId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.DestroyInventoryItem).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.DestroyInventoryItem, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x4050</c>. Queues repairing one item for materials and answers with <see cref="RepairItemResult"/> (ADR-028).</summary>
@@ -240,6 +250,7 @@ public sealed partial class ItemHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         RepairItemRequest request = context.Packet;
         ushort slotIndex = request.SlotIndex;
@@ -257,6 +268,6 @@ public sealed partial class ItemHandlers
         reply.Error = outcome.Status == OpStatus.Ok ? RepairError.None : receipt.Error;
         reply.SlotIndex = slotIndex;
         reply.Steps = receipt.Steps;
-        await sender.ReplyAsync(reply).ConfigureAwait(false);
+        await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 }

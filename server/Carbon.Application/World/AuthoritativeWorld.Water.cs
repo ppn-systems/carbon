@@ -13,7 +13,16 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld
 {
     /// <summary>Gets the water movement and oxygen rules the world runs on (<c>water.json</c>).</summary>
-    public WaterRules WaterRules => _chunkWorld.WaterRules;
+    public WaterRules WaterRules
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _chunkWorld.WaterRules;
+            }
+        }
+    }
 
     /// <summary>Gets a player's oxygen and swim state, for tests and tools.</summary>
     /// <param name="connectionId">The player's connection.</param>

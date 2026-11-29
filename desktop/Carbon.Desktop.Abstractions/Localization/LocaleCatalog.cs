@@ -84,23 +84,8 @@ public sealed class LocaleCatalog
     /// Searches the runtime base directory, the working directory and their parents for <c>resources/localization</c>.
     /// </summary>
     /// <returns>The directory path, or <see langword="null"/> when not found.</returns>
-    public static string? TryFindDirectory()
-    {
-        string[] roots = [AppContext.BaseDirectory, Directory.GetCurrentDirectory()];
-        for (int i = 0; i < roots.Length; i++)
-        {
-            for (DirectoryInfo? cursor = new(roots[i]); cursor is not null; cursor = cursor.Parent)
-            {
-                string candidate = Path.Combine(cursor.FullName, "resources", "localization");
-                if (File.Exists(Path.Combine(candidate, ManifestFileName)))
-                {
-                    return candidate;
-                }
-            }
-        }
-
-        return null;
-    }
+    public static string? TryFindDirectory() =>
+        ResourcePathLocator.TryFindDirectory(ManifestFileName, "localization");
 
     /// <summary>Returns the table of <paramref name="code"/>, or an empty table when the locale is unknown.</summary>
     /// <param name="code">Locale code.</param>

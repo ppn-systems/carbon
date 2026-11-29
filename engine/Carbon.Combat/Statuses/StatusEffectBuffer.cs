@@ -9,7 +9,7 @@ namespace Carbon.Combat.Statuses;
 /// Per-entity container managing active buffs, debuffs, stacking rules (ADR-029 D3), crowd-control flags, and periodic
 /// pulses. Entries are unmanaged structs in one array that only grows past its initial 8 slots.
 /// </summary>
-public sealed class StatusEffectBuffer
+public sealed class StatusEffectBuffer : IReusableAttachment
 {
     private ActiveStatusEffect[] _effects = new ActiveStatusEffect[8];
     private int _count;
@@ -348,6 +348,14 @@ public sealed class StatusEffectBuffer
             _count = 0;
             this.Version++;
         }
+    }
+
+    /// <inheritdoc/>
+    public void ResetForReuse()
+    {
+        _count = 0;
+        this.Version = 0;
+        Array.Clear(_effects);
     }
 
     private static ActiveStatusEffect WithPulseCountdown(in ActiveStatusEffect effect, uint runningCountdown)

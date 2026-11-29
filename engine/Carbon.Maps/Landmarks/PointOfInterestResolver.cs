@@ -5,7 +5,6 @@ using System.Collections.Concurrent;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Math;
@@ -142,16 +141,15 @@ public sealed class PointOfInterestResolver
             }
 
             float river = _rivers.GetDistance(x, y);
-            byte zoneTier = WorldProgression.GetZoneTier(_seed, x, y);
 
-            (PointOfInterestType coarseType, _, _) = LandmarkRules.Evaluate(in tile, river, flat: true, nearSea: false, zoneTier);
+            (PointOfInterestType coarseType, _, _) = LandmarkRules.Evaluate(in tile, river, flat: true);
             if (coarseType == PointOfInterestType.None)
             {
                 continue;
             }
 
             bool flat = this.IsFlat(x, y, tile.HeightLevel);
-            (PointOfInterestType type, float score, int radius) = LandmarkRules.Evaluate(in tile, river, flat, nearSea: false, zoneTier);
+            (PointOfInterestType type, float score, int radius) = LandmarkRules.Evaluate(in tile, river, flat);
             if (score > bestScore && (radius < VillageRadius || this.HasRoom(x, y, tile.HeightLevel, radius)))
             {
                 bestScore = score;

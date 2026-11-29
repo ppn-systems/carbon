@@ -130,7 +130,7 @@ public sealed class SpriteAnimator
     /// <summary>
     /// Gets a value indicating whether the animation is currently paused.
     /// </summary>
-    public bool IsPaused => !_isPlaying && !_isFinished && _currentClip != null;
+    public bool IsPaused => !_isPlaying && !_isFinished && _currentClip is not null;
 
     /// <summary>
     /// Gets a value indicating whether the animation has completed playback.
@@ -165,7 +165,7 @@ public sealed class SpriteAnimator
         _currentClip = clip;
         _playbackMode = clip.PlaybackMode;
 
-        this.ResetPlayback();
+        this.ResetPlayback(play: true);
     }
 
     /// <summary>
@@ -192,7 +192,7 @@ public sealed class SpriteAnimator
         _currentClip = clip;
         _playbackMode = clip.PlaybackMode;
 
-        this.ResetPlayback();
+        this.ResetPlayback(play: true);
     }
 
     /// <summary>
@@ -217,7 +217,7 @@ public sealed class SpriteAnimator
 
         _direction = direction;
 
-        if (_currentDirectionalClip != null)
+        if (_currentDirectionalClip is not null)
         {
             AnimationClip nextClip = _currentDirectionalClip.GetClip(direction, out SpriteEffects flipEffects);
             _directionalEffects = flipEffects;
@@ -246,7 +246,7 @@ public sealed class SpriteAnimator
     /// </summary>
     public void Resume()
     {
-        if (!_isPlaying && !_isFinished && _currentClip != null)
+        if (!_isPlaying && !_isFinished && _currentClip is not null)
         {
             _isPlaying = true;
         }
@@ -255,17 +255,12 @@ public sealed class SpriteAnimator
     /// <summary>
     /// Stops animation playback and resets to the initial frame.
     /// </summary>
-    public void Stop()
-    {
-        _isPlaying = false;
-        _isFinished = false;
-        this.ResetPlayback();
-    }
+    public void Stop() => this.ResetPlayback(play: false);
 
     /// <summary>
     /// Resets playback time to the beginning and re-evaluates the first frame.
     /// </summary>
-    public void Reset() => this.ResetPlayback();
+    public void Reset() => this.ResetPlayback(play: _isPlaying);
 
     /// <summary>
     /// Jumps directly to the specified frame index.
@@ -273,7 +268,7 @@ public sealed class SpriteAnimator
     /// <param name="frameIndex">The target zero-based frame index.</param>
     public void SetFrame(int frameIndex)
     {
-        if (_currentClip == null || _currentClip.FrameCount == 0)
+        if (_currentClip is null || _currentClip.FrameCount == 0)
         {
             return;
         }
@@ -305,7 +300,7 @@ public sealed class SpriteAnimator
     /// <param name="deltaTime">Elapsed frame time in seconds.</param>
     public void Update(float deltaTime)
     {
-        if (!_isPlaying || _currentClip == null || _currentClip.FrameCount == 0)
+        if (!_isPlaying || _currentClip is null || _currentClip.FrameCount == 0)
         {
             return;
         }
@@ -405,7 +400,7 @@ public sealed class SpriteAnimator
     {
         ArgumentNullException.ThrowIfNull(spriteBatch, nameof(spriteBatch));
 
-        if (_currentClip == null || !_currentFrame.Region.IsValid)
+        if (_currentClip is null || !_currentFrame.Region.IsValid)
         {
             return;
         }
@@ -435,14 +430,14 @@ public sealed class SpriteAnimator
 
     #region Private Helpers
 
-    private void ResetPlayback()
+    private void ResetPlayback(bool play)
     {
         _elapsedTime = 0f;
         _isFinished = false;
         _pingPongForward = true;
-        _isPlaying = true;
+        _isPlaying = play;
 
-        if (_currentClip != null && _currentClip.FrameCount > 0)
+        if (_currentClip is not null && _currentClip.FrameCount > 0)
         {
             _currentFrameIndex = 0;
             _currentFrame = _currentClip.GetFrame(0);
@@ -457,7 +452,7 @@ public sealed class SpriteAnimator
 
     private void ApplyFrameAtCurrentTime(bool triggerEvents)
     {
-        if (_currentClip == null || _currentClip.FrameCount == 0)
+        if (_currentClip is null || _currentClip.FrameCount == 0)
         {
             return;
         }

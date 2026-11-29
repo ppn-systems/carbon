@@ -16,28 +16,12 @@ namespace Carbon.Architecture.Tests;
 /// </summary>
 public sealed class WorldPortTests
 {
-    /// <summary>
-    /// Synchronous mutators still on the ports, waiting for ADR-017 rollout parts 2 (inventory) and 3 (economy and
-    /// progression). Entry format: <c>Interface.Method</c>. Do NOT add new entries: add a <c>Submit*Async</c> method.
-    /// </summary>
-    private static readonly HashSet<string> s_pendingSyncMutatorAllowlist = new(StringComparer.Ordinal)
-    {
-        // Empty: ADR-017 parts 1-3 converted every mutating handler to Submit*Async.
-    };
-
     [Fact]
     public void WorldPorts_ShouldNotExposeNewSynchronousMutators()
     {
         Violations.ShouldBeEmpty(
-            FindSyncMutators().Where(m => !s_pendingSyncMutatorAllowlist.Contains(m)),
+            FindSyncMutators(),
             "handlers must submit mutations to the tick queue (ADR-017); expose a Submit*Async method instead");
-    }
-
-    [Fact]
-    public void PendingSyncMutatorAllowlist_ShouldNotContainStaleEntries()
-    {
-        HashSet<string> found = [.. FindSyncMutators()];
-        Violations.ShouldBeEmpty(s_pendingSyncMutatorAllowlist.Where(e => !found.Contains(e)), "converted mutators must be removed from the allowlist");
     }
 
     /// <summary>

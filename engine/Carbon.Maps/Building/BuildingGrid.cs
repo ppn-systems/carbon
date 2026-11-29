@@ -23,6 +23,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private readonly ConcurrentDictionary<(int X, int Y), StructureTile> _structures = new();
     private readonly ConcurrentDictionary<(int X, int Y), bool> _roofCache = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _noRoofTiles = new();
+    private static readonly Lazy<StructureCatalog> s_embeddedCatalog = new(StructureCatalog.LoadEmbedded);
     private readonly Func<int, int, bool> _isConnectableDelegate;
     private readonly Func<int, int, bool> _supportsRoofDelegate;
     private readonly Func<int, int, bool> _isRoomBoundaryDelegate;
@@ -173,14 +174,6 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// </summary>
     public bool SupportsRoofAt(int worldTileX, int worldTileY) =>
         _structures.TryGetValue((worldTileX, worldTileY), out StructureTile structure) && structure.SupportsRoof;
-
-    /// <inheritdoc/>
-    public bool CanBuildAt(int worldTileX, int worldTileY, StructureType structureType, BiomeType biome, bool hasNaturalSolidProp)
-    {
-        TerrainAffordance affordance = BuildingFoundation.GetAffordance(biome);
-        bool hasExistingStructure = _structures.ContainsKey((worldTileX, worldTileY));
-        return BuildingFoundation.ValidatePlacement(affordance, structureType, hasNaturalSolidProp, hasExistingStructure) == PlacementValidationResult.Success;
-    }
 
     /// <inheritdoc/>
     public PlacementValidationResult TryPlaceStructure(
@@ -599,36 +592,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// </summary>
     /// <param name="type">The structure type.</param>
     /// <returns>The default tile, or <see cref="StructureTile.Empty"/> for unknown types.</returns>
-    public static StructureTile CreateBlueprint(StructureType type) => type switch
-    {
-        StructureType.None => StructureTile.Empty,
-        StructureType.WoodWall => StructureTile.CreateWall(type, StructureMaterial.Wood, durability: 150f, harvestTier: 1),
-        StructureType.StoneWall => StructureTile.CreateWall(type, StructureMaterial.Stone, durability: 400f, harvestTier: 2),
-        StructureType.WoodDoor => StructureTile.CreateDoor(type, StructureMaterial.Wood, durability: 100f, harvestTier: 1),
-        StructureType.StoneDoor => StructureTile.CreateDoor(type, StructureMaterial.Stone, durability: 250f, harvestTier: 2),
-        StructureType.WoodFloor => StructureTile.CreateFloor(type, StructureMaterial.Wood, moveSpeedMultiplier: 1.15f),
-        StructureType.StoneFloor => StructureTile.CreateFloor(type, StructureMaterial.Stone, moveSpeedMultiplier: 1.20f),
-        StructureType.RoofPillar => StructureTile.CreatePillar(StructureMaterial.Stone, durability: 300f),
-        StructureType.ForgeAnvil => StructureTile.CreateStation(type, StructureMaterial.Metal, durability: 350f, harvestTier: 2),
-        StructureType.MetalWall => StructureTile.CreateWall(type, StructureMaterial.Metal, durability: 550f, harvestTier: 3),
-        StructureType.MetalDoor => StructureTile.CreateDoor(type, StructureMaterial.Metal, durability: 350f, harvestTier: 3),
-        StructureType.Workbench => StructureTile.CreateStation(type, StructureMaterial.Wood, durability: 120f, harvestTier: 1),
-        StructureType.Stove => StructureTile.CreateStation(type, StructureMaterial.Stone, durability: 200f, harvestTier: 1),
-        StructureType.Campfire => StructureTile.CreateStation(type, StructureMaterial.Wood, durability: 40f, harvestTier: 0),
-        StructureType.WoodChest => StructureTile.CreateFurniture(type, StructureMaterial.Wood, durability: 80f, harvestTier: 1),
-        StructureType.WoodBed => StructureTile.CreateFurniture(type, StructureMaterial.Wood, durability: 90f, harvestTier: 1),
-        StructureType.SandstoneWall => StructureTile.CreateWall(type, StructureMaterial.Stone, durability: 320f, harvestTier: 2),
-        StructureType.WoodTable => StructureTile.CreateFurniture(type, StructureMaterial.Wood, durability: 70f, harvestTier: 1),
-        StructureType.WoodShelf => StructureTile.CreateFurniture(type, StructureMaterial.Wood, durability: 70f, harvestTier: 1),
-        StructureType.MarketStall => StructureTile.CreateStation(type, StructureMaterial.Wood, durability: 140f, harvestTier: 1),
-        StructureType.PlankDeck => StructureTile.CreateFloor(type, StructureMaterial.Wood, moveSpeedMultiplier: 1.10f),
-        StructureType.WoodBridge => StructureTile.CreateFloor(type, StructureMaterial.Wood, moveSpeedMultiplier: 1.0f) with
-        {
-            Destructibility = Props.PropDestructibility.Create(80f, 0)
-        },
-        StructureType.WoodFence => StructureTile.CreateFurniture(type, StructureMaterial.Wood, durability: 90f, harvestTier: 1, moveSpeedMultiplier: 0.45f),
-        StructureType.Barricade => StructureTile.CreateFurniture(type, StructureMaterial.Wood, durability: 220f, harvestTier: 1, moveSpeedMultiplier: 0.45f),
-        StructureType.SpikeTrap => StructureTile.CreateFurniture(type, StructureMaterial.Wood, durability: 60f, harvestTier: 1, moveSpeedMultiplier: 1.0f),
-        _ => StructureTile.Empty
-    };
+    public static StructureTile CreateBlueprint(StructureType type) =>
+        type != StructureType.None && s_embeddedCatalog.Value.TryGet(type, out StructureDefinition definition)
+            ? definition.CreateTile()
+            : StructureTile.Empty;
 }

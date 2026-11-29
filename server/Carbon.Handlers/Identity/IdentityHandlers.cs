@@ -79,23 +79,7 @@ public sealed partial class IdentityHandlers
             .RegisterAsync(req.Username, req.Password, req.ClientProtocolVersion, ct)
             .ConfigureAwait(false);
 
-        if (outcome.Status == AuthStatus.Ok)
-        {
-            if (connection.TryGetAccountId(out _))
-            {
-                _ = _world.LeaveWorld(connectionId);
-            }
-
-            connection.SetAccountId(outcome.AccountId);
-            connection.Level = PermissionLevel.USER;
-            await this.AddAuthenticatedGroupMemberAsync(connection, ct).ConfigureAwait(false);
-        }
-
-        await SendAuthResultAsync(sender, outcome).ConfigureAwait(false);
-        if (outcome.Status == AuthStatus.Ok)
-        {
-            await ConfigHandlers.SendManifestAsync(_config, sender, ct).ConfigureAwait(false);
-        }
+        await this.CompleteSignInAsync(connection, sender, connectionId, outcome, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x0102</c>. Authenticates an existing account and elevates the session upon success.</summary>
@@ -119,23 +103,7 @@ public sealed partial class IdentityHandlers
             .LoginAsync(req.Username, req.Password, req.ClientProtocolVersion, connection.NetworkEndpoint?.Address, ct)
             .ConfigureAwait(false);
 
-        if (outcome.Status == AuthStatus.Ok)
-        {
-            if (connection.TryGetAccountId(out _))
-            {
-                _ = _world.LeaveWorld(connectionId);
-            }
-
-            connection.SetAccountId(outcome.AccountId);
-            connection.Level = PermissionLevel.USER;
-            await this.AddAuthenticatedGroupMemberAsync(connection, ct).ConfigureAwait(false);
-        }
-
-        await SendAuthResultAsync(sender, outcome).ConfigureAwait(false);
-        if (outcome.Status == AuthStatus.Ok)
-        {
-            await ConfigHandlers.SendManifestAsync(_config, sender, ct).ConfigureAwait(false);
-        }
+        await this.CompleteSignInAsync(connection, sender, connectionId, outcome, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x0103</c>. Streams all characters belonging to the signed-in account.</summary>
@@ -179,7 +147,7 @@ public sealed partial class IdentityHandlers
                 item.AppearanceOptions = c.Look.ToOptionArray(item.AppearanceOptions);
                 item.ClassId = (byte)c.Class;
                 item.Traits = c.Flags;
-                await sender.ReplyAsync(item).ConfigureAwait(false);
+                await sender.ReplyAsync(item, ct).ConfigureAwait(false);
             }
         }
 
@@ -189,7 +157,7 @@ public sealed partial class IdentityHandlers
         terminator.IsTerminator = true;
         terminator.CharacterId = Guid.Empty;
         terminator.Name = string.Empty;
-        await sender.ReplyAsync(terminator).ConfigureAwait(false);
+        await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x0104</c>. Creates a new character starting near the world origin spawn.</summary>
@@ -209,13 +177,13 @@ public sealed partial class IdentityHandlers
         bool lookFits = CharacterLook.TryCreate(request.RaceId, request.BodyType, request.AppearanceOptions, out CharacterLook look);
         if (!context.Connection.TryGetAccountId(out Guid accountId))
         {
-            await PacketReplies.SendMutationAsync(sender, OpStatus.Forbidden, IdentityOpCode.CharacterCreate).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Forbidden, IdentityOpCode.CharacterCreate, ct).ConfigureAwait(false);
             return;
         }
 
         if (!lookFits)
         {
-            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, IdentityOpCode.CharacterCreate).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, IdentityOpCode.CharacterCreate, ct).ConfigureAwait(false);
             return;
         }
 
@@ -239,7 +207,7 @@ public sealed partial class IdentityHandlers
                 _ => OpStatus.Conflict,
             };
 
-        await PacketReplies.SendMutationAsync(sender, status, IdentityOpCode.CharacterCreate).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, status, IdentityOpCode.CharacterCreate, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x0105</c>. Spawns an owned character into the authoritative world simulation.</summary>
@@ -258,7 +226,7 @@ public sealed partial class IdentityHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         if (!context.Connection.TryGetAccountId(out Guid accountId))
         {
-            await SendEnterWorldAsync(sender, new EnterWorldResult(OpStatus.Forbidden, 0, 0, 0, 0, 0, 0, 0, 0, 0)).ConfigureAwait(false);
+            await SendEnterWorldAsync(sender, new EnterWorldResult(OpStatus.Forbidden, 0, 0, 0, 0, 0, 0, 0, 0, 0), ct).ConfigureAwait(false);
             return;
         }
 
@@ -268,7 +236,7 @@ public sealed partial class IdentityHandlers
 
         if (owned is null)
         {
-            await SendEnterWorldAsync(sender, new EnterWorldResult(OpStatus.NotFound, 0, 0, 0, 0, 0, 0, 0, 0, 0)).ConfigureAwait(false);
+            await SendEnterWorldAsync(sender, new EnterWorldResult(OpStatus.NotFound, 0, 0, 0, 0, 0, 0, 0, 0, 0), ct).ConfigureAwait(false);
             return;
         }
 
@@ -278,7 +246,7 @@ public sealed partial class IdentityHandlers
         }
 
         EnterWorldResult enter = _world.TryEnterWorld(connectionId, owned);
-        await SendEnterWorldAsync(sender, enter).ConfigureAwait(false);
+        await SendEnterWorldAsync(sender, enter, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x0106</c>. Logs out, removes world session, and clears connection identity.</summary>
@@ -303,7 +271,33 @@ public sealed partial class IdentityHandlers
             await groups.RemoveFromGroupAsync(ConnectionGroupNames.Authenticated, connection, ct).ConfigureAwait(false);
         }
 
-        await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, IdentityOpCode.Logout).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, IdentityOpCode.Logout, ct).ConfigureAwait(false);
+    }
+
+    private async ValueTask CompleteSignInAsync(
+        IConnection connection,
+        IPacketSender sender,
+        ulong connectionId,
+        AuthOutcome outcome,
+        CancellationToken ct)
+    {
+        if (outcome.Status == AuthStatus.Ok)
+        {
+            if (connection.TryGetAccountId(out _))
+            {
+                _ = _world.LeaveWorld(connectionId);
+            }
+
+            connection.SetAccountId(outcome.AccountId);
+            connection.Level = PermissionLevel.USER;
+            await this.AddAuthenticatedGroupMemberAsync(connection, ct).ConfigureAwait(false);
+        }
+
+        await SendAuthResultAsync(sender, outcome, ct).ConfigureAwait(false);
+        if (outcome.Status == AuthStatus.Ok)
+        {
+            await ConfigHandlers.SendManifestAsync(_config, sender, ct).ConfigureAwait(false);
+        }
     }
 
     private ValueTask AddAuthenticatedGroupMemberAsync(IConnection connection, CancellationToken ct) =>
@@ -311,7 +305,7 @@ public sealed partial class IdentityHandlers
             ? new ValueTask(groups.AddToGroupAsync(ConnectionGroupNames.Authenticated, connection, ct))
             : ValueTask.CompletedTask;
 
-    private static ValueTask SendAuthResultAsync(IPacketSender sender, AuthOutcome outcome)
+    private static ValueTask SendAuthResultAsync(IPacketSender sender, AuthOutcome outcome, CancellationToken ct)
     {
         PacketScope<AuthResult> lease = PacketFactory<AuthResult>.Acquire();
         try
@@ -319,7 +313,7 @@ public sealed partial class IdentityHandlers
             AuthResult reply = lease.Value;
             reply.Status = outcome.Status;
             reply.AccountId = outcome.AccountId;
-            return sender.ReplyAsync(reply).DisposeOnCompletionAsync(lease);
+            return sender.ReplyAsync(reply, ct).DisposeOnCompletionAsync(lease);
         }
         catch
         {
@@ -328,7 +322,7 @@ public sealed partial class IdentityHandlers
         }
     }
 
-    private static ValueTask SendEnterWorldAsync(IPacketSender sender, EnterWorldResult result)
+    private static ValueTask SendEnterWorldAsync(IPacketSender sender, EnterWorldResult result, CancellationToken ct)
     {
         PacketScope<CharacterEnterWorld> lease = PacketFactory<CharacterEnterWorld>.Acquire();
         try
@@ -361,7 +355,7 @@ public sealed partial class IdentityHandlers
             reply.Traits = result.Traits;
             reply.UnlockedSkillMask = result.UnlockedSkillMask;
             reply.ProgressionBlob = result.ProgressionBlob is { Length: > 0 } blob ? blob : ReadOnlyMemory<byte>.Empty;
-            return sender.ReplyAsync(reply).DisposeOnCompletionAsync(lease);
+            return sender.ReplyAsync(reply, ct).DisposeOnCompletionAsync(lease);
         }
         catch
         {

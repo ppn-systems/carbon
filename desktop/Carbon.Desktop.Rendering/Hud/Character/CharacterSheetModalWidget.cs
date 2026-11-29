@@ -28,9 +28,8 @@ internal sealed class CharacterSheetModalWidget
 
     private readonly CharacterStatsPreview _preview = new();
 
-    public bool ContainsPoint(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        _ = world;
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         return PlayerModalTabs.ContainsWindow(in layout, mousePos);
     }
@@ -100,7 +99,7 @@ internal sealed class CharacterSheetModalWidget
             skin.DrawButton(
                 spriteBatch,
                 in plusRect,
-                hasAp ? (hoverPlus ? new ColorRgba(44, 114, 82, 245) : CarbonUiPalette.ConfirmFill) : CarbonUiPalette.SlotFill,
+                hasAp ? (hoverPlus ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill) : CarbonUiPalette.SlotFill,
                 hasAp ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderSubtle);
         }
 

@@ -72,7 +72,7 @@ public sealed class ConfigSyncLiveTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             ConfigRepository config = ConfigRepository.Load(configDir);
-            NetworkApplication app = Startup.Build(hostOptions, authService, world, outboundSink, transportRegistry, NullLogger.Instance, config);
+            NetworkApplication app = Startup.Build(hostOptions, authService, world, transportRegistry, NullLogger.Instance, config);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
             DesktopOptions optionsA = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, ConfigCacheDirectory = cacheDir };

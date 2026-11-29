@@ -273,7 +273,7 @@ public static class TradeModalWidget
                 hoverRepair ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
             RectangleF enhance = EnhanceButtonRect(ox, oy);
             bool hoverEnhance = mouse.HasValue && enhance.Contains(mouse.Value);
-            skin.DrawButton(spriteBatch, in enhance, hoverEnhance ? new ColorRgba(44, 118, 84, 245) : CarbonUiPalette.ConfirmFill, CarbonUiPalette.ConfirmBorder);
+            skin.DrawButton(spriteBatch, in enhance, hoverEnhance ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill, CarbonUiPalette.ConfirmBorder);
         }
     }
 
@@ -296,7 +296,7 @@ public static class TradeModalWidget
         skin.DrawButton(
             spriteBatch,
             in action,
-            !canCommit ? CarbonUiPalette.SlotFill : Hover(mouse, action) ? new ColorRgba(44, 118, 84, 245) : CarbonUiPalette.ConfirmFill,
+            !canCommit ? CarbonUiPalette.SlotFill : Hover(mouse, action) ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill,
             canCommit ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderSubtle);
     }
 
@@ -378,7 +378,7 @@ public static class TradeModalWidget
         ColorRgba black = CarbonUiPalette.TextOutline;
         spriteBatch.DrawOutlinedString(font, Title(trader.Kind), new Vector2(ox + 18f, oy + 13f), CarbonUiPalette.TextWarm, black, 1, 1f);
         int seconds = trader.SecondsUntilRestock(DateTimeOffset.UtcNow);
-        string restock = GameText.Format("trade.restock_in", new TextArg("time", FormatTime(seconds)));
+        string restock = GameText.Format("trade.restock_in", new TextArg("time", DurationTextFormatter.FormatClock(seconds)));
         spriteBatch.DrawOutlinedString(font, restock, new Vector2(ox + PanelW - 60f - Width(font, restock, 1f), oy + 14f), CarbonUiPalette.TextMuted, black, 1, 1f);
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, "X", CloseRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
 
@@ -535,11 +535,6 @@ public static class TradeModalWidget
     };
 
     private static bool Hover(Vector2? mouse, RectangleF rect) => mouse.HasValue && rect.Contains(mouse.Value);
-
-    private static string FormatTime(int seconds) =>
-        seconds >= 3600
-            ? string.Create(CultureInfo.InvariantCulture, $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}")
-            : string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
 
     private static float Width(BitmapFont font, string text, float scale) =>
         font.MeasureString(text, TextLayoutOptions.Default, scale).Width;

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Immutable;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 
@@ -12,7 +13,7 @@ namespace Carbon.Maps.Landmarks;
 public static class LandmarkRules
 {
     /// <summary>Gets the rules in priority order.</summary>
-    public static LandmarkRule[] All { get; } =
+    public static ImmutableArray<LandmarkRule> All { get; } =
     [
         // Biome villages: each climate builds a spacious, high-quality settlement safely back from rivers.
         new(PointOfInterestType.SwampVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 22f, Biomes = [BiomeType.MistySwamp] },
@@ -36,15 +37,11 @@ public static class LandmarkRules
     ];
 
     /// <summary>Finds the first rule accepting a spot.</summary>
-    public static (PointOfInterestType Type, float Score, int Radius) Evaluate(in MapTile tile, float river, bool flat, bool nearSea) =>
-        Evaluate(in tile, river, flat, nearSea, zoneTier: 1);
-
-    /// <summary>Finds the first rule accepting a spot within <paramref name="zoneTier"/>.</summary>
-    public static (PointOfInterestType Type, float Score, int Radius) Evaluate(in MapTile tile, float river, bool flat, bool nearSea, byte zoneTier)
+    public static (PointOfInterestType Type, float Score, int Radius) Evaluate(in MapTile tile, float river, bool flat)
     {
         foreach (LandmarkRule rule in All)
         {
-            if (rule.Evaluate(tile, river, flat, nearSea, zoneTier) is float score)
+            if (rule.Evaluate(tile, river, flat) is float score)
             {
                 return (rule.Type, score, rule.Radius);
             }

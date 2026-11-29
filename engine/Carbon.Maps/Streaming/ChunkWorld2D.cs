@@ -755,13 +755,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     }
 
     /// <summary>
-    /// Assembles an active obstacle collision grid combining terrain and physical props
-    /// across the specified local chunk radius.
-    /// </summary>
-    public TileObstacleGrid CreateActiveObstacleGrid(Vector2 centerWorldPos, int chunkRadius = 2) =>
-        _collision.CreateObstacleGrid(centerWorldPos, chunkRadius);
-
-    /// <summary>
     /// Performs zero-allocation continuous spatial collision resolution for an entity against terrain,
     /// natural props, points of interest and constructed buildings.
     /// </summary>
@@ -792,11 +785,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         if (_buildings.TryGetStructure(tx, ty, out StructureTile structure) && !structure.IsSolid && structure.MoveSpeedMultiplier > 0f)
         {
             return structure.MoveSpeedMultiplier;
-        }
-
-        if (this.IsBridgeAtWorld(tx, ty))
-        {
-            return 1.20f;
         }
 
         MapTile tile = this.PeekTileAtWorld(tx, ty);

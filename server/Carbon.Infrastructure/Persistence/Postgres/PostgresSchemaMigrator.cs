@@ -47,7 +47,7 @@ public sealed class PostgresSchemaMigrator : IDatabaseMigrator
             selected_hotbar_slot SMALLINT    NOT NULL DEFAULT 0,
             inventory_blob       BYTEA       NOT NULL,
             updated_at_utc       TIMESTAMPTZ NOT NULL,
-            experience           INTEGER     NOT NULL DEFAULT 0,
+            experience           BIGINT      NOT NULL DEFAULT 0,
             current_mana         REAL        NOT NULL DEFAULT 80.0,
             max_mana             REAL        NOT NULL DEFAULT 80.0,
             current_stamina      REAL        NOT NULL DEFAULT 100.0,
@@ -188,6 +188,14 @@ public sealed class PostgresSchemaMigrator : IDatabaseMigrator
                 PRIMARY KEY (owner_id, guest_id)
             );
             """,
+            ct).ConfigureAwait(false);
+
+        // Widen characters.experience from 32-bit INTEGER to 64-bit BIGINT to match uint range without truncation.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0026_character_experience_bigint",
+            "ALTER TABLE characters ALTER COLUMN experience TYPE BIGINT;",
             ct).ConfigureAwait(false);
 
         await tx.CommitAsync(ct).ConfigureAwait(false);

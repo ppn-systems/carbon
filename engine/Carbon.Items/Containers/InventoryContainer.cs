@@ -247,7 +247,15 @@ public sealed class InventoryContainer
     /// </summary>
     /// <param name="itemId">Item definition identifier.</param>
     /// <returns>Total quantity stored in this container.</returns>
-    public int CountItem(uint itemId)
+    public int CountItem(uint itemId) => CountItem(_slots, itemId);
+
+    /// <summary>
+    /// Counts the total quantity of <paramref name="itemId"/> across <paramref name="slots"/>.
+    /// </summary>
+    /// <param name="slots">Inventory slots.</param>
+    /// <param name="itemId">Item definition identifier.</param>
+    /// <returns>Total quantity across <paramref name="slots"/>.</returns>
+    public static int CountItem(ReadOnlySpan<ItemSlot> slots, uint itemId)
     {
         if (itemId == 0)
         {
@@ -255,11 +263,11 @@ public sealed class InventoryContainer
         }
 
         int total = 0;
-        for (int i = 0; i < _slots.Length; i++)
+        for (int i = 0; i < slots.Length; i++)
         {
-            if (_slots[i].ItemId == itemId && _slots[i].Quantity > 0)
+            if (slots[i].ItemId == itemId && slots[i].Quantity > 0)
             {
-                total += _slots[i].Quantity;
+                total += slots[i].Quantity;
             }
         }
 

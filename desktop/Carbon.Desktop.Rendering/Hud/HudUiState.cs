@@ -92,6 +92,7 @@ public sealed class HudUiState
         {
             this.ShowPlayerModal = false;
             this.ReturnToInventoryOnClose = false;
+            this.Trader = null;
             this.CarriedInventorySlot = -1;
             return true;
         }
@@ -99,6 +100,7 @@ public sealed class HudUiState
         this.ReturnToInventoryOnClose = false;
         this.ShowForgeModal = false;
         this.ShowSettingsModal = false;
+        this.Trader = null;
         this.Repair.Close();
         this.ShowPlayerModal = true;
         this.ActivePlayerTab = tab;

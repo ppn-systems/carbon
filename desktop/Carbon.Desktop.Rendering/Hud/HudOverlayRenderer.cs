@@ -152,12 +152,15 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the inventory split/confirm dialog state (ADR-020).</summary>
     public InventoryDialogState InventoryDialog => _bagModal.Dialog;
 
-    /// <summary>Opens the Settings modal on the Display (<c>0</c>) or Controls (<c>1</c>) tab.</summary>
-    /// <param name="tab">Tab index.</param>
-    public void OpenSettings(int tab)
+    /// <summary>Gets the active page of the Settings modal (for tests).</summary>
+    internal SettingsPage CurrentSettingsPage => _settingsModal.CurrentPage;
+
+    /// <summary>Opens the Settings modal on <paramref name="page"/>.</summary>
+    /// <param name="page">Settings page to show.</param>
+    public void OpenSettings(SettingsPage page = SettingsPage.Menu)
     {
         _state.OpenSettings();
-        _settingsModal.SelectTab(tab);
+        _settingsModal.SelectTab(page);
     }
 
     /// <summary>Marks a terrain chunk for a minimap re-bake (forwarded from the session's dirty-chunk feed).</summary>
@@ -307,9 +310,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     }
 
     /// <summary>Returns whether <paramref name="mousePos"/> falls inside the currently open modal window (including top tabs).</summary>
-    public bool IsPointInActiveModal(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    public bool IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         if (!_state.Visible || viewportWidth <= 0 || viewportHeight <= 0)
         {
@@ -325,10 +327,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         {
             return _state.ActivePlayerTab switch
             {
-                PlayerModalTab.Inventory => _bagModal.ContainsPoint(world, mousePos, viewportWidth, viewportHeight),
-                PlayerModalTab.Character => _characterModal.ContainsPoint(world, mousePos, viewportWidth, viewportHeight),
-                PlayerModalTab.Crafting => _craftModal.ContainsPoint(world, mousePos, viewportWidth, viewportHeight),
-                PlayerModalTab.Skills => _skillsModal.ContainsPoint(world, mousePos, viewportWidth, viewportHeight),
+                PlayerModalTab.Inventory => _bagModal.ContainsPoint(mousePos, viewportWidth, viewportHeight),
+                PlayerModalTab.Character => _characterModal.ContainsPoint(mousePos, viewportWidth, viewportHeight),
+                PlayerModalTab.Crafting => _craftModal.ContainsPoint(mousePos, viewportWidth, viewportHeight),
+                PlayerModalTab.Skills => _skillsModal.ContainsPoint(mousePos, viewportWidth, viewportHeight),
                 _ => false,
             };
         }
@@ -890,7 +892,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _gpuReady = true;
     }
 
-    /// <inheritdoc/>
     private void ReloadFontIfLanguageChanged()
     {
         int version = GameText.Current.Version;

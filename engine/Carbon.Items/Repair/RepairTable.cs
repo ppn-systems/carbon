@@ -380,19 +380,8 @@ public sealed class RepairTable
     /// <param name="slots">Inventory slots.</param>
     /// <param name="itemId">Item id.</param>
     /// <returns>The total quantity.</returns>
-    public static int CountItem(ReadOnlySpan<ItemSlot> slots, uint itemId)
-    {
-        int total = 0;
-        for (int i = 0; i < slots.Length; i++)
-        {
-            if (slots[i].ItemId == itemId)
-            {
-                total += slots[i].Quantity;
-            }
-        }
-
-        return total;
-    }
+    public static int CountItem(ReadOnlySpan<ItemSlot> slots, uint itemId) =>
+        InventoryContainer.CountItem(slots, itemId);
 
     private long GetFee(ItemCatalogEntry item, float restored, float max)
     {

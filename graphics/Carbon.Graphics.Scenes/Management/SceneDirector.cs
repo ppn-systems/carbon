@@ -204,7 +204,7 @@ public sealed class SceneDirector : ISceneDirector
 
     private void EnsureWhitePixel()
     {
-        if (_whitePixel != null)
+        if (_whitePixel is not null)
         {
             return;
         }

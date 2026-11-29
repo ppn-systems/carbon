@@ -39,6 +39,9 @@ public sealed class LayerDependencyTests
         ("SQLitePCLRaw", ["server"]),
         ("Nalix.Hosting", ["server"]),
         ("Nalix.Network", ["server"]),
+        ("Nalix.Runtime", ["server"]),
+        ("Nalix.SDK", ["desktop"]),
+        ("Microsoft.Extensions.", ["server"]),
     ];
 
     /// <summary>Allowed server-layer project references within <c>server/</c> (audit LAY-4).</summary>
@@ -50,6 +53,22 @@ public sealed class LayerDependencyTests
         ["Carbon.Infrastructure"] = ["Carbon.Abstractions"],
         ["Carbon.Handlers"] = ["Carbon.Abstractions", "Carbon.ConfigStore"],
         ["Carbon.Host"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.ConfigStore", "Carbon.Handlers", "Carbon.Infrastructure"],
+    };
+
+    /// <summary>Allowed desktop-layer project references within <c>desktop/</c>.</summary>
+    private static readonly Dictionary<string, string[]> s_allowedDesktopProjectReferences = new(StringComparer.Ordinal)
+    {
+        ["Carbon.Desktop.Abstractions"] = [],
+        ["Carbon.Desktop.Networking"] = ["Carbon.Desktop.Abstractions"],
+        ["Carbon.Desktop.Rendering"] = ["Carbon.Desktop.Abstractions"],
+        ["Carbon.Desktop"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.Networking", "Carbon.Desktop.Rendering"],
+    };
+
+    /// <summary>Desktop assemblies that must remain graphics-free (no <c>graphics/</c> dependencies).</summary>
+    private static readonly HashSet<string> s_graphicsFreeDesktopProjects = new(StringComparer.Ordinal)
+    {
+        "Carbon.Desktop.Abstractions",
+        "Carbon.Desktop.Networking",
     };
 
     [Fact]
@@ -203,5 +222,41 @@ public sealed class LayerDependencyTests
         }
 
         Violations.ShouldBeEmpty(violations, "server projects must point inward toward Abstractions/ConfigStore, never across or from Abstractions outward");
+    }
+
+    [Fact]
+    public void DesktopProjects_ShouldRespectIntraLayerDirectionAndGraphicsBoundary()
+    {
+        Dictionary<string, string> assemblyByPath = RepositoryLayout.Projects
+            .ToDictionary(p => Path.GetFullPath(p.ProjectPath), p => p.AssemblyName, StringComparer.OrdinalIgnoreCase);
+
+        List<string> violations = [];
+        foreach (ProductionProject project in RepositoryLayout.Projects.Where(p => p.Layer == "desktop"))
+        {
+            if (!s_allowedDesktopProjectReferences.TryGetValue(project.AssemblyName, out string[]? allowed))
+            {
+                violations.Add($"{project.AssemblyName} is not registered in {nameof(s_allowedDesktopProjectReferences)}");
+                continue;
+            }
+
+            foreach (string reference in project.ProjectReferences)
+            {
+                string? targetLayer = RepositoryLayout.LayerOf(reference);
+                string targetName = assemblyByPath[Path.GetFullPath(reference)];
+
+                if (targetLayer == "graphics" && s_graphicsFreeDesktopProjects.Contains(project.AssemblyName))
+                {
+                    violations.Add($"{project.AssemblyName} -> {targetName} (graphics)");
+                    continue;
+                }
+
+                if (targetLayer == "desktop" && !allowed.Contains(targetName, StringComparer.Ordinal))
+                {
+                    violations.Add($"{project.AssemblyName} -> {targetName}");
+                }
+            }
+        }
+
+        Violations.ShouldBeEmpty(violations, "desktop Networking and Rendering depend only on Abstractions, and Abstractions/Networking must stay graphics-free");
     }
 }

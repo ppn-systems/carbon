@@ -6,7 +6,6 @@
 
     <ItemGroup>
         <PackageReference Include="Silk.NET.OpenGL" />
-        <PackageReference Include="Silk.NET.Maths" />
         <PackageReference Include="Silk.NET.Core" />
     </ItemGroup>
 </Project>

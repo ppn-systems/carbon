@@ -81,9 +81,6 @@ internal sealed class SettlementNpcSpawner
     /// <summary>Gets the number of resident chunks already populated.</summary>
     public int PopulatedChunkCount => _populatedChunks.Count;
 
-    /// <summary>Gets the village builder, when villages are built from real structures.</summary>
-    public VillageMaterializer? Villages => _villages;
-
     /// <summary>
     /// Builds the village of the site owning a chunk, once per site. Called before a chunk's delta is served and when
     /// chunks come into play, so no client ever sees a village chunk before its buildings exist.
@@ -130,7 +127,7 @@ internal sealed class SettlementNpcSpawner
                     PointOfInterest poi = chunk.PointsOfInterest[i];
                     if (_populatedSites.Add(Chunk2D.PackKey(poi.TileX, poi.TileY)))
                     {
-                        this.SpawnSettlementNpcs(in poi, key);
+                        this.SpawnSettlementNpcs(in poi);
                     }
                 }
             }
@@ -139,7 +136,7 @@ internal sealed class SettlementNpcSpawner
 
     private void OnChunkEvicted(long chunkKey) => _ = _populatedChunks.Remove(chunkKey);
 
-    private void SpawnSettlementNpcs(in PointOfInterest poi, long chunkKey)
+    private void SpawnSettlementNpcs(in PointOfInterest poi)
     {
         if (poi.Type is not (PointOfInterestType.RiverVillage or
             PointOfInterestType.MountainShrine or
@@ -179,7 +176,6 @@ internal sealed class SettlementNpcSpawner
                 npcSpec.Radius,
                 0f,
                 0U,
-                chunkKey,
                 StarterGameCatalog.BerryHerb,
                 1,
                 0U));
@@ -199,8 +195,8 @@ internal sealed class SettlementNpcSpawner
             patrol = 12f;
         }
 
-        this.SpawnTrader(in poi, VillageBuildingRole.Stall, WorldActorCatalog.VillageMerchant, "merchant", chunkKey);
-        this.SpawnTrader(in poi, VillageBuildingRole.Store, WorldActorCatalog.GeneralTrader, "general", chunkKey);
+        this.SpawnTrader(in poi, VillageBuildingRole.Stall, WorldActorCatalog.VillageMerchant, "merchant");
+        this.SpawnTrader(in poi, VillageBuildingRole.Store, WorldActorCatalog.GeneralTrader, "general");
 
         if (this.IsStandable(smithTx, smithTy))
         {
@@ -216,7 +212,6 @@ internal sealed class SettlementNpcSpawner
                 vSmith.Radius,
                 0f,
                 0U,
-                chunkKey,
                 StarterGameCatalog.IronOre,
                 1,
                 0U,
@@ -253,7 +248,7 @@ internal sealed class SettlementNpcSpawner
     };
 
     // A trader stands at its building's NPC spot (behind the market stall, at the store counter) and barely moves.
-    private void SpawnTrader(in PointOfInterest poi, VillageBuildingRole role, ushort archetype, string profile, long chunkKey)
+    private void SpawnTrader(in PointOfInterest poi, VillageBuildingRole role, ushort archetype, string profile)
     {
         if (!this.TryFindNpcTile(in poi, role, out int tx, out int ty) || !this.IsStandable(tx, ty))
         {
@@ -272,7 +267,6 @@ internal sealed class SettlementNpcSpawner
             spec.Radius,
             0f,
             0U,
-            chunkKey,
             StarterGameCatalog.BerryHerb,
             1,
             0U,

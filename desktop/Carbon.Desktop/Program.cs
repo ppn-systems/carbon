@@ -59,7 +59,7 @@ public static class Program
     {
         WindowSettings settings = new()
         {
-            Title = "Carbon MMORPG — Online Client",
+            Title = GameText.Get("hud.window.app_title"),
             Width = options.WindowSize.Width,
             Height = options.WindowSize.Height,
             VSync = true,

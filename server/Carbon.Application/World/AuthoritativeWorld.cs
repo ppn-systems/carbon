@@ -1051,17 +1051,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             .GetOrAdd(entity, static () => new CooldownTracker())
             .StartCooldown(abilityId, _currentTick, durationTicks);
 
-    internal static ulong HashChunk(ulong seed, int cx, int cy)
-    {
-        ulong x = seed ^ ((uint)cx * 0x9E3779B97F4A7C15UL) ^ ((uint)cy * 0xBF58476D1CE4E5B9UL);
-        x ^= x >> 30;
-        x *= 0xBF58476D1CE4E5B9UL;
-        x ^= x >> 27;
-        x *= 0x94D049BB133111EBUL;
-        x ^= x >> 31;
-        return x;
-    }
-
     private static (int X, int Y) UnpackKey(long key) =>
         ((int)(key >> 32), (int)(uint)key);
 

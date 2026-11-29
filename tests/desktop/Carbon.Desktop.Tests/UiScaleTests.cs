@@ -349,7 +349,7 @@ public sealed class UiScaleTests : IDisposable
 
         modal.HandleEscape().Should().BeFalse("Game Menu closes directly on Esc");
 
-        modal.SelectTab(0);
+        modal.SelectTab(SettingsPage.Menu);
         modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuBackToGameRectForTesting(1280, 720)), settings, 1280, 720)
             .Should().Be(SettingsModalAction.Resume);
 

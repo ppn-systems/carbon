@@ -7,7 +7,7 @@ namespace Carbon.Graphics.Batching.Sprites;
 /// </summary>
 public static class SpriteSortKey
 {
-    private const float LAYER_MULTIPLIER = 100000.0f;
+    private const float LayerMultiplier = 100000.0f;
 
     /// <summary>
     /// Calculates the 32-bit floating-point sort key used to order sprites before GPU submission.
@@ -20,8 +20,8 @@ public static class SpriteSortKey
     /// <returns>A floating-point sort key for order comparison.</returns>
     public static float Calculate(DepthSortMode sortMode, float footY, int layer, float depth, uint textureHandle) => sortMode switch
     {
-        DepthSortMode.YSorted => (layer * LAYER_MULTIPLIER) + footY + (depth * 0.01f),
-        DepthSortMode.BackToFront => (layer * LAYER_MULTIPLIER) + depth,
+        DepthSortMode.YSorted => (layer * LayerMultiplier) + footY + (depth * 0.01f),
+        DepthSortMode.BackToFront => (layer * LayerMultiplier) + depth,
         DepthSortMode.Immediate => 0f,
         _ => textureHandle
     };

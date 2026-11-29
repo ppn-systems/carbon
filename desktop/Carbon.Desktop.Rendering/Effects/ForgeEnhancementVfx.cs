@@ -317,8 +317,8 @@ public sealed class ForgeEnhancementVfx
         {
             float u = _time % StrikePeriod / StrikePeriod;
             return u < 0.7f
-                ? Lerp(StrikeAngle, RaisedAngle, EaseOut(u / 0.7f))
-                : Lerp(RaisedAngle, StrikeAngle, (u - 0.7f) / 0.3f);
+                ? float.Lerp(StrikeAngle, RaisedAngle, EaseOut(u / 0.7f))
+                : float.Lerp(RaisedAngle, StrikeAngle, (u - 0.7f) / 0.3f);
         }
 
         if (_phase == Phase.Outcome)
@@ -330,7 +330,7 @@ public sealed class ForgeEnhancementVfx
 
             float back = MathF.Min(1f, (_time - 0.12f) / 0.45f);
             float bounce = _outcome == EnhancementOutcome.NoChange ? MathF.Sin(back * MathF.PI) * 0.35f : 0f;
-            return Lerp(StrikeAngle, RestAngle, EaseOut(back)) + bounce;
+            return float.Lerp(StrikeAngle, RestAngle, EaseOut(back)) + bounce;
         }
 
         return RestAngle;
@@ -465,8 +465,6 @@ public sealed class ForgeEnhancementVfx
     }
 
     private static float EaseOut(float x) => 1f - ((1f - x) * (1f - x));
-
-    private static float Lerp(float a, float b, float t) => a + ((b - a) * t);
 
     private static ColorRgba WithAlpha(ColorRgba color, int alpha) =>
         color with { A = (byte)Math.Clamp(alpha, 0, 255) };

@@ -253,7 +253,7 @@ public sealed class LoginFlowTests : IDisposable
                 outboundSink,
                 economy: GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!));
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            NetworkApplication app = Startup.Build(hostOptions, authService, world, outboundSink, transportRegistry, NullLogger.Instance);
+            NetworkApplication app = Startup.Build(hostOptions, authService, world, transportRegistry, NullLogger.Instance);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
             DesktopOptions options = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, AccountFile = this.AccountFile };

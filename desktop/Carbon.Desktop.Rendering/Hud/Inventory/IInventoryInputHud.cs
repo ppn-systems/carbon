@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Rendering.Hud.Inventory;
 
@@ -24,7 +23,7 @@ public interface IInventoryInputHud
     void PushNotification(string message);
 
     /// <summary>Returns whether <paramref name="mousePos"/> is inside the open modal window.</summary>
-    bool IsPointInActiveModal(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight);
+    bool IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight);
 
     /// <summary>Hit-tests the inventory tab's slots.</summary>
     bool TryHitTestInventorySlot(Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort slotIndex);

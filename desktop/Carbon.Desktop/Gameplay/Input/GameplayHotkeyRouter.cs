@@ -92,7 +92,7 @@ internal sealed class GameplayHotkeyRouter
             }
             else
             {
-                _hud.OpenSettings(0);
+                _hud.OpenSettings(SettingsPage.Menu);
             }
         }
     }

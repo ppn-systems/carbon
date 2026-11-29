@@ -23,9 +23,6 @@ internal sealed class DoorAutomationService
     private readonly Dictionary<(int X, int Y), int> _suppressedTimers = new();
     private readonly List<(int X, int Y)> _keysScratch = new();
 
-    /// <summary>Gets the number of doors currently tracked for automatic closing.</summary>
-    public int TrackedOpenDoorCount => _openTimers.Count;
-
     /// <summary>Temporarily prevents auto-open on a door after a player manually closes it.</summary>
     public void SuppressAutoOpen(int tileX, int tileY, int ticks = MinAutoCloseTicks)
     {

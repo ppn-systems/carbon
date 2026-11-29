@@ -35,9 +35,8 @@ internal sealed class CraftingModalWidget
     private ushort _selectedRecipeId = 1;
     private bool _craftableOnly;
 
-    public bool ContainsPoint(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        _ = world;
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
         return PlayerModalTabs.ContainsWindow(in layout, mousePos);
     }
@@ -56,7 +55,7 @@ internal sealed class CraftingModalWidget
         craftQuantity = 0;
 
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
-        if (!this.ContainsPoint(world, mousePos, viewportWidth, viewportHeight))
+        if (!this.ContainsPoint(mousePos, viewportWidth, viewportHeight))
         {
             return false;
         }

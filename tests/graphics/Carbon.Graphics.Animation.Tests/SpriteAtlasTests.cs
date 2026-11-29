@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Graphics.Animation.Atlas;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
@@ -49,5 +50,19 @@ public sealed class SpriteAtlasTests
 
         // Assert
         fakeTexture.Received(1).Dispose();
+    }
+
+    [Fact]
+    public void SpriteAtlas_DisposeTwice_DisposesTextureOnceAndThrowsOnSubsequentAccess()
+    {
+        ITexture fakeTexture = Substitute.For<ITexture>();
+        SpriteAtlas atlas = new(fakeTexture);
+
+        atlas.Dispose();
+        atlas.Dispose();
+
+        fakeTexture.Received(1).Dispose();
+        Action act = () => _ = atlas.Contains("any");
+        act.Should().Throw<ObjectDisposedException>();
     }
 }

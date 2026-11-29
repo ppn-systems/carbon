@@ -18,7 +18,6 @@ namespace Carbon.Host.Networking;
 internal sealed class SessionTransportRegistry : ISessionTransportRegistry
 {
     private readonly ConcurrentDictionary<ulong, DatagramConnection> _datagramByStreamId = new();
-    private readonly ConcurrentDictionary<ulong, ulong> _streamByDatagramId = new();
     private volatile IConnectionHub? _hub;
     private Action<ulong>? _onStreamClosed;
     private int _hubSubscribed;
@@ -65,7 +64,6 @@ internal sealed class SessionTransportRegistry : ISessionTransportRegistry
         if (connection is DatagramConnection datagram)
         {
             _datagramByStreamId[datagram.StreamConnectionId] = datagram;
-            _streamByDatagramId[datagram.ConnectionId] = datagram.StreamConnectionId;
             return datagram.StreamConnectionId;
         }
 
@@ -86,7 +84,6 @@ internal sealed class SessionTransportRegistry : ISessionTransportRegistry
             }
 
             _ = _datagramByStreamId.TryRemove(streamConnectionId, out _);
-            _ = _streamByDatagramId.TryRemove(cached.ConnectionId, out _);
         }
 
         datagramConnection = null;
@@ -99,7 +96,6 @@ internal sealed class SessionTransportRegistry : ISessionTransportRegistry
         if (_datagramByStreamId.TryGetValue(streamConnectionId, out DatagramConnection? cached))
         {
             _ = _datagramByStreamId.TryRemove(streamConnectionId, out _);
-            _ = _streamByDatagramId.TryRemove(cached.ConnectionId, out _);
             if (!cached.IsDisposed)
             {
                 cached.Disconnect("stream_closed");
@@ -119,7 +115,6 @@ internal sealed class SessionTransportRegistry : ISessionTransportRegistry
             if (candidate is DatagramConnection dg && dg.StreamConnectionId == streamConnectionId)
             {
                 _ = _datagramByStreamId.TryRemove(streamConnectionId, out _);
-                _ = _streamByDatagramId.TryRemove(dg.ConnectionId, out _);
                 if (!dg.IsDisposed)
                 {
                     dg.Disconnect("stream_closed");
@@ -139,7 +134,6 @@ internal sealed class SessionTransportRegistry : ISessionTransportRegistry
 
         if (closedConnection is DatagramConnection dg)
         {
-            _ = _streamByDatagramId.TryRemove(dg.ConnectionId, out _);
             if (_datagramByStreamId.TryGetValue(dg.StreamConnectionId, out DatagramConnection? mapped) &&
                 ReferenceEquals(mapped, dg))
             {

@@ -30,9 +30,8 @@ internal sealed class ClassSkillsModalWidget
     private readonly CachedText[] _rankLines = [new(), new(), new(), new()];
     private readonly CachedText[] _details = [new(), new(), new(), new()];
 
-    public bool ContainsPoint(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        _ = world;
         PlayerModalLayout layout = PlayerModalTabs.ComputeLayout(viewportWidth, viewportHeight);
         return PlayerModalTabs.ContainsWindow(in layout, mousePos);
     }
@@ -88,7 +87,7 @@ internal sealed class ClassSkillsModalWidget
             skin.DrawButton(
                 spriteBatch,
                 in btnRect,
-                canAct ? (hover ? new ColorRgba(44, 114, 82, 245) : CarbonUiPalette.ConfirmFill) : CarbonUiPalette.SlotFill,
+                canAct ? (hover ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill) : CarbonUiPalette.SlotFill,
                 canAct ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderSubtle);
         }
     }

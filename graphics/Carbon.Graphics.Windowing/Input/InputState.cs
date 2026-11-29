@@ -36,6 +36,7 @@ public sealed class InputState : IInputState, IDisposable
 
     private KeyboardSnapshot _keyboardSnapshot;
     private MouseSnapshot _mouseSnapshot;
+    private bool _disposed;
 
     /// <inheritdoc/>
     public KeyboardSnapshot Keyboard => _keyboardSnapshot;
@@ -84,6 +85,8 @@ public sealed class InputState : IInputState, IDisposable
     /// </summary>
     public void Update()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         // Shift the previous frame's snapshot state before latching incoming events
         Array.Copy(_currentKeys, _previousKeys, MaxKeys);
         Array.Copy(_currentButtons, _previousButtons, MaxMouseButtons);
@@ -130,6 +133,11 @@ public sealed class InputState : IInputState, IDisposable
 
     private void OnKeyDown(IKeyboard keyboard, Key key, int keyCode)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         int idx = (int)key;
         if (idx >= 0 && idx < MaxKeys)
         {
@@ -140,6 +148,11 @@ public sealed class InputState : IInputState, IDisposable
 
     private void OnKeyUp(IKeyboard keyboard, Key key, int keyCode)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         int idx = (int)key;
         if (idx >= 0 && idx < MaxKeys)
         {
@@ -147,11 +160,21 @@ public sealed class InputState : IInputState, IDisposable
         }
     }
 
-    private void OnKeyChar(IKeyboard keyboard, char character) =>
-        this.CharacterReceived?.Invoke(character);
+    private void OnKeyChar(IKeyboard keyboard, char character)
+    {
+        if (!_disposed)
+        {
+            this.CharacterReceived?.Invoke(character);
+        }
+    }
 
     private void OnMouseDown(IMouse mouse, MouseButton button)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         int idx = (int)button;
         if (idx >= 0 && idx < MaxMouseButtons)
         {
@@ -162,6 +185,11 @@ public sealed class InputState : IInputState, IDisposable
 
     private void OnMouseUp(IMouse mouse, MouseButton button)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         int idx = (int)button;
         if (idx >= 0 && idx < MaxMouseButtons)
         {
@@ -169,25 +197,42 @@ public sealed class InputState : IInputState, IDisposable
         }
     }
 
-    private void OnMouseMove(IMouse mouse, Vector2 position) =>
-        _liveMousePos = position;
+    private void OnMouseMove(IMouse mouse, Vector2 position)
+    {
+        if (!_disposed)
+        {
+            _liveMousePos = position;
+        }
+    }
 
-    private void OnMouseScroll(IMouse mouse, ScrollWheel wheel) =>
-        _accumulatedScroll += new Vector2(wheel.X, wheel.Y);
+    private void OnMouseScroll(IMouse mouse, ScrollWheel wheel)
+    {
+        if (!_disposed)
+        {
+            _accumulatedScroll += new Vector2(wheel.X, wheel.Y);
+        }
+    }
 
     /// <summary>
     /// Releases subscribed event listeners.
     /// </summary>
     public void Dispose()
     {
-        if (_keyboard != null)
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+
+        if (_keyboard is not null)
         {
             _keyboard.KeyDown -= this.OnKeyDown;
             _keyboard.KeyUp -= this.OnKeyUp;
             _keyboard.KeyChar -= this.OnKeyChar;
         }
 
-        if (_mouse != null)
+        if (_mouse is not null)
         {
             _mouse.MouseDown -= this.OnMouseDown;
             _mouse.MouseUp -= this.OnMouseUp;
@@ -196,5 +241,6 @@ public sealed class InputState : IInputState, IDisposable
         }
 
         _silkInput.Dispose();
+        GC.SuppressFinalize(this);
     }
 }

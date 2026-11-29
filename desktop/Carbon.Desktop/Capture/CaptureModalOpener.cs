@@ -36,6 +36,6 @@ internal static class CaptureModalOpener
             return;
         }
 
-        hud.OpenSettings(string.Equals(modal, "controls", StringComparison.Ordinal) ? 1 : 0);
+        hud.OpenSettings(string.Equals(modal, "controls", StringComparison.Ordinal) ? SettingsPage.Controls : SettingsPage.Menu);
     }
 }

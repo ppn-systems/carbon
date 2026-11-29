@@ -10,10 +10,10 @@ namespace Carbon.Graphics.OpenGL.States;
 /// </summary>
 public sealed class GlStateCache
 {
-    private const int MAX_TEXTURE_UNITS = 32;
+    private const int MaxTextureUnits = 32;
 
     private readonly GL _gl;
-    private readonly uint[] _boundTextures = new uint[MAX_TEXTURE_UNITS];
+    private readonly uint[] _boundTextures = new uint[MaxTextureUnits];
 
     private uint _currentProgram;
     private uint _currentVao;
@@ -23,9 +23,11 @@ public sealed class GlStateCache
     private int _activeTextureUnit = -1;
 
     private BlendState _currentBlendState;
+    private bool _hasBlendState;
     private bool _blendEnabled;
 
-    private DepthStencilState _currentDepthState;
+    private DepthStencilState _currentDepthState = new(DepthTestEnabled: false, DepthWriteEnabled: true, DepthFunction: DepthFunction.Less);
+    private bool _hasDepthState;
     private bool _depthTestEnabled;
 
     private int _viewportX = -1;
@@ -140,7 +142,7 @@ public sealed class GlStateCache
     /// <param name="texture">The OpenGL texture handle.</param>
     public void BindTexture(int unit, uint texture)
     {
-        if ((uint)unit >= MAX_TEXTURE_UNITS)
+        if ((uint)unit >= MaxTextureUnits)
         {
             throw new ArgumentOutOfRangeException(nameof(unit), unit, "Texture unit exceeds supported capacity.");
         }
@@ -170,9 +172,10 @@ public sealed class GlStateCache
             _blendEnabled = true;
         }
 
-        if (_currentBlendState != state)
+        if (!_hasBlendState || _currentBlendState != state)
         {
             _currentBlendState = state;
+            _hasBlendState = true;
             _gl.BlendFuncSeparate(state.ColorSource, state.ColorDestination, state.AlphaSource, state.AlphaDestination);
             _gl.BlendEquationSeparate(state.ColorEquation, state.AlphaEquation);
         }
@@ -204,31 +207,24 @@ public sealed class GlStateCache
                 _depthTestEnabled = true;
             }
 
-            if (_currentDepthState.DepthFunction != state.DepthFunction)
+            if (!_hasDepthState || _currentDepthState.DepthFunction != state.DepthFunction)
             {
                 _gl.DepthFunc(state.DepthFunction);
             }
-
-            if (_currentDepthState.DepthWriteEnabled != state.DepthWriteEnabled)
-            {
-                _gl.DepthMask(state.DepthWriteEnabled);
-            }
         }
-        else
+        else if (_depthTestEnabled)
         {
-            if (_depthTestEnabled)
-            {
-                _gl.Disable(EnableCap.DepthTest);
-                _depthTestEnabled = false;
-            }
+            _gl.Disable(EnableCap.DepthTest);
+            _depthTestEnabled = false;
+        }
 
-            if (_currentDepthState.DepthWriteEnabled != state.DepthWriteEnabled)
-            {
-                _gl.DepthMask(state.DepthWriteEnabled);
-            }
+        if (!_hasDepthState || _currentDepthState.DepthWriteEnabled != state.DepthWriteEnabled)
+        {
+            _gl.DepthMask(state.DepthWriteEnabled);
         }
 
         _currentDepthState = state;
+        _hasDepthState = true;
     }
 
     /// <summary>
@@ -325,6 +321,18 @@ public sealed class GlStateCache
     }
 
     /// <summary>
+    /// Clears the cached shader program handle if it matches the specified program handle.
+    /// </summary>
+    /// <param name="program">The shader program handle being deleted.</param>
+    public void InvalidateProgram(uint program)
+    {
+        if (_currentProgram == program)
+        {
+            _currentProgram = 0;
+        }
+    }
+
+    /// <summary>
     /// Clears the cached vertex array handle if it matches the specified VAO handle.
     /// </summary>
     /// <param name="vao">The VAO handle being deleted.</param>
@@ -333,6 +341,7 @@ public sealed class GlStateCache
         if (_currentVao == vao)
         {
             _currentVao = 0;
+            _currentEbo = 0;
         }
     }
 
@@ -361,10 +370,20 @@ public sealed class GlStateCache
         _activeTextureUnit = -1;
         Array.Clear(_boundTextures, 0, _boundTextures.Length);
 
+        _currentBlendState = default;
+        _hasBlendState = false;
         _blendEnabled = false;
+        _currentDepthState = new(DepthTestEnabled: false, DepthWriteEnabled: true, DepthFunction: DepthFunction.Less);
+        _hasDepthState = false;
         _depthTestEnabled = false;
         _viewportX = -1;
-        _scissorX = -1;
+        _viewportY = -1;
+        _viewportWidth = 0;
+        _viewportHeight = 0;
         _scissorEnabled = false;
+        _scissorX = -1;
+        _scissorY = -1;
+        _scissorWidth = 0;
+        _scissorHeight = 0;
     }
 }

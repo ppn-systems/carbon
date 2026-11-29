@@ -6,7 +6,6 @@ desktop/Carbon.Desktop.Rendering/Fonts/GameFontLoader.cs	CarbonPixelFallback
 desktop/Carbon.Desktop.Rendering/Fonts/GameFontLoader.cs	ThaleahFat
 desktop/Carbon.Desktop.Rendering/VectorArt/CarbonVectorArtLibrary.cs	ADVENTURER
 desktop/Carbon.Desktop.Rendering/VectorArt/Dtos/CvgItemBlueprintDto.cs	Item
-desktop/Carbon.Desktop/Program.cs	Carbon MMORPG — Online Client
 desktop/Carbon.Desktop/Scenes/CharacterSelectScene.cs	CharacterSelect
 desktop/Carbon.Desktop/Scenes/LoginScene.cs	Login
 desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs	WorldGameplay

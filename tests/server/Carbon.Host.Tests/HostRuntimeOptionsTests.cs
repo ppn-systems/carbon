@@ -54,6 +54,28 @@ public sealed class HostRuntimeOptionsTests
         options.ConnectionString.Should().Be("Data Source=carbon_world.db");
     }
 
+    [Theory]
+    [InlineData("mysql")]
+    [InlineData("secret-provider")]
+    [InlineData("banana")]
+    public void FromEnvironment_InvalidDbProvider_FailsFastWithoutEchoingValue(string invalidProvider)
+    {
+        Action read = () => HostRuntimeOptions.FromEnvironment(Env(("CARBON_DB_PROVIDER", invalidProvider)));
+
+        read.Should().Throw<InvalidOperationException>()
+            .WithMessage("*CARBON_DB_PROVIDER*")
+            .Which.Message.Should().NotContain(invalidProvider);
+    }
+
+    [Fact]
+    public void FromEnvironment_SqliteProviderCaseInsensitive_UsesSqlite()
+    {
+        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(Env(("CARBON_DB_PROVIDER", " Sqlite ")));
+
+        options.Provider.Should().Be(DatabaseProvider.Sqlite);
+        options.ConnectionString.Should().Be("Data Source=carbon_world.db");
+    }
+
     [Fact]
     public void FromIni_ReadsAllRuntimeFieldsAndSkipsIgnoredSecrets()
     {

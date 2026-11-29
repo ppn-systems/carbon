@@ -1,13 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-
 namespace Carbon.Graphics.UI.NineSlice;
 
 /// <summary>
 /// Defines the border margins in pixels for nine-slice panel slicing and rendering.
 /// </summary>
-public readonly struct NineSliceMargins : IEquatable<NineSliceMargins>
+public readonly record struct NineSliceMargins
 {
     /// <summary>
     /// Gets the width of the left border margin in pixels.
@@ -65,27 +63,4 @@ public readonly struct NineSliceMargins : IEquatable<NineSliceMargins>
         this.Right = right;
         this.Bottom = bottom;
     }
-
-    /// <inheritdoc/>
-    public bool Equals(NineSliceMargins other) =>
-        Math.Abs(this.Left - other.Left) < 0.0001f
-        && Math.Abs(this.Top - other.Top) < 0.0001f
-        && Math.Abs(this.Right - other.Right) < 0.0001f
-        && Math.Abs(this.Bottom - other.Bottom) < 0.0001f;
-
-    /// <inheritdoc/>
-    public override bool Equals(object? obj) => obj is NineSliceMargins other && this.Equals(other);
-
-    /// <inheritdoc/>
-    public override int GetHashCode() => HashCode.Combine(this.Left, this.Top, this.Right, this.Bottom);
-
-    /// <summary>
-    /// Compares two <see cref="NineSliceMargins"/> instances for equality.
-    /// </summary>
-    public static bool operator ==(NineSliceMargins left, NineSliceMargins right) => left.Equals(right);
-
-    /// <summary>
-    /// Compares two <see cref="NineSliceMargins"/> instances for inequality.
-    /// </summary>
-    public static bool operator !=(NineSliceMargins left, NineSliceMargins right) => !left.Equals(right);
 }

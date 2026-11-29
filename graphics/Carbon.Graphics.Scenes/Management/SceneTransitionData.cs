@@ -40,7 +40,7 @@ public sealed class SceneTransitionData
     public void Set<T>(string key, T value)
     {
         ArgumentException.ThrowIfNullOrEmpty(key, nameof(key));
-        if (value != null)
+        if (value is not null)
         {
             _entries[key] = value;
         }

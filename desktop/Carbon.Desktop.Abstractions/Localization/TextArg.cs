@@ -67,9 +67,6 @@ public readonly struct TextArg
     /// <summary>Gets the placeholder name.</summary>
     public string Name { get; }
 
-    /// <summary>Gets whether this argument carries an integer value.</summary>
-    public bool IsNumber => _text is null;
-
     /// <summary>Gets the integer value (0 for text arguments).</summary>
     public long Number => _number;
 

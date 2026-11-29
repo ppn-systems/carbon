@@ -162,9 +162,9 @@ public sealed class RepairVfx
         float work = _from + ((_to - _from) * WorkFillShare);
         return _phase switch
         {
-            Phase.Working => Lerp(_from, work, EaseOut(MathF.Min(1f, _time / WorkDuration))),
-            Phase.Result when _succeeded => Lerp(work, _to, EaseOut(MathF.Min(1f, _time / FillTime))),
-            Phase.Result => Lerp(work, _from, EaseOut(MathF.Min(1f, _time / FillTime))),
+            Phase.Working => float.Lerp(_from, work, EaseOut(MathF.Min(1f, _time / WorkDuration))),
+            Phase.Result when _succeeded => float.Lerp(work, _to, EaseOut(MathF.Min(1f, _time / FillTime))),
+            Phase.Result => float.Lerp(work, _from, EaseOut(MathF.Min(1f, _time / FillTime))),
             Phase.Idle => idleFraction,
             _ => idleFraction,
         };
@@ -233,14 +233,14 @@ public sealed class RepairVfx
         {
             float u = _time % StrikePeriod / StrikePeriod;
             return u < 0.7f
-                ? Lerp(StrikeAngle, RaisedAngle, EaseOut(u / 0.7f))
-                : Lerp(RaisedAngle, StrikeAngle, (u - 0.7f) / 0.3f);
+                ? float.Lerp(StrikeAngle, RaisedAngle, EaseOut(u / 0.7f))
+                : float.Lerp(RaisedAngle, StrikeAngle, (u - 0.7f) / 0.3f);
         }
 
         if (_phase == Phase.Result)
         {
             float back = MathF.Min(1f, _time / 0.45f);
-            return Lerp(StrikeAngle, RestAngle, EaseOut(back));
+            return float.Lerp(StrikeAngle, RestAngle, EaseOut(back));
         }
 
         return RestAngle;
@@ -255,8 +255,6 @@ public sealed class RepairVfx
     }
 
     private static float EaseOut(float x) => 1f - ((1f - x) * (1f - x));
-
-    private static float Lerp(float a, float b, float t) => a + ((b - a) * t);
 
     private static ColorRgba WithAlpha(ColorRgba color, int alpha) =>
         color with { A = (byte)Math.Clamp(alpha, 0, 255) };

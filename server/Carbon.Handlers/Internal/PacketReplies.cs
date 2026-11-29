@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Nalix.Abstractions.Networking.Packets;
@@ -14,7 +15,7 @@ internal static class PacketReplies
         IPacketContext<TReq> context,
         OpStatus status,
         ushort requestOpCode)
-        where TReq : IPacket => SendMutationAsync(context.Sender, status, requestOpCode);
+        where TReq : IPacket => SendMutationAsync(context.Sender, status, requestOpCode, context.CancellationToken);
 
     /// <summary>
     /// Sends a <see cref="MutationResult"/> through a sender captured before an <c>await</c>, so the pooled
@@ -23,7 +24,8 @@ internal static class PacketReplies
     internal static ValueTask SendMutationAsync(
         IPacketSender sender,
         OpStatus status,
-        ushort requestOpCode)
+        ushort requestOpCode,
+        CancellationToken ct = default)
     {
         PacketScope<MutationResult> lease = PacketFactory<MutationResult>.Acquire();
         try
@@ -31,7 +33,7 @@ internal static class PacketReplies
             MutationResult result = lease.Value;
             result.Status = status;
             result.RequestOpCode = requestOpCode;
-            return sender.ReplyAsync(result).DisposeOnCompletionAsync(lease);
+            return sender.ReplyAsync(result, ct).DisposeOnCompletionAsync(lease);
         }
         catch
         {

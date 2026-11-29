@@ -63,7 +63,7 @@ internal sealed class ConfigManifestBroadcaster
         _ = this.BroadcastManifestAsync(hub);
     }
 
-    private async Task BroadcastManifestAsync(IConnectionHub hub)
+    internal async Task BroadcastManifestAsync(IConnectionHub hub)
     {
         try
         {
@@ -81,10 +81,11 @@ internal sealed class ConfigManifestBroadcaster
                 return;
             }
 
+            AuthenticatedManifestSender sender = new(_logger);
             foreach (IConnection connection in hub.ListConnections())
             {
                 ConfigManifest snapshot = manifest;
-                await default(AuthenticatedManifestSender).SendAsync(connection, ref snapshot, CancellationToken.None).ConfigureAwait(false);
+                await sender.SendAsync(connection, ref snapshot, CancellationToken.None).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

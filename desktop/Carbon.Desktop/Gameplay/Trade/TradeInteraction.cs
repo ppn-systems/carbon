@@ -100,7 +100,7 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
 
         Vector2 mouse = input.MouseScreenPosition;
         if (input.LeftClickPressed &&
-            (_hud.TryHitTestModalCloseButton(mouse, width, height) || !_hud.IsPointInActiveModal(_session, mouse, width, height)))
+            (_hud.TryHitTestModalCloseButton(mouse, width, height) || !_hud.IsPointInActiveModal(mouse, width, height)))
         {
             _hud.State.Trader = null;
             return;

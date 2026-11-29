@@ -50,13 +50,9 @@ internal sealed class WorldOutboundSink : IWorldOutboundSink
     {
         _transportRegistry = transportRegistry ?? throw new ArgumentNullException(nameof(transportRegistry));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _ = ObjectPool.Default.SetMaxCapacity<DeltaColumns>(256);
         _deltaColumns = ObjectPool.Default.CreateTypedPool<DeltaColumns>();
-        _ = ObjectPool.Default.SetMaxCapacity<StatusEffectColumns>(128);
         _statusEffectColumns = ObjectPool.Default.CreateTypedPool<StatusEffectColumns>();
-        _ = ObjectPool.Default.SetMaxCapacity<CooldownColumns>(128);
         _cooldownColumns = ObjectPool.Default.CreateTypedPool<CooldownColumns>();
-        _ = ObjectPool.Default.SetMaxCapacity<TraderStockColumns>(64);
         _traderStockColumns = ObjectPool.Default.CreateTypedPool<TraderStockColumns>();
     }
 

@@ -39,9 +39,6 @@ public sealed class UiSettings
     /// <summary>Gets or sets whether floating combat damage/heal/XP numbers render over actors.</summary>
     public bool ShowCombatNumbers { get; set; } = true;
 
-    /// <summary>Gets or sets whether the optional bottom keybind hint ribbon is displayed (off by default).</summary>
-    public bool ShowKeybindHints { get; set; }
-
     /// <summary>Gets or sets whether hits shake the camera (on by default; off means no camera offset at all).</summary>
     public bool ScreenShake { get; set; } = true;
 
@@ -122,7 +119,6 @@ public sealed class UiSettings
                 "[display]",
                 $"show_minimap = {Bool(this.ShowMinimap)}",
                 $"show_combat_numbers = {Bool(this.ShowCombatNumbers)}",
-                $"show_keybind_hints = {Bool(this.ShowKeybindHints)}",
                 $"screen_shake = {Bool(this.ScreenShake)}",
                 $"reduce_flashes = {Bool(this.ReduceFlashes)}",
                 $"camera_zoom = {this.CameraZoomPreset.ToString(CultureInfo.InvariantCulture)}",
@@ -162,9 +158,6 @@ public sealed class UiSettings
                 break;
             case "show_combat_numbers" when isBool:
                 this.ShowCombatNumbers = flag;
-                break;
-            case "show_keybind_hints" when isBool:
-                this.ShowKeybindHints = flag;
                 break;
             case "screen_shake" when isBool:
                 this.ScreenShake = flag;

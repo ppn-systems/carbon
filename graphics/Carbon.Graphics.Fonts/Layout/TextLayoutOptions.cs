@@ -1,13 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-
 namespace Carbon.Graphics.Fonts.Layout;
 
 /// <summary>
 /// Specifies layout and formatting constraints for measuring and rendering text blocks.
 /// </summary>
-public readonly struct TextLayoutOptions : IEquatable<TextLayoutOptions>
+public readonly record struct TextLayoutOptions
 {
     /// <summary>
     /// Gets the maximum allowed line width in pixels. If zero or negative, wrapping is disabled.
@@ -60,29 +58,4 @@ public readonly struct TextLayoutOptions : IEquatable<TextLayoutOptions>
         this.LineSpacing = lineSpacing;
         this.LetterSpacing = letterSpacing;
     }
-
-    /// <inheritdoc/>
-    public bool Equals(TextLayoutOptions other) =>
-        Math.Abs(this.MaxWidth - other.MaxWidth) < 0.0001f
-        && this.WordWrap == other.WordWrap
-        && this.Alignment == other.Alignment
-        && Math.Abs(this.LineSpacing - other.LineSpacing) < 0.0001f
-        && Math.Abs(this.LetterSpacing - other.LetterSpacing) < 0.0001f;
-
-    /// <inheritdoc/>
-    public override bool Equals(object? obj) => obj is TextLayoutOptions other && this.Equals(other);
-
-    /// <inheritdoc/>
-    public override int GetHashCode() =>
-        HashCode.Combine(this.MaxWidth, this.WordWrap, this.Alignment, this.LineSpacing, this.LetterSpacing);
-
-    /// <summary>
-    /// Compares two <see cref="TextLayoutOptions"/> instances for equality.
-    /// </summary>
-    public static bool operator ==(TextLayoutOptions left, TextLayoutOptions right) => left.Equals(right);
-
-    /// <summary>
-    /// Compares two <see cref="TextLayoutOptions"/> instances for inequality.
-    /// </summary>
-    public static bool operator !=(TextLayoutOptions left, TextLayoutOptions right) => !left.Equals(right);
 }

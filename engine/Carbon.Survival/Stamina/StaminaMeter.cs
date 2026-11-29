@@ -141,6 +141,21 @@ public struct StaminaMeter
         this.RegenDelayRemaining = 0f;
     }
 
+    /// <summary>Restores up to <paramref name="amount"/> stamina without exceeding <paramref name="max"/>.</summary>
+    /// <param name="amount">Stamina to restore (non-positive values are ignored).</param>
+    /// <param name="max">Maximum stamina.</param>
+    /// <returns><see langword="true"/> when stamina increased.</returns>
+    public bool Restore(float amount, float max)
+    {
+        if (amount <= 0f || this.Current >= max)
+        {
+            return false;
+        }
+
+        this.Current = MathF.Min(max, this.Current + amount);
+        return true;
+    }
+
     private void AfterSpend(StaminaConfig config)
     {
         this.RegenDelayRemaining = config.RegenDelaySeconds;

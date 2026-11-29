@@ -45,9 +45,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
     /// <summary>Gets the carried slot (<see cref="HudUiState.CarriedInventorySlot"/>), drawn highlighted.</summary>
     public int CarriedSlot => state.CarriedInventorySlot;
 
-    public bool ContainsPoint(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        _ = world;
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         return PlayerModalTabs.ContainsWindow(in layout, mousePos);
     }
@@ -122,7 +121,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         bool detailsHover = mouseScreenPos.HasValue && detailsBtn.Contains(mouseScreenPos.Value);
         bool hasPoints = world.LocalUnspentStatPoints > 0;
         ColorRgba btnFill = hasPoints
-            ? (detailsHover ? new ColorRgba(44, 114, 82, 245) : CarbonUiPalette.ConfirmFill)
+            ? (detailsHover ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill)
             : (detailsHover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill);
         ColorRgba btnBorder = hasPoints ? CarbonUiPalette.ConfirmBorder : (detailsHover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
         skin.DrawButton(spriteBatch, in detailsBtn, btnFill, btnBorder);

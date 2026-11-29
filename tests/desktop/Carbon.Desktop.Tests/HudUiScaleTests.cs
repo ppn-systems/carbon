@@ -73,8 +73,8 @@ public sealed class HudUiScaleTests : IDisposable
         int inside = 0;
         foreach (Vector2 canvas in CanvasGrid())
         {
-            bool small = _hud.IsPointInActiveModal(_world, canvas, 1280, 720);
-            bool large = _hud.IsPointInActiveModal(_world, canvas * 1.5f, 1920, 1080);
+            bool small = _hud.IsPointInActiveModal(canvas, 1280, 720);
+            bool large = _hud.IsPointInActiveModal(canvas * 1.5f, 1920, 1080);
             large.Should().Be(small, $"{window} at {canvas}: window pixels map onto the canvas at 1.5x");
             _hud.TryHitTestModalCloseButton(canvas * 1.5f, 1920, 1080).Should().Be(_hud.TryHitTestModalCloseButton(canvas, 1280, 720), $"{window} close at {canvas}");
             inside += small ? 1 : 0;
@@ -96,7 +96,7 @@ public sealed class HudUiScaleTests : IDisposable
         {
             for (float x = 0f; x < 1920f; x += 8f)
             {
-                if (_hud.IsPointInActiveModal(_world, new Vector2(x, y), 1920, 1080))
+                if (_hud.IsPointInActiveModal(new Vector2(x, y), 1920, 1080))
                 {
                     left = MathF.Min(left, x);
                     top = MathF.Min(top, y);
@@ -149,16 +149,16 @@ public sealed class HudUiScaleTests : IDisposable
     [Fact]
     public void MinimapWheel_AtFullHd_ZoomsWhereTheMinimapIsDrawn()
     {
-        _ = _hud.IsPointInActiveModal(_world, Vector2.Zero, 1920, 1080); // the scene's frame has seen the window size
+        _ = _hud.IsPointInActiveModal(Vector2.Zero, 1920, 1080); // the scene's frame has seen the window size
         int zoomed = 0;
         foreach (Vector2 canvas in CanvasGrid(step: 8f))
         {
             bool small = _hud.TryZoomMinimap(canvas, 1, 1280) && _hud.TryZoomMinimap(canvas, -1, 1280);
-            _ = _hud.IsPointInActiveModal(_world, Vector2.Zero, 1920, 1080);
+            _ = _hud.IsPointInActiveModal(Vector2.Zero, 1920, 1080);
             bool large = _hud.TryZoomMinimap(canvas * 1.5f, 1, 1920) && _hud.TryZoomMinimap(canvas * 1.5f, -1, 1920);
             large.Should().Be(small, $"minimap wheel at {canvas}");
             zoomed += small ? 1 : 0;
-            _ = _hud.IsPointInActiveModal(_world, Vector2.Zero, 1280, 720);
+            _ = _hud.IsPointInActiveModal(Vector2.Zero, 1280, 720);
         }
 
         zoomed.Should().BeGreaterThan(20, "the wheel zooms over the minimap");
@@ -183,11 +183,11 @@ public sealed class HudUiScaleTests : IDisposable
         _ui.Choice = 1f;
         Vector2 canvasCorner = new(422f, 238f); // just inside the Game Menu window's top-left on the 1280x720 canvas (440x252)
 
-        _hud.IsPointInActiveModal(_world, canvasCorner * 1.5f, 1920, 1080).Should().BeFalse("at 1x the window is centred on the whole 1080p screen");
+        _hud.IsPointInActiveModal(canvasCorner * 1.5f, 1920, 1080).Should().BeFalse("at 1x the window is centred on the whole 1080p screen");
         _ui.Scale.Should().Be(1f);
 
         _ui.Choice = null;
-        _hud.IsPointInActiveModal(_world, canvasCorner * 1.5f, 1920, 1080).Should().BeTrue("Auto draws it at 1.5x");
+        _hud.IsPointInActiveModal(canvasCorner * 1.5f, 1920, 1080).Should().BeTrue("Auto draws it at 1.5x");
         _ui.Scale.Should().Be(1.5f);
     }
 
@@ -285,7 +285,7 @@ public sealed class HudUiScaleTests : IDisposable
         {
             _ui.Resize(1920, 1080);
             _ = _ui.Font;
-            _ = _hud.IsPointInActiveModal(_world, slot, 1920, 1080);
+            _ = _hud.IsPointInActiveModal(slot, 1920, 1080);
             _ = _hud.TryHitTestInventorySlot(slot, 1920, 1080, out _);
             _ = _hud.TryHitTestHotbar(slot, 1920, 1080, out _);
         });
@@ -345,7 +345,7 @@ public sealed class HudUiScaleTests : IDisposable
         switch (window)
         {
             case "settings":
-                _hud.OpenSettings(0);
+                _hud.OpenSettings(SettingsPage.Menu);
                 break;
             case "inventory":
                 _ = _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Inventory);

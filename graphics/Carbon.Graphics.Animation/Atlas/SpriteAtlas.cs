@@ -15,6 +15,7 @@ namespace Carbon.Graphics.Animation.Atlas;
 public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
 {
     private readonly Dictionary<string, AtlasRegion> _regions = new(StringComparer.Ordinal);
+    private bool _disposed;
 
     /// <summary>
     /// Gets the shared underlying texture for this atlas.
@@ -53,6 +54,7 @@ public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
     /// <exception cref="ArgumentException">Thrown if a region with the same name already exists.</exception>
     public void AddRegion(AtlasRegion region)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentException.ThrowIfNullOrEmpty(region.Name, nameof(region.Name));
         _regions.Add(region.Name, region);
     }
@@ -66,6 +68,7 @@ public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
     /// <returns>The created <see cref="AtlasRegion"/>.</returns>
     public AtlasRegion AddRegion(string name, in RectangleF bounds, Vector2? origin = null)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         AtlasRegion region = new(this.Texture, bounds, name, origin);
         this.AddRegion(region);
         return region;
@@ -77,8 +80,11 @@ public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
     /// <param name="name">The region name to search for.</param>
     /// <param name="region">The retrieved region if found; otherwise, <see cref="AtlasRegion.Empty"/>.</param>
     /// <returns><see langword="true"/> if found; otherwise, <see langword="false"/>.</returns>
-    public bool TryGetRegion(string name, out AtlasRegion region) =>
-        _regions.TryGetValue(name, out region);
+    public bool TryGetRegion(string name, out AtlasRegion region)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _regions.TryGetValue(name, out region);
+    }
 
     /// <summary>
     /// Retrieves a region by name.
@@ -88,6 +94,7 @@ public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
     /// <exception cref="KeyNotFoundException">Thrown if the region name is not present in the atlas.</exception>
     public AtlasRegion GetRegion(string name)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         if (!_regions.TryGetValue(name, out AtlasRegion region))
         {
             throw new KeyNotFoundException($"Atlas region '{name}' was not found in the sprite atlas.");
@@ -101,7 +108,11 @@ public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
     /// </summary>
     /// <param name="name">The region name to check.</param>
     /// <returns><see langword="true"/> if the region exists; otherwise, <see langword="false"/>.</returns>
-    public bool Contains(string name) => _regions.ContainsKey(name);
+    public bool Contains(string name)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _regions.ContainsKey(name);
+    }
 
     /// <summary>
     /// Slices an entire texture into a uniform grid of rectangular regions.
@@ -126,6 +137,8 @@ public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
         ArgumentNullException.ThrowIfNull(texture, nameof(texture));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cellWidth, nameof(cellWidth));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cellHeight, nameof(cellHeight));
+        ArgumentOutOfRangeException.ThrowIfNegative(margin, nameof(margin));
+        ArgumentOutOfRangeException.ThrowIfNegative(spacing, nameof(spacing));
 
         SpriteAtlas atlas = new(texture);
         int availableWidth = (int)(texture.Width - (margin * 2));
@@ -177,6 +190,8 @@ public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
         ArgumentNullException.ThrowIfNull(nameSelector, nameof(nameSelector));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cellWidth, nameof(cellWidth));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cellHeight, nameof(cellHeight));
+        ArgumentOutOfRangeException.ThrowIfNegative(margin, nameof(margin));
+        ArgumentOutOfRangeException.ThrowIfNegative(spacing, nameof(spacing));
 
         SpriteAtlas atlas = new(texture);
         int availableWidth = (int)(texture.Width - (margin * 2));
@@ -209,7 +224,11 @@ public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
     }
 
     /// <inheritdoc/>
-    public IEnumerator<AtlasRegion> GetEnumerator() => _regions.Values.GetEnumerator();
+    public IEnumerator<AtlasRegion> GetEnumerator()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _regions.Values.GetEnumerator();
+    }
 
     /// <inheritdoc/>
     IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
@@ -217,5 +236,14 @@ public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
     /// <summary>
     /// Disposes the underlying texture associated with this atlas.
     /// </summary>
-    public void Dispose() => this.Texture.Dispose();
+    public void Dispose()
+    {
+        if (!_disposed)
+        {
+            _regions.Clear();
+            this.Texture.Dispose();
+            _disposed = true;
+            GC.SuppressFinalize(this);
+        }
+    }
 }

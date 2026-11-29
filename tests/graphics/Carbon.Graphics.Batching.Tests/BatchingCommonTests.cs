@@ -72,4 +72,19 @@ public sealed class BatchingCommonTests
         higherY.Should().BeGreaterThan(lowerY);
         higherLayer.Should().BeGreaterThan(higherY);
     }
+
+    [Fact]
+    public void ColorRgba_WithAlphaAndWithAlphaFactor_PreserveRgbAndAdjustAlpha()
+    {
+        ColorRgba baseColor = new(100, 150, 200, 200);
+
+        ColorRgba explicitAlpha = baseColor.WithAlpha(42);
+        explicitAlpha.Should().Be(new ColorRgba(100, 150, 200, 42));
+
+        ColorRgba scaled = baseColor.WithAlphaFactor(0.5f);
+        scaled.Should().Be(new ColorRgba(100, 150, 200, 100));
+
+        baseColor.WithAlphaFactor(-1f).A.Should().Be(0);
+        baseColor.WithAlphaFactor(2f).A.Should().Be(200);
+    }
 }

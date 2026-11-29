@@ -13,7 +13,7 @@ public enum MapPropType : byte
     /// </summary>
     None = 0,
 
-    // --- Cây cối & Thực vật (Trees & Flora) ---
+    // --- Trees & Flora ---
 
     /// <summary>
     /// Broadleaf oak tree with dense green canopy (Lush Plains, Ancient Forest).
@@ -65,7 +65,7 @@ public enum MapPropType : byte
     /// </summary>
     MushroomCluster = 10,
 
-    // --- Quặng & Khoáng sản (Ores & Minerals) ---
+    // --- Ores & Minerals ---
 
     /// <summary>
     /// Copper ore outcrop with verdigris greenish-bronze specks (Lush Plains, Red Mesa, Highlands).
@@ -97,7 +97,7 @@ public enum MapPropType : byte
     /// </summary>
     CrystalCluster = 16,
 
-    // --- Địa hình đá & Di tích (Rocks & Landmarks) ---
+    // --- Rocks & Landmarks ---
 
     /// <summary>
     /// Solid natural rock boulder obstacle (All land biomes).

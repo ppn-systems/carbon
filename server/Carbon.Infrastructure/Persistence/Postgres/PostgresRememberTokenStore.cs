@@ -23,7 +23,7 @@ public sealed class PostgresRememberTokenStore : IRememberTokenStore
           AND token_hash NOT IN (
               SELECT token_hash FROM remember_tokens
               WHERE account_id = @account
-              ORDER BY created_at_utc DESC
+              ORDER BY created_at_utc DESC, token_hash DESC
               LIMIT @keep);
         """;
 

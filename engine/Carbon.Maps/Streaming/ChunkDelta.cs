@@ -27,6 +27,7 @@ public sealed class ChunkDelta
     private readonly Dictionary<int, MapPropType> _planted = new();
     private readonly ReadOnlyDictionary<int, MapPropType> _plantedView;
     private readonly HashSet<int> _noRoof = new();
+    private readonly ReadOnlySet<int> _noRoofView;
     private readonly Dictionary<int, StructureTile> _structures = new();
     private readonly Dictionary<int, ConstructionSite> _sites = new();
     private readonly Dictionary<int, StructureRecord> _records = new();
@@ -49,6 +50,7 @@ public sealed class ChunkDelta
         _sitesView = _sites.AsReadOnly();
         _recordsView = _records.AsReadOnly();
         _plantedView = _planted.AsReadOnly();
+        _noRoofView = new(_noRoof);
     }
 
     /// <summary>Gets the chunk X coordinate.</summary>
@@ -95,7 +97,7 @@ public sealed class ChunkDelta
     public ReadOnlyDictionary<int, MapPropType> PlantedProps => _plantedView;
 
     /// <summary>Gets the local tile indices explicitly marked as no-roof zones (ADR-046 D3).</summary>
-    public HashSet<int> NoRoofTiles => _noRoof;
+    public ReadOnlySet<int> NoRoofTiles => _noRoofView;
 
     /// <summary>Gets whether the tile at local coordinates is marked as a no-roof zone.</summary>
     public bool IsNoRoof(int localX, int localY) => _noRoof.Contains(ToLocalIndex(localX, localY));

@@ -88,11 +88,6 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
     }
 
     /// <summary>
-    /// Gets the count of currently cached static chunk GPU meshes.
-    /// </summary>
-    public int CachedMeshCount => _meshCache.Count;
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="ChunkTerrainRenderer"/> class.
     /// </summary>
     /// <param name="device">The graphics device used for GPU buffer allocation.</param>

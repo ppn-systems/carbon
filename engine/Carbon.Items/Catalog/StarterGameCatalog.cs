@@ -77,9 +77,6 @@ public static class StarterGameCatalog
     /// <summary>Crystal-tipped arcane mage staff (fires mana bolts, +30 MaxMP).</summary>
     public const uint ArcaneStaff = 25;
 
-    /// <summary>Tier 3 prism crystal bow (high-velocity piercing arrows).</summary>
-    public const uint CrystalBow = 26;
-
     /// <summary>Archmage astral crystal staff (+50 MaxMP, high-power mana bolts).</summary>
     public const uint CrystalStaff = 27;
 

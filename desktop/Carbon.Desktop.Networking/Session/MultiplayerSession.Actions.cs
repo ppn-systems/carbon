@@ -116,15 +116,15 @@ public sealed partial class MultiplayerSession
         }
 
         ActionAnimationKind actionKind = ResolveActionKind(archetype);
-        _comboStep = _combo.Next(actionKind, _comboClock);
-        float actionDuration = ResolveActionDuration(actionKind, _comboStep);
+        byte comboStep = _combo.Next(actionKind, _comboClock);
+        float actionDuration = ResolveActionDuration(actionKind, comboStep);
         _currentAction = new ActionState(
             actionKind,
             actionDuration,
             actionDuration,
             _lastAttackDir,
             activeSlot.ItemId,
-            _comboStep);
+            comboStep);
 
         if (actionKind is ActionAnimationKind.Punch or ActionAnimationKind.SwordSlash or ActionAnimationKind.AxeChop or ActionAnimationKind.PickaxeMine or ActionAnimationKind.BowShot or ActionAnimationKind.StaffCast)
         {
@@ -234,8 +234,8 @@ public sealed partial class MultiplayerSession
         _localFacingDir = aimDir;
 
         ActionAnimationKind actionKind = MapSkillAnimKind(skillDef.AnimArchetype);
-        _comboStep = _combo.Next(actionKind, _comboClock);
-        float duration = ResolveActionDuration(actionKind, _comboStep);
+        byte comboStep = _combo.Next(actionKind, _comboClock);
+        float duration = ResolveActionDuration(actionKind, comboStep);
 
         uint heldItemId;
         ulong targetNetId;
@@ -251,7 +251,7 @@ public sealed partial class MultiplayerSession
             duration,
             aimDir,
             heldItemId,
-            _comboStep);
+            comboStep);
         if (actionKind == ActionAnimationKind.SpinSlash)
         {
             _attackSwingTimer = duration;
@@ -954,8 +954,8 @@ public sealed partial class MultiplayerSession
 
         _ = _items.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? activeArchetype);
         ActionAnimationKind harvestKind = ResolveActionKind(activeArchetype);
-        _comboStep = _combo.Next(harvestKind, _comboClock);
-        float harvestDuration = ResolveActionDuration(harvestKind, _comboStep);
+        byte comboStep = _combo.Next(harvestKind, _comboClock);
+        float harvestDuration = ResolveActionDuration(harvestKind, comboStep);
         _attackSwingTimer = harvestDuration;
         _currentAction = new ActionState(
             harvestKind,
@@ -963,7 +963,7 @@ public sealed partial class MultiplayerSession
             harvestDuration,
             aimDir,
             activeSlot.ItemId,
-            _comboStep);
+            comboStep);
 
         _ = this.DispatchPropHarvestAsync(bestWx, bestWy);
         modifiedChunk = (Chunk2D.ToChunkCoord(bestWx), Chunk2D.ToChunkCoord(bestWy));
