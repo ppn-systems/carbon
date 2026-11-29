@@ -28,6 +28,9 @@ public sealed record EconomyConfig
     /// <summary>Gets the diamond faucet rules.</summary>
     public DiamondRules Diamond { get; set; } = new();
 
+    /// <summary>Gets the level-difference penalty applied to item drops from lower-level sources.</summary>
+    public ItemDropLevelPenaltyRules ItemDropLevelPenalty { get; set; } = new();
+
     /// <summary>Gets the vendor price spread.</summary>
     public VendorRules Vendor { get; set; } = new();
 
@@ -98,6 +101,14 @@ public sealed record EconomyConfig
             !this.Diamond.Pity.Enabled
             || (this.Diamond.Pity.SoftStartKills > 0 && this.Diamond.Pity.HardCapKills > this.Diamond.Pity.SoftStartKills && this.Diamond.Pity.StepPpm >= 0),
             "diamond.pity requires 0 < softStartKills < hardCapKills and stepPpm >= 0");
+        Require(this.ItemDropLevelPenalty is not null, "itemDropLevelPenalty must be present");
+        Require(this.ItemDropLevelPenalty!.GraceGap >= 0, "itemDropLevelPenalty.graceGap must be >= 0");
+        Require(
+            this.ItemDropLevelPenalty.PenaltyPercentPerLevel is >= 0 and <= 100,
+            "itemDropLevelPenalty.penaltyPercentPerLevel must be in [0, 100]");
+        Require(
+            this.ItemDropLevelPenalty.MinPercent is >= 0 and <= 100,
+            "itemDropLevelPenalty.minPercent must be in [0, 100]");
         Require(this.Vendor.BuyMarkupPercent >= 1, "vendor.buyMarkupPercent must be >= 1");
         Require(
             this.Vendor.SellRatioPercent >= 0 && this.Vendor.SellRatioPercent < this.Vendor.BuyMarkupPercent,

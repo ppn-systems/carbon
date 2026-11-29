@@ -29,6 +29,12 @@
       "hardCapKills": 30000
     }
   },
+  "itemDropLevelPenalty": {
+    "graceGap": 8,
+    "penaltyPercentPerLevel": 10,
+    "minPercent": 15,
+    "bossExempt": true
+  },
   "vendor": {
     "buyMarkupPercent": 100,
     "sellRatioPercent": 25,

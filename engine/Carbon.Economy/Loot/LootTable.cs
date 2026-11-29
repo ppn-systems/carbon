@@ -180,6 +180,32 @@ public sealed class LootTable
     internal int GetRollCount(in LootContext context) =>
         this.Rolls + (context.IsBoss ? this.BossExtraRolls : context.IsElite ? this.EliteExtraRolls : 0);
 
+    /// <summary>
+    /// Computes the percentage (<c>0..100</c>) of normal item drop rolls kept after accounting for player/source
+    /// level difference (<see cref="EconomyConfig.ItemDropLevelPenalty"/>).
+    /// </summary>
+    /// <param name="context">Roll context.</param>
+    /// <returns>Keep percentage in <c>[0, 100]</c>.</returns>
+    public int ItemDropKeepPercent(in LootContext context)
+    {
+        ItemDropLevelPenaltyRules rules = this.Config.ItemDropLevelPenalty;
+        if (context.PlayerLevel <= 0
+            || (rules.IsBossExempt && context.IsBoss)
+            || rules.PenaltyPercentPerLevel == 0)
+        {
+            return 100;
+        }
+
+        int over = context.PlayerLevel - context.SourceLevel - rules.GraceGap;
+        if (over <= 0)
+        {
+            return 100;
+        }
+
+        long reduced = 100L - ((long)over * rules.PenaltyPercentPerLevel);
+        return (int)Math.Clamp(reduced, rules.MinPercent, 100L);
+    }
+
     internal bool IsTrivial(in LootContext context) =>
         context.PlayerLevel > 0 && context.PlayerLevel - context.SourceLevel > this.Config.Gold.LowLevelGap;
 

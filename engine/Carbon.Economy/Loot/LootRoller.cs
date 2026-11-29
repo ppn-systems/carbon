@@ -46,49 +46,59 @@ public static class LootRoller
         int level = Math.Clamp(context.SourceLevel, 1, table.Config.MaxLevel);
         int count = 0;
         bool truncated = false;
+        int itemKeepPercent = table.ItemDropKeepPercent(in context);
 
-        ReadOnlySpan<LootEntry> guaranteed = table.Guaranteed;
-        for (int i = 0; i < guaranteed.Length; i++)
+        if (itemKeepPercent > 0)
         {
-            LootEntry entry = guaranteed[i];
-            if (entry.AllowsLevel(level))
+            ReadOnlySpan<LootEntry> guaranteed = table.Guaranteed;
+            for (int i = 0; i < guaranteed.Length; i++)
             {
-                truncated |= !Emit(output, ref count, entry.ItemId, RollQuantity(entry, ref random));
-            }
-        }
-
-        ReadOnlySpan<LootEntry> weighted = table.Weighted;
-        int totalWeight = table.NothingWeight;
-        for (int i = 0; i < weighted.Length; i++)
-        {
-            if (weighted[i].AllowsLevel(level))
-            {
-                totalWeight += weighted[i].Weight;
-            }
-        }
-
-        int rolls = table.GetRollCount(context);
-        for (int r = 0; r < rolls && totalWeight > 0; r++)
-        {
-            int pick = random.NextInt(0, totalWeight) - table.NothingWeight;
-            if (pick < 0)
-            {
-                continue;
+                LootEntry entry = guaranteed[i];
+                if (entry.AllowsLevel(level)
+                    && (itemKeepPercent >= 100 || random.NextInt(0, 100) < itemKeepPercent))
+                {
+                    truncated |= !Emit(output, ref count, entry.ItemId, RollQuantity(entry, ref random));
+                }
             }
 
+            ReadOnlySpan<LootEntry> weighted = table.Weighted;
+            int totalWeight = table.NothingWeight;
             for (int i = 0; i < weighted.Length; i++)
             {
-                LootEntry entry = weighted[i];
-                if (!entry.AllowsLevel(level))
+                if (weighted[i].AllowsLevel(level))
+                {
+                    totalWeight += weighted[i].Weight;
+                }
+            }
+
+            int rolls = table.GetRollCount(context);
+            for (int r = 0; r < rolls && totalWeight > 0; r++)
+            {
+                if (itemKeepPercent < 100 && random.NextInt(0, 100) >= itemKeepPercent)
                 {
                     continue;
                 }
 
-                pick -= entry.Weight;
+                int pick = random.NextInt(0, totalWeight) - table.NothingWeight;
                 if (pick < 0)
                 {
-                    truncated |= !Emit(output, ref count, entry.ItemId, RollQuantity(entry, ref random));
-                    break;
+                    continue;
+                }
+
+                for (int i = 0; i < weighted.Length; i++)
+                {
+                    LootEntry entry = weighted[i];
+                    if (!entry.AllowsLevel(level))
+                    {
+                        continue;
+                    }
+
+                    pick -= entry.Weight;
+                    if (pick < 0)
+                    {
+                        truncated |= !Emit(output, ref count, entry.ItemId, RollQuantity(entry, ref random));
+                        break;
+                    }
                 }
             }
         }
