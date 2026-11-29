@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Configuration;
 using Carbon.Configuration;
 using Carbon.Contracts.Config;
 using Carbon.Contracts.Config.C2S;
@@ -14,7 +15,7 @@ using Carbon.Contracts.Config.S2C;
 using FluentAssertions;
 using Xunit;
 
-namespace Carbon.ConfigStore.Tests;
+namespace Carbon.Infrastructure.Config.Tests;
 
 public sealed class GameConfigStoreTests : IDisposable
 {

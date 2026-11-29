@@ -20,7 +20,7 @@ using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
-using Carbon.ConfigStore;
+using Carbon.Infrastructure.Config;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;

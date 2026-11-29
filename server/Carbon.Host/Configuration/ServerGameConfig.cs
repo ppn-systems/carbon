@@ -8,7 +8,7 @@ using System.Text;
 using System.Text.Json;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
-using Carbon.ConfigStore;
+using Carbon.Infrastructure.Config;
 using Carbon.Configuration.Catalog;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;

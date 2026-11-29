@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
-using Carbon.ConfigStore;
+using Carbon.Infrastructure.Config;
 using Carbon.Economy;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -12,7 +13,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
-using Carbon.ConfigStore;
 using Carbon.Handlers.Config;
 using Carbon.Handlers.Internal;
 using Carbon.Handlers.Session;
@@ -34,7 +34,7 @@ public sealed partial class IdentityHandlers
     private readonly IAuthService _authService;
     private readonly IWorldSessionGateway _world;
     private readonly ISessionTransportRegistry _transports;
-    private readonly GameConfigStore _config;
+    private readonly IGameConfigStore _config;
     private readonly Func<IConnectionGroupRegistry?> _groupRegistryResolver;
 
     /// <summary>Initializes a new instance of the <see cref="IdentityHandlers"/> class.</summary>
@@ -47,7 +47,7 @@ public sealed partial class IdentityHandlers
         IAuthService authService,
         IWorldSessionGateway world,
         ISessionTransportRegistry transports,
-        GameConfigStore config,
+        IGameConfigStore config,
         Func<IConnectionGroupRegistry?>? groupRegistryResolver = null)
     {
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));

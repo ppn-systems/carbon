@@ -3,6 +3,6 @@
   <Project Path="../engine/Carbon.Configuration/Carbon.Configuration.csproj" />
   <Project Path="../engine/Carbon.Data/Carbon.Data.csproj" />
   <Project Path="../engine/Carbon.Primitives/Carbon.Primitives.csproj" />
-  <Project Path="../server/Carbon.ConfigStore/Carbon.ConfigStore.csproj" />
-  <Project Path="server/Carbon.ConfigStore.Tests/Carbon.ConfigStore.Tests.csproj" />
+  <Project Path="../server/Carbon.Infrastructure.Config/Carbon.Infrastructure.Config.csproj" />
+  <Project Path="server/Carbon.Infrastructure.Config.Tests/Carbon.Infrastructure.Config.Tests.csproj" />
 </Solution>

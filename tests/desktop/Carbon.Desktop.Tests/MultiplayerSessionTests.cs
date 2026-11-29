@@ -18,7 +18,7 @@ using Xunit;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
-using Carbon.ConfigStore;
+using Carbon.Infrastructure.Config;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;

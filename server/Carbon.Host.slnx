@@ -4,5 +4,5 @@
   <Project Path="Carbon.Handlers/Carbon.Handlers.csproj" />
   <Project Path="Carbon.Host/Carbon.Host.csproj" />
   <Project Path="Carbon.Infrastructure/Carbon.Infrastructure.csproj" />
-  <Project Path="Carbon.ConfigStore/Carbon.ConfigStore.csproj" />
+  <Project Path="Carbon.Infrastructure.Config/Carbon.Infrastructure.Config.csproj" />
 </Solution>

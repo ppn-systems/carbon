@@ -5,7 +5,7 @@ using System.IO;
 using System.Threading;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.World;
-using Carbon.ConfigStore;
+using Carbon.Infrastructure.Config;
 using Carbon.Handlers.Config;
 using Carbon.Handlers.Entities;
 using Carbon.Handlers.Identity;

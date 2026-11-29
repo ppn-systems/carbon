@@ -5,11 +5,12 @@ using System.Threading.Tasks;
 using Carbon.Configuration.Caching;
 using Carbon.Configuration.Sync;
 using Carbon.Contracts.Config.C2S;
+using Carbon.Abstractions.Configuration;
 using Carbon.Contracts.Config.S2C;
 using FluentAssertions;
 using Xunit;
 
-namespace Carbon.ConfigStore.Tests;
+namespace Carbon.Infrastructure.Config.Tests;
 
 public sealed class ConfigSyncEndToEndTests : System.IDisposable
 {

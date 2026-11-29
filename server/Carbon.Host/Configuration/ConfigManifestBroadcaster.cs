@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.ConfigStore;
+using Carbon.Infrastructure.Config;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Handlers.Session;
 using Carbon.Host.Networking;

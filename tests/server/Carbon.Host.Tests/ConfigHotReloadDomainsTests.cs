@@ -16,7 +16,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
-using Carbon.ConfigStore;
+using Carbon.Infrastructure.Config;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using NSubstitute;

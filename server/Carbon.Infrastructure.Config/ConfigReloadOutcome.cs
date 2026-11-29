@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 
-namespace Carbon.ConfigStore;
+namespace Carbon.Infrastructure.Config;
 
 /// <summary>Outcome of a <see cref="GameConfigStore.Reload"/>.</summary>
 /// <param name="ManifestVersion">Manifest version after the reload.</param>

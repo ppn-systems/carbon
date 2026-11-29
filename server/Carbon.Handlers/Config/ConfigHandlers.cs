@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Config;
 using Carbon.Contracts.Config.C2S;
 using Carbon.Contracts.Config.S2C;
-using Carbon.ConfigStore;
+using Carbon.Abstractions.Configuration;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -15,16 +15,16 @@ namespace Carbon.Handlers.Config;
 
 /// <summary>
 /// Server-authoritative config sync (ADR-014): sends the manifest after sign-in and streams the documents
-/// a client asks for. Requests are untrusted and validated by <see cref="GameConfigStore"/>.
+/// a client asks for. Requests are untrusted and validated by <see cref="IGameConfigStore"/>.
 /// </summary>
 [PacketHandler("Carbon.Config")]
 public sealed partial class ConfigHandlers
 {
-    private readonly GameConfigStore _config;
+    private readonly IGameConfigStore _config;
 
     /// <summary>Initializes a new instance of the <see cref="ConfigHandlers"/> class.</summary>
     /// <param name="config">Authoritative game config store.</param>
-    public ConfigHandlers(GameConfigStore config) =>
+    public ConfigHandlers(IGameConfigStore config) =>
         _config = config ?? throw new ArgumentNullException(nameof(config));
 
     /// <summary>
@@ -73,7 +73,7 @@ public sealed partial class ConfigHandlers
     /// <param name="sender">Reply channel of a signed-in client.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A task completing when the manifest was sent.</returns>
-    internal static async ValueTask SendManifestAsync(GameConfigStore config, IPacketSender sender, CancellationToken cancellationToken)
+    internal static async ValueTask SendManifestAsync(IGameConfigStore config, IPacketSender sender, CancellationToken cancellationToken)
     {
         using ConfigManifest manifest = config.CreateManifest();
         await sender.ReplyAsync(manifest, cancellationToken).ConfigureAwait(false);

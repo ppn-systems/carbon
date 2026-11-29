@@ -48,11 +48,11 @@ public sealed class LayerDependencyTests
     private static readonly Dictionary<string, string[]> s_allowedServerProjectReferences = new(StringComparer.Ordinal)
     {
         ["Carbon.Abstractions"] = [],
-        ["Carbon.ConfigStore"] = [],
         ["Carbon.Application"] = ["Carbon.Abstractions"],
         ["Carbon.Infrastructure"] = ["Carbon.Abstractions"],
-        ["Carbon.Handlers"] = ["Carbon.Abstractions", "Carbon.ConfigStore"],
-        ["Carbon.Host"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.ConfigStore", "Carbon.Handlers", "Carbon.Infrastructure"],
+        ["Carbon.Infrastructure.Config"] = ["Carbon.Abstractions"],
+        ["Carbon.Handlers"] = ["Carbon.Abstractions"],
+        ["Carbon.Host"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.Handlers", "Carbon.Infrastructure", "Carbon.Infrastructure.Config"],
     };
 
     /// <summary>Allowed desktop-layer project references within <c>desktop/</c>.</summary>

@@ -8,7 +8,7 @@ using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
-namespace Carbon.ConfigStore.Tests;
+namespace Carbon.Infrastructure.Config.Tests;
 
 /// <summary>Guards the shipped <c>resources/config/*.json</c> documents that every domain owns.</summary>
 public sealed class ResourcesConfigTests

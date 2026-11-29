@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.ConfigStore;
+namespace Carbon.Abstractions.Configuration;
 
-/// <summary>Outcome of <see cref="GameConfigStore.HandleRequestAsync"/>.</summary>
+/// <summary>Outcome of <see cref="IGameConfigStore.HandleRequestAsync"/>.</summary>
 public enum ConfigRequestStatus : byte
 {
     /// <summary>The request was valid; the document stream was produced.</summary>

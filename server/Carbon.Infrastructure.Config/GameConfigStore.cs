@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Configuration;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Config;
@@ -13,7 +14,7 @@ using Carbon.Contracts.Config.C2S;
 using Carbon.Contracts.Config.S2C;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.ConfigStore;
+namespace Carbon.Infrastructure.Config;
 
 /// <summary>
 /// The authoritative source of gameplay config: loads every <c>*.json</c> in the config directory
@@ -23,7 +24,7 @@ namespace Carbon.ConfigStore;
 /// the new manifest to every connected client.
 /// </summary>
 /// <remarks>Thread-safe: readers see one immutable snapshot; reloads are serialized.</remarks>
-public sealed class GameConfigStore
+public sealed class GameConfigStore : IGameConfigStore
 {
     /// <summary>File pattern of config documents.</summary>
     public const string SearchPattern = "*.json";
