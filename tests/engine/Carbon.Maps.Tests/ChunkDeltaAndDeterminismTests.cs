@@ -249,7 +249,7 @@ public sealed class ChunkDeltaAndDeterminismTests
         Assert.Equal(GoldenChunkHash, HashChunk(chunk));
     }
 
-    private const ulong GoldenChunkHash = 6454281106792969821UL;
+    private const ulong GoldenChunkHash = 12808920075785446482UL;
 
     private static ulong HashChunk(Chunk2D chunk)
     {
