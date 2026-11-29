@@ -156,10 +156,12 @@ internal sealed class SkillBarWidget
             ColorRgba accent = ResolveAccentColor(skill);
             SkillSpec spec = skill.EvaluateRank(rank);
             float cd = world.GetSkillCooldown(skillId);
+            float gcdRem = world.SkillActionLockRemaining;
+            float gcdDur = MathF.Max(0.1f, world.SkillActionLockDuration);
             float manaCost = spec.ComputeManaCost(world.LocalPlayerMaxMana);
             float staminaCost = spec.ComputeStaminaCost(world.LocalPlayerMaxStamina);
             bool hasResources = world.LocalPlayerMana >= manaCost && world.LocalPlayerStamina >= staminaCost;
-            bool ready = cd <= 0.02f && hasResources;
+            bool ready = cd <= 0.02f && gcdRem <= 0.02f && hasResources;
 
             DrawSkillGlyph(batch, skill.AnimArchetype, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.44f)), accent, ready, spec.VisualTier);
 
@@ -172,13 +174,20 @@ internal sealed class SkillBarWidget
                 batch.FillRectangle(new RectangleF(sx + 4f + (r * 4.5f), sy + SlotSize - 5.5f, 3f, 2.5f), pipColor);
             }
 
-            // Cooldown dim overlay + rising progress veil
+            // Cooldown dim overlay + rising progress veil (or shared cast-lock GCD sweep across other skills)
             if (cd > 0.02f && spec.CooldownSeconds > 0.1f)
             {
                 batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), new ColorRgba(8, 10, 16, 145));
                 float frac = Math.Clamp(cd / spec.CooldownSeconds, 0f, 1f);
                 float maskH = (SlotSize - 4f) * frac;
                 batch.FillRectangle(new RectangleF(sx + 2f, sy + SlotSize - 2f - maskH, SlotSize - 4f, maskH), new ColorRgba(12, 16, 26, 185));
+            }
+            else if (gcdRem > 0.02f)
+            {
+                batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), new ColorRgba(8, 10, 16, 125));
+                float frac = Math.Clamp(gcdRem / gcdDur, 0f, 1f);
+                float maskH = (SlotSize - 4f) * frac;
+                batch.FillRectangle(new RectangleF(sx + 2f, sy + SlotSize - 2f - maskH, SlotSize - 4f, maskH), new ColorRgba(56, 189, 248, 55));
             }
             else if (!hasResources)
             {

@@ -28,7 +28,8 @@ public readonly record struct SkillSpec(
     VfxClipId AccentVfx = VfxClipId.None,
     float ManaCostPercent = 0f,
     float StaminaCostPercent = 0f,
-    float StaminaRestoreRatio = 0f)
+    float StaminaRestoreRatio = 0f,
+    float CastLockSeconds = 0.50f)
 {
     /// <summary>Computes percentage-scaled mana cost against <paramref name="maxMana"/> (with minimum floor <see cref="ManaCost"/>).</summary>
     public float ComputeManaCost(float maxMana) =>

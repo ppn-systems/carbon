@@ -291,6 +291,30 @@ public sealed partial class MultiplayerSession : IWorldSession
     }
 
     /// <inheritdoc/>
+    public float SkillActionLockRemaining
+    {
+        get
+        {
+            lock (_worldGate)
+            {
+                return _local.SkillActionLockRemaining;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public float SkillActionLockDuration
+    {
+        get
+        {
+            lock (_worldGate)
+            {
+                return _local.SkillActionLockDuration;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
     public ushort LocalUnspentStatPoints => _local.UnspentStatPoints;
 
     /// <inheritdoc/>

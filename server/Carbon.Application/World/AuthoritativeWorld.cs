@@ -1179,6 +1179,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             return;
         }
 
+        float lockRem = this.GetCooldownSecondsRemaining(tracker, PlayerActionService.ActionLockAbilityId);
+        if (lockRem > 0f)
+        {
+            sink.Add(new CooldownEntry(AbilityInputEncoding.ActionLockCooldownId, lockRem));
+        }
+
         ReadOnlySpan<SkillDefinition> skills = SkillCatalog.Skills.All;
         for (int i = 0; i < skills.Length; i++)
         {

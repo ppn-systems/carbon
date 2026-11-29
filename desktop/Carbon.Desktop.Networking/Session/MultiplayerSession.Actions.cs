@@ -120,6 +120,10 @@ public sealed partial class MultiplayerSession
                 return false;
             }
         }
+        else if (this.SkillActionLockRemaining > 0.02f)
+        {
+            return false;
+        }
 
         // ADR-033 amendment: a melee, tool or bare-hand whiff is free, so only the server knows whether an exhausted swing
         // connects (refused, the bar flashes from StaminaStatusSync) or whiffs. A shot always pays, so it is refused here.
@@ -226,7 +230,7 @@ public sealed partial class MultiplayerSession
         }
 
         SkillSpec spec = skillDef.EvaluateRank(rank);
-        if (this.GetSkillCooldown(skillId) > 0.05f)
+        if (this.GetSkillCooldown(skillId) > 0.05f || this.SkillActionLockRemaining > 0.02f)
         {
             return false;
         }
@@ -252,6 +256,8 @@ public sealed partial class MultiplayerSession
         lock (_worldGate)
         {
             _local.SkillCooldowns[skillId] = spec.CooldownSeconds;
+            _local.SkillActionLockRemaining = spec.CastLockSeconds;
+            _local.SkillActionLockDuration = spec.CastLockSeconds;
         }
 
         Vector2 pos = this.LocalPlayerInterpolatedPosition;
@@ -1078,7 +1084,7 @@ public sealed partial class MultiplayerSession
             }
         }
 
-        if (!found)
+        if (!found || this.SkillActionLockRemaining > 0.02f)
         {
             return false;
         }

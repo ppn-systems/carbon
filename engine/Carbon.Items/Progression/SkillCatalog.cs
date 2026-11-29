@@ -88,7 +88,8 @@ public static class SkillCatalog
             AccentVfx: VfxClipId.LightBurstLarge,
             ManaCostPercent: 0.10f,
             StaminaCostPercent: 0.14f,
-            UnlockScrollCode: "scroll_whirlwind"),
+            UnlockScrollCode: "scroll_whirlwind",
+            CastLockSeconds: 0.50f),
         new SkillDefinition(
             Id: ArcaneNovaId,
             Code: "arcane_nova",
@@ -130,7 +131,8 @@ public static class SkillCatalog
             AccentVfx: VfxClipId.LightBurstLarge,
             ManaCostPercent: 0.16f,
             StaminaCostPercent: 0.06f,
-            UnlockScrollCode: "scroll_arcane_nova"),
+            UnlockScrollCode: "scroll_arcane_nova",
+            CastLockSeconds: 0.55f),
         new SkillDefinition(
             Id: VitalSurgeId,
             Code: "vital_surge",
@@ -169,7 +171,8 @@ public static class SkillCatalog
             ManaCostPercent: 0.18f,
             BaseStaminaRestoreRatio: 0.35f,
             StaminaRestoreRatioPerRank: 0.10f,
-            UnlockScrollCode: "scroll_vital_surge"),
+            UnlockScrollCode: "scroll_vital_surge",
+            CastLockSeconds: 0.35f),
         new SkillDefinition(
             Id: EarthshatterId,
             Code: "earthshatter_slam",
@@ -212,7 +215,8 @@ public static class SkillCatalog
             AccentVfx: VfxClipId.LightBurstLarge,
             ManaCostPercent: 0.14f,
             StaminaCostPercent: 0.16f,
-            UnlockScrollCode: "scroll_earthshatter"),
+            UnlockScrollCode: "scroll_earthshatter",
+            CastLockSeconds: 0.75f),
         new SkillDefinition(
             Id: ShadowDashId,
             Code: "shadow_dash",
@@ -255,7 +259,8 @@ public static class SkillCatalog
             AccentVfx: VfxClipId.WarpDashLarge,
             ManaCostPercent: 0.11f,
             StaminaCostPercent: 0.14f,
-            UnlockScrollCode: "scroll_shadow_dash"),
+            UnlockScrollCode: "scroll_shadow_dash",
+            CastLockSeconds: 0.35f),
         new SkillDefinition(
             Id: VenomVolleyId,
             Code: "venom_volley",
@@ -301,7 +306,8 @@ public static class SkillCatalog
             AccentVfx: VfxClipId.SpellPoisonLarge,
             ManaCostPercent: 0.12f,
             StaminaCostPercent: 0.12f,
-            UnlockScrollCode: "scroll_venom_volley"),
+            UnlockScrollCode: "scroll_venom_volley",
+            CastLockSeconds: 0.45f),
         new SkillDefinition(
             Id: FlameBurstId,
             Code: "flame_burst",
@@ -343,7 +349,8 @@ public static class SkillCatalog
             Tier3Vfx: VfxClipId.ExplosionNovaLarge,
             AccentVfx: VfxClipId.FireInfernoLarge,
             ManaCostPercent: 0.20f,
-            UnlockScrollCode: "scroll_flame_burst"),
+            UnlockScrollCode: "scroll_flame_burst",
+            CastLockSeconds: 0.65f),
         new SkillDefinition(
             Id: ThunderstrikeId,
             Code: "thunderstrike",
@@ -385,7 +392,8 @@ public static class SkillCatalog
             Tier3Vfx: VfxClipId.LightningStrikeLarge,
             AccentVfx: VfxClipId.LightningAuraLarge,
             ManaCostPercent: 0.22f,
-            UnlockScrollCode: "scroll_thunderstrike"),
+            UnlockScrollCode: "scroll_thunderstrike",
+            CastLockSeconds: 0.80f),
         new SkillDefinition(
             Id: IronAegisId,
             Code: "iron_aegis",
@@ -427,7 +435,8 @@ public static class SkillCatalog
             ManaCostPercent: 0.18f,
             BaseStaminaRestoreRatio: 0.25f,
             StaminaRestoreRatioPerRank: 0.06f,
-            UnlockScrollCode: "scroll_iron_aegis"),
+            UnlockScrollCode: "scroll_iron_aegis",
+            CastLockSeconds: 0.35f),
     ]);
 
     /// <summary>Total learnable mastery ranks summed across all registered skills.</summary>

@@ -15,6 +15,9 @@ public static class AbilityInputEncoding
     /// <summary>Offset added to active skill IDs (<c>1..109</c>) on <c>EntityAttackInput.AbilitySlot</c>.</summary>
     public const byte SkillCodeOffset = 100;
 
+    /// <summary>Reserved cooldown ID on <c>PlayerStatsSync.CooldownSkillIds</c> representing active-skill cast lock.</summary>
+    public const ushort ActionLockCooldownId = 0;
+
     /// <summary>Base VFX code reserved for player projectile casts (<c>210..219</c>).</summary>
     public const byte PlayerProjectileCastOffset = 210;
 

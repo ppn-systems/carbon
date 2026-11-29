@@ -38,6 +38,9 @@ internal sealed class PlayerActionService
     /// <summary>Cooldown slot of the primary attack / tool swing.</summary>
     public const uint AttackAbilityId = 1U;
 
+    /// <summary>Shared action-lock cooldown set by active skills to block skill chaining and basic attacks until cast finishes.</summary>
+    public const uint ActionLockAbilityId = 2U;
+
     /// <summary>Cooldown slot base for skills (<c>SkillAbilityIdBase + skillId</c>).</summary>
     public const uint SkillAbilityIdBase = 100U;
 
@@ -148,7 +151,8 @@ internal sealed class PlayerActionService
         // Attacking, harvesting or building stands a resting player up (eating does not).
         _host.Wake(state);
 
-        if (!this.IsCooldownReady(state.Entity, AttackAbilityId))
+        if (!this.IsCooldownReady(state.Entity, AttackAbilityId) ||
+            !this.IsCooldownReady(state.Entity, ActionLockAbilityId))
         {
             return;
         }
@@ -441,7 +445,8 @@ internal sealed class PlayerActionService
         }
 
         uint abilityId = SkillAbilityIdBase + skillId;
-        if (!this.IsCooldownReady(state.Entity, abilityId))
+        if (!this.IsCooldownReady(state.Entity, ActionLockAbilityId) ||
+            !this.IsCooldownReady(state.Entity, abilityId))
         {
             return;
         }
@@ -463,6 +468,8 @@ internal sealed class PlayerActionService
         _ = state.TrySpendMana(manaCost);
         state.IsStatsDirty = true;
         this.StartCooldown(state.Entity, abilityId, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
+        uint castLockTicks = (uint)Math.Max(1, MathF.Ceiling(spec.CastLockSeconds * _tickRate));
+        this.StartCooldown(state.Entity, ActionLockAbilityId, castLockTicks);
 
         Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
         Vector2 rawAim = state.PendingAttackAim - pos;

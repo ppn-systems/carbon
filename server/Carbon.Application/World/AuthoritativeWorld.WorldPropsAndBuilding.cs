@@ -115,7 +115,8 @@ public sealed partial class AuthoritativeWorld
 
                 // Shares the attack cooldown with the tick-path tool swing, so the packet path cannot strike faster
                 // than a normal swing (previously only the global per-connection packet limit applied).
-                if (!this.IsCooldownReadyLocked(state.Entity, AttackAbilityId))
+                if (!this.IsCooldownReadyLocked(state.Entity, AttackAbilityId) ||
+                    !this.IsCooldownReadyLocked(state.Entity, PlayerActionService.ActionLockAbilityId))
                 {
                     return new WorldMutationOutcome(OpStatus.RateLimited, 0);
                 }

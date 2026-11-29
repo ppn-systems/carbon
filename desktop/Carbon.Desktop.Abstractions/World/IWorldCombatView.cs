@@ -88,6 +88,12 @@ public interface IWorldCombatView
     /// <summary>Gets remaining cooldown in seconds for active skill <paramref name="skillId"/>.</summary>
     float GetSkillCooldown(ushort skillId);
 
+    /// <summary>Gets the remaining shared cast-lock time in seconds blocking other skills and basic attacks (ADR-048).</summary>
+    float SkillActionLockRemaining => 0f;
+
+    /// <summary>Gets the total duration of the active shared cast lock in seconds for HUD progress sweep.</summary>
+    float SkillActionLockDuration => 0f;
+
     /// <summary>Gets the character's persisted archetype class.</summary>
     HeroArchetypeClass LocalPlayerClass { get; }
 

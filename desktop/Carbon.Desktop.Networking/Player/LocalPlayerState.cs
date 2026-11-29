@@ -90,6 +90,12 @@ internal sealed class LocalPlayerState
 
     public Dictionary<ushort, float> SkillCooldowns { get; } = new(8);
 
+    /// <summary>Gets or sets the remaining shared active-skill cast lock in seconds.</summary>
+    public float SkillActionLockRemaining { get; set; }
+
+    /// <summary>Gets or sets the full duration of the current active-skill cast lock in seconds.</summary>
+    public float SkillActionLockDuration { get; set; }
+
     /// <summary>Resets all local player fields to their pre-world defaults.</summary>
     public void Reset()
     {
@@ -110,6 +116,8 @@ internal sealed class LocalPlayerState
         _look = default;
         this.Progression.Clear();
         this.SkillCooldowns.Clear();
+        this.SkillActionLockRemaining = 0f;
+        this.SkillActionLockDuration = 0f;
     }
 
     /// <summary>Populates local character state from a <see cref="CharacterEnterWorld"/> response.</summary>
@@ -138,6 +146,8 @@ internal sealed class LocalPlayerState
         this.Class = (HeroArchetypeClass)enter.ClassId;
         this.Traits = enter.Traits;
         this.SkillCooldowns.Clear();
+        this.SkillActionLockRemaining = 0f;
+        this.SkillActionLockDuration = 0f;
         _ = CharacterProgressionBinaryCodec.TryDeserializeInto(enter.ProgressionBlob.Span, this.Progression);
         if (enter.UnlockedSkillMask != 0UL)
         {
@@ -239,15 +249,35 @@ internal sealed class LocalPlayerState
         }
 
         this.SkillCooldowns.Clear();
+        float syncedLock = 0f;
         ReadOnlySpan<ushort> cdIds = pkt.CooldownSkillIds.Span;
         ReadOnlySpan<float> cdSecs = pkt.CooldownRemainingSeconds.Span;
         int cdLen = Math.Min(cdIds.Length, cdSecs.Length);
         for (int cIdx = 0; cIdx < cdLen; cIdx++)
         {
-            if (cdSecs[cIdx] > 0f)
+            if (cdSecs[cIdx] <= 0f)
+            {
+                continue;
+            }
+
+            if (cdIds[cIdx] == AbilityInputEncoding.ActionLockCooldownId)
+            {
+                syncedLock = cdSecs[cIdx];
+            }
+            else
             {
                 this.SkillCooldowns[cdIds[cIdx]] = cdSecs[cIdx];
             }
+        }
+
+        this.SkillActionLockRemaining = syncedLock;
+        if (syncedLock <= 0f)
+        {
+            this.SkillActionLockDuration = 0f;
+        }
+        else if (syncedLock > this.SkillActionLockDuration)
+        {
+            this.SkillActionLockDuration = syncedLock;
         }
 
         return xpGain;
@@ -271,10 +301,29 @@ internal sealed class LocalPlayerState
         }
     }
 
-    /// <summary>Advances active client-predicted skill cooldown timers without allocating.</summary>
+    /// <summary>Advances active client-predicted skill cooldown and cast-lock timers without allocating.</summary>
     public void TickCooldowns(float deltaSeconds)
     {
-        if (this.SkillCooldowns.Count == 0 || deltaSeconds <= 0f)
+        if (deltaSeconds <= 0f)
+        {
+            return;
+        }
+
+        if (this.SkillActionLockRemaining > 0f)
+        {
+            float nextLock = this.SkillActionLockRemaining - deltaSeconds;
+            if (nextLock <= 0f)
+            {
+                this.SkillActionLockRemaining = 0f;
+                this.SkillActionLockDuration = 0f;
+            }
+            else
+            {
+                this.SkillActionLockRemaining = nextLock;
+            }
+        }
+
+        if (this.SkillCooldowns.Count == 0)
         {
             return;
         }

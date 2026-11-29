@@ -38,6 +38,7 @@ public sealed class SkillCatalogTests
             def.Tier1Vfx.Should().NotBe(VfxClipId.None);
             def.Tier3Vfx.Should().NotBe(VfxClipId.None);
             def.AllowedRaceIds.Should().Contain(1);
+            def.CastLockSeconds.Should().BeInRange(0.30f, 1.0f);
 
             switch (def.School)
             {

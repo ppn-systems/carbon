@@ -59,7 +59,8 @@ public sealed record SkillDefinition(
     float StaminaCostPercent = 0f,
     float BaseStaminaRestoreRatio = 0f,
     float StaminaRestoreRatioPerRank = 0f,
-    string UnlockScrollCode = "") : IDataDefinition<ushort>
+    string UnlockScrollCode = "",
+    float CastLockSeconds = 0.50f) : IDataDefinition<ushort>
 {
     /// <summary>Returns whether <paramref name="raceId"/> is permitted to learn this skill (<c>null</c>/empty = all races).</summary>
     public bool IsAllowedForRace(ushort raceId)
@@ -127,6 +128,7 @@ public sealed record SkillDefinition(
             StaminaCostPercent: this.StaminaCostPercent,
             StaminaRestoreRatio: this.BaseStaminaRestoreRatio > 0f
                 ? this.BaseStaminaRestoreRatio + (bonusLevels * this.StaminaRestoreRatioPerRank)
-                : 0f);
+                : 0f,
+            CastLockSeconds: this.CastLockSeconds);
     }
 }
