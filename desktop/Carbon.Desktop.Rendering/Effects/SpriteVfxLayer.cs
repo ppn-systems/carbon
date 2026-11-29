@@ -54,8 +54,8 @@ internal sealed class SpriteVfxLayer
             {
                 ClipId = ev.ClipId,
                 Position = ev.Position,
-                Rotation = ev.Rotation,
-                Scale = MathF.Max(0.15f, ev.Scale),
+                Rotation = clip.Upright ? 0f : ev.Rotation,
+                Scale = MathF.Max(0.15f, ev.Scale) * clip.DefaultScale,
                 Color = color,
                 Additive = additive,
                 DelayRemaining = MathF.Max(0f, ev.DelaySeconds),

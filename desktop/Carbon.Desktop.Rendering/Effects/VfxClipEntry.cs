@@ -33,4 +33,13 @@ internal sealed class VfxClipEntry
 
     [JsonPropertyName("additive")]
     public bool Additive { get; set; }
+
+    [JsonPropertyName("anchorY")]
+    public float AnchorY { get; set; } = 0.5f;
+
+    [JsonPropertyName("upright")]
+    public bool Upright { get; set; }
+
+    [JsonPropertyName("defaultScale")]
+    public float DefaultScale { get; set; } = 1.0f;
 }

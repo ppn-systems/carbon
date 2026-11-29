@@ -111,4 +111,40 @@ public enum VfxClipId : byte
 
     /// <summary>Small boss phase warning exclamation symbol.</summary>
     SymbolWarningSmall = 34,
+
+    /// <summary>Bubbling green acid/poison pool loop anchored flat on the ground.</summary>
+    AcidPool = 35,
+
+    /// <summary>Directional billowing green poison gas burst.</summary>
+    PoisonGasBurst = 36,
+
+    /// <summary>Symmetrical green toxic gas ring explosion.</summary>
+    PoisonGasRing = 37,
+
+    /// <summary>Frost/water azure energy sphere detonation.</summary>
+    IceSphereBurst = 38,
+
+    /// <summary>Ground-hugging tidal water / frost dome shockwave.</summary>
+    TidalFrostDome = 39,
+
+    /// <summary>Dual-tone azure lightning and golden shockwave detonation.</summary>
+    TwoColorStorm = 40,
+
+    /// <summary>Earth/impact golden circle shockwave blast.</summary>
+    ShockwaveCircle = 41,
+
+    /// <summary>Massive boss mushroom fire-and-smoke cataclysm detonation.</summary>
+    InfernoCataclysm = 42,
+
+    /// <summary>Upright erupting flame pillar anchored at ground level.</summary>
+    FireColumnPillar = 43,
+
+    /// <summary>Tall sky-to-ground ocean lightning bolt anchored at impact foot.</summary>
+    SkyLightningBolt = 44,
+
+    /// <summary>Compact upright azure lightning arc pillar.</summary>
+    BlueLightningArc = 45,
+
+    /// <summary>Orbiting yellow stun/confusion stars above head.</summary>
+    StunnedStars = 46,
 }

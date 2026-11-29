@@ -215,6 +215,35 @@ public sealed class MonsterRankAndBossTests
         util.SummonCount.Should().Be(1);
     }
 
+    [Fact]
+    public void ShippedMonsters_AllVisualVfxIdsAreDefinedAndBossesUseElementalClips()
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        foreach (MonsterDefinition monster in catalog.Definitions)
+        {
+            foreach (AttackProfileDefinition atk in monster.Attacks)
+            {
+                if (atk.VisualVfxId != 0)
+                {
+                    Enum.IsDefined((VfxClipId)atk.VisualVfxId).Should().BeTrue(
+                        $"{monster.Id} attack {atk.Kind} references unknown VisualVfxId={atk.VisualVfxId}");
+                }
+            }
+        }
+
+        catalog.TryGetIndex("crimson_overlord", out ushort overlordIdx).Should().BeTrue();
+        catalog.GetDefinition(overlordIdx).Attacks[0].VisualVfxId.Should().Be((byte)VfxClipId.InfernoCataclysm);
+
+        catalog.TryGetIndex("abyss_leviathan", out ushort leviathanIdx).Should().BeTrue();
+        catalog.GetDefinition(leviathanIdx).Attacks[0].VisualVfxId.Should().Be((byte)VfxClipId.SkyLightningBolt);
+
+        catalog.TryGetIndex("glacial_titan", out ushort titanIdx).Should().BeTrue();
+        catalog.GetDefinition(titanIdx).Attacks[0].VisualVfxId.Should().Be((byte)VfxClipId.TwoColorStorm);
+
+        catalog.TryGetIndex("slime_king", out ushort slimeKingIdx).Should().BeTrue();
+        catalog.GetDefinition(slimeKingIdx).Attacks[1].VisualVfxId.Should().Be((byte)VfxClipId.AcidPool);
+    }
+
     private sealed class RecordingEffects : IAttackEffects
     {
         public int ProjectilesLaunched { get; private set; }

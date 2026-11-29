@@ -77,9 +77,11 @@ internal sealed class SpriteVfxLibrary : IDisposable
                 frames[f] = new RectangleF(col * entry.FrameWidth, row * entry.FrameHeight, entry.FrameWidth, entry.FrameHeight);
             }
 
-            Vector2 origin = new(entry.FrameWidth * 0.5f, entry.FrameHeight * 0.5f);
+            float anchorY = entry.AnchorY > 0f ? Math.Clamp(entry.AnchorY, 0.05f, 1.0f) : 0.5f;
+            float defaultScale = entry.DefaultScale > 0f ? entry.DefaultScale : 1.0f;
+            Vector2 origin = new(entry.FrameWidth * 0.5f, entry.FrameHeight * anchorY);
             float fps = Math.Max(1, entry.Fps);
-            lib._clips[entry.Id] = new LoadedClip(tex, frames, origin, fps, entry.FrameCount / fps, entry.Additive);
+            lib._clips[entry.Id] = new LoadedClip(tex, frames, origin, fps, entry.FrameCount / fps, entry.Additive, entry.Upright, defaultScale);
             lib._loadedCount++;
         }
 
@@ -123,7 +125,7 @@ internal sealed class SpriteVfxLibrary : IDisposable
 
     internal sealed class LoadedClip
     {
-        public LoadedClip(Texture2D texture, RectangleF[] frames, Vector2 origin, float fps, float naturalDuration, bool defaultAdditive)
+        public LoadedClip(Texture2D texture, RectangleF[] frames, Vector2 origin, float fps, float naturalDuration, bool defaultAdditive, bool upright, float defaultScale)
         {
             this.Texture = texture;
             this.Frames = frames;
@@ -131,6 +133,8 @@ internal sealed class SpriteVfxLibrary : IDisposable
             this.Fps = fps;
             this.NaturalDuration = naturalDuration;
             this.DefaultAdditive = defaultAdditive;
+            this.Upright = upright;
+            this.DefaultScale = defaultScale;
         }
 
         public Texture2D Texture { get; }
@@ -139,5 +143,7 @@ internal sealed class SpriteVfxLibrary : IDisposable
         public float Fps { get; }
         public float NaturalDuration { get; }
         public bool DefaultAdditive { get; }
+        public bool Upright { get; }
+        public float DefaultScale { get; }
     }
 }

@@ -1,3 +1,11 @@
 Super Pixel Effects Gigapack (Free Version) v3.3.0
 Author: Will Tice / unTied Games (https://untiedgames.com)
 Selected effect frames repacked for Carbon under free game-bundling terms.
+
+Free Pixel Art Explosions
+Author: CraftPix.net (https://craftpix.net/file-licenses/)
+Repacked explosion, gas, shockwave, lightning, and cataclysm spritesheets for monster and boss abilities.
+
+FREE 20+ VFX Pixel Art Asset Pack
+Author: ThePixelGame
+Used under free personal & commercial project license for acid pools, fire columns, lightning arcs, and stun stars.
