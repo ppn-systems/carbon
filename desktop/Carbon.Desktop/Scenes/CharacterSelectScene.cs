@@ -80,7 +80,7 @@ public sealed class CharacterSelectScene : GameScene
 
     private GeometryBatch? _geometryBatch;
     private CarbonUiSkin? _uiSkin;
-    private IVectorArtRepository? _vectorArt;
+    private IVectorArtStore? _vectorArt;
     private IInputState? _boundInput;
 
     private bool _enteringWorld;
@@ -829,7 +829,7 @@ public sealed class CharacterSelectScene : GameScene
 
     private void PollRequests(SceneContext context)
     {
-        RosterPollResult result = _requests.Poll();
+        RosterPollOutcome result = _requests.Poll();
         if (result.Outcome == RosterRequestOutcome.SignedOut)
         {
             StartScene? next = null;

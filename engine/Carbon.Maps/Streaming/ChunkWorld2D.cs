@@ -549,7 +549,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="tickRate">World ticks per second.</param>
     /// <param name="planted">The sapling prop, when planted.</param>
     /// <returns>The outcome.</returns>
-    public PlantResult TryPlantTree(int worldTileX, int worldTileY, PropRegrowthRules rules, ulong currentTick, int tickRate, out MapProp planted)
+    public PlantOutcome TryPlantTree(int worldTileX, int worldTileY, PropRegrowthRules rules, ulong currentTick, int tickRate, out MapProp planted)
     {
         ArgumentNullException.ThrowIfNull(rules);
         int cx = Chunk2D.ToChunkCoord(worldTileX);
@@ -566,13 +566,13 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             if (tile.IsSolid ||
                 !BiomePropTables.TryGetPlantedTree(tile.Biome, out PropRule tree))
             {
-                return PlantResult.UnsuitableGround;
+                return PlantOutcome.UnsuitableGround;
             }
 
             if ((_buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) && structure.IsOccupied) ||
                 _construction.IsReserved(worldTileX, worldTileY))
             {
-                return PlantResult.Occupied;
+                return PlantOutcome.Occupied;
             }
 
             PropDestructibility sapling = rules.Trees.StateOf(tree.Type, TreeGrowthStage.Sapling);
@@ -586,7 +586,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
                 bool cleared = MapProp.IsTree(existing.Type) && existing.Destructibility.IsDestroyed && existing.GrowthStage != TreeGrowthStage.Mature;
                 if (!cleared)
                 {
-                    return PlantResult.Occupied;
+                    return PlantOutcome.Occupied;
                 }
 
                 sapling = rules.Trees.StateOf(existing.Type, TreeGrowthStage.Sapling);
@@ -605,7 +605,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             }
 
             delta.SetPropState(lx, ly, sapling, growsAt, new TreeGrowth(TreeGrowthStage.Sapling, planted.Type));
-            return PlantResult.Planted;
+            return PlantOutcome.Planted;
         }
     }
 
@@ -914,7 +914,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _collision.Resolve(ref position, radius, terrainMask, out pushNormal);
 
     /// <inheritdoc/>
-    public bool ResolveAabbCollision(ref Vector2 position, in AABB2D localBox, out Vector2 pushNormal) =>
+    public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal) =>
         _collision.ResolveAabb(ref position, in localBox, out pushNormal);
 
     /// <inheritdoc/>

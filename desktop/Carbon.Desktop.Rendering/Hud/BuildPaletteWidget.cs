@@ -131,7 +131,7 @@ internal sealed class BuildPaletteWidget
 
         // Row 2: Structure items OR Order buttons
         float itemsY = panel.Y + 46f;
-        if (state.OrdersTabSelected)
+        if (state.IsOrdersTabSelected)
         {
             float orderWidth = MathF.Floor((panel.Width - 20f - ((s_orderTools.Length - 1) * 8f)) / s_orderTools.Length);
             for (int i = 0; i < s_orderTools.Length; i++)
@@ -216,7 +216,7 @@ internal sealed class BuildPaletteWidget
         for (int i = 0; i < CategoryTabCount; i++)
         {
             RectangleF tabRect = new(tabsLeft + (i * (tabWidth + 5f)), tabsY, tabWidth, TabHeight);
-            bool active = i < s_categories.Length ? (!state.OrdersTabSelected && state.ActiveCategory == s_categories[i]) : state.OrdersTabSelected;
+            bool active = i < s_categories.Length ? (!state.IsOrdersTabSelected && state.ActiveCategory == s_categories[i]) : state.IsOrdersTabSelected;
             bool hovered = mousePos is { } mp && Contains(tabRect, mp);
             ColorRgba fill = active ? CarbonUiPalette.SlotSelectedFill : (hovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
             ColorRgba border = active ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle;
@@ -225,7 +225,7 @@ internal sealed class BuildPaletteWidget
 
         // Row 2: Structure items or Order buttons
         float itemsY = panel.Y + 46f;
-        if (state.OrdersTabSelected)
+        if (state.IsOrdersTabSelected)
         {
             float orderWidth = MathF.Floor((panel.Width - 20f - ((s_orderTools.Length - 1) * 8f)) / s_orderTools.Length);
             for (int i = 0; i < s_orderTools.Length; i++)
@@ -284,12 +284,12 @@ internal sealed class BuildPaletteWidget
     public void DrawGeometry(
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         BuildPaletteState state,
         int viewportWidth,
         int viewportHeight)
     {
-        if (!state.IsOpen || state.OrdersTabSelected || world.StructureDefinitions is not { } catalog || viewportWidth <= 0 || viewportHeight <= 0)
+        if (!state.IsOpen || state.IsOrdersTabSelected || world.StructureDefinitions is not { } catalog || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return;
         }
@@ -350,14 +350,14 @@ internal sealed class BuildPaletteWidget
         {
             RectangleF tabRect = new(tabsLeft + (i * (tabWidth + 5f)), tabsY, tabWidth, TabHeight);
             string label = i < s_categories.Length ? GameText.Get(CategoryKey(s_categories[i])) : GameText.Get("build.palette.cat.orders");
-            bool active = i < s_categories.Length ? (!state.OrdersTabSelected && state.ActiveCategory == s_categories[i]) : state.OrdersTabSelected;
+            bool active = i < s_categories.Length ? (!state.IsOrdersTabSelected && state.ActiveCategory == s_categories[i]) : state.IsOrdersTabSelected;
             ColorRgba color = active ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary;
             string fitted = CarbonUiSkin.TruncateToWidth(font, label, tabRect.Width - 6f, 0.90f);
             CarbonUiSkin.DrawCenteredText(spriteBatch, font, fitted, in tabRect, color, CarbonUiPalette.TextOutline, 0.90f);
         }
 
         float itemsY = panel.Y + 46f;
-        if (state.OrdersTabSelected)
+        if (state.IsOrdersTabSelected)
         {
             float orderWidth = MathF.Floor((panel.Width - 20f - ((s_orderTools.Length - 1) * 8f)) / s_orderTools.Length);
             for (int i = 0; i < s_orderTools.Length; i++)

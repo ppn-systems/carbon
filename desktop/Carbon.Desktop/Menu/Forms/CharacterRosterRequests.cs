@@ -82,7 +82,7 @@ internal sealed class CharacterRosterRequests
     }
 
     /// <summary>Applies every request that has finished since the last poll.</summary>
-    public RosterPollResult Poll()
+    public RosterPollOutcome Poll()
     {
         if (_signOutTask is { IsCompleted: true } signOut)
         {
@@ -96,7 +96,7 @@ internal sealed class CharacterRosterRequests
                 // Always return cleanly to the start screen.
             }
 
-            return new RosterPollResult(RosterRequestOutcome.SignedOut, false, false);
+            return new RosterPollOutcome(RosterRequestOutcome.SignedOut, false, false);
         }
 
         if (_enterTask is { IsCompleted: true } enter)
@@ -107,7 +107,7 @@ internal sealed class CharacterRosterRequests
                 (bool ok, string message) = enter.GetAwaiter().GetResult();
                 if (ok)
                 {
-                    return new RosterPollResult(RosterRequestOutcome.EnteredWorld, false, false);
+                    return new RosterPollOutcome(RosterRequestOutcome.EnteredWorld, false, false);
                 }
 
                 this.SetStatus(message, isError: true);
@@ -162,7 +162,7 @@ internal sealed class CharacterRosterRequests
             }
         }
 
-        return new RosterPollResult(RosterRequestOutcome.None, created, loadedEmpty);
+        return new RosterPollOutcome(RosterRequestOutcome.None, created, loadedEmpty);
     }
 
     private void SetStatus(string message, bool isError)

@@ -402,7 +402,7 @@ internal sealed class RoofRenderer
 
         // Shadow cast on the ground south of the house, then the front fascia that sells the height.
         // Soft shadow along the eaves on the facade, then the fascia board under the roof edge.
-        batch.FillRectangle(new RectangleF(x0, bottom, x1 - x0, 5f), Fade(new ColorRgba(0, 0, 0, 60), alpha));
+        batch.FillRectangle(new RectangleF(x0, bottom, x1 - x0, 5f), new ColorRgba(0, 0, 0, 60).WithAlphaFactor(alpha));
         batch.FillRectangle(new RectangleF(left, bottom - 2f, w, 4f), p.Fascia);
 
         if (room.Style == RoofStyle.FlatClay)
@@ -477,14 +477,14 @@ internal sealed class RoofRenderer
             float cx = ((room.StoveX + 0.5f) * _tileSize) - 5f;
             float cy = (room.StoveY * _tileSize) - Lift - 6f;
             batch.FillRectangle(new RectangleF(cx - 1f, cy - 1f, 12f, 14f), p.Outline);
-            batch.FillRectangle(new RectangleF(cx, cy, 10f, 12f), Fade(new ColorRgba(120, 113, 108, 255), alpha));
-            batch.FillRectangle(new RectangleF(cx, cy, 10f, 3f), Fade(new ColorRgba(87, 83, 78, 255), alpha));
+            batch.FillRectangle(new RectangleF(cx, cy, 10f, 12f), new ColorRgba(120, 113, 108, 255).WithAlphaFactor(alpha));
+            batch.FillRectangle(new RectangleF(cx, cy, 10f, 3f), new ColorRgba(87, 83, 78, 255).WithAlphaFactor(alpha));
             for (int k = 0; k < 3; k++)
             {
                 float phase = ((time * 0.45f) + (k * 0.33f)) % 1f;
                 float r = 2.5f + (phase * 4f);
                 byte smoke = (byte)(110 * (1f - phase));
-                batch.FillCircle(new Vector2(cx + 5f + (MathF.Sin((time * 1.3f) + k) * 3f), cy - 3f - (phase * 22f)), r, Fade(new ColorRgba(210, 210, 215, smoke), alpha), 10);
+                batch.FillCircle(new Vector2(cx + 5f + (MathF.Sin((time * 1.3f) + k) * 3f), cy - 3f - (phase * 22f)), r, new ColorRgba(210, 210, 215, smoke).WithAlphaFactor(alpha), 10);
             }
         }
 
@@ -507,8 +507,8 @@ internal sealed class RoofRenderer
         float tx = room.DoorX * _tileSize;
         float ty = room.DoorY * _tileSize;
         float s = _tileSize;
-        ColorRgba door = Fade(new ColorRgba(120, 72, 36, 255), alpha);
-        ColorRgba frame = Fade(new ColorRgba(64, 38, 20, 255), alpha);
+        ColorRgba door = new ColorRgba(120, 72, 36, 255).WithAlphaFactor(alpha);
+        ColorRgba frame = new ColorRgba(64, 38, 20, 255).WithAlphaFactor(alpha);
         if (room.DoorX == room.MinX || room.DoorX == room.MaxX)
         {
             // West or east wall: the door leaf seen edge-on under a little lean-to roof.
@@ -533,23 +533,23 @@ internal sealed class RoofRenderer
     private void DrawSign(GeometryBatch batch, RoofEmblem emblem, float cx, float cy, float alpha)
     {
         RectangleF board = new(cx - 11f, cy - 2f, 22f, 14f);
-        batch.FillRectangle(new RectangleF(board.X - 1f, board.Y - 1f, board.Width + 2f, board.Height + 2f), Fade(new ColorRgba(41, 28, 18, 255), alpha));
-        batch.FillRectangle(board, Fade(new ColorRgba(146, 98, 52, 255), alpha));
+        batch.FillRectangle(new RectangleF(board.X - 1f, board.Y - 1f, board.Width + 2f, board.Height + 2f), new ColorRgba(41, 28, 18, 255).WithAlphaFactor(alpha));
+        batch.FillRectangle(board, new ColorRgba(146, 98, 52, 255).WithAlphaFactor(alpha));
         if (emblem == RoofEmblem.Anvil)
         {
             _poly[0] = new Vector2(cx - 7f, cy + 2f);
             _poly[1] = new Vector2(cx + 8f, cy + 2f);
             _poly[2] = new Vector2(cx + 4f, cy + 5f);
             _poly[3] = new Vector2(cx - 3f, cy + 5f);
-            batch.FillConvexPolygon(_poly.AsSpan(0, 4), Fade(new ColorRgba(55, 60, 68, 255), alpha));
-            batch.FillRectangle(new RectangleF(cx - 2f, cy + 5f, 4f, 3f), Fade(new ColorRgba(55, 60, 68, 255), alpha));
-            batch.FillRectangle(new RectangleF(cx - 5f, cy + 8f, 10f, 2f), Fade(new ColorRgba(55, 60, 68, 255), alpha));
+            batch.FillConvexPolygon(_poly.AsSpan(0, 4), new ColorRgba(55, 60, 68, 255).WithAlphaFactor(alpha));
+            batch.FillRectangle(new RectangleF(cx - 2f, cy + 5f, 4f, 3f), new ColorRgba(55, 60, 68, 255).WithAlphaFactor(alpha));
+            batch.FillRectangle(new RectangleF(cx - 5f, cy + 8f, 10f, 2f), new ColorRgba(55, 60, 68, 255).WithAlphaFactor(alpha));
         }
         else
         {
-            batch.FillCircle(new Vector2(cx, cy + 5f), 4.5f, Fade(new ColorRgba(180, 120, 20, 255), alpha), 14);
-            batch.FillCircle(new Vector2(cx, cy + 5f), 3.2f, Fade(new ColorRgba(251, 191, 36, 255), alpha), 14);
-            batch.FillRectangle(new RectangleF(cx - 0.6f, cy + 2.8f, 1.2f, 4.4f), Fade(new ColorRgba(180, 120, 20, 255), alpha));
+            batch.FillCircle(new Vector2(cx, cy + 5f), 4.5f, new ColorRgba(180, 120, 20, 255).WithAlphaFactor(alpha), 14);
+            batch.FillCircle(new Vector2(cx, cy + 5f), 3.2f, new ColorRgba(251, 191, 36, 255).WithAlphaFactor(alpha), 14);
+            batch.FillRectangle(new RectangleF(cx - 0.6f, cy + 2.8f, 1.2f, 4.4f), new ColorRgba(180, 120, 20, 255).WithAlphaFactor(alpha));
         }
     }
 
@@ -577,8 +577,6 @@ internal sealed class RoofRenderer
             }
         }
     }
-
-    private static ColorRgba Fade(ColorRgba color, float alpha) => color with { A = (byte)(color.A * alpha) };
 
     private enum RoofStyle : byte
     {
@@ -614,13 +612,13 @@ internal sealed class RoofRenderer
     private readonly record struct RoofPalette(ColorRgba Light, ColorRgba Dark, ColorRgba Line, ColorRgba Ridge, ColorRgba Fascia, ColorRgba Outline, ColorRgba Snow)
     {
         public RoofPalette Faded(float alpha) => new(
-            Fade(this.Light, alpha),
-            Fade(this.Dark, alpha),
-            Fade(this.Line, alpha),
-            Fade(this.Ridge, alpha),
-            Fade(this.Fascia, alpha),
-            Fade(this.Outline, alpha),
-            Fade(this.Snow, alpha));
+            this.Light.WithAlphaFactor(alpha),
+            this.Dark.WithAlphaFactor(alpha),
+            this.Line.WithAlphaFactor(alpha),
+            this.Ridge.WithAlphaFactor(alpha),
+            this.Fascia.WithAlphaFactor(alpha),
+            this.Outline.WithAlphaFactor(alpha),
+            this.Snow.WithAlphaFactor(alpha));
 
         public static RoofPalette For(RoofStyle style) => style switch
         {

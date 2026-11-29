@@ -269,7 +269,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
             TileSize,
             0.0008f,
             TickRate,
-            new SqliteChunkDeltaRepository(factory),
+            new SqliteChunkDeltaStore(factory),
             new SqliteCharacterStore(factory),
             sink,
             entropy: TestGameplayEntropy.Create(Seed),

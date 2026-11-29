@@ -26,7 +26,7 @@ public sealed class EnterWorldSessionBindingTests : IDisposable
     {
         CharacterRecord hero = this.Hero("Aria");
 
-        EnterWorldResult result = _harness.World.TryEnterWorld(5_001UL, hero);
+        EnterWorldOutcome result = _harness.World.TryEnterWorld(5_001UL, hero);
 
         result.Status.Should().Be(OpStatus.Ok);
         result.PlayerNetworkId.Should().NotBe(0UL);
@@ -41,8 +41,8 @@ public sealed class EnterWorldSessionBindingTests : IDisposable
     [Fact]
     public void TryEnterWorld_TwoConnections_GetTheirOwnSessionsAndEntities()
     {
-        EnterWorldResult first = _harness.World.TryEnterWorld(6_001UL, this.Hero("One"));
-        EnterWorldResult second = _harness.World.TryEnterWorld(6_002UL, this.Hero("Two"));
+        EnterWorldOutcome first = _harness.World.TryEnterWorld(6_001UL, this.Hero("One"));
+        EnterWorldOutcome second = _harness.World.TryEnterWorld(6_002UL, this.Hero("Two"));
 
         first.PlayerNetworkId.Should().NotBe(second.PlayerNetworkId);
         _harness.World.TryGetSessionByConnection(6_001UL, out ConnectedPlayerSession? one).Should().BeTrue();
@@ -56,10 +56,10 @@ public sealed class EnterWorldSessionBindingTests : IDisposable
     [Fact]
     public void TryEnterWorld_SameConnectionAgain_ReplacesItsSessionWithANewEntity()
     {
-        EnterWorldResult first = _harness.World.TryEnterWorld(7_001UL, this.Hero("Before"));
+        EnterWorldOutcome first = _harness.World.TryEnterWorld(7_001UL, this.Hero("Before"));
         CharacterRecord after = this.Hero("After");
 
-        EnterWorldResult second = _harness.World.TryEnterWorld(7_001UL, after);
+        EnterWorldOutcome second = _harness.World.TryEnterWorld(7_001UL, after);
 
         second.Status.Should().Be(OpStatus.Ok);
         second.PlayerNetworkId.Should().NotBe(first.PlayerNetworkId);
@@ -74,7 +74,7 @@ public sealed class EnterWorldSessionBindingTests : IDisposable
         AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
         using TickAllocationHarness observed = TickAllocationHarness.Create(players: 0, sink);
         _ = observed.World.TryEnterWorld(9_001UL, this.Hero("Observer"));
-        EnterWorldResult first = observed.World.TryEnterWorld(9_002UL, this.Hero("Before"));
+        EnterWorldOutcome first = observed.World.TryEnterWorld(9_002UL, this.Hero("Before"));
         observed.World.StepFixedTick();
 
         _ = observed.World.TryEnterWorld(9_002UL, this.Hero("After"));

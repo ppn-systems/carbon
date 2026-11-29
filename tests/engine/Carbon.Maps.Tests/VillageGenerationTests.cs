@@ -504,7 +504,7 @@ public sealed class VillageGenerationTests
         ChunkWorld2D world = new(gen);
         (int sx, int sy) = VillageMaterializer.SiteOfChunk(Chunk2D.ToChunkCoord(poi.TileX), Chunk2D.ToChunkCoord(poi.TileY));
         _ = NewMaterializer(world).Materialize(sx, sy);
-        BuildingService service = BuildingService.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
+        ConstructionEngine service = ConstructionEngine.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
 
         VillagePlot plot = layout.Plots.ToArray().First(p => p.Role is VillageBuildingRole.House or VillageBuildingRole.Smithy or VillageBuildingRole.Store);
         VillageBuildingTemplate template = plot.Template;
@@ -512,8 +512,8 @@ public sealed class VillageGenerationTests
         BuildActor player = new(12345UL, wallX, wallY + 1, ToolTier: 9);
         FakeInventory refunds = new();
 
-        Assert.Equal(BuildResultCode.ProtectedSettlement, service.ApplyDeconstructionWork(player, wallX, wallY, 1_000_000f, refunds).Code);
-        Assert.Equal(BuildResultCode.ProtectedSettlement, service.ApplyPlayerDamage(player.ActorId, wallX, wallY, 1_000_000f, null).Code);
+        Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.ApplyDeconstructionWork(player, wallX, wallY, 1_000_000f, refunds).Code);
+        Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.ApplyPlayerDamage(player.ActorId, wallX, wallY, 1_000_000f, null).Code);
         Assert.True(world.Buildings.TryGetStructure(wallX, wallY, out StructureTile wall) && !wall.IsDestroyed, "the wall must be untouched");
 
         // No furniture or blueprint may be placed on a village floor.
@@ -525,7 +525,7 @@ public sealed class VillageGenerationTests
                 if (template.CellAt(x, y) == VillageBuildingTemplate.FloorCell &&
                     world.Buildings.TryGetStructure(fx, fy, out StructureTile floor) && floor.Category == StructureCategory.Floor)
                 {
-                    Assert.Equal(BuildResultCode.ProtectedSettlement, service.ValidatePlacement(fx, fy, StructureType.WoodChest, StructureRotation.North));
+                    Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.ValidatePlacement(fx, fy, StructureType.WoodChest, StructureRotation.North));
                     return;
                 }
             }

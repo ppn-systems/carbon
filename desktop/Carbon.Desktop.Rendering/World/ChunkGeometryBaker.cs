@@ -35,7 +35,7 @@ internal sealed partial class ChunkGeometryBaker
 
     private (ColorRgba rockBase, ColorRgba rockStrata, ColorRgba rockHighlight, ColorRgba rockShadow) GetCliffPalette(
         BiomeType biome,
-        IVectorArtRepository? art)
+        IVectorArtStore? art)
     {
         if (art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt))
         {
@@ -96,7 +96,7 @@ internal sealed partial class ChunkGeometryBaker
         };
     }
 
-    private ColorRgba ResolveBiomeColor(BiomeType biome, uint fallbackColorHex, IVectorArtRepository? art) =>
+    private ColorRgba ResolveBiomeColor(BiomeType biome, uint fallbackColorHex, IVectorArtStore? art) =>
         art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt)
             ? biomeArt.GroundColor
             : HexToColor(fallbackColorHex);
@@ -202,7 +202,7 @@ internal sealed partial class ChunkGeometryBaker
         in MapTile tile,
         ChunkWorld2D world,
         float tileSize,
-        IVectorArtRepository? art)
+        IVectorArtStore? art)
     {
         if (tile.HeightLevel == 0)
         {
@@ -335,7 +335,7 @@ internal sealed partial class ChunkGeometryBaker
         in MapTile tile,
         ChunkWorld2D world,
         float tileSize,
-        IVectorArtRepository? art)
+        IVectorArtStore? art)
     {
         RampDirection ramp = world.NavGrid.GetRamp(wtx, wty);
         if (ramp == RampDirection.None)
@@ -416,7 +416,7 @@ internal sealed partial class ChunkGeometryBaker
         float y,
         ChunkWorld2D world,
         float tileSize,
-        IVectorArtRepository? art)
+        IVectorArtStore? art)
     {
         if (!world.Buildings.TryGetStructure(wtx, wty, out StructureTile structure))
         {

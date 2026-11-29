@@ -64,7 +64,7 @@ public sealed class WalletTests(ITestOutputHelper output)
         Wallet wallet = new(ownerId: 7, ledger: ledger);
         wallet.TryCredit(CurrencyKind.Gold, 100, CurrencyReason.MonsterLoot).IsOk.Should().BeTrue();
 
-        EconomyResult result = wallet.TrySpend(CurrencyKind.Gold, 101, CurrencyReason.VendorPurchase);
+        EconomyOutcome result = wallet.TrySpend(CurrencyKind.Gold, 101, CurrencyReason.VendorPurchase);
 
         result.Status.Should().Be(OpStatus.Conflict);
         result.Error.Should().Be(EconomyError.InsufficientFunds);
@@ -79,7 +79,7 @@ public sealed class WalletTests(ITestOutputHelper output)
         Wallet wallet = new(ownerId: 1);
         wallet.TryCredit(CurrencyKind.Gold, long.MaxValue, CurrencyReason.Admin).IsOk.Should().BeTrue();
 
-        EconomyResult result = wallet.TryCredit(CurrencyKind.Gold, 1, CurrencyReason.MonsterLoot);
+        EconomyOutcome result = wallet.TryCredit(CurrencyKind.Gold, 1, CurrencyReason.MonsterLoot);
 
         result.Error.Should().Be(EconomyError.BalanceCapExceeded);
         wallet.Gold.Should().Be(long.MaxValue, "credits are all-or-nothing and never wrap negative");

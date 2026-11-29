@@ -33,8 +33,8 @@ public sealed class LootRollerTests
             LootPityState pityA = new(123);
             LootPityState pityB = new(123);
 
-            LootRollResult ra = LootRoller.Roll(demon, context, ref rngA, ref pityA, a);
-            LootRollResult rb = LootRoller.Roll(demon, context, ref rngB, ref pityB, b);
+            LootRollOutcome ra = LootRoller.Roll(demon, context, ref rngA, ref pityA, a);
+            LootRollOutcome rb = LootRoller.Roll(demon, context, ref rngB, ref pityB, b);
 
             rb.Should().Be(ra);
             pityB.Should().Be(pityA);
@@ -54,7 +54,7 @@ public sealed class LootRollerTests
         {
             DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(7), (ulong)kill, 1);
             LootContext context = new(SourceLevel: 1 + (kill % 15), IsElite: kill % 10 == 0, IsBoss: kill % 97 == 0);
-            LootRollResult result = LootRoller.Roll(slime, context, ref rng, ref pity, drops);
+            LootRollOutcome result = LootRoller.Roll(slime, context, ref rng, ref pity, drops);
             for (int i = 0; i < result.ItemCount; i++)
             {
                 seen.Add(drops[i].ItemId);
@@ -85,7 +85,7 @@ public sealed class LootRollerTests
         {
             int level = 1 + (kill % 9);
             DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(11), (ulong)kill, 2);
-            LootRollResult result = LootRoller.Roll(slime, new LootContext(level, IsBoss: true), ref rng, ref pity, drops);
+            LootRollOutcome result = LootRoller.Roll(slime, new LootContext(level, IsBoss: true), ref rng, ref pity, drops);
             for (int i = 0; i < result.ItemCount; i++)
             {
                 drops[i].ItemId.Should().NotBe(gem, "rough_gem unlocks at slime level 10");
@@ -111,7 +111,7 @@ public sealed class LootRollerTests
         for (int kill = 0; kill < 1_000; kill++)
         {
             DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(3), (ulong)kill, 5);
-            LootRollResult result = LootRoller.Roll(skeleton, new LootContext(20), ref rng, ref pity, drops);
+            LootRollOutcome result = LootRoller.Roll(skeleton, new LootContext(20), ref rng, ref pity, drops);
             drops[..result.ItemCount].ToArray().Should().Contain(d => d.ItemId == bone && d.Quantity >= 1);
         }
     }
@@ -127,7 +127,7 @@ public sealed class LootRollerTests
         for (int kill = 0; kill < 200 && !truncated; kill++)
         {
             DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(5), (ulong)kill, 9);
-            LootRollResult result = LootRoller.Roll(orc, new LootContext(30, IsBoss: true), ref rng, ref pity, drops);
+            LootRollOutcome result = LootRoller.Roll(orc, new LootContext(30, IsBoss: true), ref rng, ref pity, drops);
             result.ItemCount.Should().BeLessThanOrEqualTo(1);
             truncated |= result.Truncated;
         }
@@ -162,7 +162,7 @@ public sealed class LootRollerTests
         DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(9), 9, 9);
         Span<LootDrop> drops = stackalloc LootDrop[16];
 
-        LootRollResult result = LootRoller.Roll(slime, new LootContext(1), ref rng, ref pity, drops);
+        LootRollOutcome result = LootRoller.Roll(slime, new LootContext(1), ref rng, ref pity, drops);
 
         result.Diamonds.Should().Be(1);
         result.PityTriggered.Should().BeTrue();
@@ -181,7 +181,7 @@ public sealed class LootRollerTests
         for (int kill = 0; kill < 2_000; kill++)
         {
             DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(4), (ulong)kill, 4);
-            LootRollResult trivial = LootRoller.Roll(slime, new LootContext(15, PlayerLevel: 60), ref rng, ref pity, drops);
+            LootRollOutcome trivial = LootRoller.Roll(slime, new LootContext(15, PlayerLevel: 60), ref rng, ref pity, drops);
             trivial.Diamonds.Should().Be(0, "gray monsters never drop diamonds, even at the pity cap");
             trivialGold += trivial.Gold;
 

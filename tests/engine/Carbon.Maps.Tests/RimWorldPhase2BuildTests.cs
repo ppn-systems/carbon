@@ -19,10 +19,10 @@ public sealed class RimWorldPhase2BuildTests
     private readonly ConstructionLedger _ledger = new();
     private readonly FakeConstructionEnvironment _environment = new();
     private readonly BuildPermissionTable _permissions = new();
-    private readonly BuildingService _service;
+    private readonly ConstructionEngine _service;
 
     public RimWorldPhase2BuildTests() =>
-        _service = new BuildingService(_grid, _ledger, ConstructionFixtures.Catalog, _environment, _permissions);
+        _service = new ConstructionEngine(_grid, _ledger, ConstructionFixtures.Catalog, _environment, _permissions);
 
     private static BuildActor Owner(int x = 0, int y = 0, byte toolTier = 3) => new(OwnerId, x, y, toolTier);
 
@@ -57,8 +57,8 @@ public sealed class RimWorldPhase2BuildTests
         _grid.IsRoofedAt(2, 2).Should().BeTrue("a 3x3 enclosed room is roofed");
 
         // Place StoneWall directly on top of the WoodWall at (2, 1).
-        BuildMutationResult placed = _service.PlaceBlueprint(Owner(2, 2), 2, 1, StructureType.StoneWall, StructureRotation.North);
-        placed.Code.Should().Be(BuildResultCode.Ok);
+        BuildMutationOutcome placed = _service.PlaceBlueprint(Owner(2, 2), 2, 1, StructureType.StoneWall, StructureRotation.North);
+        placed.Code.Should().Be(BuildOutcomeCode.Ok);
         _ledger.TryGetSiteAt(2, 1, out _, out _, out ConstructionSite site).Should().BeTrue();
         site.IsReplacement.Should().BeTrue();
 
@@ -69,7 +69,7 @@ public sealed class RimWorldPhase2BuildTests
 
         _service.DeliverMaterials(Owner(2, 2), materials, 2, 1).IsSuccess.Should().BeTrue();
         int logsBefore = materials.CountOf("wood_log");
-        BuildMutationResult done = _service.ApplyConstructionWork(Owner(2, 2), 2, 1, 1_000f, materials);
+        BuildMutationOutcome done = _service.ApplyConstructionWork(Owner(2, 2), 2, 1, 1_000f, materials);
 
         done.Stage.Should().Be(ConstructionStage.Complete);
         _grid.TryGetStructure(2, 1, out StructureTile replaced).Should().BeTrue();
@@ -97,15 +97,15 @@ public sealed class RimWorldPhase2BuildTests
 
         // Stranger without permission cannot replace owner's wall.
         _service.PlaceBlueprint(Stranger(2, 2), 2, 1, StructureType.WoodDoor, StructureRotation.North).Code
-            .Should().Be(BuildResultCode.PermissionDenied);
+            .Should().Be(BuildOutcomeCode.PermissionDenied);
 
         // Same structure type cannot replace itself.
         _service.PlaceBlueprint(Owner(2, 2), 2, 1, StructureType.WoodWall, StructureRotation.North).Code
-            .Should().Be(BuildResultCode.BlockedByExistingStructure);
+            .Should().Be(BuildOutcomeCode.BlockedByExistingStructure);
 
         // Owner replaces wall at (2, 1) with a WoodDoor while keeping roof.
-        BuildMutationResult placed = _service.PlaceBlueprint(Owner(2, 2), 2, 1, StructureType.WoodDoor, StructureRotation.North);
-        placed.Code.Should().Be(BuildResultCode.Ok);
+        BuildMutationOutcome placed = _service.PlaceBlueprint(Owner(2, 2), 2, 1, StructureType.WoodDoor, StructureRotation.North);
+        placed.Code.Should().Be(BuildOutcomeCode.Ok);
         _service.DeliverMaterials(Owner(2, 2), materials, 2, 1).IsSuccess.Should().BeTrue();
         _service.ApplyConstructionWork(Owner(2, 2), 2, 1, 1_000f, materials).Stage.Should().Be(ConstructionStage.Complete);
 
@@ -124,12 +124,12 @@ public sealed class RimWorldPhase2BuildTests
         _grid.TryGetStructure(1, 0, out StructureTile damaged).Should().BeTrue();
         damaged.CurrentDurability.Should().BeApproximately(damaged.MaxDurability - 120f, 0.01f);
 
-        BuildMutationResult step = _service.ApplyRepairWork(Owner(), 1, 0, 5f, materials);
-        step.Code.Should().Be(BuildResultCode.Ok);
+        BuildMutationOutcome step = _service.ApplyRepairWork(Owner(), 1, 0, 5f, materials);
+        step.Code.Should().Be(BuildOutcomeCode.Ok);
         step.Progress.Should().BeGreaterThan(0f).And.BeLessThan(1f);
 
-        BuildMutationResult full = _service.ApplyRepairWork(Owner(), 1, 0, 1_000f, materials);
-        full.Code.Should().Be(BuildResultCode.Ok);
+        BuildMutationOutcome full = _service.ApplyRepairWork(Owner(), 1, 0, 1_000f, materials);
+        full.Code.Should().Be(BuildOutcomeCode.Ok);
         full.Progress.Should().Be(1f);
 
         _grid.TryGetStructure(1, 0, out StructureTile repaired).Should().BeTrue();
@@ -145,8 +145,8 @@ public sealed class RimWorldPhase2BuildTests
         this.BuildComplete(1, 0, StructureType.Workbench, materials);
 
         int logsBefore = materials.CountOf("wood_log");
-        BuildMutationResult res = _service.TryUninstallStructure(Owner(), 1, 0, materials, out StructureType uninstalled);
-        res.Code.Should().Be(BuildResultCode.Ok);
+        BuildMutationOutcome res = _service.TryUninstallStructure(Owner(), 1, 0, materials, out StructureType uninstalled);
+        res.Code.Should().Be(BuildOutcomeCode.Ok);
         res.Stage.Should().Be(ConstructionStage.Removed);
         uninstalled.Should().Be(StructureType.Workbench);
 
@@ -157,7 +157,7 @@ public sealed class RimWorldPhase2BuildTests
         // Non-minifiable structures (e.g., WoodWall) reject uninstall.
         this.BuildComplete(0, 1, StructureType.WoodWall, materials);
         _service.TryUninstallStructure(Owner(), 0, 1, materials, out _).Code
-            .Should().Be(BuildResultCode.InvalidArgument);
+            .Should().Be(BuildOutcomeCode.InvalidArgument);
     }
 
     [Fact]

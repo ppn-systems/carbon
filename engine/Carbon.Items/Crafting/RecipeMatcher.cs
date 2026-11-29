@@ -35,32 +35,32 @@ public static class RecipeMatcher
     /// </summary>
     /// <param name="recipe">Recipe to check.</param>
     /// <param name="context">Crafter state.</param>
-    /// <returns><see cref="CraftResult.Ok"/> or the first failing requirement.</returns>
-    public static CraftResult CheckRequirements(CraftingRecipe recipe, in CraftContext context)
+    /// <returns><see cref="CraftOutcome.Ok"/> or the first failing requirement.</returns>
+    public static CraftOutcome CheckRequirements(CraftingRecipe recipe, in CraftContext context)
     {
         ArgumentNullException.ThrowIfNull(recipe);
 
         if (!IsWellFormed(recipe))
         {
-            return CraftResult.Fail(CraftFailure.InvalidRecipe);
+            return CraftOutcome.Fail(CraftFailure.InvalidRecipe);
         }
 
         if (!context.IgnoreStation && recipe.Station != CraftingStation.None && recipe.Station != context.Station)
         {
-            return CraftResult.Fail(CraftFailure.WrongStation);
+            return CraftOutcome.Fail(CraftFailure.WrongStation);
         }
 
         if (context.CharacterLevel < recipe.UnlockLevel)
         {
-            return CraftResult.Fail(CraftFailure.LevelTooLow);
+            return CraftOutcome.Fail(CraftFailure.LevelTooLow);
         }
 
         if (recipe.Skill != CraftingSkill.None && context.SkillLevel < recipe.SkillLevel)
         {
-            return CraftResult.Fail(CraftFailure.SkillTooLow);
+            return CraftOutcome.Fail(CraftFailure.SkillTooLow);
         }
 
-        return CraftResult.Ok;
+        return CraftOutcome.Ok;
     }
 
     /// <summary>
@@ -71,7 +71,7 @@ public static class RecipeMatcher
     /// <param name="stacks">Stack size provider for outputs.</param>
     /// <param name="context">Crafter state.</param>
     /// <returns>The result the real craft would produce.</returns>
-    public static CraftResult Validate(InventoryContainer inventory, CraftingRecipe recipe, IStackSizeProvider stacks, in CraftContext context) =>
+    public static CraftOutcome Validate(InventoryContainer inventory, CraftingRecipe recipe, IStackSizeProvider stacks, in CraftContext context) =>
         Run(inventory, recipe, stacks, context, consume: true, produce: true, commit: false);
 
     /// <summary>
@@ -81,8 +81,8 @@ public static class RecipeMatcher
     /// <param name="recipe">Recipe to craft.</param>
     /// <param name="stacks">Stack size provider for outputs.</param>
     /// <param name="context">Crafter state.</param>
-    /// <returns><see cref="CraftResult.Ok"/> or the rejection reason.</returns>
-    public static CraftResult TryCraft(InventoryContainer inventory, CraftingRecipe recipe, IStackSizeProvider stacks, in CraftContext context) =>
+    /// <returns><see cref="CraftOutcome.Ok"/> or the rejection reason.</returns>
+    public static CraftOutcome TryCraft(InventoryContainer inventory, CraftingRecipe recipe, IStackSizeProvider stacks, in CraftContext context) =>
         Run(inventory, recipe, stacks, context, consume: true, produce: true, commit: true);
 
     /// <summary>
@@ -93,11 +93,11 @@ public static class RecipeMatcher
     /// <param name="stacks">Stack size provider for outputs.</param>
     /// <param name="context">Crafter state.</param>
     /// <param name="slotLimit">Number of leading slots ingredients are taken from and outputs are placed into.</param>
-    /// <returns><see cref="CraftResult.Ok"/> or the rejection reason.</returns>
-    public static CraftResult TryCraft(InventoryContainer inventory, CraftingRecipe recipe, IStackSizeProvider stacks, in CraftContext context, int slotLimit) =>
+    /// <returns><see cref="CraftOutcome.Ok"/> or the rejection reason.</returns>
+    public static CraftOutcome TryCraft(InventoryContainer inventory, CraftingRecipe recipe, IStackSizeProvider stacks, in CraftContext context, int slotLimit) =>
         Run(inventory, recipe, stacks, context, consume: true, produce: true, commit: true, slotLimit);
 
-    private static CraftResult Run(
+    private static CraftOutcome Run(
         InventoryContainer inventory,
         CraftingRecipe recipe,
         IStackSizeProvider stacks,
@@ -111,7 +111,7 @@ public static class RecipeMatcher
         ArgumentNullException.ThrowIfNull(recipe);
         ArgumentNullException.ThrowIfNull(stacks);
 
-        CraftResult requirements = CheckRequirements(recipe, context);
+        CraftOutcome requirements = CheckRequirements(recipe, context);
         if (!requirements.IsOk)
         {
             return requirements;
@@ -127,7 +127,7 @@ public static class RecipeMatcher
             CraftFailure failure = ConsumeIngredients(draft, recipe);
             if (failure != CraftFailure.None)
             {
-                return CraftResult.Fail(failure);
+                return CraftOutcome.Fail(failure);
             }
         }
 
@@ -138,7 +138,7 @@ public static class RecipeMatcher
                 ItemSlot output = recipe.GetOutput(i);
                 if (draft.Add(output, Math.Max(1, stacks.GetMaxStack(output.ItemId))) != 0)
                 {
-                    return CraftResult.Fail(CraftFailure.InventoryFull);
+                    return CraftOutcome.Fail(CraftFailure.InventoryFull);
                 }
             }
         }
@@ -148,7 +148,7 @@ public static class RecipeMatcher
             draft.CommitTo(inventory);
         }
 
-        return CraftResult.Ok;
+        return CraftOutcome.Ok;
     }
 
     private static CraftFailure ConsumeIngredients(InventoryDraft draft, CraftingRecipe recipe)

@@ -41,14 +41,14 @@ public sealed class RimWorldPhase3BuildTests
     private static readonly Guid s_guestId = Guid.Parse("66666666-7777-8888-9999-aaaaaaaaaaaa");
 
     [Fact]
-    public async Task SqliteBuildPermissionRepository_PersistsGrantsAcrossReload_AndGatesDemolish()
+    public async Task SqliteBuildPermissionStore_PersistsGrantsAcrossReload_AndGatesDemolish()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-perm-{Guid.NewGuid():N}.db");
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
-            SqliteBuildPermissionRepository repo = new(factory);
+            SqliteBuildPermissionStore repo = new(factory);
 
             RecordingOutboundSink sink1 = new();
             AuthoritativeWorld world1 = CreateWorld(sink1, repo);
@@ -137,13 +137,13 @@ public sealed class RimWorldPhase3BuildTests
 
         // Monster siege damages player wall, while faction-protected tiles are refused.
         world.Chunks.Buildings.TryGetStructure(ox + 2, oy, out StructureTile wallBefore).Should().BeTrue();
-        world.DamageStructureFromMonster(ox + 2, oy, 30f).Should().Be(BuildResultCode.Ok);
+        world.DamageStructureFromMonster(ox + 2, oy, 30f).Should().Be(BuildOutcomeCode.Ok);
         world.Chunks.Buildings.TryGetStructure(ox + 2, oy, out StructureTile wallAfter).Should().BeTrue();
         wallAfter.CurrentDurability.Should().BeLessThan(wallBefore.CurrentDurability);
 
         // Spike trap on tile reports positive trap damage and is consumed when hit.
         world.Chunks.Buildings.ForcePlaceStructure(ox, oy + 1, StructureType.SpikeTrap);
-        world.DamageStructureFromMonster(ox, oy + 1, 1_000f).Should().Be(BuildResultCode.Ok);
+        world.DamageStructureFromMonster(ox, oy + 1, 1_000f).Should().Be(BuildOutcomeCode.Ok);
         world.Chunks.Buildings.TryGetStructure(ox, oy + 1, out _).Should().BeFalse("consumed spike trap is removed after triggering");
     }
 
@@ -207,7 +207,7 @@ public sealed class RimWorldPhase3BuildTests
 
     private static (int X, int Y) FindValidTile(AuthoritativeWorld world, int originX, int originY, StructureType type)
     {
-        BuildingService checker = BuildingService.ForWorld(world.Chunks, world.StructureCatalog, new BuildPermissionTable());
+        ConstructionEngine checker = ConstructionEngine.ForWorld(world.Chunks, world.StructureCatalog, new BuildPermissionTable());
         for (int dy = -2; dy <= 2; dy++)
         {
             for (int dx = -2; dx <= 2; dx++)
@@ -219,7 +219,7 @@ public sealed class RimWorldPhase3BuildTests
 
                 int tx = originX + dx;
                 int ty = originY + dy;
-                if (checker.ValidatePlacement(tx, ty, type, StructureRotation.North) == BuildResultCode.Ok)
+                if (checker.ValidatePlacement(tx, ty, type, StructureRotation.North) == BuildOutcomeCode.Ok)
                 {
                     return (tx, ty);
                 }
@@ -229,13 +229,13 @@ public sealed class RimWorldPhase3BuildTests
         throw new InvalidOperationException($"No clear tile found near spawn for {type}.");
     }
 
-    private static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink, IBuildPermissionRepository? buildPermissions) =>
+    private static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink, IBuildPermissionStore? buildPermissions) =>
         new(
             1337UL,
             TileSize,
             0.0008f,
             30,
-            Substitute.For<IChunkDeltaRepository>(),
+            Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
             entropy: TestGameplayEntropy.Create(1337UL),

@@ -56,13 +56,13 @@ public static class EntitySeparation
     /// <returns><see langword="true"/> if an overlap was resolved; otherwise, <see langword="false"/>.</returns>
     public static bool ResolveAabbOverlap(
         ref Vector2 posA,
-        in AABB2D localBoxA,
+        in Aabb2D localBoxA,
         ref Vector2 posB,
-        in AABB2D localBoxB,
+        in Aabb2D localBoxB,
         float separationRatio = 0.5f)
     {
-        AABB2D boxA = localBoxA.Offset(posA);
-        AABB2D boxB = localBoxB.Offset(posB);
+        Aabb2D boxA = localBoxA.Offset(posA);
+        Aabb2D boxB = localBoxB.Offset(posB);
 
         if (CollisionDetector.TestAabbAabb(in boxA, in boxB, out CollisionContact contact) && contact.HasCollision)
         {
@@ -88,10 +88,10 @@ public static class EntitySeparation
         ref Vector2 circlePos,
         float radius,
         ref Vector2 boxPos,
-        in AABB2D localBox,
+        in Aabb2D localBox,
         float separationRatio = 0.5f)
     {
-        AABB2D worldBox = localBox.Offset(boxPos);
+        Aabb2D worldBox = localBox.Offset(boxPos);
         Circle2D circle = new(circlePos, radius);
 
         if (!CollisionDetector.TestCircleAabb(in circle, in worldBox, out CollisionContact contact) || !contact.HasCollision)
@@ -129,7 +129,7 @@ public static class EntitySeparation
     }
 
     /// <summary>
-    /// Resolves an entity's local <see cref="AABB2D"/> against a static world-space <paramref name="obstacleBox"/>,
+    /// Resolves an entity's local <see cref="Aabb2D"/> against a static world-space <paramref name="obstacleBox"/>,
     /// pushing <paramref name="entityPosition"/> outward along the minimum penetration axis.
     /// </summary>
     /// <param name="entityPosition">World origin position of the moving entity.</param>
@@ -139,11 +139,11 @@ public static class EntitySeparation
     /// <returns><see langword="true"/> if separation occurred; otherwise, <see langword="false"/>.</returns>
     public static bool ResolveStaticAabb(
         ref Vector2 entityPosition,
-        in AABB2D localBox,
-        in AABB2D obstacleBox,
+        in Aabb2D localBox,
+        in Aabb2D obstacleBox,
         ref Vector2 accumulatedNormal)
     {
-        AABB2D entityBox = localBox.Offset(entityPosition);
+        Aabb2D entityBox = localBox.Offset(entityPosition);
         float overlapX = MathF.Min(entityBox.Max.X, obstacleBox.Max.X) - MathF.Max(entityBox.Min.X, obstacleBox.Min.X);
         float overlapY = MathF.Min(entityBox.Max.Y, obstacleBox.Max.Y) - MathF.Max(entityBox.Min.Y, obstacleBox.Min.Y);
 
@@ -174,7 +174,7 @@ public static class EntitySeparation
     }
 
     /// <summary>
-    /// Resolves an entity's local <see cref="AABB2D"/> against a static circular obstacle,
+    /// Resolves an entity's local <see cref="Aabb2D"/> against a static circular obstacle,
     /// pushing <paramref name="entityPosition"/> outward from the circle.
     /// </summary>
     /// <param name="entityPosition">World origin position of the moving entity.</param>
@@ -185,12 +185,12 @@ public static class EntitySeparation
     /// <returns><see langword="true"/> if separation occurred; otherwise, <see langword="false"/>.</returns>
     public static bool ResolveStaticAabbVsCircle(
         ref Vector2 entityPosition,
-        in AABB2D localBox,
+        in Aabb2D localBox,
         Vector2 circleCenter,
         float circleRadius,
         ref Vector2 accumulatedNormal)
     {
-        AABB2D entityBox = localBox.Offset(entityPosition);
+        Aabb2D entityBox = localBox.Offset(entityPosition);
         Vector2 closest = Vector2.Clamp(circleCenter, entityBox.Min, entityBox.Max);
         Vector2 diff = closest - circleCenter;
         float distSq = diff.LengthSquared();

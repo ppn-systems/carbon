@@ -177,7 +177,7 @@ internal sealed class RegisterScene : MenuScene
             return;
         }
 
-        if (clicked || spaceOnSubmit || (enter && _form.Enter() == FormEnterResult.Submit))
+        if (clicked || spaceOnSubmit || (enter && _form.Enter() == FormEnterOutcome.Submit))
         {
             this.BeginRegister();
         }
@@ -292,8 +292,8 @@ internal sealed class RegisterScene : MenuScene
         _form.Username = _usernameField.Text;
         _form.Password = _passwordField.Text;
         _form.Confirm = _confirmField.Text;
-        _passwordField.CapsLockOn = this.CapsLock.IsOn;
-        _confirmField.CapsLockOn = this.CapsLock.IsOn;
+        _passwordField.IsCapsLockOn = this.CapsLock.IsOn;
+        _confirmField.IsCapsLockOn = this.CapsLock.IsOn;
 
         if (_form.VisibleUsernameError() is { } userError)
         {

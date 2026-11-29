@@ -21,7 +21,7 @@ public sealed class HudUiState
     private readonly List<SkillDefinition> _skillScratch = new(8);
 
     /// <summary>Gets or sets whether the HUD overlay is visible.</summary>
-    public bool Visible { get; set; } = true;
+    public bool IsVisible { get; set; } = true;
 
     /// <summary>Gets or sets whether the unified tabbed player window (Inventory/Character/Crafting/Skills) is open.</summary>
     public bool ShowPlayerModal { get; set; }

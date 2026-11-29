@@ -176,7 +176,7 @@ public static class TradeModalWidget
         GeometryBatch geometryBatch,
         CarbonUiSkin skin,
         BitmapFont font,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         Matrix4x4 screenProj,
         IWorldReadModel world,
         TraderView trader,
@@ -301,7 +301,7 @@ public static class TradeModalWidget
     }
 
     /// <summary>Pass 2: item icons, coins, the stock gauges and reserved markers.</summary>
-    private static void DrawGeometry(GeometryBatch batch, IWorldReadModel world, TraderView trader, TradeBasket basket, IVectorArtRepository? art, int viewportWidth, int viewportHeight)
+    private static void DrawGeometry(GeometryBatch batch, IWorldReadModel world, TraderView trader, TradeBasket basket, IVectorArtStore? art, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(world);
@@ -357,7 +357,7 @@ public static class TradeModalWidget
         }
     }
 
-    private static void DrawLineIcons(GeometryBatch batch, IVectorArtRepository? art, RectangleF card, IReadOnlyList<TradeBasketLine> lines)
+    private static void DrawLineIcons(GeometryBatch batch, IVectorArtStore? art, RectangleF card, IReadOnlyList<TradeBasketLine> lines)
     {
         for (int i = 0; i < Math.Min(VisibleLines, lines.Count); i++)
         {

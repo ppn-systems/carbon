@@ -187,8 +187,8 @@ public sealed class ForgeEnhancementVfx
         {
             float p = MathF.Min(1f, _time / ChargeDuration);
             float pulse = 0.85f + (0.15f * MathF.Sin(_time * 18f));
-            batch.FillCircle(center, (14f + (14f * p)) * pulse, WithAlpha(s_ember, 40 + (int)(110 * p)), 28);
-            batch.FillCircle(center, (8f + (8f * p)) * pulse, WithAlpha(s_gold, 30 + (int)(120 * p)), 24);
+            batch.FillCircle(center, (14f + (14f * p)) * pulse, s_ember.WithAlpha((byte)(40 + (int)(110 * p))), 28);
+            batch.FillCircle(center, (8f + (8f * p)) * pulse, s_gold.WithAlpha((byte)(30 + (int)(120 * p))), 24);
             return;
         }
 
@@ -204,15 +204,15 @@ public sealed class ForgeEnhancementVfx
                 {
                     float e = EaseOut(MathF.Min(1f, t / 0.6f));
                     float fade = 1f - MathF.Min(1f, t / OutcomeDuration);
-                    batch.FillCircle(center, 18f + (30f * e), WithAlpha(s_gold, (int)(150 * fade)), 36);
-                    batch.FillCircle(center, 10f + (12f * e), WithAlpha(new ColorRgba(255, 251, 235, 255), (int)(200 * fade)), 28);
+                    batch.FillCircle(center, 18f + (30f * e), s_gold.WithAlpha((byte)(150 * fade)), 36);
+                    batch.FillCircle(center, 10f + (12f * e), new ColorRgba(255, 251, 235, 255).WithAlpha((byte)(200 * fade)), 28);
                     for (int i = 0; i < 12; i++)
                     {
                         float a = (i * (MathF.Tau / 12f)) + (t * 0.8f);
                         Vector2 dir = new(MathF.Cos(a), MathF.Sin(a));
                         float inner = 12f + (8f * e);
                         float outer = inner + 10f + (30f * e * (0.6f + (0.4f * Hash(i))));
-                        batch.DrawLine(center + (dir * inner), center + (dir * outer), WithAlpha(s_gold, (int)(210 * fade)), 2.5f);
+                        batch.DrawLine(center + (dir * inner), center + (dir * outer), s_gold.WithAlpha((byte)(210 * fade)), 2.5f);
                     }
 
                     break;
@@ -221,16 +221,16 @@ public sealed class ForgeEnhancementVfx
             case EnhancementOutcome.Downgrade:
                 {
                     float flash = MathF.Max(0f, 1f - (t / 0.55f));
-                    batch.FillRectangle(stage, WithAlpha(s_red, (int)(170 * flash)));
+                    batch.FillRectangle(stage, s_red.WithAlpha((byte)(170 * flash)));
                     break;
                 }
 
             case EnhancementOutcome.Destroyed:
                 {
                     float flash = MathF.Max(0f, 1f - (t / 0.7f));
-                    batch.FillRectangle(stage, WithAlpha(new ColorRgba(127, 29, 29, 255), (int)(190 * flash)));
+                    batch.FillRectangle(stage, new ColorRgba(127, 29, 29, 255).WithAlpha((byte)(190 * flash)));
                     float burst = MathF.Max(0f, 1f - (t / 0.22f));
-                    batch.FillCircle(center, 8f + (26f * EaseOut(MathF.Min(1f, t / 0.22f))), WithAlpha(new ColorRgba(254, 226, 226, 255), (int)(230 * burst)), 32);
+                    batch.FillCircle(center, 8f + (26f * EaseOut(MathF.Min(1f, t / 0.22f))), new ColorRgba(254, 226, 226, 255).WithAlpha((byte)(230 * burst)), 32);
                     break;
                 }
 
@@ -273,32 +273,32 @@ public sealed class ForgeEnhancementVfx
         {
             case EnhancementOutcome.Success:
                 DrawSparks(batch, impact, t, seed: 101, count: 14, speed: 1.35f, s_gold);
-                batch.DrawCircle(center, 12f + (40f * EaseOut(MathF.Min(1f, t / 0.8f))), WithAlpha(s_gold, (int)(230 * fade)), 40, 3f);
+                batch.DrawCircle(center, 12f + (40f * EaseOut(MathF.Min(1f, t / 0.8f))), s_gold.WithAlpha((byte)(230 * fade)), 40, 3f);
                 for (int i = 0; i < 16; i++)
                 {
                     float life = (t * 0.9f) + Hash(i + 40);
                     float k = life - MathF.Floor(life);
                     Vector2 pos = center + new Vector2(((Hash(i + 60) - 0.5f) * 56f) + (MathF.Sin((t * 4f) + i) * 4f), 18f - (k * 70f));
-                    batch.FillCircle(pos, 1.6f + (Hash(i + 80) * 1.6f), WithAlpha(i % 3 == 0 ? new ColorRgba(255, 255, 255, 255) : s_gold, (int)(240 * fade * (1f - k))), 8);
+                    batch.FillCircle(pos, 1.6f + (Hash(i + 80) * 1.6f), (i % 3 == 0 ? new ColorRgba(255, 255, 255, 255) : s_gold).WithAlpha((byte)(240 * fade * (1f - k))), 8);
                 }
 
                 break;
 
             case EnhancementOutcome.NoChange:
                 DrawSparks(batch, impact, t, seed: 202, count: 5, speed: 0.55f, s_dull);
-                batch.DrawCircle(impact, 6f + (20f * EaseOut(MathF.Min(1f, t / 0.35f))), WithAlpha(s_dull, (int)(200 * MathF.Max(0f, 1f - (t / 0.5f)))), 24, 2f);
+                batch.DrawCircle(impact, 6f + (20f * EaseOut(MathF.Min(1f, t / 0.35f))), s_dull.WithAlpha((byte)(200 * MathF.Max(0f, 1f - (t / 0.5f)))), 24, 2f);
                 for (int i = 0; i < 6; i++)
                 {
                     float a = MathF.PI + (i * (MathF.PI / 5f));
                     Vector2 pos = impact + (new Vector2(MathF.Cos(a), MathF.Sin(a) * 0.4f) * (8f + (26f * EaseOut(MathF.Min(1f, t / 0.9f)))));
-                    batch.FillCircle(pos, 3f + (5f * MathF.Min(1f, t / 0.9f)), WithAlpha(new ColorRgba(100, 116, 139, 255), (int)(120 * fade)), 12);
+                    batch.FillCircle(pos, 3f + (5f * MathF.Min(1f, t / 0.9f)), new ColorRgba(100, 116, 139, 255).WithAlpha((byte)(120 * fade)), 12);
                 }
 
                 break;
 
             case EnhancementOutcome.Downgrade:
                 DrawSparks(batch, impact, t, seed: 303, count: 10, speed: 1f, s_red);
-                DrawCracks(batch, center, MathF.Min(1f, t / 0.3f), (int)(255 * MathF.Min(1f, fade * 1.6f)));
+                DrawCracks(batch, center, MathF.Min(1f, t / 0.3f), (byte)(255 * MathF.Min(1f, fade * 1.6f)));
                 break;
 
             case EnhancementOutcome.Destroyed:
@@ -400,11 +400,11 @@ public sealed class ForgeEnhancementVfx
             Vector2 vel = new(MathF.Cos(a) * v, (MathF.Sin(a) * v) + (Gravity * age));
             Vector2 pos = origin + new Vector2(MathF.Cos(a) * v * age, (MathF.Sin(a) * v * age) + (0.5f * Gravity * age * age));
             float k = 1f - (age / life);
-            batch.DrawLine(pos, pos - (vel * 0.025f), WithAlpha(i % 2 == 0 ? color : s_ember, (int)(255 * k)), 2f);
+            batch.DrawLine(pos, pos - (vel * 0.025f), (i % 2 == 0 ? color : s_ember).WithAlpha((byte)(255 * k)), 2f);
         }
     }
 
-    private static void DrawCracks(GeometryBatch batch, Vector2 center, float grow, int alpha)
+    private static void DrawCracks(GeometryBatch batch, Vector2 center, float grow, byte alpha)
     {
         // Three jagged cracks across the item, revealed segment by segment.
         for (int c = 0; c < 3; c++)
@@ -422,8 +422,8 @@ public sealed class ForgeEnhancementVfx
                 float len = (8f + (4f * Hash((c * 9) + s))) * MathF.Min(1f, (grow - segStart) * 4f);
                 a += (Hash((c * 13) + s + 3) - 0.5f) * 1.2f;
                 Vector2 q = p + (new Vector2(MathF.Cos(a), MathF.Sin(a)) * len);
-                batch.DrawLine(p, q, WithAlpha(new ColorRgba(255, 237, 213, 255), alpha), 4.6f);
-                batch.DrawLine(p, q, WithAlpha(s_crack, alpha), 2.2f);
+                batch.DrawLine(p, q, new ColorRgba(255, 237, 213, 255).WithAlpha(alpha), 4.6f);
+                batch.DrawLine(p, q, s_crack.WithAlpha(alpha), 2.2f);
                 p = q;
             }
         }
@@ -442,19 +442,19 @@ public sealed class ForgeEnhancementVfx
             Vector2 d1 = new(MathF.Cos(spin + 2.3f), MathF.Sin(spin + 2.3f));
             Vector2 d2 = new(MathF.Cos(spin + 4.1f), MathF.Sin(spin + 4.1f));
             ColorRgba tint = i % 3 == 0 ? accent : (i % 3 == 1 ? s_steel : new ColorRgba(100, 116, 139, 255));
-            int shardAlpha = (int)(255 * MathF.Min(1f, fade * 1.5f));
+            byte shardAlpha = (byte)(255 * MathF.Min(1f, fade * 1.5f));
             Vector2 a0 = pos + (d0 * size);
             Vector2 a1 = pos + (d1 * size * 0.8f);
             Vector2 a2 = pos + (d2 * size * 0.6f);
-            batch.FillTriangle(a0, a1, a2, WithAlpha(tint, shardAlpha));
-            batch.DrawLine(a0, a1, WithAlpha(new ColorRgba(248, 250, 252, 255), shardAlpha), 1f);
+            batch.FillTriangle(a0, a1, a2, tint.WithAlpha(shardAlpha));
+            batch.DrawLine(a0, a1, new ColorRgba(248, 250, 252, 255).WithAlpha(shardAlpha), 1f);
         }
 
         for (int i = 0; i < 5; i++)
         {
             float k = MathF.Min(1f, t / 1.2f);
             Vector2 pos = center + new Vector2((Hash(i + 300) - 0.5f) * 30f, -8f - (24f * k * (0.5f + Hash(i + 310))));
-            batch.FillCircle(pos, 5f + (12f * k), WithAlpha(new ColorRgba(30, 30, 36, 255), (int)(110 * fade)), 14);
+            batch.FillCircle(pos, 5f + (12f * k), new ColorRgba(30, 30, 36, 255).WithAlpha((byte)(110 * fade)), 14);
         }
     }
 
@@ -465,7 +465,4 @@ public sealed class ForgeEnhancementVfx
     }
 
     private static float EaseOut(float x) => 1f - ((1f - x) * (1f - x));
-
-    private static ColorRgba WithAlpha(ColorRgba color, int alpha) =>
-        color with { A = (byte)Math.Clamp(alpha, 0, 255) };
 }

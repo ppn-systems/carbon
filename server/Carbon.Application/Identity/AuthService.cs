@@ -111,7 +111,7 @@ public sealed class AuthService : IAuthService, IDisposable
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _time = time ?? TimeProvider.System;
-        _rememberTokens = rememberTokens ?? new InMemoryRememberTokenStore();
+        _rememberTokens = rememberTokens ?? NullRememberTokenStore.Instance;
         _dummyCredentials = new Lazy<(Bytes32, byte[])>(this.CreateDummyCredentials);
         if (itemRules is null)
         {
@@ -335,7 +335,7 @@ public sealed class AuthService : IAuthService, IDisposable
     public IReadOnlyList<int> DebugWornGearPercents { get; init; } = [];
 
     /// <inheritdoc/>
-    public async Task<CharacterCreateResult> CreateCharacterAsync(
+    public async Task<CharacterCreateOutcome> CreateCharacterAsync(
         Guid accountId,
         string characterName,
         CharacterLook look,
@@ -345,20 +345,20 @@ public sealed class AuthService : IAuthService, IDisposable
     {
         if (!IsValidIdentifier(characterName, 2, 20))
         {
-            return new CharacterCreateResult(false, "invalid_name", null);
+            return new CharacterCreateOutcome(false, "invalid_name", null);
         }
 
         // ADR-042: the server never trusts a look; every id and index must exist in the races.json it runs.
         RaceCatalog races = _races();
         if (races.Check(in look) != CharacterLookStatus.Valid)
         {
-            return new CharacterCreateResult(false, "invalid_look", null);
+            return new CharacterCreateOutcome(false, "invalid_look", null);
         }
 
         IReadOnlyList<CharacterRecord> existing = await _characters.ListByAccountAsync(accountId, ct).ConfigureAwait(false);
         if (existing.Count >= MaxCharactersPerAccount)
         {
-            return new CharacterCreateResult(false, "character_limit_reached", null);
+            return new CharacterCreateOutcome(false, "character_limit_reached", null);
         }
 
         // Every character starts with nothing (ADR-030); only Debug hosts add review items.
@@ -409,8 +409,8 @@ public sealed class AuthService : IAuthService, IDisposable
 
         bool inserted = await _characters.TryCreateAsync(created, ct).ConfigureAwait(false);
         return inserted
-            ? new CharacterCreateResult(true, null, created)
-            : new CharacterCreateResult(false, "name_taken", null);
+            ? new CharacterCreateOutcome(true, null, created)
+            : new CharacterCreateOutcome(false, "name_taken", null);
     }
 
     /// <inheritdoc/>
@@ -580,5 +580,16 @@ public sealed class AuthService : IAuthService, IDisposable
         {
             _ = PlayerInventoryLayout.TryAddBagItem(inv, new ItemSlot(items.ResolveId(code), quantity), items.GetMaxStack(items.ResolveId(code)));
         }
+    }
+
+    private sealed class NullRememberTokenStore : IRememberTokenStore
+    {
+        public static readonly NullRememberTokenStore Instance = new();
+
+        public Task InsertAsync(RememberTokenRecord record, int keepPerAccount, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task<RememberTokenRecord?> FindAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult<RememberTokenRecord?>(null);
+
+        public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult(false);
     }
 }

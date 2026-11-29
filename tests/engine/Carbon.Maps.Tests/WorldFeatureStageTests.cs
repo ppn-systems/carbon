@@ -59,7 +59,7 @@ public sealed class WorldFeatureStageTests
     public void BuildingService_RejectsPlacementOverNonSolidActiveProp_UntilCleared()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
-        BuildingService service = BuildingService.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
+        ConstructionEngine service = ConstructionEngine.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
         (int sx, int sy) = world.SpawnTile;
 
         int propX = 0;
@@ -96,11 +96,11 @@ public sealed class WorldFeatureStageTests
         }
 
         Assert.True(found, "seeded world has a non-solid prop on buildable ground");
-        Assert.Equal(BuildResultCode.BlockedByNaturalObstacle, service.ValidatePlacement(propX, propY, StructureType.WoodWall, StructureRotation.North));
+        Assert.Equal(BuildOutcomeCode.BlockedByNaturalObstacle, service.ValidatePlacement(propX, propY, StructureType.WoodWall, StructureRotation.North));
 
         Assert.True(world.TryDamagePropAt(propX, propY, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp cleared));
         Assert.True(cleared.Destructibility.IsDestroyed);
-        Assert.Equal(BuildResultCode.Ok, service.ValidatePlacement(propX, propY, StructureType.WoodWall, StructureRotation.North));
+        Assert.Equal(BuildOutcomeCode.Ok, service.ValidatePlacement(propX, propY, StructureType.WoodWall, StructureRotation.North));
     }
 
     private static List<(MapPropType Type, int Dx, int Dy)> CollectSpawnProps(ProceduralWorldGenerator generator)

@@ -19,7 +19,7 @@ public static class DurabilityWear
     /// <param name="slot">The worn item.</param>
     /// <param name="loss">Durability to remove; nothing happens when it is not positive.</param>
     /// <returns>The worn or broken item and what the step crossed.</returns>
-    public static DurabilityWearResult Apply(ItemRules rules, in ItemSlot slot, float loss)
+    public static DurabilityWearOutcome Apply(ItemRules rules, in ItemSlot slot, float loss)
     {
         ArgumentNullException.ThrowIfNull(rules);
         if (loss <= 0f ||
@@ -27,19 +27,19 @@ public static class DurabilityWear
             !rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) ||
             def.MaxDurability <= 0f)
         {
-            return new DurabilityWearResult(slot, Changed: false, Broke: false, ReachedCritical: false);
+            return new DurabilityWearOutcome(slot, Changed: false, Broke: false, ReachedCritical: false);
         }
 
         float next = slot.Durability - loss;
         if (next <= 0f)
         {
-            return new DurabilityWearResult(ItemSlot.Empty, Changed: true, Broke: true, ReachedCritical: false);
+            return new DurabilityWearOutcome(ItemSlot.Empty, Changed: true, Broke: true, ReachedCritical: false);
         }
 
         float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(def, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
         bool reachedCritical =
             rules.Repair.GetDurabilityBand(slot.Durability, max) != DurabilityBand.Critical &&
             rules.Repair.GetDurabilityBand(next, max) == DurabilityBand.Critical;
-        return new DurabilityWearResult(slot with { Durability = next }, Changed: true, Broke: false, reachedCritical);
+        return new DurabilityWearOutcome(slot with { Durability = next }, Changed: true, Broke: false, reachedCritical);
     }
 }

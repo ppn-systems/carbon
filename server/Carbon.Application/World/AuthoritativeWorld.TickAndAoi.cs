@@ -71,7 +71,7 @@ public sealed partial class AuthoritativeWorld
                     staminaRegenMult *= 1.25f;
                 }
 
-                StaminaTickResult staminaStep = _stamina.StepTick(
+                StaminaTickOutcome staminaStep = _stamina.StepTick(
                     state,
                     dt,
                     wantsSprint,

@@ -83,9 +83,9 @@ public static class Program
         IDatabaseMigrator migrator;
         IAccountStore accountStore;
         ICharacterStore characterStore;
-        IChunkDeltaRepository chunkDeltaRepo;
-        ITraderStockRepository traderStockRepo;
-        IBuildPermissionRepository buildPermissionRepo;
+        IChunkDeltaStore chunkDeltaStore;
+        ITraderStockStore traderStockStore;
+        IBuildPermissionStore buildPermissionStore;
         IGameplaySecretStore gameplaySecretStore;
         IRememberTokenStore rememberTokenStore;
 
@@ -94,9 +94,9 @@ public static class Program
             migrator = new PostgresSchemaMigrator(postgresSource);
             accountStore = new PostgresAccountStore(postgresSource);
             characterStore = new PostgresCharacterStore(postgresSource);
-            chunkDeltaRepo = new PostgresChunkDeltaRepository(postgresSource);
-            traderStockRepo = new PostgresTraderStockRepository(postgresSource);
-            buildPermissionRepo = new PostgresBuildPermissionRepository(postgresSource);
+            chunkDeltaStore = new PostgresChunkDeltaStore(postgresSource);
+            traderStockStore = new PostgresTraderStockStore(postgresSource);
+            buildPermissionStore = new PostgresBuildPermissionStore(postgresSource);
             gameplaySecretStore = new PostgresGameplaySecretStore(postgresSource);
             rememberTokenStore = new PostgresRememberTokenStore(postgresSource);
         }
@@ -105,9 +105,9 @@ public static class Program
             migrator = new SqliteSchemaMigrator(sqliteFactory!);
             accountStore = new SqliteAccountStore(sqliteFactory!);
             characterStore = new SqliteCharacterStore(sqliteFactory!);
-            chunkDeltaRepo = new SqliteChunkDeltaRepository(sqliteFactory!);
-            traderStockRepo = new SqliteTraderStockRepository(sqliteFactory!);
-            buildPermissionRepo = new SqliteBuildPermissionRepository(sqliteFactory!);
+            chunkDeltaStore = new SqliteChunkDeltaStore(sqliteFactory!);
+            traderStockStore = new SqliteTraderStockStore(sqliteFactory!);
+            buildPermissionStore = new SqliteBuildPermissionStore(sqliteFactory!);
             gameplaySecretStore = new SqliteGameplaySecretStore(sqliteFactory!);
             rememberTokenStore = new SqliteRememberTokenStore(sqliteFactory!);
         }
@@ -133,7 +133,7 @@ public static class Program
         WorldOutboundSink outboundSink = new(transportRegistry, loggerFactory.CreateLogger<WorldOutboundSink>());
         // Gameplay config is server-authoritative (ADR-014): the server builds its domains from the same snapshot it
         // serves to clients, so both sides always run on identical bytes.
-        ConfigRepository config = ConfigRepository.Load(ResolveConfigDirectory(options.ConfigDirectory), s_serverOnlyDocuments);
+        GameConfigStore config = GameConfigStore.Load(ResolveConfigDirectory(options.ConfigDirectory), s_serverOnlyDocuments);
         if (logger.IsEnabled(LogLevel.Information))
         {
             logger.LogInformation(
@@ -150,7 +150,7 @@ public static class Program
             options.TileSize,
             options.Frequency,
             options.TickRate,
-            chunkDeltaRepo,
+            chunkDeltaStore,
             characterStore,
             outboundSink,
             time: null,
@@ -160,13 +160,13 @@ public static class Program
             ServerGameConfig.LoadStructures(config.Catalog),
             ServerGameConfig.LoadCreatures(config.Catalog),
             gameData.Progression,
-            traderStock: traderStockRepo,
+            traderStock: traderStockStore,
             entropy: entropy,
             statusEffects: gameData.StatusEffects,
             stamina: gameData.Stamina,
             logger: logger,
-            buildPermissions: buildPermissionRepo);
-        world.LoadBuildPermissions(await buildPermissionRepo.LoadAllAsync().ConfigureAwait(false));
+            buildPermissions: buildPermissionStore);
+        world.LoadBuildPermissions(await buildPermissionStore.LoadAllAsync().ConfigureAwait(false));
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races);
         ServerGameConfig.BindHotReload(config, world);
         using AuthService authService = new(accountStore, characterStore, hasher, time: null, () => world.ItemRules, () => world.Progression, rememberTokenStore, () => world.Races)

@@ -165,12 +165,12 @@ public sealed class SettlementNpcSpawnerTests
         Harness h = new(withVillages: true);
         PointOfInterest village = FindVillage(h.Chunks.Generator);
         h.Spawner.EnsureVillageBuilt(Chunk2D.ToChunkCoord(village.TileX), Chunk2D.ToChunkCoord(village.TileY));
-        BuildingService service = BuildingService.ForWorld(h.Chunks, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
+        ConstructionEngine service = ConstructionEngine.ForWorld(h.Chunks, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
         KeyValuePair<(int X, int Y), StructureTile> wall = h.Chunks.Buildings.PlacedStructures.First(kv => kv.Value.Category == StructureCategory.Wall);
         BuildActor player = new(StructureOwners.ToPlayerOwnerId(77UL), wall.Key.X, wall.Key.Y + 1, ToolTier: 9);
 
-        service.ApplyDeconstructionWork(player, wall.Key.X, wall.Key.Y, 1e9f, new NullSink()).Code.Should().Be(BuildResultCode.ProtectedSettlement);
-        service.ApplyPlayerDamage(player.ActorId, wall.Key.X, wall.Key.Y, 1e9f, null).Code.Should().Be(BuildResultCode.ProtectedSettlement);
+        service.ApplyDeconstructionWork(player, wall.Key.X, wall.Key.Y, 1e9f, new NullSink()).Code.Should().Be(BuildOutcomeCode.ProtectedSettlement);
+        service.ApplyPlayerDamage(player.ActorId, wall.Key.X, wall.Key.Y, 1e9f, null).Code.Should().Be(BuildOutcomeCode.ProtectedSettlement);
         h.Chunks.Buildings.TryGetStructure(wall.Key.X, wall.Key.Y, out StructureTile after).Should().BeTrue();
         after.CurrentDurability.Should().Be(wall.Value.CurrentDurability);
     }

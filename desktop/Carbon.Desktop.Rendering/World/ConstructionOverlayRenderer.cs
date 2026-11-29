@@ -60,7 +60,7 @@ internal sealed class ConstructionOverlayRenderer
     private int _batchHave;
     private int _batchNeed;
     private StructureType _ghostType;
-    private BuildResultCode _ghostCode;
+    private BuildOutcomeCode _ghostCode;
 
     /// <summary>Snapshots the markers known to the client for this frame.</summary>
     public void BeginFrame(IWorldReadModel world)
@@ -79,7 +79,7 @@ internal sealed class ConstructionOverlayRenderer
     public bool TryDrawPlacementGhost(
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         float tileSize,
         int tileX,
         int tileY,
@@ -108,11 +108,11 @@ internal sealed class ConstructionOverlayRenderer
             rotation = StructureRotation.North;
         }
 
-        BuildResultCode primaryCode = BuildResultCode.Ok;
+        BuildOutcomeCode primaryCode = BuildOutcomeCode.Ok;
         for (int i = 0; i < _dragTiles.Count; i++)
         {
             (int tx, int ty) = _dragTiles[i];
-            BuildResultCode code = world.PreviewPlacement(tx, ty, type, rotation, out int width, out int height);
+            BuildOutcomeCode code = world.PreviewPlacement(tx, ty, type, rotation, out int width, out int height);
             if (i == _dragTiles.Count - 1)
             {
                 primaryCode = code;
@@ -122,7 +122,7 @@ internal sealed class ConstructionOverlayRenderer
                 _ghostHeight = height;
             }
 
-            bool valid = code == BuildResultCode.Ok;
+            bool valid = code == BuildOutcomeCode.Ok;
             byte previewAlpha = valid ? (byte)130 : (byte)90;
             if (type is StructureType.WoodDoor or StructureType.StoneDoor or StructureType.MetalDoor &&
                 world.ChunkWorld is { } chunkWorld)
@@ -178,7 +178,7 @@ internal sealed class ConstructionOverlayRenderer
     }
 
     /// <summary>Draws blueprint / frame sites and deconstruction bars inside the visible world rectangle.</summary>
-    public void DrawMarkers(GeometryBatch batch, IVectorArtRepository? art, float tileSize, float minX, float minY, float maxX, float maxY, float animTime)
+    public void DrawMarkers(GeometryBatch batch, IVectorArtStore? art, float tileSize, float minX, float minY, float maxX, float maxY, float animTime)
     {
         for (int i = 0; i < _markers.Count; i++)
         {
@@ -226,10 +226,10 @@ internal sealed class ConstructionOverlayRenderer
                     new TextArg("count", _batchCount),
                     new TextArg("have", _batchHave),
                     new TextArg("need", _batchNeed))
-                : (_ghostCode == BuildResultCode.Ok
+                : (_ghostCode == BuildOutcomeCode.Ok
                     ? GameText.Format("build.place_blueprint", new TextArg("name", GameText.StructureName(_ghostType)))
-                    : BuildResultText.Describe(_ghostCode));
-            ColorRgba color = _ghostCode == BuildResultCode.Ok ? new ColorRgba(134, 239, 172, 255) : new ColorRgba(252, 165, 165, 255);
+                    : BuildOutcomeText.Describe(_ghostCode));
+            ColorRgba color = _ghostCode == BuildOutcomeCode.Ok ? new ColorRgba(134, 239, 172, 255) : new ColorRgba(252, 165, 165, 255);
             Vector2 top = new((_ghostX + (_ghostWidth * 0.5f)) * tileSize, _ghostY * tileSize);
             DrawCenteredLabel(spriteBatch, font, cameraRig, top, label, color, offsetY: 16f);
         }
@@ -298,7 +298,7 @@ internal sealed class ConstructionOverlayRenderer
 
     private static void DrawFootprintArt(
         GeometryBatch batch,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         StructureType type,
         int anchorX,
         int anchorY,

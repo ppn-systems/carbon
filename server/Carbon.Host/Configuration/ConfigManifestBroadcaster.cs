@@ -22,14 +22,14 @@ namespace Carbon.Host.Configuration;
 /// </summary>
 internal sealed class ConfigManifestBroadcaster
 {
-    private readonly ConfigRepository _config;
+    private readonly GameConfigStore _config;
     private readonly SessionTransportRegistry _transportRegistry;
     private readonly ILogger _logger;
     private readonly Func<IConnectionGroupRegistry?> _groupRegistryResolver;
 
     /// <summary>Initializes a new instance of the <see cref="ConfigManifestBroadcaster"/> class.</summary>
     public ConfigManifestBroadcaster(
-        ConfigRepository config,
+        GameConfigStore config,
         SessionTransportRegistry transportRegistry,
         ILogger logger,
         Func<IConnectionGroupRegistry?>? groupRegistryResolver = null)
@@ -40,9 +40,9 @@ internal sealed class ConfigManifestBroadcaster
         _groupRegistryResolver = groupRegistryResolver ?? (static () => InstanceManager.Instance.GetExistingInstance<IConnectionGroupRegistry>());
     }
 
-    /// <summary>Handles <see cref="ConfigRepository.ManifestChanged"/>.</summary>
+    /// <summary>Handles <see cref="GameConfigStore.ManifestChanged"/>.</summary>
     /// <param name="result">Reload outcome.</param>
-    public void OnManifestChanged(ConfigReloadResult result)
+    public void OnManifestChanged(ConfigReloadOutcome result)
     {
         ArgumentNullException.ThrowIfNull(result);
         if (_logger.IsEnabled(LogLevel.Information))

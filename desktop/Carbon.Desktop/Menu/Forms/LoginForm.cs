@@ -46,15 +46,15 @@ internal sealed class LoginForm
     /// <summary>
     /// Enter: in the username field with no password yet, moves on to the password; anywhere else, sends.
     /// </summary>
-    public FormEnterResult Enter()
+    public FormEnterOutcome Enter()
     {
         if (this.Focus == LoginFocus.Username && this.Password.Length == 0)
         {
             this.Focus = LoginFocus.Password;
-            return FormEnterResult.MovedFocus;
+            return FormEnterOutcome.MovedFocus;
         }
 
-        return FormEnterResult.Submit;
+        return FormEnterOutcome.Submit;
     }
 
     /// <summary>Records a send attempt: every field's error shows from now on.</summary>

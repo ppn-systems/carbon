@@ -47,7 +47,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private Texture2D _whitePixel = null!;
     private CarbonUiSkin _uiSkin = null!;
     private bool _gpuReady;
-    private readonly IVectorArtRepository? _art;
+    private readonly IVectorArtStore? _art;
     private readonly MonsterTargetWidget _targetWidget = new();
     private readonly MinimapRadarWidget _minimap;
     private readonly DayNightClockWidget _clock = new();
@@ -78,7 +78,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="artRepository">Optional injected declarative vector-art repository (DIP).</param>
     /// <param name="state">Window state the scene owns and drives; a new one when <see langword="null"/>.</param>
     /// <param name="uiScale">The UI scale shared with the menus; a private one (from <see cref="Settings"/>) when <see langword="null"/>.</param>
-    public HudOverlayRenderer(IGraphicsDevice device, IVectorArtRepository? artRepository = null, HudUiState? state = null, UiScaleState? uiScale = null)
+    public HudOverlayRenderer(IGraphicsDevice device, IVectorArtStore? artRepository = null, HudUiState? state = null, UiScaleState? uiScale = null)
     {
         ArgumentNullException.ThrowIfNull(device);
         _device = device;
@@ -173,7 +173,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public bool TryZoomMinimap(Vector2 mousePos, int steps, int viewportWidth)
     {
         (mousePos, viewportWidth) = this.ToCanvas(mousePos, viewportWidth);
-        return _state.Visible && this.Settings.ShowMinimap && !_state.HasActiveModal && _minimap.TryZoom(mousePos, steps, viewportWidth);
+        return _state.IsVisible && this.Settings.ShowMinimap && !_state.HasActiveModal && _minimap.TryZoom(mousePos, steps, viewportWidth);
     }
 
     /// <summary>Queues a brief fading notification toast on the right edge of the HUD.</summary>
@@ -198,7 +198,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         slotIndex = 0;
-        return _state.Visible && !this.IsBuildPaletteVisible && viewportWidth > 0 && viewportHeight > 0 &&
+        return _state.IsVisible && !this.IsBuildPaletteVisible && viewportWidth > 0 && viewportHeight > 0 &&
             _hotbar.TryHitTestHotbar(mousePos, viewportWidth, viewportHeight, out slotIndex);
     }
 
@@ -206,7 +206,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public bool IsOverBuildPalette(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _state.Visible && !_state.HasActiveModal &&
+        return _state.IsVisible && !_state.HasActiveModal &&
             _buildPalette.ContainsPoint(mousePos, _state.BuildPalette, viewportWidth, viewportHeight);
     }
 
@@ -215,7 +215,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _state.Visible && !_state.HasActiveModal &&
+        return _state.IsVisible && !_state.HasActiveModal &&
             _buildPalette.TryHandleClick(mousePos, world, _state.BuildPalette, viewportWidth, viewportHeight);
     }
 
@@ -232,7 +232,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         craftRecipeId = 0;
         craftQuantity = 0;
-        return _state.Visible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Crafting && viewportWidth > 0 && viewportHeight > 0 &&
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Crafting && viewportWidth > 0 && viewportHeight > 0 &&
             _craftModal.TryHandleClick(mousePos, world, viewportWidth, viewportHeight, out craftRecipeId, out craftQuantity);
     }
 
@@ -243,7 +243,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public SettingsModalAction HandleSettingsClick(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        SettingsModalAction action = _state.Visible && _state.ShowSettingsModal && viewportWidth > 0 && viewportHeight > 0
+        SettingsModalAction action = _state.IsVisible && _state.ShowSettingsModal && viewportWidth > 0 && viewportHeight > 0
             ? _settingsModal.HandleClick(mousePos, this.Settings, viewportWidth, viewportHeight)
             : SettingsModalAction.None;
         _ui.Choice = this.Settings.UiScaleChoice; // a new UI scale applies at once, in the world and back in the menus
@@ -261,7 +261,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         skillId = 0;
-        return _state.Visible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Skills && viewportWidth > 0 && viewportHeight > 0 &&
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Skills && viewportWidth > 0 && viewportHeight > 0 &&
             _skillsModal.TryHitTestUpgradeButton(world, mousePos, viewportWidth, viewportHeight, out skillId);
     }
 
@@ -269,7 +269,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public bool TryHitTestCharacterBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _state.Visible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
             _characterModal.TryHitTestBackToInventoryButton(mousePos, viewportWidth, viewportHeight);
     }
 
@@ -278,7 +278,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         attribute = PrimaryAttributeId.Vitality;
-        return _state.Visible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
             _characterModal.TryHitTestStatPlusButton(mousePos, viewportWidth, viewportHeight, out attribute);
     }
 
@@ -286,7 +286,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public bool TryHitTestModalCloseButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        if (!_state.Visible || viewportWidth <= 0 || viewportHeight <= 0)
+        if (!_state.IsVisible || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return false;
         }
@@ -313,7 +313,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public bool IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        if (!_state.Visible || viewportWidth <= 0 || viewportHeight <= 0)
+        if (!_state.IsVisible || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return false;
         }
@@ -359,7 +359,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         skillId = 0;
-        return _state.Visible && viewportWidth > 0 && viewportHeight > 0 &&
+        return _state.IsVisible && viewportWidth > 0 && viewportHeight > 0 &&
             this.PrepareSkillBar(viewportWidth) &&
             _skillBar.TryHitTestSkill(world, mousePos, viewportWidth, viewportHeight, out skillId);
     }
@@ -384,7 +384,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public bool TryHitTestInventoryCharacterDetailsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _state.Visible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Inventory &&
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Inventory &&
             _bagModal.TryHitTestCharacterDetailsButton(mousePos, viewportWidth, viewportHeight);
     }
 
@@ -393,7 +393,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         slotIndex = 0;
-        return _state.Visible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Inventory && viewportWidth > 0 && viewportHeight > 0 &&
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Inventory && viewportWidth > 0 && viewportHeight > 0 &&
             _bagModal.TryHitTestSlot(mousePos, viewportWidth, viewportHeight, out slotIndex);
     }
 
@@ -402,7 +402,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _state.Visible && _state.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
+        return _state.IsVisible && _state.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
             _forgeModal.TrySelectGearAt(mousePos, world, viewportWidth, viewportHeight);
     }
 
@@ -410,7 +410,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public bool TryHitTestForgeAnvilButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _state.Visible && _state.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
+        return _state.IsVisible && _state.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
             _forgeModal.TryHitTestForgeButton(mousePos, viewportWidth, viewportHeight);
     }
 
@@ -472,7 +472,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(spriteBatch);
-        if (!_state.Visible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
+        if (!_state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
             return;
         }
@@ -497,7 +497,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         BitmapFont hudFont = _ui.Font ?? _font;
         Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
         // The death screen goes on top (ADR-031): while dead the strip draws nothing and takes no clicks.
-        _statusStrip.Suppressed = (_state.DeathPreview ?? world.LocalDeath) is not null;
+        _statusStrip.IsSuppressed = (_state.DeathPreview ?? world.LocalDeath) is not null;
         _statusStrip.ShowMinimap = this.Settings.ShowMinimap;
         _statusStrip.Prepare(world, hudFont, bgMouse, viewportWidth);
         _ = this.PrepareSkillBar(viewportWidth); // After the strip: the skill bar starts under its last row.

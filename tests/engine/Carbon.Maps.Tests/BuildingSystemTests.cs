@@ -33,44 +33,44 @@ public sealed class BuildingSystemTests
         Assert.Equal(TerrainAffordance.Heavy, BuildingFoundation.GetRequiredAffordance(StructureType.StoneWall));
 
         // Test placement in DeepOcean -> BlockedByWater
-        PlacementValidationResult oceanResult = BuildingFoundation.ValidatePlacement(
+        PlacementValidationOutcome oceanResult = BuildingFoundation.ValidatePlacement(
             TerrainAffordance.None,
             StructureType.WoodWall,
             hasSolidNaturalObstacle: false,
             hasExistingStructure: false);
-        Assert.Equal(PlacementValidationResult.BlockedByWater, oceanResult);
+        Assert.Equal(PlacementValidationOutcome.BlockedByWater, oceanResult);
 
         // Test StoneWall on Medium sand terrain -> InsufficientAffordance
-        PlacementValidationResult desertStoneResult = BuildingFoundation.ValidatePlacement(
+        PlacementValidationOutcome desertStoneResult = BuildingFoundation.ValidatePlacement(
             TerrainAffordance.Medium,
             StructureType.StoneWall,
             hasSolidNaturalObstacle: false,
             hasExistingStructure: false);
-        Assert.Equal(PlacementValidationResult.InsufficientAffordance, desertStoneResult);
+        Assert.Equal(PlacementValidationOutcome.InsufficientAffordance, desertStoneResult);
 
         // Test WoodWall on Medium sand terrain -> Success
-        PlacementValidationResult desertWoodResult = BuildingFoundation.ValidatePlacement(
+        PlacementValidationOutcome desertWoodResult = BuildingFoundation.ValidatePlacement(
             TerrainAffordance.Medium,
             StructureType.WoodWall,
             hasSolidNaturalObstacle: false,
             hasExistingStructure: false);
-        Assert.Equal(PlacementValidationResult.Success, desertWoodResult);
+        Assert.Equal(PlacementValidationOutcome.Success, desertWoodResult);
 
         // Test tile obstructed by tree trunk -> BlockedByNaturalObstacle
-        PlacementValidationResult trunkBlocked = BuildingFoundation.ValidatePlacement(
+        PlacementValidationOutcome trunkBlocked = BuildingFoundation.ValidatePlacement(
             TerrainAffordance.Heavy,
             StructureType.StoneWall,
             hasSolidNaturalObstacle: true,
             hasExistingStructure: false);
-        Assert.Equal(PlacementValidationResult.BlockedByNaturalObstacle, trunkBlocked);
+        Assert.Equal(PlacementValidationOutcome.BlockedByNaturalObstacle, trunkBlocked);
 
         // Test tile already occupied by another structure -> BlockedByExistingStructure
-        PlacementValidationResult existingBlocked = BuildingFoundation.ValidatePlacement(
+        PlacementValidationOutcome existingBlocked = BuildingFoundation.ValidatePlacement(
             TerrainAffordance.Heavy,
             StructureType.StoneWall,
             hasSolidNaturalObstacle: false,
             hasExistingStructure: true);
-        Assert.Equal(PlacementValidationResult.BlockedByExistingStructure, existingBlocked);
+        Assert.Equal(PlacementValidationOutcome.BlockedByExistingStructure, existingBlocked);
     }
 
     [Fact]
@@ -113,8 +113,8 @@ public sealed class BuildingSystemTests
         BuildingGrid grid = new();
 
         // 1. Place central wall at (10, 10)
-        PlacementValidationResult res1 = grid.TryPlaceStructure(10, 10, StructureType.WoodWall, BiomeType.LushPlains, false, out StructureTile center);
-        Assert.Equal(PlacementValidationResult.Success, res1);
+        PlacementValidationOutcome res1 = grid.TryPlaceStructure(10, 10, StructureType.WoodWall, BiomeType.LushPlains, false, out StructureTile center);
+        Assert.Equal(PlacementValidationOutcome.Success, res1);
         Assert.Equal(WallConnectionShape.Isolated, center.ConnectionShape);
 
         // 2. Place South neighbor at (10, 11) -> Center becomes EndSouth
@@ -250,8 +250,8 @@ public sealed class BuildingSystemTests
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
 
         // Place a solid stone wall at tile (4, 4) -> world box [128..160, 128..160]
-        PlacementValidationResult res = world.Buildings.TryPlaceStructure(4, 4, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
-        Assert.Equal(PlacementValidationResult.Success, res);
+        PlacementValidationOutcome res = world.Buildings.TryPlaceStructure(4, 4, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
+        Assert.Equal(PlacementValidationOutcome.Success, res);
 
         // Player with radius 10 approaching wall from the left at (120, 144) (collides with box at x=128)
         Vector2 playerPos = new(125f, 144f);
@@ -319,11 +319,11 @@ public sealed class BuildingSystemTests
         ChunkWorld2D world = new(generator, tileSize: 32f);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
 
-        Assert.Equal(PlacementValidationResult.Success, world.Buildings.TryPlaceStructure(4, 4, StructureType.StoneWall, BiomeType.LushPlains, false, out _));
-        Assert.Equal(PlacementValidationResult.Success, world.Buildings.TryPlaceStructure(4, 5, StructureType.WoodDoor, BiomeType.LushPlains, false, out _));
+        Assert.Equal(PlacementValidationOutcome.Success, world.Buildings.TryPlaceStructure(4, 4, StructureType.StoneWall, BiomeType.LushPlains, false, out _));
+        Assert.Equal(PlacementValidationOutcome.Success, world.Buildings.TryPlaceStructure(4, 5, StructureType.WoodDoor, BiomeType.LushPlains, false, out _));
         Assert.True(world.Buildings.ToggleDoor(4, 5, out _));
 
-        Carbon.Physics.Shapes.AABB2D box = Carbon.Physics.Shapes.AABB2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f));
+        Carbon.Physics.Shapes.Aabb2D box = Carbon.Physics.Shapes.Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f));
         Vector2 againstWall = new(124f, 144f);
         Assert.True(world.ResolveAabbCollision(ref againstWall, in box, out Vector2 wallNormal));
         Assert.True(againstWall.X <= 120.01f);

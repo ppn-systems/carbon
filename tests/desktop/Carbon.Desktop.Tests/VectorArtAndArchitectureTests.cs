@@ -181,11 +181,11 @@ public sealed class VectorArtAndArchitectureTests
         hudRender.Should().NotBeNull();
         hudRender!.GetParameters()[0].ParameterType.Should().Be<IWorldReadModel>();
 
-        // DIP: renderers accept IVectorArtRepository injection.
+        // DIP: renderers accept IVectorArtStore injection.
         typeof(WorldSceneRenderer).GetConstructors()[0].GetParameters()
-            .Should().Contain(p => p.ParameterType == typeof(IVectorArtRepository));
+            .Should().Contain(p => p.ParameterType == typeof(IVectorArtStore));
         typeof(HudOverlayRenderer).GetConstructors()[0].GetParameters()
-            .Should().Contain(p => p.ParameterType == typeof(IVectorArtRepository));
+            .Should().Contain(p => p.ParameterType == typeof(IVectorArtStore));
 
         // Script folder strictly holds run-server.ps1 & run-client.ps1 only.
         string? artRoot = VectorArtValidator.TryFindArtRootDirectory();

@@ -40,7 +40,7 @@ public static class VectorRigRenderer
         float swingTimer = 0f,
         CharacterPalette? palette = null,
         VisualEquipmentLoadout equipment = default,
-        IVectorArtRepository? art = null,
+        IVectorArtStore? art = null,
         RigOverlay overlays = RigOverlay.None,
         float overlayTime = 0f)
     {
@@ -191,7 +191,7 @@ public static class VectorRigRenderer
         CompiledItemVectorArt? equippedItem = null,
         CharacterPalette? palette = null,
         VisualEquipmentLoadout equipment = default,
-        IVectorArtRepository? art = null)
+        IVectorArtStore? art = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);

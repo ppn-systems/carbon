@@ -222,7 +222,7 @@ public sealed class RimWorldPhase2BuildTests
             TileSize,
             0.0008f,
             30,
-            Substitute.For<IChunkDeltaRepository>(),
+            Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
             entropy: TestGameplayEntropy.Create(1337UL));
@@ -254,7 +254,7 @@ public sealed class RimWorldPhase2BuildTests
 
     private static (int X, int Y) FindValidTile(AuthoritativeWorld world, int originX, int originY, StructureType type)
     {
-        BuildingService checker = BuildingService.ForWorld(world.Chunks, world.StructureCatalog, new BuildPermissionTable());
+        ConstructionEngine checker = ConstructionEngine.ForWorld(world.Chunks, world.StructureCatalog, new BuildPermissionTable());
         for (int dy = -2; dy <= 2; dy++)
         {
             for (int dx = -2; dx <= 2; dx++)
@@ -266,7 +266,7 @@ public sealed class RimWorldPhase2BuildTests
 
                 int tx = originX + dx;
                 int ty = originY + dy;
-                if (checker.ValidatePlacement(tx, ty, type, StructureRotation.North) == BuildResultCode.Ok)
+                if (checker.ValidatePlacement(tx, ty, type, StructureRotation.North) == BuildOutcomeCode.Ok)
                 {
                     return (tx, ty);
                 }

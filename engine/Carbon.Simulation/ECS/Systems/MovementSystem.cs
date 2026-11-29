@@ -166,7 +166,7 @@ public static class MovementSystem
 
             if (extent > 0f)
             {
-                AABB2D localBox = collider.Box;
+                Aabb2D localBox = collider.Box;
                 float totalDist = displacement.Length();
 
                 if (totalDist > 0.0001f)

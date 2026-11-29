@@ -47,7 +47,7 @@ public sealed class RepairModalWidget
         GeometryBatch geometryBatch,
         CarbonUiSkin skin,
         BitmapFont font,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         Matrix4x4 screenProj,
         IWorldReadModel world,
         RepairWindowState state,
@@ -138,7 +138,7 @@ public sealed class RepairModalWidget
         RepairWindowState state,
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         ReadOnlySpan<ItemSlot> slots,
         in RepairPlan plan,
         ReadOnlySpan<RepairRequirement> rows,
@@ -383,7 +383,7 @@ public sealed class RepairModalWidget
 
     private static long Whole(float value) => (long)MathF.Round(value);
 
-    private static void DrawAnvilStructureIcon(GeometryBatch batch, IVectorArtRepository? art, Vector2 center, float sizePx)
+    private static void DrawAnvilStructureIcon(GeometryBatch batch, IVectorArtStore? art, Vector2 center, float sizePx)
     {
         if (art is null || !art.TryGetStructure((byte)StructureType.ForgeAnvil, out CompiledStructureArt? anvilArt) || anvilArt.Shapes.Length == 0)
         {

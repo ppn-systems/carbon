@@ -54,7 +54,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 entropy: TestGameplayEntropy.Create(1337UL));
@@ -92,7 +92,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await migrator.MigrateAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = new(
@@ -137,8 +137,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 [],
                 now);
 
-            EnterWorldResult enterA = world.TryEnterWorld(connectionId: 101UL, charA);
-            EnterWorldResult enterB = world.TryEnterWorld(connectionId: 202UL, charB);
+            EnterWorldOutcome enterA = world.TryEnterWorld(connectionId: 101UL, charA);
+            EnterWorldOutcome enterB = world.TryEnterWorld(connectionId: 202UL, charB);
 
             enterA.Status.Should().Be(OpStatus.Ok);
             enterB.Status.Should().Be(OpStatus.Ok);
@@ -238,7 +238,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await migrator.MigrateAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
@@ -371,7 +371,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 PositionX = mobSpawn.Value.PositionX + 40f,
                 PositionY = mobSpawn.Value.PositionY,
             };
-            EnterWorldResult advEnter = world.TryEnterWorld(connectionId: 405UL, vanguardAdv);
+            EnterWorldOutcome advEnter = world.TryEnterWorld(connectionId: 405UL, vanguardAdv);
             advEnter.Status.Should().Be(OpStatus.Ok);
 
             world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Forbidden);
@@ -412,7 +412,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await migrator.MigrateAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
@@ -501,7 +501,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await migrator.MigrateAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
@@ -633,7 +633,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
@@ -724,7 +724,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             SqliteAccountStore accounts = new(factory);
             GatedCharacterStore characters = new(new SqliteCharacterStore(factory));
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
@@ -794,7 +794,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -917,7 +917,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 economy: economy,
@@ -1005,7 +1005,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 entropy: TestGameplayEntropy.Create(1337UL));
@@ -1152,7 +1152,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Guid.NewGuid(), Guid.NewGuid(), "Faster", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
                 100f, 100f, 0, [], DateTimeOffset.UtcNow);
-            EnterWorldResult enter = world.TryEnterWorld(connectionId: 701UL, hero);
+            EnterWorldOutcome enter = world.TryEnterWorld(connectionId: 701UL, hero);
             enter.Status.Should().Be(OpStatus.Ok);
 
             StepTicks(world, 30 * 30);
@@ -1274,7 +1274,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 ],
                 needs.FoodMax);
             AuthoritativeWorld world = new(
-                1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaRepository(factory), new SqliteCharacterStore(factory), sink,
+                1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(factory), new SqliteCharacterStore(factory), sink,
                 time: null, needs, food, economy,
                 entropy: TestGameplayEntropy.Create(1337UL));
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1342,7 +1342,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
                 100f, 100f, SelectedHotbarSlot: 1, InventoryBlob: InventoryBinaryCodec.Serialize(inv),
                 UpdatedAtUtc: DateTimeOffset.UtcNow, Gold: 100);
-            EnterWorldResult enter = world.TryEnterWorld(930UL, cook);
+            EnterWorldOutcome enter = world.TryEnterWorld(930UL, cook);
             enter.Status.Should().Be(OpStatus.Ok);
 
             world.ItemRules.RecipeCatalog.TryGetByCode("cooked_meat", out CraftingRecipe? recipe).Should().BeTrue();
@@ -1425,7 +1425,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
                 100f, 100f, 0, InventoryBinaryCodec.Serialize(inv), DateTimeOffset.UtcNow, NeedsRest: 50f);
             (await characters.TryCreateAsync(sleeper).ConfigureAwait(true)).Should().BeTrue();
-            EnterWorldResult enter = world.TryEnterWorld(940UL, sleeper);
+            EnterWorldOutcome enter = world.TryEnterWorld(940UL, sleeper);
             enter.Status.Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             sink.NeedsSyncs.Last(n => n.ConnectionId == 940UL).Needs.Rest.Should().BeApproximately(50f, 0.1f, "rest is restored from the record");
@@ -1511,7 +1511,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             32f,
             0.0008f,
             30,
-            new SqliteChunkDeltaRepository(factory),
+            new SqliteChunkDeltaStore(factory),
             new SqliteCharacterStore(factory),
             sink,
             time: null,
@@ -1553,7 +1553,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 characters,
                 sink,
                 economy: economy,
@@ -1626,7 +1626,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 entropy: TestGameplayEntropy.Create(1337UL));
@@ -1663,7 +1663,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             // Aggro needs line of sight; with seed 1337 the west side of this mob is clear of props.
             CharacterRecord bait = scout with { Id = Guid.NewGuid(), Name = "Bait", PositionX = mob.Value.PositionX - 30f, PositionY = mob.Value.PositionY };
-            EnterWorldResult baitEnter = world.TryEnterWorld(connectionId: 404UL, bait);
+            EnterWorldOutcome baitEnter = world.TryEnterWorld(connectionId: 404UL, bait);
             baitEnter.Status.Should().Be(OpStatus.Ok);
 
             int firstActiveTick = -1;
@@ -1722,7 +1722,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 economy: economy,

@@ -9,25 +9,25 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Host.Configuration;
 
 /// <summary>
-/// Watches the config directory and reloads <see cref="ConfigRepository"/> shortly after the last change
+/// Watches the config directory and reloads <see cref="GameConfigStore"/> shortly after the last change
 /// (debounced, so an editor's save burst causes one reload). An invalid edit is logged and the live config is kept.
 /// </summary>
 internal sealed class ConfigHotReloadWatcher : IDisposable
 {
     private static readonly TimeSpan s_debounce = TimeSpan.FromMilliseconds(500);
 
-    private readonly ConfigRepository _config;
+    private readonly GameConfigStore _config;
     private readonly ILogger _logger;
     private readonly FileSystemWatcher _watcher;
     private readonly Timer _timer;
 
     /// <summary>Initializes a new instance of the <see cref="ConfigHotReloadWatcher"/> class and starts watching.</summary>
-    public ConfigHotReloadWatcher(ConfigRepository config, ILogger logger)
+    public ConfigHotReloadWatcher(GameConfigStore config, ILogger logger)
     {
         _config = config ?? throw new ArgumentNullException(nameof(config));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _timer = new Timer(_ => this.ReloadNow(), null, Timeout.Infinite, Timeout.Infinite);
-        _watcher = new FileSystemWatcher(config.Directory, ConfigRepository.SearchPattern)
+        _watcher = new FileSystemWatcher(config.Directory, GameConfigStore.SearchPattern)
         {
             NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
             IncludeSubdirectories = false,

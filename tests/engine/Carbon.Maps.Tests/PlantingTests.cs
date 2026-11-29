@@ -33,7 +33,7 @@ public sealed class PlantingTests
         (int x, int y, BiomeType biome) = FindOpenGround(world);
         Assert.True(BiomePropTables.TryGetPlantedTree(biome, out PropRule tree));
 
-        Assert.Equal(PlantResult.Planted, world.TryPlantTree(x, y, s_rules, currentTick: 0UL, TickRate, out MapProp sapling));
+        Assert.Equal(PlantOutcome.Planted, world.TryPlantTree(x, y, s_rules, currentTick: 0UL, TickRate, out MapProp sapling));
 
         Assert.Equal(tree.Type, sapling.Type);
         Assert.Equal(TreeGrowthStage.Sapling, sapling.GrowthStage);
@@ -57,7 +57,7 @@ public sealed class PlantingTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int x, int y) = FindTile(world, (tile, _) => tile.Biome is BiomeType.ShallowWater or BiomeType.DeepOcean);
 
-        Assert.Equal(PlantResult.UnsuitableGround, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
+        Assert.Equal(PlantOutcome.UnsuitableGround, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
         Assert.False(world.TryGetPropAt(x, y, out _));
     }
 
@@ -66,11 +66,11 @@ public sealed class PlantingTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int x, int y, BiomeType biome) = FindOpenGround(world);
-        Assert.Equal(PlacementValidationResult.Success, world.Buildings.TryPlaceStructure(x, y, StructureType.WoodFloor, biome, false, out _));
+        Assert.Equal(PlacementValidationOutcome.Success, world.Buildings.TryPlaceStructure(x, y, StructureType.WoodFloor, biome, false, out _));
         (int bx, int by) = FindTile(world, (_, prop) => prop is { Type: MapPropType.Boulder });
 
-        Assert.Equal(PlantResult.Occupied, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
-        Assert.Equal(PlantResult.Occupied, world.TryPlantTree(bx, by, s_rules, 0UL, TickRate, out _));
+        Assert.Equal(PlantOutcome.Occupied, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
+        Assert.Equal(PlantOutcome.Occupied, world.TryPlantTree(bx, by, s_rules, 0UL, TickRate, out _));
     }
 
     [Fact]
@@ -80,11 +80,11 @@ public sealed class PlantingTests
         (int x, int y) = FindTile(world, (_, prop) => prop is { } p && MapProp.IsTree(p.Type));
         Assert.True(world.TryGetPropAt(x, y, out MapProp tree));
         Assert.True(world.TrySetTreeStageAt(x, y, TreeGrowthStage.Stump, s_rules.Trees.StateOf(tree.Type, TreeGrowthStage.Stump), 100UL, out _));
-        Assert.Equal(PlantResult.Occupied, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
+        Assert.Equal(PlantOutcome.Occupied, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
         Assert.True(world.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, 0UL, out MapProp dug));
         Assert.True(world.TrySetTreeStageAt(x, y, TreeGrowthStage.Stump, dug.Destructibility, 0UL, out _));
 
-        Assert.Equal(PlantResult.Planted, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
+        Assert.Equal(PlantOutcome.Planted, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
 
         Assert.Equal(tree.Type, sapling.Type);
         Assert.Equal(TreeGrowthStage.Sapling, sapling.GrowthStage);
@@ -96,7 +96,7 @@ public sealed class PlantingTests
     {
         ChunkWorld2D source = new(new ProceduralWorldGenerator(Seed));
         (int x, int y, _) = FindOpenGround(source);
-        Assert.Equal(PlantResult.Planted, source.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
+        Assert.Equal(PlantOutcome.Planted, source.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
         Assert.True(source.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta));
 
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
@@ -114,7 +114,7 @@ public sealed class PlantingTests
     {
         ChunkWorld2D server = new(new ProceduralWorldGenerator(Seed));
         (int x, int y, _) = FindOpenGround(server);
-        Assert.Equal(PlantResult.Planted, server.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
+        Assert.Equal(PlantOutcome.Planted, server.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
         Assert.True(server.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta));
         using MapChunkDelta packet = ChunkDeltaPacketMapper.ToPacket(delta!);
         using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());

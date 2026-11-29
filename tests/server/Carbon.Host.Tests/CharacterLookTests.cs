@@ -85,7 +85,7 @@ public sealed class CharacterLookTests : IDisposable
         using AuthService auth = this.CreateAuth(RaceCatalog.LoadShippedDefaults());
         Guid account = await RegisterAsync(auth, "looker").ConfigureAwait(true);
 
-        CharacterCreateResult result = await auth.CreateCharacterAsync(account, "Badlook", new CharacterLook(raceId, bodyType, options), 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome result = await auth.CreateCharacterAsync(account, "Badlook", new CharacterLook(raceId, bodyType, options), 0f, 0f).ConfigureAwait(true);
 
         result.Succeeded.Should().BeFalse();
         result.FailureReason.Should().Be("invalid_look");
@@ -101,8 +101,8 @@ public sealed class CharacterLookTests : IDisposable
         CharacterLook kin = new(4242, 5, [1, 2]);
         CharacterLook human = new(1, 0, [0]);
 
-        CharacterCreateResult created = await auth.CreateCharacterAsync(account, "Kinling", kin, 0f, 0f).ConfigureAwait(true);
-        CharacterCreateResult plain = await auth.CreateCharacterAsync(account, "Plainly", human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.CreateCharacterAsync(account, "Kinling", kin, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome plain = await auth.CreateCharacterAsync(account, "Plainly", human, 0f, 0f).ConfigureAwait(true);
 
         created.Succeeded.Should().BeTrue("race 4242 is defined by config alone");
         plain.Succeeded.Should().BeTrue();
@@ -112,8 +112,8 @@ public sealed class CharacterLookTests : IDisposable
 
         AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
         AuthoritativeWorld world = await this.CreateWorldAsync(sink, races).ConfigureAwait(true);
-        EnterWorldResult enteredKin = world.TryEnterWorld(41UL, storedKin);
-        EnterWorldResult enteredHuman = world.TryEnterWorld(42UL, (await _characters.FindByIdAsync(plain.Character.Id).ConfigureAwait(true))!);
+        EnterWorldOutcome enteredKin = world.TryEnterWorld(41UL, storedKin);
+        EnterWorldOutcome enteredHuman = world.TryEnterWorld(42UL, (await _characters.FindByIdAsync(plain.Character.Id).ConfigureAwait(true))!);
         world.StepFixedTick();
 
         enteredKin.Status.Should().Be(OpStatus.Ok);
@@ -180,7 +180,7 @@ public sealed class CharacterLookTests : IDisposable
     private async Task<AuthoritativeWorld> CreateWorldAsync(AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, RaceCatalog races)
     {
         AuthoritativeWorld world = new(
-            1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaRepository(_factory), _characters, sink,
+            1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(_factory), _characters, sink,
             entropy: TestGameplayEntropy.Create(1337UL));
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         ApplyRaces(world, races);

@@ -76,7 +76,7 @@ internal sealed class MenuTextField
     public bool IsRevealed { get; set; }
 
     /// <summary>Gets or sets whether the caps-lock warning may show (the scene sets it from <see cref="CapsLockTracker"/>).</summary>
-    public bool CapsLockOn { get; set; }
+    public bool IsCapsLockOn { get; set; }
 
     /// <summary>Gets or sets the caps-lock warning text.</summary>
     public string CapsLockMessage { get; set; } = string.Empty;
@@ -94,7 +94,7 @@ internal sealed class MenuTextField
     public int Length => _buffer.Length;
 
     /// <summary>Gets whether the caps-lock warning is drawn this frame (focused password field with caps lock on).</summary>
-    public bool ShowsCapsLockWarning => this.CapsLockOn && this.IsFocused && this.IsPassword;
+    public bool ShowsCapsLockWarning => this.IsCapsLockOn && this.IsFocused && this.IsPassword;
 
     /// <summary>Gets the clickable show/hide eye of a password field (empty for other fields).</summary>
     public RectangleF RevealBounds => this.IsPassword

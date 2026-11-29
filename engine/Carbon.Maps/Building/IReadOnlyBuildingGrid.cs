@@ -40,5 +40,5 @@ public interface IReadOnlyBuildingGrid
     /// <summary>
     /// Resolves physical AABB collision against solid constructed walls and closed doors.
     /// </summary>
-    bool ResolveAabbCollision(ref Vector2 position, in AABB2D localBox, float tileSize, out Vector2 pushNormal);
+    bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, float tileSize, out Vector2 pushNormal);
 }

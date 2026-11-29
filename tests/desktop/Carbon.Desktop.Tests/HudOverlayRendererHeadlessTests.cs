@@ -21,7 +21,7 @@ public sealed class HudOverlayRendererHeadlessTests
     {
         IGraphicsDevice device = Substitute.For<IGraphicsDevice>();
 
-        using HudOverlayRenderer hud = new(device, Substitute.For<IVectorArtRepository>());
+        using HudOverlayRenderer hud = new(device, Substitute.For<IVectorArtStore>());
 
         device.ReceivedCalls().Should().BeEmpty("nothing is created on the GPU until the first draw");
         hud.State.HasActiveModal.Should().BeFalse();
@@ -31,7 +31,7 @@ public sealed class HudOverlayRendererHeadlessTests
     public void Dispose_BeforeAnyDraw_DisposesCleanlyAndOnlyOnce()
     {
         IGraphicsDevice device = Substitute.For<IGraphicsDevice>();
-        using HudOverlayRenderer hud = new(device, Substitute.For<IVectorArtRepository>());
+        using HudOverlayRenderer hud = new(device, Substitute.For<IVectorArtStore>());
 
         Action dispose = () =>
         {
@@ -46,7 +46,7 @@ public sealed class HudOverlayRendererHeadlessTests
     [Fact]
     public void Font_AfterDispose_IsNotCreated()
     {
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtRepository>());
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>());
         hud.Dispose();
 
         Action font = () => _ = hud.Font;

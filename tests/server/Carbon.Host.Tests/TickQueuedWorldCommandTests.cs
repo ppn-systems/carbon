@@ -275,7 +275,7 @@ public sealed class TickQueuedWorldCommandTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 characters,
                 new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
                 entropy: TestGameplayEntropy.Create(1337UL));

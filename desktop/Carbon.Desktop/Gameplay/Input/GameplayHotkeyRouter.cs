@@ -103,7 +103,7 @@ internal sealed class GameplayHotkeyRouter
     {
         if (input.ToggleHudPressed)
         {
-            _state.Visible = !_state.Visible;
+            _state.IsVisible = !_state.IsVisible;
         }
 
         if (input.ToggleMinimapPressed && !_state.HasActiveModal)

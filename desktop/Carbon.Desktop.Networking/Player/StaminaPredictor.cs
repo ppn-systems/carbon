@@ -10,8 +10,8 @@ namespace Carbon.Desktop.Networking.Player;
 /// <summary>
 /// Client stamina (ADR-033): predicts sprint drain and regen with the server's synced <c>stamina.json</c> and the same
 /// <see cref="StaminaMeter"/> rules, mirrors the server's exhaustion, and times the bar flash after a refused action.
-/// The server validates every spend; <c>PlayerStatsSync</c> overwrites <see cref="Current"/>. Not thread-safe: the
-/// session calls it under its own lock where the old code did.
+/// The server validates every spend; <c>PlayerStatsSync</c> overwrites <see cref="Current"/> via <see cref="SyncCurrent"/>.
+/// Not thread-safe: the session calls it under its own lock where the old code did.
 /// </summary>
 internal sealed class StaminaPredictor
 {
@@ -25,15 +25,15 @@ internal sealed class StaminaPredictor
     /// <summary>Gets the synced stamina tuning (null until the server's <c>stamina.json</c> arrives).</summary>
     public SyncedStaminaConfig Config { get; } = new();
 
-    /// <summary>Gets or sets the predicted stamina.</summary>
-    public float Current
-    {
-        get => _meter.Current;
-        set => _meter.Current = value;
-    }
+    /// <summary>Gets the predicted stamina.</summary>
+    public float Current => _meter.Current;
+
+    /// <summary>Applies an authoritative stamina value while preserving the exhaustion lock.</summary>
+    /// <param name="current">Authoritative stamina from the server.</param>
+    public void SyncCurrent(float current) => _meter.Sync(current, _meter.Exhausted);
 
     /// <summary>Gets whether the player is exhausted (predicted, or mirrored from the server).</summary>
-    public bool Exhausted => _meter.Exhausted;
+    public bool IsExhausted => _meter.Exhausted;
 
     /// <summary>Gets the bar flash, from 1 just after a refusal down to 0.</summary>
     public float Flash => _flashTimer / BarFlashSeconds;
@@ -116,7 +116,7 @@ internal sealed class StaminaPredictor
     /// <param name="refusalCount">The server's running count of refused actions.</param>
     public void OnStatusSync(bool exhausted, uint refusalCount)
     {
-        _meter.Exhausted = exhausted;
+        _meter.Sync(_meter.Current, exhausted);
         if (refusalCount > _refusals)
         {
             _flashTimer = BarFlashSeconds;

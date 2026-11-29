@@ -32,7 +32,7 @@ public sealed class SqlitePersistenceRoundTripTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaRepository chunks = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
             Pbkdf2PasswordHasher hasher = new();
             using AuthService auth = new(accounts, characters, hasher);
 
@@ -54,7 +54,7 @@ public sealed class SqlitePersistenceRoundTripTests
             loggedIn.AccountId.Should().Be(registered.AccountId);
 
             CharacterLook look = new(1, 0, [2, 3, 1, 2]);
-            CharacterCreateResult created = await auth.CreateCharacterAsync(loggedIn.AccountId, "Ranger", look, 128f, 256f).ConfigureAwait(true);
+            CharacterCreateOutcome created = await auth.CreateCharacterAsync(loggedIn.AccountId, "Ranger", look, 128f, 256f).ConfigureAwait(true);
             created.Succeeded.Should().BeTrue();
             created.Character.Should().NotBeNull();
 

@@ -96,7 +96,7 @@ public sealed class GraphicsQualityTests
     [Fact]
     public void QualityChoice_TurnedDown_SwitchesThePassesOff()
     {
-        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), new DesktopOptions(), Substitute.For<IVectorArtRepository>());
+        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), new DesktopOptions(), Substitute.For<IVectorArtStore>());
 
         renderer.QualityChoice = GraphicsQuality.High;
         renderer.Plan.Bloom.Should().BeTrue();
@@ -113,7 +113,7 @@ public sealed class GraphicsQualityTests
     public void QualityChoice_WithOverride_KeepsTheOverride()
     {
         DesktopOptions options = new() { GraphicsQualityOverride = "medium" };
-        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), options, Substitute.For<IVectorArtRepository>());
+        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), options, Substitute.For<IVectorArtStore>());
 
         renderer.QualityChoice = GraphicsQuality.High;
 
@@ -123,7 +123,7 @@ public sealed class GraphicsQualityTests
     [Fact]
     public void QualityChoice_SetEveryFrameToTheSameValue_AllocatesNothing()
     {
-        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), new DesktopOptions(), Substitute.For<IVectorArtRepository>());
+        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), new DesktopOptions(), Substitute.For<IVectorArtStore>());
         AllocationResult window = AllocationProbe.Measure(1000, warmupIterations: 1000, i =>
         {
             renderer.QualityChoice = GraphicsQuality.High;

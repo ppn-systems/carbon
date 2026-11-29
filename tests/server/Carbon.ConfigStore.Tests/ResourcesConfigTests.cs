@@ -18,7 +18,7 @@ public sealed class ResourcesConfigTests
     [Fact]
     public void ResourcesConfig_EveryFile_HasValidUniqueName()
     {
-        string[] names = [.. Directory.GetFiles(s_configDirectory, ConfigRepository.SearchPattern).Select(Path.GetFileNameWithoutExtension).Select(static n => n!)];
+        string[] names = [.. Directory.GetFiles(s_configDirectory, GameConfigStore.SearchPattern).Select(Path.GetFileNameWithoutExtension).Select(static n => n!)];
 
         names.Should().OnlyContain(static n => ConfigDocumentName.IsValid(n), "config files are named [a-z0-9_-]");
         names.Should().OnlyHaveUniqueItems(static n => n.ToUpperInvariant());
@@ -26,15 +26,15 @@ public sealed class ResourcesConfigTests
     }
 
     [Fact]
-    public void ResourcesConfig_EveryFile_IsStrictJsonAndLoadsIntoRepository()
+    public void ResourcesConfig_EveryFile_IsStrictJsonAndLoadsIntoStore()
     {
-        foreach (string file in Directory.GetFiles(s_configDirectory, ConfigRepository.SearchPattern))
+        foreach (string file in Directory.GetFiles(s_configDirectory, GameConfigStore.SearchPattern))
         {
             Action parse = () => ConfigJsonCanonicalizer.Canonicalize(File.ReadAllBytes(file));
             parse.Should().NotThrow($"{Path.GetFileName(file)} must be strict JSON");
         }
 
-        ConfigRepository repository = ConfigRepository.Load(s_configDirectory);
-        repository.Entries.Should().OnlyContain(static e => e.ByteLength <= ConfigProtocolLimits.MaxDocumentBytes);
+        GameConfigStore store = GameConfigStore.Load(s_configDirectory);
+        store.Entries.Should().OnlyContain(static e => e.ByteLength <= ConfigProtocolLimits.MaxDocumentBytes);
     }
 }

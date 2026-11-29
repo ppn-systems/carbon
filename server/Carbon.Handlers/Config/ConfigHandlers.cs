@@ -15,16 +15,16 @@ namespace Carbon.Handlers.Config;
 
 /// <summary>
 /// Server-authoritative config sync (ADR-014): sends the manifest after sign-in and streams the documents
-/// a client asks for. Requests are untrusted and validated by <see cref="ConfigRepository"/>.
+/// a client asks for. Requests are untrusted and validated by <see cref="GameConfigStore"/>.
 /// </summary>
 [PacketHandler("Carbon.Config")]
 public sealed partial class ConfigHandlers
 {
-    private readonly ConfigRepository _config;
+    private readonly GameConfigStore _config;
 
     /// <summary>Initializes a new instance of the <see cref="ConfigHandlers"/> class.</summary>
-    /// <param name="config">Authoritative config repository.</param>
-    public ConfigHandlers(ConfigRepository config) =>
+    /// <param name="config">Authoritative game config store.</param>
+    public ConfigHandlers(GameConfigStore config) =>
         _config = config ?? throw new ArgumentNullException(nameof(config));
 
     /// <summary>
@@ -69,11 +69,11 @@ public sealed partial class ConfigHandlers
     }
 
     /// <summary>Sends the current config manifest to the client behind <paramref name="sender"/>.</summary>
-    /// <param name="config">Authoritative config repository.</param>
+    /// <param name="config">Authoritative game config store.</param>
     /// <param name="sender">Reply channel of a signed-in client.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A task completing when the manifest was sent.</returns>
-    internal static async ValueTask SendManifestAsync(ConfigRepository config, IPacketSender sender, CancellationToken cancellationToken)
+    internal static async ValueTask SendManifestAsync(GameConfigStore config, IPacketSender sender, CancellationToken cancellationToken)
     {
         using ConfigManifest manifest = config.CreateManifest();
         await sender.ReplyAsync(manifest, cancellationToken).ConfigureAwait(false);

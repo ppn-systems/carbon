@@ -196,7 +196,7 @@ internal sealed class MenuBackdrop : IDisposable
         }
 
         ColorRgba tint = MenuPalette.Lerp(new ColorRgba(20, 16, 40, 165), new ColorRgba(6, 10, 28, 200), night);
-        geometry.FillRectangle(new RectangleF(0f, 0f, width, height), MenuPalette.WithAlpha(tint, worldAlpha));
+        geometry.FillRectangle(new RectangleF(0f, 0f, width, height), tint.WithAlphaFactor(worldAlpha));
         const int bands = 24;
         float bandH = MathF.Ceiling(height * 0.3f / bands);
         for (int i = 0; i < bands; i++)
@@ -283,5 +283,5 @@ internal sealed class MenuBackdrop : IDisposable
         return maxX >= view.X && minX <= view.Right && maxY >= view.Y && minY <= view.Bottom;
     }
 
-    private sealed record Prepared(ChunkWorld2D World, Chunk2D[] Chunks, Vector2 Centre, IVectorArtRepository? Art);
+    private sealed record Prepared(ChunkWorld2D World, Chunk2D[] Chunks, Vector2 Centre, IVectorArtStore? Art);
 }

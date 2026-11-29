@@ -97,7 +97,7 @@ public sealed class BuildPaletteAndDragTests
         float tabW = (tabsAvail - (6f * 5f)) / 7f;
         Vector2 ordersTab = new(panel.X + 10f + (6f * (tabW + 5f)) + (tabW * 0.5f), panel.Y + 20f);
         widget.TryHandleClick(ordersTab, world, state, 1280, 720).Should().BeTrue();
-        state.OrdersTabSelected.Should().BeTrue();
+        state.IsOrdersTabSelected.Should().BeTrue();
         state.ToolMode.Should().Be(BuildToolMode.Demolish);
 
         // Close button top-right

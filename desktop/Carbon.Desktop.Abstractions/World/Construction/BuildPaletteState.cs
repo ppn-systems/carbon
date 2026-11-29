@@ -14,7 +14,7 @@ public sealed class BuildPaletteState
     public bool IsOpen { get; set; }
 
     /// <summary>Gets or sets whether the Orders tab (demolish / repair / uninstall / no-roof) is active.</summary>
-    public bool OrdersTabSelected { get; set; }
+    public bool IsOrdersTabSelected { get; set; }
 
     /// <summary>Gets or sets the active structure category tab.</summary>
     public StructureCategory ActiveCategory { get; set; } = StructureCategory.Wall;
@@ -74,14 +74,14 @@ public sealed class BuildPaletteState
     /// <summary>Switches to a structure category tab.</summary>
     public void SelectCategory(StructureCategory category)
     {
-        this.OrdersTabSelected = false;
+        this.IsOrdersTabSelected = false;
         this.ActiveCategory = category;
     }
 
     /// <summary>Selects a blueprint type and resets rotation/draw mode appropriately.</summary>
     public void SelectStructure(StructureType type, StructureCategory category)
     {
-        this.OrdersTabSelected = false;
+        this.IsOrdersTabSelected = false;
         this.ActiveCategory = category;
         this.SelectedStructure = type;
         this.ToolMode = BuildToolMode.Place;
@@ -92,7 +92,7 @@ public sealed class BuildPaletteState
     /// <summary>Activates a non-placement order tool (demolish, repair, uninstall, no-roof).</summary>
     public void SelectOrderTool(BuildToolMode mode)
     {
-        this.OrdersTabSelected = true;
+        this.IsOrdersTabSelected = true;
         this.SelectedStructure = StructureType.None;
         this.ToolMode = mode;
         this.CancelDrag();

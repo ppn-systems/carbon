@@ -102,9 +102,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly PlayerMaterialAdapter _playerMaterials;
     private readonly WorldSimulation _simulation;
     private readonly AoiReplicator _replication;
-    private readonly IChunkDeltaRepository _chunkDeltaRepo;
+    private readonly IChunkDeltaStore _chunkDeltaRepo;
     private readonly ICharacterStore _characterStore;
-    private readonly IBuildPermissionRepository? _buildPermissionRepo;
+    private readonly IBuildPermissionStore? _buildPermissionRepo;
     private readonly IWorldOutboundSink _outboundSink;
     private readonly TimeProvider _time;
     private readonly NeedsService _needs;
@@ -181,7 +181,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         float tileSize,
         float frequency,
         ushort tickRate,
-        IChunkDeltaRepository chunkDeltaRepo,
+        IChunkDeltaStore chunkDeltaRepo,
         ICharacterStore characterStore,
         IWorldOutboundSink outboundSink,
         TimeProvider? time = null,
@@ -191,13 +191,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         StructureCatalog? structureCatalog = null,
         CreatureContent? creatures = null,
         ProgressionConfig? progression = null,
-        ITraderStockRepository? traderStock = null,
+        ITraderStockStore? traderStock = null,
         GameplayEntropy? entropy = null,
         StatusEffectCatalog? statusEffects = null,
         StaminaConfig? stamina = null,
         ILogger? logger = null,
         PropRegrowthRules? propRegrowth = null,
-        IBuildPermissionRepository? buildPermissions = null)
+        IBuildPermissionStore? buildPermissions = null)
     {
         ArgumentNullException.ThrowIfNull(chunkDeltaRepo);
         ArgumentNullException.ThrowIfNull(characterStore);
@@ -574,7 +574,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <inheritdoc/>
-    public EnterWorldResult TryEnterWorld(ulong connectionId, CharacterRecord character)
+    public byte GetZoneTier(float positionX, float positionY) =>
+        WorldProgression.GetZoneTier(
+            this.WorldSeed,
+            (int)MathF.Floor(positionX / this.TileSize),
+            (int)MathF.Floor(positionY / this.TileSize));
+
+    /// <inheritdoc/>
+    public EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character)
     {
         ArgumentNullException.ThrowIfNull(character);
 
@@ -686,7 +693,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.MarkCharacterDirtyLocked(playerState, inventoryChanged: false);
             }
 
-            return new EnterWorldResult(
+            return new EnterWorldOutcome(
                 OpStatus.Ok,
                 networkId,
                 this.WorldSeed,

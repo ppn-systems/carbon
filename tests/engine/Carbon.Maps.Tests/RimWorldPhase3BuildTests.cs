@@ -61,7 +61,7 @@ public sealed class RimWorldPhase3BuildTests
         BuildingGrid grid = new();
         ConstructionLedger ledger = new();
         FakeConstructionEnvironment env = new();
-        BuildingService service = new(grid, ledger, ConstructionFixtures.Catalog, env, new BuildPermissionTable());
+        ConstructionEngine service = new(grid, ledger, ConstructionFixtures.Catalog, env, new BuildPermissionTable());
         BuildActor actor = new(OwnerId, 1, 0, 3);
         FakeInventory inv = new FakeInventory()
             .With("wood_log", 100)
@@ -72,16 +72,16 @@ public sealed class RimWorldPhase3BuildTests
         env.SetBiome(2, 0, BiomeType.DeepOcean);
 
         // Shallow water allows WoodBridge, rejects WoodWall until bridge is built; DeepOcean rejects WoodBridge.
-        service.ValidatePlacement(1, 0, StructureType.WoodBridge, StructureRotation.North).Should().Be(BuildResultCode.Ok);
-        service.ValidatePlacement(2, 0, StructureType.WoodBridge, StructureRotation.North).Should().Be(BuildResultCode.BlockedByWater);
-        service.ValidatePlacement(1, 0, StructureType.WoodWall, StructureRotation.North).Should().Be(BuildResultCode.BlockedByWater);
+        service.ValidatePlacement(1, 0, StructureType.WoodBridge, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
+        service.ValidatePlacement(2, 0, StructureType.WoodBridge, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByWater);
+        service.ValidatePlacement(1, 0, StructureType.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByWater);
 
         service.PlaceBlueprint(actor, 1, 0, StructureType.WoodBridge, StructureRotation.North).IsSuccess.Should().BeTrue();
         service.DeliverMaterials(actor, inv, 1, 0).IsSuccess.Should().BeTrue();
         service.ApplyConstructionWork(actor, 1, 0, 1_000f).Stage.Should().Be(ConstructionStage.Complete);
 
         // Now a structure may be constructed right on top of the completed bridge.
-        service.ValidatePlacement(1, 0, StructureType.WoodWall, StructureRotation.North).Should().Be(BuildResultCode.Ok);
+        service.ValidatePlacement(1, 0, StructureType.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
 
         // Verify fence, barricade, and spike trap passability / speed / trap damage definitions.
         ConstructionFixtures.Catalog.TryGet(StructureType.WoodFence, out StructureDefinition fence).Should().BeTrue();

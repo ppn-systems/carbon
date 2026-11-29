@@ -19,14 +19,13 @@ namespace Carbon.Survival.Stamina;
 /// </remarks>
 public struct StaminaMeter
 {
-    /// <summary>Gets or sets the current stamina.</summary>
-    public float Current { get; set; }
+    /// <summary>Gets the current stamina.</summary>
+    public float Current { get; private set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the body is exhausted (no stamina actions, no sprint). Set it directly only to
-    /// mirror the server's state on a client.
+    /// Gets a value indicating whether the body is exhausted (no stamina actions, no sprint).
     /// </summary>
-    public bool Exhausted { get; set; }
+    public bool Exhausted { get; private set; }
 
     /// <summary>Gets the seconds left before regen starts again.</summary>
     public float RegenDelayRemaining { get; private set; }
@@ -130,6 +129,15 @@ public struct StaminaMeter
         }
 
         this.EndExhaustionIfRecovered(max, config);
+    }
+
+    /// <summary>Synchronizes the meter to an authoritative or clamped stamina and exhaustion state.</summary>
+    /// <param name="current">Stamina value.</param>
+    /// <param name="exhausted">Exhaustion state.</param>
+    public void Sync(float current, bool exhausted)
+    {
+        this.Current = current;
+        this.Exhausted = exhausted;
     }
 
     /// <summary>Refills the meter and clears exhaustion and delay (respawn).</summary>

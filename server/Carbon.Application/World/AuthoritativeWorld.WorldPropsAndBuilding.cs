@@ -143,7 +143,7 @@ public sealed partial class AuthoritativeWorld
             this.StartCooldownLocked(state.Entity, AttackAbilityId, _needs.ScaleAttackCooldown(state.Entity, PlayerActionService.GetAttackCooldownTicks(this.TickRate, state.Stats.AttackSpeedMultiplier)));
 
             _mutationSlotScratch.Clear();
-            PropStrikeResult strike = _props.Strike(state, tileX, tileY, in existing, in activeSlot, replicateToolWear: false, out ItemSlot? toolWear);
+            PropStrikeOutcome strike = _props.Strike(state, tileX, tileY, in existing, in activeSlot, replicateToolWear: false, out ItemSlot? toolWear);
             if (toolWear.HasValue)
             {
                 _mutationSlotScratch.Add((state.Session.SelectedHotbarSlot, toolWear.Value));
@@ -217,7 +217,7 @@ public sealed partial class AuthoritativeWorld
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
 
-            BuildMutationResult result = this.PlaceBlueprintLocked(state, tileX, tileY, structureType, rotation);
+            BuildMutationOutcome result = this.PlaceBlueprintLocked(state, tileX, tileY, structureType, rotation);
             return ConstructionService.ToOutcome(result, _construction.ChunkRevision(tileX, tileY));
         }
     }
@@ -252,28 +252,28 @@ public sealed partial class AuthoritativeWorld
 
             int placedCount = 0;
             uint lastRevision = 0;
-            BuildMutationResult firstFailure = default;
+            BuildMutationOutcome firstFailure = default;
             for (int i = 0; i < tiles.Length; i++)
             {
                 (int tx, int ty) = tiles[i];
                 if (!this.IsWithinInteractRangeLocked(state.Entity, tx, ty) ||
                     !this.HasLineOfSightToTileLocked(state.Entity, tx, ty))
                 {
-                    if (placedCount == 0 && firstFailure.Code == BuildResultCode.Ok)
+                    if (placedCount == 0 && firstFailure.Code == BuildOutcomeCode.Ok)
                     {
-                        firstFailure = BuildMutationResult.Fail(BuildResultCode.OutOfReach);
+                        firstFailure = BuildMutationOutcome.Fail(BuildOutcomeCode.OutOfReach);
                     }
 
                     continue;
                 }
 
-                BuildMutationResult result = this.PlaceBlueprintLocked(state, tx, ty, structureType, rotation, queueBehindActiveJob: placedCount > 0);
+                BuildMutationOutcome result = this.PlaceBlueprintLocked(state, tx, ty, structureType, rotation, queueBehindActiveJob: placedCount > 0);
                 if (result.IsSuccess)
                 {
                     placedCount++;
                     lastRevision = _construction.ChunkRevision(tx, ty);
                 }
-                else if (placedCount == 0 && firstFailure.Code == BuildResultCode.Ok)
+                else if (placedCount == 0 && firstFailure.Code == BuildOutcomeCode.Ok)
                 {
                     firstFailure = result;
                 }
@@ -281,7 +281,7 @@ public sealed partial class AuthoritativeWorld
 
             return placedCount > 0
                 ? new WorldMutationOutcome(OpStatus.Ok, lastRevision)
-                : ConstructionService.ToOutcome(firstFailure.Code == BuildResultCode.Ok ? BuildMutationResult.Fail(BuildResultCode.InvalidArgument) : firstFailure, 0);
+                : ConstructionService.ToOutcome(firstFailure.Code == BuildOutcomeCode.Ok ? BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument) : firstFailure, 0);
         }
     }
 
@@ -308,7 +308,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             _playerMaterials.Bind(state);
-            BuildMutationResult result = _construction.Demolish(actor, state.Build, _playerMaterials, tileX, tileY, _construction.WorkPerTick(this.TickRate));
+            BuildMutationOutcome result = _construction.Demolish(actor, state.Build, _playerMaterials, tileX, tileY, _construction.WorkPerTick(this.TickRate));
             return ConstructionService.ToOutcome(result, _construction.ChunkRevision(tileX, tileY));
         }
     }
@@ -332,7 +332,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             _playerMaterials.Bind(state);
-            BuildMutationResult result = _construction.Repair(actor, state.Build, _playerMaterials, tileX, tileY, _construction.WorkPerTick(this.TickRate));
+            BuildMutationOutcome result = _construction.Repair(actor, state.Build, _playerMaterials, tileX, tileY, _construction.WorkPerTick(this.TickRate));
             return ConstructionService.ToOutcome(result, _construction.ChunkRevision(tileX, tileY));
         }
     }
@@ -356,7 +356,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             _playerMaterials.Bind(state);
-            BuildMutationResult result = _construction.Uninstall(actor, state.Build, _playerMaterials, tileX, tileY, out _);
+            BuildMutationOutcome result = _construction.Uninstall(actor, state.Build, _playerMaterials, tileX, tileY, out _);
 
             return ConstructionService.ToOutcome(result, _construction.ChunkRevision(tileX, tileY));
         }
@@ -446,8 +446,8 @@ public sealed partial class AuthoritativeWorld
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
 
-            BuildResultCode code = _construction.SetNoRoof(actor, tileX, tileY, noRoof);
-            return ConstructionService.ToOutcome(BuildMutationResult.Fail(code) with
+            BuildOutcomeCode code = _construction.SetNoRoof(actor, tileX, tileY, noRoof);
+            return ConstructionService.ToOutcome(BuildMutationOutcome.Fail(code) with
             {
                 Code = code,
                 AnchorX = tileX,
@@ -706,7 +706,7 @@ public sealed partial class AuthoritativeWorld
 
     // Construction (folded from AuthoritativeWorld.Construction.cs):
     // Server-authoritative construction: every place / cancel / deconstruct / damage request goes through
-    // BuildingService (RimWorld-style lifecycle, see docs/building.md). Builders keep one job that
+    // ConstructionEngine (RimWorld-style lifecycle, see docs/building.md). Builders keep one job that
     // advances each fixed tick while they stay within reach.
 
     /// <summary>Gets the structure definitions used by the server.</summary>
@@ -722,7 +722,7 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    internal BuildResultCode DamageStructureFromMonster(int tileX, int tileY, float damage)
+    internal BuildOutcomeCode DamageStructureFromMonster(int tileX, int tileY, float damage)
     {
         lock (_gate)
         {
@@ -773,11 +773,11 @@ public sealed partial class AuthoritativeWorld
     /// <summary>
     /// Places a blueprint for <paramref name="state"/>, delivers what the player carries and makes it the player's build job.
     /// </summary>
-    private BuildMutationResult PlaceBlueprintLocked(PlayerState state, int tileX, int tileY, StructureType type, StructureRotation rotation, bool queueBehindActiveJob = false)
+    private BuildMutationOutcome PlaceBlueprintLocked(PlayerState state, int tileX, int tileY, StructureType type, StructureRotation rotation, bool queueBehindActiveJob = false)
     {
         if (!this.TryGetBuildActorLocked(state, out BuildActor actor))
         {
-            return BuildMutationResult.Fail(BuildResultCode.PermissionDenied);
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
         }
 
         _playerMaterials.Bind(state);

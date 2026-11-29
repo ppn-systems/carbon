@@ -176,7 +176,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         _structures.TryGetValue((worldTileX, worldTileY), out StructureTile structure) && structure.SupportsRoof;
 
     /// <inheritdoc/>
-    public PlacementValidationResult TryPlaceStructure(
+    public PlacementValidationOutcome TryPlaceStructure(
         int worldTileX,
         int worldTileY,
         StructureType structureType,
@@ -187,8 +187,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         TerrainAffordance affordance = BuildingFoundation.GetAffordance(biome);
         bool hasExistingStructure = _structures.ContainsKey((worldTileX, worldTileY));
 
-        PlacementValidationResult result = BuildingFoundation.ValidatePlacement(affordance, structureType, hasNaturalSolidProp, hasExistingStructure);
-        if (result != PlacementValidationResult.Success)
+        PlacementValidationOutcome result = BuildingFoundation.ValidatePlacement(affordance, structureType, hasNaturalSolidProp, hasExistingStructure);
+        if (result != PlacementValidationOutcome.Success)
         {
             placedStructure = StructureTile.Empty;
             return result;
@@ -211,7 +211,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         this.UpdateNeighborConnectivity(worldTileX, worldTileY);
         _onStructureChanged?.Invoke(worldTileX, worldTileY, blueprint);
 
-        return PlacementValidationResult.Success;
+        return PlacementValidationOutcome.Success;
     }
 
     /// <inheritdoc/>
@@ -437,12 +437,12 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     }
 
     /// <inheritdoc/>
-    public bool ResolveAabbCollision(ref Vector2 position, in AABB2D localBox, float tileSize, out Vector2 pushNormal)
+    public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, float tileSize, out Vector2 pushNormal)
     {
         pushNormal = Vector2.Zero;
         bool collided = false;
 
-        AABB2D worldBox = localBox.Offset(position);
+        Aabb2D worldBox = localBox.Offset(position);
         int minTx = (int)MathF.Floor(worldBox.Min.X / tileSize);
         int maxTx = (int)MathF.Floor(worldBox.Max.X / tileSize);
         int minTy = (int)MathF.Floor(worldBox.Min.Y / tileSize);
@@ -459,7 +459,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
                 float boxMinX = tx * tileSize;
                 float boxMinY = ty * tileSize;
-                AABB2D tileBox = new(new Vector2(boxMinX, boxMinY), new Vector2(boxMinX + tileSize, boxMinY + tileSize));
+                Aabb2D tileBox = new(new Vector2(boxMinX, boxMinY), new Vector2(boxMinX + tileSize, boxMinY + tileSize));
                 if (EntitySeparation.ResolveStaticAabb(ref position, in localBox, in tileBox, ref pushNormal))
                 {
                     collided = true;

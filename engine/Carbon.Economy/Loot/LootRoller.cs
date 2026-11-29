@@ -34,7 +34,7 @@ public static class LootRoller
     /// <param name="pity">Looter's bad-luck protection state (updated by the roll).</param>
     /// <param name="output">Buffer receiving item stacks (duplicates are merged); size it with <see cref="LootTable.MaxDrops"/>.</param>
     /// <returns>Item count written plus gold and diamonds to credit.</returns>
-    public static LootRollResult Roll(
+    public static LootRollOutcome Roll(
         LootTable table,
         in LootContext context,
         ref DeterministicRandom random,
@@ -95,7 +95,7 @@ public static class LootRoller
 
         long gold = RollGold(table, context, ref random);
         int diamonds = RollDiamond(table, context, ref random, ref pity, out bool pityTriggered);
-        return new LootRollResult(count, gold, diamonds, truncated, pityTriggered);
+        return new LootRollOutcome(count, gold, diamonds, truncated, pityTriggered);
     }
 
     private static long RollGold(LootTable table, in LootContext context, ref DeterministicRandom random)

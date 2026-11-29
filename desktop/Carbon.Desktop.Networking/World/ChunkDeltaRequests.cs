@@ -69,10 +69,10 @@ internal sealed class ChunkDeltaRequests
     /// arrive live.
     /// </summary>
     /// <param name="key">The chunk's packed key.</param>
-    /// <param name="result">How it ended.</param>
-    public void Completed(long key, ChunkRequestResult result)
+    /// <param name="outcome">How it ended.</param>
+    public void Completed(long key, ChunkRequestOutcome outcome)
     {
-        if (result == ChunkRequestResult.Delta)
+        if (outcome == ChunkRequestOutcome.Delta)
         {
             return;
         }

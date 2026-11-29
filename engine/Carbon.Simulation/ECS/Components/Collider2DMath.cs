@@ -15,9 +15,9 @@ public static class Collider2DMath
     /// </summary>
     /// <param name="collider">The collider component.</param>
     /// <param name="worldPosition">Entity world position.</param>
-    /// <returns>World-space <see cref="AABB2D"/> bounds.</returns>
-    public static AABB2D GetWorldAabb(in Collider2D collider, Vector2 worldPosition) =>
+    /// <returns>World-space <see cref="Aabb2D"/> bounds.</returns>
+    public static Aabb2D GetWorldAabb(in Collider2D collider, Vector2 worldPosition) =>
         collider.Kind == ColliderKind.Circle
-            ? AABB2D.FromCenterSize(worldPosition, new Vector2(collider.Radius * 2f, collider.Radius * 2f))
+            ? Aabb2D.FromCenterSize(worldPosition, new Vector2(collider.Radius * 2f, collider.Radius * 2f))
             : collider.Box.Offset(worldPosition);
 }

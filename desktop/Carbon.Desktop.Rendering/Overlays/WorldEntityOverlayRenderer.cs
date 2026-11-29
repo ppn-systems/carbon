@@ -33,7 +33,7 @@ internal sealed class WorldEntityOverlayRenderer
     public void DrawGeometry(
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         CombatFeedbackTracker feedback,
         CameraRig2D cameraRig,
         ReadOnlySpan<DamagedPropHudMarker> damagedProps,
@@ -183,7 +183,7 @@ internal sealed class WorldEntityOverlayRenderer
         SpriteBatch spriteBatch,
         BitmapFont font,
         IWorldReadModel world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         CombatFeedbackTracker feedback,
         CameraRig2D cameraRig,
         int viewportWidth,
@@ -266,7 +266,7 @@ internal sealed class WorldEntityOverlayRenderer
         }
     }
 
-    private static Vector2 ResolveHeadCrownWorld(in RemoteEntityView remote, IVectorArtRepository? art, RaceCatalog? races)
+    private static Vector2 ResolveHeadCrownWorld(in RemoteEntityView remote, IVectorArtStore? art, RaceCatalog? races)
     {
         float radius = remote.Radius > 0f ? remote.Radius : 7f;
         float footY = remote.Position.Y + radius;
@@ -291,7 +291,7 @@ internal sealed class WorldEntityOverlayRenderer
         return new Vector2(remote.Position.X, footY - worldHeight - 4f);
     }
 
-    private static ColorRgba ResolveEntityAccent(in RemoteEntityView remote, IVectorArtRepository? art)
+    private static ColorRgba ResolveEntityAccent(in RemoteEntityView remote, IVectorArtStore? art)
     {
         if (art is not null)
         {

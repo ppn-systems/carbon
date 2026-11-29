@@ -52,7 +52,7 @@ public interface IAuthService
     /// <c>invalid_look</c> when <paramref name="look"/> names a race, body type or option choice <c>races.json</c> does
     /// not define (ADR-042).
     /// </summary>
-    Task<CharacterCreateResult> CreateCharacterAsync(
+    Task<CharacterCreateOutcome> CreateCharacterAsync(
         Guid accountId,
         string characterName,
         CharacterLook look,

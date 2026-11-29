@@ -125,7 +125,7 @@ internal sealed class StaminaService
     /// Advances one fixed tick using shared <see cref="StaminaTick.Step"/> rules (ADR-032, ADR-033, DUP-5):
     /// sprint drain takes priority over swimming strokes, otherwise regenerates after the delay.
     /// </summary>
-    public StaminaTickResult StepTick(
+    public StaminaTickOutcome StepTick(
         PlayerState state,
         float deltaSeconds,
         bool wantsSprint,
@@ -146,7 +146,7 @@ internal sealed class StaminaService
             hunger,
             effectScale,
             state.IsDead);
-        StaminaTickResult result = StaminaTick.Step(ref state.Stamina, this.Config, in input);
+        StaminaTickOutcome result = StaminaTick.Step(ref state.Stamina, this.Config, in input);
         if (result.Drained)
         {
             state.StatsDirty = true;

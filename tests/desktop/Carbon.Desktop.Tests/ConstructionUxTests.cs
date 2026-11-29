@@ -75,8 +75,8 @@ public sealed class ConstructionUxTests
     [Fact]
     public void Describe_EveryBuildResultCode_HasADistinctLabel()
     {
-        BuildResultCode[] codes = Enum.GetValues<BuildResultCode>();
-        string[] labels = [.. codes.Select(BuildResultText.Describe)];
+        BuildOutcomeCode[] codes = Enum.GetValues<BuildOutcomeCode>();
+        string[] labels = [.. codes.Select(BuildOutcomeText.Describe)];
 
         labels.Should().OnlyContain(l => !string.IsNullOrWhiteSpace(l));
         labels.Distinct().Count().Should().Be(codes.Length, "players must be able to tell the rules apart");

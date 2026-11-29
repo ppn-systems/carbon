@@ -52,7 +52,7 @@ public sealed class HudUiScaleTests : IDisposable
 
     public HudUiScaleTests()
     {
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtRepository>(), _state, _ui);
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), _state, _ui);
         _ui.Choice = null; // Auto, whatever the machine's settings.ini says
         _hud.Settings.ShowMinimap = true; // Deterministic regardless of the machine's settings.ini
     }
@@ -247,7 +247,7 @@ public sealed class HudUiScaleTests : IDisposable
         flow.Ui.Resize(1920, 1080);
         _ = flow.Ui.Font;
 
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtRepository>(), new HudUiState(), flow.Ui);
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), new HudUiState(), flow.Ui);
         hud.UiScale.Should().BeSameAs(flow.Ui, "the world's HUD draws with the menus' scale");
         flow.Ui.EnsureFonts(() => throw new InvalidOperationException("a second font cache"));
         _ = hud.UiScale.Font;

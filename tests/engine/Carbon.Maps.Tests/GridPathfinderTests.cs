@@ -83,7 +83,7 @@ public sealed class GridPathfinderTests
         (int sx, int sy) = world.SpawnTile;
 
         Assert.Equal(
-            PlacementValidationResult.Success,
+            PlacementValidationOutcome.Success,
             world.Buildings.TryPlaceStructure(sx + 2, sy, StructureType.WoodDoor, BiomeType.LushPlains, false, out _));
 
         Ray2D ray = new(new Vector2((sx + 0.5f) * 32f, (sy + 0.5f) * 32f), Vector2.UnitX, maxDistance: 128f);

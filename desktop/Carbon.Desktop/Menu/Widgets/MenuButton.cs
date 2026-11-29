@@ -102,7 +102,7 @@ internal sealed class MenuButton
         {
             // Top bevel: a faint light edge that brightens on hover and disappears when pressed.
             float bevel = (0.10f + (0.16f * this.HotAmount)) * (1f - this.PressAmount);
-            batch.FillRectangle(new RectangleF(b.X + 6f, b.Y + 3f, b.Width - 12f, 2f), MenuPalette.WithAlpha(ColorRgba.White, bevel));
+            batch.FillRectangle(new RectangleF(b.X + 6f, b.Y + 3f, b.Width - 12f, 2f), ColorRgba.White.WithAlphaFactor(bevel));
         }
 
         if (this.IsFocused && this.IsEnabled)
@@ -135,7 +135,7 @@ internal sealed class MenuButton
         ArgumentNullException.ThrowIfNull(batch);
         float pulse = 0.85f + (0.15f * MathF.Sin(time * 4f));
         RectangleF ring = new(bounds.X - 4f, bounds.Y - 4f, bounds.Width + 8f, bounds.Height + 8f);
-        batch.DrawRectangle(in ring, MenuPalette.WithAlpha(MenuPalette.FocusRing, pulse), 2f);
+        batch.DrawRectangle(in ring, MenuPalette.FocusRing.WithAlphaFactor(pulse), 2f);
     }
 
     /// <summary>Moves <paramref name="value"/> toward <paramref name="target"/> at a rate that covers 0→1 in <paramref name="seconds"/>.</summary>

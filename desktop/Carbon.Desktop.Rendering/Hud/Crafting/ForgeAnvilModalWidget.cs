@@ -246,7 +246,7 @@ internal sealed class ForgeAnvilModalWidget
     public void DrawGeometry(
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         int viewportWidth,
         int viewportHeight)
     {

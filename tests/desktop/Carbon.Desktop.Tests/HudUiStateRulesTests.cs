@@ -33,12 +33,12 @@ public sealed class HudUiStateRulesTests : IDisposable
     private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
 
     // The rules live on HudUiState; OpenSettings and the minimap wheel stay on the renderer, which reads the same state.
-    public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtRepository>(), _state);
+    public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), _state);
 
     [Fact]
     public void NewHud_StartsVisibleWithNoWindowOpen()
     {
-        _state.Visible.Should().BeTrue();
+        _state.IsVisible.Should().BeTrue();
         _state.HasActiveModal.Should().BeFalse();
         _state.ShowPlayerModal.Should().BeFalse();
         _state.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
@@ -223,9 +223,9 @@ public sealed class HudUiStateRulesTests : IDisposable
         _hud.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a window takes the wheel");
         _state.ShowForgeModal = false;
 
-        _state.Visible = false;
+        _state.IsVisible = false;
         _hud.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden HUD takes nothing");
-        _state.Visible = true;
+        _state.IsVisible = true;
 
         _hud.Settings.ShowMinimap = false;
         _hud.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden minimap takes nothing");

@@ -5,7 +5,7 @@ using Carbon.Maps.Data;
 namespace Carbon.Maps.Building.Construction;
 
 /// <summary>
-/// Port giving <see cref="BuildingService"/> read access to terrain, natural props and live entities for placement rules.
+/// Port giving <see cref="ConstructionEngine"/> read access to terrain, natural props and live entities for placement rules.
 /// </summary>
 public interface IConstructionEnvironment
 {

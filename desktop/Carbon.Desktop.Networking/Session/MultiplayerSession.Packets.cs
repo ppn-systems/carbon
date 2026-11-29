@@ -739,7 +739,7 @@ public sealed partial class MultiplayerSession
         TcpSession? tcp = _tcpSession;
         if (tcp is null || !tcp.IsConnected)
         {
-            _chunkRequests.Completed(key, ChunkRequestResult.Failed);
+            _chunkRequests.Completed(key, ChunkRequestOutcome.Failed);
             return;
         }
 
@@ -769,11 +769,11 @@ public sealed partial class MultiplayerSession
                 this.PostWorldMutation(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta));
             }
 
-            _chunkRequests.Completed(key, receivedDelta ? ChunkRequestResult.Delta : ChunkRequestResult.NoDelta);
+            _chunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _chunkRequests.Completed(key, ChunkRequestResult.Failed);
+            _chunkRequests.Completed(key, ChunkRequestOutcome.Failed);
         }
     }
 
@@ -872,7 +872,7 @@ public sealed partial class MultiplayerSession
         lock (_worldGate)
         {
             uint xpGain = _local.ApplyStatsSync(pkt);
-            _stamina.Current = pkt.CurrentStamina;
+            _stamina.SyncCurrent(pkt.CurrentStamina);
 
             Vector2 localPos = _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
                 ? _simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset

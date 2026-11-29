@@ -726,7 +726,7 @@ public sealed partial class MultiplayerSession : IWorldSession
 
             if (_hasServerReconcile && _simulation!.Entities.IsAlive(_localPlayer))
             {
-                ReconciliationResult result = _reconciler.Reconcile(
+                ReconciliationOutcome result = _reconciler.Reconcile(
                     _pendingServerAckTick,
                     _pendingServerReconcile,
                     _pendingServerVelocity,

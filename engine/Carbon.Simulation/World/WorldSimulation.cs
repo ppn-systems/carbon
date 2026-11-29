@@ -122,17 +122,6 @@ public sealed class WorldSimulation
     }
 
     /// <summary>
-    /// Unregisters a previously registered simulation system.
-    /// </summary>
-    /// <param name="system">The system instance to remove.</param>
-    /// <returns><see langword="true"/> if removed; otherwise, <see langword="false"/>.</returns>
-    public bool UnregisterSystem(ISimulationSystem system)
-    {
-        ArgumentNullException.ThrowIfNull(system);
-        return _systems.Remove(system);
-    }
-
-    /// <summary>
     /// Publishes an unmanaged event struct to the current frame/tick event buffer.
     /// </summary>
     /// <typeparam name="T">Unmanaged event struct type.</typeparam>
@@ -501,7 +490,7 @@ public sealed class WorldSimulation
         Entity entity = _entities.CreateEntity();
         Transform2D transform = new(position);
         Collider2D collider = Collider2D.CreateCircle(radius);
-        AABB2D bounds = Collider2DMath.GetWorldAabb(in collider, position);
+        Aabb2D bounds = Collider2DMath.GetWorldAabb(in collider, position);
         _entities.SetTransform(entity, in transform);
         _entities.SetPreviousTransform(entity, new PreviousTransform2D(transform.Position, transform.Rotation));
         _entities.SetCollider(entity, in collider);
@@ -768,15 +757,6 @@ public sealed class WorldSimulation
 
                     break;
 
-                case SimulationCommandKind.SetVelocity:
-                    if (_entities.IsAlive(cmd.Entity) && _entities.HasVelocity(cmd.Entity))
-                    {
-                        _entities.GetVelocity(cmd.Entity).Linear = cmd.Vector;
-                        this.MarkDirty(cmd.Entity, EntityDirtyMask.Velocity);
-                    }
-
-                    break;
-
                 case SimulationCommandKind.Teleport:
                     if (_entities.IsAlive(cmd.Entity) && _entities.HasTransform(cmd.Entity))
                     {
@@ -785,17 +765,13 @@ public sealed class WorldSimulation
                         _entities.SetPreviousTransform(cmd.Entity, new PreviousTransform2D(cmd.Vector, transform.Rotation));
                         if (_entities.HasCollider(cmd.Entity))
                         {
-                            AABB2D bounds = Collider2DMath.GetWorldAabb(in _entities.GetCollider(cmd.Entity), cmd.Vector);
+                            Aabb2D bounds = Collider2DMath.GetWorldAabb(in _entities.GetCollider(cmd.Entity), cmd.Vector);
                             _ = _spatialGrid.Update(cmd.Entity.Id, in bounds);
                         }
 
                         this.MarkDirty(cmd.Entity, EntityDirtyMask.Transform);
                     }
 
-                    break;
-
-                case SimulationCommandKind.Despawn:
-                    this.DespawnEntity(cmd.Entity);
                     break;
 
                 case SimulationCommandKind.None:

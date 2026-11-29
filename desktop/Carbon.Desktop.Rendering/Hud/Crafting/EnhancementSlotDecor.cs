@@ -47,7 +47,7 @@ internal static class EnhancementSlotDecor
             {
                 float grow = ring * MathF.Max(1.5f, 1.6f * scale);
                 RectangleF r = new(rect.X - grow, rect.Y - grow, rect.Width + (grow * 2f), rect.Height + (grow * 2f));
-                batch.DrawRectangle(r, EnhancementTierStyles.Fade(style.Glow, pulse / ring), MathF.Max(1.5f, 1.6f * scale));
+                batch.DrawRectangle(r, style.Glow.WithAlphaFactor(pulse / ring), MathF.Max(1.5f, 1.6f * scale));
             }
         }
 
@@ -61,12 +61,12 @@ internal static class EnhancementSlotDecor
             float right = MathF.Min(rect.Right - 2f, x + bandW);
             if (right > left)
             {
-                batch.FillRectangle(new RectangleF(left, rect.Y + 2f, right - left, rect.Height - 4f), EnhancementTierStyles.Fade(style.Accent, 0.16f));
+                batch.FillRectangle(new RectangleF(left, rect.Y + 2f, right - left, rect.Height - 4f), style.Accent.WithAlphaFactor(0.16f));
                 float coreL = MathF.Max(left, x + (bandW * 0.4f));
                 float coreR = MathF.Min(right, x + (bandW * 0.6f));
                 if (coreR > coreL)
                 {
-                    batch.FillRectangle(new RectangleF(coreL, rect.Y + 2f, coreR - coreL, rect.Height - 4f), EnhancementTierStyles.Fade(style.Accent, 0.22f));
+                    batch.FillRectangle(new RectangleF(coreL, rect.Y + 2f, coreR - coreL, rect.Height - 4f), style.Accent.WithAlphaFactor(0.22f));
                 }
             }
         }

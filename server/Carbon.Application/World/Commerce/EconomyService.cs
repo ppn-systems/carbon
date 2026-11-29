@@ -96,7 +96,7 @@ internal sealed class EconomyService
         DeterministicRandom random = LootRoller.CreateRandom(_entropy.KeyAt(tick), tick, victimNetworkId);
         LootPityState pity = killer.LootPity;
         Span<LootDrop> drops = stackalloc LootDrop[MaxLootStacksPerKill];
-        LootRollResult result = LootRoller.Roll(table, context, ref random, ref pity, drops);
+        LootRollOutcome result = LootRoller.Roll(table, context, ref random, ref pity, drops);
         killer.LootPity = pity;
 
         LootClaim claim = this.CreateKillClaim(economy.Config.GroundLoot, killer.Session, tick);

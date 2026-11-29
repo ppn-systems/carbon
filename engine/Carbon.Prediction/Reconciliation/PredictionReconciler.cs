@@ -52,8 +52,8 @@ public sealed class PredictionReconciler
     /// <param name="simulation">Local world simulation hosting the predicted entity and physics provider.</param>
     /// <param name="localEntity">Local player entity handle.</param>
     /// <param name="errorThreshold">Maximum allowable position error before triggering rewind + replay.</param>
-    /// <returns>The <see cref="ReconciliationResult"/>.</returns>
-    public ReconciliationResult Reconcile(
+    /// <returns>The <see cref="ReconciliationOutcome"/>.</returns>
+    public ReconciliationOutcome Reconcile(
         uint authoritativeTick,
         Vector2 authoritativePosition,
         Vector2 authoritativeVelocity,
@@ -66,7 +66,7 @@ public sealed class PredictionReconciler
 
         if (!simulation.Entities.IsAlive(localEntity) || !simulation.Entities.HasTransform(localEntity))
         {
-            return new ReconciliationResult(false, authoritativePosition, Vector2.Zero);
+            return new ReconciliationOutcome(false, authoritativePosition, Vector2.Zero);
         }
 
         while (!_history.IsEmpty && _history[0].Tick < authoritativeTick)
@@ -78,7 +78,7 @@ public sealed class PredictionReconciler
 
         if (_history.IsEmpty || _history[0].Tick != authoritativeTick)
         {
-            return new ReconciliationResult(false, currentPos, Vector2.Zero);
+            return new ReconciliationOutcome(false, currentPos, Vector2.Zero);
         }
 
         PredictedTickRecord acknowledged = _history[0];
@@ -87,7 +87,7 @@ public sealed class PredictionReconciler
         float errorSq = Vector2.DistanceSquared(acknowledged.PredictedPosition, authoritativePosition);
         if (errorSq <= errorThreshold * errorThreshold)
         {
-            return new ReconciliationResult(false, currentPos, Vector2.Zero);
+            return new ReconciliationOutcome(false, currentPos, Vector2.Zero);
         }
 
         // Misprediction detected: rewind to authoritative state and replay remaining unacknowledged ticks
@@ -133,11 +133,11 @@ public sealed class PredictionReconciler
 
         if (hasCol)
         {
-            AABB2D bounds = Collider2DMath.GetWorldAabb(in col, pos);
+            Aabb2D bounds = Collider2DMath.GetWorldAabb(in col, pos);
             _ = simulation.SpatialGrid.Update(localEntity.Id, in bounds);
         }
 
-        return new ReconciliationResult(true, pos, oldPredictedPos - pos);
+        return new ReconciliationOutcome(true, pos, oldPredictedPos - pos);
     }
 
     /// <summary>

@@ -146,7 +146,7 @@ public sealed class PlayerDeathStateTests
         CharacterRecord saved = f.Snapshot();
         f.World.LeaveWorld(VictimConn).Should().BeTrue();
 
-        EnterWorldResult reentered = f.World.TryEnterWorld(901UL, saved);
+        EnterWorldOutcome reentered = f.World.TryEnterWorld(901UL, saved);
 
         reentered.Status.Should().Be(OpStatus.Ok);
         reentered.CurrentHealth.Should().Be(reentered.MaxHealth, "a character saved dead respawns on its next login");
@@ -185,7 +185,7 @@ public sealed class PlayerDeathStateTests
                 32f,
                 0.0008f,
                 30,
-                Substitute.For<IChunkDeltaRepository>(),
+                Substitute.For<IChunkDeltaStore>(),
                 Substitute.For<ICharacterStore>(),
                 sink,
                 new FixedTime(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
@@ -211,7 +211,7 @@ public sealed class PlayerDeathStateTests
                 CurrentMana = 3f,
                 CurrentStamina = 2f,
             };
-            EnterWorldResult entered = world.TryEnterWorld(VictimConn, victim);
+            EnterWorldOutcome entered = world.TryEnterWorld(VictimConn, victim);
             entered.Status.Should().Be(OpStatus.Ok);
             DeathFixture f = new(world, sink, victim) { VictimNetworkId = entered.PlayerNetworkId, Killer = mob };
 

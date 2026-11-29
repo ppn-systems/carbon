@@ -29,7 +29,7 @@ public sealed class ChunkDeltaRequestsTests
         ChunkDeltaRequests requests = new();
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
         _ = requests.Collect(0, 0, keys);
-        requests.Completed(Chunk2D.PackKey(2, 0), ChunkRequestResult.NoDelta);
+        requests.Completed(Chunk2D.PackKey(2, 0), ChunkRequestOutcome.NoDelta);
 
         requests.Collect(0, 0, keys).Should().Be(0);
     }
@@ -43,7 +43,7 @@ public sealed class ChunkDeltaRequestsTests
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
         _ = requests.Collect(0, 0, keys);
         long refused = Chunk2D.PackKey(2, 0);
-        requests.Completed(refused, ChunkRequestResult.NoDelta);
+        requests.Completed(refused, ChunkRequestOutcome.NoDelta);
 
         int count = requests.Collect(1, 0, keys);
 
@@ -58,7 +58,7 @@ public sealed class ChunkDeltaRequestsTests
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
         _ = requests.Collect(0, 0, keys);
         long loaded = Chunk2D.PackKey(2, 0);
-        requests.Completed(loaded, ChunkRequestResult.Delta);
+        requests.Completed(loaded, ChunkRequestOutcome.Delta);
 
         _ = requests.Collect(5, 0, keys);
         int count = requests.Collect(0, 0, keys);
@@ -73,7 +73,7 @@ public sealed class ChunkDeltaRequestsTests
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
         _ = requests.Collect(0, 0, keys);
         long failed = Chunk2D.PackKey(1, 1);
-        requests.Completed(failed, ChunkRequestResult.Failed);
+        requests.Completed(failed, ChunkRequestOutcome.Failed);
 
         requests.Collect(0, 0, keys).Should().Be(0, "not in the same chunk");
         int count = requests.Collect(0, 1, keys);

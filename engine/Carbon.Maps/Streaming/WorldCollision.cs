@@ -202,12 +202,12 @@ internal sealed class WorldCollision
     /// <summary>
     /// Performs zero-allocation AABB collision resolution against terrain, cliffs, props, landmarks, and buildings.
     /// </summary>
-    public bool ResolveAabb(ref Vector2 position, in AABB2D localBox, out Vector2 pushNormal)
+    public bool ResolveAabb(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal)
     {
         pushNormal = Vector2.Zero;
         bool collided = false;
 
-        AABB2D worldBox = localBox.Offset(position);
+        Aabb2D worldBox = localBox.Offset(position);
         int minTileX = (int)MathF.Floor(worldBox.Min.X / _tileSize);
         int maxTileX = (int)MathF.Floor(worldBox.Max.X / _tileSize);
         int minTileY = (int)MathF.Floor(worldBox.Min.Y / _tileSize);
@@ -240,7 +240,7 @@ internal sealed class WorldCollision
 
                 float tileMinX = tx * _tileSize;
                 float tileMinY = ty * _tileSize;
-                AABB2D tileBox = new(new Vector2(tileMinX, tileMinY), new Vector2(tileMinX + _tileSize, tileMinY + _tileSize));
+                Aabb2D tileBox = new(new Vector2(tileMinX, tileMinY), new Vector2(tileMinX + _tileSize, tileMinY + _tileSize));
                 if (EntitySeparation.ResolveStaticAabb(ref position, in localBox, in tileBox, ref pushNormal))
                 {
                     collided = true;
@@ -352,7 +352,7 @@ internal sealed class WorldCollision
 
             if (blocked)
             {
-                AABB2D tileBox = new(
+                Aabb2D tileBox = new(
                     new Vector2(tx * _tileSize, ty * _tileSize),
                     new Vector2((tx + 1) * _tileSize, (ty + 1) * _tileSize));
                 if (Raycaster2D.IntersectAABB(in boundedRay, in tileBox, out RaycastHit2D tileHit) && tileHit.Distance <= bestDist)

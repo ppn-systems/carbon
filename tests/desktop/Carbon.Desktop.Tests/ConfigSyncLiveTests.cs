@@ -66,12 +66,12 @@ public sealed class ConfigSyncLiveTests
                 hostOptions.TileSize,
                 hostOptions.Frequency,
                 hostOptions.TickRate,
-                new SqliteChunkDeltaRepository(dbFactory),
+                new SqliteChunkDeltaStore(dbFactory),
                 characters,
                 outboundSink);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
-            ConfigRepository config = ConfigRepository.Load(configDir);
+            GameConfigStore config = GameConfigStore.Load(configDir);
             NetworkApplication app = Startup.Build(hostOptions, authService, world, transportRegistry, NullLogger.Instance, config);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 

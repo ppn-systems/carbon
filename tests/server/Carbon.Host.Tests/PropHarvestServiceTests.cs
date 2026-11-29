@@ -36,7 +36,7 @@ public sealed class PropHarvestServiceTests
         (int tx, int ty, MapProp prop) = h.FindDestructibleProp();
         ItemSlot strongestTool = h.StrongestToolFor(prop);
 
-        PropStrikeResult last = default;
+        PropStrikeOutcome last = default;
         for (int i = 0; i < 200 && !last.Prop.Destructibility.IsDestroyed; i++)
         {
             _ = h.Chunks.TryGetPropAt(tx, ty, out MapProp current);
@@ -56,7 +56,7 @@ public sealed class PropHarvestServiceTests
         Harness h = new();
         (int tx, int ty, MapProp prop) = h.FindDestructibleProp(minimumTier: 2);
 
-        PropStrikeResult strike = h.Props.Strike(h.Player, tx, ty, in prop, ItemSlot.Empty, replicateToolWear: false, out ItemSlot? wear);
+        PropStrikeOutcome strike = h.Props.Strike(h.Player, tx, ty, in prop, ItemSlot.Empty, replicateToolWear: false, out ItemSlot? wear);
 
         strike.Damaged.Should().BeFalse();
         strike.Prop.Should().Be(prop);
@@ -87,7 +87,7 @@ public sealed class PropHarvestServiceTests
         (int tx, int ty, MapProp prop) = h.FindDestructibleProp();
         ItemSlot tool = h.StrongestToolFor(prop);
 
-        PropStrikeResult last = default;
+        PropStrikeOutcome last = default;
         for (int i = 0; i < 200 && !last.Prop.Destructibility.IsDestroyed; i++)
         {
             _ = h.Chunks.TryGetPropAt(tx, ty, out MapProp current);

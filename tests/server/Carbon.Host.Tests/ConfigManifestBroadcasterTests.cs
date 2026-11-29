@@ -22,7 +22,7 @@ public sealed class ConfigManifestBroadcasterTests
     [Fact]
     public async Task BroadcastManifestAsync_WhenHubIsNotBroadcasterAndSendThrows_LogsWarningWithoutNullReference()
     {
-        ConfigRepository config = ConfigRepository.CreateEmpty();
+        GameConfigStore config = GameConfigStore.CreateEmpty();
         SessionTransportRegistry transports = new();
         RecordingLogger logger = new();
         ConfigManifestBroadcaster broadcaster = new(config, transports, logger, static () => null);
@@ -48,7 +48,7 @@ public sealed class ConfigManifestBroadcasterTests
     [Fact]
     public async Task BroadcastManifestAsync_WhenHubIsNotBroadcaster_PushesOnlyToAuthenticatedConnections()
     {
-        ConfigRepository config = ConfigRepository.CreateEmpty();
+        GameConfigStore config = GameConfigStore.CreateEmpty();
         SessionTransportRegistry transports = new();
         RecordingLogger logger = new();
         ConfigManifestBroadcaster broadcaster = new(config, transports, logger, static () => null);

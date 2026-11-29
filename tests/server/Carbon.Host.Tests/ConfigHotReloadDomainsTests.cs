@@ -32,7 +32,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"carbon-hot-reload-{Guid.NewGuid():N}");
     private readonly string _configDir;
     private readonly SqliteConnectionFactory _db;
-    private readonly ConfigRepository _config;
+    private readonly GameConfigStore _config;
     private readonly AuthoritativeWorld _world;
 
     public ConfigHotReloadDomainsTests()
@@ -47,14 +47,14 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         }
 
         _db = new SqliteConnectionFactory($"Data Source={Path.Combine(_root, "world.db")}");
-        _config = ConfigRepository.Load(_configDir);
+        _config = GameConfigStore.Load(_configDir);
         ServerGameConfig data = ServerGameConfig.Load(_config.Catalog);
         _world = new AuthoritativeWorld(
             1337UL,
             32f,
             0.0008f,
             30,
-            new SqliteChunkDeltaRepository(_db),
+            new SqliteChunkDeltaStore(_db),
             new SqliteCharacterStore(_db),
             Substitute.For<IWorldOutboundSink>(),
             time: null,
@@ -74,7 +74,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         ProgressionConfig before = _world.Progression;
         this.Edit("progression.json", json => json.Replace("\"baseGold\": 50,", "\"baseGold\": 75,", StringComparison.Ordinal));
 
-        ConfigReloadResult result = _config.Reload();
+        ConfigReloadOutcome result = _config.Reload();
 
         result.Changed.Should().BeEquivalentTo("progression");
         _world.Progression.Should().NotBeSameAs(before);
@@ -100,7 +100,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
     {
         this.Edit("status_effects.json", json => json.Replace("\"moveSpeedMultiplier\": 0.6", "\"moveSpeedMultiplier\": 0.5", StringComparison.Ordinal));
 
-        ConfigReloadResult result = _config.Reload();
+        ConfigReloadOutcome result = _config.Reload();
 
         result.Changed.Should().BeEquivalentTo("status_effects");
         _world.StatusEffects.TryGetByKey("slowed", out StatusEffectDefinition slowed).Should().BeTrue();
@@ -125,7 +125,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         WaterRules before = _world.WaterRules;
         this.Edit("water.json", json => json.Replace("\"maxSeconds\": 30", "\"maxSeconds\": 45", StringComparison.Ordinal));
 
-        ConfigReloadResult result = _config.Reload();
+        ConfigReloadOutcome result = _config.Reload();
 
         result.Changed.Should().BeEquivalentTo("water");
         _world.WaterRules.Should().NotBeSameAs(before);
@@ -150,7 +150,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         PropRegrowthRules before = _world.PropRegrowth;
         this.Edit("props.json", json => json.Replace("\"respawnSeconds\": 45", "\"respawnSeconds\": 60", StringComparison.Ordinal));
 
-        ConfigReloadResult result = _config.Reload();
+        ConfigReloadOutcome result = _config.Reload();
 
         result.Changed.Should().BeEquivalentTo("props");
         _world.PropRegrowth.Should().NotBeSameAs(before);
@@ -188,7 +188,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
 
         this.Edit("items.json", json => json.Replace($"\"name\": \"{first.Name}\"", "\"name\": \"Hot Reloaded Name\"", StringComparison.Ordinal));
         this.Edit("needs.json", json => FoodMaxPattern().Replace(json, $"\"foodMax\": {foodMaxBefore + 50f}"));
-        ConfigReloadResult result = _config.Reload();
+        ConfigReloadOutcome result = _config.Reload();
 
         result.Changed.Should().BeEquivalentTo("items", "needs");
         raisedFor.Should().Be(1);

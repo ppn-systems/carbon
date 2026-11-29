@@ -155,7 +155,7 @@ public sealed class RimWorldPhase1BuildTests
             TileSize,
             0.0008f,
             30,
-            Substitute.For<IChunkDeltaRepository>(),
+            Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
             entropy: TestGameplayEntropy.Create(1UL));

@@ -13,6 +13,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
 using Carbon.Economy.Trading;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -376,7 +377,7 @@ public sealed class TraderWorldTests
             await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
-            FailFirstSaveTraderStockRepository repository = new();
+            FailFirstSaveTraderStockStore repository = new();
             (int fx, int fy) = MerchantFrontTile();
 
             RecordingOutboundSink sink = new();
@@ -438,7 +439,7 @@ public sealed class TraderWorldTests
             await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
-            FailFirstSaveTraderStockRepository traders = new(failing == FailingStore.Trader);
+            FailFirstSaveTraderStockStore traders = new(failing == FailingStore.Trader);
             FailFirstSaveStore characters = new(failing == FailingStore.Characters);
             FailFirstSaveStore chunks = new(failing == FailingStore.Chunks);
             (int fx, int fy) = MerchantFrontTile();
@@ -495,7 +496,7 @@ public sealed class TraderWorldTests
     }
 
     /// <summary>A character and chunk-delta store whose first save fails when asked to, then records what it saved.</summary>
-    private sealed class FailFirstSaveStore(bool failFirstSave) : ICharacterStore, IChunkDeltaRepository
+    private sealed class FailFirstSaveStore(bool failFirstSave) : ICharacterStore, IChunkDeltaStore
     {
         private bool _failed = !failFirstSave;
 
@@ -543,9 +544,9 @@ public sealed class TraderWorldTests
     }
 
     /// <summary>An in-memory trader store whose first save fails, like a database that is briefly unreachable.</summary>
-    private sealed class FailFirstSaveTraderStockRepository(bool failFirstSave = true) : ITraderStockRepository
+    private sealed class FailFirstSaveTraderStockStore(bool failFirstSave = true) : ITraderStockStore
     {
-        private readonly InMemoryTraderStockRepository _inner = new();
+        private readonly InMemoryTraderStockStore _inner = new();
         private bool _failed = !failFirstSave;
 
         public int Saves { get; private set; }
@@ -571,9 +572,9 @@ public sealed class TraderWorldTests
         SqliteConnectionFactory factory,
         RecordingOutboundSink sink,
         TimeProvider time,
-        ITraderStockRepository? traderStock = null,
+        ITraderStockStore? traderStock = null,
         ICharacterStore? characters = null,
-        IChunkDeltaRepository? chunks = null)
+        IChunkDeltaStore? chunks = null)
     {
         GameplayEntropy entropy = await GameplayEntropy.LoadAsync(new SqliteGameplaySecretStore(factory), null, null, 30).ConfigureAwait(true);
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
@@ -584,12 +585,12 @@ public sealed class TraderWorldTests
             32f,
             0.0008f,
             30,
-            chunks ?? new SqliteChunkDeltaRepository(factory),
+            chunks ?? new SqliteChunkDeltaStore(factory),
             characters ?? new SqliteCharacterStore(factory),
             sink,
             time,
             economy: economy,
-            traderStock: traderStock ?? new SqliteTraderStockRepository(factory),
+            traderStock: traderStock ?? new SqliteTraderStockStore(factory),
             entropy: entropy);
     }
 

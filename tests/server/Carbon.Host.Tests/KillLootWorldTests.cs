@@ -45,7 +45,7 @@ public sealed class KillLootWorldTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 characters,
                 sink,
                 economy: economy,
@@ -78,7 +78,7 @@ public sealed class KillLootWorldTests
             (await characters.TryCreateAsync(slayer).ConfigureAwait(true)).Should().BeTrue();
 
             const ulong slayerConn = 800UL;
-            EnterWorldResult entered = world.TryEnterWorld(slayerConn, slayer);
+            EnterWorldOutcome entered = world.TryEnterWorld(slayerConn, slayer);
             entered.Status.Should().Be(OpStatus.Ok);
             int killSpawnIndex = -1;
             for (int tick = 0; tick < 900 && killSpawnIndex < 0; tick++)
@@ -113,7 +113,7 @@ public sealed class KillLootWorldTests
                 world.LeaveWorld(slayerConn).Should().BeTrue();
                 pickupConn = 801UL;
                 int beforeReentry = sink.Spawns.Count;
-                EnterWorldResult reentered = world.TryEnterWorld(pickupConn, slayer with { PositionX = goldPile.PositionX + 40f, PositionY = goldPile.PositionY });
+                EnterWorldOutcome reentered = world.TryEnterWorld(pickupConn, slayer with { PositionX = goldPile.PositionX + 40f, PositionY = goldPile.PositionY });
                 reentered.Status.Should().Be(OpStatus.Ok);
                 reentered.PlayerNetworkId.Should().NotBe(entered.PlayerNetworkId, "a reconnect gets a new entity");
                 world.StepFixedTick();

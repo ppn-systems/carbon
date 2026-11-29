@@ -132,7 +132,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
     public int DrawGeometry(
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
@@ -393,7 +393,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
     public void DrawTopOverlayGeometry(
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,

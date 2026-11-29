@@ -145,10 +145,10 @@ public sealed partial class AuthoritativeWorld
             return OpStatus.NotFound;
         }
 
-        PlantResult result = _chunkWorld.TryPlantTree(tileX, tileY, _propRegrowth, _currentTick, this.TickRate, out MapProp planted);
-        if (result != PlantResult.Planted)
+        PlantOutcome result = _chunkWorld.TryPlantTree(tileX, tileY, _propRegrowth, _currentTick, this.TickRate, out MapProp planted);
+        if (result != PlantOutcome.Planted)
         {
-            return result == PlantResult.Occupied ? OpStatus.Conflict : OpStatus.Invalid;
+            return result == PlantOutcome.Occupied ? OpStatus.Conflict : OpStatus.Invalid;
         }
 
         _ = state.Inventory.ConsumeOne(slotIndex, out ItemSlot left);
@@ -178,7 +178,7 @@ public sealed partial class AuthoritativeWorld
             {
                 int x = spawnX + dx;
                 int y = spawnY + dy;
-                if (_chunkWorld.TryPlantTree(x, y, _propRegrowth, _currentTick, this.TickRate, out MapProp sapling) != PlantResult.Planted)
+                if (_chunkWorld.TryPlantTree(x, y, _propRegrowth, _currentTick, this.TickRate, out MapProp sapling) != PlantOutcome.Planted)
                 {
                     continue;
                 }

@@ -48,7 +48,7 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         {
             session.BuildReachTiles.Should().Be(0f, "the client has no structures.json of its own");
             session.PreviewPlacement(0, 0, StructureType.Workbench, StructureRotation.North, out _, out _)
-                .Should().Be(BuildResultCode.UnknownStructure);
+                .Should().Be(BuildOutcomeCode.UnknownStructure);
         }
     }
 

@@ -150,7 +150,7 @@ public sealed class SmartStructureBakerTests
 
     private static void BuildViaService(ChunkWorld2D world, int tx, int ty, StructureType type)
     {
-        BuildingService service = BuildingService.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable(), static (_, _) => false);
+        ConstructionEngine service = ConstructionEngine.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable(), static (_, _) => false);
         BuildActor actor = new(1UL, tx, ty, 3);
         _ = service.PlaceBlueprint(actor, tx, ty, type, StructureRotation.North);
         _ = service.DeliverMaterials(actor, new UnlimitedMaterials(), tx, ty);

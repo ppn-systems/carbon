@@ -242,10 +242,10 @@ internal sealed class InventoryService
         Span<ItemSlot> beforeSnapshot = stackalloc ItemSlot[beforeSlots.Length];
         beforeSlots.CopyTo(beforeSnapshot);
 
-        CraftResult firstFailure = CraftResult.Ok;
+        CraftOutcome firstFailure = CraftOutcome.Ok;
         for (int q = 0; q < quantity; q++)
         {
-            CraftResult result = economy is not null
+            CraftOutcome result = economy is not null
                 ? economy.Checkout.TryCraft(state.Wallet, state.Inventory, recipe, context, _currentTick(), bagLimit)
                 : RecipeMatcher.TryCraft(state.Inventory, recipe, rules.ItemCatalog, context, bagLimit);
             if (!result.IsOk)

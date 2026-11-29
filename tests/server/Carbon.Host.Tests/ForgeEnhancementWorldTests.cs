@@ -222,7 +222,7 @@ public sealed class ForgeEnhancementWorldTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 this.Characters,
                 this.Sink,
                 economy: economy,

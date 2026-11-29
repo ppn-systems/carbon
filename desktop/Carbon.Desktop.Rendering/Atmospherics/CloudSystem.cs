@@ -118,22 +118,22 @@ internal sealed class CloudSystem
             {
                 (Vector2 p, float r, float puffLife) = puffs[i];
                 float a = baseAlpha * puffLife;
-                FillEllipse(batch, p + new Vector2(0f, r * 0.22f), r * 1.02f, r * 0.82f, WithAlpha(cShade, a * 0.45f), 22);
+                FillEllipse(batch, p + new Vector2(0f, r * 0.22f), r * 1.02f, r * 0.82f, cShade.WithAlpha((byte)Math.Clamp(a * 0.45f, 0f, 255f)), 22);
             }
 
             for (int i = 0; i < count; i++)
             {
                 (Vector2 p, float r, float puffLife) = puffs[i];
                 float a = baseAlpha * puffLife;
-                FillEllipse(batch, p, r, r * 0.86f, WithAlpha(cMid, a * 0.40f), 22);
-                FillEllipse(batch, p, r * 0.72f, r * 0.62f, WithAlpha(cMid, a * 0.30f), 18);
+                FillEllipse(batch, p, r, r * 0.86f, cMid.WithAlpha((byte)Math.Clamp(a * 0.40f, 0f, 255f)), 22);
+                FillEllipse(batch, p, r * 0.72f, r * 0.62f, cMid.WithAlpha((byte)Math.Clamp(a * 0.30f, 0f, 255f)), 18);
             }
 
             for (int i = 0; i < count; i++)
             {
                 (Vector2 p, float r, float puffLife) = puffs[i];
                 float a = baseAlpha * puffLife;
-                FillEllipse(batch, p + new Vector2(-r * 0.22f, -r * 0.26f), r * 0.6f, r * 0.48f, WithAlpha(cLit, a * 0.45f), 16);
+                FillEllipse(batch, p + new Vector2(-r * 0.22f, -r * 0.26f), r * 0.6f, r * 0.48f, cLit.WithAlpha((byte)Math.Clamp(a * 0.45f, 0f, 255f)), 16);
             }
         }
     }
@@ -333,8 +333,6 @@ internal sealed class CloudSystem
     private static float Smooth(float t) => t * t * (3f - (2f * t));
 
     private static float Hash01(uint seed, int i) => AmbientAnimator.Hash01(seed, i);
-
-    private static ColorRgba WithAlpha(ColorRgba c, float a) => new(c.R, c.G, c.B, (byte)Math.Clamp(a, 0f, 255f));
 
     private static ColorRgba Mix(ColorRgba a, ColorRgba b, float t) => new(
         (byte)(a.R + ((b.R - a.R) * t)),

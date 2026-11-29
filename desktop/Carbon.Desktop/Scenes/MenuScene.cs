@@ -241,7 +241,7 @@ internal abstract class MenuScene : GameScene
             // The contents rise out of the panel body: a body-coloured veil over them fades away.
             geometry.Begin(panel);
             RectangleF inner = new(card.X + 8f, card.Y + 8f, card.Width - 16f, card.Height - 16f);
-            geometry.FillRectangle(in inner, MenuPalette.WithAlpha(CarbonUiPalette.WindowFill with { A = 255 }, _transition.Veil));
+            geometry.FillRectangle(in inner, CarbonUiPalette.WindowFill.WithAlpha(255).WithAlphaFactor(_transition.Veil));
             geometry.End();
         }
 

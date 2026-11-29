@@ -106,7 +106,7 @@ public sealed class ConstructionServiceTests
     [Fact]
     public void ToOutcome_ReportsTheRevisionOnlyOnSuccess()
     {
-        ConstructionService.ToOutcome(BuildMutationResult.Fail(BuildResultCode.PermissionDenied), 7U)
+        ConstructionService.ToOutcome(BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied), 7U)
             .Should().Be(new WorldMutationOutcome(OpStatus.Forbidden, 0U));
     }
 

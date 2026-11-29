@@ -56,7 +56,7 @@ public interface IWorldPhysics2D
     /// <param name="localBox">Entity local-space bounding box relative to <paramref name="position"/>.</param>
     /// <param name="pushNormal">Normalized pushout surface normal if a collision occurred; otherwise, <see cref="Vector2.Zero"/>.</param>
     /// <returns><see langword="true"/> if a collision was resolved; otherwise, <see langword="false"/>.</returns>
-    bool ResolveAabbCollision(ref Vector2 position, in AABB2D localBox, out Vector2 pushNormal);
+    bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal);
 
     /// <summary>
     /// Casts a ray against static world obstacles, returning the earliest hit.

@@ -219,7 +219,7 @@ public sealed class RepairWorldTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 this.Characters,
                 new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
                 economy: economy,

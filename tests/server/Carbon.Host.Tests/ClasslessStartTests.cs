@@ -43,7 +43,7 @@ public sealed class ClasslessStartTests : IDisposable
     {
         Guid accountId = await this.RegisterAsync("fresh").ConfigureAwait(true);
 
-        CharacterCreateResult created = await _auth.CreateCharacterAsync(accountId, "Fresh", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await _auth.CreateCharacterAsync(accountId, "Fresh", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
 
         created.Succeeded.Should().BeTrue();
         CharacterRecord? stored = await _characters.FindByIdAsync(created.Character!.Id).ConfigureAwait(true);
@@ -59,10 +59,10 @@ public sealed class ClasslessStartTests : IDisposable
     public async Task TryEnterWorld_NewCharacter_ArrivesEmptyHandedAndClassless()
     {
         Guid accountId = await this.RegisterAsync("arrival").ConfigureAwait(true);
-        CharacterCreateResult created = await _auth.CreateCharacterAsync(accountId, "Arrival", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await _auth.CreateCharacterAsync(accountId, "Arrival", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
         AuthoritativeWorld world = await this.CreateWorldAsync().ConfigureAwait(true);
 
-        EnterWorldResult entered = world.TryEnterWorld(901UL, (await _characters.FindByIdAsync(created.Character!.Id).ConfigureAwait(true))!);
+        EnterWorldOutcome entered = world.TryEnterWorld(901UL, (await _characters.FindByIdAsync(created.Character!.Id).ConfigureAwait(true))!);
 
         entered.Status.Should().Be(OpStatus.Ok);
         entered.ClassId.Should().Be((byte)HeroArchetypeClass.None);
@@ -84,7 +84,7 @@ public sealed class ClasslessStartTests : IDisposable
         AuthoritativeWorld world = await this.CreateWorldAsync().ConfigureAwait(true);
 
         CharacterRecord? loaded = await _characters.FindByIdAsync(veteran.Id).ConfigureAwait(true);
-        EnterWorldResult entered = world.TryEnterWorld(902UL, loaded!);
+        EnterWorldOutcome entered = world.TryEnterWorld(902UL, loaded!);
 
         loaded!.Class.Should().Be(HeroArchetypeClass.Ranger, "existing characters keep their class (no destructive migration)");
         entered.Status.Should().Be(OpStatus.Ok);
@@ -125,7 +125,7 @@ public sealed class ClasslessStartTests : IDisposable
     private async Task<AuthoritativeWorld> CreateWorldAsync()
     {
         AuthoritativeWorld world = new(
-            1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaRepository(_factory), _characters, new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
+            1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(_factory), _characters, new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             entropy: TestGameplayEntropy.Create(1337UL));
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         return world;

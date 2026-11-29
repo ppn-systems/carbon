@@ -114,12 +114,12 @@ public sealed class ChunkEditRaceTests
             prop is null && !tile.IsSolid && tile.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean) &&
             BiomePropTables.TryGetPlantedTree(tile.Biome, out _));
         ChunkWorld2D world = WorldWithOnly(wx, wy);
-        PlantResult result = PlantResult.Occupied;
+        PlantOutcome result = PlantOutcome.Occupied;
 
         RaceAgainstRecycling(world, Chunk2D.ToChunkCoord(wx), Chunk2D.ToChunkCoord(wy), () =>
             result = world.TryPlantTree(wx, wy, rules, currentTick: 0UL, tickRate: 10, out _));
 
-        result.Should().Be(PlantResult.Planted);
+        result.Should().Be(PlantOutcome.Planted);
         world.TryGetPropAt(wx, wy, out MapProp sapling).Should().BeTrue();
         sapling.GrowthStage.Should().Be(TreeGrowthStage.Sapling);
         int farX = wx + (FarChunks * Chunk2D.Size);

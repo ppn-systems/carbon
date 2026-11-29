@@ -44,7 +44,7 @@ internal static class ModularCharacterOverlays
         float sy,
         bool isNorth,
         ushort chestId,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         float hitFlash)
     {
         if (chestId == 0)
@@ -77,7 +77,7 @@ internal static class ModularCharacterOverlays
         bool isNorth,
         bool isSide,
         VisualEquipmentLoadout eq,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         float hitFlash)
     {
         if (eq.LegsId != 0)
@@ -125,7 +125,7 @@ internal static class ModularCharacterOverlays
         bool isNorth,
         bool isSide,
         ushort chestId,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         float hitFlash)
     {
         if (chestId == 0)
@@ -345,7 +345,7 @@ internal static class ModularCharacterOverlays
         bool isSouth,
         bool isNorth,
         ushort headId,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         float hitFlash)
     {
         if (headId == 0)
@@ -436,7 +436,7 @@ internal static class ModularCharacterOverlays
 
     private static (ColorRgba Main, ColorRgba Trim) ResolveArmorColors(
         ushort itemId,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         ColorRgba defaultPrimary,
         ColorRgba defaultTrim)
     {
@@ -450,7 +450,7 @@ internal static class ModularCharacterOverlays
         return (defaultPrimary, defaultTrim);
     }
 
-    private static (ColorRgba Main, ColorRgba Light, ColorRgba Dark) ResolveCapePalette(ushort chestId, IVectorArtRepository? art)
+    private static (ColorRgba Main, ColorRgba Light, ColorRgba Dark) ResolveCapePalette(ushort chestId, IVectorArtStore? art)
     {
         if (art is not null && art.TryGetItem(chestId, out CompiledItemVectorArt? itemArt) && itemArt.ArmorPrimaryColor.A > 0)
         {

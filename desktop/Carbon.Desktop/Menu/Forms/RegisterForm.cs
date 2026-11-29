@@ -50,21 +50,21 @@ internal sealed class RegisterForm
     public void Tab(bool reverse) => this.Focus = FocusRing.Next(TabOrder, this.Focus, reverse);
 
     /// <summary>Enter: moves to the next empty field (username → password → confirm); once all have text, sends.</summary>
-    public FormEnterResult Enter()
+    public FormEnterOutcome Enter()
     {
         if (this.Focus == RegisterFocus.Username && this.Password.Length == 0)
         {
             this.Focus = RegisterFocus.Password;
-            return FormEnterResult.MovedFocus;
+            return FormEnterOutcome.MovedFocus;
         }
 
         if (this.Focus is RegisterFocus.Password or RegisterFocus.ShowPassword && this.Confirm.Length == 0)
         {
             this.Focus = RegisterFocus.Confirm;
-            return FormEnterResult.MovedFocus;
+            return FormEnterOutcome.MovedFocus;
         }
 
-        return FormEnterResult.Submit;
+        return FormEnterOutcome.Submit;
     }
 
     /// <summary>Records a send attempt: every field's error shows from now on.</summary>

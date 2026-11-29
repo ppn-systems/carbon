@@ -31,7 +31,7 @@ namespace Carbon.Application.World.Commerce;
 /// tick under the world lock; stock comes from <see cref="TraderBook"/> (seeded per restock epoch, only sales are state);
 /// buy and sell need a live trader NPC within <see cref="EconomyService.VendorRangeSq"/>. Successful requests stage the
 /// changed slots, the wallet and a fresh trader stock into the outbound tick buffer. Sales persist through
-/// <see cref="ITraderStockRepository"/>.
+/// <see cref="ITraderStockStore"/>.
 /// </summary>
 internal sealed class TradeService : IWorldTradeService
 {
@@ -46,7 +46,7 @@ internal sealed class TradeService : IWorldTradeService
     private readonly TimeProvider _time;
     private readonly Func<ulong> _tick;
     private readonly Action<PlayerState> _markDirty;
-    private readonly ITraderStockRepository _repository;
+    private readonly ITraderStockStore _store;
 
     // Cached once: a method-group conversion per tick would allocate a delegate on the hot path.
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
@@ -64,7 +64,7 @@ internal sealed class TradeService : IWorldTradeService
         TimeProvider time,
         Func<ulong> tick,
         Action<PlayerState> markDirty,
-        ITraderStockRepository? repository)
+        ITraderStockStore? store)
     {
         _gate = gate ?? throw new ArgumentNullException(nameof(gate));
         _book = new TraderBook(stockKey);
@@ -76,7 +76,7 @@ internal sealed class TradeService : IWorldTradeService
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _tick = tick ?? throw new ArgumentNullException(nameof(tick));
         _markDirty = markDirty ?? throw new ArgumentNullException(nameof(markDirty));
-        _repository = repository ?? new InMemoryTraderStockRepository();
+        _store = store ?? NullTraderStockStore.Instance;
         _execute = this.Execute;
     }
 
@@ -181,7 +181,7 @@ internal sealed class TradeService : IWorldTradeService
     /// <summary>Loads persisted sales. Call once at boot.</summary>
     public async Task LoadAsync(CancellationToken ct = default)
     {
-        IReadOnlyList<PersistedTraderSales> rows = await _repository.LoadAllAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<PersistedTraderSales> rows = await _store.LoadAllAsync(ct).ConfigureAwait(false);
         lock (_gate)
         {
             foreach (PersistedTraderSales row in rows)
@@ -225,7 +225,7 @@ internal sealed class TradeService : IWorldTradeService
 
         try
         {
-            await _repository.SaveBatchAsync(rows, ct).ConfigureAwait(false);
+            await _store.SaveBatchAsync(rows, ct).ConfigureAwait(false);
         }
         catch
         {
@@ -436,4 +436,15 @@ internal sealed class TradeService : IWorldTradeService
 
     /// <summary>The lines of a queued basket or cart (allocated on the I/O thread, read on the tick).</summary>
     private sealed record BatchPayload(ushort[]? SellSlots, byte[]? BuySlots, ushort[] ItemIds, ushort[] Quantities, long Epoch, long ExpectedGold);
+
+    private sealed class NullTraderStockStore : ITraderStockStore
+    {
+        public static readonly NullTraderStockStore Instance = new();
+
+        public Task<IReadOnlyList<PersistedTraderSales>> LoadAllAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<PersistedTraderSales>>([]);
+
+        public Task SaveBatchAsync(IReadOnlyList<PersistedTraderSales> sales, CancellationToken ct = default) =>
+            Task.CompletedTask;
+    }
 }

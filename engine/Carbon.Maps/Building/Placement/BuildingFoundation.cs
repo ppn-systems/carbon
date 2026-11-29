@@ -57,7 +57,7 @@ public static class BuildingFoundation
     /// <param name="hasSolidNaturalObstacle">Whether a solid natural prop (trunk, ore) occupies this tile.</param>
     /// <param name="hasExistingStructure">Whether another constructed structure already occupies this tile.</param>
     /// <returns>The placement validation status.</returns>
-    public static PlacementValidationResult ValidatePlacement(
+    public static PlacementValidationOutcome ValidatePlacement(
         TerrainAffordance affordance,
         StructureType type,
         bool hasSolidNaturalObstacle,
@@ -65,25 +65,25 @@ public static class BuildingFoundation
     {
         if (hasExistingStructure)
         {
-            return PlacementValidationResult.BlockedByExistingStructure;
+            return PlacementValidationOutcome.BlockedByExistingStructure;
         }
 
         if (hasSolidNaturalObstacle)
         {
-            return PlacementValidationResult.BlockedByNaturalObstacle;
+            return PlacementValidationOutcome.BlockedByNaturalObstacle;
         }
 
         if (affordance == TerrainAffordance.None)
         {
-            return PlacementValidationResult.BlockedByWater;
+            return PlacementValidationOutcome.BlockedByWater;
         }
 
         TerrainAffordance required = GetRequiredAffordance(type);
         if (affordance < required)
         {
-            return PlacementValidationResult.InsufficientAffordance;
+            return PlacementValidationOutcome.InsufficientAffordance;
         }
 
-        return PlacementValidationResult.Success;
+        return PlacementValidationOutcome.Success;
     }
 }

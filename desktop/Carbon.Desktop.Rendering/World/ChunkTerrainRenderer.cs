@@ -27,7 +27,7 @@ namespace Carbon.Desktop.Rendering.World;
 public sealed partial class ChunkTerrainRenderer : IDisposable
 {
     private readonly IGraphicsDevice _device;
-    private readonly IVectorArtRepository? _art;
+    private readonly IVectorArtStore? _art;
     private readonly GlStateCache _stateCache;
     private readonly GlShader _shader;
     private readonly int _uViewProjLocation;
@@ -92,7 +92,7 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
     /// </summary>
     /// <param name="device">The graphics device used for GPU buffer allocation.</param>
     /// <param name="art">Optional vector art repository supplying biome &amp; structure <c>.cvg.json</c> blueprints.</param>
-    public ChunkTerrainRenderer(IGraphicsDevice device, IVectorArtRepository? art = null)
+    public ChunkTerrainRenderer(IGraphicsDevice device, IVectorArtStore? art = null)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
         _art = art;

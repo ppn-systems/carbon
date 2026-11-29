@@ -183,7 +183,7 @@ internal sealed class LoginScene : MenuScene
             return;
         }
 
-        if (clicked || spaceOnSubmit || (enter && _form.Enter() == FormEnterResult.Submit))
+        if (clicked || spaceOnSubmit || (enter && _form.Enter() == FormEnterOutcome.Submit))
         {
             this.BeginLogin();
         }
@@ -259,7 +259,7 @@ internal sealed class LoginScene : MenuScene
     {
         _form.Username = _usernameField.Text;
         _form.Password = _passwordField.Text;
-        _passwordField.CapsLockOn = this.CapsLock.IsOn;
+        _passwordField.IsCapsLockOn = this.CapsLock.IsOn;
         SetError(_usernameField, _form.VisibleUsernameError());
         SetError(_passwordField, _form.VisiblePasswordError());
     }

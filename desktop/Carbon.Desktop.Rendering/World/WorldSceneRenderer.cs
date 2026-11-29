@@ -68,7 +68,7 @@ public sealed class WorldSceneRenderer : IDisposable
     private readonly MonsterEffectTints _monsterTints = new();
     private float _slowTrailTime;
     private readonly Atmosphere _atmosphere;
-    private readonly IVectorArtRepository? _art;
+    private readonly IVectorArtStore? _art;
     private readonly CombatFeedbackTracker _feedback = new();
     private readonly ImpactPresenter _impact = new();
     private readonly WorldEntityOverlayRenderer _overlays = new();
@@ -96,7 +96,7 @@ public sealed class WorldSceneRenderer : IDisposable
     public WorldSceneRenderer(
         IGraphicsDevice device,
         DesktopOptions options,
-        IVectorArtRepository? artRepository = null)
+        IVectorArtStore? artRepository = null)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
         ArgumentNullException.ThrowIfNull(options);
@@ -134,7 +134,7 @@ public sealed class WorldSceneRenderer : IDisposable
     public float TimeOfDayHour => _atmosphere.Hour;
 
     /// <summary>Gets the declarative vector-art repository shared with HUD widgets.</summary>
-    public IVectorArtRepository? VectorArt => _art;
+    public IVectorArtStore? VectorArt => _art;
 
     /// <summary>Gets the combat &amp; gathering feedback tracker shared with HUD target unit frames.</summary>
     public CombatFeedbackTracker FeedbackTracker => _feedback;
@@ -788,7 +788,7 @@ public sealed class WorldSceneRenderer : IDisposable
     /// Draws a ground loot drop: the item's art, or the coin/diamond art for a currency pile (ADR-019). Loot still reserved
     /// for another player is drawn faded, without its light beam.
     /// </summary>
-    private static void DrawLootDrop(GeometryBatch batch, IVectorArtRepository? art, in RemoteEntityView remote, float animTime)
+    private static void DrawLootDrop(GeometryBatch batch, IVectorArtStore? art, in RemoteEntityView remote, float animTime)
     {
         float bob = (MathF.Sin((animTime * 4.2f) + remote.NetworkId) * 2.8f) - 5f;
         byte alpha = remote.IsLootLocked ? (byte)105 : (byte)255;

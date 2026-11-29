@@ -65,7 +65,7 @@ internal sealed class StatusEffectStripWidget
     /// Gets or sets a value indicating whether the strip is hidden, as while the death screen is up (ADR-031): nothing is
     /// drawn, the panel closes, and clicks pass through to the Respawn button.
     /// </summary>
-    public bool Suppressed
+    public bool IsSuppressed
     {
         get => _suppressed;
         set
@@ -233,7 +233,7 @@ internal sealed class StatusEffectStripWidget
         }
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtRepository? art, int viewportWidth)
+    public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtStore? art, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(world);

@@ -2,7 +2,7 @@
 
 namespace Carbon.ConfigStore;
 
-/// <summary>Outcome of <see cref="ConfigRepository.HandleRequestAsync"/>.</summary>
+/// <summary>Outcome of <see cref="GameConfigStore.HandleRequestAsync"/>.</summary>
 public enum ConfigRequestStatus : byte
 {
     /// <summary>The request was valid; the document stream was produced.</summary>

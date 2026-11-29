@@ -20,7 +20,7 @@ public sealed partial class MultiplayerSession
     private readonly StaminaPredictor _stamina = new();
 
     /// <inheritdoc/>
-    public bool LocalPlayerStaminaExhausted => _stamina.Exhausted;
+    public bool LocalPlayerStaminaExhausted => _stamina.IsExhausted;
 
     /// <inheritdoc/>
     public float LocalPlayerStaminaFlash => _stamina.Flash;

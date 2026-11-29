@@ -84,11 +84,11 @@ public sealed class MenuVisualLanguageTests
     {
         LoginForm form = new() { Username = "hero" };
 
-        form.Enter().Should().Be(FormEnterResult.MovedFocus);
+        form.Enter().Should().Be(FormEnterOutcome.MovedFocus);
         form.Focus.Should().Be(LoginFocus.Password);
 
         form.Password = "secret1";
-        form.Enter().Should().Be(FormEnterResult.Submit, "with both filled in, Enter sends");
+        form.Enter().Should().Be(FormEnterOutcome.Submit, "with both filled in, Enter sends");
     }
 
     [Fact]
@@ -96,13 +96,13 @@ public sealed class MenuVisualLanguageTests
     {
         RegisterForm form = new() { Username = "hero" };
 
-        form.Enter().Should().Be(FormEnterResult.MovedFocus);
+        form.Enter().Should().Be(FormEnterOutcome.MovedFocus);
         form.Focus.Should().Be(RegisterFocus.Password);
         form.Password = "secret12";
-        form.Enter().Should().Be(FormEnterResult.MovedFocus);
+        form.Enter().Should().Be(FormEnterOutcome.MovedFocus);
         form.Focus.Should().Be(RegisterFocus.Confirm);
         form.Confirm = "secret12";
-        form.Enter().Should().Be(FormEnterResult.Submit);
+        form.Enter().Should().Be(FormEnterOutcome.Submit);
     }
 
     [Fact]
@@ -207,8 +207,8 @@ public sealed class MenuVisualLanguageTests
     [Fact]
     public void MenuTextFieldCapsWarning_ShowsOnlyOnAFocusedPasswordField()
     {
-        MenuTextField password = new("P", "p", isPassword: true) { CapsLockOn = true };
-        MenuTextField username = new("U", "u") { CapsLockOn = true, IsFocused = true };
+        MenuTextField password = new("P", "p", isPassword: true) { IsCapsLockOn = true };
+        MenuTextField username = new("U", "u") { IsCapsLockOn = true, IsFocused = true };
 
         password.ShowsCapsLockWarning.Should().BeFalse("the warning clears when the password field loses focus");
         password.IsFocused = true;

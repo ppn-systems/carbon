@@ -69,7 +69,7 @@ internal sealed class TickAllocationHarness : IDisposable
             32f,
             0.0008f,
             30,
-            new SqliteChunkDeltaRepository(factory),
+            new SqliteChunkDeltaStore(factory),
             characters,
             sink ?? new NullOutboundSink(),
             economy: economy,

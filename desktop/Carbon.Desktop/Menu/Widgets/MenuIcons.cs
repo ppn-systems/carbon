@@ -101,7 +101,7 @@ internal static class MenuIcons
             float age = (((head - i) % dots) + dots) % dots;
             float alpha = 1f - (age / dots);
             Vector2 p = c + new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius);
-            batch.FillCircle(p, 1.8f, MenuPalette.WithAlpha(color, 0.25f + (alpha * 0.75f)), segments: 6);
+            batch.FillCircle(p, 1.8f, color.WithAlphaFactor(0.25f + (alpha * 0.75f)), segments: 6);
         }
     }
 

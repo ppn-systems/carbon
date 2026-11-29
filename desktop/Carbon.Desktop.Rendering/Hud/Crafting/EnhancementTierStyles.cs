@@ -54,10 +54,6 @@ internal static class EnhancementTierStyles
     /// <summary>Gets the cached <c>+N</c> badge text for <paramref name="level"/> (empty for 0).</summary>
     public static string Badge(byte level) => s_badges[Math.Min(level, MaxLevel)];
 
-    /// <summary>Fades <paramref name="color"/> to <paramref name="alphaScale"/> of its alpha (glow rings).</summary>
-    public static ColorRgba Fade(ColorRgba color, float alphaScale) =>
-        new(color.R, color.G, color.B, (byte)Math.Clamp(color.A * alphaScale, 0f, 255f));
-
     private static string[] CreateBadges()
     {
         string[] badges = new string[MaxLevel + 1];

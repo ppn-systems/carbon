@@ -62,7 +62,7 @@ internal sealed class InventoryDialogRenderer
         return GetDialogRect(in layout).Contains(mousePos) ? InventoryDialogButton.Body : InventoryDialogButton.None;
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtRepository? art, in PlayerModalLayout layout, Vector2? mouse)
+    public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtStore? art, in PlayerModalLayout layout, Vector2? mouse)
     {
         float s = layout.Scale;
         batch.FillRectangle(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), new ColorRgba(4, 6, 12, 160));

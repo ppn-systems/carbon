@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Rendering.Hud.Minimap;
 internal static class MinimapPalette
 {
     /// <summary>Returns the biome base colour (the art library's, or a built-in fallback when art is missing).</summary>
-    internal static ColorRgba GetBiomeColor(BiomeType biome, IVectorArtRepository? art)
+    internal static ColorRgba GetBiomeColor(BiomeType biome, IVectorArtStore? art)
     {
         if (art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt))
         {
@@ -47,7 +47,7 @@ internal static class MinimapPalette
     /// <param name="tile">The tile.</param>
     /// <param name="northHeightLevel">Height level of the tile to the north (same as the tile when unknown).</param>
     /// <param name="art">Art library for biome colours.</param>
-    internal static ColorRgba GetTileColor(in MapTile tile, byte northHeightLevel, IVectorArtRepository? art)
+    internal static ColorRgba GetTileColor(in MapTile tile, byte northHeightLevel, IVectorArtStore? art)
     {
         ColorRgba baseColor = GetBiomeColor(tile.Biome, art);
         float shade = 0.92f + (0.05f * Math.Min((int)tile.HeightLevel, 3));

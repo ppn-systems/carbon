@@ -216,7 +216,7 @@ public sealed class WorldSimulationTests
     {
         WorldSimulation world = new(tickRate: 20, cellSize: 64f);
         Entity boxEntity = world.SpawnEntity(new Vector2(0f, 0f));
-        world.Entities.SetCollider(boxEntity, Collider2D.CreateAabb(AABB2D.FromCenterSize(Vector2.Zero, new Vector2(20f, 20f))));
+        world.Entities.SetCollider(boxEntity, Collider2D.CreateAabb(Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(20f, 20f))));
 
         Entity circleEntity = world.SpawnEntity(new Vector2(14f, 0f), radius: 6f);
 
@@ -229,7 +229,7 @@ public sealed class WorldSimulationTests
         // Two AABB colliders overlapping
         Entity boxA = world.SpawnEntity(new Vector2(200f, 0f));
         Entity boxB = world.SpawnEntity(new Vector2(214f, 0f));
-        AABB2D localBox = AABB2D.FromCenterSize(Vector2.Zero, new Vector2(20f, 20f));
+        Aabb2D localBox = Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(20f, 20f));
         world.Entities.SetCollider(boxA, Collider2D.CreateAabb(in localBox));
         world.Entities.SetCollider(boxB, Collider2D.CreateAabb(in localBox));
 
@@ -273,7 +273,7 @@ public sealed class WorldSimulationTests
         world.ClearDirtyFlags(e1);
         world.GetDirtyFlags(e1).Should().Be(EntityDirtyMask.None);
 
-        world.EnqueueCommand(SimulationCommand.Velocity(e1, new Vector2(200f, 0f)));
+        world.EnqueueCommand(SimulationCommand.MoveInput(e1, new Vector2(1f, 0f), baseSpeed: 200f));
         _ = world.Update(0.05);
         world.GetDirtyFlags(e1).HasFlag(EntityDirtyMask.Velocity | EntityDirtyMask.Transform).Should().BeTrue();
 
@@ -363,7 +363,7 @@ public sealed class WorldSimulationTests
             return false;
         }
 
-        public bool ResolveAabbCollision(ref Vector2 position, in AABB2D localBox, out Vector2 pushNormal)
+        public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal)
         {
             pushNormal = Vector2.Zero;
             return false;
@@ -400,7 +400,7 @@ public sealed class WorldSimulationTests
     public void SpatialHashGrid2D_MultiCellLargeAabb_QueriesWithoutDuplicates()
     {
         SpatialHashGrid2D grid = new(cellSize: 32f);
-        AABB2D giantBounds = new(new Vector2(10f, 10f), new Vector2(80f, 80f)); // Spans (0,0)..(2,2) = 9 cells
+        Aabb2D giantBounds = new(new Vector2(10f, 10f), new Vector2(80f, 80f)); // Spans (0,0)..(2,2) = 9 cells
         grid.Insert(1, in giantBounds);
 
         Span<int> buffer = stackalloc int[16];
@@ -409,7 +409,7 @@ public sealed class WorldSimulationTests
         buffer[0].Should().Be(1);
 
         // Moving slightly while still occupying all 9 cells returns false (no cell set change)
-        grid.Update(1, new AABB2D(new Vector2(12f, 12f), new Vector2(78f, 78f))).Should().BeFalse();
+        grid.Update(1, new Aabb2D(new Vector2(12f, 12f), new Vector2(78f, 78f))).Should().BeFalse();
 
         // QueryAoiDiff should not mark an already-visible multi-cell entity as newly entered
         Span<int> entered = stackalloc int[16];
@@ -430,7 +430,7 @@ public sealed class WorldSimulationTests
         };
 
         Entity aabbMover = world.SpawnEntity(new Vector2(54f, 48f), radius: 8f);
-        world.Entities.SetCollider(aabbMover, Collider2D.CreateAabb(AABB2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f))));
+        world.Entities.SetCollider(aabbMover, Collider2D.CreateAabb(Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f))));
         world.Entities.SetVelocity(aabbMover, new Velocity2D(200f, 0f));
 
         // Wrap shortest arc from +170deg to -170deg across PI boundary

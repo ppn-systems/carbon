@@ -17,10 +17,10 @@ using Carbon.Maps.Biomes;
 namespace Carbon.Desktop.Rendering.VectorArt;
 
 /// <summary>
-/// File-backed <see cref="IVectorArtRepository"/> implementation compiling external <c>.cvg.json</c> blueprints
+/// File-backed <see cref="IVectorArtStore"/> implementation compiling external <c>.cvg.json</c> blueprints
 /// into direct <c>O(1)</c> flat lookup tables using Native-AOT JSON serialization with zero raster image dependencies.
 /// </summary>
-public sealed class CarbonVectorArtLibrary : IVectorArtRepository
+public sealed class CarbonVectorArtLibrary : IVectorArtStore
 {
     private readonly Dictionary<string, CompiledVectorRig> _characterRigs = new(StringComparer.OrdinalIgnoreCase);
     private CompiledVectorRig? _defaultCharacterRig;

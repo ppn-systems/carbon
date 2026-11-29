@@ -104,7 +104,7 @@ public sealed class ItemBreakWorldTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 characters,
                 sink,
                 entropy: TestGameplayEntropy.Create(Seed));

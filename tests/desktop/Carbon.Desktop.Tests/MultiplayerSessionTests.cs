@@ -81,7 +81,7 @@ public sealed class MultiplayerSessionTests
 
             SqliteAccountStore accounts = new(dbFactory);
             SqliteCharacterStore characters = new(dbFactory);
-            SqliteChunkDeltaRepository chunkDeltas = new(dbFactory);
+            SqliteChunkDeltaStore chunkDeltas = new(dbFactory);
             Pbkdf2PasswordHasher hasher = new();
             using AuthService authService = new(accounts, characters, hasher);
             SessionTransportRegistry transportRegistry = new();
@@ -117,7 +117,7 @@ public sealed class MultiplayerSessionTests
                 world,
                 transportRegistry,
                 NullLogger.Instance,
-                ConfigRepository.Load(configDirectory)); // the client takes its gameplay config only from the server (ADR-014)
+                GameConfigStore.Load(configDirectory)); // the client takes its gameplay config only from the server (ADR-014)
 
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
@@ -310,7 +310,7 @@ public sealed class MultiplayerSessionTests
                 }
 
                 clientA.PreviewPlacement(placeX, placeY, StructureType.WoodWall, StructureRotation.North, out _, out _)
-                    .Should().Be(BuildResultCode.Ok, "the client preview runs the same rules as the server");
+                    .Should().Be(BuildOutcomeCode.Ok, "the client preview runs the same rules as the server");
                 clientA.TryPlaceStructure(placeX, placeY, StructureType.WoodWall, StructureRotation.North).Should().BeTrue();
 
                 // The Builder's Hammer places a blueprint; the 3 starter wood logs are delivered and 120 work takes 60 ticks.
@@ -347,7 +347,7 @@ public sealed class MultiplayerSessionTests
                 clientB.CopyConstructionMarkers(markers);
                 markers.Should().NotContain(m => m.AnchorX == placeX && m.AnchorY == placeY && !m.IsDeconstruction, "the site marker is cleared on completion");
                 clientB.PreviewPlacement(placeX, placeY, StructureType.WoodWall, StructureRotation.North, out _, out _)
-                    .Should().Be(BuildResultCode.BlockedByExistingStructure);
+                    .Should().Be(BuildOutcomeCode.BlockedByExistingStructure);
 
                 // 5.5 Drop UDP transport and verify Update() automatically reconnects UDP on the next heartbeat.
                 await clientA.DropUdpTransportForTestingAsync().ConfigureAwait(true);

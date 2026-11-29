@@ -14,10 +14,10 @@ namespace Carbon.Simulation.ECS.Components;
 /// <param name="IsTrigger">Whether collision triggers events without physical displacement resolution.</param>
 /// <param name="Layer">Collision layer bitmask.</param>
 /// <param name="Mask">Collision target mask bitmask.</param>
-public record struct Collider2D(
+public readonly record struct Collider2D(
     ColliderKind Kind,
     float Radius = 0f,
-    AABB2D Box = default,
+    Aabb2D Box = default,
     bool IsTrigger = false,
     uint Layer = 1,
     uint Mask = uint.MaxValue)
@@ -37,6 +37,6 @@ public record struct Collider2D(
     /// <param name="box">AABB bounds.</param>
     /// <param name="isTrigger">Whether trigger-only.</param>
     /// <returns>A new <see cref="Collider2D"/> component.</returns>
-    public static Collider2D CreateAabb(in AABB2D box, bool isTrigger = false) =>
+    public static Collider2D CreateAabb(in Aabb2D box, bool isTrigger = false) =>
         new(ColliderKind.Aabb, Box: box, IsTrigger: isTrigger);
 }

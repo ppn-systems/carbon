@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Networking.Session;
 
 /// <summary>
 /// Client-side construction view: tracks sites and deconstructions pushed by the server and previews placements with
-/// the same <see cref="BuildingService"/> rules the server uses, from the server's synced <c>structures.json</c>
+/// the same <see cref="ConstructionEngine"/> rules the server uses, from the server's synced <c>structures.json</c>
 /// (<see cref="SyncedStructureCatalog"/>). Nothing here mutates authoritative state.
 /// </summary>
 public sealed partial class MultiplayerSession
@@ -35,7 +35,7 @@ public sealed partial class MultiplayerSession
 
     private readonly ConstructionMarkerBook _constructionMarkers = new();
     private readonly BuildPermissionTable _previewPermissions = new();
-    private BuildingService? _previewService;
+    private ConstructionEngine? _previewService;
     private ChunkWorld2D? _previewWorld;
     private StructureCatalog? _previewCatalog;
     private IReadOnlyList<RemoteEntityView> _previewRemotes = [];
@@ -87,13 +87,13 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public BuildResultCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height)
+    public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height)
     {
         width = 1;
         height = 1;
         if (_structures.Current is not { } catalog || !catalog.TryGet(type, out StructureDefinition definition))
         {
-            return BuildResultCode.UnknownStructure;
+            return BuildOutcomeCode.UnknownStructure;
         }
 
         (width, height) = definition.GetFootprint(rotation);
@@ -106,14 +106,14 @@ public sealed partial class MultiplayerSession
         {
             if (_chunkWorld is null)
             {
-                return BuildResultCode.NotFound;
+                return BuildOutcomeCode.NotFound;
             }
 
             if (!ReferenceEquals(_previewWorld, _chunkWorld) || !ReferenceEquals(_previewCatalog, catalog) || _previewService is null)
             {
                 _previewWorld = _chunkWorld;
                 _previewCatalog = catalog;
-                _previewService = BuildingService.ForWorld(_chunkWorld, catalog, _previewPermissions, this.IsEntityOnTileForPreview);
+                _previewService = ConstructionEngine.ForWorld(_chunkWorld, catalog, _previewPermissions, this.IsEntityOnTileForPreview);
             }
 
             _previewRemotes = remotes;

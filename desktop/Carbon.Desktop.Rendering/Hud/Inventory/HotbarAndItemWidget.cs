@@ -117,7 +117,7 @@ internal sealed class HotbarAndItemWidget
     public int DrawGeometry(
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         CombatFeedbackTracker? feedback,
         int viewportWidth,
         int viewportHeight,
@@ -464,7 +464,7 @@ internal sealed class HotbarAndItemWidget
     private static void DrawTooltipGeometry(
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         float slotX,
         float topY,
         int viewportWidth,

@@ -248,7 +248,7 @@ public sealed class LoginFlowTests : IDisposable
                 hostOptions.TileSize,
                 hostOptions.Frequency,
                 hostOptions.TickRate,
-                new SqliteChunkDeltaRepository(dbFactory),
+                new SqliteChunkDeltaStore(dbFactory),
                 characters,
                 outboundSink,
                 economy: GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!));

@@ -88,7 +88,7 @@ internal readonly struct RepairPlan
         for (int i = 0; i < quote.MaterialCount && count < MaxRequirements - 2; i++)
         {
             RecipeIngredient material = quote.GetMaterial(i);
-            RepairRequirement row = new(RepairRequirementKind.Material, material.ItemId, material.Quantity, RepairTable.CountItem(slots, material.ItemId));
+            RepairRequirement row = new(RepairRequirementKind.Material, material.ItemId, material.Quantity, InventoryContainer.CountItem(slots, material.ItemId));
             requirements[count++] = row;
             met &= row.IsMet;
         }

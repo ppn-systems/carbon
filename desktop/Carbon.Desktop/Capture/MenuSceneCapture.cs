@@ -32,7 +32,7 @@ internal sealed class MenuSceneCapture
     }
 
     /// <summary>Gets whether this scene is the capture target.</summary>
-    public bool Enabled => _enabled;
+    public bool IsEnabled => _enabled;
 
     /// <summary>Call at the end of <c>Render</c>, after everything is drawn.</summary>
     /// <param name="context">The scene context.</param>

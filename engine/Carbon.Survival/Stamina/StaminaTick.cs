@@ -11,7 +11,7 @@ namespace Carbon.Survival.Stamina;
 public static class StaminaTick
 {
     /// <summary>Advances <paramref name="meter"/> by one step according to <paramref name="input"/>.</summary>
-    public static StaminaTickResult Step(ref StaminaMeter meter, StaminaConfig config, in StaminaTickInput input)
+    public static StaminaTickOutcome Step(ref StaminaMeter meter, StaminaConfig config, in StaminaTickInput input)
     {
         ArgumentNullException.ThrowIfNull(config);
         if (input.IsDead)
@@ -21,7 +21,7 @@ public static class StaminaTick
 
         if (input.IsMoving && input.WantsSprint && meter.TryDrain(config.SprintDrainPerSecond * input.DeltaSeconds, config))
         {
-            return new StaminaTickResult(IsSprinting: true, IsSwimStroking: false, Drained: true);
+            return new StaminaTickOutcome(IsSprinting: true, IsSwimStroking: false, Drained: true);
         }
 
         if (input.IsSwimming &&
@@ -29,7 +29,7 @@ public static class StaminaTick
             config.SwimDrainPerSecond > 0f &&
             meter.TryDrain(config.SwimDrainPerSecond * input.DeltaSeconds, config))
         {
-            return new StaminaTickResult(IsSprinting: false, IsSwimStroking: true, Drained: true);
+            return new StaminaTickOutcome(IsSprinting: false, IsSwimStroking: true, Drained: true);
         }
 
         StaminaRegenContext context = new(

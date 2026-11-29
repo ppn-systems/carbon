@@ -72,7 +72,7 @@ internal sealed class MinimapTerrainCache
     /// <returns>The number of chunks baked by this call.</returns>
     public int Prepare(
         ChunkWorld2D world,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         (int MinX, int MinY, int MaxX, int MaxY) range,
         IMinimapTextureSink sink,
         int maxBakes)
@@ -110,7 +110,7 @@ internal sealed class MinimapTerrainCache
 
     private static int SlotIndex(int chunkX, int chunkY) => ((chunkY & (RingSize - 1)) * RingSize) + (chunkX & (RingSize - 1));
 
-    private void Bake(Chunk2D chunk, IVectorArtRepository? art)
+    private void Bake(Chunk2D chunk, IVectorArtStore? art)
     {
         Span<byte> px = _pixels;
         for (int ly = 0; ly < Chunk2D.Size; ly++)

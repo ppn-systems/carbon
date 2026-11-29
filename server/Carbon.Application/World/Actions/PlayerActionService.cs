@@ -471,7 +471,7 @@ internal sealed class PlayerActionService
         float loss,
         out ItemSlot updatedSlot)
     {
-        DurabilityWearResult wear = DurabilityWear.Apply(this.Rules, in activeSlot, loss);
+        DurabilityWearOutcome wear = DurabilityWear.Apply(this.Rules, in activeSlot, loss);
         updatedSlot = wear.Slot;
         if (!wear.Changed)
         {
@@ -511,7 +511,7 @@ internal sealed class PlayerActionService
             }
 
             ItemSlot slot = victim.Inventory.GetSlot(sIdx);
-            DurabilityWearResult wear = DurabilityWear.Apply(rules, in slot, loss);
+            DurabilityWearOutcome wear = DurabilityWear.Apply(rules, in slot, loss);
             if (!wear.Changed)
             {
                 continue;
@@ -538,7 +538,7 @@ internal sealed class PlayerActionService
         }
     }
 
-    private void QueueWearAlert(PlayerState owner, in ItemSlot before, in DurabilityWearResult wear)
+    private void QueueWearAlert(PlayerState owner, in ItemSlot before, in DurabilityWearOutcome wear)
     {
         DurabilityAlertKind kind = wear.Broke
             ? DurabilityAlertKind.Broke

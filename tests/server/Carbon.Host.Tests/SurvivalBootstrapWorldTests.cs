@@ -196,13 +196,13 @@ public sealed class SurvivalBootstrapWorldTests
         SqliteAccountStore accounts = new(factory);
         SqliteCharacterStore characters = new(factory);
         AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-        AuthoritativeWorld world = new(Seed, TileSize, 0.0008f, 30, new SqliteChunkDeltaRepository(factory), characters, sink, entropy: TestGameplayEntropy.Create(Seed), propRegrowth: s_regrowth);
+        AuthoritativeWorld world = new(Seed, TileSize, 0.0008f, 30, new SqliteChunkDeltaStore(factory), characters, sink, entropy: TestGameplayEntropy.Create(Seed), propRegrowth: s_regrowth);
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         using AuthService auth = new(accounts, characters, new Pbkdf2PasswordHasher());
         AuthOutcome account = await auth.RegisterAsync("bootstrap", "secret-pass", CarbonProtocol.Version).ConfigureAwait(true);
-        CharacterCreateResult created = await auth.CreateCharacterAsync(account.AccountId, "Bootstrap", TestLooks.Human, spawn.X, spawn.Y).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.CreateCharacterAsync(account.AccountId, "Bootstrap", TestLooks.Human, spawn.X, spawn.Y).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue();
         CharacterRecord hero = (await characters.FindByIdAsync(created.Character!.Id).ConfigureAwait(true))!;
         world.TryEnterWorld(Connection, hero).Status.Should().Be(OpStatus.Ok);

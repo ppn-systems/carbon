@@ -16,7 +16,6 @@ using Carbon.ConfigStore;
 using Carbon.Handlers.Config;
 using Carbon.Handlers.Internal;
 using Carbon.Handlers.Session;
-using Carbon.Maps.Generators;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -35,20 +34,20 @@ public sealed partial class IdentityHandlers
     private readonly IAuthService _authService;
     private readonly IWorldSessionGateway _world;
     private readonly ISessionTransportRegistry _transports;
-    private readonly ConfigRepository _config;
+    private readonly GameConfigStore _config;
     private readonly Func<IConnectionGroupRegistry?> _groupRegistryResolver;
 
     /// <summary>Initializes a new instance of the <see cref="IdentityHandlers"/> class.</summary>
     /// <param name="authService">Authentication and character repository service.</param>
     /// <param name="world">World session gateway.</param>
     /// <param name="transports">Session transport registry.</param>
-    /// <param name="config">Authoritative config repository.</param>
+    /// <param name="config">Authoritative game config store.</param>
     /// <param name="groupRegistryResolver">Optional resolver for Nalix <see cref="IConnectionGroupRegistry"/>.</param>
     public IdentityHandlers(
         IAuthService authService,
         IWorldSessionGateway world,
         ISessionTransportRegistry transports,
-        ConfigRepository config,
+        GameConfigStore config,
         Func<IConnectionGroupRegistry?>? groupRegistryResolver = null)
     {
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
@@ -136,10 +135,7 @@ public sealed partial class IdentityHandlers
                 item.CharacterId = c.Id;
                 item.Name = c.Name;
                 item.Level = c.Level;
-                item.ZoneTier = WorldProgression.GetZoneTier(
-                    _world.WorldSeed,
-                    (int)MathF.Floor(c.PositionX / _world.TileSize),
-                    (int)MathF.Floor(c.PositionY / _world.TileSize));
+                item.ZoneTier = _world.GetZoneTier(c.PositionX, c.PositionY);
                 item.PositionX = c.PositionX;
                 item.PositionY = c.PositionY;
                 item.RaceId = c.Look.RaceId;
@@ -188,7 +184,7 @@ public sealed partial class IdentityHandlers
         }
 
         Vector2 spawn = _world.DefaultSpawnWorldPosition;
-        CharacterCreateResult result = await _authService
+        CharacterCreateOutcome result = await _authService
             .CreateCharacterAsync(
                 accountId,
                 characterName,
@@ -226,7 +222,7 @@ public sealed partial class IdentityHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         if (!context.Connection.TryGetAccountId(out Guid accountId))
         {
-            await SendEnterWorldAsync(sender, new EnterWorldResult(OpStatus.Forbidden, 0, 0, 0, 0, 0, 0, 0, 0, 0), ct).ConfigureAwait(false);
+            await SendEnterWorldAsync(sender, new EnterWorldOutcome(OpStatus.Forbidden, 0, 0, 0, 0, 0, 0, 0, 0, 0), ct).ConfigureAwait(false);
             return;
         }
 
@@ -236,7 +232,7 @@ public sealed partial class IdentityHandlers
 
         if (owned is null)
         {
-            await SendEnterWorldAsync(sender, new EnterWorldResult(OpStatus.NotFound, 0, 0, 0, 0, 0, 0, 0, 0, 0), ct).ConfigureAwait(false);
+            await SendEnterWorldAsync(sender, new EnterWorldOutcome(OpStatus.NotFound, 0, 0, 0, 0, 0, 0, 0, 0, 0), ct).ConfigureAwait(false);
             return;
         }
 
@@ -245,7 +241,7 @@ public sealed partial class IdentityHandlers
             owned = pendingSnapshot;
         }
 
-        EnterWorldResult enter = _world.TryEnterWorld(connectionId, owned);
+        EnterWorldOutcome enter = _world.TryEnterWorld(connectionId, owned);
         await SendEnterWorldAsync(sender, enter, ct).ConfigureAwait(false);
     }
 
@@ -322,7 +318,7 @@ public sealed partial class IdentityHandlers
         }
     }
 
-    private static ValueTask SendEnterWorldAsync(IPacketSender sender, EnterWorldResult result, CancellationToken ct)
+    private static ValueTask SendEnterWorldAsync(IPacketSender sender, EnterWorldOutcome result, CancellationToken ct)
     {
         PacketScope<CharacterEnterWorld> lease = PacketFactory<CharacterEnterWorld>.Acquire();
         try

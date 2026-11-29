@@ -108,7 +108,7 @@ internal sealed class PropHarvestService
     /// change when <paramref name="replicateToolWear"/>), damages the prop, marks its chunk dirty and, when it breaks,
     /// drops its harvest and grants experience. <paramref name="toolWear"/> receives the worn slot, if any.
     /// </summary>
-    public PropStrikeResult Strike(
+    public PropStrikeOutcome Strike(
         PlayerState state,
         int tileX,
         int tileY,
@@ -144,7 +144,7 @@ internal sealed class PropHarvestService
         ulong respawnAt = regrowDelay > 0UL ? _currentTick() + regrowDelay : 0UL;
         if (!_chunkWorld.TryDamagePropAt(tileX, tileY, eval.Damage, eval.EffectiveTier, respawnAt, out MapProp updated))
         {
-            return new PropStrikeResult(false, existing, this.ChunkRevision(tileX, tileY), eval);
+            return new PropStrikeOutcome(false, existing, this.ChunkRevision(tileX, tileY), eval);
         }
 
         _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
@@ -166,7 +166,7 @@ internal sealed class PropHarvestService
             _grantHarvestExperience(state, propXp > 0U ? propXp : 15U);
         }
 
-        return new PropStrikeResult(true, updated, revision, eval);
+        return new PropStrikeOutcome(true, updated, revision, eval);
     }
 
     /// <summary>
@@ -388,7 +388,7 @@ internal sealed class PropHarvestService
             return false;
         }
 
-        PropStrikeResult strike = this.Strike(state, wx, wy, in existing, in activeSlot, replicateToolWear: true, out _);
+        PropStrikeOutcome strike = this.Strike(state, wx, wy, in existing, in activeSlot, replicateToolWear: true, out _);
         if (!strike.Damaged)
         {
             if (strike.Evaluation.Outcome != ToolStrikeOutcome.Optimal || strike.Evaluation.EffectiveTier < existing.Destructibility.HarvestTier)

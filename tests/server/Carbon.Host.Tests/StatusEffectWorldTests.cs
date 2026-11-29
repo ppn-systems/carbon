@@ -26,7 +26,7 @@ public sealed class StatusEffectWorldTests
     public void StepFixedTick_SavedBleeding_PulsesOnTheThirtiethTickAsATintedCombatHit()
     {
         (AuthoritativeWorld world, StatusRecordingSink sink) = CreateWorld();
-        EnterWorldResult entered = world.TryEnterWorld(1UL, Character(statusEffects: "bleeding:6000:2"));
+        EnterWorldOutcome entered = world.TryEnterWorld(1UL, Character(statusEffects: "bleeding:6000:2"));
 
         Step(world, 29);
         sink.CombatHits.Should().NotContain(h => h.StatusEffectId == Bleeding, "bleeding pulses once per second");
@@ -41,7 +41,7 @@ public sealed class StatusEffectWorldTests
     public void StepFixedTick_SavedBleedingLevelTwo_PulsesLevelTwoDamageAndSendsTheLevel()
     {
         (AuthoritativeWorld world, StatusRecordingSink sink) = CreateWorld();
-        EnterWorldResult entered = world.TryEnterWorld(1UL, Character(statusEffects: "v2;bleeding:6000:2:2"));
+        EnterWorldOutcome entered = world.TryEnterWorld(1UL, Character(statusEffects: "v2;bleeding:6000:2:2"));
 
         Step(world, 30);
 
@@ -56,7 +56,7 @@ public sealed class StatusEffectWorldTests
     {
         (AuthoritativeWorld world, StatusRecordingSink sink) = CreateWorld();
         CharacterRecord hero = Character(statusEffects: "bleeding:6000:2;poisoned:8000:1", health: 1f);
-        EnterWorldResult entered = world.TryEnterWorld(1UL, hero);
+        EnterWorldOutcome entered = world.TryEnterWorld(1UL, hero);
 
         Step(world, 31);
 
@@ -154,7 +154,7 @@ public sealed class StatusEffectWorldTests
             32f,
             0.0008f,
             30,
-            Substitute.For<IChunkDeltaRepository>(),
+            Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
             entropy: TestGameplayEntropy.Create(3UL));

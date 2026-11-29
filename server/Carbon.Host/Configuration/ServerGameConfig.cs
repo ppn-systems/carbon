@@ -112,9 +112,9 @@ internal sealed record ServerGameConfig(
     /// Registers the reload step that rebuilds the domains from each new snapshot and swaps them into
     /// <paramref name="world"/> together with the served manifest (or rejects the reload, changing nothing).
     /// </summary>
-    /// <param name="config">Config repository.</param>
+    /// <param name="config">Game config store.</param>
     /// <param name="world">Running world.</param>
-    public static void BindHotReload(ConfigRepository config, AuthoritativeWorld world)
+    public static void BindHotReload(GameConfigStore config, AuthoritativeWorld world)
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(world);

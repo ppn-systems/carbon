@@ -103,7 +103,7 @@ internal static class WadingRenderer
     /// <param name="seed">Per-actor phase seed.</param>
     public static void DrawFront(
         GeometryBatch batch,
-        IVectorArtRepository? art,
+        IVectorArtStore? art,
         float tileSize,
         Vector2 foot,
         in Wade wade,
@@ -184,7 +184,7 @@ internal static class WadingRenderer
 
     // A diver is under the surface from head to foot: one translucent veil of deep water over the whole body, and a
     // trail of bubbles rising to the surface above it.
-    private static void DrawDiver(GeometryBatch batch, IVectorArtRepository? art, float tileSize, Vector2 foot, in Wade wade, float time, uint seed)
+    private static void DrawDiver(GeometryBatch batch, IVectorArtStore? art, float tileSize, Vector2 foot, in Wade wade, float time, uint seed)
     {
         float hw = wade.HalfWidth * 1.15f;
         float top = foot.Y + wade.Sink - wade.BodyHeight - 4f;
@@ -213,7 +213,7 @@ internal static class WadingRenderer
 
     // Water colour under an actor: the shallow-water ground field, lifted towards the sandy shelf where the
     // water is shallow (the same shading the terrain bake gives the shore).
-    private static Vector3 WaterColor(IVectorArtRepository? art, Vector2 foot, float tileSize, float depth)
+    private static Vector3 WaterColor(IVectorArtStore? art, Vector2 foot, float tileSize, float depth)
     {
         BiomeSurfaceStyle style = art is not null && art.TryGetBiome((byte)BiomeType.ShallowWater, out CompiledBiomeArt? water)
             ? water.Surface

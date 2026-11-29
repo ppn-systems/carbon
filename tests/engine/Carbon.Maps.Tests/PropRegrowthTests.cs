@@ -225,7 +225,7 @@ public sealed class PropRegrowthTests
         (int x, int y) = FindProp(world, p => MapProp.IsTree(p.Type));
         Assert.True(world.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 100UL, out _));
         Assert.Equal(
-            PlacementValidationResult.Success,
+            PlacementValidationOutcome.Success,
             world.Buildings.TryPlaceStructure(x, y, StructureType.WoodFloor, BiomeType.LushPlains, hasNaturalSolidProp: false, out _));
 
         Assert.Equal(0, world.ProcessPropRespawns(10_000UL));

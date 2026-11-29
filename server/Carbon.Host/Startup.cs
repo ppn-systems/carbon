@@ -41,7 +41,7 @@ internal static class Startup
         IAuthoritativeWorld world,
         SessionTransportRegistry transportRegistry,
         ILogger logger,
-        ConfigRepository? config = null)
+        GameConfigStore? config = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(authService);
@@ -51,9 +51,9 @@ internal static class Startup
 
         ConfigureObjectPools();
 
-        ConfigRepository configRepository = config ?? ConfigRepository.CreateEmpty();
-        ConfigManifestBroadcaster broadcaster = new(configRepository, transportRegistry, logger);
-        configRepository.ManifestChanged += broadcaster.OnManifestChanged;
+        GameConfigStore configStore = config ?? GameConfigStore.CreateEmpty();
+        ConfigManifestBroadcaster broadcaster = new(configStore, transportRegistry, logger);
+        configStore.ManifestChanged += broadcaster.OnManifestChanged;
 
         INetworkApplicationBuilder builder = NetworkApplication.CreateBuilder()
             .UseLogger(logger)
@@ -62,8 +62,8 @@ internal static class Startup
             .UseTimeSync()
             .UseSystemControl()
             .UseSecureConnections()
-            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configRepository))
-            .MapHandlers(() => new ConfigHandlers(configRepository))
+            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore))
+            .MapHandlers(() => new ConfigHandlers(configStore))
             .MapHandlers(() => new MapHandlers(world, transportRegistry))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))
             .MapHandlers(() => new ItemHandlers(world, transportRegistry))

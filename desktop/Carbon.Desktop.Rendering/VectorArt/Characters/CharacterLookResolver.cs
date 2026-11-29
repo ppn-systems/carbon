@@ -33,7 +33,7 @@ public static class CharacterLookResolver
     /// <param name="palette">The palette (<see cref="CharacterPalette.Default"/> where the look names nothing).</param>
     /// <returns><see langword="true"/> when a rig was found.</returns>
     public static bool TryResolve(
-        IVectorArtRepository art,
+        IVectorArtStore art,
         RaceCatalog? races,
         in CharacterLook look,
         out CompiledVectorRig? rig,

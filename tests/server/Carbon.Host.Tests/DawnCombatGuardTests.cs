@@ -46,7 +46,7 @@ public sealed class DawnCombatGuardTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 entropy: TestGameplayEntropy.Create(DawnFightSecret),

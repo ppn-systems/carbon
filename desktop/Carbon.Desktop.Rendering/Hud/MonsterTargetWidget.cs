@@ -67,7 +67,7 @@ internal sealed class MonsterTargetWidget
         skin.DrawSlot(spriteBatch, new RectangleF(x + 10f, y + 11f, 52f, 52f), CarbonUiPalette.SlotFill, frameBorder);
     }
 
-    public void DrawGeometry(GeometryBatch batch, IVectorArtRepository? art, int viewportWidth, float animTime)
+    public void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, int viewportWidth, float animTime)
     {
         if (!_hasTarget)
         {
@@ -125,7 +125,7 @@ internal sealed class MonsterTargetWidget
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IVectorArtRepository? art, int viewportWidth)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IVectorArtStore? art, int viewportWidth)
     {
         if (!_hasTarget)
         {
@@ -167,7 +167,7 @@ internal sealed class MonsterTargetWidget
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, hpText, new RectangleF(x + 70f, y + 40f, 256f, 20f), CarbonUiPalette.TextPrimary, black, 1f);
     }
 
-    private static CompiledVectorRig? ResolveRig(IVectorArtRepository? art, RaceCatalog? races, in RemoteEntityView target, out CharacterPalette palette)
+    private static CompiledVectorRig? ResolveRig(IVectorArtStore? art, RaceCatalog? races, in RemoteEntityView target, out CharacterPalette palette)
     {
         palette = CharacterPalette.Default;
         if (art is null)

@@ -196,7 +196,7 @@ public sealed class StaminaWorldTests
                 32f,
                 0.0008f,
                 TicksPerSecond,
-                new SqliteChunkDeltaRepository(factory),
+                new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
                 time: new FixedTime(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero)),

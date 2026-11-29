@@ -52,7 +52,7 @@ public sealed class Raycaster2DTests
     public void IntersectAABB_DirectHit_ReturnsTrueAndCorrectNormal()
     {
         Ray2D ray = new(new Vector2(0f, 5f), new Vector2(1f, 0f), 50f);
-        AABB2D box = new(new Vector2(10f, 0f), new Vector2(20f, 10f)); // X: [10, 20], Y: [0, 10]
+        Aabb2D box = new(new Vector2(10f, 0f), new Vector2(20f, 10f)); // X: [10, 20], Y: [0, 10]
 
         bool hitResult = Raycaster2D.IntersectAABB(ray, box, out RaycastHit2D hit);
 
@@ -67,7 +67,7 @@ public sealed class Raycaster2DTests
     public void IntersectAABB_RayMiss_ReturnsFalse()
     {
         Ray2D ray = new(new Vector2(0f, 20f), new Vector2(1f, 0f), 50f);
-        AABB2D box = new(new Vector2(10f, 0f), new Vector2(20f, 10f));
+        Aabb2D box = new(new Vector2(10f, 0f), new Vector2(20f, 10f));
 
         bool hitResult = Raycaster2D.IntersectAABB(ray, box, out RaycastHit2D hit);
 

@@ -31,11 +31,11 @@ public sealed class StaminaTickTests
         StaminaMeter meter = new(100f);
         StaminaConfig config = CreateConfig();
 
-        StaminaTickResult result = StaminaTick.Step(ref meter, config, new StaminaTickInput(
+        StaminaTickOutcome result = StaminaTick.Step(ref meter, config, new StaminaTickInput(
             Dt, MaxStamina: 100f, WantsSprint: true, IsSwimming: true, IsMoving: true,
             IsResting: false, RestState.Rested, HungerState.Fed));
 
-        result.Should().Be(new StaminaTickResult(IsSprinting: true, IsSwimStroking: false, Drained: true));
+        result.Should().Be(new StaminaTickOutcome(IsSprinting: true, IsSwimStroking: false, Drained: true));
         meter.Current.Should().Be(90f);
     }
 
@@ -45,11 +45,11 @@ public sealed class StaminaTickTests
         StaminaMeter meter = new(100f);
         StaminaConfig config = CreateConfig();
 
-        StaminaTickResult result = StaminaTick.Step(ref meter, config, new StaminaTickInput(
+        StaminaTickOutcome result = StaminaTick.Step(ref meter, config, new StaminaTickInput(
             1f, MaxStamina: 100f, WantsSprint: false, IsSwimming: true, IsMoving: true,
             IsResting: false, RestState.Rested, HungerState.Fed));
 
-        result.Should().Be(new StaminaTickResult(IsSprinting: false, IsSwimStroking: true, Drained: true));
+        result.Should().Be(new StaminaTickOutcome(IsSprinting: false, IsSwimStroking: true, Drained: true));
         meter.Current.Should().Be(95f);
     }
 
@@ -59,11 +59,11 @@ public sealed class StaminaTickTests
         StaminaMeter meter = new(50f);
         StaminaConfig config = CreateConfig();
 
-        StaminaTickResult result = StaminaTick.Step(ref meter, config, new StaminaTickInput(
+        StaminaTickOutcome result = StaminaTick.Step(ref meter, config, new StaminaTickInput(
             1f, MaxStamina: 100f, WantsSprint: false, IsSwimming: false, IsMoving: false,
             IsResting: false, RestState.Rested, HungerState.Fed, StatusRegenMultiplier: 0.5f));
 
-        result.Should().Be(new StaminaTickResult(IsSprinting: false, IsSwimStroking: false, Drained: false));
+        result.Should().Be(new StaminaTickOutcome(IsSprinting: false, IsSwimStroking: false, Drained: false));
         meter.Current.Should().Be(55f);
     }
 
@@ -73,11 +73,11 @@ public sealed class StaminaTickTests
         StaminaMeter meter = new(40f);
         StaminaConfig config = CreateConfig();
 
-        StaminaTickResult result = StaminaTick.Step(ref meter, config, new StaminaTickInput(
+        StaminaTickOutcome result = StaminaTick.Step(ref meter, config, new StaminaTickInput(
             1f, MaxStamina: 100f, WantsSprint: true, IsSwimming: true, IsMoving: true,
             IsResting: true, RestState.Rested, HungerState.Fed, IsDead: true));
 
-        result.Should().Be(default(StaminaTickResult));
+        result.Should().Be(default(StaminaTickOutcome));
         meter.Current.Should().Be(40f);
     }
 }

@@ -186,7 +186,7 @@ public sealed class RepairVfx
         {
             float p = MathF.Min(1f, _time / WorkDuration);
             float pulse = 0.85f + (0.15f * MathF.Sin(_time * 18f));
-            batch.FillCircle(center, (12f + (10f * p)) * pulse, WithAlpha(s_ember, 40 + (int)(90 * p)), 28);
+            batch.FillCircle(center, (12f + (10f * p)) * pulse, s_ember.WithAlpha((byte)(40 + (int)(90 * p))), 28);
             return;
         }
 
@@ -194,8 +194,8 @@ public sealed class RepairVfx
         {
             float fade = 1f - MathF.Min(1f, _time / ResultDuration);
             float e = EaseOut(MathF.Min(1f, _time / 0.5f));
-            batch.FillCircle(center, 16f + (22f * e), WithAlpha(s_mend, (int)(80 * fade)), 32);
-            batch.FillRectangle(stage, WithAlpha(s_flash, (int)(110 * this.FlashStrength)));
+            batch.FillCircle(center, 16f + (22f * e), s_mend.WithAlpha((byte)(80 * fade)), 32);
+            batch.FillRectangle(stage, s_flash.WithAlpha((byte)(110 * this.FlashStrength)));
         }
     }
 
@@ -220,7 +220,7 @@ public sealed class RepairVfx
             if (_succeeded)
             {
                 float fade = 1f - MathF.Min(1f, _time / ResultDuration);
-                batch.DrawCircle(center, 10f + (34f * EaseOut(MathF.Min(1f, _time / 0.7f))), WithAlpha(s_mend, (int)(220 * fade)), 36, 2.5f);
+                batch.DrawCircle(center, 10f + (34f * EaseOut(MathF.Min(1f, _time / 0.7f))), s_mend.WithAlpha((byte)(220 * fade)), 36, 2.5f);
             }
         }
 
@@ -255,7 +255,4 @@ public sealed class RepairVfx
     }
 
     private static float EaseOut(float x) => 1f - ((1f - x) * (1f - x));
-
-    private static ColorRgba WithAlpha(ColorRgba color, int alpha) =>
-        color with { A = (byte)Math.Clamp(alpha, 0, 255) };
 }

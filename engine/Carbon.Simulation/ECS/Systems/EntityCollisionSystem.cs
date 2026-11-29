@@ -67,7 +67,7 @@ public static class EntityCollisionSystem
                 continue;
             }
 
-            AABB2D worldBounds = Collider2DMath.GetWorldAabb(in colSpan[i], transforms.Get(slot).Position);
+            Aabb2D worldBounds = Collider2DMath.GetWorldAabb(in colSpan[i], transforms.Get(slot).Position);
             _ = spatialGrid.Update(slot, in worldBounds);
         }
 
@@ -97,7 +97,7 @@ public static class EntityCollisionSystem
                 }
 
                 ref Transform2D transA = ref transforms.Get(slotA);
-                AABB2D worldBoundsA = Collider2DMath.GetWorldAabb(in colA, transA.Position);
+                Aabb2D worldBoundsA = Collider2DMath.GetWorldAabb(in colA, transA.Position);
                 CellCoord minCell = spatialGrid.WorldToCell(worldBoundsA.Min);
                 CellCoord maxCell = spatialGrid.WorldToCell(worldBoundsA.Max);
                 CellCoord queryMin = new(minCell.X - 1, minCell.Y - 1);
@@ -161,8 +161,8 @@ public static class EntityCollisionSystem
                         transA.Position = posA;
                         transB.Position = posB;
 
-                        AABB2D updatedBoundsA = Collider2DMath.GetWorldAabb(in colA, posA);
-                        AABB2D updatedBoundsB = Collider2DMath.GetWorldAabb(in colB, posB);
+                        Aabb2D updatedBoundsA = Collider2DMath.GetWorldAabb(in colA, posA);
+                        Aabb2D updatedBoundsB = Collider2DMath.GetWorldAabb(in colB, posB);
                         _ = spatialGrid.Update(slotA, in updatedBoundsA);
                         _ = spatialGrid.Update(otherId, in updatedBoundsB);
 
@@ -190,7 +190,7 @@ public static class EntityCollisionSystem
         }
         else
         {
-            AABB2D box = collider.Box;
+            Aabb2D box = collider.Box;
             _ = worldPhysics.ResolveAabbCollision(ref position, in box, out _);
         }
     }
@@ -225,18 +225,18 @@ public static class EntityCollisionSystem
 
         if (colA.Kind == ColliderKind.Aabb && colB.Kind == ColliderKind.Aabb)
         {
-            AABB2D boxA = colA.Box;
-            AABB2D boxB = colB.Box;
+            Aabb2D boxA = colA.Box;
+            Aabb2D boxB = colB.Box;
             return EntitySeparation.ResolveAabbOverlap(ref posA, in boxA, ref posB, in boxB, separationRatio: 0.5f);
         }
 
         if (colA.Kind == ColliderKind.Circle && colB.Kind == ColliderKind.Aabb)
         {
-            AABB2D boxB = colB.Box;
+            Aabb2D boxB = colB.Box;
             return EntitySeparation.ResolveCircleAabbOverlap(ref posA, colA.Radius, ref posB, in boxB, separationRatio: 0.5f);
         }
 
-        AABB2D boxAOnly = colA.Box;
+        Aabb2D boxAOnly = colA.Box;
         return EntitySeparation.ResolveCircleAabbOverlap(ref posB, colB.Radius, ref posA, in boxAOnly, separationRatio: 0.5f);
     }
 }

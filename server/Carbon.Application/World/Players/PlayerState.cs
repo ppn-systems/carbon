@@ -60,7 +60,7 @@ internal sealed class PlayerState(
     public float CurrentStamina
     {
         get => _stamina.Current;
-        set => _stamina.Current = value;
+        set => _stamina.Sync(value, _stamina.Exhausted);
     }
 
     /// <summary>Gets or sets how many actions were refused for lack of stamina this session (ADR-033).</summary>
@@ -159,16 +159,8 @@ internal sealed class PlayerState(
     }
 
     /// <summary>Restores up to <paramref name="amount"/> stamina, returning whether any stamina increased.</summary>
-    public bool RestoreStamina(float amount)
-    {
-        if (amount <= 0f || this.CurrentStamina >= this.Stats.MaxStamina)
-        {
-            return false;
-        }
-
-        this.CurrentStamina = MathF.Min(this.Stats.MaxStamina, this.CurrentStamina + amount);
-        return true;
-    }
+    public bool RestoreStamina(float amount) =>
+        _stamina.Restore(amount, this.Stats.MaxStamina);
 
     /// <summary>Refills mana and stamina to their current maxima (e.g. respawn).</summary>
     public void RefillVitals()
@@ -181,14 +173,16 @@ internal sealed class PlayerState(
     public void ClampVitalsToStats()
     {
         this.CurrentMana = Math.Clamp(this.CurrentMana, 0f, this.Stats.MaxMana);
-        _stamina.Current = Math.Clamp(_stamina.Current, 0f, this.Stats.MaxStamina);
+        _stamina.Sync(Math.Clamp(_stamina.Current, 0f, this.Stats.MaxStamina), _stamina.Exhausted);
     }
 
     /// <summary>Adds positive maximum mana/stamina growth to the current pools, clamped to the new maxima.</summary>
     public void ApplyVitalGrowth(float previousMaxMana, float previousMaxStamina)
     {
         this.CurrentMana = MathF.Min(this.Stats.MaxMana, this.CurrentMana + MathF.Max(0f, this.Stats.MaxMana - previousMaxMana));
-        _stamina.Current = MathF.Min(this.Stats.MaxStamina, _stamina.Current + MathF.Max(0f, this.Stats.MaxStamina - previousMaxStamina));
+        _stamina.Sync(
+            MathF.Min(this.Stats.MaxStamina, _stamina.Current + MathF.Max(0f, this.Stats.MaxStamina - previousMaxStamina)),
+            _stamina.Exhausted);
     }
 
     /// <summary>Gets whether the player dealt or took combat damage within the last <paramref name="windowSeconds"/>.</summary>

@@ -289,7 +289,7 @@ public interface IWorldReadModel : IConnectionStatus, ICharacterProfile, INpcCap
     void CopyConstructionMarkers(List<ConstructionMarker> destination);
 
     /// <summary>
-    /// Previews a blueprint placement with the same rules the server applies (<see cref="BuildingService.ValidatePlacement(int, int, StructureType, StructureRotation)"/>)
+    /// Previews a blueprint placement with the same rules the server applies (<see cref="ConstructionEngine.ValidatePlacement(int, int, StructureType, StructureRotation)"/>)
     /// against the client's copy of the world. The server re-validates every request.
     /// </summary>
     /// <param name="tileX">Anchor world tile X.</param>
@@ -298,6 +298,6 @@ public interface IWorldReadModel : IConnectionStatus, ICharacterProfile, INpcCap
     /// <param name="rotation">Placement rotation.</param>
     /// <param name="width">Rotated footprint width.</param>
     /// <param name="height">Rotated footprint height.</param>
-    /// <returns><see cref="BuildResultCode.Ok"/> or the first rule the placement breaks.</returns>
-    BuildResultCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height);
+    /// <returns><see cref="BuildOutcomeCode.Ok"/> or the first rule the placement breaks.</returns>
+    BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height);
 }

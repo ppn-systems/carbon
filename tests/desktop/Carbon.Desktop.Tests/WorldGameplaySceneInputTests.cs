@@ -213,10 +213,10 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     public void F1Key_TogglesTheHud()
     {
         this.Press(Key.F1);
-        this.Hud.Visible.Should().BeFalse();
+        this.Hud.IsVisible.Should().BeFalse();
 
         this.Press(Key.F1);
-        this.Hud.Visible.Should().BeTrue();
+        this.Hud.IsVisible.Should().BeTrue();
     }
 
     [Fact]
