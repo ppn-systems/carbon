@@ -22,11 +22,6 @@ internal static class SkyCloudRenderer
     private static readonly ColorRgba s_cloudBody = new(241, 245, 249, 180);
     private static readonly ColorRgba s_cloudHighlight = new(255, 255, 255, 220);
 
-    private static readonly ColorRgba s_cliffWallUpper = new(71, 85, 105, 245);
-    private static readonly ColorRgba s_cliffWallLower = new(42, 54, 76, 235);
-    private static readonly ColorRgba s_cliffMistInner = new(226, 240, 255, 145);
-    private static readonly ColorRgba s_cliffMistOuter = new(226, 240, 255, 0);
-
     private static readonly ColorRgba s_waterfallCore = new(96, 185, 242, 220);
     private static readonly ColorRgba s_waterfallFoam = new(240, 249, 255, 235);
     private static readonly ColorRgba s_sakuraPetal = new(249, 168, 212, 200);
@@ -160,29 +155,26 @@ internal static class SkyCloudRenderer
                 float x0 = tx * tileSize;
                 float y0 = (ty + 1) * tileSize;
 
-                if (tile.Biome == BiomeType.ShallowWater)
+                if (tile.Biome != BiomeType.ShallowWater)
                 {
-                    float dropH = tileSize * 2.1f;
-                    batch.FillRectangle(new RectangleF(x0 + 2f, y0 - 2f, tileSize - 4f, dropH), s_waterfallCore);
-                    float flow = animTime * 42f % 14f;
-                    for (float sy = flow; sy < dropH - 6f; sy += 14f)
-                    {
-                        batch.FillRectangle(new RectangleF(x0 + 5f, y0 + sy, 4f, 7f), s_waterfallFoam);
-                        batch.FillRectangle(new RectangleF(x0 + tileSize - 10f, y0 + ((sy + 7f) % (dropH - 6f)), 3.5f, 6f), s_waterfallFoam);
-                    }
-
-                    float mistPulse = 1f + (0.12f * MathF.Sin((animTime * 4f) + tx));
-                    Vector2 mistCenter = new(x0 + (tileSize * 0.5f), y0 + dropH);
-                    batch.FillCircle(mistCenter, 15f * mistPulse, s_cloudBody, segments: 12);
-                    batch.FillCircle(mistCenter + new Vector2(-10f, 3f), 11f * mistPulse, s_cloudHighlight, segments: 10);
-                    batch.FillCircle(mistCenter + new Vector2(10f, 3f), 11f * mistPulse, s_cloudHighlight, segments: 10);
                     continue;
                 }
 
-                // Continuous, smooth 2.5D floating cliff strata + soft cloud-mist skirt underneath.
-                batch.FillRectangle(new RectangleF(x0, y0, tileSize + 0.5f, 10f), s_cliffWallUpper);
-                batch.FillRectangle(new RectangleF(x0, y0 + 10f, tileSize + 0.5f, 8f), s_cliffWallLower);
-                batch.FillRadialGradient(new Vector2(x0 + (tileSize * 0.5f), y0 + 20f), 22f, s_cliffMistInner, s_cliffMistOuter, segments: 12, scaleY: 0.45f);
+                // Cascading Sky Waterfall pouring into drifting mist below.
+                float dropH = tileSize * 2.1f;
+                batch.FillRectangle(new RectangleF(x0 + 2f, y0 - 2f, tileSize - 4f, dropH), s_waterfallCore);
+                float flow = animTime * 42f % 14f;
+                for (float sy = flow; sy < dropH - 6f; sy += 14f)
+                {
+                    batch.FillRectangle(new RectangleF(x0 + 5f, y0 + sy, 4f, 7f), s_waterfallFoam);
+                    batch.FillRectangle(new RectangleF(x0 + tileSize - 10f, y0 + ((sy + 7f) % (dropH - 6f)), 3.5f, 6f), s_waterfallFoam);
+                }
+
+                float mistPulse = 1f + (0.12f * MathF.Sin((animTime * 4f) + tx));
+                Vector2 mistCenter = new(x0 + (tileSize * 0.5f), y0 + dropH);
+                batch.FillCircle(mistCenter, 15f * mistPulse, s_cloudBody, segments: 12);
+                batch.FillCircle(mistCenter + new Vector2(-10f, 3f), 11f * mistPulse, s_cloudHighlight, segments: 10);
+                batch.FillCircle(mistCenter + new Vector2(10f, 3f), 11f * mistPulse, s_cloudHighlight, segments: 10);
             }
         }
     }
