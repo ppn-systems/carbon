@@ -3,28 +3,28 @@
   "biomeId": 14,
   "id": "sky_abyss",
   "displayName": "Sky Abyss",
-  "groundColor": "#8EC5FC",
-  "minimapColor": "#A5D8FF",
-  "cliffBase": "#CBD5E1",
-  "cliffStrata": "#94A3B8",
-  "cliffHighlight": "#F8FAFC",
-  "cliffShadow": "#64748B",
-  "detailChancePercent": 14,
+  "groundColor": "#2563EB",
+  "minimapColor": "#3B82F6",
+  "cliffBase": "#94A3B8",
+  "cliffStrata": "#64748B",
+  "cliffHighlight": "#E2E8F0",
+  "cliffShadow": "#334155",
+  "detailChancePercent": 12,
   "palette": {
-    "cloud": "#FFFFFFB8",
-    "cloudSoft": "#E0F2FE80",
-    "mist": "#BAE6FDA0"
+    "cloud": "#FFFFFF70",
+    "cloudSoft": "#DBEAFE58",
+    "skyDeep": "#1D4ED860"
   },
   "detailVariants": [
     {
       "shapes": [
         {
           "kind": "capsule",
-          "x": 7,
+          "x": 6,
           "y": 16,
-          "x2": 22,
+          "x2": 23,
           "y2": 15,
-          "thickness": 3.0,
+          "thickness": 2.8,
           "color": "$cloudSoft"
         },
         {
@@ -33,7 +33,7 @@
           "y": 14,
           "x2": 19,
           "y2": 13,
-          "thickness": 2.0,
+          "thickness": 1.8,
           "color": "$cloud"
         }
       ]
@@ -42,12 +42,12 @@
       "shapes": [
         {
           "kind": "capsule",
-          "x": 10,
+          "x": 9,
           "y": 18,
-          "x2": 23,
+          "x2": 24,
           "y2": 17,
-          "thickness": 2.4,
-          "color": "$mist"
+          "thickness": 2.2,
+          "color": "$skyDeep"
         }
       ]
     },
@@ -59,7 +59,7 @@
           "y": 12,
           "x2": 20,
           "y2": 11.5,
-          "thickness": 1.2,
+          "thickness": 1.1,
           "color": "$cloud"
         }
       ]
@@ -68,18 +68,18 @@
   "surface": {
     "pattern": "water",
     "colors": [
-      "#7DD3FC",
-      "#93C5FD",
-      "#BAE6FD"
+      "#1E40AF",
+      "#2563EB",
+      "#3B82F6"
     ],
-    "scale": 1.0,
-    "variation": 0.04,
+    "scale": 1.2,
+    "variation": 0.05,
     "grain": 0.02
   },
   "decals": [
     {
       "id": "cloud_wisp",
-      "chance": 0.08,
+      "chance": 0.06,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -88,12 +88,12 @@
           "shapes": [
             {
               "kind": "capsule",
-              "x": 9,
+              "x": 8,
               "y": 16,
-              "x2": 21,
+              "x2": 22,
               "y2": 15,
-              "thickness": 2.5,
-              "color": "#FFFFFF98"
+              "thickness": 2.2,
+              "color": "#FFFFFF55"
             }
           ]
         }

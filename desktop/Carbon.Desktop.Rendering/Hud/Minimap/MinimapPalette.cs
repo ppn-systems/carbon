@@ -38,7 +38,7 @@ internal static class MinimapPalette
             BiomeType.AlpinePeaks => new ColorRgba(154, 163, 174, 255),
             BiomeType.VolcanicAshland => new ColorRgba(78, 66, 68, 255),
             BiomeType.BlossomWoods => new ColorRgba(180, 139, 164, 255),
-            BiomeType.SkyAbyss => new ColorRgba(147, 197, 253, 255),
+            BiomeType.SkyAbyss => new ColorRgba(59, 130, 246, 255),
             BiomeType.LushPlains => new ColorRgba(95, 160, 78, 255),
             _ => new ColorRgba(95, 160, 78, 255),
         };

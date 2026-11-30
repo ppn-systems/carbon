@@ -211,6 +211,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         CreatureContent creatureContent = dependencies.Creatures ?? CreatureContent.LoadDefault();
         if (this.WorldKind == WorldKind.TownHub)
         {
+            // Never mutate shared dependencies.Creatures.Spawning — use a fresh default instance for TownHub.
+            creatureContent = CreatureContent.LoadDefault();
             creatureContent.Spawning.SafeZoneRadius = 1_000_000f;
         }
         _creatureCatalog = creatureContent.Catalog;
@@ -684,8 +686,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             // ADR-031: a character saved dead (it logged out before respawning) respawns at the sanctuary with full vitals.
             bool diedBeforeLogout = character.CurrentHealth <= 0f;
             bool uninitializedPos = character.PositionX == 0f && character.PositionY == 0f;
+            bool invalidHubPos = this.WorldKind == WorldKind.TownHub && _chunkWorld.Generator.SampleTile(
+                (int)MathF.Floor(character.PositionX / this.TileSize),
+                (int)MathF.Floor(character.PositionY / this.TileSize)).IsSolid;
             Vector2 spawnPos = _debugSpawnPosition
-                ?? (diedBeforeLogout || uninitializedPos ? _chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
+                ?? (diedBeforeLogout || uninitializedPos || invalidHubPos ? _chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
             _chunkWorld.UpdateAroundPosition(spawnPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: connectionId);
             _settlements.PopulateAround(spawnPos, radius: 2);
 

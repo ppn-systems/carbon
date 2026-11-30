@@ -15,7 +15,7 @@
         {
           "portalId": "skyhaven_airship_dock",
           "tileX": 0,
-          "tileY": 20,
+          "tileY": 39,
           "targetWorldId": "overworld",
           "labelKey": "portal.descend_overworld"
         }
@@ -27,7 +27,7 @@
       "generatorKind": "procedural",
       "worldSeed": 1337,
       "tileSize": 32,
-      "frequency": 0.02,
+      "frequency": 0.0008,
       "isStarterDefault": false,
       "spawnX": 0,
       "spawnY": 0,

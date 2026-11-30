@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 
@@ -14,22 +16,22 @@ namespace Carbon.Maps.Worlds;
 /// </summary>
 public static class SkyhavenLayout
 {
-    /// <summary>Materializes Skyhaven's plaza, stalls, smithy, perimeter ramparts, and South Balloon Dock.</summary>
+    /// <summary>Materializes Skyhaven's grand plaza, crescent bridges, stalls, smithy, ramparts, and South Airship Pier.</summary>
     public static void MaterializeSkyhaven(ChunkWorld2D world, StructureCatalog structures)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(structures);
 
-        // 1. Paved central plaza (-5..5, -5..5) and cardinal avenues.
-        for (int y = -5; y <= 5; y++)
+        // 1. Paved Royal Plaza (-6..6, -6..6) and 3-wide Cardinal Avenues out to the Citadel Gates.
+        for (int y = -6; y <= 6; y++)
         {
-            for (int x = -5; x <= 5; x++)
+            for (int x = -6; x <= 6; x++)
             {
                 PlaceStructure(world, structures, x, y, StructureType.StoneFloor);
             }
         }
 
-        for (int d = 6; d <= 13; d++)
+        for (int d = 7; d <= 31; d++)
         {
             for (int w = -1; w <= 1; w++)
             {
@@ -40,48 +42,61 @@ public static class SkyhavenLayout
             }
         }
 
-        // 2. South Airship Pier (-2..2, 14..22) + guard railings + Airship Balloon at (0, 20).
-        for (int y = 14; y <= 22; y++)
+        // 2. Wooden bridges crossing the Northern Jade Crescent Ponds.
+        for (int y = -15; y <= -12; y++)
         {
-            for (int x = -2; x <= 2; x++)
+            PlaceStructure(world, structures, -7, y, StructureType.WoodBridge);
+            PlaceStructure(world, structures, -6, y, StructureType.WoodBridge);
+            PlaceStructure(world, structures, 6, y, StructureType.WoodBridge);
+            PlaceStructure(world, structures, 7, y, StructureType.WoodBridge);
+        }
+
+        // 3. Grand South Airship Pier (-3..3, 32..43) with lantern campfires, railings, and AirshipBalloon at (0, 39).
+        for (int y = 32; y <= 43; y++)
+        {
+            for (int x = -3; x <= 3; x++)
             {
                 PlaceStructure(world, structures, x, y, StructureType.PlankDeck);
             }
 
-            if (y <= 21)
+            if (y <= 42)
             {
-                PlaceStructure(world, structures, -2, y, StructureType.WoodFence);
-                PlaceStructure(world, structures, 2, y, StructureType.WoodFence);
+                PlaceStructure(world, structures, -3, y, StructureType.WoodFence);
+                PlaceStructure(world, structures, 3, y, StructureType.WoodFence);
             }
         }
 
+        PlaceStructure(world, structures, -2, 33, StructureType.Campfire);
+        PlaceStructure(world, structures, 2, 33, StructureType.Campfire);
+        PlaceStructure(world, structures, -2, 42, StructureType.RoofPillar);
+        PlaceStructure(world, structures, 2, 42, StructureType.RoofPillar);
         PlaceStructure(world, structures, SkyhavenGenerator.BalloonDockTileX, SkyhavenGenerator.BalloonDockTileY, StructureType.AirshipBalloon);
 
-        // 3. Plaza pillars, central hearth campfire, merchant stalls, smithy, and stash.
-        PlaceStructure(world, structures, -4, -4, StructureType.RoofPillar);
-        PlaceStructure(world, structures, 4, -4, StructureType.RoofPillar);
-        PlaceStructure(world, structures, -4, 4, StructureType.RoofPillar);
-        PlaceStructure(world, structures, 4, 4, StructureType.RoofPillar);
+        // 4. Plaza pillars, central hearth campfire, merchant stalls, smithy, and stash.
+        PlaceStructure(world, structures, -5, -5, StructureType.RoofPillar);
+        PlaceStructure(world, structures, 5, -5, StructureType.RoofPillar);
+        PlaceStructure(world, structures, -5, 5, StructureType.RoofPillar);
+        PlaceStructure(world, structures, 5, 5, StructureType.RoofPillar);
 
         PlaceStructure(world, structures, 0, -2, StructureType.Campfire);
-        PlaceStructure(world, structures, -4, -1, StructureType.MarketStall);
-        PlaceStructure(world, structures, 3, -1, StructureType.MarketStall);
-        PlaceStructure(world, structures, -4, 2, StructureType.ForgeAnvil);
-        PlaceStructure(world, structures, -3, 2, StructureType.Workbench);
-        PlaceStructure(world, structures, 4, 2, StructureType.WoodChest);
+        PlaceStructure(world, structures, -5, -2, StructureType.MarketStall);
+        PlaceStructure(world, structures, 4, -2, StructureType.MarketStall);
+        PlaceStructure(world, structures, -5, 3, StructureType.ForgeAnvil);
+        PlaceStructure(world, structures, -4, 3, StructureType.Workbench);
+        PlaceStructure(world, structures, 5, 3, StructureType.WoodChest);
 
-        // 4. Perimeter StoneWall ramparts along radius 24..25 with South Gate open for the Airship Pier.
-        for (int y = -25; y <= 25; y++)
+        // 5. Citadel StoneWall ramparts around radius 34..35 with 4 wide Cardinal Gates.
+        for (int y = -35; y <= 35; y++)
         {
-            for (int x = -25; x <= 25; x++)
+            for (int x = -35; x <= 35; x++)
             {
-                if (y > 0 && Math.Abs(x) <= 2)
+                if (Math.Abs(x) <= 2 || Math.Abs(y) <= 2)
                 {
                     continue;
                 }
 
                 int r2 = (x * x) + (y * y);
-                if (r2 is >= 24 * 24 and <= 25 * 25)
+                if (r2 is >= 34 * 34 and <= 35 * 35)
                 {
                     PlaceStructure(world, structures, x, y, StructureType.StoneWall);
                 }
@@ -89,14 +104,16 @@ public static class SkyhavenLayout
         }
     }
 
-    /// <summary>Materializes the anchored return Hot-Air Balloon near Overworld spawn.</summary>
+    /// <summary>
+    /// Materializes the anchored return Hot-Air Balloon near Overworld spawn on a flat 3x3 patch
+    /// so cliff edges never slice diagonally across the wooden launch deck.
+    /// </summary>
     public static void MaterializeOverworldSpawnBalloon(ChunkWorld2D world, StructureCatalog structures, (int X, int Y) spawnTile)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(structures);
 
-        int bx = spawnTile.X + 4;
-        int by = spawnTile.Y;
+        (int bx, int by) = FindFlatBalloonPad(world, spawnTile);
 
         for (int dy = -1; dy <= 1; dy++)
         {
@@ -107,6 +124,55 @@ public static class SkyhavenLayout
         }
 
         PlaceStructure(world, structures, bx, by, StructureType.AirshipBalloon);
+    }
+
+    private static (int X, int Y) FindFlatBalloonPad(ChunkWorld2D world, (int X, int Y) spawnTile)
+    {
+        for (int radius = 4; radius <= 12; radius++)
+        {
+            for (int dy = -radius; dy <= radius; dy++)
+            {
+                for (int dx = -radius; dx <= radius; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius)
+                    {
+                        continue;
+                    }
+
+                    int cx = spawnTile.X + dx;
+                    int cy = spawnTile.Y + dy;
+                    if (IsFlatDryPad(world, cx, cy))
+                    {
+                        return (cx, cy);
+                    }
+                }
+            }
+        }
+
+        return (spawnTile.X + 4, spawnTile.Y);
+    }
+
+    private static bool IsFlatDryPad(ChunkWorld2D world, int cx, int cy)
+    {
+        MapTile center = world.Generator.SampleTile(cx, cy);
+        if (center.IsSolid || center.Biome is BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss)
+        {
+            return false;
+        }
+
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                MapTile t = world.Generator.SampleTile(cx + dx, cy + dy);
+                if (t.IsSolid || t.HeightLevel != center.HeightLevel || t.Biome is BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private static void PlaceStructure(

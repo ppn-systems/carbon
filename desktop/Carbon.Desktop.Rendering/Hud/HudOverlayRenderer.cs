@@ -242,7 +242,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             return;
         }
 
-        _mapArchive.BindWorld(world.WorldSeed, world.ActiveCharacterName);
+        _mapArchive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
         _mapArchive.RecordAroundPlayer(world.ChunkWorld, _art, world.LocalPlayerInterpolatedPosition, frameDt);
         if (world.LocalDeath is not null)
         {
@@ -260,7 +260,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         ArgumentNullException.ThrowIfNull(world);
         _state.CloseAllModals();
-        _mapArchive.BindWorld(world.WorldSeed, world.ActiveCharacterName);
+        _mapArchive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
         if (world.IsReady)
         {
             _mapArchive.RecordAroundPlayer(world.ChunkWorld, _art, world.LocalPlayerInterpolatedPosition, 0f);
@@ -708,7 +708,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _animTime += frameDt;
         _forgeModal.Update(frameDt, world);
         _toasts.Step(frameDt);
-        _mapArchive.BindWorld(world.WorldSeed, world.ActiveCharacterName);
+        _mapArchive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
 
         this.EnsureGpuResources();
         this.ReloadFontIfLanguageChanged();

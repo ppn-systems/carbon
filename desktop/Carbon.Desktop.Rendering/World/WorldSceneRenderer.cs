@@ -74,6 +74,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private ulong _boundSeed;
     private float _animTime;
     private bool _disposed;
+    private ChunkWorld2D? _boundChunkWorld;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorldSceneRenderer"/> class. GPU resources (geometry batch, terrain
@@ -143,11 +144,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        if (_roofs is null || _boundSeed != world.WorldSeed || !ReferenceEquals(_landmarks, world.ChunkWorld.Generator.Landmarks))
+        if (_roofs is null
+            || _boundSeed != world.WorldSeed
+            || !ReferenceEquals(_boundChunkWorld, world.ChunkWorld)
+            || !ReferenceEquals(_landmarks, world.ChunkWorld.Generator.Landmarks))
         {
             _landmarks = world.ChunkWorld.Generator.Landmarks;
             _roofs = new RoofRenderer(world.ChunkWorld.TileSize);
             _boundSeed = world.WorldSeed;
+            _boundChunkWorld = world.ChunkWorld;
             this.InvalidateAll();
         }
     }
@@ -272,6 +277,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         // Pass 2..4: Ambient ripples, ground remnants, Y-sorted props & vector-rig entities, canopies & VFX
         _geometryBatch.Begin(viewProj);
+        if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
+        {
+            SkyCloudRenderer.DrawDriftingClouds(_geometryBatch, chunkWorld, tileSize, minX, maxX, minY, maxY, _animTime);
+        }
+
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
             chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
@@ -400,6 +410,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _feedback.DrawDebrisParticles(_geometryBatch);
         WorldActorRenderer.DrawActionTrails(_geometryBatch, world, world, playerPos);
+        AirshipBalloonRenderer.DrawVisibleBalloons(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
         this.DrawWeatherOverlay(cameraRig, minX, minY, maxX, maxY, playerPos);

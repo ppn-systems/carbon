@@ -5,26 +5,28 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Props;
 
 namespace Carbon.Maps.Generators;
 
 /// <summary>
-/// Deterministic generator for Skyhaven (Vân Thành), the floating starter sky citadel (ADR-050).
-/// Produces a sculpted floating island plaza with cardinal avenues, garden quadrants, a South Airship Pier,
+/// Deterministic generator for Skyhaven (Vân Thành), the grand floating starter sky citadel (ADR-050).
+/// Synthesizes an organic multi-tiered floating island (<c>HeightLevel 3 → 2 → 1 → 0</c>) with a royal plaza,
+/// crescent jade ponds, sakura &amp; oak gardens, a South Airship Pier extending over the sky abyss,
 /// and surrounding <see cref="BiomeType.SkyAbyss"/> void.
 /// </summary>
 public sealed class SkyhavenGenerator : IWorldGenerator
 {
     private static readonly Lazy<StructureCatalog> s_shippedStructures = new(StructureCatalog.LoadEmbedded);
 
-    /// <summary>Default floating island radius in tiles.</summary>
-    public const int IslandRadiusTiles = 27;
+    /// <summary>Default floating island radius in tiles (organic diameter ~92 tiles).</summary>
+    public const int IslandRadiusTiles = 46;
 
     /// <summary>Tile X of the South Airship Balloon dock in Skyhaven.</summary>
     public const int BalloonDockTileX = 0;
 
     /// <summary>Tile Y of the South Airship Balloon dock in Skyhaven.</summary>
-    public const int BalloonDockTileY = 20;
+    public const int BalloonDockTileY = 39;
 
     /// <inheritdoc/>
     public ulong Seed { get; }
@@ -63,13 +65,23 @@ public sealed class SkyhavenGenerator : IWorldGenerator
         ArgumentNullException.ThrowIfNull(chunk, nameof(chunk));
         chunk.Reset(chunkX, chunkY);
 
+        float tileSizePx = tileSize ?? this.Settings.TileSize;
         int startX = chunkX * Chunk2D.Size;
         int startY = chunkY * Chunk2D.Size;
+
         for (int localY = 0; localY < Chunk2D.Size; localY++)
         {
+            int wy = startY + localY;
             for (int localX = 0; localX < Chunk2D.Size; localX++)
             {
-                chunk.SetTile(localX, localY, this.SampleTile(startX + localX, startY + localY, frequency));
+                int wx = startX + localX;
+                MapTile tile = this.SampleTile(wx, wy, frequency);
+                chunk.SetTile(localX, localY, tile);
+
+                if (!tile.IsSolid && tile.Biome is BiomeType.BlossomWoods or BiomeType.LushPlains)
+                {
+                    this.TryAddGardenProp(chunk, localX, localY, wx, wy, tile.Biome, tileSizePx);
+                }
             }
         }
     }
@@ -77,7 +89,6 @@ public sealed class SkyhavenGenerator : IWorldGenerator
     /// <inheritdoc/>
     public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0)
     {
-        // Skyhaven is suspended in open sky without procedural rivers.
     }
 
     /// <inheritdoc/>
@@ -93,37 +104,102 @@ public sealed class SkyhavenGenerator : IWorldGenerator
     {
         byte variant = (byte)(((uint)(worldX * 73856093) ^ (uint)(worldY * 19349663)) & 0xFF);
 
-        // South Airship / Balloon Pier extending out over the clouds.
-        if (worldX is >= -2 and <= 2 && worldY is >= 14 and <= 22)
+        // South Airship Pier extending out over the clouds (walkable HeightLevel 2).
+        if (worldX is >= -3 and <= 3 && worldY is >= 28 and <= 43)
         {
             return new MapTile(BiomeType.BeachSand, 0.72f, 0.55f, 0.55f, IsSolid: false, variant, HeightLevel: 2);
         }
 
-        int r2 = (worldX * worldX) + (worldY * worldY);
+        float dist = MathF.Sqrt((worldX * worldX) + (worldY * worldY));
+        float angle = MathF.Atan2(worldY, worldX);
+        float organicRipple = (MathF.Cos(angle * 3f) * 2.4f) + (MathF.Sin(angle * 5f) * 1.4f);
+        float effectiveDist = dist - organicRipple;
 
-        // Central Citadel Plaza (-6..6) and cardinal avenues.
-        if ((Math.Abs(worldX) <= 6 && Math.Abs(worldY) <= 6)
-            || ((Math.Abs(worldX) <= 1 || Math.Abs(worldY) <= 1) && r2 <= 25 * 25))
+        // Tier 3 (Summit Citadel): Central Royal Plaza & Cardinal Avenues.
+        if ((Math.Abs(worldX) <= 7 && Math.Abs(worldY) <= 7)
+            || ((Math.Abs(worldX) <= 1 || Math.Abs(worldY) <= 1) && dist <= 32f))
         {
-            return new MapTile(BiomeType.BeachSand, 0.75f, 0.55f, 0.55f, IsSolid: false, variant, HeightLevel: 2);
+            return new MapTile(BiomeType.BeachSand, 0.85f, 0.55f, 0.55f, IsSolid: false, variant, HeightLevel: 3);
         }
 
-        // Inner floating island lawns and blossom gardens.
-        if (r2 <= 24 * 24)
+        // Crescent Jade Ponds in the North gardens (leaving the North Avenue clear).
+        if (worldY <= -4 && Math.Abs(worldX) >= 3 && dist is >= 11.5f and <= 16.5f)
         {
-            BiomeType gardenBiome = Math.Abs(worldX) >= 7 && Math.Abs(worldY) >= 7
+            return new MapTile(BiomeType.ShallowWater, 0.48f, 0.55f, 0.90f, IsSolid: false, variant, HeightLevel: 2);
+        }
+
+        // Tier 3 Inner Sanctuary Lawn around the summit plaza.
+        if (effectiveDist <= 18f)
+        {
+            return new MapTile(BiomeType.LushPlains, 0.82f, 0.55f, 0.65f, IsSolid: false, variant, HeightLevel: 3);
+        }
+
+        // Tier 2 Middle Terrace: Sakura Blossom & Lush Gardens.
+        if (effectiveDist <= 37f)
+        {
+            BiomeType gardenBiome = (Math.Abs(worldX) >= 7 && Math.Abs(worldY) >= 7) || worldY < -10
                 ? BiomeType.BlossomWoods
                 : BiomeType.LushPlains;
-            return new MapTile(gardenBiome, 0.75f, 0.55f, 0.65f, IsSolid: false, variant, HeightLevel: 2);
+            return new MapTile(gardenBiome, 0.70f, 0.55f, 0.68f, IsSolid: false, variant, HeightLevel: 2);
         }
 
-        // Outer rocky cliff terrace rim.
-        if (r2 <= IslandRadiusTiles * IslandRadiusTiles)
+        // Tier 1 Outer Floating Cliff Rim (steep 2.5D cliff drop-off into the sky).
+        if (effectiveDist <= IslandRadiusTiles - 2f)
         {
-            return new MapTile(BiomeType.RedMesa, 0.58f, 0.50f, 0.45f, IsSolid: false, variant, HeightLevel: 1);
+            return new MapTile(BiomeType.RedMesa, 0.52f, 0.50f, 0.45f, IsSolid: false, variant, HeightLevel: 1);
         }
 
-        // Surrounding sky abyss.
+        // Surrounding Deep Azure Sky Abyss.
         return new MapTile(BiomeType.SkyAbyss, 0.0f, 0.45f, 0.50f, IsSolid: true, variant, HeightLevel: 0);
+    }
+
+    private void TryAddGardenProp(
+        Chunk2D chunk,
+        int localX,
+        int localY,
+        int wx,
+        int wy,
+        BiomeType biome,
+        float tileSizePx)
+    {
+        // Keep central plaza, avenues, wall ring (r ~ 34..35), and pier completely clear.
+        float dist = MathF.Sqrt((wx * wx) + (wy * wy));
+        if (dist < 19f || dist > 32.5f || Math.Abs(wx) <= 3 || Math.Abs(wy) <= 3)
+        {
+            return;
+        }
+
+        uint hash = ((uint)wx * 73856093u) ^ ((uint)wy * 19349663u) ^ 0x9E3779B9u;
+        hash ^= hash >> 16;
+        hash *= 0x85EBCA6Bu;
+        hash ^= hash >> 13;
+
+        // Place spaced ornamental cherry blossom / oak trees and flower clusters.
+        bool onTreeGrid = (Math.Abs(wx) % 5 == 2) && (Math.Abs(wy) % 5 == 2);
+        if (onTreeGrid && (hash % 10u) < 7u)
+        {
+            bool sakura = biome == BiomeType.BlossomWoods || (hash & 1u) == 0u;
+            MapPropType treeType = sakura ? MapPropType.CherryBlossomTree : MapPropType.OakTree;
+            uint primary = sakura ? 0xF472B6FFu : 0x166534FFu;
+            uint secondary = 0x5B3A29FFu;
+            float cx = (wx + 0.5f) * tileSizePx;
+            float cy = (wy + 0.5f) * tileSizePx;
+            chunk.AddProp(new MapProp(
+                treeType,
+                PropCategory.Flora,
+                new PropDestructibility(false, 120f, 120f, 99, false),
+                localX,
+                localY,
+                cx,
+                cy,
+                32f,
+                7.5f,
+                34f,
+                -20f,
+                IsSolid: true,
+                primary,
+                secondary,
+                1.0f));
+        }
     }
 }

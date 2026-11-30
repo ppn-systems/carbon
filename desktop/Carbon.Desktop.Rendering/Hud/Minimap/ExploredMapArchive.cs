@@ -33,7 +33,7 @@ public sealed class ExploredMapArchive
     public const int DefaultExploreRadiusChunks = 3;
 
     private const uint FileMagic = 0x50414D43; // 'C','M','A','P'
-    private const int FileVersion = 1;
+    private const int FileVersion = 2;
     private const float AutoSaveIntervalSeconds = 8f;
 
     private readonly Dictionary<long, ExploredChunkSnapshot> _chunks = new();
@@ -47,6 +47,7 @@ public sealed class ExploredMapArchive
     private readonly string? _customDirectory;
 
     private ulong _boundSeed;
+    private string _boundWorldId = "overworld";
     private string _boundCharacter = string.Empty;
     private bool _isBound;
     private long _nextPinId = 1;
@@ -103,11 +104,15 @@ public sealed class ExploredMapArchive
     internal bool TryGetChunkSnapshot(int chunkX, int chunkY, out ExploredChunkSnapshot? snapshot) =>
         _chunks.TryGetValue(Chunk2D.PackKey(chunkX, chunkY), out snapshot);
 
-    /// <summary>Binds the archive to <paramref name="worldSeed"/> and <paramref name="characterName"/>, loading saved data if present.</summary>
-    public void BindWorld(ulong worldSeed, string? characterName)
+    /// <summary>Binds the archive to <paramref name="worldSeed"/>, <paramref name="characterName"/>, and <paramref name="worldId"/>, loading saved data if present.</summary>
+    public void BindWorld(ulong worldSeed, string? characterName, string? worldId = null)
     {
         string normalizedChar = string.IsNullOrWhiteSpace(characterName) ? "default" : characterName.Trim();
-        if (_isBound && _boundSeed == worldSeed && string.Equals(_boundCharacter, normalizedChar, StringComparison.Ordinal))
+        string normalizedWorld = string.IsNullOrWhiteSpace(worldId) ? "overworld" : worldId.Trim();
+        if (_isBound
+            && _boundSeed == worldSeed
+            && string.Equals(_boundWorldId, normalizedWorld, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(_boundCharacter, normalizedChar, StringComparison.Ordinal))
         {
             return;
         }
@@ -119,6 +124,7 @@ public sealed class ExploredMapArchive
 
         this.ResetInMemory();
         _boundSeed = worldSeed;
+        _boundWorldId = normalizedWorld;
         _boundCharacter = normalizedChar;
         _isBound = true;
         this.TryLoadFromDisk();
@@ -748,8 +754,9 @@ public sealed class ExploredMapArchive
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "maps")
             : _customDirectory;
 
+        string safeWorld = SanitizeFileName(_boundWorldId);
         string safeChar = SanitizeFileName(_boundCharacter);
-        string fileName = $"{_boundSeed.ToString("x16", CultureInfo.InvariantCulture)}_{safeChar}.cmap";
+        string fileName = $"{safeWorld}_{_boundSeed.ToString("x16", CultureInfo.InvariantCulture)}_{safeChar}.cmap";
         return Path.Combine(baseDir, fileName);
     }
 
