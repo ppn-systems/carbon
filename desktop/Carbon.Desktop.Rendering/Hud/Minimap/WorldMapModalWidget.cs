@@ -13,7 +13,6 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Biomes;
@@ -28,23 +27,16 @@ namespace Carbon.Desktop.Rendering.Hud.Minimap;
 /// </summary>
 internal sealed class WorldMapModalWidget : IDisposable
 {
-    private const float PanThresholdSq = 25f;
-
     private static readonly ColorRgba s_backdropScrim = new(4, 6, 12, 165);
     private static readonly ColorRgba s_fogBackground = new(10, 14, 22, 255);
     private static readonly ColorRgba s_chunkGridColor = new(38, 48, 66, 95);
     private static readonly ColorRgba s_statusStripBg = new(10, 13, 20, 212);
     private static readonly ColorRgba s_playerArrowOutline = new(12, 16, 24, 255);
     private static readonly ColorRgba s_playerArrowFill = new(255, 255, 255, 255);
-    private static readonly ColorRgba s_otherPlayer = new(56, 189, 248, 255);
-    private static readonly ColorRgba s_monster = new(239, 68, 68, 255);
-    private static readonly ColorRgba s_npc = new(250, 204, 21, 255);
     private static readonly ColorRgba s_village = new(234, 179, 8, 255);
 
     private readonly WorldMapAtlasCache _atlasCache;
-    private Vector2 _panAnchorMouse;
-    private float _panAnchorTileX;
-    private float _panAnchorTileY;
+    private readonly WorldMapInputController _input = new();
     private Vector2 _lastMouseCanvas;
     private bool _disposed;
 
@@ -66,36 +58,8 @@ internal sealed class WorldMapModalWidget : IDisposable
         WorldMapUiState state,
         ExploredMapArchive archive,
         int viewportWidth,
-        int viewportHeight)
-    {
-        if (delta == 0)
-        {
-            return false;
-        }
-
-        WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
-        if (layout.MapViewport.Contains(mousePos) && !layout.MapStatusStrip.Contains(mousePos))
-        {
-            WorldMapView before = CreateView(state, in layout.MapViewport);
-            (float anchorX, float anchorY) = before.ScreenToTile(mousePos);
-            state.AdjustZoom(delta);
-            WorldMapView after = CreateView(state, in layout.MapViewport);
-            (float shiftedX, float shiftedY) = after.ScreenToTile(mousePos);
-            state.CenterTileX += anchorX - shiftedX;
-            state.CenterTileY += anchorY - shiftedY;
-            return true;
-        }
-
-        if (layout.PinListArea.Contains(mousePos))
-        {
-            int totalRows = archive.Pins.Count + (archive.LastDeathTile.HasValue ? 1 : 0);
-            int maxOffset = Math.Max(0, totalRows - layout.VisiblePinRows);
-            state.PinListScrollOffset = Math.Clamp(state.PinListScrollOffset - delta, 0, maxOffset);
-            return true;
-        }
-
-        return false;
-    }
+        int viewportHeight) =>
+        WorldMapInputController.HandleScrollWheel(delta, mousePos, state, archive, viewportWidth, viewportHeight);
 
     /// <summary>
     /// Updates pan dragging and processes left/right clicks across the toolbar, map canvas, inspector, and pin list.
@@ -112,211 +76,13 @@ internal sealed class WorldMapModalWidget : IDisposable
         int viewportWidth,
         int viewportHeight)
     {
-        ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(archive);
-        ArgumentNullException.ThrowIfNull(world);
-
         _lastMouseCanvas = mouseCanvas;
-        WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
-        float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
-        Vector2 playerTile = world.LocalPlayerInterpolatedPosition / tileSize;
-
-        if (!state.HasInitializedView)
-        {
-            state.CenterOnTile(playerTile.X, playerTile.Y);
-        }
-
-        // Handle active pan drag strictly on the map plot area (excluding status bar).
-        bool inMapPlot = IsInMapPlot(in layout, mouseCanvas, 0f);
-        if (leftClickPressed && inMapPlot)
-        {
-            state.IsPanning = true;
-            state.DragMovedBeyondThreshold = false;
-            _panAnchorMouse = mouseCanvas;
-            _panAnchorTileX = state.CenterTileX;
-            _panAnchorTileY = state.CenterTileY;
-        }
-
-        if (state.IsPanning)
-        {
-            if (leftMouseDown)
-            {
-                Vector2 diff = mouseCanvas - _panAnchorMouse;
-                if (!state.DragMovedBeyondThreshold && diff.LengthSquared() > PanThresholdSq)
-                {
-                    state.DragMovedBeyondThreshold = true;
-                }
-
-                if (state.DragMovedBeyondThreshold)
-                {
-                    WorldMapView view = CreateView(state, in layout.MapViewport);
-                    float ppt = MathF.Max(0.001f, view.PixelsPerTile);
-                    state.CenterTileX = _panAnchorTileX - (diff.X / ppt);
-                    state.CenterTileY = _panAnchorTileY - (diff.Y / ppt);
-                }
-            }
-            else
-            {
-                // Released inside map without dragging: treat as a map click (place armed pin or select existing pin).
-                if (!state.DragMovedBeyondThreshold && inMapPlot)
-                {
-                    this.HandleMapCanvasClick(mouseCanvas, state, archive, in layout);
-                }
-
-                state.IsPanning = false;
-                state.DragMovedBeyondThreshold = false;
-            }
-        }
-
-        if (rightClickPressed && inMapPlot)
-        {
-            WorldMapView view = CreateView(state, in layout.MapViewport);
-            if (TryFindPinNear(mouseCanvas, archive, in view, out MapPinEntry? hitPin) && hitPin is not null)
-            {
-                CommitOrRevertDraftName(state, archive);
-                state.SelectPin(hitPin, focusNameEditor: false);
-                archive.SetActivePin(archive.ActivePinId == hitPin.Id ? 0 : hitPin.Id);
-            }
-            else if (state.ArmedPinIcon is not null)
-            {
-                // Right-click while an icon tool is armed returns to pointer mode cleanly.
-                state.ArmedPinIcon = null;
-            }
-        }
-
-        if (!leftClickPressed)
-        {
-            return true;
-        }
-
-        if (layout.CloseButton.Contains(mouseCanvas) || !layout.Window.Contains(mouseCanvas))
-        {
-            CommitOrRevertDraftName(state, archive);
-            state.OnClosed();
-            return false;
-        }
-
-        // Blur/commit pin name editing immediately whenever the user clicks outside the name input box.
-        if (state.IsEditingPinName && !layout.NameInputBox.Contains(mouseCanvas))
-        {
-            CommitOrRevertDraftName(state, archive);
-            state.IsEditingPinName = false;
-        }
-
-        // Toolbar buttons
-        if (layout.BrowseModeButton.Contains(mouseCanvas))
-        {
-            state.ArmedPinIcon = null;
-            state.IsEditingPinName = false;
-            return true;
-        }
-
-        for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
-        {
-            if (layout.GetPinToolButton(i).Contains(mouseCanvas))
-            {
-                MapPinIcon chosen = (MapPinIcon)i;
-                state.ArmedPinIcon = state.ArmedPinIcon == chosen ? null : chosen;
-                state.IsEditingPinName = false;
-                return true;
-            }
-        }
-
-        if (layout.CenterButton.Contains(mouseCanvas))
-        {
-            state.CenterOnTile(playerTile.X, playerTile.Y);
-            return true;
-        }
-
-        if (layout.ZoomInButton.Contains(mouseCanvas))
-        {
-            state.AdjustZoom(1);
-            return true;
-        }
-
-        if (layout.ZoomOutButton.Contains(mouseCanvas))
-        {
-            state.AdjustZoom(-1);
-            return true;
-        }
-
-        if (layout.FilterMonstersButton.Contains(mouseCanvas))
-        {
-            state.ShowMonsters = !state.ShowMonsters;
-            return true;
-        }
-
-        if (layout.FilterLandmarksButton.Contains(mouseCanvas))
-        {
-            state.ShowLandmarks = !state.ShowLandmarks;
-            return true;
-        }
-
-        if (layout.FilterPinsButton.Contains(mouseCanvas))
-        {
-            state.ShowPins = !state.ShowPins;
-            return true;
-        }
-
-        // Inspector clicks
-        if (layout.NameInputBox.Contains(mouseCanvas) && state.SelectedPinId != 0 && archive.FindPin(state.SelectedPinId) is { } selectedForName)
-        {
-            state.SelectPin(selectedForName, focusNameEditor: true);
-            return true;
-        }
-
-        if (state.SelectedPinId != 0 && archive.FindPin(state.SelectedPinId) is { } selectedPin)
-        {
-            for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
-            {
-                if (layout.GetInspectorIconButton(i).Contains(mouseCanvas))
-                {
-                    _ = archive.SetPinIcon(selectedPin.Id, (MapPinIcon)i);
-                    return true;
-                }
-            }
-
-            if (layout.TrackButton.Contains(mouseCanvas))
-            {
-                archive.SetActivePin(archive.ActivePinId == selectedPin.Id ? 0 : selectedPin.Id);
-                return true;
-            }
-
-            if (layout.DeleteButton.Contains(mouseCanvas))
-            {
-                _ = archive.RemovePin(selectedPin.Id);
-                state.SelectPin(null);
-                return true;
-            }
-        }
-        else if (state.SelectedDeathMarker && archive.LastDeathTile.HasValue)
-        {
-            if (layout.TrackButton.Contains(mouseCanvas))
-            {
-                archive.SetTrackDeathMarker(!archive.IsTrackingDeath);
-                return true;
-            }
-
-            if (layout.DeleteButton.Contains(mouseCanvas))
-            {
-                archive.ClearDeathMarker();
-                state.SelectedDeathMarker = false;
-                return true;
-            }
-        }
-
-        // Sidebar pin list rows (with optional Death row first)
-        return this.HandlePinListClicks(mouseCanvas, state, archive, in layout);
+        return _input.HandleInput(mouseCanvas, leftClickPressed, leftMouseDown, rightClickPressed, state, archive, world, viewportWidth, viewportHeight);
     }
 
     /// <summary>Commits edited draft name back to the active pin when typing.</summary>
-    public static void SyncDraftNameLive(WorldMapUiState state, ExploredMapArchive archive)
-    {
-        if (state.SelectedPinId != 0 && !string.IsNullOrWhiteSpace(state.PinNameDraft))
-        {
-            _ = archive.RenamePin(state.SelectedPinId, state.PinNameDraft);
-        }
-    }
+    public static void SyncDraftNameLive(WorldMapUiState state, ExploredMapArchive archive) =>
+        WorldMapInputController.SyncDraftNameLive(state, archive);
 
     /// <summary>Pass 1: dark backdrop scrim, modal window frame, buttons, explored chunk atlas, and sidebar cards.</summary>
     public void DrawSkin(
@@ -379,53 +145,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         _atlasCache.DrawExploredTerrain(spriteBatch, archive, world.ChunkWorld, in view);
         skin.DrawInset(spriteBatch, in layout.MapStatusStrip, s_statusStripBg, CarbonUiPalette.BorderSubtle);
 
-        // Sidebar Inspector
-        skin.DrawCard(spriteBatch, in layout.InspectorCard, CarbonUiPalette.BorderSubtle);
-        MapPinEntry? selectedPin = state.SelectedPinId != 0 ? archive.FindPin(state.SelectedPinId) : null;
-        if (selectedPin is not null)
-        {
-            skin.DrawInset(spriteBatch, in layout.NameInputBox, CarbonUiPalette.SlotFill,
-                state.IsEditingPinName ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
-            for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
-            {
-                RectangleF ir = layout.GetInspectorIconButton(i);
-                bool active = selectedPin.Icon == (MapPinIcon)i;
-                skin.DrawSlot(spriteBatch, in ir,
-                    active ? CarbonUiPalette.SlotSelectedFill : CarbonUiPalette.SlotFill,
-                    active ? MapPinGlyphs.GetPinColor((MapPinIcon)i) : CarbonUiPalette.BorderSubtle);
-            }
-
-            bool isTracked = archive.ActivePinId == selectedPin.Id;
-            skin.DrawButton(spriteBatch, in layout.TrackButton,
-                isTracked ? CarbonUiPalette.SlotSelectedFill : CarbonUiPalette.ConfirmFill,
-                isTracked ? CarbonUiPalette.BorderActive : CarbonUiPalette.ConfirmBorder);
-            skin.DrawButton(spriteBatch, in layout.DeleteButton, CarbonUiPalette.DangerFill, CarbonUiPalette.DangerBorder);
-        }
-        else if (state.SelectedDeathMarker && archive.LastDeathTile.HasValue)
-        {
-            skin.DrawButton(spriteBatch, in layout.TrackButton,
-                archive.IsTrackingDeath ? CarbonUiPalette.SlotSelectedFill : CarbonUiPalette.ConfirmFill,
-                archive.IsTrackingDeath ? CarbonUiPalette.BorderActive : CarbonUiPalette.ConfirmBorder);
-            skin.DrawButton(spriteBatch, in layout.DeleteButton, CarbonUiPalette.DangerFill, CarbonUiPalette.DangerBorder);
-        }
-
-        // Sidebar Pin list
-        skin.DrawCard(spriteBatch, in layout.PinListCard, CarbonUiPalette.BorderSubtle);
-        (int start, int visCount, int deathOffset) = GetVisiblePinWindow(archive, state, in layout);
-        for (int vis = 0; vis < visCount; vis++)
-        {
-            int itemIdx = start + vis;
-            RectangleF rowRect = layout.GetPinRowRect(vis);
-            RectangleF delRect = layout.GetPinRowDeleteRect(vis);
-            bool isDeath = deathOffset == 1 && itemIdx == 0;
-            bool isSelectedRow = isDeath ? state.SelectedDeathMarker : (!state.SelectedDeathMarker && selectedPin is not null && archive.Pins[itemIdx - deathOffset].Id == selectedPin.Id);
-            skin.DrawSlot(spriteBatch, in rowRect,
-                isSelectedRow ? CarbonUiPalette.SlotSelectedFill : (rowRect.Contains(mouseCanvas) ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill),
-                isSelectedRow ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
-            skin.DrawButton(spriteBatch, in delRect,
-                delRect.Contains(mouseCanvas) ? CarbonUiPalette.DangerFill : CarbonUiPalette.CardFill,
-                CarbonUiPalette.DangerBorder);
-        }
+        WorldMapSidebarRenderer.DrawSkin(spriteBatch, skin, archive, state, in layout, mouseCanvas);
 
         spriteBatch.End();
     }
@@ -587,43 +307,7 @@ internal sealed class WorldMapModalWidget : IDisposable
 
         batch.DrawRectangle(in layout.MapViewport, CarbonUiPalette.BorderOuter, 1.2f);
 
-        // Inspector icon glyphs + text caret
-        MapPinEntry? selectedPin = state.SelectedPinId != 0 ? archive.FindPin(state.SelectedPinId) : null;
-        if (selectedPin is not null)
-        {
-            for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
-            {
-                MapPinGlyphs.DrawPin(batch, layout.GetInspectorIconButton(i).Center, (MapPinIcon)i, 6f);
-            }
-
-            if (state.IsEditingPinName && ((int)(animTime * 2f) & 1) == 0)
-            {
-                float caretX = layout.NameInputBox.X + 8f + (state.PinNameDraftLength * 7.2f);
-                caretX = MathF.Min(caretX, layout.NameInputBox.Right - 8f);
-                batch.DrawLine(new Vector2(caretX, layout.NameInputBox.Y + 6f), new Vector2(caretX, layout.NameInputBox.Bottom - 6f), CarbonUiPalette.TextWarm, 1.5f);
-            }
-        }
-
-        // Sidebar pin rows glyphs
-        (int start, int visCount, int deathOffset) = GetVisiblePinWindow(archive, state, in layout);
-        for (int vis = 0; vis < visCount; vis++)
-        {
-            int itemIdx = start + vis;
-            RectangleF rowRect = layout.GetPinRowRect(vis);
-            RectangleF delRect = layout.GetPinRowDeleteRect(vis);
-            Vector2 iconPos = new(rowRect.X + 15f, rowRect.Y + (rowRect.Height * 0.5f));
-            if (deathOffset == 1 && itemIdx == 0)
-            {
-                MapPinGlyphs.DrawDeathMarker(batch, iconPos, 4.5f);
-            }
-            else
-            {
-                MapPinEntry pin = archive.Pins[itemIdx - deathOffset];
-                MapPinGlyphs.DrawPin(batch, iconPos, pin.Icon, 5.2f, isActiveRoute: pin.Id == archive.ActivePinId);
-            }
-
-            DrawCloseCross(batch, in delRect, 4.2f);
-        }
+        WorldMapSidebarRenderer.DrawGeometry(batch, archive, state, in layout, animTime);
     }
 
     /// <summary>Pass 3: modal title, pin names, biome/coordinate cursor readout, inspector editor, and list rows.</summary>
@@ -711,84 +395,7 @@ internal sealed class WorldMapModalWidget : IDisposable
             spriteBatch.DrawOutlinedString(cursorFont, cursorInfo, new Vector2(layout.MapStatusStrip.X + 8f, layout.MapStatusStrip.Y + 4f), CarbonUiPalette.TextMuted, outline, 1, 0.78f);
         }
 
-        // Sidebar Inspector text
-        spriteBatch.DrawOutlinedString(font, GameText.Get("world_map.inspector_title"), new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 8f), CarbonUiPalette.TextWarm, outline, 1, 0.9f);
-        MapPinEntry? selectedPin = state.SelectedPinId != 0 ? archive.FindPin(state.SelectedPinId) : null;
-        if (selectedPin is not null)
-        {
-            Span<char> coordBuf = stackalloc char[32];
-            ReadOnlySpan<char> coordSpan = FormatParenCoords((int)MathF.Floor(selectedPin.TileX), (int)MathF.Floor(selectedPin.TileY), coordBuf);
-            spriteBatch.DrawOutlinedString(numericFont, coordSpan, new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 26f), CarbonUiPalette.TextMuted, outline, 1, 0.78f);
-
-            bool showPlaceholder = state.IsEditingPinName && state.PinNameDraftLength == 0;
-            string shownText = state.IsEditingPinName
-                ? (showPlaceholder ? GameText.Get("world_map.name_placeholder") : state.PinNameDraft)
-                : selectedPin.Name;
-            ColorRgba nameColor = showPlaceholder ? CarbonUiPalette.TextMuted : CarbonUiPalette.TextPrimary;
-            string clipped = CarbonUiSkin.TruncateToWidth(font, shownText, layout.NameInputBox.Width - 16f, 0.85f);
-            spriteBatch.DrawOutlinedString(font, clipped, new Vector2(layout.NameInputBox.X + 8f, layout.NameInputBox.Y + 7f), nameColor, outline, 1, 0.85f);
-
-            bool isTracked = archive.ActivePinId == selectedPin.Id;
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font,
-                GameText.Get(isTracked ? "world_map.stop_route" : "world_map.start_route"),
-                in layout.TrackButton, CarbonUiPalette.TextPrimary, outline, 0.8f);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.delete_pin"), in layout.DeleteButton, CarbonUiPalette.TextPrimary, outline, 0.8f);
-        }
-        else if (state.SelectedDeathMarker && archive.LastDeathTile is (float dtx, float dty))
-        {
-            string deathTitle = GameText.Get("world_map.death_marker");
-            Span<char> deathBuf = stackalloc char[32];
-            ReadOnlySpan<char> deathCoord = FormatParenCoords((int)MathF.Floor(dtx), (int)MathF.Floor(dty), deathBuf);
-            spriteBatch.DrawOutlinedString(font, deathTitle, new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 34f), CarbonUiPalette.TextPrimary, outline, 1, 0.85f);
-            spriteBatch.DrawOutlinedString(numericFont, deathCoord, new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 54f), CarbonUiPalette.TextMuted, outline, 1, 0.8f);
-
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font,
-                GameText.Get(archive.IsTrackingDeath ? "world_map.stop_route" : "world_map.start_route"),
-                in layout.TrackButton, CarbonUiPalette.TextPrimary, outline, 0.8f);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.delete_pin"), in layout.DeleteButton, CarbonUiPalette.TextPrimary, outline, 0.8f);
-        }
-        else
-        {
-            string emptyHint = GameText.Get("world_map.inspector_empty");
-            TextLayoutOptions wrap = new(layout.InspectorCard.Width - 20f, wordWrap: true);
-            spriteBatch.DrawOutlinedString(font, emptyHint, new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 38f), in wrap, CarbonUiPalette.TextMuted, outline, 1, 0.78f);
-        }
-
-        // Sidebar Pin List text
-        string listHeader = GameText.Format(
-            "world_map.pin_list_header",
-            new TextArg("count", archive.Pins.Count),
-            new TextArg("max", ExploredMapArchive.MaxPins));
-        spriteBatch.DrawOutlinedString(font, listHeader, new Vector2(layout.PinListCard.X + 10f, layout.PinListCard.Y + 6f), CarbonUiPalette.TextWarm, outline, 1, 0.86f);
-
-        (int start, int visCount, int deathOffset) = GetVisiblePinWindow(archive, state, in layout);
-        for (int vis = 0; vis < visCount; vis++)
-        {
-            int itemIdx = start + vis;
-            RectangleF rowRect = layout.GetPinRowRect(vis);
-            string rowText;
-            ColorRgba rowColor = CarbonUiPalette.TextPrimary;
-            if (deathOffset == 1 && itemIdx == 0)
-            {
-                rowText = GameText.Get("world_map.death_marker");
-                if (archive.IsTrackingDeath)
-                {
-                    rowColor = CarbonUiPalette.TextWarm;
-                }
-            }
-            else
-            {
-                MapPinEntry pin = archive.Pins[itemIdx - deathOffset];
-                rowText = pin.Name;
-                if (pin.Id == archive.ActivePinId)
-                {
-                    rowColor = CarbonUiPalette.TextWarm;
-                }
-            }
-
-            string clipped = CarbonUiSkin.TruncateToWidth(font, rowText, rowRect.Width - 62f, 0.8f);
-            spriteBatch.DrawOutlinedString(font, clipped, new Vector2(rowRect.X + 28f, rowRect.Y + 9f), rowColor, outline, 1, 0.8f);
-        }
+        WorldMapSidebarRenderer.DrawText(spriteBatch, font, numericFont, archive, state, in layout);
     }
 
     public void Dispose()
@@ -800,170 +407,20 @@ internal sealed class WorldMapModalWidget : IDisposable
         }
     }
 
-    private void HandleMapCanvasClick(Vector2 mouseCanvas, WorldMapUiState state, ExploredMapArchive archive, in WorldMapLayout layout)
-    {
-        WorldMapView view = CreateView(state, in layout.MapViewport);
-        if (state.ArmedPinIcon is MapPinIcon armedIcon)
-        {
-            (float tileX, float tileY) = view.ScreenToTile(mouseCanvas);
-            if (archive.AddPin(tileX, tileY, armedIcon, name: null, activateNavigation: true) is { } created)
-            {
-                state.SelectPin(created, focusNameEditor: true, startBlankDraft: true);
-            }
-
-            return;
-        }
-
-        if (TryFindPinNear(mouseCanvas, archive, in view, out MapPinEntry? hitPin) && hitPin is not null)
-        {
-            state.SelectPin(hitPin, focusNameEditor: false);
-            return;
-        }
-
-        if (archive.LastDeathTile is (float dx, float dy))
-        {
-            Vector2 dp = view.Project(dx, dy);
-            if (Vector2.DistanceSquared(dp, mouseCanvas) <= 16f * 16f)
-            {
-                state.SelectPin(null);
-                state.SelectedDeathMarker = true;
-                return;
-            }
-        }
-
-        state.IsEditingPinName = false;
-    }
-
-    private bool HandlePinListClicks(Vector2 mouseCanvas, WorldMapUiState state, ExploredMapArchive archive, in WorldMapLayout layout)
-    {
-        (int start, int visCount, int deathOffset) = GetVisiblePinWindow(archive, state, in layout);
-        for (int vis = 0; vis < visCount; vis++)
-        {
-            int itemIdx = start + vis;
-            RectangleF rowRect = layout.GetPinRowRect(vis);
-            if (!rowRect.Contains(mouseCanvas))
-            {
-                continue;
-            }
-
-            RectangleF delRect = layout.GetPinRowDeleteRect(vis);
-            bool isDeath = deathOffset == 1 && itemIdx == 0;
-            if (isDeath)
-            {
-                if (delRect.Contains(mouseCanvas))
-                {
-                    archive.ClearDeathMarker();
-                    state.SelectedDeathMarker = false;
-                }
-                else
-                {
-                    state.SelectPin(null);
-                    state.SelectedDeathMarker = true;
-                    if (archive.LastDeathTile is (float dx, float dy))
-                    {
-                        state.CenterOnTile(dx, dy);
-                    }
-                }
-
-                return true;
-            }
-
-            MapPinEntry pin = archive.Pins[itemIdx - deathOffset];
-            if (delRect.Contains(mouseCanvas))
-            {
-                bool wasSelected = state.SelectedPinId == pin.Id;
-                _ = archive.RemovePin(pin.Id);
-                if (wasSelected)
-                {
-                    state.SelectPin(null);
-                }
-            }
-            else
-            {
-                state.SelectPin(pin, focusNameEditor: false);
-                state.CenterOnTile(pin.TileX, pin.TileY);
-            }
-
-            return true;
-        }
-
-        return true;
-    }
-
     /// <summary>Commits the active draft name to <paramref name="archive"/> or reverts to <see cref="WorldMapUiState.PreEditPinName"/> when cleared empty.</summary>
-    public static void CommitOrRevertDraftName(WorldMapUiState state, ExploredMapArchive archive)
-    {
-        if (state.SelectedPinId == 0)
-        {
-            return;
-        }
+    public static void CommitOrRevertDraftName(WorldMapUiState state, ExploredMapArchive archive) =>
+        WorldMapInputController.CommitOrRevertDraftName(state, archive);
 
-        if (!string.IsNullOrWhiteSpace(state.PinNameDraft))
-        {
-            _ = archive.RenamePin(state.SelectedPinId, state.PinNameDraft);
-        }
-        else if (!string.IsNullOrEmpty(state.PreEditPinName))
-        {
-            _ = archive.RenamePin(state.SelectedPinId, state.PreEditPinName);
-        }
-    }
-
-    private static (int Start, int VisibleCount, int DeathOffset) GetVisiblePinWindow(
+    internal static (int Start, int VisibleCount, int DeathOffset) GetVisiblePinWindow(
         ExploredMapArchive archive,
         WorldMapUiState state,
-        in WorldMapLayout layout)
-    {
-        int deathOffset = archive.LastDeathTile.HasValue ? 1 : 0;
-        int totalRows = archive.Pins.Count + deathOffset;
-        int maxOffset = Math.Max(0, totalRows - layout.VisiblePinRows);
-        int start = Math.Clamp(state.PinListScrollOffset, 0, maxOffset);
-        state.PinListScrollOffset = start;
-        int visCount = Math.Min(layout.VisiblePinRows, Math.Max(0, totalRows - start));
-        return (start, visCount, deathOffset);
-    }
-
-    private static ReadOnlySpan<char> FormatParenCoords(int tileX, int tileY, Span<char> buffer)
-    {
-        if (buffer.Length < 8)
-        {
-            return [];
-        }
-
-        buffer[0] = '(';
-        ReadOnlySpan<char> inner = MinimapRadarWidget.FormatCoordinates(tileX, tileY, buffer[1..]);
-        if (inner.IsEmpty || 1 + inner.Length >= buffer.Length)
-        {
-            return [];
-        }
-
-        buffer[1 + inner.Length] = ')';
-        return buffer[..(2 + inner.Length)];
-    }
-
-    private static bool TryFindPinNear(Vector2 mouseCanvas, ExploredMapArchive archive, in WorldMapView view, out MapPinEntry? match)
-    {
-        const float maxDistSq = 15f * 15f;
-        float bestDist = maxDistSq;
-        match = null;
-        ReadOnlyCollection<MapPinEntry> pins = archive.Pins;
-        for (int i = 0; i < pins.Count; i++)
-        {
-            Vector2 p = view.Project(pins[i].TileX, pins[i].TileY);
-            float d = Vector2.DistanceSquared(p, mouseCanvas);
-            if (d <= bestDist)
-            {
-                bestDist = d;
-                match = pins[i];
-            }
-        }
-
-        return match is not null;
-    }
+        in WorldMapLayout layout) =>
+        WorldMapSidebarRenderer.GetVisiblePinWindow(archive, state, in layout);
 
     private static WorldMapView CreateView(WorldMapUiState state, in RectangleF viewport) =>
         new(state.CenterTileX, state.CenterTileY, state.RadiusTiles, viewport);
 
-    private static bool IsInMapPlot(in WorldMapLayout layout, Vector2 p, float margin) =>
+    internal static bool IsInMapPlot(in WorldMapLayout layout, Vector2 p, float margin) =>
         p.X >= layout.MapViewport.X + margin && p.X <= layout.MapViewport.Right - margin &&
         p.Y >= layout.MapViewport.Y + margin && p.Y <= layout.MapViewport.Bottom - 26f - margin;
 
@@ -972,7 +429,7 @@ internal sealed class WorldMapModalWidget : IDisposable
             active ? CarbonUiPalette.SlotSelectedFill : (rect.Contains(mouseCanvas) ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill),
             active ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
 
-    private static void DrawCloseCross(GeometryBatch batch, in RectangleF rect, float half = 5f)
+    internal static void DrawCloseCross(GeometryBatch batch, in RectangleF rect, float half = 5f)
     {
         Vector2 c = rect.Center;
         batch.DrawLine(new Vector2(c.X - half, c.Y - half), new Vector2(c.X + half, c.Y + half), CarbonUiPalette.TextPrimary, 1.5f);
