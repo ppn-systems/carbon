@@ -364,8 +364,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         MonsterRank rank,
         float deltaTime)
     {
-        if (profile.Kind is not (AttackKind.Projectile or AttackKind.Leap or AttackKind.Spell) ||
-            !entities.HasVelocity(target))
+        if (!entities.HasVelocity(target))
         {
             return targetPos;
         }
@@ -377,16 +376,19 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         }
 
         float windupSeconds = profile.WindupTicks * deltaTime;
-        float leadSeconds = profile.Kind == AttackKind.Projectile
-            ? MathF.Min(0.75f, windupSeconds + (dist / MathF.Max(120f, profile.ProjectileSpeed)))
-            : MathF.Min(0.55f, windupSeconds * 0.70f);
+        float leadSeconds = profile.Kind switch
+        {
+            AttackKind.Projectile => MathF.Min(0.75f, windupSeconds + (dist / MathF.Max(120f, profile.ProjectileSpeed))),
+            AttackKind.Melee => MathF.Min(0.25f, windupSeconds * 0.50f),
+            AttackKind.Leap or AttackKind.Spell or _ => MathF.Min(0.55f, windupSeconds * 0.70f),
+        };
         float accuracy = rank switch
         {
-            MonsterRank.Veteran => 0.45f,
-            MonsterRank.Elite => 0.68f,
-            MonsterRank.Champion => 0.85f,
-            MonsterRank.Mythic or MonsterRank.Boss => 0.95f,
-            MonsterRank.Normal or _ => 0.20f,
+            MonsterRank.Veteran => 0.72f,
+            MonsterRank.Elite => 0.85f,
+            MonsterRank.Champion => 0.92f,
+            MonsterRank.Mythic or MonsterRank.Boss => 0.98f,
+            MonsterRank.Normal or _ => 0.55f,
         };
 
         return targetPos + (targetVel * (leadSeconds * accuracy));

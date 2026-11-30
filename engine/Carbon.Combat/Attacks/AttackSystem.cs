@@ -246,14 +246,40 @@ public sealed class AttackSystem : ISimulationSystem
         switch (state.Phase)
         {
             case AttackPhase.Windup:
-                SetVelocity(world, attacker, Vector2.Zero);
-                if (state.Kind == AttackKind.Projectile &&
-                    state.Target.IsValid &&
+                bool canTrack = state.Target.IsValid &&
                     entities.IsAlive(state.Target) &&
-                    entities.HasTransform(state.Target))
+                    entities.HasTransform(state.Target);
+                bool isDirectionalTrackable = state.Kind is AttackKind.Projectile or AttackKind.Melee ||
+                    (state.Kind == AttackKind.Spell && profile.Shape == AttackAreaShape.Cone);
+                bool trackThisTick = isDirectionalTrackable &&
+                    (state.Kind == AttackKind.Projectile ||
+                     profile.WindupTicks <= 1U ||
+                     (state.PhaseElapsedTicks * 10U <= profile.WindupTicks * 6U));
+
+                Vector2 windupVel = state.Kind == AttackKind.Melee && trackThisTick && profile.LungeDistance > 0f
+                    ? state.Direction * 50f
+                    : Vector2.Zero;
+
+                SetVelocity(world, attacker, windupVel);
+
+                if (canTrack && trackThisTick)
                 {
-                    // Aim tracks the target until release.
-                    Vector2 aim = entities.GetTransform(state.Target).Position;
+                    Vector2 targetPos = entities.GetTransform(state.Target).Position;
+                    Vector2 aim = targetPos;
+                    if (entities.HasVelocity(state.Target))
+                    {
+                        Vector2 targetVel = entities.GetVelocity(state.Target).Linear;
+                        if (targetVel.LengthSquared() > 1f)
+                        {
+                            float distToTarget = Vector2.Distance(pos, targetPos);
+                            float remainingWindup = MathF.Max(0f, (profile.WindupTicks - state.PhaseElapsedTicks) * deltaTime);
+                            float lead = state.Kind == AttackKind.Projectile
+                                ? MathF.Min(0.55f, (distToTarget / MathF.Max(120f, profile.ProjectileSpeed)) + (remainingWindup * 0.5f))
+                                : MathF.Min(0.25f, remainingWindup * 0.55f);
+                            aim = targetPos + (targetVel * lead);
+                        }
+                    }
+
                     Vector2 toAim = aim - pos;
                     float lenSq = toAim.LengthSquared();
                     return state with
