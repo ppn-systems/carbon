@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Rendering.World;
 /// Renders anchored <see cref="StructureType.AirshipBalloon"/> landmarks dynamically on the top foreground layer
 /// and provides the shared ornate airship artwork for the sky-transfer flight animation (ADR-050).
 /// </summary>
-public static class AirshipBalloonRenderer
+internal static class AirshipBalloonRenderer
 {
     private static readonly ColorRgba s_shadowInner = new(10, 14, 24, 145);
     private static readonly ColorRgba s_shadowOuter = new(10, 14, 24, 0);
@@ -53,6 +53,10 @@ public static class AirshipBalloonRenderer
         float maxY,
         float animTime)
     {
+        ArgumentNullException.ThrowIfNull(batch);
+        ArgumentNullException.ThrowIfNull(chunkWorld);
+        ArgumentNullException.ThrowIfNull(lights);
+
         int minTx = (int)MathF.Floor(minX / tileSize) - 2;
         int maxTx = (int)MathF.Ceiling(maxX / tileSize) + 2;
         int minTy = (int)MathF.Floor(minY / tileSize) - 2;
@@ -86,75 +90,95 @@ public static class AirshipBalloonRenderer
         float scale,
         bool drawMooring)
     {
+        ArgumentNullException.ThrowIfNull(batch);
+
         float phase = drawMooring ? (anchor.X * 0.03f) + (anchor.Y * 0.02f) : 0.7f;
         float bobY = MathF.Sin((animTime * 2.1f) + phase) * 5.0f * scale;
         float swayX = MathF.Cos((animTime * 1.15f) + phase) * 2.5f * scale;
         float flamePulse = 0.86f + (0.16f * MathF.Sin((animTime * 16f) + phase));
 
-        // 1. Soft ground shadow on the launch deck.
-        if (drawMooring)
-        {
-            float shadowRadius = (30f * scale) - (bobY * 0.45f);
-            batch.FillRadialGradient(anchor + (new Vector2(2f, 9f) * scale), shadowRadius, s_shadowInner, s_shadowOuter, segments: 24, scaleY: 0.55f);
-        }
-
-        // 2. Mooring anchor posts + taut ropes connecting deck to the floating gondola.
         Vector2 gondolaCenter = anchor + new Vector2(swayX * 0.55f, (-16f * scale) + (bobY * 0.65f));
+        Vector2 canopyCenter = anchor + new Vector2(swayX, (-76f * scale) + bobY);
+        Vector2 ringCenter = canopyCenter + new Vector2(0f, 36f * scale);
+
         if (drawMooring)
         {
-            Vector2 postNW = anchor + (new Vector2(-20f, -5f) * scale);
-            Vector2 postNE = anchor + (new Vector2(20f, -5f) * scale);
-            Vector2 postSW = anchor + (new Vector2(-20f, 11f) * scale);
-            Vector2 postSE = anchor + (new Vector2(20f, 11f) * scale);
-            batch.DrawLine(postNW, gondolaCenter + (new Vector2(-14f, 3f) * scale), s_ropeColor, 1.35f * scale);
-            batch.DrawLine(postNE, gondolaCenter + (new Vector2(14f, 3f) * scale), s_ropeColor, 1.35f * scale);
-            batch.DrawLine(postSW, gondolaCenter + (new Vector2(-14f, 6f) * scale), s_ropeColor, 1.35f * scale);
-            batch.DrawLine(postSE, gondolaCenter + (new Vector2(14f, 6f) * scale), s_ropeColor, 1.35f * scale);
+            DrawMooring(batch, anchor, gondolaCenter, bobY, scale);
         }
 
-        // 3. 3D Woven Gondola Basket + Brass Railings + Sandbags + Royal Banner + Side Lanterns.
+        DrawGondola(batch, gondolaCenter, flamePulse, scale);
+        DrawSuspensionStruts(batch, gondolaCenter, ringCenter, scale);
+        DrawBurnerAndLight(batch, lights, gondolaCenter, animTime, phase, flamePulse, scale);
+        DrawEnvelope(batch, canopyCenter, ringCenter, scale);
+        DrawCrownPennant(batch, canopyCenter, animTime, phase, scale);
+    }
+
+    private static Vector2 Pt(Vector2 origin, float dx, float dy, float scale) =>
+        origin + (new Vector2(dx, dy) * scale);
+
+    private static void DrawMooring(GeometryBatch batch, Vector2 anchor, Vector2 gondolaCenter, float bobY, float scale)
+    {
+        float shadowRadius = (30f * scale) - (bobY * 0.45f);
+        batch.FillRadialGradient(Pt(anchor, 2f, 9f, scale), shadowRadius, s_shadowInner, s_shadowOuter, segments: 24, scaleY: 0.55f);
+
+        batch.DrawLine(Pt(anchor, -20f, -5f, scale), Pt(gondolaCenter, -14f, 3f, scale), s_ropeColor, 1.35f * scale);
+        batch.DrawLine(Pt(anchor, 20f, -5f, scale), Pt(gondolaCenter, 14f, 3f, scale), s_ropeColor, 1.35f * scale);
+        batch.DrawLine(Pt(anchor, -20f, 11f, scale), Pt(gondolaCenter, -14f, 6f, scale), s_ropeColor, 1.35f * scale);
+        batch.DrawLine(Pt(anchor, 20f, 11f, scale), Pt(gondolaCenter, 14f, 6f, scale), s_ropeColor, 1.35f * scale);
+    }
+
+    private static void DrawGondola(GeometryBatch batch, Vector2 gondolaCenter, float flamePulse, float scale)
+    {
         float gw = 30f * scale;
         float gh = 14f * scale;
         batch.FillRectangle(new RectangleF(gondolaCenter.X - (gw * 0.5f), gondolaCenter.Y - (4f * scale), gw, gh), s_basketDark);
         batch.FillRectangle(new RectangleF(gondolaCenter.X - (gw * 0.5f) + scale, gondolaCenter.Y - (3f * scale), gw - (2f * scale), gh - (3f * scale)), s_basketWood);
-        // Horizontal weave ribs
         batch.FillRectangle(new RectangleF(gondolaCenter.X - (gw * 0.5f) + scale, gondolaCenter.Y + scale, gw - (2f * scale), 1.6f * scale), s_basketWeave);
         batch.FillRectangle(new RectangleF(gondolaCenter.X - (gw * 0.5f) + scale, gondolaCenter.Y + (5f * scale), gw - (2f * scale), 1.6f * scale), s_basketWeave);
-        // Brass upper rim & corner posts
         batch.FillRectangle(new RectangleF(gondolaCenter.X - (gw * 0.5f) - scale, gondolaCenter.Y - (6.5f * scale), gw + (2f * scale), 3.2f * scale), s_basketRim);
-        // Hanging ballast sandbags
-        batch.FillCircle(gondolaCenter + (new Vector2(-15.5f, 4.5f) * scale), 2.8f * scale, s_sandbag, segments: 10);
-        batch.FillCircle(gondolaCenter + (new Vector2(15.5f, 4.5f) * scale), 2.8f * scale, s_sandbag, segments: 10);
-        // Royal crimson & gold front crest pennant on gondola
+
+        batch.FillCircle(Pt(gondolaCenter, -15.5f, 4.5f, scale), 2.8f * scale, s_sandbag, segments: 10);
+        batch.FillCircle(Pt(gondolaCenter, 15.5f, 4.5f, scale), 2.8f * scale, s_sandbag, segments: 10);
+
         Span<Vector2> frontDrape =
         [
-            gondolaCenter + (new Vector2(-5f, -3.5f) * scale),
-            gondolaCenter + (new Vector2(5f, -3.5f) * scale),
-            gondolaCenter + (new Vector2(4f, 7f) * scale),
-            gondolaCenter + (new Vector2(0f, 10f) * scale),
-            gondolaCenter + (new Vector2(-4f, 7f) * scale),
+            Pt(gondolaCenter, -5f, -3.5f, scale),
+            Pt(gondolaCenter, 5f, -3.5f, scale),
+            Pt(gondolaCenter, 4f, 7f, scale),
+            Pt(gondolaCenter, 0f, 10f, scale),
+            Pt(gondolaCenter, -4f, 7f, scale),
         ];
         batch.FillConvexPolygon(frontDrape, s_bannerCrimson);
-        batch.FillCircle(gondolaCenter + (new Vector2(0f, 2f) * scale), 2.1f * scale, s_canopyGold, segments: 10);
+        batch.FillCircle(Pt(gondolaCenter, 0f, 2f, scale), 2.1f * scale, s_canopyGold, segments: 10);
 
-        // Side warm lanterns on gondola posts
-        Vector2 leftLantern = gondolaCenter + (new Vector2(-14f, -8f) * scale);
-        Vector2 rightLantern = gondolaCenter + (new Vector2(14f, -8f) * scale);
-        batch.FillRadialGradient(leftLantern, 6.5f * scale * flamePulse, s_flameOuter, s_shadowOuter, segments: 10);
-        batch.FillCircle(leftLantern, 2.0f * scale, s_flameCore, segments: 8);
-        batch.FillRadialGradient(rightLantern, 6.5f * scale * flamePulse, s_flameOuter, s_shadowOuter, segments: 10);
-        batch.FillCircle(rightLantern, 2.0f * scale, s_flameCore, segments: 8);
+        DrawLantern(batch, Pt(gondolaCenter, -14f, -8f, scale), flamePulse, scale);
+        DrawLantern(batch, Pt(gondolaCenter, 14f, -8f, scale), flamePulse, scale);
+    }
 
-        // 4. Brass Suspension Struts & Ropes rising from gondola to canopy burner ring.
-        Vector2 canopyCenter = anchor + new Vector2(swayX, (-76f * scale) + bobY);
-        Vector2 ringCenter = canopyCenter + new Vector2(0f, 36f * scale);
-        batch.DrawLine(gondolaCenter + (new Vector2(-13f, -6f) * scale), ringCenter + (new Vector2(-15f, 0f) * scale), s_ropeColor, 1.5f * scale);
-        batch.DrawLine(gondolaCenter + (new Vector2(13f, -6f) * scale), ringCenter + (new Vector2(15f, 0f) * scale), s_ropeColor, 1.5f * scale);
-        batch.DrawLine(gondolaCenter + (new Vector2(-5f, -6f) * scale), ringCenter + (new Vector2(-6f, 1f) * scale), s_ropeColor, 1.25f * scale);
-        batch.DrawLine(gondolaCenter + (new Vector2(5f, -6f) * scale), ringCenter + (new Vector2(6f, 1f) * scale), s_ropeColor, 1.25f * scale);
+    private static void DrawLantern(GeometryBatch batch, Vector2 pos, float flamePulse, float scale)
+    {
+        batch.FillRadialGradient(pos, 6.5f * scale * flamePulse, s_flameOuter, s_shadowOuter, segments: 10);
+        batch.FillCircle(pos, 2.0f * scale, s_flameCore, segments: 8);
+    }
 
-        // 5. Animated Twin-Jet Burner Flame + Rising Embers + Warm Point Light.
-        Vector2 flamePos = gondolaCenter + (new Vector2(0f, -16f) * scale);
+    private static void DrawSuspensionStruts(GeometryBatch batch, Vector2 gondolaCenter, Vector2 ringCenter, float scale)
+    {
+        batch.DrawLine(Pt(gondolaCenter, -13f, -6f, scale), Pt(ringCenter, -15f, 0f, scale), s_ropeColor, 1.5f * scale);
+        batch.DrawLine(Pt(gondolaCenter, 13f, -6f, scale), Pt(ringCenter, 15f, 0f, scale), s_ropeColor, 1.5f * scale);
+        batch.DrawLine(Pt(gondolaCenter, -5f, -6f, scale), Pt(ringCenter, -6f, 1f, scale), s_ropeColor, 1.25f * scale);
+        batch.DrawLine(Pt(gondolaCenter, 5f, -6f, scale), Pt(ringCenter, 6f, 1f, scale), s_ropeColor, 1.25f * scale);
+    }
+
+    private static void DrawBurnerAndLight(
+        GeometryBatch batch,
+        List<PointLight>? lights,
+        Vector2 gondolaCenter,
+        float animTime,
+        float phase,
+        float flamePulse,
+        float scale)
+    {
+        Vector2 flamePos = Pt(gondolaCenter, 0f, -16f, scale);
         batch.FillRadialGradient(flamePos, 11f * scale * flamePulse, s_flameOuter, s_shadowOuter, segments: 14);
         batch.FillCircle(flamePos, 4.4f * scale * flamePulse, s_flameCore, segments: 12);
         for (int e = 0; e < 3; e++)
@@ -166,81 +190,78 @@ public static class AirshipBalloonRenderer
         }
 
         lights?.Add(new PointLight(flamePos, 145f * scale, s_burnerLightColor, 0.65f * flamePulse));
+    }
 
-        // 6. Grand Teardrop Royal Hot-Air Balloon Envelope.
-        // Tapered lower skirt cone from belly down to burner ring.
+    private static void DrawEnvelope(GeometryBatch batch, Vector2 canopyCenter, Vector2 ringCenter, float scale)
+    {
         Span<Vector2> skirt =
         [
-            canopyCenter + (new Vector2(-34f, 4f) * scale),
-            canopyCenter + (new Vector2(34f, 4f) * scale),
-            ringCenter + (new Vector2(15f, 0f) * scale),
-            ringCenter + (new Vector2(-15f, 0f) * scale),
+            Pt(canopyCenter, -34f, 4f, scale),
+            Pt(canopyCenter, 34f, 4f, scale),
+            Pt(ringCenter, 15f, 0f, scale),
+            Pt(ringCenter, -15f, 0f, scale),
         ];
         batch.FillConvexPolygon(skirt, s_canopyDeep);
 
-        // Upper rounded dome + shaded right rim + sunlit crimson core.
-        batch.FillCircle(canopyCenter + (new Vector2(2.5f, 2.5f) * scale), 36f * scale, s_canopyDeep, segments: 32);
+        batch.FillCircle(Pt(canopyCenter, 2.5f, 2.5f, scale), 36f * scale, s_canopyDeep, segments: 32);
         batch.FillCircle(canopyCenter, 35f * scale, s_canopyRed, segments: 32);
-        batch.FillCircle(canopyCenter + (new Vector2(-4.5f, -3.5f) * scale), 30f * scale, s_canopyCrimson, segments: 28);
+        batch.FillCircle(Pt(canopyCenter, -4.5f, -3.5f, scale), 30f * scale, s_canopyCrimson, segments: 28);
 
-        // Side cream/gold gores (left sunlit, right shaded).
         Span<Vector2> leftGore =
         [
-            canopyCenter + (new Vector2(-14f, -32f) * scale),
-            canopyCenter + (new Vector2(-8f, -33f) * scale),
-            canopyCenter + (new Vector2(-18f, 3f) * scale),
-            canopyCenter + (new Vector2(-12f, 32f) * scale),
-            canopyCenter + (new Vector2(-19f, 29f) * scale),
-            canopyCenter + (new Vector2(-26f, 2f) * scale),
+            Pt(canopyCenter, -14f, -32f, scale),
+            Pt(canopyCenter, -8f, -33f, scale),
+            Pt(canopyCenter, -18f, 3f, scale),
+            Pt(canopyCenter, -12f, 32f, scale),
+            Pt(canopyCenter, -19f, 29f, scale),
+            Pt(canopyCenter, -26f, 2f, scale),
         ];
         batch.FillConvexPolygon(leftGore, s_canopyCream);
 
         Span<Vector2> rightGore =
         [
-            canopyCenter + (new Vector2(8f, -33f) * scale),
-            canopyCenter + (new Vector2(14f, -32f) * scale),
-            canopyCenter + (new Vector2(26f, 2f) * scale),
-            canopyCenter + (new Vector2(19f, 29f) * scale),
-            canopyCenter + (new Vector2(12f, 32f) * scale),
-            canopyCenter + (new Vector2(18f, 3f) * scale),
+            Pt(canopyCenter, 8f, -33f, scale),
+            Pt(canopyCenter, 14f, -32f, scale),
+            Pt(canopyCenter, 26f, 2f, scale),
+            Pt(canopyCenter, 19f, 29f, scale),
+            Pt(canopyCenter, 12f, 32f, scale),
+            Pt(canopyCenter, 18f, 3f, scale),
         ];
         batch.FillConvexPolygon(rightGore, s_canopyCreamShade);
 
-        // Central royal cream gore.
         Span<Vector2> centerGore =
         [
-            canopyCenter + (new Vector2(-5.5f, -35f) * scale),
-            canopyCenter + (new Vector2(5.5f, -35f) * scale),
-            canopyCenter + (new Vector2(12f, 3f) * scale),
-            canopyCenter + (new Vector2(6.5f, 35f) * scale),
-            canopyCenter + (new Vector2(-6.5f, 35f) * scale),
-            canopyCenter + (new Vector2(-12f, 3f) * scale),
+            Pt(canopyCenter, -5.5f, -35f, scale),
+            Pt(canopyCenter, 5.5f, -35f, scale),
+            Pt(canopyCenter, 12f, 3f, scale),
+            Pt(canopyCenter, 6.5f, 35f, scale),
+            Pt(canopyCenter, -6.5f, 35f, scale),
+            Pt(canopyCenter, -12f, 3f, scale),
         ];
         batch.FillConvexPolygon(centerGore, s_canopyCream);
 
-        // Rope harness lattice hugging the envelope contour.
-        batch.DrawLine(canopyCenter + (new Vector2(-12f, 3f) * scale), ringCenter + (new Vector2(-7f, 0f) * scale), s_ropeNetColor, 1.2f * scale);
-        batch.DrawLine(canopyCenter + (new Vector2(12f, 3f) * scale), ringCenter + (new Vector2(7f, 0f) * scale), s_ropeNetColor, 1.2f * scale);
-        batch.DrawLine(canopyCenter + (new Vector2(-24f, 3f) * scale), ringCenter + (new Vector2(-13f, 0f) * scale), s_ropeNetColor, 1.1f * scale);
-        batch.DrawLine(canopyCenter + (new Vector2(24f, 3f) * scale), ringCenter + (new Vector2(13f, 0f) * scale), s_ropeNetColor, 1.1f * scale);
+        batch.DrawLine(Pt(canopyCenter, -12f, 3f, scale), Pt(ringCenter, -7f, 0f, scale), s_ropeNetColor, 1.2f * scale);
+        batch.DrawLine(Pt(canopyCenter, 12f, 3f, scale), Pt(ringCenter, 7f, 0f, scale), s_ropeNetColor, 1.2f * scale);
+        batch.DrawLine(Pt(canopyCenter, -24f, 3f, scale), Pt(ringCenter, -13f, 0f, scale), s_ropeNetColor, 1.1f * scale);
+        batch.DrawLine(Pt(canopyCenter, 24f, 3f, scale), Pt(ringCenter, 13f, 0f, scale), s_ropeNetColor, 1.1f * scale);
 
-        // Sunlit top-left specular sheen for 3D curvature.
-        batch.FillRadialGradient(canopyCenter + (new Vector2(-13f, -15f) * scale), 18f * scale, s_canopyHighlight, s_shadowOuter, segments: 18);
+        batch.FillRadialGradient(Pt(canopyCenter, -13f, -15f, scale), 18f * scale, s_canopyHighlight, s_shadowOuter, segments: 18);
 
-        // Royal gold collar, equatorial crest band, and sapphire sky-gem medallions.
         batch.FillRectangle(new RectangleF(ringCenter.X - (16f * scale), ringCenter.Y - (2.2f * scale), 32f * scale, 4.4f * scale), s_canopyGold);
-        batch.FillRectangle(new RectangleF(canopyCenter.X - (31f * scale), canopyCenter.Y + (1f * scale), 62f * scale, 3.2f * scale), s_canopyGold);
-        batch.FillCircle(canopyCenter + (new Vector2(0f, 2.5f) * scale), 4.0f * scale, s_gemCyan, segments: 12);
-        batch.FillCircle(canopyCenter + (new Vector2(-16f, 2.5f) * scale), 2.8f * scale, s_gemCyan, segments: 10);
-        batch.FillCircle(canopyCenter + (new Vector2(16f, 2.5f) * scale), 2.8f * scale, s_gemCyan, segments: 10);
+        batch.FillRectangle(new RectangleF(canopyCenter.X - (31f * scale), canopyCenter.Y + scale, 62f * scale, 3.2f * scale), s_canopyGold);
+        batch.FillCircle(Pt(canopyCenter, 0f, 2.5f, scale), 4.0f * scale, s_gemCyan, segments: 12);
+        batch.FillCircle(Pt(canopyCenter, -16f, 2.5f, scale), 2.8f * scale, s_gemCyan, segments: 10);
+        batch.FillCircle(Pt(canopyCenter, 16f, 2.5f, scale), 2.8f * scale, s_gemCyan, segments: 10);
+    }
 
-        // Crown finial cap & fluttering royal pennant flag at the apex.
-        batch.FillCircle(canopyCenter + (new Vector2(0f, -34f) * scale), 7.5f * scale, s_crownCap, segments: 16);
-        batch.FillCircle(canopyCenter + (new Vector2(0f, -35f) * scale), 3.0f * scale, s_canopyGold, segments: 12);
+    private static void DrawCrownPennant(GeometryBatch batch, Vector2 canopyCenter, float animTime, float phase, float scale)
+    {
+        batch.FillCircle(Pt(canopyCenter, 0f, -34f, scale), 7.5f * scale, s_crownCap, segments: 16);
+        batch.FillCircle(Pt(canopyCenter, 0f, -35f, scale), 3.0f * scale, s_canopyGold, segments: 12);
 
         float flutter = MathF.Sin((animTime * 6.8f) + phase) * 4.2f * scale;
-        Vector2 mastBase = canopyCenter + (new Vector2(0f, -38f) * scale);
-        Vector2 mastTop = mastBase + (new Vector2(0f, -14f) * scale);
+        Vector2 mastBase = Pt(canopyCenter, 0f, -38f, scale);
+        Vector2 mastTop = mastBase + new Vector2(0f, -14f * scale);
         batch.DrawLine(mastBase, mastTop, s_basketRim, 1.6f * scale);
         batch.FillTriangle(
             mastTop,

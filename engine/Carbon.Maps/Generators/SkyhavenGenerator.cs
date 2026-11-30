@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
@@ -88,8 +87,8 @@ public sealed class SkyhavenGenerator : IWorldGenerator
             }
         }
 
-        List<HandCraftedPropPlacement> chunkProps = _map.GetPropsInChunk(chunkX, chunkY);
-        for (int i = 0; i < chunkProps.Count; i++)
+        ReadOnlySpan<HandCraftedPropPlacement> chunkProps = _map.GetPropsInChunk(chunkX, chunkY);
+        for (int i = 0; i < chunkProps.Length; i++)
         {
             HandCraftedPropPlacement p = chunkProps[i];
             int lx = Chunk2D.ToLocalCoord(p.TileX);
@@ -114,6 +113,42 @@ public sealed class SkyhavenGenerator : IWorldGenerator
     /// <inheritdoc/>
     public MapTile SampleTile(int worldX, int worldY, float? frequency = null) => _map.SampleTile(worldX, worldY);
 
+    private static readonly PropDestructibility s_indestructibleFlora = new(false, 120f, 120f, 99, false);
+    private static readonly PropDestructibility s_indestructibleMineral = new(false, 200f, 200f, 99, false);
+    private static readonly PropDestructibility s_decorativeFlora = new(false, 20f, 20f, 0, false);
+
+    private static bool TryGetPropSpec(
+        MapPropType type,
+        out (PropCategory Category, PropDestructibility Destructibility, float VisualRadius, float CollisionRadius, float CanopyHeight, float CanopyOffsetY, bool HasCanopy, uint PrimaryColor, uint SecondaryColor) spec)
+    {
+        if (type == MapPropType.CherryBlossomTree)
+        {
+            spec = (PropCategory.Flora, s_indestructibleFlora, 32f, 7.5f, 34f, -20f, true, 0xF472B6FFu, 0x5B3A29FFu);
+            return true;
+        }
+
+        if (type == MapPropType.OakTree)
+        {
+            spec = (PropCategory.Flora, s_indestructibleFlora, 32f, 7.5f, 34f, -20f, true, 0x166534FFu, 0x78350FFFu);
+            return true;
+        }
+
+        if (type == MapPropType.PineTree)
+        {
+            spec = (PropCategory.Flora, s_indestructibleFlora, 30f, 7.0f, 30f, -18f, true, 0x14532DFFu, 0x5B3A29FFu);
+            return true;
+        }
+
+        if (type == MapPropType.Boulder)
+        {
+            spec = (PropCategory.Mineral, s_indestructibleMineral, 18f, 12f, 0f, 0f, true, 0x94A3B8FFu, 0x475569FFu);
+            return true;
+        }
+
+        spec = default;
+        return false;
+    }
+
     private static MapProp CreateProp(
         MapPropType type,
         float scale,
@@ -125,26 +160,26 @@ public sealed class SkyhavenGenerator : IWorldGenerator
     {
         float cx = (worldX + 0.5f) * tileSizePx;
         float cy = (worldY + 0.5f) * tileSizePx;
-        if (type == MapPropType.CherryBlossomTree)
+        if (TryGetPropSpec(type, out (PropCategory Category, PropDestructibility Destructibility, float VisualRadius, float CollisionRadius, float CanopyHeight, float CanopyOffsetY, bool HasCanopy, uint PrimaryColor, uint SecondaryColor) spec))
         {
-            return new MapProp(type, PropCategory.Flora, new PropDestructibility(false, 120f, 120f, 99, false), localX, localY, cx, cy, 32f * scale, 7.5f * scale, 34f * scale, -20f * scale, true, 0xF472B6FFu, 0x5B3A29FFu, scale);
+            return new MapProp(
+                type,
+                spec.Category,
+                spec.Destructibility,
+                localX,
+                localY,
+                cx,
+                cy,
+                spec.VisualRadius * scale,
+                spec.CollisionRadius * scale,
+                spec.CanopyHeight * scale,
+                spec.CanopyOffsetY * scale,
+                spec.HasCanopy,
+                spec.PrimaryColor,
+                spec.SecondaryColor,
+                scale);
         }
 
-        if (type == MapPropType.OakTree)
-        {
-            return new MapProp(type, PropCategory.Flora, new PropDestructibility(false, 120f, 120f, 99, false), localX, localY, cx, cy, 32f * scale, 7.5f * scale, 34f * scale, -20f * scale, true, 0x166534FFu, 0x78350FFFu, scale);
-        }
-
-        if (type == MapPropType.PineTree)
-        {
-            return new MapProp(type, PropCategory.Flora, new PropDestructibility(false, 120f, 120f, 99, false), localX, localY, cx, cy, 30f * scale, 7.0f * scale, 30f * scale, -18f * scale, true, 0x14532DFFu, 0x5B3A29FFu, scale);
-        }
-
-        if (type == MapPropType.Boulder)
-        {
-            return new MapProp(type, PropCategory.Mineral, new PropDestructibility(false, 200f, 200f, 99, false), localX, localY, cx, cy, 18f * scale, 12f * scale, 0f, 0f, true, 0x94A3B8FFu, 0x475569FFu, scale);
-        }
-
-        return new MapProp(type, PropCategory.Flora, new PropDestructibility(false, 20f, 20f, 0, false), localX, localY, cx, cy, 10f * scale, 0f, 0f, 0f, false, 0xF472B6FFu, 0xFDE047FFu, scale);
+        return new MapProp(type, PropCategory.Flora, s_decorativeFlora, localX, localY, cx, cy, 10f * scale, 0f, 0f, 0f, false, 0xF472B6FFu, 0xFDE047FFu, scale);
     }
 }

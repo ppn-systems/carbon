@@ -26,21 +26,7 @@ public static class SkyhavenLayout
         for (int i = 0; i < placements.Count; i++)
         {
             HandCraftedStructurePlacement p = placements[i];
-            StructureTile tile = structures.TryGet(p.Type, out StructureDefinition def)
-                ? def.CreateTile()
-                : BuildingGrid.CreateBlueprint(p.Type);
-            if (!tile.IsOccupied)
-            {
-                continue;
-            }
-
-            world.Buildings.PlaceStructure(p.TileX, p.TileY, in tile);
-            world.Construction.SetRecord(p.TileX, p.TileY, new StructureRecord(
-                StructureOwners.Village,
-                0,
-                0,
-                StructureRotation.North,
-                p.FloorBeneath));
+            PlaceStructure(world, structures, p.TileX, p.TileY, p.Type, p.FloorBeneath);
         }
     }
 
@@ -128,11 +114,26 @@ public static class SkyhavenLayout
         StructureCatalog structures,
         int tileX,
         int tileY,
-        StructureType type)
+        StructureType type,
+        StructureType? floorBeneath = null)
     {
         StructureTile tile = structures.TryGet(type, out StructureDefinition def)
             ? def.CreateTile()
             : BuildingGrid.CreateBlueprint(type);
+        if (!tile.IsOccupied)
+        {
+            return;
+        }
+
         world.Buildings.PlaceStructure(tileX, tileY, in tile);
+        if (floorBeneath.HasValue)
+        {
+            world.Construction.SetRecord(tileX, tileY, new StructureRecord(
+                StructureOwners.Village,
+                0,
+                0,
+                StructureRotation.North,
+                floorBeneath.Value));
+        }
     }
 }

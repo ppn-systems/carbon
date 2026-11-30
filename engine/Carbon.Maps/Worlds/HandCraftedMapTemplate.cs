@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 
@@ -14,8 +16,6 @@ public sealed class HandCraftedMapTemplate
 {
     private static readonly MapTile s_defaultSkyTile =
         new(BiomeType.SkyAbyss, 0.0f, 0.45f, 0.50f, IsSolid: true, Variant: 0, HeightLevel: 0);
-
-    private readonly List<HandCraftedPropPlacement> _emptyProps = [];
 
     private readonly MapTile[] _tiles;
     private readonly Dictionary<long, List<HandCraftedPropPlacement>> _propsByChunk;
@@ -73,6 +73,10 @@ public sealed class HandCraftedMapTemplate
     /// <summary>Static NPC placements for this map.</summary>
     public IReadOnlyList<HandCraftedNpcPlacement> Npcs { get; }
 
+    /// <summary>Computes the deterministic visual variant byte for a tile coordinate.</summary>
+    public static byte ComputeTileVariant(int worldX, int worldY) =>
+        (byte)(((uint)(worldX * 73856093) ^ (uint)(worldY * 19349663)) & 0xFF);
+
     /// <summary>Samples the terrain tile at <paramref name="worldX"/>, <paramref name="worldY"/> in O(1).</summary>
     public MapTile SampleTile(int worldX, int worldY)
     {
@@ -80,17 +84,18 @@ public sealed class HandCraftedMapTemplate
         int ly = worldY - this.OriginY;
         if ((uint)lx >= (uint)this.Width || (uint)ly >= (uint)this.Height)
         {
-            byte variant = (byte)(((uint)(worldX * 73856093) ^ (uint)(worldY * 19349663)) & 0xFF);
-            return s_defaultSkyTile with { Variant = variant };
+            return s_defaultSkyTile with { Variant = ComputeTileVariant(worldX, worldY) };
         }
 
         return _tiles[(ly * this.Width) + lx];
     }
 
     /// <summary>Returns the pre-indexed props belonging to chunk <c>(chunkX, chunkY)</c>.</summary>
-    public List<HandCraftedPropPlacement> GetPropsInChunk(int chunkX, int chunkY)
+    public ReadOnlySpan<HandCraftedPropPlacement> GetPropsInChunk(int chunkX, int chunkY)
     {
         long key = Chunk2D.PackKey(chunkX, chunkY);
-        return _propsByChunk.TryGetValue(key, out List<HandCraftedPropPlacement>? list) ? list : _emptyProps;
+        return _propsByChunk.TryGetValue(key, out List<HandCraftedPropPlacement>? list)
+            ? CollectionsMarshal.AsSpan(list)
+            : ReadOnlySpan<HandCraftedPropPlacement>.Empty;
     }
 }

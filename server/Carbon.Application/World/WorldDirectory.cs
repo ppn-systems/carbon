@@ -224,47 +224,13 @@ public sealed class WorldDirectory : IAuthoritativeWorld
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
 
-        CharacterRecord nextRecord;
-        if (string.Equals(source.WorldId, "overworld", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(target.WorldId, "skyhaven", StringComparison.OrdinalIgnoreCase))
-        {
-            Vector2 skySpawn = target.DefaultSpawnWorldPosition;
-            nextRecord = snapshot with
-            {
-                WorldId = target.WorldId,
-                PositionX = skySpawn.X,
-                PositionY = skySpawn.Y,
-                ReturnWorldId = source.WorldId,
-                ReturnPositionX = leaveX,
-                ReturnPositionY = leaveY,
-                HasReturnPosition = true,
-            };
-        }
-        else if (string.Equals(target.WorldId, "overworld", StringComparison.OrdinalIgnoreCase)
-                 && snapshot.HasReturnPosition
-                 && string.Equals(snapshot.ReturnWorldId, target.WorldId, StringComparison.OrdinalIgnoreCase))
-        {
-            nextRecord = snapshot with
-            {
-                WorldId = target.WorldId,
-                PositionX = snapshot.ReturnPositionX,
-                PositionY = snapshot.ReturnPositionY,
-            };
-        }
-        else
-        {
-            Vector2 destSpawn = target.DefaultSpawnWorldPosition;
-            nextRecord = snapshot with
-            {
-                WorldId = target.WorldId,
-                PositionX = destSpawn.X,
-                PositionY = destSpawn.Y,
-            };
-        }
+        CharacterRecord nextRecord = BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
 
         EnterWorldOutcome entered = target.TryEnterWorld(connectionId, nextRecord);
         if (entered.Status != OpStatus.Ok)
         {
+            // Roll back eviction from source so a failed target entry never leaves the player stranded.
+            _ = source.TryEnterWorld(connectionId, snapshot);
             return WorldTransferOutcome.Failed(entered.Status);
         }
 
@@ -437,6 +403,49 @@ public sealed class WorldDirectory : IAuthoritativeWorld
         }
 
         return allStopped;
+    }
+
+    private static CharacterRecord BuildTransferRecord(
+        AuthoritativeWorld source,
+        AuthoritativeWorld target,
+        CharacterRecord snapshot,
+        float leaveX,
+        float leaveY)
+    {
+        if (target.WorldKind == WorldKind.TownHub && source.WorldKind != WorldKind.TownHub)
+        {
+            Vector2 hubSpawn = target.DefaultSpawnWorldPosition;
+            return snapshot with
+            {
+                WorldId = target.WorldId,
+                PositionX = hubSpawn.X,
+                PositionY = hubSpawn.Y,
+                ReturnWorldId = source.WorldId,
+                ReturnPositionX = leaveX,
+                ReturnPositionY = leaveY,
+                HasReturnPosition = true,
+            };
+        }
+
+        if (target.WorldKind != WorldKind.TownHub
+            && snapshot.HasReturnPosition
+            && string.Equals(snapshot.ReturnWorldId, target.WorldId, StringComparison.OrdinalIgnoreCase))
+        {
+            return snapshot with
+            {
+                WorldId = target.WorldId,
+                PositionX = snapshot.ReturnPositionX,
+                PositionY = snapshot.ReturnPositionY,
+            };
+        }
+
+        Vector2 destSpawn = target.DefaultSpawnWorldPosition;
+        return snapshot with
+        {
+            WorldId = target.WorldId,
+            PositionX = destSpawn.X,
+            PositionY = destSpawn.Y,
+        };
     }
 
     private sealed class WorldDirectoryTradeRouter(WorldDirectory directory) : IWorldTradeService

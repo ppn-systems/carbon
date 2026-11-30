@@ -5,15 +5,13 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
 /// Renders floating-sky atmosphere for <see cref="BiomeType.SkyAbyss"/> zones such as Skyhaven (ADR-050):
-/// multi-layer drifting clouds, continuous 2.5D floating-island cliff shadow &amp; cloud skirt,
-/// cascading sky waterfalls, and drifting sakura petals across the citadel.
+/// multi-layer drifting clouds, cascading sky waterfalls, and drifting sakura petals across the citadel.
 /// </summary>
 internal static class SkyCloudRenderer
 {
@@ -37,18 +35,49 @@ internal static class SkyCloudRenderer
         float maxY,
         float animTime)
     {
-        // 1. Distant deep-sky clouds drifting slowly beneath the island.
+        ArgumentNullException.ThrowIfNull(batch);
+        ArgumentNullException.ThrowIfNull(chunkWorld);
+
         DrawCloudGrid(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime, speedX: 4.5f, speedY: 1.4f, cellSize: 288, seedSalt: 0x3A19F2C1u, distant: true);
-
-        // 2. Continuous 2.5D floating-island cliff face, cloud mist skirt, and sky waterfalls.
-        DrawIslandUndersideAndWaterfalls(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime);
-
-        // 3. Mid-layer billowing sunlit clouds over SkyAbyss.
+        DrawSkyWaterfalls(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime);
         DrawCloudGrid(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime, speedX: 11f, speedY: 3.2f, cellSize: 224, seedSalt: 0x517CC1B7u, distant: false);
-
-        // 4. Gentle drifting sakura petals over the island gardens.
         DrawSakuraPetals(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime);
     }
+
+    /// <summary>Draws a layered multi-puff cloud cluster centered at <paramref name="center"/>.</summary>
+    internal static void DrawCloudPuff(
+        GeometryBatch batch,
+        Vector2 center,
+        float scale,
+        ColorRgba shadow,
+        ColorRgba body,
+        ColorRgba highlight)
+    {
+        batch.FillCircle(center + (new Vector2(4f, 10f) * scale), 26f * scale, shadow, segments: 16);
+        batch.FillCircle(center + (new Vector2(-24f, 12f) * scale), 20f * scale, shadow, segments: 14);
+        batch.FillCircle(center + (new Vector2(28f, 12f) * scale), 18f * scale, shadow, segments: 14);
+
+        batch.FillCircle(center + (new Vector2(-22f, 4f) * scale), 20f * scale, body, segments: 16);
+        batch.FillCircle(center + (new Vector2(24f, 5f) * scale), 18f * scale, body, segments: 16);
+        batch.FillCircle(center + (new Vector2(0f, -4f) * scale), 25f * scale, body, segments: 18);
+
+        batch.FillCircle(center + (new Vector2(-18f, -1f) * scale), 14f * scale, highlight, segments: 14);
+        batch.FillCircle(center + (new Vector2(-2f, -8f) * scale), 18f * scale, highlight, segments: 16);
+        batch.FillCircle(center + (new Vector2(18f, -2f) * scale), 12f * scale, highlight, segments: 12);
+    }
+
+    /// <summary>Deterministic spatial hash for procedural sky elements.</summary>
+    internal static uint HashCell(int cx, int cy, uint seedSalt)
+    {
+        uint h = ((uint)cx * 73856093u) ^ ((uint)cy * 19349663u) ^ seedSalt;
+        h ^= h >> 16;
+        h *= 0x85EBCA6Bu;
+        h ^= h >> 13;
+        return h;
+    }
+
+    private static (int Start, int End) GetCellBounds(float min, float max, float offset, int cellSize) =>
+        ((int)MathF.Floor((min - offset) / cellSize) - 1, (int)MathF.Ceiling((max - offset) / cellSize) + 1);
 
     private static void DrawCloudGrid(
         GeometryBatch batch,
@@ -65,22 +94,16 @@ internal static class SkyCloudRenderer
         uint seedSalt,
         bool distant)
     {
-        float driftX = animTime * speedX % (cellSize * 4f);
-        float driftY = animTime * speedY % (cellSize * 4f);
-
-        int startCellX = (int)MathF.Floor((minX - driftX) / cellSize) - 1;
-        int endCellX = (int)MathF.Ceiling((maxX - driftX) / cellSize) + 1;
-        int startCellY = (int)MathF.Floor((minY - driftY) / cellSize) - 1;
-        int endCellY = (int)MathF.Ceiling((maxY - driftY) / cellSize) + 1;
+        float driftX = animTime * speedX;
+        float driftY = animTime * speedY;
+        (int startCellX, int endCellX) = GetCellBounds(minX, maxX, driftX, cellSize);
+        (int startCellY, int endCellY) = GetCellBounds(minY, maxY, driftY, cellSize);
 
         for (int cy = startCellY; cy <= endCellY; cy++)
         {
             for (int cx = startCellX; cx <= endCellX; cx++)
             {
-                uint h = ((uint)cx * 73856093u) ^ ((uint)cy * 19349663u) ^ seedSalt;
-                h ^= h >> 16;
-                h *= 0x85EBCA6Bu;
-                h ^= h >> 13;
+                uint h = HashCell(cx, cy, seedSalt);
                 if ((h % 10u) >= (distant ? 4u : 5u))
                 {
                     continue;
@@ -96,32 +119,27 @@ internal static class SkyCloudRenderer
                 }
 
                 float scale = (distant ? 1.15f : 0.88f) + (((h >> 14) & 0x0Fu) * 0.045f);
-                Vector2 c = new(wx, wy);
-
+                Vector2 center = new(wx, wy);
                 if (distant)
                 {
-                    batch.FillCircle(c + (new Vector2(-20f, 2f) * scale), 22f * scale, s_deepCloud, segments: 14);
-                    batch.FillCircle(c + (new Vector2(22f, 4f) * scale), 20f * scale, s_deepCloud, segments: 14);
-                    batch.FillCircle(c, 28f * scale, s_deepCloud, segments: 16);
-                    continue;
+                    DrawDistantCloudPuff(batch, center, scale);
                 }
-
-                batch.FillCircle(c + (new Vector2(4f, 10f) * scale), 26f * scale, s_cloudShadow, segments: 16);
-                batch.FillCircle(c + (new Vector2(-24f, 12f) * scale), 20f * scale, s_cloudShadow, segments: 14);
-                batch.FillCircle(c + (new Vector2(28f, 12f) * scale), 18f * scale, s_cloudShadow, segments: 14);
-
-                batch.FillCircle(c + (new Vector2(-22f, 4f) * scale), 20f * scale, s_cloudBody, segments: 16);
-                batch.FillCircle(c + (new Vector2(24f, 5f) * scale), 18f * scale, s_cloudBody, segments: 16);
-                batch.FillCircle(c + (new Vector2(0f, -4f) * scale), 25f * scale, s_cloudBody, segments: 18);
-
-                batch.FillCircle(c + (new Vector2(-18f, -1f) * scale), 14f * scale, s_cloudHighlight, segments: 14);
-                batch.FillCircle(c + (new Vector2(-2f, -8f) * scale), 18f * scale, s_cloudHighlight, segments: 16);
-                batch.FillCircle(c + (new Vector2(18f, -2f) * scale), 12f * scale, s_cloudHighlight, segments: 12);
+                else
+                {
+                    DrawCloudPuff(batch, center, scale, s_cloudShadow, s_cloudBody, s_cloudHighlight);
+                }
             }
         }
     }
 
-    private static void DrawIslandUndersideAndWaterfalls(
+    private static void DrawDistantCloudPuff(GeometryBatch batch, Vector2 center, float scale)
+    {
+        batch.FillCircle(center + (new Vector2(-20f, 2f) * scale), 22f * scale, s_deepCloud, segments: 14);
+        batch.FillCircle(center + (new Vector2(22f, 4f) * scale), 20f * scale, s_deepCloud, segments: 14);
+        batch.FillCircle(center, 28f * scale, s_deepCloud, segments: 16);
+    }
+
+    private static void DrawSkyWaterfalls(
         GeometryBatch batch,
         ChunkWorld2D chunkWorld,
         float tileSize,
@@ -140,43 +158,40 @@ internal static class SkyCloudRenderer
         {
             for (int tx = minTx; tx <= maxTx; tx++)
             {
-                MapTile tile = chunkWorld.Generator.SampleTile(tx, ty);
-                if (tile.Biome == BiomeType.SkyAbyss)
+                if (chunkWorld.Generator.SampleTile(tx, ty).Biome != BiomeType.ShallowWater)
                 {
                     continue;
                 }
 
-                MapTile south = chunkWorld.Generator.SampleTile(tx, ty + 1);
-                if (south.Biome != BiomeType.SkyAbyss)
+                if (chunkWorld.Generator.SampleTile(tx, ty + 1).Biome != BiomeType.SkyAbyss)
                 {
                     continue;
                 }
 
-                float x0 = tx * tileSize;
-                float y0 = (ty + 1) * tileSize;
-
-                if (tile.Biome != BiomeType.ShallowWater)
-                {
-                    continue;
-                }
-
-                // Cascading Sky Waterfall pouring into drifting mist below.
-                float dropH = tileSize * 2.1f;
-                batch.FillRectangle(new RectangleF(x0 + 2f, y0 - 2f, tileSize - 4f, dropH), s_waterfallCore);
-                float flow = animTime * 42f % 14f;
-                for (float sy = flow; sy < dropH - 6f; sy += 14f)
-                {
-                    batch.FillRectangle(new RectangleF(x0 + 5f, y0 + sy, 4f, 7f), s_waterfallFoam);
-                    batch.FillRectangle(new RectangleF(x0 + tileSize - 10f, y0 + ((sy + 7f) % (dropH - 6f)), 3.5f, 6f), s_waterfallFoam);
-                }
-
-                float mistPulse = 1f + (0.12f * MathF.Sin((animTime * 4f) + tx));
-                Vector2 mistCenter = new(x0 + (tileSize * 0.5f), y0 + dropH);
-                batch.FillCircle(mistCenter, 15f * mistPulse, s_cloudBody, segments: 12);
-                batch.FillCircle(mistCenter + new Vector2(-10f, 3f), 11f * mistPulse, s_cloudHighlight, segments: 10);
-                batch.FillCircle(mistCenter + new Vector2(10f, 3f), 11f * mistPulse, s_cloudHighlight, segments: 10);
+                DrawWaterfallCascade(batch, tx, ty, tileSize, animTime);
             }
         }
+    }
+
+    private static void DrawWaterfallCascade(GeometryBatch batch, int tx, int ty, float tileSize, float animTime)
+    {
+        float x0 = tx * tileSize;
+        float y0 = (ty + 1) * tileSize;
+        float dropH = tileSize * 2.1f;
+
+        batch.FillRectangle(new RectangleF(x0 + 2f, y0 - 2f, tileSize - 4f, dropH), s_waterfallCore);
+        float flow = animTime * 42f % 14f;
+        for (float sy = flow; sy < dropH - 6f; sy += 14f)
+        {
+            batch.FillRectangle(new RectangleF(x0 + 5f, y0 + sy, 4f, 7f), s_waterfallFoam);
+            batch.FillRectangle(new RectangleF(x0 + tileSize - 10f, y0 + ((sy + 7f) % (dropH - 6f)), 3.5f, 6f), s_waterfallFoam);
+        }
+
+        float mistPulse = 1f + (0.12f * MathF.Sin((animTime * 4f) + tx));
+        Vector2 mistCenter = new(x0 + (tileSize * 0.5f), y0 + dropH);
+        batch.FillCircle(mistCenter, 15f * mistPulse, s_cloudBody, segments: 12);
+        batch.FillCircle(mistCenter + new Vector2(-10f, 3f), 11f * mistPulse, s_cloudHighlight, segments: 10);
+        batch.FillCircle(mistCenter + new Vector2(10f, 3f), 11f * mistPulse, s_cloudHighlight, segments: 10);
     }
 
     private static void DrawSakuraPetals(
@@ -189,26 +204,24 @@ internal static class SkyCloudRenderer
         float maxY,
         float animTime)
     {
-        int cellSize = 192;
-        int startX = (int)MathF.Floor(minX / cellSize) - 1;
-        int endX = (int)MathF.Ceiling(maxX / cellSize) + 1;
-        int startY = (int)MathF.Floor(minY / cellSize) - 1;
-        int endY = (int)MathF.Ceiling(maxY / cellSize) + 1;
+        const int CellSize = 192;
+        (int startX, int endX) = GetCellBounds(minX, maxX, 0f, CellSize);
+        (int startY, int endY) = GetCellBounds(minY, maxY, 0f, CellSize);
 
         for (int cy = startY; cy <= endY; cy++)
         {
             for (int cx = startX; cx <= endX; cx++)
             {
-                uint h = ((uint)cx * 2654435761u) ^ ((uint)cy * 2246822519u);
+                uint h = HashCell(cx, cy, 0x9E3779B9u);
                 if ((h & 1u) != 0u)
                 {
                     continue;
                 }
 
-                float driftX = ((animTime * 18f) + (h & 0xFFu)) % cellSize;
-                float driftY = ((animTime * 12f) + ((h >> 8) & 0xFFu)) % cellSize;
-                float wx = (cx * cellSize) + driftX;
-                float wy = (cy * cellSize) + driftY;
+                float driftX = ((animTime * 18f) + (h & 0xFFu)) % CellSize;
+                float driftY = ((animTime * 12f) + ((h >> 8) & 0xFFu)) % CellSize;
+                float wx = (cx * CellSize) + driftX;
+                float wy = (cy * CellSize) + driftY;
 
                 int tx = (int)MathF.Floor(wx / tileSize);
                 int ty = (int)MathF.Floor(wy / tileSize);
@@ -219,8 +232,7 @@ internal static class SkyCloudRenderer
                 }
 
                 float flutter = MathF.Sin((animTime * 3.8f) + cx + cy) * 4f;
-                Vector2 p = new(wx + flutter, wy);
-                batch.FillCircle(p, 2.3f, (h & 2u) == 0u ? s_sakuraPetal : s_sakuraBright, segments: 6);
+                batch.FillCircle(new Vector2(wx + flutter, wy), 2.3f, (h & 2u) == 0u ? s_sakuraPetal : s_sakuraBright, segments: 6);
             }
         }
     }

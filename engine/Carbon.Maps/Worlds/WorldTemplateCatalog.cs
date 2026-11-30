@@ -21,33 +21,41 @@ public sealed class WorldTemplateCatalog
 
     private WorldTemplateCatalog(List<WorldTemplate> all)
     {
+        if (all.Count == 0)
+        {
+            throw new InvalidDataException("World template catalog must define at least one world.");
+        }
+
         _all = all;
         _byId = new Dictionary<string, WorldTemplate>(all.Count, StringComparer.OrdinalIgnoreCase);
+        WorldTemplate? starter = null;
         for (int i = 0; i < all.Count; i++)
         {
-            _byId[all[i].WorldId] = all[i];
+            WorldTemplate template = all[i];
+            if (template.TileSize <= 0f || template.Frequency <= 0f)
+            {
+                throw new InvalidDataException($"World '{template.WorldId}' must specify positive TileSize and Frequency.");
+            }
+
+            if (!_byId.TryAdd(template.WorldId, template))
+            {
+                throw new InvalidDataException($"Duplicate world template id '{template.WorldId}'.");
+            }
+
+            if (starter is null && template.IsStarterDefault)
+            {
+                starter = template;
+            }
         }
+
+        this.StarterDefault = starter ?? all[0];
     }
 
     /// <summary>All configured world templates in catalog order.</summary>
     public IReadOnlyList<WorldTemplate> All => _all;
 
     /// <summary>Starter default world template (typically <c>"skyhaven"</c>).</summary>
-    public WorldTemplate StarterDefault
-    {
-        get
-        {
-            for (int i = 0; i < _all.Count; i++)
-            {
-                if (_all[i].IsStarterDefault)
-                {
-                    return _all[i];
-                }
-            }
-
-            return _all[0];
-        }
-    }
+    public WorldTemplate StarterDefault { get; }
 
     /// <summary>Looks up a world template by identifier.</summary>
     public bool TryGet(string worldId, out WorldTemplate? template)

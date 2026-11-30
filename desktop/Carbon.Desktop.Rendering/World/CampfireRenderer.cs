@@ -38,6 +38,10 @@ internal static class CampfireRenderer
         float maxY,
         float animTime)
     {
+        ArgumentNullException.ThrowIfNull(batch);
+        ArgumentNullException.ThrowIfNull(chunkWorld);
+        ArgumentNullException.ThrowIfNull(lights);
+
         int minTx = (int)MathF.Floor(minX / tileSize) - 1;
         int maxTx = (int)MathF.Ceiling(maxX / tileSize) + 1;
         int minTy = (int)MathF.Floor(minY / tileSize) - 1;
@@ -71,48 +75,56 @@ internal static class CampfireRenderer
         float flicker = 0.88f + (0.12f * MathF.Sin((animTime * 11.5f) + phase)) + (0.06f * MathF.Cos((animTime * 18.7f) + phase));
         float sway = MathF.Sin((animTime * 6.4f) + phase) * 2.2f;
 
-        // 1. Warm daytime/nighttime radial ground halo.
         batch.FillRadialGradient(center + new Vector2(0f, -2f), 28f * flicker, s_glowInner, s_glowOuter, segments: 18);
+        DrawSmokeWisps(batch, center, animTime, phase);
 
-        // 2. Subtle rising smoke wisps.
+        Vector2 basePos = center + new Vector2(0f, 1f);
+        DrawFlameTongue(batch, basePos, 6.2f * flicker, sway, -16f * flicker, s_flameOuter, segments: 12);
+        DrawFlameTongue(batch, basePos, 4.0f * flicker, sway * 0.7f, -12.5f * flicker, s_flameMid, segments: 10);
+        batch.FillCircle(basePos + new Vector2(0f, -2.5f), 2.3f * flicker, s_flameCore, segments: 8);
+
+        DrawRisingEmbers(batch, center, animTime, phase);
+        lights.Add(new PointLight(center + new Vector2(0f, -4f), 155f * flicker, s_lightColor, 0.88f * flicker));
+    }
+
+    private static void DrawSmokeWisps(GeometryBatch batch, Vector2 center, float animTime, float phase)
+    {
         for (int s = 0; s < 2; s++)
         {
             float st = ((animTime * 0.55f) + (s * 0.5f) + (phase * 0.1f)) % 1.0f;
             float sx = MathF.Sin((st * 5f) + s + phase) * 4.5f;
             float sy = -10f - (st * 24f);
-            byte sa = (byte)(58f * (1f - st));
+            byte sa = (byte)(s_smokeColor.A * (1f - st));
             batch.FillCircle(center + new Vector2(sx, sy), 3.0f + (st * 4.2f), s_smokeColor with { A = sa }, segments: 10);
         }
+    }
 
-        // 3. Layered dancing flame tongues.
-        Vector2 basePos = center + new Vector2(0f, 1f);
-        batch.FillCircle(basePos + new Vector2(0f, -2f), 6.2f * flicker, s_flameOuter, segments: 12);
+    private static void DrawFlameTongue(
+        GeometryBatch batch,
+        Vector2 basePos,
+        float halfWidth,
+        float tipX,
+        float tipY,
+        ColorRgba color,
+        int segments)
+    {
+        batch.FillCircle(basePos + new Vector2(0f, -2f), halfWidth, color, segments);
         batch.FillTriangle(
-            basePos + new Vector2(-6.2f, -2f),
-            basePos + new Vector2(6.2f, -2f),
-            basePos + new Vector2(sway, -16f * flicker),
-            s_flameOuter);
+            basePos + new Vector2(-halfWidth, -2f),
+            basePos + new Vector2(halfWidth, -2f),
+            basePos + new Vector2(tipX, tipY),
+            color);
+    }
 
-        batch.FillCircle(basePos + new Vector2(0f, -2f), 4.2f * flicker, s_flameMid, segments: 10);
-        batch.FillTriangle(
-            basePos + new Vector2(-4.0f, -2f),
-            basePos + new Vector2(4.0f, -2f),
-            basePos + new Vector2(sway * 0.7f, -12.5f * flicker),
-            s_flameMid);
-
-        batch.FillCircle(basePos + new Vector2(0f, -2.5f), 2.3f * flicker, s_flameCore, segments: 8);
-
-        // 4. Rising glowing ember sparks.
+    private static void DrawRisingEmbers(GeometryBatch batch, Vector2 center, float animTime, float phase)
+    {
         for (int e = 0; e < 3; e++)
         {
             float et = ((animTime * 1.45f) + (e * 0.33f) + phase) % 1.0f;
             float ex = MathF.Sin((et * 9f) + e + phase) * 4.5f;
             float ey = -5f - (et * 18f);
-            byte ea = (byte)(235f * (1f - et));
+            byte ea = (byte)(s_emberColor.A * (1f - et));
             batch.FillCircle(center + new Vector2(ex, ey), 1.4f - (et * 0.6f), s_emberColor with { A = ea }, segments: 6);
         }
-
-        // 5. Real PointLight for night/dusk illumination.
-        lights.Add(new PointLight(center + new Vector2(0f, -4f), 155f * flicker, s_lightColor, 0.88f * flicker));
     }
 }

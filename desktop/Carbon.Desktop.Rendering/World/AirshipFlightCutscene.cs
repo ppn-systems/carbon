@@ -22,6 +22,27 @@ internal static class AirshipFlightCutscene
 {
     public const float DurationSeconds = 2.15f;
 
+    private static readonly ColorRgba s_skyDeepBlue = new(26, 62, 130, 255);
+    private static readonly ColorRgba s_skyMidAzure = new(56, 132, 224, 255);
+    private static readonly ColorRgba s_skyOceanTeal = new(30, 88, 138, 255);
+    private static readonly ColorRgba s_skyHorizonBlue = new(92, 168, 232, 255);
+    private static readonly ColorRgba s_skyHorizonLight = new(148, 212, 252, 255);
+    private static readonly ColorRgba s_skyMistAqua = new(118, 194, 168, 255);
+    private static readonly ColorRgba s_skyLowerPale = new(174, 224, 248, 255);
+    private static readonly ColorRgba s_skyCloudWash = new(224, 242, 254, 255);
+    private static readonly ColorRgba s_skyLandWash = new(74, 152, 114, 255);
+    private static readonly ColorRgba s_sunGlow = new(255, 248, 214, 255);
+    private static readonly ColorRgba s_continentBase = new(34, 94, 62, 255);
+    private static readonly ColorRgba s_continentRidgeA = new(46, 125, 78, 255);
+    private static readonly ColorRgba s_continentRidgeB = new(38, 110, 68, 255);
+    private static readonly ColorRgba s_islandCliff = new(100, 116, 139, 255);
+    private static readonly ColorRgba s_islandGrass = new(74, 168, 96, 255);
+    private static readonly ColorRgba s_pillFill = new(12, 18, 34, 255);
+    private static readonly ColorRgba s_pillBorder = new(245, 185, 52, 255);
+    private static readonly ColorRgba s_captionText = new(252, 244, 214, 255);
+    private static readonly ColorRgba s_captionOutline = new(8, 12, 22, 255);
+    private static readonly ColorRgba s_windStreak = new(232, 246, 255, 255);
+
     public static void Render(
         GeometryBatch geometryBatch,
         SpriteBatch spriteBatch,
@@ -33,102 +54,110 @@ internal static class AirshipFlightCutscene
         bool ascending,
         float animTime)
     {
-        float progress = Math.Clamp(1f - (remainingSeconds / DurationSeconds), 0f, 1f);
+        ArgumentNullException.ThrowIfNull(geometryBatch);
+        ArgumentNullException.ThrowIfNull(spriteBatch);
+        ArgumentNullException.ThrowIfNull(font);
 
-        // Smooth fade-in (first 10%) and fade-out (last 22%) so the destination world reveals cleanly.
-        float alpha = progress < 0.10f
-            ? progress / 0.10f
-            : progress > 0.78f
-                ? (1f - progress) / 0.22f
-                : 1f;
-        byte a = (byte)Math.Clamp((int)(alpha * 255f), 0, 255);
-        if (a == 0)
+        float progress = Math.Clamp(1f - (remainingSeconds / DurationSeconds), 0f, 1f);
+        byte alpha = ComputeFadeAlpha(progress);
+        if (alpha == 0)
         {
             return;
         }
 
         geometryBatch.Begin(screenProj);
+        DrawSkyBackdrop(geometryBatch, viewportWidth, viewportHeight, progress, ascending, alpha);
+        DrawDestinationReveal(geometryBatch, viewportWidth, viewportHeight, progress, ascending, alpha);
 
-        // 1. Multi-band sky gradient backdrop.
-        ColorRgba topSky = ascending
-            ? LerpColor(new ColorRgba(26, 62, 130, a), new ColorRgba(56, 132, 224, a), progress)
-            : LerpColor(new ColorRgba(56, 132, 224, a), new ColorRgba(30, 88, 138, a), progress);
-        ColorRgba midSky = ascending
-            ? LerpColor(new ColorRgba(92, 168, 232, a), new ColorRgba(148, 212, 252, a), progress)
-            : LerpColor(new ColorRgba(148, 212, 252, a), new ColorRgba(118, 194, 168, a), progress);
-        ColorRgba lowSky = ascending
-            ? LerpColor(new ColorRgba(174, 224, 248, a), new ColorRgba(224, 242, 254, a), progress)
-            : LerpColor(new ColorRgba(224, 242, 254, a), new ColorRgba(74, 152, 114, a), progress);
+        float dirSign = ascending ? 1f : -1f;
+        DrawCloudLayer(geometryBatch, viewportWidth, viewportHeight, progress, dirSign, count: 9, speedPx: 340f, scaleBase: 1.15f, alpha: (byte)(alpha * 0.55f), seedOffset: 17u);
+        DrawWindStreaks(geometryBatch, viewportWidth, viewportHeight, progress, dirSign, (byte)(alpha * 0.40f));
+        DrawAirshipInFlight(geometryBatch, viewportWidth, viewportHeight, progress, ascending, animTime);
+        DrawCloudLayer(geometryBatch, viewportWidth, viewportHeight, progress, dirSign, count: 6, speedPx: 620f, scaleBase: 1.55f, alpha: (byte)(alpha * 0.72f), seedOffset: 91u);
 
-        float halfH = viewportHeight * 0.5f;
-        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, halfH), topSky);
-        geometryBatch.FillRectangle(new RectangleF(0f, halfH * 0.65f, viewportWidth, halfH * 0.75f), midSky);
-        geometryBatch.FillRectangle(new RectangleF(0f, halfH * 1.25f, viewportWidth, viewportHeight - (halfH * 1.25f)), lowSky);
-
-        // Warm sun glow in upper-left sky.
-        Vector2 sunPos = new(viewportWidth * 0.18f, viewportHeight * 0.22f);
-        geometryBatch.FillRadialGradient(
-            sunPos,
-            MathF.Min(viewportWidth, viewportHeight) * 0.28f,
-            new ColorRgba(255, 248, 214, (byte)(a * 0.45f)),
-            new ColorRgba(255, 248, 214, 0),
-            segments: 24);
-
-        // 2. Destination silhouette reveal (floating Skyhaven above when ascending; green continent below when descending).
-        float revealFrac = Math.Clamp((progress - 0.35f) / 0.65f, 0f, 1f);
-        if (!ascending && revealFrac > 0f)
-        {
-            float landH = viewportHeight * 0.22f * revealFrac;
-            float landY = viewportHeight - landH;
-            geometryBatch.FillRectangle(new RectangleF(0f, landY, viewportWidth, landH + 4f), new ColorRgba(34, 94, 62, (byte)(a * 0.85f)));
-            geometryBatch.FillRadialGradient(new Vector2(viewportWidth * 0.25f, landY), viewportWidth * 0.28f * revealFrac, new ColorRgba(46, 125, 78, (byte)(a * 0.85f)), new ColorRgba(46, 125, 78, 0), segments: 20, scaleY: 0.22f);
-            geometryBatch.FillRadialGradient(new Vector2(viewportWidth * 0.72f, landY + 6f), viewportWidth * 0.32f * revealFrac, new ColorRgba(38, 110, 68, (byte)(a * 0.85f)), new ColorRgba(38, 110, 68, 0), segments: 20, scaleY: 0.22f);
-        }
-        else if (ascending && revealFrac > 0f)
-        {
-            float isleY = viewportHeight * 0.14f * revealFrac;
-            Vector2 isleCenter = new(viewportWidth * 0.5f, isleY);
-            geometryBatch.FillRadialGradient(isleCenter + new Vector2(0f, 14f), 145f * revealFrac, new ColorRgba(100, 116, 139, (byte)(a * 0.85f)), new ColorRgba(100, 116, 139, 0), segments: 20, scaleY: 0.28f);
-            geometryBatch.FillRadialGradient(isleCenter, 155f * revealFrac, new ColorRgba(74, 168, 96, (byte)(a * 0.92f)), new ColorRgba(74, 168, 96, 0), segments: 20, scaleY: 0.22f);
-        }
-
-        // 3. Background & mid-ground parallax clouds rushing past.
-        float dirSign = ascending ? 1f : -1f; // Clouds move down when ascending, up when descending.
-        DrawCloudLayer(geometryBatch, viewportWidth, viewportHeight, progress, dirSign, count: 9, speedPx: 340f, scaleBase: 1.15f, alpha: (byte)(a * 0.55f), seedOffset: 17u);
-        DrawWindStreaks(geometryBatch, viewportWidth, viewportHeight, progress, dirSign, (byte)(a * 0.40f));
-
-        // 4. Ornate Airship descending or ascending smoothly in the center.
-        float ease = progress * progress * (3f - (2f * progress));
-        float startY = ascending ? viewportHeight * 0.72f : viewportHeight * 0.34f;
-        float endY = ascending ? viewportHeight * 0.34f : viewportHeight * 0.70f;
-        float shipY = startY + ((endY - startY) * ease);
-        float shipX = (viewportWidth * 0.5f) + (MathF.Sin(progress * MathF.PI * 2.5f) * 16f);
-        float shipScale = Math.Clamp(MathF.Min(viewportWidth, viewportHeight) / 420f, 1.45f, 2.2f);
-        AirshipBalloonRenderer.DrawAirship(geometryBatch, lights: null, new Vector2(shipX, shipY), animTime, shipScale, drawMooring: false);
-
-        // 5. Foreground wispy clouds passing over/around the airship.
-        DrawCloudLayer(geometryBatch, viewportWidth, viewportHeight, progress, dirSign, count: 6, speedPx: 620f, scaleBase: 1.55f, alpha: (byte)(a * 0.72f), seedOffset: 91u);
-
-        // 6. Subtle caption pill at bottom-center.
-        string caption = GameText.Get(ascending ? "interact.airship_ascending" : "interact.airship_descending");
-        float textW = font.MeasureString(caption, TextLayoutOptions.Default, 1.05f).Width;
-        float pillW = textW + 44f;
-        float pillH = 34f;
-        RectangleF pill = new((viewportWidth - pillW) * 0.5f, viewportHeight - 72f, pillW, pillH);
-        geometryBatch.FillRectangle(pill, new ColorRgba(12, 18, 34, (byte)(a * 0.80f)));
-        geometryBatch.DrawRectangle(pill, new ColorRgba(245, 185, 52, (byte)(a * 0.85f)), 1.5f);
+        RectangleF pill = DrawCaptionPillFrame(geometryBatch, font, viewportWidth, viewportHeight, ascending, alpha, out string caption);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        CarbonUiSkin.DrawCenteredText(
-            spriteBatch,
-            font,
-            caption,
-            pill,
-            new ColorRgba(252, 244, 214, a),
-            new ColorRgba(8, 12, 22, a),
-            1.05f);
+        CarbonUiSkin.DrawCenteredText(spriteBatch, font, caption, pill, s_captionText with { A = alpha }, s_captionOutline with { A = alpha }, 1.05f);
         spriteBatch.End();
+    }
+
+    private static byte ComputeFadeAlpha(float progress)
+    {
+        float factor = progress < 0.10f
+            ? progress / 0.10f
+            : progress > 0.78f
+                ? (1f - progress) / 0.22f
+                : 1f;
+        return (byte)Math.Clamp((int)(factor * 255f), 0, 255);
+    }
+
+    private static void DrawSkyBackdrop(GeometryBatch batch, int width, int height, float progress, bool ascending, byte alpha)
+    {
+        ColorRgba topSky = (ascending ? LerpColor(s_skyDeepBlue, s_skyMidAzure, progress) : LerpColor(s_skyMidAzure, s_skyOceanTeal, progress)) with { A = alpha };
+        ColorRgba midSky = (ascending ? LerpColor(s_skyHorizonBlue, s_skyHorizonLight, progress) : LerpColor(s_skyHorizonLight, s_skyMistAqua, progress)) with { A = alpha };
+        ColorRgba lowSky = (ascending ? LerpColor(s_skyLowerPale, s_skyCloudWash, progress) : LerpColor(s_skyCloudWash, s_skyLandWash, progress)) with { A = alpha };
+
+        float halfH = height * 0.5f;
+        batch.FillRectangle(new RectangleF(0f, 0f, width, halfH), topSky);
+        batch.FillRectangle(new RectangleF(0f, halfH * 0.65f, width, halfH * 0.75f), midSky);
+        batch.FillRectangle(new RectangleF(0f, halfH * 1.25f, width, height - (halfH * 1.25f)), lowSky);
+
+        Vector2 sunPos = new(width * 0.18f, height * 0.22f);
+        batch.FillRadialGradient(sunPos, MathF.Min(width, height) * 0.28f, s_sunGlow with { A = (byte)(alpha * 0.45f) }, s_sunGlow with { A = 0 }, segments: 24);
+    }
+
+    private static void DrawDestinationReveal(GeometryBatch batch, int width, int height, float progress, bool ascending, byte alpha)
+    {
+        float revealFrac = Math.Clamp((progress - 0.35f) / 0.65f, 0f, 1f);
+        if (revealFrac <= 0f)
+        {
+            return;
+        }
+
+        if (!ascending)
+        {
+            float landH = height * 0.22f * revealFrac;
+            float landY = height - landH;
+            batch.FillRectangle(new RectangleF(0f, landY, width, landH + 4f), s_continentBase with { A = (byte)(alpha * 0.85f) });
+            batch.FillRadialGradient(new Vector2(width * 0.25f, landY), width * 0.28f * revealFrac, s_continentRidgeA with { A = (byte)(alpha * 0.85f) }, s_continentRidgeA with { A = 0 }, segments: 20, scaleY: 0.22f);
+            batch.FillRadialGradient(new Vector2(width * 0.72f, landY + 6f), width * 0.32f * revealFrac, s_continentRidgeB with { A = (byte)(alpha * 0.85f) }, s_continentRidgeB with { A = 0 }, segments: 20, scaleY: 0.22f);
+            return;
+        }
+
+        Vector2 isleCenter = new(width * 0.5f, height * 0.14f * revealFrac);
+        batch.FillRadialGradient(isleCenter + new Vector2(0f, 14f), 145f * revealFrac, s_islandCliff with { A = (byte)(alpha * 0.85f) }, s_islandCliff with { A = 0 }, segments: 20, scaleY: 0.28f);
+        batch.FillRadialGradient(isleCenter, 155f * revealFrac, s_islandGrass with { A = (byte)(alpha * 0.92f) }, s_islandGrass with { A = 0 }, segments: 20, scaleY: 0.22f);
+    }
+
+    private static void DrawAirshipInFlight(GeometryBatch batch, int width, int height, float progress, bool ascending, float animTime)
+    {
+        float ease = progress * progress * (3f - (2f * progress));
+        float startY = ascending ? height * 0.72f : height * 0.34f;
+        float endY = ascending ? height * 0.34f : height * 0.70f;
+        float shipY = startY + ((endY - startY) * ease);
+        float shipX = (width * 0.5f) + (MathF.Sin(progress * MathF.PI * 2.5f) * 16f);
+        float shipScale = Math.Clamp(MathF.Min(width, height) / 420f, 1.45f, 2.2f);
+        AirshipBalloonRenderer.DrawAirship(batch, lights: null, new Vector2(shipX, shipY), animTime, shipScale, drawMooring: false);
+    }
+
+    private static RectangleF DrawCaptionPillFrame(
+        GeometryBatch batch,
+        BitmapFont font,
+        int width,
+        int height,
+        bool ascending,
+        byte alpha,
+        out string caption)
+    {
+        caption = GameText.Get(ascending ? "interact.airship_ascending" : "interact.airship_descending");
+        float textW = font.MeasureString(caption, TextLayoutOptions.Default, 1.05f).Width;
+        float pillW = textW + 44f;
+        RectangleF pill = new((width - pillW) * 0.5f, height - 72f, pillW, 34f);
+        batch.FillRectangle(pill, s_pillFill with { A = (byte)(alpha * 0.80f) });
+        batch.DrawRectangle(pill, s_pillBorder with { A = (byte)(alpha * 0.85f) }, 1.5f);
+        return pill;
     }
 
     private static void DrawCloudLayer(
@@ -150,30 +179,22 @@ internal static class AirshipFlightCutscene
         float wrapH = height + 240f;
         for (int i = 0; i < count; i++)
         {
-            uint h = ((uint)(i + 1) * 73856093u) ^ (seedOffset * 19349663u);
-            h ^= h >> 16;
-            h *= 0x85EBCA6Bu;
+            uint h = SkyCloudRenderer.HashCell(i + 1, 0, seedOffset);
             float x = (h & 0xFFFu) / 4095f * width;
             float baseY = ((h >> 12) & 0xFFFu) / 4095f * wrapH;
             float y = ((((baseY + (dirSign * progress * speedPx)) % wrapH) + wrapH) % wrapH) - 120f;
             float s = scaleBase * (0.8f + (((h >> 24) & 0xFu) * 0.04f));
-
-            Vector2 c = new(x, y);
-            batch.FillCircle(c + (new Vector2(6f, 12f) * s), 28f * s, shadow, segments: 14);
-            batch.FillCircle(c + (new Vector2(-24f, 6f) * s), 22f * s, body, segments: 14);
-            batch.FillCircle(c + (new Vector2(26f, 6f) * s), 20f * s, body, segments: 14);
-            batch.FillCircle(c, 26f * s, body, segments: 16);
-            batch.FillCircle(c + (new Vector2(-6f, -6f) * s), 18f * s, bright, segments: 14);
+            SkyCloudRenderer.DrawCloudPuff(batch, new Vector2(x, y), s, shadow, body, bright);
         }
     }
 
     private static void DrawWindStreaks(GeometryBatch batch, int width, int height, float progress, float dirSign, byte alpha)
     {
-        ColorRgba streak = new(232, 246, 255, alpha);
+        ColorRgba streak = s_windStreak with { A = alpha };
         float wrapH = height + 180f;
         for (int i = 0; i < 18; i++)
         {
-            uint h = (uint)(i + 7) * 2654435761u;
+            uint h = SkyCloudRenderer.HashCell(i + 7, 1, 0x9E3779B9u);
             float x = (h & 0xFFFu) / 4095f * width;
             float baseY = ((h >> 12) & 0xFFFu) / 4095f * wrapH;
             float y = ((((baseY + (dirSign * progress * 920f)) % wrapH) + wrapH) % wrapH) - 90f;

@@ -189,19 +189,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _itemRules = dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
 
         StructureCatalog structures = dependencies.StructureCatalog ?? StructureCatalog.LoadEmbedded();
-        bool isSkyhaven = string.Equals(this.GeneratorKind, "skyhaven", StringComparison.OrdinalIgnoreCase);
-        _generator = isSkyhaven
-            ? new SkyhavenGenerator(this.WorldSeed, this.Frequency, this.TileSize, structures)
-            : new ProceduralWorldGenerator(this.WorldSeed, structures: structures); // villages are planned with the served catalog
-        _chunkWorld = new ChunkWorld2D(_generator, this.TileSize, this.Frequency);
-        if (isSkyhaven)
-        {
-            SkyhavenLayout.MaterializeSkyhaven(_chunkWorld, structures);
-        }
-        else
-        {
-            SkyhavenLayout.MaterializeOverworldSpawnBalloon(_chunkWorld, structures, _chunkWorld.SpawnTile);
-        }
+        (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures);
 
         _playerMaterials = new PlayerMaterialAdapter(this);
         _simulation = new WorldSimulation(this.TickRate, this.TileSize)
@@ -281,7 +269,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             });
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _dirtyChunks);
-        if (isSkyhaven)
+        if (this.WorldKind == WorldKind.TownHub)
         {
             _settlements.SpawnSkyhavenHub();
         }
@@ -989,27 +977,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     return OpStatus.Invalid;
                 }
 
-                if (_isTickDraining)
-                {
-                    this.EnqueueStatsSyncLocked(state, leveledUp: false);
-                }
-                else
-                {
-                    immediateSync = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
-                    cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
-                    dispatchImmediate = true;
-                }
+                this.QueueStatsSyncLocked(state, ref immediateSync, cooldownStack, ref cooldownRented, ref cooldownCount, ref dispatchImmediate);
             }
 
-            if (dispatchImmediate)
-            {
-                ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
-                    ? cooldownRented.AsSpan(0, cooldownCount)
-                    : cooldownStack[..cooldownCount];
-                IPlayerStateSink playerSink = _outboundSink;
-                playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
-            }
-
+            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownStack, cooldownRented, cooldownCount);
             return OpStatus.Ok;
         }
         finally
@@ -1065,27 +1036,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 state.IsStatsDirty = true;
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
 
-                if (_isTickDraining)
-                {
-                    this.EnqueueStatsSyncLocked(state, leveledUp: false);
-                }
-                else
-                {
-                    immediateSync = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
-                    cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
-                    dispatchImmediate = true;
-                }
+                this.QueueStatsSyncLocked(state, ref immediateSync, cooldownStack, ref cooldownRented, ref cooldownCount, ref dispatchImmediate);
             }
 
-            if (dispatchImmediate)
-            {
-                ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
-                    ? cooldownRented.AsSpan(0, cooldownCount)
-                    : cooldownStack[..cooldownCount];
-                IPlayerStateSink playerSink = _outboundSink;
-                playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
-            }
-
+            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownStack, cooldownRented, cooldownCount);
             return OpStatus.Ok;
         }
         finally
@@ -1447,5 +1401,63 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             string hourText = overrides.StartHour?.ToString("0.##", CultureInfo.InvariantCulture) ?? "default";
             return $"spawn={spawnText}, startHour={hourText}, startLevel={overrides.StartLevel?.ToString(CultureInfo.InvariantCulture) ?? "default"}, treeStages={staged}";
         }
+    }
+
+    private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(StructureCatalog structures)
+    {
+        bool isHandCraftedHub = string.Equals(this.GeneratorKind, "skyhaven", StringComparison.OrdinalIgnoreCase);
+        IWorldGenerator generator = isHandCraftedHub
+            ? new SkyhavenGenerator(this.WorldSeed, this.Frequency, this.TileSize, structures)
+            : new ProceduralWorldGenerator(this.WorldSeed, structures: structures);
+        ChunkWorld2D chunkWorld = new(generator, this.TileSize, this.Frequency);
+        if (isHandCraftedHub)
+        {
+            SkyhavenLayout.MaterializeSkyhaven(chunkWorld, structures);
+        }
+        else
+        {
+            SkyhavenLayout.MaterializeOverworldSpawnBalloon(chunkWorld, structures, chunkWorld.SpawnTile);
+        }
+
+        return (generator, chunkWorld);
+    }
+
+    private void QueueStatsSyncLocked(
+        PlayerState state,
+        ref PlayerStatsSnapshot immediateSync,
+        Span<CooldownEntry> cooldownStack,
+        ref CooldownEntry[]? cooldownRented,
+        ref int cooldownCount,
+        ref bool dispatchImmediate)
+    {
+        if (_isTickDraining)
+        {
+            this.EnqueueStatsSyncLocked(state, leveledUp: false);
+            return;
+        }
+
+        immediateSync = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+        cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
+        dispatchImmediate = true;
+    }
+
+    private void DispatchImmediateStatsSync(
+        ulong connectionId,
+        bool dispatchImmediate,
+        in PlayerStatsSnapshot immediateSync,
+        Span<CooldownEntry> cooldownStack,
+        CooldownEntry[]? cooldownRented,
+        int cooldownCount)
+    {
+        if (!dispatchImmediate)
+        {
+            return;
+        }
+
+        ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
+            ? cooldownRented.AsSpan(0, cooldownCount)
+            : cooldownStack[..cooldownCount];
+        IPlayerStateSink playerSink = _outboundSink;
+        playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
     }
 }
