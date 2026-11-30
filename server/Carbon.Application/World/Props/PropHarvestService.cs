@@ -131,7 +131,7 @@ internal sealed class PropHarvestService
                 targetKind,
                 existing.Destructibility.HarvestTier);
 
-        float harvestDmg = eval.Damage * ResolveHarvestMasteryMultiplier(state, rules, in activeSlot, targetKind);
+        float harvestDmg = eval.Damage * SkillMasteryPolicy.EvaluateHarvestMultiplier(rules, in activeSlot, state.Progression, targetKind);
 
         toolWear = null;
         if (eval.DurabilityLoss > 0f && _wearTool(state, in activeSlot, eval.DurabilityLoss, out ItemSlot degradedSlot))
@@ -286,25 +286,12 @@ internal sealed class PropHarvestService
             _chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile targetStruct) &&
             targetStruct.Type != StructureType.None)
         {
-            float dmg = 20f;
-            byte toolTier = 1;
-            if (!activeSlot.IsEmpty && _itemRules().Items.TryGet(activeSlot.ItemId, out ItemArchetype? toolDef))
-            {
-                toolTier = Math.Max((byte)1, toolDef.HarvestTier);
-                bool isWoodStruct = targetStruct.Material == StructureMaterial.Wood;
-                if (isWoodStruct && (toolDef.Capabilities & ToolCapabilities.ChopFlora) != 0)
-                {
-                    dmg = MathF.Max(40f, toolDef.FloraHarvestDamage) * (1f + (state.Progression.GetSkillRank(SkillCatalog.AxeMasteryId) * 0.20f));
-                }
-                else if (!isWoodStruct && (toolDef.Capabilities & ToolCapabilities.MineMineral) != 0)
-                {
-                    dmg = MathF.Max(45f, toolDef.MineralHarvestDamage) * (1f + (state.Progression.GetSkillRank(SkillCatalog.PickaxeMasteryId) * 0.20f));
-                }
-                else
-                {
-                    dmg = MathF.Max(15f, toolDef.BaseDamage * 0.7f);
-                }
-            }
+            float dmg = SkillMasteryPolicy.EvaluateStructureDamage(
+                _itemRules(),
+                in activeSlot,
+                state.Progression,
+                targetStruct.Material == StructureMaterial.Wood,
+                out byte toolTier);
 
             if (toolTier >= targetStruct.Destructibility.HarvestTier)
             {
@@ -405,37 +392,6 @@ internal sealed class PropHarvestService
 
         this.QueuePropChange(wx, wy, strike.Prop.Destructibility.CurrentDurability, strike.Prop.Destructibility.IsDestroyed, strike.Prop.GrowthStage);
         return true;
-    }
-
-    private static float ResolveHarvestMasteryMultiplier(
-        PlayerState state,
-        ItemRules rules,
-        in ItemSlot activeSlot,
-        ToolTargetKind targetKind)
-    {
-        if (activeSlot.IsEmpty)
-        {
-            return targetKind == ToolTargetKind.Flora
-                ? 1f + (state.Progression.GetSkillRank(SkillCatalog.UnarmedMasteryId) * 0.18f)
-                : 1f;
-        }
-
-        if (!rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? def) || def is null)
-        {
-            return 1f;
-        }
-
-        if (targetKind == ToolTargetKind.Flora && (def.Capabilities & ToolCapabilities.ChopFlora) != 0)
-        {
-            return 1f + (state.Progression.GetSkillRank(SkillCatalog.AxeMasteryId) * 0.20f);
-        }
-
-        if (targetKind == ToolTargetKind.Mineral && (def.Capabilities & ToolCapabilities.MineMineral) != 0)
-        {
-            return 1f + (state.Progression.GetSkillRank(SkillCatalog.PickaxeMasteryId) * 0.20f);
-        }
-
-        return 1f;
     }
 
     private void QueuePropChange(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)

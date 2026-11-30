@@ -71,63 +71,95 @@ public readonly record struct MapProp(
     /// In top-down / 2.5D rendering, objects with smaller footprints are drawn earlier (north/back),
     /// while objects with larger footprints are drawn later (south/front).
     /// </summary>
-    public float GroundFootprintY => this.Type switch
+    private enum FootprintAnchor : byte
     {
-        MapPropType.OakTree => this.WorldPositionY + (14f * this.Scale),
-        MapPropType.BirchTree => this.WorldPositionY + (22f * this.Scale),
-        MapPropType.PineTree or MapPropType.SnowPine => this.WorldPositionY + (20f * this.Scale),
-        MapPropType.PalmTree => this.WorldPositionY + (26f * this.Scale),
-        MapPropType.WillowTree => this.WorldPositionY + (20f * this.Scale),
-        MapPropType.AcaciaTree => this.WorldPositionY + (18f * this.Scale),
-        MapPropType.CherryBlossomTree => this.WorldPositionY + (16f * this.Scale),
-        MapPropType.DeadTree => this.WorldPositionY + (18f * this.Scale),
-        MapPropType.Cactus => this.WorldPositionY + (20f * this.Scale),
-        MapPropType.AncientShrine => this.WorldPositionY + (20f * this.Scale),
-        MapPropType.Bush or MapPropType.MushroomCluster or MapPropType.DryBush or MapPropType.DuneGrass or
-        MapPropType.LooseStones or MapPropType.FallenBranch => this.WorldPositionY + this.Radius,
-        MapPropType.CopperVein or MapPropType.IronVein or MapPropType.GoldVein or
-        MapPropType.CoalDeposit or MapPropType.SilverVein or MapPropType.CrystalCluster or
-        MapPropType.GlacialCrystal or MapPropType.Boulder or MapPropType.BasaltPillar => this.WorldPositionY + (this.CollisionRadius > 0.001f ? this.CollisionRadius : this.Radius),
-        MapPropType.None => this.WorldPositionY,
-        _ => this.WorldPositionY + (this.CollisionRadius > 0.001f ? this.CollisionRadius : this.Radius)
-    };
+        Origin,
+        ScaledOffset,
+        Radius,
+        CollisionOrRadius,
+    }
+
+    private readonly record struct PropSpec(
+        PropCategory Category,
+        bool IsTree,
+        PropDestructibility Destructibility,
+        FootprintAnchor Anchor,
+        float FootprintOffsetY);
+
+    private static readonly PropSpec s_defaultPropSpec = new(
+        PropCategory.Structure,
+        IsTree: false,
+        PropDestructibility.Create(160f, 1),
+        FootprintAnchor.CollisionOrRadius,
+        0f);
+
+    private static readonly PropSpec[] s_propSpecs =
+    [
+        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Origin, 0f),           // 0: None
+        new(PropCategory.Flora, true, PropDestructibility.Create(260f, 1), FootprintAnchor.ScaledOffset, 14f),      // 1: OakTree
+        new(PropCategory.Flora, true, PropDestructibility.Create(360f, 2), FootprintAnchor.ScaledOffset, 20f),      // 2: PineTree
+        new(PropCategory.Flora, true, PropDestructibility.Create(360f, 2), FootprintAnchor.ScaledOffset, 20f),      // 3: SnowPine
+        new(PropCategory.Flora, true, PropDestructibility.Create(260f, 1), FootprintAnchor.ScaledOffset, 26f),      // 4: PalmTree
+        new(PropCategory.Flora, true, PropDestructibility.Create(260f, 1), FootprintAnchor.ScaledOffset, 22f),      // 5: BirchTree
+        new(PropCategory.Flora, true, PropDestructibility.Create(260f, 1), FootprintAnchor.ScaledOffset, 20f),      // 6: WillowTree
+        new(PropCategory.Flora, false, PropDestructibility.Create(60f, 0), FootprintAnchor.ScaledOffset, 18f),      // 7: DeadTree
+        new(PropCategory.Flora, false, PropDestructibility.Create(60f, 0), FootprintAnchor.ScaledOffset, 20f),      // 8: Cactus
+        new(PropCategory.Flora, false, PropDestructibility.Create(60f, 0), FootprintAnchor.Radius, 0f),             // 9: Bush
+        new(PropCategory.Flora, false, PropDestructibility.Create(60f, 0), FootprintAnchor.Radius, 0f),             // 10: MushroomCluster
+        new(PropCategory.Mineral, false, PropDestructibility.Create(360f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 11: CopperVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(540f, 2), FootprintAnchor.CollisionOrRadius, 0f), // 12: IronVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(780f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 13: GoldVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(360f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 14: CoalDeposit
+        new(PropCategory.Mineral, false, PropDestructibility.Create(540f, 2), FootprintAnchor.CollisionOrRadius, 0f), // 15: SilverVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(780f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 16: CrystalCluster
+        new(PropCategory.Mineral, false, PropDestructibility.Create(360f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 17: Boulder
+        new(PropCategory.Mineral, false, PropDestructibility.Create(780f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 18: BasaltPillar
+        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.ScaledOffset, 20f),  // 19: AncientShrine
+        new(PropCategory.Flora, true, PropDestructibility.Create(260f, 1), FootprintAnchor.ScaledOffset, 18f),      // 20: AcaciaTree
+        new(PropCategory.Flora, true, PropDestructibility.Create(360f, 2), FootprintAnchor.ScaledOffset, 16f),      // 21: CherryBlossomTree
+        new(PropCategory.Mineral, false, PropDestructibility.Create(780f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 22: GlacialCrystal
+        new(PropCategory.Flora, false, PropDestructibility.Create(60f, 0), FootprintAnchor.Radius, 0f),             // 23: DryBush
+        new(PropCategory.Flora, false, PropDestructibility.Create(60f, 0), FootprintAnchor.Radius, 0f),             // 24: DuneGrass
+        new(PropCategory.Mineral, false, PropDestructibility.Create(10f, 0), FootprintAnchor.Radius, 0f),           // 25: LooseStones
+        new(PropCategory.Flora, false, PropDestructibility.Create(10f, 0), FootprintAnchor.Radius, 0f),             // 26: FallenBranch
+    ];
+
+    private static ref readonly PropSpec SpecFor(MapPropType type)
+    {
+        uint idx = (uint)type;
+        return ref idx < (uint)s_propSpecs.Length ? ref s_propSpecs[idx] : ref s_defaultPropSpec;
+    }
+
+    /// <summary>Gets the bottom-most ground contact footprint where the prop anchors into the terrain.</summary>
+    public float GroundFootprintY
+    {
+        get
+        {
+            ref readonly PropSpec spec = ref SpecFor(this.Type);
+            return spec.Anchor switch
+            {
+                FootprintAnchor.Origin => this.WorldPositionY,
+                FootprintAnchor.ScaledOffset => this.WorldPositionY + (spec.FootprintOffsetY * this.Scale),
+                FootprintAnchor.Radius => this.WorldPositionY + this.Radius,
+                FootprintAnchor.CollisionOrRadius or _ => this.WorldPositionY + (this.CollisionRadius > 0.001f ? this.CollisionRadius : this.Radius),
+            };
+        }
+    }
 
     /// <summary>Gets the durability and harvest tier a prop of <paramref name="type"/> is generated with (full health).</summary>
     /// <param name="type">The prop type.</param>
     /// <returns>The baseline state.</returns>
-    public static PropDestructibility BaselineDestructibility(MapPropType type) =>
-        type switch
-        {
-            MapPropType.None or MapPropType.AncientShrine => PropDestructibility.Indestructible,
-            MapPropType.Bush or MapPropType.Cactus or MapPropType.MushroomCluster or MapPropType.DeadTree or
-            MapPropType.DryBush or MapPropType.DuneGrass => PropDestructibility.Create(60f, 0),
-            MapPropType.LooseStones or MapPropType.FallenBranch => PropDestructibility.Create(10f, 0),
-            MapPropType.OakTree or MapPropType.BirchTree or MapPropType.WillowTree or MapPropType.PalmTree or MapPropType.AcaciaTree => PropDestructibility.Create(260f, 1),
-            MapPropType.CoalDeposit or MapPropType.CopperVein or MapPropType.Boulder => PropDestructibility.Create(360f, 1),
-            MapPropType.PineTree or MapPropType.SnowPine or MapPropType.CherryBlossomTree => PropDestructibility.Create(360f, 2),
-            MapPropType.IronVein or MapPropType.SilverVein => PropDestructibility.Create(540f, 2),
-            MapPropType.GoldVein or MapPropType.CrystalCluster or MapPropType.GlacialCrystal or MapPropType.BasaltPillar => PropDestructibility.Create(780f, 3),
-            _ => PropDestructibility.Create(160f, 1),
-        };
+    public static PropDestructibility BaselineDestructibility(MapPropType type) => SpecFor(type).Destructibility;
 
     /// <summary>Gets whether <paramref name="type"/> is a standing tree (it has a canopy and a trunk collider).</summary>
     /// <param name="type">The prop type.</param>
     /// <returns><see langword="true"/> for a tree.</returns>
-    public static bool IsTree(MapPropType type) =>
-        type is MapPropType.OakTree or MapPropType.BirchTree or MapPropType.PineTree or MapPropType.SnowPine or MapPropType.PalmTree or
-            MapPropType.WillowTree or MapPropType.AcaciaTree or MapPropType.CherryBlossomTree;
+    public static bool IsTree(MapPropType type) => SpecFor(type).IsTree;
 
     /// <summary>Gets the category of a prop type: flora, mineral (stone and ore) or structure (landmarks).</summary>
     /// <param name="type">The prop type.</param>
     /// <returns>The category.</returns>
-    public static PropCategory CategoryOf(MapPropType type)
-    {
-        bool isFlora = IsTree(type) || type is MapPropType.DeadTree or MapPropType.Cactus or MapPropType.Bush or MapPropType.MushroomCluster or
-            MapPropType.DryBush or MapPropType.DuneGrass or MapPropType.FallenBranch;
-        bool isOre = type is MapPropType.LooseStones or MapPropType.CopperVein or MapPropType.IronVein or MapPropType.GoldVein or MapPropType.CoalDeposit or
-            MapPropType.SilverVein or MapPropType.CrystalCluster or MapPropType.GlacialCrystal or MapPropType.Boulder or MapPropType.BasaltPillar;
-        return isFlora ? PropCategory.Flora : (isOre ? PropCategory.Mineral : PropCategory.Structure);
-    }
+    public static PropCategory CategoryOf(MapPropType type) => SpecFor(type).Category;
 
     /// <summary>
     /// Creates a complete domain prop instance with explicit category, destructibility, collision radius, and canopy geometry.

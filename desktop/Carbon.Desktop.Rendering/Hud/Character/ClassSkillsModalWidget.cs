@@ -276,7 +276,7 @@ internal sealed class ClassSkillsModalWidget
             byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
             RectangleF cardRect = GetCardRect(in layout, i);
             Vector2 center = new(cardRect.X + MathF.Round(27f * s), cardRect.Y + MathF.Round(31f * s));
-            SkillBarWidget.DrawSkillGlyph(batch, skill.AnimArchetype, center, SkillBarWidget.ResolveAccentColor(skill), rank > 0, tier, scale: 0.88f);
+            SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(skill), rank > 0, tier, scale: 0.88f);
         }
 
         if (!_showPassives)
@@ -293,7 +293,7 @@ internal sealed class ClassSkillsModalWidget
                 byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
                 RectangleF slotRect = GetBarSlotRect(in layout, b);
                 Vector2 center = new(slotRect.X + (slotRect.Width * 0.5f), slotRect.Y + (slotRect.Height * 0.5f));
-                SkillBarWidget.DrawSkillGlyph(batch, eqSkill.AnimArchetype, center, SkillBarWidget.ResolveAccentColor(eqSkill), rank > 0, tier);
+                SkillGlyphRenderer.Draw(batch, eqSkill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(eqSkill), rank > 0, tier);
             }
         }
     }
@@ -514,7 +514,7 @@ internal sealed class ClassSkillsModalWidget
             return;
         }
 
-        ColorRgba accent = SkillBarWidget.ResolveAccentColor(skill);
+        ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);
         float s = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight).Scale;
         batch.FillRectangle(tipRect, CarbonUiPalette.WindowFill);
         batch.FillRectangle(new RectangleF(tipRect.X, tipRect.Y, tipRect.Width, MathF.Max(2f, MathF.Round(3f * s))), accent);
@@ -558,7 +558,7 @@ internal sealed class ClassSkillsModalWidget
 
         y = DrawWrappedLine(spriteBatch, fonts.Arcane, text.Header, x, y, innerW, in wrap, tipScale, rank > 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary, black, gap);
         y = DrawWrappedLine(spriteBatch, fonts.Ui, text.Summary, x, y, innerW, in wrap, tipScale, CarbonUiPalette.TextPrimary, black, gap);
-        y = DrawWrappedLine(spriteBatch, fonts.Numeric, text.Power, x, y, innerW, in wrap, tipScale, SkillBarWidget.ResolveAccentColor(skill), black, gap);
+        y = DrawWrappedLine(spriteBatch, fonts.Numeric, text.Power, x, y, innerW, in wrap, tipScale, SkillGlyphRenderer.ResolveAccentColor(skill), black, gap);
         y = DrawWrappedLine(spriteBatch, fonts.Numeric, text.Cost, x, y, innerW, in wrap, tipScale, CarbonUiPalette.TextMuted, black, gap);
         if (text.Proc is { Length: > 0 } proc)
         {

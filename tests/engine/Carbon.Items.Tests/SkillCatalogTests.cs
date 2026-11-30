@@ -216,4 +216,59 @@ public sealed class SkillCatalogTests
         SkillCatalog.Skills.TryGet(SkillCatalog.VitalSurgeId, out SkillDefinition? surge).Should().BeTrue();
         surge!.EvaluateRank(surge.MaxRank).CooldownSeconds.Should().BeGreaterThanOrEqualTo(30.0f);
     }
+
+    [Fact]
+    public void SkillMasteryPolicy_EvaluatesWeaponToolAndUnarmedBonuses()
+    {
+        ItemRules rules = ItemRules.LoadShippedDefaults();
+        CharacterProgressionState state = new();
+        state.SetSkillRank(SkillCatalog.UnarmedMasteryId, 5);
+        state.SetSkillRank(SkillCatalog.BladeMasteryId, 5);
+        state.SetSkillRank(SkillCatalog.AxeMasteryId, 5);
+        state.SetSkillRank(SkillCatalog.PickaxeMasteryId, 5);
+        state.SetSkillRank(SkillCatalog.ArcaneFocusId, 5);
+        state.SetSkillRank(SkillCatalog.BowMasteryId, 5);
+
+        MeleeMasteryBonus unarmed = SkillMasteryPolicy.EvaluateMelee(rules, Carbon.Items.Containers.ItemSlot.Empty, state);
+        unarmed.DamageMultiplier.Should().BeApproximately(1.90f, 0.001f);
+        unarmed.BonusCritChance.Should().BeApproximately(0.125f, 0.001f);
+
+        MeleeMasteryBonus sword = SkillMasteryPolicy.EvaluateMelee(rules, new Carbon.Items.Containers.ItemSlot(StarterGameCatalog.IronSword, 1), state);
+        sword.DamageMultiplier.Should().BeApproximately(1.60f, 0.001f);
+        sword.BonusCritChance.Should().BeApproximately(0.125f, 0.001f);
+
+        uint axeId = rules.ItemCatalog.ResolveId("iron_axe");
+        SkillMasteryPolicy.EvaluateHarvestMultiplier(rules, new Carbon.Items.Containers.ItemSlot(axeId, 1), state, ToolTargetKind.Flora)
+            .Should().BeApproximately(2.0f, 0.001f);
+
+        uint pickId = 0;
+        foreach (ItemArchetype item in rules.Items.All)
+        {
+            if ((item.Capabilities & ToolCapabilities.MineMineral) != 0)
+            {
+                pickId = item.Id;
+                break;
+            }
+        }
+
+        pickId.Should().NotBe(0U);
+        SkillMasteryPolicy.EvaluateHarvestMultiplier(rules, new Carbon.Items.Containers.ItemSlot(pickId, 1), state, ToolTargetKind.Mineral)
+            .Should().BeApproximately(2.0f, 0.001f);
+
+        ItemArchetype? staffDef = null;
+        foreach (ItemArchetype item in rules.Items.All)
+        {
+            if ((item.Capabilities & ToolCapabilities.MagicFocus) != 0)
+            {
+                staffDef = item;
+                break;
+            }
+        }
+
+        staffDef.Should().NotBeNull();
+        RangedMasteryBonus staffBonus = SkillMasteryPolicy.EvaluateRanged(staffDef!, state);
+        staffBonus.UsesSpellPower.Should().BeTrue();
+        staffBonus.DamageMultiplier.Should().BeApproximately(1.70f, 0.001f);
+        staffBonus.ManaCostMultiplier.Should().BeApproximately(0.70f, 0.001f);
+    }
 }
