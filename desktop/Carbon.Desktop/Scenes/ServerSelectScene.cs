@@ -204,7 +204,7 @@ internal sealed class ServerSelectScene : MenuScene
     }
 
     /// <inheritdoc/>
-    protected override void DrawSkins(SpriteBatch spriteBatch, CarbonUiSkin skin)
+    protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         foreach (MenuButton card in _cards)
         {
@@ -227,7 +227,7 @@ internal sealed class ServerSelectScene : MenuScene
             Vector2 icon = new(b.X + 26f, b.Y + (b.Height * 0.5f));
             if (_servers[i] == this.Flow.SelectedServer)
             {
-                MenuIcons.DrawCheck(geometry, icon, CarbonUiPalette.BorderActive);
+                MenuIcons.DrawCheck(geometry, icon, UiPalette.BorderActive);
             }
             else
             {
@@ -245,14 +245,14 @@ internal sealed class ServerSelectScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
     {
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         for (int i = 0; i < _cards.Count; i++)
         {
             RectangleF b = _cards[i].Bounds;
             bool selected = _servers[i] == this.Flow.SelectedServer;
             float textW = b.Width - 52f - 64f;
-            string name = CarbonUiSkin.TruncateToWidth(font, DisplayName(_servers[i]), textW, 1f);
-            spriteBatch.DrawOutlinedString(font, name, new Vector2(b.X + 52f, b.Y + 11f), selected ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary, black, 1, 1f);
+            string name = NineSliceUiSkin.TruncateToWidth(font, DisplayName(_servers[i]), textW, 1f);
+            spriteBatch.DrawOutlinedString(font, name, new Vector2(b.X + 52f, b.Y + 11f), selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1, 1f);
 
             ServerStatus status = _status[i];
             string line = status.QualityKey is { } qualityKey
@@ -262,10 +262,10 @@ internal sealed class ServerSelectScene : MenuScene
             {
                 ServerHealth.Online => MenuPalette.SuccessText,
                 ServerHealth.Unreachable => MenuPalette.ErrorText,
-                ServerHealth.Checking => CarbonUiPalette.TextMuted,
-                _ => CarbonUiPalette.TextMuted,
+                ServerHealth.Checking => UiPalette.TextMuted,
+                _ => UiPalette.TextMuted,
             };
-            spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, line, textW, 1f), new Vector2(b.X + 52f, b.Y + 33f), color, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, line, textW, 1f), new Vector2(b.X + 52f, b.Y + 33f), color, black, 1, 1f);
         }
 
         _customField?.DrawText(spriteBatch, font);

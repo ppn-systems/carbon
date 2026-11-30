@@ -233,7 +233,7 @@ public sealed class MinimapTests
     [Fact]
     public void BiomeColors_FromTheArtLibrary_AreDistinctPerBiome()
     {
-        CarbonVectorArtLibrary art = CarbonVectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available");
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available");
         BiomeType[] biomes = Enum.GetValues<BiomeType>();
         for (int i = 0; i < biomes.Length; i++)
         {

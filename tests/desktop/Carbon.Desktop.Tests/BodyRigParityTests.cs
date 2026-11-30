@@ -18,10 +18,10 @@ namespace Carbon.Desktop.Tests;
 /// </summary>
 public sealed class BodyRigParityTests
 {
-    private static readonly Lazy<(CarbonVectorArtLibrary Library, string ArtRoot)> s_art = new(() =>
+    private static readonly Lazy<(VectorArtLibrary Library, string ArtRoot)> s_art = new(() =>
     {
         string root = VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found");
-        return (CarbonVectorArtLibrary.LoadFromDirectory(root), root);
+        return (VectorArtLibrary.LoadFromDirectory(root), root);
     });
 
     public static TheoryData<string, string> BodyPairs()
@@ -51,7 +51,7 @@ public sealed class BodyRigParityTests
     [MemberData(nameof(BodyPairs))]
     public void EveryClipOfTheFirstBody_ResolvesOnEveryOtherBody(string referenceRig, string otherRig)
     {
-        CarbonVectorArtLibrary lib = s_art.Value.Library;
+        VectorArtLibrary lib = s_art.Value.Library;
         lib.TryGetCharacterRig(referenceRig, out CompiledVectorRig? reference).Should().BeTrue();
         lib.TryGetCharacterRig(otherRig, out CompiledVectorRig? other).Should().BeTrue();
 
@@ -83,7 +83,7 @@ public sealed class BodyRigParityTests
         Carbon.Desktop.Rendering.World.WorldSceneRenderer.RestClip(Carbon.Contracts.Entities.RestMode.Sleeping).Should().Be("sleep");
         Carbon.Desktop.Rendering.World.WorldSceneRenderer.RestClip(Carbon.Contracts.Entities.RestMode.SleepingComfortable).Should().Be("sleep");
 
-        CarbonVectorArtLibrary lib = s_art.Value.Library;
+        VectorArtLibrary lib = s_art.Value.Library;
         lib.TryGetCharacterRig("characters/base_hero.cvg.json", out CompiledVectorRig? hero).Should().BeTrue();
         hero!.TryGetAnimation("sit", out CompiledVectorAnimation? sit).Should().BeTrue();
         hero.TryGetAnimation("sleep", out CompiledVectorAnimation? sleep).Should().BeTrue();
@@ -130,7 +130,7 @@ public sealed class BodyRigParityTests
             string rig = defect == "chain" ? "characters/borrower.cvg.json" : "characters/human_female.cvg.json";
             File.WriteAllText(Path.Combine(dir, "catalog.cvg.json"), $$"""{"characters":[{"id":"r","title":"R","file":"{{rig}}"}]}""");
 
-            Action load = () => CarbonVectorArtLibrary.LoadFromDirectory(dir);
+            Action load = () => VectorArtLibrary.LoadFromDirectory(dir);
 
             load.Should().Throw<Exception>($"a rig with a {defect} animationsFrom must not load")
                 .Where(e => (e is InvalidDataException || e is FileNotFoundException) && e.Message.Contains("animations", StringComparison.Ordinal));

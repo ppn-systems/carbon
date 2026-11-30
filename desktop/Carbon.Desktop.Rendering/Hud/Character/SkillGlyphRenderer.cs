@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Rendering.Hud.Character;
 internal static class SkillGlyphRenderer
 {
     internal static ColorRgba ResolveAccentColor(SkillDefinition skill) =>
-        CarbonUiSkin.ParseHexColor(skill.AccentHex, CarbonUiPalette.BorderActive);
+        NineSliceUiSkin.ParseHexColor(skill.AccentHex, UiPalette.BorderActive);
 
     internal static void Draw(
         GeometryBatch batch,

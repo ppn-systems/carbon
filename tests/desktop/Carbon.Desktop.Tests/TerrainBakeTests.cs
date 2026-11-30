@@ -23,7 +23,7 @@ public sealed class TerrainBakeTests
     [Fact]
     public void BakeChunkGeometry_SameChunkTwice_ProducesIdenticalGeometry()
     {
-        CarbonVectorArtLibrary art = LoadArt();
+        VectorArtLibrary art = LoadArt();
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         Chunk2D chunk = StreamAround(world, world.SpawnTile);
         ChunkMeshBuilder builder = new();
@@ -42,7 +42,7 @@ public sealed class TerrainBakeTests
     public void Bake_TwoBakersInterleaved_KeepTheirOwnWaterFeatures()
     {
         // Audit TS-11: the scratch used to be static, so a second renderer's bake overwrote the first one's results.
-        CarbonVectorArtLibrary art = LoadArt();
+        VectorArtLibrary art = LoadArt();
         ProceduralWorldGenerator generator = new(Seed);
         ChunkWorld2D world = new(generator);
         (int sx, int sy) = generator.SpawnTile;
@@ -63,7 +63,7 @@ public sealed class TerrainBakeTests
     [Fact]
     public void BiomeBlueprints_EveryBiome_DefinesSurfaceAndDecalLayers()
     {
-        CarbonVectorArtLibrary art = LoadArt();
+        VectorArtLibrary art = LoadArt();
         foreach (BiomeType biome in Enum.GetValues<BiomeType>())
         {
             art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt).Should().BeTrue();
@@ -85,8 +85,8 @@ public sealed class TerrainBakeTests
         public List<ChunkTerrainRenderer.RippleSpot> Items { get; } = [.. Source];
     }
 
-    private static CarbonVectorArtLibrary LoadArt() =>
-        CarbonVectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available to the tests");
+    private static VectorArtLibrary LoadArt() =>
+        VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available to the tests");
 
     private static Chunk2D StreamAround(ChunkWorld2D world, (int X, int Y) tile)
     {

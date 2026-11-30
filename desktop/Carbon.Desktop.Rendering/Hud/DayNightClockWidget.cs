@@ -29,7 +29,7 @@ internal sealed class DayNightClockWidget
     private static readonly ColorRgba s_nightWarning = new(252, 129, 129, 255);
     private static readonly ColorRgba s_nightBorder = new(129, 98, 196, 255);
 
-    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, int viewportWidth, bool showMinimap, float? hour, bool? isNight)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth, bool showMinimap, float? hour, bool? isNight)
     {
         if (hour is null)
         {
@@ -37,7 +37,7 @@ internal sealed class DayNightClockWidget
         }
 
         RectangleF rect = HudLayout.GetClockRect(viewportWidth, showMinimap);
-        skin.DrawCard(spriteBatch, in rect, isNight == true ? s_nightBorder : CarbonUiPalette.BorderOuter, bodyAlpha: 236);
+        skin.DrawCard(spriteBatch, in rect, isNight == true ? s_nightBorder : UiPalette.BorderOuter, bodyAlpha: 236);
     }
 
     public void DrawGeometry(GeometryBatch batch, int viewportWidth, bool showMinimap, float? hour, bool? isNight)
@@ -87,7 +87,7 @@ internal sealed class DayNightClockWidget
         }
 
         RectangleF rect = HudLayout.GetClockRect(viewportWidth, showMinimap);
-        ColorRgba outline = CarbonUiPalette.TextOutline;
+        ColorRgba outline = UiPalette.TextOutline;
         DayPhase phase = WorldClock.GetPhase(h, isNight == true);
         string? hintKey = HintKey(phase);
         float textX = rect.X + 48f;
@@ -96,14 +96,14 @@ internal sealed class DayNightClockWidget
 
         Span<char> time = stackalloc char[5];
         ReadOnlySpan<char> clock = WorldClock.FormatTime(h, time);
-        spriteBatch.DrawOutlinedString(font, clock, new Vector2(textX, firstY), CarbonUiPalette.TextPrimary, outline, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, clock, new Vector2(textX, firstY), UiPalette.TextPrimary, outline, 1, 1f);
         float clockW = font.MeasureString(clock, scale: 1f).Width;
         const float phaseScale = 0.92f;
         spriteBatch.DrawOutlinedString(
             font,
-            CarbonUiSkin.TruncateToWidth(font, GameText.Get(PhaseKey(phase)), textW - clockW - 8f, phaseScale),
+            NineSliceUiSkin.TruncateToWidth(font, GameText.Get(PhaseKey(phase)), textW - clockW - 8f, phaseScale),
             new Vector2(textX + clockW + 8f, firstY),
-            phase == DayPhase.Night ? s_nightBorder : CarbonUiPalette.TextWarm,
+            phase == DayPhase.Night ? s_nightBorder : UiPalette.TextWarm,
             outline,
             1,
             phaseScale);
@@ -113,9 +113,9 @@ internal sealed class DayNightClockWidget
             const float hintScale = 0.84f;
             spriteBatch.DrawOutlinedString(
                 font,
-                CarbonUiSkin.TruncateToWidth(font, GameText.Get(hintKey), textW, hintScale),
+                NineSliceUiSkin.TruncateToWidth(font, GameText.Get(hintKey), textW, hintScale),
                 new Vector2(textX, rect.Y + 29f),
-                phase == DayPhase.Night ? s_nightWarning : CarbonUiPalette.TextWarm,
+                phase == DayPhase.Night ? s_nightWarning : UiPalette.TextWarm,
                 outline,
                 1,
                 hintScale);

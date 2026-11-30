@@ -46,13 +46,13 @@ public sealed class VectorArtCatalogTests
         summary.StructuresValidated.Should().Be(Enum.GetValues<StructureType>().Length - 1, "every non-None structure type has art");
         summary.RasterImagesFound.Should().Be(0, "declarative vector pipeline uses zero PNG/JPG images");
 
-        string? uiPanelDir = CarbonUiSkin.TryFindPanelDirectory();
+        string? uiPanelDir = NineSliceUiSkin.TryFindPanelDirectory();
         uiPanelDir.Should().NotBeNull("standardized 9-slice UI panels must exist under resources/ui/panels/");
         File.Exists(Path.Combine(uiPanelDir!, "ornate_window.png")).Should().BeTrue();
         File.Exists(Path.Combine(uiPanelDir!, "ornate_highlight.png")).Should().BeTrue();
         File.Exists(Path.Combine(uiPanelDir!, "bevel_panel.png")).Should().BeTrue();
 
-        CarbonVectorArtLibrary lib = CarbonVectorArtLibrary.LoadFromDirectory(artRoot!);
+        VectorArtLibrary lib = VectorArtLibrary.LoadFromDirectory(artRoot!);
 
         foreach (MapPropType propType in Enum.GetValues<MapPropType>())
         {
@@ -168,7 +168,7 @@ public sealed class VectorArtCatalogTests
             }
         }
 
-        CarbonVectorArtLibrary? lib = CarbonVectorArtLibrary.LoadFromDirectory(artRoot);
+        VectorArtLibrary? lib = VectorArtLibrary.LoadFromDirectory(artRoot);
         lib.Should().NotBeNull();
 
         foreach (ItemArchetype item in ItemRules.LoadShippedDefaults().Items.All)

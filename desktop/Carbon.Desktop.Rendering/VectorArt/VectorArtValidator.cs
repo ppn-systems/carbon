@@ -27,7 +27,7 @@ public static class VectorArtValidator
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(artRoot);
 
-        CarbonVectorArtLibrary lib = CarbonVectorArtLibrary.LoadFromDirectory(artRoot);
+        VectorArtLibrary lib = VectorArtLibrary.LoadFromDirectory(artRoot);
         int rasterCount = Directory.GetFiles(artRoot, "*.png", SearchOption.AllDirectories).Length +
             Directory.GetFiles(artRoot, "*.jpg", SearchOption.AllDirectories).Length;
 

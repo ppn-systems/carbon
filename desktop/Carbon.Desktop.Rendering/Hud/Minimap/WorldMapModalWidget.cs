@@ -89,7 +89,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         SpriteBatch spriteBatch,
         GeometryBatch geometryBatch,
         Matrix4x4 screenProj,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         IWorldReadModel world,
         ExploredMapArchive archive,
         WorldMapUiState state,
@@ -111,13 +111,13 @@ internal sealed class WorldMapModalWidget : IDisposable
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        skin.DrawWindow(spriteBatch, in layout.Window, CarbonUiPalette.BorderOuter);
+        skin.DrawWindow(spriteBatch, in layout.Window, UiPalette.BorderOuter);
 
         // Toolbar buttons
         bool browseActive = state.ArmedPinIcon is null;
         skin.DrawButton(spriteBatch, in layout.BrowseModeButton,
-            browseActive ? CarbonUiPalette.SlotSelectedFill : (layout.BrowseModeButton.Contains(mouseCanvas) ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill),
-            browseActive ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
+            browseActive ? UiPalette.SlotSelectedFill : (layout.BrowseModeButton.Contains(mouseCanvas) ? UiPalette.SlotHoverFill : UiPalette.SlotFill),
+            browseActive ? UiPalette.BorderActive : UiPalette.BorderSubtle);
 
         for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
         {
@@ -125,8 +125,8 @@ internal sealed class WorldMapModalWidget : IDisposable
             bool active = state.ArmedPinIcon == (MapPinIcon)i;
             bool hover = rect.Contains(mouseCanvas);
             skin.DrawButton(spriteBatch, in rect,
-                active ? CarbonUiPalette.SlotSelectedFill : (hover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill),
-                active ? MapPinGlyphs.GetPinColor((MapPinIcon)i) : CarbonUiPalette.BorderSubtle);
+                active ? UiPalette.SlotSelectedFill : (hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill),
+                active ? MapPinGlyphs.GetPinColor((MapPinIcon)i) : UiPalette.BorderSubtle);
         }
 
         DrawToolbarButtonSkin(spriteBatch, skin, in layout.CenterButton, mouseCanvas, active: false);
@@ -136,14 +136,14 @@ internal sealed class WorldMapModalWidget : IDisposable
         DrawToolbarButtonSkin(spriteBatch, skin, in layout.FilterLandmarksButton, mouseCanvas, state.ShowLandmarks);
         DrawToolbarButtonSkin(spriteBatch, skin, in layout.FilterPinsButton, mouseCanvas, state.ShowPins);
         skin.DrawButton(spriteBatch, in layout.CloseButton,
-            layout.CloseButton.Contains(mouseCanvas) ? CarbonUiPalette.DangerFill : CarbonUiPalette.SlotFill,
-            layout.CloseButton.Contains(mouseCanvas) ? CarbonUiPalette.DangerBorder : CarbonUiPalette.BorderSubtle);
+            layout.CloseButton.Contains(mouseCanvas) ? UiPalette.DangerFill : UiPalette.SlotFill,
+            layout.CloseButton.Contains(mouseCanvas) ? UiPalette.DangerBorder : UiPalette.BorderSubtle);
 
         // Map viewport & explored chunks
-        skin.DrawInset(spriteBatch, in layout.MapViewport, s_fogBackground, CarbonUiPalette.BorderSubtle);
+        skin.DrawInset(spriteBatch, in layout.MapViewport, s_fogBackground, UiPalette.BorderSubtle);
         WorldMapView view = CreateView(state, in layout.MapViewport);
         _atlasCache.DrawExploredTerrain(spriteBatch, archive, world.ChunkWorld, in view);
-        skin.DrawInset(spriteBatch, in layout.MapStatusStrip, s_statusStripBg, CarbonUiPalette.BorderSubtle);
+        skin.DrawInset(spriteBatch, in layout.MapStatusStrip, s_statusStripBg, UiPalette.BorderSubtle);
 
         WorldMapSidebarRenderer.DrawSkin(spriteBatch, skin, archive, state, in layout, mouseCanvas);
 
@@ -305,7 +305,7 @@ internal sealed class WorldMapModalWidget : IDisposable
             MapPinGlyphs.DrawPin(batch, _lastMouseCanvas, armed, 6.5f);
         }
 
-        batch.DrawRectangle(in layout.MapViewport, CarbonUiPalette.BorderOuter, 1.2f);
+        batch.DrawRectangle(in layout.MapViewport, UiPalette.BorderOuter, 1.2f);
 
         WorldMapSidebarRenderer.DrawGeometry(batch, archive, state, in layout, animTime);
     }
@@ -325,25 +325,25 @@ internal sealed class WorldMapModalWidget : IDisposable
         BitmapFont numericFont = fonts.Numeric;
         WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
         WorldMapView view = CreateView(state, in layout.MapViewport);
-        ColorRgba outline = CarbonUiPalette.TextOutline;
+        ColorRgba outline = UiPalette.TextOutline;
 
-        spriteBatch.DrawOutlinedString(displayFont, GameText.Get("world_map.title"), new Vector2(layout.TitleRect.X, layout.TitleRect.Y + 2f), CarbonUiPalette.TextWarm, outline, 1, 1.05f);
+        spriteBatch.DrawOutlinedString(displayFont, GameText.Get("world_map.title"), new Vector2(layout.TitleRect.X, layout.TitleRect.Y + 2f), UiPalette.TextWarm, outline, 1, 1.05f);
 
         string exploredText = GameText.Format("world_map.explored_count", new TextArg("count", archive.ExploredChunkCount));
-        spriteBatch.DrawOutlinedString(numericFont, exploredText, new Vector2(layout.StatsRect.X, layout.StatsRect.Y + 2f), CarbonUiPalette.TextMuted, outline, 1, 0.85f);
+        spriteBatch.DrawOutlinedString(numericFont, exploredText, new Vector2(layout.StatsRect.X, layout.StatsRect.Y + 2f), UiPalette.TextMuted, outline, 1, 0.85f);
 
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.tool_browse"), in layout.BrowseModeButton,
-            state.ArmedPinIcon is null ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary, outline, 0.8f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.center"), in layout.CenterButton, CarbonUiPalette.TextPrimary, outline, 0.8f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, "-", in layout.ZoomOutButton, CarbonUiPalette.TextPrimary, outline, 1.0f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, "+", in layout.ZoomInButton, CarbonUiPalette.TextPrimary, outline, 1.0f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.tool_browse"), in layout.BrowseModeButton,
+            state.ArmedPinIcon is null ? UiPalette.TextWarm : UiPalette.TextPrimary, outline, 0.8f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.center"), in layout.CenterButton, UiPalette.TextPrimary, outline, 0.8f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "-", in layout.ZoomOutButton, UiPalette.TextPrimary, outline, 1.0f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "+", in layout.ZoomInButton, UiPalette.TextPrimary, outline, 1.0f);
 
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.filter_monsters"), in layout.FilterMonstersButton,
-            state.ShowMonsters ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted, outline, 0.75f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.filter_landmarks"), in layout.FilterLandmarksButton,
-            state.ShowLandmarks ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted, outline, 0.75f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.filter_pins"), in layout.FilterPinsButton,
-            state.ShowPins ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted, outline, 0.75f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.filter_monsters"), in layout.FilterMonstersButton,
+            state.ShowMonsters ? UiPalette.TextWarm : UiPalette.TextMuted, outline, 0.75f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.filter_landmarks"), in layout.FilterLandmarksButton,
+            state.ShowLandmarks ? UiPalette.TextWarm : UiPalette.TextMuted, outline, 0.75f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.filter_pins"), in layout.FilterPinsButton,
+            state.ShowPins ? UiPalette.TextWarm : UiPalette.TextMuted, outline, 0.75f);
 
         // Pin labels drawn over map when zoomed moderately in or selected/active
         if (state.ShowPins)
@@ -364,7 +364,7 @@ internal sealed class WorldMapModalWidget : IDisposable
                 }
 
                 RectangleF labelBox = new(pp.X - 60f, pp.Y + 9f, 120f, 14f);
-                CarbonUiSkin.DrawCenteredText(spriteBatch, font, pin.Name, in labelBox, CarbonUiPalette.TextPrimary, outline, 0.72f);
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, pin.Name, in labelBox, UiPalette.TextPrimary, outline, 0.72f);
             }
         }
 
@@ -392,7 +392,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         }
         if (cursorInfo.Length > 0)
         {
-            spriteBatch.DrawOutlinedString(cursorFont, cursorInfo, new Vector2(layout.MapStatusStrip.X + 8f, layout.MapStatusStrip.Y + 4f), CarbonUiPalette.TextMuted, outline, 1, 0.78f);
+            spriteBatch.DrawOutlinedString(cursorFont, cursorInfo, new Vector2(layout.MapStatusStrip.X + 8f, layout.MapStatusStrip.Y + 4f), UiPalette.TextMuted, outline, 1, 0.78f);
         }
 
         WorldMapSidebarRenderer.DrawText(spriteBatch, font, numericFont, archive, state, in layout);
@@ -424,15 +424,15 @@ internal sealed class WorldMapModalWidget : IDisposable
         p.X >= layout.MapViewport.X + margin && p.X <= layout.MapViewport.Right - margin &&
         p.Y >= layout.MapViewport.Y + margin && p.Y <= layout.MapViewport.Bottom - 26f - margin;
 
-    private static void DrawToolbarButtonSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, in RectangleF rect, Vector2 mouseCanvas, bool active) =>
+    private static void DrawToolbarButtonSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF rect, Vector2 mouseCanvas, bool active) =>
         skin.DrawButton(spriteBatch, in rect,
-            active ? CarbonUiPalette.SlotSelectedFill : (rect.Contains(mouseCanvas) ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill),
-            active ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
+            active ? UiPalette.SlotSelectedFill : (rect.Contains(mouseCanvas) ? UiPalette.SlotHoverFill : UiPalette.SlotFill),
+            active ? UiPalette.BorderActive : UiPalette.BorderSubtle);
 
     internal static void DrawCloseCross(GeometryBatch batch, in RectangleF rect, float half = 5f)
     {
         Vector2 c = rect.Center;
-        batch.DrawLine(new Vector2(c.X - half, c.Y - half), new Vector2(c.X + half, c.Y + half), CarbonUiPalette.TextPrimary, 1.5f);
-        batch.DrawLine(new Vector2(c.X + half, c.Y - half), new Vector2(c.X - half, c.Y + half), CarbonUiPalette.TextPrimary, 1.5f);
+        batch.DrawLine(new Vector2(c.X - half, c.Y - half), new Vector2(c.X + half, c.Y + half), UiPalette.TextPrimary, 1.5f);
+        batch.DrawLine(new Vector2(c.X + half, c.Y - half), new Vector2(c.X - half, c.Y + half), UiPalette.TextPrimary, 1.5f);
     }
 }

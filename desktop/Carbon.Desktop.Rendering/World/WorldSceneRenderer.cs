@@ -91,7 +91,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _device = device ?? throw new ArgumentNullException(nameof(device));
         ArgumentNullException.ThrowIfNull(options);
 
-        _art = artRepository ?? CarbonVectorArtLibrary.LoadOrDefault();
+        _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
         _actors = new WorldActorRenderer(_art);
         _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
         _qualityOverride = options.GraphicsQualityOverride;

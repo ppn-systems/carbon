@@ -243,7 +243,7 @@ internal sealed class StartScene : MenuScene
     }
 
     /// <inheritdoc/>
-    protected override void DrawSkins(SpriteBatch spriteBatch, CarbonUiSkin skin)
+    protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         foreach (StartMenuAction action in _model.Actions)
         {

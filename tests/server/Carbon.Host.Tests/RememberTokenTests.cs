@@ -32,7 +32,7 @@ public sealed class RememberTokenTests
         using AuthService auth = h.CreateService();
 
         RememberTokenIssue issued = await auth.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
-        AuthOutcome outcome = await auth.LoginWithRememberTokenAsync(issued.Token, CarbonProtocol.Version).ConfigureAwait(true);
+        AuthOutcome outcome = await auth.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
 
         issued.Token.IsZero.Should().BeFalse("the token is 32 random bytes");
         issued.ExpiresAtUtc.Should().Be(h.Time.GetUtcNow() + AuthService.RememberTokenLifetime);
@@ -62,11 +62,11 @@ public sealed class RememberTokenTests
         RememberTokenIssue otherDevice = await auth.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
 
         await auth.RevokeRememberTokenAsync(issued.Token).ConfigureAwait(true);
-        AuthOutcome outcome = await auth.LoginWithRememberTokenAsync(issued.Token, CarbonProtocol.Version).ConfigureAwait(true);
+        AuthOutcome outcome = await auth.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.InvalidCredentials, "log out revokes the token on the server");
         h.Tokens.Count.Should().Be(1, "only the logged-out device's token is deleted");
-        (await auth.LoginWithRememberTokenAsync(otherDevice.Token, CarbonProtocol.Version).ConfigureAwait(true))
+        (await auth.LoginWithRememberTokenAsync(otherDevice.Token, WireProtocol.Version).ConfigureAwait(true))
             .Status.Should().Be(AuthStatus.Ok, "other remembered devices stay signed in");
     }
 
@@ -78,7 +78,7 @@ public sealed class RememberTokenTests
         RememberTokenIssue issued = await auth.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
 
         h.Time.Advance(AuthService.RememberTokenLifetime);
-        AuthOutcome outcome = await auth.LoginWithRememberTokenAsync(issued.Token, CarbonProtocol.Version).ConfigureAwait(true);
+        AuthOutcome outcome = await auth.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.InvalidCredentials, "an expired token must type the password again");
         h.Tokens.Count.Should().Be(0, "the expired row is cleaned up");
@@ -93,7 +93,7 @@ public sealed class RememberTokenTests
         h.Accounts.FindByIdAsync(h.Account.Id, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<AccountRecord?>(h.Account with { IsBanned = true }));
 
-        AuthOutcome outcome = await auth.LoginWithRememberTokenAsync(issued.Token, CarbonProtocol.Version).ConfigureAwait(true);
+        AuthOutcome outcome = await auth.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.Locked, "a ban applies to remembered devices too");
     }
@@ -107,11 +107,11 @@ public sealed class RememberTokenTests
         byte[] nearMiss = issued.Token.ToByteArray();
         nearMiss[^1] ^= 0x01;
 
-        (await auth.LoginWithRememberTokenAsync(new Bytes32(nearMiss), CarbonProtocol.Version).ConfigureAwait(true))
+        (await auth.LoginWithRememberTokenAsync(new Bytes32(nearMiss), WireProtocol.Version).ConfigureAwait(true))
             .Status.Should().Be(AuthStatus.InvalidCredentials, "one flipped bit is a different token");
-        (await auth.LoginWithRememberTokenAsync(new Bytes32(RandomNumberGenerator.GetBytes(Bytes32.Size)), CarbonProtocol.Version).ConfigureAwait(true))
+        (await auth.LoginWithRememberTokenAsync(new Bytes32(RandomNumberGenerator.GetBytes(Bytes32.Size)), WireProtocol.Version).ConfigureAwait(true))
             .Status.Should().Be(AuthStatus.InvalidCredentials, "an unknown token signs in nobody");
-        (await auth.LoginWithRememberTokenAsync(Bytes32.Zero, CarbonProtocol.Version).ConfigureAwait(true))
+        (await auth.LoginWithRememberTokenAsync(Bytes32.Zero, WireProtocol.Version).ConfigureAwait(true))
             .Status.Should().Be(AuthStatus.InvalidCredentials, "a missing token signs in nobody");
     }
 
@@ -139,7 +139,7 @@ public sealed class RememberTokenTests
         }
 
         h.Tokens.Count.Should().Be(AuthService.MaxRememberTokensPerAccount, "asking again and again must not grow the table");
-        (await auth.LoginWithRememberTokenAsync(oldest.Token, CarbonProtocol.Version).ConfigureAwait(true))
+        (await auth.LoginWithRememberTokenAsync(oldest.Token, WireProtocol.Version).ConfigureAwait(true))
             .Status.Should().Be(AuthStatus.InvalidCredentials, "the oldest device is forgotten first");
     }
 
@@ -155,14 +155,14 @@ public sealed class RememberTokenTests
                 await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
                 SqliteRememberTokenStore tokens = new(factory);
                 using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher(), rememberTokens: tokens);
-                AuthOutcome registered = await auth.RegisterAsync("remembered", "secret-pass", CarbonProtocol.Version).ConfigureAwait(true);
+                AuthOutcome registered = await auth.RegisterAsync("remembered", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
 
                 RememberTokenIssue first = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
                 RememberTokenIssue second = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
-                AuthOutcome signedIn = await auth.LoginWithRememberTokenAsync(first.Token, CarbonProtocol.Version).ConfigureAwait(true);
+                AuthOutcome signedIn = await auth.LoginWithRememberTokenAsync(first.Token, WireProtocol.Version).ConfigureAwait(true);
                 await auth.RevokeRememberTokenAsync(first.Token).ConfigureAwait(true);
-                AuthOutcome afterRevoke = await auth.LoginWithRememberTokenAsync(first.Token, CarbonProtocol.Version).ConfigureAwait(true);
-                AuthOutcome otherDevice = await auth.LoginWithRememberTokenAsync(second.Token, CarbonProtocol.Version).ConfigureAwait(true);
+                AuthOutcome afterRevoke = await auth.LoginWithRememberTokenAsync(first.Token, WireProtocol.Version).ConfigureAwait(true);
+                AuthOutcome otherDevice = await auth.LoginWithRememberTokenAsync(second.Token, WireProtocol.Version).ConfigureAwait(true);
 
                 signedIn.Status.Should().Be(AuthStatus.Ok);
                 signedIn.AccountId.Should().Be(registered.AccountId);
@@ -191,7 +191,7 @@ public sealed class RememberTokenTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
             using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher(), rememberTokens: new SqliteRememberTokenStore(factory));
-            AuthOutcome registered = await auth.RegisterAsync("many_devices", "secret-pass", CarbonProtocol.Version).ConfigureAwait(true);
+            AuthOutcome registered = await auth.RegisterAsync("many_devices", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
             RememberTokenIssue oldest = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
             RememberTokenIssue newest = oldest;
             for (int i = 0; i < AuthService.MaxRememberTokensPerAccount; i++)
@@ -199,9 +199,9 @@ public sealed class RememberTokenTests
                 newest = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
             }
 
-            (await auth.LoginWithRememberTokenAsync(oldest.Token, CarbonProtocol.Version).ConfigureAwait(true))
+            (await auth.LoginWithRememberTokenAsync(oldest.Token, WireProtocol.Version).ConfigureAwait(true))
                 .Status.Should().Be(AuthStatus.InvalidCredentials, "the database keeps only the newest tokens per account");
-            (await auth.LoginWithRememberTokenAsync(newest.Token, CarbonProtocol.Version).ConfigureAwait(true))
+            (await auth.LoginWithRememberTokenAsync(newest.Token, WireProtocol.Version).ConfigureAwait(true))
                 .Status.Should().Be(AuthStatus.Ok);
         }
         finally

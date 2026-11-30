@@ -157,8 +157,8 @@ public sealed class InventoryUiModelTests
         ItemTooltipBuilder.Build(s_items, new ItemSlot(StarterGameCatalog.LeatherTunic, 1, 0, durability), 9, lines);
 
         ItemTooltipLine line = lines.Single(l => l.Text.StartsWith("Durability", System.StringComparison.Ordinal));
-        (line.Color == CarbonUiPalette.DurabilityLowFill).Should().Be(yellow);
-        (line.Color == CarbonUiPalette.HpFill).Should().Be(red);
+        (line.Color == UiPalette.DurabilityLowFill).Should().Be(yellow);
+        (line.Color == UiPalette.HpFill).Should().Be(red);
     }
 
     [Fact]

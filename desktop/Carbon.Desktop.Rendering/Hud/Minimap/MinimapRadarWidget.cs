@@ -108,7 +108,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     /// <summary>Draws the active-route banner skin (independent of minimap visibility).</summary>
     public static void DrawNavigationBannerSkin(
         SpriteBatch spriteBatch,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         int viewportWidth,
         bool showMinimap,
         ExploredMapArchive archive)
@@ -123,7 +123,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     /// <summary>Pass 1: frame, map background and the cached terrain chunks.</summary>
     public void DrawSkin(
         SpriteBatch spriteBatch,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         IWorldTerrainView world,
         IVectorArtStore? art,
         int viewportWidth)
@@ -131,8 +131,8 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ArgumentNullException.ThrowIfNull(world);
         RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth);
         RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth);
-        skin.DrawCard(spriteBatch, in frame, CarbonUiPalette.BorderOuter, bodyAlpha: 236);
-        skin.DrawInset(spriteBatch, in map, s_mapBackground, CarbonUiPalette.BorderSubtle);
+        skin.DrawCard(spriteBatch, in frame, UiPalette.BorderOuter, bodyAlpha: 236);
+        skin.DrawInset(spriteBatch, in map, s_mapBackground, UiPalette.BorderSubtle);
 
         ChunkWorld2D chunkWorld = world.ChunkWorld;
         if (!ReferenceEquals(chunkWorld, _boundWorld) || !ReferenceEquals(art, _boundArt))
@@ -286,7 +286,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         batch.DrawRectangle(in map, s_mapBorder, 1f);
         Vector2 north = new(map.X + (map.Width * 0.5f), map.Y + 2f);
         batch.FillCircle(north, 9f, s_northBadge, 14);
-        batch.DrawCircle(north, 9f, CarbonUiPalette.TextWarm, 14, 1.2f);
+        batch.DrawCircle(north, 9f, UiPalette.TextWarm, 14, 1.2f);
     }
 
     /// <summary>Draws the HUD navigation banner compass &amp; player-orbiting guide arrow regardless of minimap toggle.</summary>
@@ -314,8 +314,8 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         MapPinGlyphs.DrawDirectionArrow(batch, new Vector2(banner.X + 16f, banner.Y + (banner.Height * 0.5f)), dir, 7.2f, pinColor);
 
         RectangleF closeRect = GetNavigationCloseRect(viewportWidth, showMinimap);
-        batch.DrawLine(new Vector2(closeRect.X + 5f, closeRect.Y + 6f), new Vector2(closeRect.Right - 5f, closeRect.Bottom - 6f), CarbonUiPalette.TextMuted, 1.4f);
-        batch.DrawLine(new Vector2(closeRect.Right - 5f, closeRect.Y + 6f), new Vector2(closeRect.X + 5f, closeRect.Bottom - 6f), CarbonUiPalette.TextMuted, 1.4f);
+        batch.DrawLine(new Vector2(closeRect.X + 5f, closeRect.Y + 6f), new Vector2(closeRect.Right - 5f, closeRect.Bottom - 6f), UiPalette.TextMuted, 1.4f);
+        batch.DrawLine(new Vector2(closeRect.Right - 5f, closeRect.Y + 6f), new Vector2(closeRect.X + 5f, closeRect.Bottom - 6f), UiPalette.TextMuted, 1.4f);
 
         if (playerCanvasPos is Vector2 pCanvas && deltaTiles.LengthSquared() > 25f)
         {
@@ -331,9 +331,9 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ArgumentNullException.ThrowIfNull(world);
         RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth);
         RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth);
-        ColorRgba outline = CarbonUiPalette.TextOutline;
+        ColorRgba outline = UiPalette.TextOutline;
         RectangleF northBox = new(map.X + (map.Width * 0.5f) - 9f, map.Y - 7f, 18f, 18f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, fonts.Ui, GameText.Get("minimap.north"), in northBox, CarbonUiPalette.TextWarm, outline, 0.85f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Ui, GameText.Get("minimap.north"), in northBox, UiPalette.TextWarm, outline, 0.85f);
 
         float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
         Vector2 pos = world.LocalPlayerInterpolatedPosition;
@@ -344,7 +344,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         if (!coords.IsEmpty)
         {
             RectangleF footerBox = new(map.X, map.Bottom + 1f, map.Width, frame.Bottom - map.Bottom - 2f);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, fonts.Numeric, coords, in footerBox, CarbonUiPalette.TextMuted, outline);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Numeric, coords, in footerBox, UiPalette.TextMuted, outline);
         }
     }
 
@@ -362,10 +362,10 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             return;
         }
 
-        ColorRgba outline = CarbonUiPalette.TextOutline;
+        ColorRgba outline = UiPalette.TextOutline;
         RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap);
         ReadOnlySpan<char> label = target.Label.AsSpan(0, Math.Min(15, target.Label.Length));
-        spriteBatch.DrawOutlinedString(fonts.Ui, label, new Vector2(banner.X + 30f, banner.Y + 4f), CarbonUiPalette.TextPrimary, outline, 1, 0.78f);
+        spriteBatch.DrawOutlinedString(fonts.Ui, label, new Vector2(banner.X + 30f, banner.Y + 4f), UiPalette.TextPrimary, outline, 1, 0.78f);
 
         float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
         int distTiles = Math.Max(0, (int)MathF.Round(Vector2.Distance(world.LocalPlayerInterpolatedPosition / tileSize, new Vector2(target.TileX, target.TileY))));

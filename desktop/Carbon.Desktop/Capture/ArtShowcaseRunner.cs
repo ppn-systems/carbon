@@ -126,7 +126,7 @@ internal static class ArtShowcaseRunner
         int h = window.Height;
         Matrix4x4 ortho = Matrix4x4.CreateOrthographicOffCenter(0f, w, h, 0f, -1f, 1f);
 
-        CarbonVectorArtLibrary? art = CarbonVectorArtLibrary.LoadOrDefault();
+        VectorArtLibrary? art = VectorArtLibrary.LoadOrDefault();
         if (art is null)
         {
             return;
@@ -278,7 +278,7 @@ internal static class ArtShowcaseRunner
         GeometryBatch geom,
         SpriteBatch sprites,
         BitmapFont font,
-        CarbonVectorArtLibrary art,
+        VectorArtLibrary art,
         Matrix4x4 ortho,
         string path)
     {
@@ -350,7 +350,7 @@ internal static class ArtShowcaseRunner
         GeometryBatch geom,
         SpriteBatch sprites,
         BitmapFont font,
-        CarbonVectorArtLibrary art,
+        VectorArtLibrary art,
         Matrix4x4 ortho,
         (ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, string Label)[] lineup,
         string title,
@@ -437,7 +437,7 @@ internal static class ArtShowcaseRunner
 
     private static void CaptureWaterCreatures(
         IGameWindow window,
-        CarbonVectorArtLibrary art,
+        VectorArtLibrary art,
         GeometryBatch geom,
         SpriteBatch sprites,
         BitmapFont font,

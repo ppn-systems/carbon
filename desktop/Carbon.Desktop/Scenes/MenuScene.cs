@@ -68,7 +68,7 @@ internal abstract class MenuScene : GameScene
     /// <summary>Gets the font cache (tests check a steady frame never re-bakes).</summary>
     internal ScaledFontCache? Fonts => this.Flow.Ui.Fonts;
 
-    protected CarbonUiSkin? Skin { get; private set; }
+    protected NineSliceUiSkin? Skin { get; private set; }
 
     protected GeometryBatch? Geometry { get; private set; }
 
@@ -105,7 +105,7 @@ internal abstract class MenuScene : GameScene
         ArgumentNullException.ThrowIfNull(context);
         base.Load(context);
         this.Geometry = new GeometryBatch(context.Device);
-        this.Skin = CarbonUiSkin.Load(context.Device);
+        this.Skin = NineSliceUiSkin.Load(context.Device);
         IGraphicsDevice device = context.Device;
         this.UseFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)), context.WindowWidth, context.WindowHeight);
     }
@@ -192,11 +192,11 @@ internal abstract class MenuScene : GameScene
         this.Flow.Backdrop.Render(context.Device, geometry, width, height);
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: panel);
-        skin.DrawWindow(spriteBatch, in card, CarbonUiPalette.BorderOuter, bodyAlpha: 242);
+        skin.DrawWindow(spriteBatch, in card, UiPalette.BorderOuter, bodyAlpha: 242);
         this.DrawSkins(spriteBatch, skin);
         if (showStatus)
         {
-            skin.DrawInset(spriteBatch, in statusPill, CarbonUiPalette.SlotFill, this.StatusIsError ? CarbonUiPalette.DangerBorder : CarbonUiPalette.BorderSubtle);
+            skin.DrawInset(spriteBatch, in statusPill, UiPalette.SlotFill, this.StatusIsError ? UiPalette.DangerBorder : UiPalette.BorderSubtle);
         }
 
         spriteBatch.End();
@@ -207,14 +207,14 @@ internal abstract class MenuScene : GameScene
             float cx = card.X + (card.Width * 0.5f);
             float dividerY = card.Y + 54f;
             geometry.FillRectangle(new RectangleF(card.X + 28f, dividerY, card.Width - 56f, 1f), MenuPalette.Divider);
-            MenuIcons.DrawDiamond(geometry, new Vector2(cx, dividerY + 0.5f), 4f, CarbonUiPalette.BorderActive);
+            MenuIcons.DrawDiamond(geometry, new Vector2(cx, dividerY + 0.5f), 4f, UiPalette.BorderActive);
         }
 
         this.DrawGeometry(geometry, font);
         geometry.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         BitmapFont displayFont = this.Flow.Ui.FontSet?.DisplayTitle ?? this.Flow.Ui.GetFont(GameFontRole.Display) ?? font;
         DrawTitle(spriteBatch, displayFont, font, canvasWidth, TitleTop(canvasHeight));
         this.DrawFooter(spriteBatch, font, canvasWidth, canvasHeight);
@@ -224,14 +224,14 @@ internal abstract class MenuScene : GameScene
         if (this.Header is { } header)
         {
             TextMeasureOutcome headerMeasure = font.MeasureString(header, TextLayoutOptions.Default, 1f);
-            spriteBatch.DrawOutlinedString(font, header, new Vector2(MathF.Floor(card.X + ((card.Width - headerMeasure.Width) * 0.5f)), card.Y + 26f), CarbonUiPalette.TextWarm, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, header, new Vector2(MathF.Floor(card.X + ((card.Width - headerMeasure.Width) * 0.5f)), card.Y + 26f), UiPalette.TextWarm, black, 1, 1f);
         }
 
         this.DrawTexts(spriteBatch, font);
         if (showStatus)
         {
-            ColorRgba statusColor = this.StatusIsError ? MenuPalette.ErrorText : CarbonUiPalette.TextPrimary;
-            string msg = CarbonUiSkin.TruncateToWidth(font, this.StatusMessage, statusPill.Width - 20f, 1f);
+            ColorRgba statusColor = this.StatusIsError ? MenuPalette.ErrorText : UiPalette.TextPrimary;
+            string msg = NineSliceUiSkin.TruncateToWidth(font, this.StatusMessage, statusPill.Width - 20f, 1f);
             spriteBatch.DrawOutlinedString(font, msg, new Vector2(statusPill.X + 10f, statusPill.Y + 7f), statusColor, black, 1, 1f);
         }
 
@@ -242,7 +242,7 @@ internal abstract class MenuScene : GameScene
             // The contents rise out of the panel body: a body-coloured veil over them fades away.
             geometry.Begin(panel);
             RectangleF inner = new(card.X + 8f, card.Y + 8f, card.Width - 16f, card.Height - 16f);
-            geometry.FillRectangle(in inner, CarbonUiPalette.WindowFill.WithAlpha(255).WithAlphaFactor(_transition.Veil));
+            geometry.FillRectangle(in inner, UiPalette.WindowFill.WithAlpha(255).WithAlphaFactor(_transition.Veil));
             geometry.End();
         }
 
@@ -277,7 +277,7 @@ internal abstract class MenuScene : GameScene
     protected abstract void UpdateMenu(SceneContext context, float dt);
 
     /// <summary>Draws nine-slice skins (fields, buttons).</summary>
-    protected abstract void DrawSkins(SpriteBatch spriteBatch, CarbonUiSkin skin);
+    protected abstract void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin);
 
     /// <summary>Draws vector geometry (cursors, check marks).</summary>
     protected virtual void DrawGeometry(GeometryBatch geometry, BitmapFont font)
@@ -391,15 +391,15 @@ internal abstract class MenuScene : GameScene
 
     private static void DrawTitle(SpriteBatch spriteBatch, BitmapFont displayFont, BitmapFont uiFont, int width, float top)
     {
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         string title = GameText.Get("login.title");
         TextMeasureOutcome titleMeasure = displayFont.MeasureString(title, TextLayoutOptions.Default, 3f);
         Vector2 titlePos = new(MathF.Floor((width - titleMeasure.Width) * 0.5f), top);
         spriteBatch.DrawOutlinedString(displayFont, title, titlePos + new Vector2(0f, 3f), new ColorRgba(60, 40, 18, 200), black, 2, 3f);
-        spriteBatch.DrawOutlinedString(displayFont, title, titlePos, CarbonUiPalette.TextWarm, black, 2, 3f);
+        spriteBatch.DrawOutlinedString(displayFont, title, titlePos, UiPalette.TextWarm, black, 2, 3f);
         string subtitle = GameText.Get("login.subtitle");
         TextMeasureOutcome subMeasure = uiFont.MeasureString(subtitle, TextLayoutOptions.Default, 1f);
-        spriteBatch.DrawOutlinedString(uiFont, subtitle, new Vector2(MathF.Floor((width - subMeasure.Width) * 0.5f), top + 58f), CarbonUiPalette.TextMuted, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(uiFont, subtitle, new Vector2(MathF.Floor((width - subMeasure.Width) * 0.5f), top + 58f), UiPalette.TextMuted, black, 1, 1f);
     }
 
     private void DrawFooter(SpriteBatch spriteBatch, BitmapFont font, int width, int height)
@@ -409,9 +409,9 @@ internal abstract class MenuScene : GameScene
             return;
         }
 
-        string fitted = CarbonUiSkin.TruncateToWidth(font, hint, width - 32f, 1f);
+        string fitted = NineSliceUiSkin.TruncateToWidth(font, hint, width - 32f, 1f);
         TextMeasureOutcome measure = font.MeasureString(fitted, TextLayoutOptions.Default, 1f);
-        spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), CarbonUiPalette.TextMuted, CarbonUiPalette.TextOutline, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), UiPalette.TextMuted, UiPalette.TextOutline, 1, 1f);
     }
 
     private void ReceiveCharacter(char ch)

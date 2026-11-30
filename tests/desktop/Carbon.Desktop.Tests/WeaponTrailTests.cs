@@ -19,8 +19,8 @@ namespace Carbon.Desktop.Tests;
 /// <summary>Weapon trail along the tip path (docs/art/combat-animation.md §3.5).</summary>
 public sealed class WeaponTrailTests
 {
-    private static readonly Lazy<CarbonVectorArtLibrary> s_art = new(() =>
-        CarbonVectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found")));
+    private static readonly Lazy<VectorArtLibrary> s_art = new(() =>
+        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found")));
 
     private static CompiledVectorRig Hero => s_art.Value.DefaultCharacterRig ?? throw new InvalidOperationException("hero");
 

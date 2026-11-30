@@ -15,7 +15,7 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Audit round 2, PERF-9: <see cref="CarbonUiSkin.TruncateToWidth"/> no longer builds a string per step.</summary>
+/// <summary>Audit round 2, PERF-9: <see cref="NineSliceUiSkin.TruncateToWidth"/> no longer builds a string per step.</summary>
 public sealed class TruncateToWidthTests
 {
     private static readonly BitmapFont s_font = CreateFont();
@@ -30,7 +30,7 @@ public sealed class TruncateToWidthTests
             {
                 foreach (float scale in new[] { 1f, 1.25f })
                 {
-                    CarbonUiSkin.TruncateToWidth(s_font, text, width, scale).Should().Be(
+                    NineSliceUiSkin.TruncateToWidth(s_font, text, width, scale).Should().Be(
                         Reference(s_font, text, width, scale),
                         $"'{text}' at width {width}, scale {scale} must truncate exactly as before");
                 }
@@ -42,10 +42,10 @@ public sealed class TruncateToWidthTests
     public void TruncateToWidth_OverlongLabel_AllocatesOnlyTheResult()
     {
         string text = "Crystal Staff of the Ancient Mage, Tier Five";
-        _ = CarbonUiSkin.TruncateToWidth(s_font, text, 90f);
+        _ = NineSliceUiSkin.TruncateToWidth(s_font, text, 90f);
 
         AllocationWindow open = AllocationProbe.Start();
-        string result = CarbonUiSkin.TruncateToWidth(s_font, text, 90f);
+        string result = NineSliceUiSkin.TruncateToWidth(s_font, text, 90f);
         AllocationResult window = open.Stop(1);
 
         long resultBytes = 22 + (2L * result.Length) + 8;

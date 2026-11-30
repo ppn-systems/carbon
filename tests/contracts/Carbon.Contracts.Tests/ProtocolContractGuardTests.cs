@@ -151,7 +151,7 @@ public sealed class ProtocolContractGuardTests
         using AuthLogin loginCopy = AuthLogin.Deserialize(login.Serialize());
         Assert.Equal("hero_01", loginCopy.Username);
         Assert.Equal("secret_password", loginCopy.Password);
-        Assert.Equal(CarbonProtocol.Version, loginCopy.ClientProtocolVersion);
+        Assert.Equal(WireProtocol.Version, loginCopy.ClientProtocolVersion);
 
         Guid cid = Guid.NewGuid();
         using CharacterSummary summary = new()

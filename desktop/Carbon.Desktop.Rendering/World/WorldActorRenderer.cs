@@ -28,8 +28,8 @@ namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
 /// Renders local and remote vector-rigged actors, slow trails, and action VFX ribbons within the Y-sorted world pass (SRP).
-/// Delegates clip resolution to <see cref="ActorClipResolver"/>, non-rigged entities to
-/// <see cref="ProjectileAndLootRenderer"/>, and shadows/rest motes to <see cref="ActorFeedbackRenderer"/>.
+/// Delegates clip resolution to <see cref="ActorClipResolver"/>, projectiles to <see cref="ProjectileRenderer"/>,
+/// ground loot to <see cref="LootDropRenderer"/>, and shadows/rest motes to <see cref="ActorFeedbackRenderer"/>.
 /// </summary>
 internal sealed class WorldActorRenderer(IVectorArtStore? art)
 {
@@ -210,13 +210,13 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
     {
         if (remote.Kind == EntityKind.Projectile)
         {
-            ProjectileAndLootRenderer.DrawProjectile(batch, in remote, lights);
+            ProjectileRenderer.Draw(batch, in remote, lights);
             return;
         }
 
         if (remote.Kind == EntityKind.LootDrop)
         {
-            ProjectileAndLootRenderer.DrawLootDrop(batch, art, in remote, animTime);
+            LootDropRenderer.Draw(batch, art, in remote, animTime);
             return;
         }
 

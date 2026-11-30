@@ -8,7 +8,7 @@ namespace Carbon.Desktop.Rendering.UiSkin;
 /// <summary>
 /// Restrained dark-slate RPG UI palette eliminating high-saturation color clutter across HUD and modals.
 /// </summary>
-public static class CarbonUiPalette
+public static class UiPalette
 {
     /// <summary>Primary modal backdrop fill.</summary>
     public static readonly ColorRgba WindowFill = new(13, 16, 23, 246);

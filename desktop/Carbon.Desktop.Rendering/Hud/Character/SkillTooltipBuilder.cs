@@ -51,7 +51,7 @@ internal sealed class SkillTooltipBuilder
 
         ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);
         float s = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight).Scale;
-        batch.FillRectangle(tipRect, CarbonUiPalette.WindowFill);
+        batch.FillRectangle(tipRect, UiPalette.WindowFill);
         batch.FillRectangle(new RectangleF(tipRect.X, tipRect.Y, tipRect.Width, MathF.Max(2f, MathF.Round(3f * s))), accent);
         batch.DrawRectangle(tipRect, accent, 1.5f);
     }
@@ -93,22 +93,22 @@ internal sealed class SkillTooltipBuilder
         float padY = MathF.Round(8f * s);
         float innerW = tipRect.Width - (padX * 2f);
         float gap = MathF.Round(3f * s);
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         TextLayoutOptions wrap = new(innerW, wordWrap: true);
 
         float x = tipRect.X + padX;
         float y = tipRect.Y + padY;
 
-        y = DrawWrappedLine(spriteBatch, fonts.Arcane, text.Header, x, y, innerW, in wrap, tipScale, rank > 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary, black, gap);
-        y = DrawWrappedLine(spriteBatch, fonts.Ui, text.Summary, x, y, innerW, in wrap, tipScale, CarbonUiPalette.TextPrimary, black, gap);
+        y = DrawWrappedLine(spriteBatch, fonts.Arcane, text.Header, x, y, innerW, in wrap, tipScale, rank > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary, black, gap);
+        y = DrawWrappedLine(spriteBatch, fonts.Ui, text.Summary, x, y, innerW, in wrap, tipScale, UiPalette.TextPrimary, black, gap);
         y = DrawWrappedLine(spriteBatch, fonts.Numeric, text.Power, x, y, innerW, in wrap, tipScale, SkillGlyphRenderer.ResolveAccentColor(skill), black, gap);
-        y = DrawWrappedLine(spriteBatch, fonts.Numeric, text.Cost, x, y, innerW, in wrap, tipScale, CarbonUiPalette.TextMuted, black, gap);
+        y = DrawWrappedLine(spriteBatch, fonts.Numeric, text.Cost, x, y, innerW, in wrap, tipScale, UiPalette.TextMuted, black, gap);
         if (text.Proc is { Length: > 0 } proc)
         {
-            y = DrawWrappedLine(spriteBatch, fonts.Ui, proc, x, y, innerW, in wrap, tipScale, CarbonUiPalette.TextMuted, black, gap);
+            y = DrawWrappedLine(spriteBatch, fonts.Ui, proc, x, y, innerW, in wrap, tipScale, UiPalette.TextMuted, black, gap);
         }
 
-        _ = DrawWrappedLine(spriteBatch, fonts.Ui, text.Progress, x, y, innerW, in wrap, tipScale, rank > 0 ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.TextWarm, black, 0f);
+        _ = DrawWrappedLine(spriteBatch, fonts.Ui, text.Progress, x, y, innerW, in wrap, tipScale, rank > 0 ? UiPalette.ConfirmBorder : UiPalette.TextWarm, black, 0f);
     }
 
     private readonly record struct TooltipTextBlock(

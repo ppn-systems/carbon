@@ -78,7 +78,7 @@ internal sealed class SkillBarWidget
 
     public void DrawSkin(
         SpriteBatch spriteBatch,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         IWorldCombatView world,
         int viewportWidth,
         int viewportHeight,
@@ -96,7 +96,7 @@ internal sealed class SkillBarWidget
         }
 
         RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
-        skin.DrawCard(spriteBatch, in frame, CarbonUiPalette.BorderOuter, bodyAlpha: 236);
+        skin.DrawCard(spriteBatch, in frame, UiPalette.BorderOuter, bodyAlpha: 236);
 
         for (int i = 0; i < visibleCount; i++)
         {
@@ -108,9 +108,9 @@ internal sealed class SkillBarWidget
             float cd = world.GetSkillCooldown(skillId);
             bool ready = spec.IsReady(cd, world.SkillActionLockRemaining, world.LocalPlayerMana, world.LocalPlayerMaxMana, world.LocalPlayerStamina, world.LocalPlayerMaxStamina);
             ColorRgba border = !ready
-                ? CarbonUiPalette.BorderSubtle
+                ? UiPalette.BorderSubtle
                 : ResolveTierBorder(spec.VisualTier);
-            skin.DrawSlot(spriteBatch, in rect, CarbonUiPalette.CardFill, border);
+            skin.DrawSlot(spriteBatch, in rect, UiPalette.CardFill, border);
         }
     }
 
@@ -166,7 +166,7 @@ internal sealed class SkillBarWidget
             {
                 ColorRgba pipColor = spec.VisualTier >= 3
                     ? new ColorRgba(250, 204, 21, 255)
-                    : (spec.VisualTier == 2 ? new ColorRgba(96, 165, 250, 255) : CarbonUiPalette.BorderActive);
+                    : (spec.VisualTier == 2 ? new ColorRgba(96, 165, 250, 255) : UiPalette.BorderActive);
                 batch.FillRectangle(new RectangleF(sx + 3.5f + (r * 3.5f), sy + SlotSize - 5f, 2.5f, 2f), pipColor);
             }
 
@@ -198,8 +198,8 @@ internal sealed class SkillBarWidget
             float tipX = Math.Clamp(hoveredX + (SlotSize * 0.5f) - (tipW * 0.5f), HudLayout.EdgeMargin, viewportWidth - tipW - HudLayout.EdgeMargin);
             float tipY = MathF.Max(12f, frame.Y - tipH - 8f);
             RectangleF tipBox = new(tipX, tipY, tipW, tipH);
-            batch.FillRectangle(tipBox, CarbonUiPalette.WindowFill);
-            batch.DrawRectangle(tipBox, CarbonUiPalette.BorderOuter, 1.4f);
+            batch.FillRectangle(tipBox, UiPalette.WindowFill);
+            batch.DrawRectangle(tipBox, UiPalette.BorderOuter, 1.4f);
             return hoveredDef.Id;
         }
 
@@ -230,7 +230,7 @@ internal sealed class SkillBarWidget
         BitmapFont arcaneFont = fonts.Arcane;
         BitmapFont uiFont = fonts.Ui;
         RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         SkillDefinition? hoveredDef = null;
         float hoveredX = frame.X;
         Span<char> labelBuf = stackalloc char[16];
@@ -253,7 +253,7 @@ internal sealed class SkillBarWidget
                     numericFont,
                     keyLabel,
                     new Vector2(sx + 3f, sy + 2f),
-                    CarbonUiPalette.TextWarm,
+                    UiPalette.TextWarm,
                     black,
                     1,
                     0.72f);
@@ -271,7 +271,7 @@ internal sealed class SkillBarWidget
             if (cd > 0.05f)
             {
                 ReadOnlySpan<char> cdSpan = FormatCooldownSpan(cd, labelBuf);
-                CarbonUiSkin.DrawCenteredText(spriteBatch, numericFont, cdSpan, in rect, CarbonUiPalette.TextPrimary, black, 0.92f);
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, cdSpan, in rect, UiPalette.TextPrimary, black, 0.92f);
             }
             else
             {
@@ -299,12 +299,12 @@ internal sealed class SkillBarWidget
             float tipY = MathF.Max(12f, frame.Y - tipH - 8f);
 
             string skillName = _skillNames.Text(hoveredDef.Code, hoveredDef.DisplayName);
-            string title = CarbonUiSkin.TruncateToWidth(
+            string title = NineSliceUiSkin.TruncateToWidth(
                 arcaneFont,
                 _tooltipTitle.Format("hud.skills.bar_title", new TextArg("name", skillName), new TextArg("rank", rank)),
                 tipW - 18f,
                 1f);
-            spriteBatch.DrawOutlinedString(arcaneFont, title, new Vector2(tipX + 9f, tipY + 8f), CarbonUiPalette.TextWarm, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(arcaneFont, title, new Vector2(tipX + 9f, tipY + 8f), UiPalette.TextWarm, black, 1, 1f);
             int mpPct = (int)MathF.Round(hoveredSpec.ManaCostPercent * 100f);
             int staPct = (int)MathF.Round(hoveredSpec.StaminaCostPercent * 100f);
             string costLine = _tooltipDetail.Format(
@@ -312,7 +312,7 @@ internal sealed class SkillBarWidget
                 new TextArg("mp", mpPct),
                 new TextArg("sta", staPct),
                 new TextArg("cd", hoveredSpec.CooldownSeconds, decimals: 1));
-            spriteBatch.DrawOutlinedString(uiFont, CarbonUiSkin.TruncateToWidth(uiFont, costLine, tipW - 18f, 1f), new Vector2(tipX + 9f, tipY + 30f), CarbonUiPalette.TextMuted, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(uiFont, NineSliceUiSkin.TruncateToWidth(uiFont, costLine, tipW - 18f, 1f), new Vector2(tipX + 9f, tipY + 30f), UiPalette.TextMuted, black, 1, 1f);
         }
     }
 
@@ -373,7 +373,7 @@ internal sealed class SkillBarWidget
     {
         >= 3 => new ColorRgba(250, 204, 21, 255),
         2 => new ColorRgba(168, 85, 247, 255),
-        _ => CarbonUiPalette.BorderActive,
+        _ => UiPalette.BorderActive,
     };
 
     private int LoadVisibleSlots(IWorldCombatView world)

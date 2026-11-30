@@ -5,9 +5,9 @@ using System;
 namespace Carbon.Abstractions.World;
 
 /// <summary>
-/// Outbound sink for combat hits, status effects, skill cast VFX, and monster attack phases.
+/// Outbound sink for combat hits, skill cast VFX, and monster attack phases.
 /// </summary>
-public interface ICombatAndStatusSink
+public interface ICombatEventSink
 {
     /// <summary>Broadcasts a combat damage event to connections observing the combatants.</summary>
     void SendCombatHit(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled);
@@ -27,11 +27,6 @@ public interface ICombatAndStatusSink
         ushort statusEffectId,
         byte statusEffectLevel) =>
         this.SendCombatHit(recipientConnectionIds, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled);
-
-    /// <summary>
-    /// Sends the owner's full list of active status effects (ADR-029 D9). Sent only when the list changed, never per tick.
-    /// </summary>
-    void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries);
 
     /// <summary>Broadcasts active ability cast VFX coordinates to AoI observers.</summary>
     void SendSkillCastBroadcast(

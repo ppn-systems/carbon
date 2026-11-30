@@ -60,7 +60,7 @@ internal static class HeroImpactFilmstrip
     /// <param name="art">Vector art library.</param>
     /// <param name="ortho">Screen projection.</param>
     /// <param name="path">Output BMP path.</param>
-    public static void Render(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, CarbonVectorArtLibrary art, Matrix4x4 ortho, string path)
+    public static void Render(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
     {
         if (art.DefaultCharacterRig is not { } hero || !art.TryGetMonster(SlimeRigId, out CompiledVectorRig? slime))
         {

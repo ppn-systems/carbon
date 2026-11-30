@@ -65,43 +65,43 @@ internal sealed class DeathScreenWidget
         batch.FillRectangle(screen, s_bloodTint);
     }
 
-    public static void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, bool pending, int viewportWidth, int viewportHeight, Vector2? mouse, long diamonds = 0L)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, bool pending, int viewportWidth, int viewportHeight, Vector2? mouse, long diamonds = 0L)
     {
         ArgumentNullException.ThrowIfNull(skin);
         (float x, float y) = Origin(viewportWidth, viewportHeight);
-        skin.DrawWindow(spriteBatch, new RectangleF(x, y, PanelWidth, PanelHeight), CarbonUiPalette.DangerBorder, bodyAlpha: 240);
+        skin.DrawWindow(spriteBatch, new RectangleF(x, y, PanelWidth, PanelHeight), UiPalette.DangerBorder, bodyAlpha: 240);
 
         RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
         bool hoverSpawn = !pending && mouse is Vector2 m && spawnBtn.Contains(in m);
-        ColorRgba spawnFill = pending ? CarbonUiPalette.CardFill : (hoverSpawn ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill);
-        skin.DrawButton(spriteBatch, in spawnBtn, spawnFill, CarbonUiPalette.ConfirmBorder);
+        ColorRgba spawnFill = pending ? UiPalette.CardFill : (hoverSpawn ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill);
+        skin.DrawButton(spriteBatch, in spawnBtn, spawnFill, UiPalette.ConfirmBorder);
 
         RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
         bool canAfford = !pending && diamonds >= 1L;
         bool hoverRevive = canAfford && mouse is Vector2 m2 && reviveBtn.Contains(in m2);
-        ColorRgba reviveFill = !canAfford ? CarbonUiPalette.CardFill : (hoverRevive ? s_diamondHoverFill : s_diamondFill);
-        ColorRgba reviveBorder = diamonds >= 1L && !pending ? s_diamondBorder : CarbonUiPalette.BorderSubtle;
+        ColorRgba reviveFill = !canAfford ? UiPalette.CardFill : (hoverRevive ? s_diamondHoverFill : s_diamondFill);
+        ColorRgba reviveBorder = diamonds >= 1L && !pending ? s_diamondBorder : UiPalette.BorderSubtle;
         skin.DrawButton(spriteBatch, in reviveBtn, reviveFill, reviveBorder);
     }
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in DeathView death, bool pending, int viewportWidth, int viewportHeight, long diamonds = 0L)
     {
         (float x, float y) = Origin(viewportWidth, viewportHeight);
-        ColorRgba outline = CarbonUiPalette.TextOutline;
+        ColorRgba outline = UiPalette.TextOutline;
         DeathScreenText text = this.GetText(in death, pending, diamonds);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, text.Title, new RectangleF(x, y + 12f, PanelWidth, 42f), s_title, outline, 2f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, text.Cause, new RectangleF(x, y + 60f, PanelWidth, 24f), CarbonUiPalette.TextPrimary, outline, 1f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, text.DiamondsLine, new RectangleF(x, y + 90f, PanelWidth, 24f), diamonds >= 1L ? s_diamondText : CarbonUiPalette.TextMuted, outline, 0.9f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Title, new RectangleF(x, y + 12f, PanelWidth, 42f), s_title, outline, 2f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Cause, new RectangleF(x, y + 60f, PanelWidth, 24f), UiPalette.TextPrimary, outline, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.DiamondsLine, new RectangleF(x, y + 90f, PanelWidth, 24f), diamonds >= 1L ? s_diamondText : UiPalette.TextMuted, outline, 0.9f);
 
         RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, text.Button, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 4f, spawnBtn.Width - 8f, 24f), CarbonUiPalette.TextPrimary, outline, 0.95f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, text.SpawnSubtext, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 26f, spawnBtn.Width - 8f, 20f), CarbonUiPalette.TextMuted, outline, 0.8f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Button, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 4f, spawnBtn.Width - 8f, 24f), UiPalette.TextPrimary, outline, 0.95f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.SpawnSubtext, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 26f, spawnBtn.Width - 8f, 20f), UiPalette.TextMuted, outline, 0.8f);
 
         RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
-        ColorRgba reviveTitleColor = diamonds >= 1L && !pending ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted;
-        ColorRgba reviveCostColor = diamonds >= 1L && !pending ? s_diamondText : CarbonUiPalette.TextMuted;
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereButton, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 4f, reviveBtn.Width - 8f, 24f), reviveTitleColor, outline, 0.95f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereSubtext, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 26f, reviveBtn.Width - 8f, 20f), reviveCostColor, outline, 0.8f);
+        ColorRgba reviveTitleColor = diamonds >= 1L && !pending ? UiPalette.TextPrimary : UiPalette.TextMuted;
+        ColorRgba reviveCostColor = diamonds >= 1L && !pending ? s_diamondText : UiPalette.TextMuted;
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereButton, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 4f, reviveBtn.Width - 8f, 24f), reviveTitleColor, outline, 0.95f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereSubtext, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 26f, reviveBtn.Width - 8f, 20f), reviveCostColor, outline, 0.8f);
     }
 
     /// <summary>Gets every line <see cref="DrawText"/> draws for <paramref name="death"/>, in drawing order.</summary>

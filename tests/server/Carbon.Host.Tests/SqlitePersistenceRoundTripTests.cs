@@ -37,20 +37,20 @@ public sealed class SqlitePersistenceRoundTripTests
             Pbkdf2PasswordHasher hasher = new();
             using AuthService auth = new(accounts, characters, hasher);
 
-            AuthOutcome registered = await auth.RegisterAsync("alice", "secret-pass", CarbonProtocol.Version).ConfigureAwait(true);
+            AuthOutcome registered = await auth.RegisterAsync("alice", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
             registered.Status.Should().Be(AuthStatus.Ok);
             registered.AccountId.Should().NotBe(Guid.Empty);
 
-            AuthOutcome duplicate = await auth.RegisterAsync("alice", "secret-pass", CarbonProtocol.Version).ConfigureAwait(true);
+            AuthOutcome duplicate = await auth.RegisterAsync("alice", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
             duplicate.Status.Should().Be(AuthStatus.AccountExists);
 
-            AuthOutcome badPass = await auth.LoginAsync("alice", "wrong-pass", CarbonProtocol.Version).ConfigureAwait(true);
+            AuthOutcome badPass = await auth.LoginAsync("alice", "wrong-pass", WireProtocol.Version).ConfigureAwait(true);
             badPass.Status.Should().Be(AuthStatus.InvalidCredentials);
 
             AuthOutcome badVersion = await auth.LoginAsync("alice", "secret-pass", 999).ConfigureAwait(true);
             badVersion.Status.Should().Be(AuthStatus.ProtocolMismatch);
 
-            AuthOutcome loggedIn = await auth.LoginAsync("alice", "secret-pass", CarbonProtocol.Version).ConfigureAwait(true);
+            AuthOutcome loggedIn = await auth.LoginAsync("alice", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
             loggedIn.Status.Should().Be(AuthStatus.Ok);
             loggedIn.AccountId.Should().Be(registered.AccountId);
 

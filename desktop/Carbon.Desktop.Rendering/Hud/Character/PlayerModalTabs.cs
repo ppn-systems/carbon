@@ -202,12 +202,12 @@ internal static class PlayerModalTabs
 
     public static void DrawWindowChromeSkin(
         SpriteBatch spriteBatch,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         in PlayerModalLayout layout) =>
         skin.DrawWindow(
             spriteBatch,
             new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH),
-            CarbonUiPalette.BorderOuter,
+            UiPalette.BorderOuter,
             bodyAlpha: 248);
 
     public static void DrawWindowChromeText(
@@ -219,12 +219,12 @@ internal static class PlayerModalTabs
         bool highlightBadge = false,
         float rightReservedWidth = 0f)
     {
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         spriteBatch.DrawOutlinedString(
             font,
             headerTitle,
             new Vector2(layout.ContentX, layout.Oy + MathF.Round(10f * layout.Scale)),
-            CarbonUiPalette.TextWarm,
+            UiPalette.TextWarm,
             black,
             1,
             layout.TitleScale);
@@ -238,7 +238,7 @@ internal static class PlayerModalTabs
                 font,
                 rightBadge,
                 new Vector2(bx, by),
-                highlightBadge ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted,
+                highlightBadge ? UiPalette.TextWarm : UiPalette.TextMuted,
                 black,
                 1,
                 layout.TextScale);
@@ -255,7 +255,7 @@ internal static class PlayerModalTabs
 
     public static void DrawBackToInventorySkin(
         SpriteBatch spriteBatch,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         in PlayerModalLayout layout,
         Vector2? mouseScreenPos)
     {
@@ -264,8 +264,8 @@ internal static class PlayerModalTabs
         skin.DrawButton(
             spriteBatch,
             in backBtn,
-            backHover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill,
-            backHover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
+            backHover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
+            backHover ? UiPalette.BorderActive : UiPalette.BorderOuter);
     }
 
     public static void DrawBackToInventoryText(
@@ -274,13 +274,13 @@ internal static class PlayerModalTabs
         in PlayerModalLayout layout)
     {
         RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
-        CarbonUiSkin.DrawCenteredText(
+        NineSliceUiSkin.DrawCenteredText(
             spriteBatch,
             uiFont,
-            CarbonUiSkin.TruncateToWidth(uiFont, Abstractions.Localization.GameText.Get("character.back_to_inventory"), backBtn.Width - MathF.Round(8f * layout.Scale), layout.TextScale),
+            NineSliceUiSkin.TruncateToWidth(uiFont, Abstractions.Localization.GameText.Get("character.back_to_inventory"), backBtn.Width - MathF.Round(8f * layout.Scale), layout.TextScale),
             in backBtn,
-            CarbonUiPalette.TextPrimary,
-            CarbonUiPalette.TextOutline,
+            UiPalette.TextPrimary,
+            UiPalette.TextOutline,
             layout.TextScale);
     }
 }

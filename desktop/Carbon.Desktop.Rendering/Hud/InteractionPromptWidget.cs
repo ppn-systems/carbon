@@ -34,15 +34,15 @@ internal static class InteractionPromptWidget
         _ => null,
     };
 
-    public static void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, BitmapFont font, in InteractionPrompt prompt)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, in InteractionPrompt prompt)
     {
         if (!TryLayout(font, in prompt, out RectangleF box, out RectangleF keyCap, out _, out _))
         {
             return;
         }
 
-        skin.DrawInset(spriteBatch, in box, CarbonUiPalette.WindowFill, CarbonUiPalette.BorderOuter);
-        skin.DrawInset(spriteBatch, in keyCap, CarbonUiPalette.SlotSelectedFill, CarbonUiPalette.BorderActive);
+        skin.DrawInset(spriteBatch, in box, UiPalette.WindowFill, UiPalette.BorderOuter);
+        skin.DrawInset(spriteBatch, in keyCap, UiPalette.SlotSelectedFill, UiPalette.BorderActive);
     }
 
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, in InteractionPrompt prompt)
@@ -52,8 +52,8 @@ internal static class InteractionPromptWidget
             return;
         }
 
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("interact.key"), in keyCap, CarbonUiPalette.TextWarm, CarbonUiPalette.TextOutline);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, label, in labelBounds, CarbonUiPalette.TextPrimary, CarbonUiPalette.TextOutline);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("interact.key"), in keyCap, UiPalette.TextWarm, UiPalette.TextOutline);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in labelBounds, UiPalette.TextPrimary, UiPalette.TextOutline);
     }
 
     private static bool TryLayout(BitmapFont font, in InteractionPrompt prompt, out RectangleF box, out RectangleF keyCap, out RectangleF labelBounds, out string label)

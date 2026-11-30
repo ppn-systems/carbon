@@ -148,7 +148,7 @@ internal sealed class CraftingModalWidget
 
     public void DrawSkin(
         SpriteBatch spriteBatch,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         IWorldInventoryView world,
         int viewportWidth,
         int viewportHeight,
@@ -163,35 +163,35 @@ internal sealed class CraftingModalWidget
 
         RectangleF leftPane = GetLeftPaneRect(in layout);
         RectangleF rightPane = GetRightPaneRect(in layout);
-        skin.DrawCard(spriteBatch, in leftPane, CarbonUiPalette.BorderSubtle, bodyAlpha: 236);
-        skin.DrawCard(spriteBatch, in rightPane, CarbonUiPalette.BorderSubtle, bodyAlpha: 236);
+        skin.DrawCard(spriteBatch, in leftPane, UiPalette.BorderSubtle, bodyAlpha: 236);
+        skin.DrawCard(spriteBatch, in rightPane, UiPalette.BorderSubtle, bodyAlpha: 236);
 
         for (int t = 0; t < s_tabLabels.Length; t++)
         {
             RectangleF tRect = GetFilterTabRect(in layout, t);
             bool active = t == _activeTab;
             bool hover = mouseScreenPos.HasValue && tRect.Contains(mouseScreenPos.Value);
-            ColorRgba fill = active ? CarbonUiPalette.SlotSelectedFill : (hover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
-            ColorRgba border = active ? CarbonUiPalette.BorderActive : (hover ? CarbonUiPalette.BorderOuter : CarbonUiPalette.BorderSubtle);
+            ColorRgba fill = active ? UiPalette.SlotSelectedFill : (hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
+            ColorRgba border = active ? UiPalette.BorderActive : (hover ? UiPalette.BorderOuter : UiPalette.BorderSubtle);
             skin.DrawButton(spriteBatch, in tRect, fill, border);
         }
 
         RectangleF filterRect = GetCraftableFilterRect(in layout);
         bool filterHover = mouseScreenPos.HasValue && filterRect.Contains(mouseScreenPos.Value);
         ColorRgba filterFill = _craftableOnly
-            ? (filterHover ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill)
-            : (filterHover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
+            ? (filterHover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill)
+            : (filterHover ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
         ColorRgba filterBorder = _craftableOnly
-            ? CarbonUiPalette.ConfirmBorder
-            : (filterHover ? CarbonUiPalette.BorderOuter : CarbonUiPalette.BorderSubtle);
+            ? UiPalette.ConfirmBorder
+            : (filterHover ? UiPalette.BorderOuter : UiPalette.BorderSubtle);
         skin.DrawButton(spriteBatch, in filterRect, filterFill, filterBorder);
 
         RectangleF scrollUp = GetScrollUpRect(in layout);
         RectangleF scrollDown = GetScrollDownRect(in layout);
         bool upHover = mouseScreenPos.HasValue && scrollUp.Contains(mouseScreenPos.Value);
         bool downHover = mouseScreenPos.HasValue && scrollDown.Contains(mouseScreenPos.Value);
-        skin.DrawButton(spriteBatch, in scrollUp, upHover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill, upHover ? CarbonUiPalette.BorderOuter : CarbonUiPalette.BorderSubtle);
-        skin.DrawButton(spriteBatch, in scrollDown, downHover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill, downHover ? CarbonUiPalette.BorderOuter : CarbonUiPalette.BorderSubtle);
+        skin.DrawButton(spriteBatch, in scrollUp, upHover ? UiPalette.SlotHoverFill : UiPalette.CardFill, upHover ? UiPalette.BorderOuter : UiPalette.BorderSubtle);
+        skin.DrawButton(spriteBatch, in scrollDown, downHover ? UiPalette.SlotHoverFill : UiPalette.CardFill, downHover ? UiPalette.BorderOuter : UiPalette.BorderSubtle);
 
         ReadOnlySpan<CraftingRecipe> recipes = world.Items.Rules.Recipes.All;
         int totalMatches = this.CountMatches(world.Items.Rules, slots, recipes);
@@ -221,15 +221,15 @@ internal sealed class CraftingModalWidget
             bool canCraft = PlayerInventoryLayout.CanCraft(slots, rec);
             RectangleF rowRect = GetRecipeRowRect(in layout, shown);
             bool rowHover = mouseScreenPos.HasValue && rowRect.Contains(mouseScreenPos.Value);
-            ColorRgba rowFill = sel ? CarbonUiPalette.SlotSelectedFill : (rowHover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
+            ColorRgba rowFill = sel ? UiPalette.SlotSelectedFill : (rowHover ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
             ColorRgba rowBorder = sel
-                ? CarbonUiPalette.BorderActive
-                : (rowHover ? CarbonUiPalette.BorderOuter : (canCraft ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderSubtle));
+                ? UiPalette.BorderActive
+                : (rowHover ? UiPalette.BorderOuter : (canCraft ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle));
             skin.DrawSlot(spriteBatch, in rowRect, rowFill, rowBorder);
 
             float iconBox = MathF.Round(38f * s);
             RectangleF iconSocket = new(rowRect.X + MathF.Round(7f * s), rowRect.Y + MathF.Round(7f * s), iconBox, iconBox);
-            skin.DrawInset(spriteBatch, in iconSocket, CarbonUiPalette.WindowFill, sel ? CarbonUiPalette.BorderOuter : CarbonUiPalette.BorderSubtle);
+            skin.DrawInset(spriteBatch, in iconSocket, UiPalette.WindowFill, sel ? UiPalette.BorderOuter : UiPalette.BorderSubtle);
 
             matchIdx++;
             shown++;
@@ -241,13 +241,13 @@ internal sealed class CraftingModalWidget
             bool ready5 = PlayerInventoryLayout.CanCraft(slots, selectedRec, quantity: 5);
 
             RectangleF showcase = GetShowcaseCardRect(in layout);
-            skin.DrawInset(spriteBatch, in showcase, CarbonUiPalette.SlotFill, ready ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderSubtle);
+            skin.DrawInset(spriteBatch, in showcase, UiPalette.SlotFill, ready ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
 
             RectangleF outIconBox = GetOutputIconRect(in layout);
-            skin.DrawSlot(spriteBatch, in outIconBox, CarbonUiPalette.WindowFill, ready ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
+            skin.DrawSlot(spriteBatch, in outIconBox, UiPalette.WindowFill, ready ? UiPalette.BorderActive : UiPalette.BorderOuter);
 
             RectangleF statBar = GetStatStripRect(in layout);
-            skin.DrawInset(spriteBatch, in statBar, CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
+            skin.DrawInset(spriteBatch, in statBar, UiPalette.SlotFill, UiPalette.BorderSubtle);
 
             for (int k = 0; k < selectedRec.Ingredients.Count; k++)
             {
@@ -257,8 +257,8 @@ internal sealed class CraftingModalWidget
                 skin.DrawInset(
                     spriteBatch,
                     in ingCard,
-                    CarbonUiPalette.SlotFill,
-                    hasEnough ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.DangerBorder);
+                    UiPalette.SlotFill,
+                    hasEnough ? UiPalette.ConfirmBorder : UiPalette.DangerBorder);
             }
 
             RectangleF craft1Rect = GetCraft1ButtonRect(in layout);
@@ -269,13 +269,13 @@ internal sealed class CraftingModalWidget
             skin.DrawButton(
                 spriteBatch,
                 in craft1Rect,
-                ready ? (hover1 ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill) : CarbonUiPalette.SlotFill,
-                ready ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderSubtle);
+                ready ? (hover1 ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill) : UiPalette.SlotFill,
+                ready ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
             skin.DrawButton(
                 spriteBatch,
                 in craft5Rect,
-                ready5 ? (hover5 ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotSelectedFill) : CarbonUiPalette.SlotFill,
-                ready5 ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
+                ready5 ? (hover5 ? UiPalette.SlotHoverFill : UiPalette.SlotSelectedFill) : UiPalette.SlotFill,
+                ready5 ? UiPalette.BorderActive : UiPalette.BorderSubtle);
         }
     }
 
@@ -306,13 +306,13 @@ internal sealed class CraftingModalWidget
         {
             float trackX = scrollUp.X + MathF.Floor((scrollUp.Width - MathF.Round(6f * s)) * 0.5f);
             float trackW = MathF.Round(6f * s);
-            batch.FillRectangle(new RectangleF(trackX, trackTop, trackW, trackH), CarbonUiPalette.SlotFill);
+            batch.FillRectangle(new RectangleF(trackX, trackTop, trackW, trackH), UiPalette.SlotFill);
 
             float thumbFrac = totalMatches <= MaxVisibleCards ? 1f : Math.Clamp(MaxVisibleCards / (float)totalMatches, 0.16f, 1f);
             float thumbH = MathF.Max(MathF.Round(12f * s), MathF.Round(trackH * thumbFrac));
             float scrollPosFrac = maxScroll > 0 ? clampedOffset / (float)maxScroll : 0f;
             float thumbY = trackTop + ((trackH - thumbH) * scrollPosFrac);
-            ColorRgba thumbCol = totalMatches > MaxVisibleCards ? CarbonUiPalette.BorderOuter : CarbonUiPalette.BorderSubtle;
+            ColorRgba thumbCol = totalMatches > MaxVisibleCards ? UiPalette.BorderOuter : UiPalette.BorderSubtle;
             batch.FillRectangle(new RectangleF(trackX, thumbY, trackW, thumbH), thumbCol);
         }
 
@@ -337,7 +337,7 @@ internal sealed class CraftingModalWidget
             {
                 batch.FillRectangle(
                     new RectangleF(rowRect.X + (2f * s), rowRect.Y + (6f * s), MathF.Max(2f, 3f * s), rowRect.Height - (12f * s)),
-                    CarbonUiPalette.BorderActive);
+                    UiPalette.BorderActive);
             }
 
             if (art is not null && art.TryGetItem(rec.Output.ItemId, out CompiledItemVectorArt? rowArt))
@@ -350,7 +350,7 @@ internal sealed class CraftingModalWidget
             batch.FillCircle(
                 new Vector2(rowRect.Right - MathF.Round(10f * s), rowRect.Y + (rowRect.Height * 0.5f)),
                 3.2f * s,
-                canCraft ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderSubtle,
+                canCraft ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle,
                 12);
 
             matchIdx++;
@@ -393,7 +393,7 @@ internal sealed class CraftingModalWidget
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
 
@@ -413,19 +413,19 @@ internal sealed class CraftingModalWidget
         for (int t = 0; t < s_tabLabels.Length; t++)
         {
             RectangleF tRect = GetFilterTabRect(in layout, t);
-            ColorRgba tc = t == _activeTab ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary;
+            ColorRgba tc = t == _activeTab ? UiPalette.TextWarm : UiPalette.TextPrimary;
             float tabScale = 0.86f * layout.TextScale;
-            string tabText = CarbonUiSkin.TruncateToWidth(font, GameText.Get(s_tabLabels[t]), tRect.Width - MathF.Round(6f * s), tabScale);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, tabText, in tRect, tc, black, tabScale);
+            string tabText = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(s_tabLabels[t]), tRect.Width - MathF.Round(6f * s), tabScale);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, tabText, in tRect, tc, black, tabScale);
         }
 
         RectangleF filterRect = GetCraftableFilterRect(in layout);
         float filterScale = 0.86f * layout.TextScale;
-        string filterLabel = CarbonUiSkin.TruncateToWidth(font, GameText.Get(_craftableOnly ? "craft.filter.ready" : "craft.filter.all"), filterRect.Width - MathF.Round(6f * s), filterScale);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, filterLabel, in filterRect, _craftableOnly ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.TextPrimary, black, filterScale);
+        string filterLabel = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(_craftableOnly ? "craft.filter.ready" : "craft.filter.all"), filterRect.Width - MathF.Round(6f * s), filterScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, filterLabel, in filterRect, _craftableOnly ? UiPalette.ConfirmBorder : UiPalette.TextPrimary, black, filterScale);
 
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, "^", GetScrollUpRect(in layout), CarbonUiPalette.TextPrimary, black, layout.TextScale);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, "v", GetScrollDownRect(in layout), CarbonUiPalette.TextPrimary, black, layout.TextScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "^", GetScrollUpRect(in layout), UiPalette.TextPrimary, black, layout.TextScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "v", GetScrollDownRect(in layout), UiPalette.TextPrimary, black, layout.TextScale);
 
         int matchIdx = 0;
         int shown = 0;
@@ -447,11 +447,11 @@ internal sealed class CraftingModalWidget
             bool canCraft = PlayerInventoryLayout.CanCraft(slots, rec);
             float textX = rowRect.X + MathF.Round(52f * s);
             float textMaxW = rowRect.Width - MathF.Round(70f * s);
-            string outName = CarbonUiSkin.TruncateToWidth(font, _text.RowName(shown, world.Items.GetDisplayName(rec.Output.ItemId), rec.Output.Quantity), textMaxW, layout.TextScale);
-            spriteBatch.DrawOutlinedString(font, outName, new Vector2(textX, rowRect.Y + MathF.Round(7f * s)), canCraft ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, black, 1, layout.TextScale);
+            string outName = NineSliceUiSkin.TruncateToWidth(font, _text.RowName(shown, world.Items.GetDisplayName(rec.Output.ItemId), rec.Output.Quantity), textMaxW, layout.TextScale);
+            spriteBatch.DrawOutlinedString(font, outName, new Vector2(textX, rowRect.Y + MathF.Round(7f * s)), canCraft ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 1, layout.TextScale);
 
-            string summaryTag = CarbonUiSkin.TruncateToWidth(font, _text.ShortTag(shown, world.Items.Rules, rec.Output.ItemId), textMaxW, layout.TextScale);
-            spriteBatch.DrawOutlinedString(font, summaryTag, new Vector2(textX, rowRect.Y + MathF.Round(29f * s)), CarbonUiPalette.TextMuted, black, 1, layout.TextScale);
+            string summaryTag = NineSliceUiSkin.TruncateToWidth(font, _text.ShortTag(shown, world.Items.Rules, rec.Output.ItemId), textMaxW, layout.TextScale);
+            spriteBatch.DrawOutlinedString(font, summaryTag, new Vector2(textX, rowRect.Y + MathF.Round(29f * s)), UiPalette.TextMuted, black, 1, layout.TextScale);
 
             matchIdx++;
             shown++;
@@ -460,12 +460,12 @@ internal sealed class CraftingModalWidget
         if (shown == 0)
         {
             RectangleF leftPane = GetLeftPaneRect(in layout);
-            CarbonUiSkin.DrawCenteredText(
+            NineSliceUiSkin.DrawCenteredText(
                 spriteBatch,
                 font,
-                CarbonUiSkin.TruncateToWidth(font, GameText.Get("craft.no_recipes"), leftPane.Width - MathF.Round(28f * s), layout.TextScale),
+                NineSliceUiSkin.TruncateToWidth(font, GameText.Get("craft.no_recipes"), leftPane.Width - MathF.Round(28f * s), layout.TextScale),
                 in leftPane,
-                CarbonUiPalette.TextMuted,
+                UiPalette.TextMuted,
                 black,
                 layout.TextScale);
         }
@@ -481,17 +481,17 @@ internal sealed class CraftingModalWidget
 
             float headerX = outBox.Right + MathF.Round(10f * s);
             float headerMaxW = showcase.Right - headerX - MathF.Round(10f * s);
-            string title = CarbonUiSkin.TruncateToWidth(font, _text.Title(world.Items.GetDisplayName(outId), selectedRec.Output.Quantity), headerMaxW, layout.TitleScale);
-            spriteBatch.DrawOutlinedString(font, title, new Vector2(headerX, showcase.Y + MathF.Round(11f * s)), CarbonUiPalette.TextWarm, black, 1, layout.TitleScale);
+            string title = NineSliceUiSkin.TruncateToWidth(font, _text.Title(world.Items.GetDisplayName(outId), selectedRec.Output.Quantity), headerMaxW, layout.TitleScale);
+            spriteBatch.DrawOutlinedString(font, title, new Vector2(headerX, showcase.Y + MathF.Round(11f * s)), UiPalette.TextWarm, black, 1, layout.TitleScale);
 
-            string requirement = CarbonUiSkin.TruncateToWidth(font, _text.Requirement(owned, selectedRec), headerMaxW, layout.TextScale);
-            spriteBatch.DrawOutlinedString(font, requirement, new Vector2(headerX, showcase.Y + MathF.Round(42f * s)), CarbonUiPalette.TextMuted, black, 1, layout.TextScale);
+            string requirement = NineSliceUiSkin.TruncateToWidth(font, _text.Requirement(owned, selectedRec), headerMaxW, layout.TextScale);
+            spriteBatch.DrawOutlinedString(font, requirement, new Vector2(headerX, showcase.Y + MathF.Round(42f * s)), UiPalette.TextMuted, black, 1, layout.TextScale);
 
-            string detailStats = CarbonUiSkin.TruncateToWidth(font, _text.DetailedStats(world.Items.Rules, outId), statBar.Width - MathF.Round(16f * s), layout.TextScale);
-            spriteBatch.DrawOutlinedString(font, detailStats, new Vector2(statBar.X + MathF.Round(10f * s), statBar.Y + MathF.Round(5f * s)), CarbonUiPalette.TextPrimary, black, 1, layout.TextScale);
+            string detailStats = NineSliceUiSkin.TruncateToWidth(font, _text.DetailedStats(world.Items.Rules, outId), statBar.Width - MathF.Round(16f * s), layout.TextScale);
+            spriteBatch.DrawOutlinedString(font, detailStats, new Vector2(statBar.X + MathF.Round(10f * s), statBar.Y + MathF.Round(5f * s)), UiPalette.TextPrimary, black, 1, layout.TextScale);
 
             float detailPad = MathF.Round(12f * s);
-            spriteBatch.DrawOutlinedString(font, GameText.Get("craft.ingredients"), new Vector2(rightPane.X + detailPad, statBar.Bottom + MathF.Round(8f * s)), CarbonUiPalette.TextWarm, black, 1, layout.TextScale);
+            spriteBatch.DrawOutlinedString(font, GameText.Get("craft.ingredients"), new Vector2(rightPane.X + detailPad, statBar.Bottom + MathF.Round(8f * s)), UiPalette.TextWarm, black, 1, layout.TextScale);
 
             for (int k = 0; k < selectedRec.Ingredients.Count; k++)
             {
@@ -502,9 +502,9 @@ internal sealed class CraftingModalWidget
                 float textY = ingCard.Y + MathF.Max(0f, (ingCard.Height * 0.5f) - MathF.Round(9f * s));
                 spriteBatch.DrawOutlinedString(
                     font,
-                    CarbonUiSkin.TruncateToWidth(font, world.Items.GetDisplayName(ing.ItemId), ingCard.Width - MathF.Round(96f * s), layout.TextScale),
+                    NineSliceUiSkin.TruncateToWidth(font, world.Items.GetDisplayName(ing.ItemId), ingCard.Width - MathF.Round(96f * s), layout.TextScale),
                     new Vector2(ingCard.X + MathF.Round(38f * s), textY),
-                    CarbonUiPalette.TextPrimary,
+                    UiPalette.TextPrimary,
                     black,
                     1,
                     layout.TextScale);
@@ -514,7 +514,7 @@ internal sealed class CraftingModalWidget
                     font,
                     countStr,
                     new Vector2(ingCard.Right - cSize.Width - MathF.Round(10f * s), textY),
-                    ok ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.DangerBorder,
+                    ok ? UiPalette.ConfirmBorder : UiPalette.DangerBorder,
                     black,
                     1,
                     layout.TextScale);
@@ -522,20 +522,20 @@ internal sealed class CraftingModalWidget
 
             bool ready = PlayerInventoryLayout.CanCraft(slots, selectedRec);
             bool ready5 = PlayerInventoryLayout.CanCraft(slots, selectedRec, quantity: 5);
-            CarbonUiSkin.DrawCenteredText(
+            NineSliceUiSkin.DrawCenteredText(
                 spriteBatch,
                 font,
                 GameText.Get("craft.craft_one"),
                 GetCraft1ButtonRect(in layout),
-                ready ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted,
+                ready ? UiPalette.TextPrimary : UiPalette.TextMuted,
                 black,
                 layout.TextScale);
-            CarbonUiSkin.DrawCenteredText(
+            NineSliceUiSkin.DrawCenteredText(
                 spriteBatch,
                 font,
                 GameText.Get("craft.craft_five"),
                 GetCraft5ButtonRect(in layout),
-                ready5 ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted,
+                ready5 ? UiPalette.TextPrimary : UiPalette.TextMuted,
                 black,
                 layout.TextScale);
         }

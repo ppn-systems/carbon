@@ -35,7 +35,7 @@ using Carbon.Items.Races;
 namespace Carbon.Desktop.Scenes;
 
 /// <summary>
-/// Two-mode Hero Roster &amp; Character Creator scene framed with standardized 9-slice <see cref="CarbonUiSkin"/>,
+/// Two-mode Hero Roster &amp; Character Creator scene framed with standardized 9-slice <see cref="NineSliceUiSkin"/>,
 /// featuring 4-direction live hero turntable, a classless fresh-start note (ADR-030),
 /// and appearance trait customization.
 /// </summary>
@@ -55,7 +55,7 @@ public sealed class CharacterSelectScene : GameScene
     private readonly RectangleF[] _slotBounds = new RectangleF[CharacterRoster.MaxHeroes];
 
     private GeometryBatch? _geometryBatch;
-    private CarbonUiSkin? _uiSkin;
+    private NineSliceUiSkin? _uiSkin;
     private IVectorArtStore? _vectorArt;
     private IInputState? _boundInput;
 
@@ -134,12 +134,12 @@ public sealed class CharacterSelectScene : GameScene
         base.Load(context);
 
         _geometryBatch = new GeometryBatch(context.Device);
-        _uiSkin = CarbonUiSkin.Load(context.Device);
+        _uiSkin = NineSliceUiSkin.Load(context.Device);
         IGraphicsDevice device = context.Device;
         _flow.Ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
         _flow.Ui.ReloadChoice();
         this.ApplyScale(context.WindowWidth, context.WindowHeight);
-        _vectorArt = CarbonVectorArtLibrary.LoadOrDefault();
+        _vectorArt = VectorArtLibrary.LoadOrDefault();
     }
 
     /// <inheritdoc/>
@@ -327,9 +327,9 @@ public sealed class CharacterSelectScene : GameScene
 
         // Pass 2: Standardized 9-Slice Windows, Cards, Hero Slots & Buttons
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
-        _uiSkin.DrawWindow(spriteBatch, in mainCard, CarbonUiPalette.BorderOuter, bodyAlpha: 242);
-        _uiSkin.DrawCard(spriteBatch, in stageCard, CarbonUiPalette.BorderSubtle, bodyAlpha: 234);
-        _uiSkin.DrawCard(spriteBatch, in rightCard, CarbonUiPalette.BorderSubtle, bodyAlpha: 234);
+        _uiSkin.DrawWindow(spriteBatch, in mainCard, UiPalette.BorderOuter, bodyAlpha: 242);
+        _uiSkin.DrawCard(spriteBatch, in stageCard, UiPalette.BorderSubtle, bodyAlpha: 234);
+        _uiSkin.DrawCard(spriteBatch, in rightCard, UiPalette.BorderSubtle, bodyAlpha: 234);
 
         if (_isCreatorMode)
         {
@@ -341,13 +341,13 @@ public sealed class CharacterSelectScene : GameScene
             {
                 bool occupied = i < _roster.Count;
                 bool sel = occupied && i == _roster.SelectedIndex;
-                ColorRgba border = sel ? CarbonUiPalette.BorderActive : i == _hoveredSlot ? MenuPalette.HoverBorder : CarbonUiPalette.BorderSubtle;
-                ColorRgba body = sel ? CarbonUiPalette.SlotSelectedFill : new ColorRgba(CarbonUiPalette.SlotFill.R, CarbonUiPalette.SlotFill.G, CarbonUiPalette.SlotFill.B, occupied ? (byte)234 : (byte)175);
+                ColorRgba border = sel ? UiPalette.BorderActive : i == _hoveredSlot ? MenuPalette.HoverBorder : UiPalette.BorderSubtle;
+                ColorRgba body = sel ? UiPalette.SlotSelectedFill : new ColorRgba(UiPalette.SlotFill.R, UiPalette.SlotFill.G, UiPalette.SlotFill.B, occupied ? (byte)234 : (byte)175);
                 _uiSkin.DrawPanel(spriteBatch, UiPanelStyle.DoubleCard, in _slotBounds[i], body, border);
                 if (occupied)
                 {
                     RectangleF pBox = new(_slotBounds[i].X + 10f, _slotBounds[i].Y + 12f, 52f, 52f);
-                    _uiSkin.DrawSlot(spriteBatch, in pBox, CarbonUiPalette.SlotFill, sel ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
+                    _uiSkin.DrawSlot(spriteBatch, in pBox, UiPalette.SlotFill, sel ? UiPalette.BorderActive : UiPalette.BorderOuter);
                 }
             }
 
@@ -361,7 +361,7 @@ public sealed class CharacterSelectScene : GameScene
 
         _stage.DrawSkins(spriteBatch, _uiSkin);
         _logoutButton.DrawSkin(spriteBatch, _uiSkin);
-        _uiSkin.DrawInset(spriteBatch, in statusPill, CarbonUiPalette.SlotFill, _requests.StatusIsError ? CarbonUiPalette.DangerBorder : CarbonUiPalette.BorderSubtle);
+        _uiSkin.DrawInset(spriteBatch, in statusPill, UiPalette.SlotFill, _requests.StatusIsError ? UiPalette.DangerBorder : UiPalette.BorderSubtle);
         spriteBatch.End();
 
         // Pass 3: Live Vector Hero Pedestal, Portraits & Cursor
@@ -386,7 +386,7 @@ public sealed class CharacterSelectScene : GameScene
                 // An empty slot invites a new hero: a "+" where the portrait would be.
                 RectangleF b = _slotBounds[i];
                 Vector2 c = new(b.X + 36f, b.Y + 38f);
-                ColorRgba plus = i == _hoveredSlot ? CarbonUiPalette.BorderActive : MenuPalette.Icon;
+                ColorRgba plus = i == _hoveredSlot ? UiPalette.BorderActive : MenuPalette.Icon;
                 _geometryBatch.FillRectangle(new RectangleF(c.X - 9f, c.Y - 1.5f, 18f, 3f), plus);
                 _geometryBatch.FillRectangle(new RectangleF(c.X - 1.5f, c.Y - 9f, 3f, 18f), plus);
             }
@@ -427,12 +427,12 @@ public sealed class CharacterSelectScene : GameScene
 
         // Pass 4: Text & Typography
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
 
         string header = _isCreatorMode
             ? GameText.Get("character.header.creator")
             : _headerText.Format("character.header.roster", new TextArg("count", _roster.Count), new TextArg("max", CharacterRoster.MaxHeroes));
-        spriteBatch.DrawOutlinedString(font, header, new Vector2(ox + 22f, oy + 18f), CarbonUiPalette.TextWarm, black, 2, 1.5f);
+        spriteBatch.DrawOutlinedString(font, header, new Vector2(ox + 22f, oy + 18f), UiPalette.TextWarm, black, 2, 1.5f);
 
         _stage.DrawTexts(spriteBatch, font, in stageCard);
 
@@ -448,29 +448,29 @@ public sealed class CharacterSelectScene : GameScene
                 if (i < _roster.Count)
                 {
                     CharacterRosterEntry c = _roster.Heroes[i];
-                    ColorRgba nc = i == _roster.SelectedIndex ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary;
-                    spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, c.Name, b.Width - 82f, 1.25f), new Vector2(b.X + 70f, b.Y + 14f), nc, black, 1, 1.25f);
+                    ColorRgba nc = i == _roster.SelectedIndex ? UiPalette.TextWarm : UiPalette.TextPrimary;
+                    spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, c.Name, b.Width - 82f, 1.25f), new Vector2(b.X + 70f, b.Y + 14f), nc, black, 1, 1.25f);
                     string rowSubtitle = c.Class == HeroArchetypeClass.None
                         ? _rosterRowText[i].Format("hud.level", new TextArg("level", c.Level))
                         : _rosterRowText[i].Format("character.roster_row", new TextArg("class", GameText.ClassName(c.Class)), new TextArg("level", c.Level));
-                    spriteBatch.DrawOutlinedString(font, rowSubtitle, new Vector2(b.X + 70f, b.Y + 42f), CarbonUiPalette.TextMuted, black, 1, 1f);
+                    spriteBatch.DrawOutlinedString(font, rowSubtitle, new Vector2(b.X + 70f, b.Y + 42f), UiPalette.TextMuted, black, 1, 1f);
                 }
                 else
                 {
-                    spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, GameText.Get("character.empty_slot"), b.Width - 82f, 1f), new Vector2(b.X + 70f, b.Y + 30f), i == _hoveredSlot ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted, black, 1, 1f);
+                    spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, GameText.Get("character.empty_slot"), b.Width - 82f, 1f), new Vector2(b.X + 70f, b.Y + 30f), i == _hoveredSlot ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1, 1f);
                 }
             }
 
-            spriteBatch.DrawOutlinedString(font, GameText.Get("character.dossier"), new Vector2(rightCard.X + 16f, rightCard.Y + 14f), CarbonUiPalette.TextWarm, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, GameText.Get("character.dossier"), new Vector2(rightCard.X + 16f, rightCard.Y + 14f), UiPalette.TextWarm, black, 1, 1f);
             if (_roster.HasSelection)
             {
                 CharacterRosterEntry sel = _roster.Heroes[_roster.SelectedIndex];
-                spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, sel.Name.ToUpperInvariant(), rightCard.Width - 32f, 1.5f), new Vector2(rightCard.X + 16f, rightCard.Y + 44f), CarbonUiPalette.TextPrimary, black, 1, 1.5f);
+                spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, sel.Name.ToUpperInvariant(), rightCard.Width - 32f, 1.5f), new Vector2(rightCard.X + 16f, rightCard.Y + 44f), UiPalette.TextPrimary, black, 1, 1.5f);
                 string dossierLine = sel.Class == HeroArchetypeClass.None
                     ? _dossierText.Format("character.dossier_line_basic", new TextArg("level", sel.Level), new TextArg("tier", sel.ZoneTier))
                     : _dossierText.Format("character.dossier_line", new TextArg("class", GameText.ClassName(sel.Class)), new TextArg("level", sel.Level), new TextArg("tier", sel.ZoneTier));
-                spriteBatch.DrawOutlinedString(font, dossierLine, new Vector2(rightCard.X + 16f, rightCard.Y + 78f), CarbonUiPalette.TextWarm, black, 1, 1f);
-                spriteBatch.DrawOutlinedString(font, _positionText.Format("character.position", new TextArg("x", (int)sel.PositionX), new TextArg("y", (int)sel.PositionY)), new Vector2(rightCard.X + 16f, rightCard.Y + 102f), CarbonUiPalette.TextMuted, black, 1, 1f);
+                spriteBatch.DrawOutlinedString(font, dossierLine, new Vector2(rightCard.X + 16f, rightCard.Y + 78f), UiPalette.TextWarm, black, 1, 1f);
+                spriteBatch.DrawOutlinedString(font, _positionText.Format("character.position", new TextArg("x", (int)sel.PositionX), new TextArg("y", (int)sel.PositionY)), new Vector2(rightCard.X + 16f, rightCard.Y + 102f), UiPalette.TextMuted, black, 1, 1f);
             }
 
             if (_roster.HasFreeSlot)
@@ -484,8 +484,8 @@ public sealed class CharacterSelectScene : GameScene
         _stage.DrawTexts(spriteBatch, font, in stageCard);
         _logoutButton.DrawText(spriteBatch, font);
 
-        ColorRgba statusColor = _requests.StatusIsError ? MenuPalette.ErrorText : CarbonUiPalette.TextPrimary;
-        string status = CarbonUiSkin.TruncateToWidth(font, _requests.StatusMessage, statusPill.Width - 20f, 1f);
+        ColorRgba statusColor = _requests.StatusIsError ? MenuPalette.ErrorText : UiPalette.TextPrimary;
+        string status = NineSliceUiSkin.TruncateToWidth(font, _requests.StatusMessage, statusPill.Width - 20f, 1f);
         spriteBatch.DrawOutlinedString(font, status, new Vector2(statusPill.X + 10f, statusPill.Y + 7f), statusColor, black, 1, 1f);
         spriteBatch.End();
 

@@ -112,7 +112,7 @@ public sealed partial class MultiplayerSession
             using PacketScope<AuthRegister> lease = PacketFactory<AuthRegister>.Acquire();
             lease.Value.Username = trimmedUser;
             lease.Value.Password = password;
-            lease.Value.ClientProtocolVersion = CarbonProtocol.Version;
+            lease.Value.ClientProtocolVersion = WireProtocol.Version;
 
             using AuthResult result = await tcp.RequestAsync<AuthResult>(
                 lease.Value,
@@ -525,7 +525,7 @@ public sealed partial class MultiplayerSession
         using PacketScope<AuthLogin> lease = PacketFactory<AuthLogin>.Acquire();
         lease.Value.Username = username;
         lease.Value.Password = password;
-        lease.Value.ClientProtocolVersion = CarbonProtocol.Version;
+        lease.Value.ClientProtocolVersion = WireProtocol.Version;
         return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
     }
 
@@ -533,7 +533,7 @@ public sealed partial class MultiplayerSession
     {
         using PacketScope<TokenSignInRequest> lease = PacketFactory<TokenSignInRequest>.Acquire();
         lease.Value.Token = token;
-        lease.Value.ClientProtocolVersion = CarbonProtocol.Version;
+        lease.Value.ClientProtocolVersion = WireProtocol.Version;
         try
         {
             return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);

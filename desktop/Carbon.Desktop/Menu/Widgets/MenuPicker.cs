@@ -95,7 +95,7 @@ internal sealed class MenuPicker
         return _next.Update(mousePos, leftDown, leftPressed, dt) && this.Step(1) ? 1 : 0;
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         ArgumentNullException.ThrowIfNull(skin);
         _prev.DrawSkin(spriteBatch, skin);
@@ -108,7 +108,7 @@ internal sealed class MenuPicker
         ArgumentNullException.ThrowIfNull(batch);
         _prev.DrawOverlay(batch);
         _next.DrawOverlay(batch);
-        ColorRgba arrow = this.IsEnabled ? CarbonUiPalette.TextPrimary : MenuPalette.DisabledText;
+        ColorRgba arrow = this.IsEnabled ? UiPalette.TextPrimary : MenuPalette.DisabledText;
         DrawArrow(batch, this.PrevBounds, left: true, arrow);
         DrawArrow(batch, this.NextBounds, left: false, arrow);
         if (this.IsFocused)
@@ -120,14 +120,14 @@ internal sealed class MenuPicker
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font)
     {
         ArgumentNullException.ThrowIfNull(font);
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         float ty = MathF.Floor(this.Bounds.Y + ((this.Bounds.Height - font.LineHeight) * 0.5f));
         TextMeasureOutcome im = font.MeasureString(this.IndexText, TextLayoutOptions.Default, 1f);
         float indexX = MathF.Floor(this.NextBounds.X - 8f - im.Width);
         float textX = this.PrevBounds.Right + 8f;
-        string text = CarbonUiSkin.TruncateToWidth(font, this.Text, indexX - textX - 8f, 1f);
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(textX, ty), this.IsFocused ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary, black, 1, 1f);
-        spriteBatch.DrawOutlinedString(font, this.IndexText, new Vector2(indexX, ty), CarbonUiPalette.TextMuted, black, 1, 1f);
+        string text = NineSliceUiSkin.TruncateToWidth(font, this.Text, indexX - textX - 8f, 1f);
+        spriteBatch.DrawOutlinedString(font, text, new Vector2(textX, ty), this.IsFocused ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, this.IndexText, new Vector2(indexX, ty), UiPalette.TextMuted, black, 1, 1f);
     }
 
     private static void DrawArrow(GeometryBatch batch, in RectangleF b, bool left, ColorRgba color)

@@ -97,7 +97,7 @@ internal static class AirshipFlightCutscene
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, caption, pill, s_captionText with { A = alpha }, s_captionOutline with { A = alpha }, 1.05f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, caption, pill, s_captionText with { A = alpha }, s_captionOutline with { A = alpha }, 1.05f);
         spriteBatch.End();
     }
 

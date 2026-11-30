@@ -178,7 +178,7 @@ internal sealed class ClassSkillsModalWidget
 
     public void DrawSkin(
         SpriteBatch spriteBatch,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         IWorldCombatView world,
         int viewportWidth,
         int viewportHeight,
@@ -193,7 +193,7 @@ internal sealed class ClassSkillsModalWidget
         PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout);
         PlayerModalTabs.DrawBackToInventorySkin(spriteBatch, skin, in layout, mouseScreenPos);
         RectangleF contentCard = new(layout.ContentX, layout.ContentY, layout.ContentW, layout.ContentH);
-        skin.DrawCard(spriteBatch, in contentCard, CarbonUiPalette.BorderSubtle, bodyAlpha: 236);
+        skin.DrawCard(spriteBatch, in contentCard, UiPalette.BorderSubtle, bodyAlpha: 236);
 
         for (int t = 0; t < 2; t++)
         {
@@ -204,8 +204,8 @@ internal sealed class ClassSkillsModalWidget
             skin.DrawButton(
                 spriteBatch,
                 in tabRect,
-                activeTab ? CarbonUiPalette.ConfirmFill : (tabHover ? CarbonUiPalette.CardFill : CarbonUiPalette.SlotFill),
-                activeTab ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
+                activeTab ? UiPalette.ConfirmFill : (tabHover ? UiPalette.CardFill : UiPalette.SlotFill),
+                activeTab ? UiPalette.BorderActive : UiPalette.BorderSubtle);
         }
 
         ushort unspent = world.LocalUnspentSkillPoints;
@@ -219,11 +219,11 @@ internal sealed class ClassSkillsModalWidget
 
             ColorRgba border = isSelected
                 ? new ColorRgba(56, 189, 248, 255)
-                : (rank > 0 ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
-            skin.DrawInset(spriteBatch, in cardRect, CarbonUiPalette.SlotFill, border);
+                : (rank > 0 ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+            skin.DrawInset(spriteBatch, in cardRect, UiPalette.SlotFill, border);
 
             RectangleF iconSocket = new(cardRect.X + MathF.Round(8f * s), cardRect.Y + MathF.Round(12f * s), iconSize, iconSize);
-            skin.DrawSlot(spriteBatch, in iconSocket, CarbonUiPalette.WindowFill, CarbonUiPalette.BorderOuter);
+            skin.DrawSlot(spriteBatch, in iconSocket, UiPalette.WindowFill, UiPalette.BorderOuter);
 
             RectangleF btnRect = ClassSkillsLayout.GetUpgradeButtonRect(in layout, i);
             bool canUnlockPassive = rank == 0 && skill.IsPassive && world.LocalPlayerLevel >= skill.MinLevel;
@@ -233,13 +233,13 @@ internal sealed class ClassSkillsModalWidget
             skin.DrawButton(
                 spriteBatch,
                 in btnRect,
-                canAct ? (hover ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill) : CarbonUiPalette.SlotFill,
-                canAct ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderSubtle);
+                canAct ? (hover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill) : UiPalette.SlotFill,
+                canAct ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
         }
 
         // Bottom 9-slot Active Bar strip (or passive mastery info banner)
         RectangleF strip = ClassSkillsLayout.GetBarStripRect(in layout);
-        skin.DrawInset(spriteBatch, in strip, CarbonUiPalette.WindowFill, CarbonUiPalette.BorderOuter);
+        skin.DrawInset(spriteBatch, in strip, UiPalette.WindowFill, UiPalette.BorderOuter);
         if (!_showPassives)
         {
             for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
@@ -247,8 +247,8 @@ internal sealed class ClassSkillsModalWidget
                 RectangleF slotRect = ClassSkillsLayout.GetBarSlotRect(in layout, b);
                 bool hasSkill = _equippedSlots[b] != 0;
                 bool hover = mouseScreenPos.HasValue && slotRect.Contains(mouseScreenPos.Value);
-                ColorRgba bdr = hover ? CarbonUiPalette.TextWarm : (hasSkill ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
-                skin.DrawSlot(spriteBatch, in slotRect, hasSkill ? CarbonUiPalette.CardFill : CarbonUiPalette.SlotFill, bdr);
+                ColorRgba bdr = hover ? UiPalette.TextWarm : (hasSkill ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+                skin.DrawSlot(spriteBatch, in slotRect, hasSkill ? UiPalette.CardFill : UiPalette.SlotFill, bdr);
             }
         }
     }
@@ -310,7 +310,7 @@ internal sealed class ClassSkillsModalWidget
             bool isPassiveTab = t == 1;
             bool activeTab = isPassiveTab == _showPassives;
             string tabTxt = GameText.Get(t == 0 ? "hud.skills.tab_active" : "hud.skills.tab_passive");
-            CarbonUiSkin.DrawCenteredText(spriteBatch, uiFont, tabTxt, in tabRect, activeTab ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, CarbonUiPalette.TextOutline, 0.80f * layout.TextScale);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, uiFont, tabTxt, in tabRect, activeTab ? UiPalette.TextPrimary : UiPalette.TextMuted, UiPalette.TextOutline, 0.80f * layout.TextScale);
         }
 
         ushort sp = world.LocalUnspentSkillPoints;
@@ -328,7 +328,7 @@ internal sealed class ClassSkillsModalWidget
             rightReservedWidth: backBtn.Width + MathF.Round(12f * s));
         PlayerModalTabs.DrawBackToInventoryText(spriteBatch, uiFont, in layout);
 
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             SkillDefinition skill = _skills[i];
@@ -343,7 +343,7 @@ internal sealed class ClassSkillsModalWidget
 
             spriteBatch.DrawOutlinedString(
                 arcaneFont,
-                CarbonUiSkin.TruncateToWidth(
+                NineSliceUiSkin.TruncateToWidth(
                     arcaneFont,
                     _rankLines[i].Format(
                         "hud.skills.rank_line",
@@ -353,7 +353,7 @@ internal sealed class ClassSkillsModalWidget
                     maxTitleW,
                     titleScale),
                 new Vector2(textX, cardRect.Y + MathF.Round(6f * s)),
-                rank > 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary,
+                rank > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary,
                 black,
                 1,
                 titleScale);
@@ -410,12 +410,12 @@ internal sealed class ClassSkillsModalWidget
                 detailMaxW,
                 in wrap,
                 detailScale,
-                CarbonUiPalette.TextMuted,
+                UiPalette.TextMuted,
                 black,
                 0f);
 
             ResolveCardActionButton(world, skill, rank, out string btnTxt, out bool activeBtn);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, uiFont, btnTxt, in btnRect, activeBtn ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, black, 0.78f * layout.TextScale);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, uiFont, btnTxt, in btnRect, activeBtn ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 0.78f * layout.TextScale);
         }
 
         RectangleF strip = ClassSkillsLayout.GetBarStripRect(in layout);
@@ -423,12 +423,12 @@ internal sealed class ClassSkillsModalWidget
             ? strip.Width - MathF.Round(20f * s)
             : MathF.Max(60f, ClassSkillsLayout.GetBarSlotRect(in layout, 0).X - strip.X - MathF.Round(22f * s));
         float capX = strip.X + MathF.Round(10f * s);
-        string barCaption = CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get(_showPassives ? "hud.skills.passive_bar" : "hud.skills.active_bar"), maxCaptionW, layout.TextScale);
+        string barCaption = NineSliceUiSkin.TruncateToWidth(uiFont, GameText.Get(_showPassives ? "hud.skills.passive_bar" : "hud.skills.active_bar"), maxCaptionW, layout.TextScale);
         spriteBatch.DrawOutlinedString(
             uiFont,
             barCaption,
             new Vector2(capX, strip.Y + MathF.Round(10f * s)),
-            CarbonUiPalette.TextPrimary,
+            UiPalette.TextPrimary,
             black,
             1,
             layout.TextScale);
@@ -442,7 +442,7 @@ internal sealed class ClassSkillsModalWidget
                     numericFont,
                     s_slotNumbers[b],
                     new Vector2(slotRect.X + 4f, slotRect.Y + 2f),
-                    _equippedSlots[b] != 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted,
+                    _equippedSlots[b] != 0 ? UiPalette.TextWarm : UiPalette.TextMuted,
                     black,
                     1,
                     0.82f * layout.TextScale);

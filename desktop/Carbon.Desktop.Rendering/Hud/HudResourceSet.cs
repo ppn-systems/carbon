@@ -24,7 +24,7 @@ internal sealed class HudResourceSet : IDisposable
     private GeometryBatch _geometryBatch = null!;
     private GameFontSet _worldFontSet = null!;
     private Texture2D _whitePixel = null!;
-    private CarbonUiSkin _uiSkin = null!;
+    private NineSliceUiSkin _uiSkin = null!;
     private int _fontLanguageVersion;
     private bool _gpuReady;
     private bool _disposed;
@@ -56,7 +56,7 @@ internal sealed class HudResourceSet : IDisposable
         }
     }
 
-    public CarbonUiSkin UiSkin
+    public NineSliceUiSkin UiSkin
     {
         get
         {
@@ -99,7 +99,7 @@ internal sealed class HudResourceSet : IDisposable
         (_worldFontSet, _whitePixel) = GameFontLoader.LoadSet(_device);
         IGraphicsDevice device = _device;
         _ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
-        _uiSkin = CarbonUiSkin.Load(_device);
+        _uiSkin = NineSliceUiSkin.Load(_device);
         _gpuReady = true;
     }
 

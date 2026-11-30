@@ -26,7 +26,7 @@ public sealed partial class AuthRegister : PacketBase<AuthRegister>, IPacketStat
     [SerializeOrder(1)]
     public string Password { get; set; } = string.Empty;
 
-    /// <summary>Client protocol version (<see cref="CarbonProtocol.Version"/>).</summary>
+    /// <summary>Client protocol version (<see cref="WireProtocol.Version"/>).</summary>
     [SerializeOrder(2)]
-    public ushort ClientProtocolVersion { get; set; } = CarbonProtocol.Version;
+    public ushort ClientProtocolVersion { get; set; } = WireProtocol.Version;
 }

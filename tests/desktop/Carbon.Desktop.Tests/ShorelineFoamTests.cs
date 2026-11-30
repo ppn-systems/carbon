@@ -25,7 +25,7 @@ public sealed class ShorelineFoamTests
     [Fact]
     public void Bake_ShallowWaterByAShore_PointsEveryFoamSpotAtLand()
     {
-        CarbonVectorArtLibrary art = CarbonVectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art is required");
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art is required");
         ProceduralWorldGenerator generator = new(1337UL);
         ChunkWorld2D world = new(generator);
         (int sx, int sy) = generator.SpawnTile;

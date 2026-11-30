@@ -45,7 +45,7 @@ internal sealed class ToastFeedWidget
         }
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, BitmapFont font, int viewportWidth, float topY)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, float topY)
     {
         float baseY = topY;
         for (int i = 0; i < _toasts.Count; i++)
@@ -57,12 +57,12 @@ internal sealed class ToastFeedWidget
             float x = viewportWidth - w - 14f;
             float y = baseY + (i * 29f);
             ColorRgba border = toast.Message.StartsWith('+')
-                ? new ColorRgba(CarbonUiPalette.ConfirmBorder.R, CarbonUiPalette.ConfirmBorder.G, CarbonUiPalette.ConfirmBorder.B, alpha)
-                : new ColorRgba(CarbonUiPalette.BorderOuter.R, CarbonUiPalette.BorderOuter.G, CarbonUiPalette.BorderOuter.B, alpha);
+                ? new ColorRgba(UiPalette.ConfirmBorder.R, UiPalette.ConfirmBorder.G, UiPalette.ConfirmBorder.B, alpha)
+                : new ColorRgba(UiPalette.BorderOuter.R, UiPalette.BorderOuter.G, UiPalette.BorderOuter.B, alpha);
             skin.DrawInset(
                 spriteBatch,
                 new RectangleF(x, y, w, 25f),
-                new ColorRgba(CarbonUiPalette.WindowFill.R, CarbonUiPalette.WindowFill.G, CarbonUiPalette.WindowFill.B, alpha),
+                new ColorRgba(UiPalette.WindowFill.R, UiPalette.WindowFill.G, UiPalette.WindowFill.B, alpha),
                 border);
         }
     }
@@ -80,14 +80,14 @@ internal sealed class ToastFeedWidget
             float y = baseY + (i * 29f);
             ColorRgba textColor = toast.Message.StartsWith('+')
                 ? new ColorRgba(168, 226, 186, alpha)
-                : new ColorRgba(CarbonUiPalette.TextPrimary.R, CarbonUiPalette.TextPrimary.G, CarbonUiPalette.TextPrimary.B, alpha);
-            CarbonUiSkin.DrawCenteredText(
+                : new ColorRgba(UiPalette.TextPrimary.R, UiPalette.TextPrimary.G, UiPalette.TextPrimary.B, alpha);
+            NineSliceUiSkin.DrawCenteredText(
                 spriteBatch,
                 font,
                 toast.Message,
                 new RectangleF(x, y, w, 25f),
                 textColor,
-                new ColorRgba(CarbonUiPalette.TextOutline.R, CarbonUiPalette.TextOutline.G, CarbonUiPalette.TextOutline.B, alpha),
+                new ColorRgba(UiPalette.TextOutline.R, UiPalette.TextOutline.G, UiPalette.TextOutline.B, alpha),
                 1f);
         }
     }

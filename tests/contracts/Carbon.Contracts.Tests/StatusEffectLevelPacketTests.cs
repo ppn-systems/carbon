@@ -45,5 +45,5 @@ public sealed class StatusEffectLevelPacketTests
     }
 
     [Fact]
-    public void Version_IsAtLeastThreeSinceStatusEffectLevels() => Assert.True(CarbonProtocol.Version >= 3, $"protocol {CarbonProtocol.Version} predates status effect levels");
+    public void Version_IsAtLeastThreeSinceStatusEffectLevels() => Assert.True(WireProtocol.Version >= 3, $"protocol {WireProtocol.Version} predates status effect levels");
 }

@@ -227,10 +227,10 @@ internal sealed class HeroCreatorPanel
         return true;
     }
 
-    public void DrawSkins(SpriteBatch spriteBatch, CarbonUiSkin skin)
+    public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
-        skin.DrawCard(spriteBatch, in _appearanceCard, CarbonUiPalette.BorderSubtle, bodyAlpha: 234);
-        skin.DrawInset(spriteBatch, in _loreStrip, CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
+        skin.DrawCard(spriteBatch, in _appearanceCard, UiPalette.BorderSubtle, bodyAlpha: 234);
+        skin.DrawInset(spriteBatch, in _loreStrip, UiPalette.SlotFill, UiPalette.BorderSubtle);
         for (int row = 0; row < this.ShownOptionRows; row++)
         {
             if (row == BodyRow && this.BodyUsesToggle)
@@ -277,15 +277,15 @@ internal sealed class HeroCreatorPanel
 
     public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
     {
-        ColorRgba black = CarbonUiPalette.TextOutline;
-        spriteBatch.DrawOutlinedString(font, GameText.Get("character_creator.fresh_start"), new Vector2(_loreStrip.X + 12f, _loreStrip.Y + 10f), CarbonUiPalette.TextWarm, black, 1, 1f);
+        ColorRgba black = UiPalette.TextOutline;
+        spriteBatch.DrawOutlinedString(font, GameText.Get("character_creator.fresh_start"), new Vector2(_loreStrip.X + 12f, _loreStrip.Y + 10f), UiPalette.TextWarm, black, 1, 1f);
         for (int line = 0; line < s_freshStartLines.Length; line++)
         {
-            string text = CarbonUiSkin.TruncateToWidth(font, GameText.Get(s_freshStartLines[line]), _loreStrip.Width - 24f, 1f);
-            spriteBatch.DrawOutlinedString(font, text, new Vector2(_loreStrip.X + 12f, _loreStrip.Y + 34f + (line * 21f)), CarbonUiPalette.TextMuted, black, 1, 1f);
+            string text = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(s_freshStartLines[line]), _loreStrip.Width - 24f, 1f);
+            spriteBatch.DrawOutlinedString(font, text, new Vector2(_loreStrip.X + 12f, _loreStrip.Y + 34f + (line * 21f)), UiPalette.TextMuted, black, 1, 1f);
         }
 
-        spriteBatch.DrawOutlinedString(font, GameText.Get("character.appearance"), new Vector2(_appearanceCard.X + 16f, _appearanceCard.Y + 14f), CarbonUiPalette.TextWarm, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, GameText.Get("character.appearance"), new Vector2(_appearanceCard.X + 16f, _appearanceCard.Y + 14f), UiPalette.TextWarm, black, 1, 1f);
         this.SyncRows();
         for (int row = 0; row < this.ShownOptionRows; row++)
         {

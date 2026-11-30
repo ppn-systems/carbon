@@ -48,12 +48,12 @@ internal sealed class MenuCheckbox
         return false;
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         ArgumentNullException.ThrowIfNull(skin);
         RectangleF box = this.Box;
-        ColorRgba border = this.IsFocused || this.IsChecked ? CarbonUiPalette.BorderActive : this.IsHovered ? MenuPalette.HoverBorder : CarbonUiPalette.BorderSubtle;
-        skin.DrawInset(spriteBatch, in box, this.IsFocused || this.IsHovered ? CarbonUiPalette.SlotSelectedFill : CarbonUiPalette.SlotFill, border);
+        ColorRgba border = this.IsFocused || this.IsChecked ? UiPalette.BorderActive : this.IsHovered ? MenuPalette.HoverBorder : UiPalette.BorderSubtle;
+        skin.DrawInset(spriteBatch, in box, this.IsFocused || this.IsHovered ? UiPalette.SlotSelectedFill : UiPalette.SlotFill, border);
     }
 
     public void DrawGeometry(GeometryBatch batch)
@@ -62,8 +62,8 @@ internal sealed class MenuCheckbox
         RectangleF box = this.Box;
         if (this.IsChecked)
         {
-            batch.DrawLine(new Vector2(box.X + 5f, box.Y + 11f), new Vector2(box.X + 9f, box.Y + 16f), CarbonUiPalette.BorderActive, 3f);
-            batch.DrawLine(new Vector2(box.X + 9f, box.Y + 16f), new Vector2(box.X + 17f, box.Y + 6f), CarbonUiPalette.BorderActive, 3f);
+            batch.DrawLine(new Vector2(box.X + 5f, box.Y + 11f), new Vector2(box.X + 9f, box.Y + 16f), UiPalette.BorderActive, 3f);
+            batch.DrawLine(new Vector2(box.X + 9f, box.Y + 16f), new Vector2(box.X + 17f, box.Y + 6f), UiPalette.BorderActive, 3f);
         }
 
         if (this.IsFocused)
@@ -77,12 +77,12 @@ internal sealed class MenuCheckbox
         ArgumentNullException.ThrowIfNull(font);
         RectangleF box = this.Box;
         float ty = MathF.Floor(this.Bounds.Y + ((this.Bounds.Height - font.LineHeight) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, this.Label, new Vector2(box.Right + 10f, ty), this.IsFocused ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary, CarbonUiPalette.TextOutline, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, this.Label, new Vector2(box.Right + 10f, ty), this.IsFocused ? UiPalette.TextWarm : UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
         if (this.Note.Length > 0)
         {
             float x = box.Right + 10f;
-            string note = CarbonUiSkin.TruncateToWidth(font, this.Note, this.Bounds.Right - x, 1f);
-            spriteBatch.DrawOutlinedString(font, note, new Vector2(x, ty + font.LineHeight + 1f), CarbonUiPalette.TextMuted, CarbonUiPalette.TextOutline, 1, 1f);
+            string note = NineSliceUiSkin.TruncateToWidth(font, this.Note, this.Bounds.Right - x, 1f);
+            spriteBatch.DrawOutlinedString(font, note, new Vector2(x, ty + font.LineHeight + 1f), UiPalette.TextMuted, UiPalette.TextOutline, 1, 1f);
         }
     }
 }

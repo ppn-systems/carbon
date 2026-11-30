@@ -5,7 +5,7 @@ namespace Carbon.Contracts.Common;
 /// <summary>
 /// Global Carbon wire protocol metadata shared across all modules.
 /// </summary>
-public static class CarbonProtocol
+public static class WireProtocol
 {
     /// <summary>
     /// Current wire protocol version negotiated during authentication. 2: <c>CharacterCreate</c> no longer carries a

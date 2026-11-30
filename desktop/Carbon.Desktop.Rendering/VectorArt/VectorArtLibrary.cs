@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Rendering.VectorArt;
 /// File-backed <see cref="IVectorArtStore"/> implementation compiling external <c>.cvg.json</c> blueprints
 /// into direct <c>O(1)</c> flat lookup tables using Native-AOT JSON serialization with zero raster image dependencies.
 /// </summary>
-public sealed class CarbonVectorArtLibrary : IVectorArtStore
+public sealed class VectorArtLibrary : IVectorArtStore
 {
     private readonly Dictionary<string, CompiledVectorRig> _characterRigs = new(StringComparer.OrdinalIgnoreCase);
     private CompiledVectorRig? _defaultCharacterRig;
@@ -36,7 +36,7 @@ public sealed class CarbonVectorArtLibrary : IVectorArtStore
     private int _biomeCount;
     private int _structureCount;
 
-    private CarbonVectorArtLibrary()
+    private VectorArtLibrary()
     {
     }
 
@@ -64,14 +64,14 @@ public sealed class CarbonVectorArtLibrary : IVectorArtStore
     /// <summary>
     /// Attempts to load external <c>.cvg.json</c> assets from <paramref name="hintDirectory"/> or discovered <c>resources/art</c>.
     /// </summary>
-    public static CarbonVectorArtLibrary? LoadOrDefault(string? hintDirectory = null)
+    public static VectorArtLibrary? LoadOrDefault(string? hintDirectory = null)
     {
         string? root = VectorArtValidator.TryFindArtRootDirectory(hintDirectory);
         return root is not null ? LoadFromDirectory(root) : null;
     }
 
     /// <summary>Loads and validates every blueprint declared in <c>catalog.cvg.json</c> under <paramref name="artRoot"/>.</summary>
-    public static CarbonVectorArtLibrary LoadFromDirectory(string artRoot)
+    public static VectorArtLibrary LoadFromDirectory(string artRoot)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(artRoot);
 
@@ -86,7 +86,7 @@ public sealed class CarbonVectorArtLibrary : IVectorArtStore
             CvgJsonContext.Default.CvgCatalogDto)
             ?? throw new InvalidDataException("catalog.cvg.json deserialized to null.");
 
-        CarbonVectorArtLibrary lib = new();
+        VectorArtLibrary lib = new();
         Dictionary<string, CompiledVectorRig> compiledCache = new(StringComparer.OrdinalIgnoreCase);
 
         for (int i = 0; i < catalog.Characters.Count; i++)

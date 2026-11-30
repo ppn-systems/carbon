@@ -183,7 +183,7 @@ internal sealed class MenuBackdrop : IDisposable
             }
         }
 
-        return new Prepared(world, chunks, centre, CarbonVectorArtLibrary.LoadOrDefault());
+        return new Prepared(world, chunks, centre, VectorArtLibrary.LoadOrDefault());
     }
 
     private static void DrawGrade(GeometryBatch geometry, int width, int height, float night, float worldAlpha)

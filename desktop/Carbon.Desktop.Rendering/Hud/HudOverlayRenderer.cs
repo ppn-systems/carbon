@@ -27,7 +27,7 @@ namespace Carbon.Desktop.Rendering.Hud;
 
 /// <summary>
 /// Screen-space MMORPG HUD facade composing single-responsibility RPG widgets
-/// framed by <see cref="CarbonUiSkin"/> + <see cref="CarbonUiPalette"/> in strict 3-pass Z order (SRP / ISP / DIP).
+/// framed by <see cref="NineSliceUiSkin"/> + <see cref="UiPalette"/> in strict 3-pass Z order (SRP / ISP / DIP).
 /// </summary>
 public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 {
@@ -40,7 +40,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly MinimapRadarWidget _minimap;
     private readonly WorldMapModalWidget _worldMap;
     private readonly DayNightClockWidget _clock = new();
-    private readonly HotbarAndItemWidget _hotbar = new();
+    private readonly HotbarWidget _hotbar = new();
     private readonly DeathScreenWidget _deathScreen = new();
     private readonly SkillBarWidget _skillBar = new();
     private readonly HudUiState _state;
@@ -83,7 +83,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _resources = new HudResourceSet(device, ui, ownsUi);
         _state = state ?? new HudUiState();
         _bagModal = new InventoryModalWidget(_state);
-        _art = artRepository ?? CarbonVectorArtLibrary.LoadOrDefault();
+        _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
         _minimap = new MinimapRadarWidget(device);
         _worldMap = new WorldMapModalWidget(device);
         _modalDispatch = new HudModalRenderDispatch(
@@ -110,7 +110,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public GameFontSet WorldFontSet => _resources.WorldFontSet;
 
     /// <summary>Gets the shared standardized 9-slice UI skin.</summary>
-    public CarbonUiSkin UiSkin => _resources.UiSkin;
+    public NineSliceUiSkin UiSkin => _resources.UiSkin;
 
     /// <summary>Returns the death screen's Return to Spawn button rectangle (ADR-031), in window pixels.</summary>
     public RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight) =>

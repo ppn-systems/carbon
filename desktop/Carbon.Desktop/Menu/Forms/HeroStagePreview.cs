@@ -81,7 +81,7 @@ internal sealed class HeroStagePreview(bool enableMotion)
         }
     }
 
-    public void DrawSkins(SpriteBatch spriteBatch, CarbonUiSkin skin)
+    public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         _turnLeftBtn.DrawSkin(spriteBatch, skin);
         _turnRightBtn.DrawSkin(spriteBatch, skin);
@@ -101,13 +101,13 @@ internal sealed class HeroStagePreview(bool enableMotion)
         float stageCy = stageCard.Y + 270f;
         batch.FillCircle(new Vector2(stageCx, stageCy), 52f, new ColorRgba(212, 186, 130, 18), 26);
         batch.FillCircle(new Vector2(stageCx, stageCy), 44f, new ColorRgba(6, 10, 18, 145), 22);
-        batch.DrawCircle(new Vector2(stageCx, stageCy), 45f, CarbonUiPalette.BorderOuter, 22, 1.8f);
+        batch.DrawCircle(new Vector2(stageCx, stageCy), 45f, UiPalette.BorderOuter, 22, 1.8f);
 
         for (int f = 0; f < HeroTurntable.FacingCount; f++)
         {
             Vector2 dot = new(stageCx - 21f + (f * 14f), stageCy + 68f);
             bool lit = f == _turntable.Index;
-            batch.FillCircle(dot, lit ? 3.5f : 2.5f, lit ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle, segments: 10);
+            batch.FillCircle(dot, lit ? 3.5f : 2.5f, lit ? UiPalette.BorderActive : UiPalette.BorderSubtle, segments: 10);
         }
 
         if (vectorArt is not null &&
@@ -153,14 +153,14 @@ internal sealed class HeroStagePreview(bool enableMotion)
 
     public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font, in RectangleF stageCard)
     {
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         string stageTitle = GameText.Get("character.stage");
         TextMeasureOutcome stSize = font.MeasureString(stageTitle, TextLayoutOptions.Default, 1f);
         spriteBatch.DrawOutlinedString(
             font,
             stageTitle,
             new Vector2(MathF.Floor(stageCard.X + ((stageCard.Width - stSize.Width) * 0.5f)), stageCard.Y + 14f),
-            CarbonUiPalette.TextPrimary,
+            UiPalette.TextPrimary,
             black,
             1,
             1f);

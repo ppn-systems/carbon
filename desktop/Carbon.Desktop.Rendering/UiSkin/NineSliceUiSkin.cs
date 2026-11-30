@@ -20,13 +20,13 @@ namespace Carbon.Desktop.Rendering.UiSkin;
 /// Dual-layer nine-slice UI skin downsampling <c>96x96</c> pixel templates by <c>2x</c> to crisp <c>48x48</c>
 /// textures and splitting each panel into a watertight solid interior body and crisp outer border filigree.
 /// </summary>
-public sealed class CarbonUiSkin : IDisposable
+public sealed class NineSliceUiSkin : IDisposable
 {
     private readonly Texture2D _atlas;
     private readonly PanelSkinEntry[] _entries;
     private bool _disposed;
 
-    private CarbonUiSkin(Texture2D atlas, PanelSkinEntry[] entries)
+    private NineSliceUiSkin(Texture2D atlas, PanelSkinEntry[] entries)
     {
         _atlas = atlas;
         _entries = entries;
@@ -36,7 +36,7 @@ public sealed class CarbonUiSkin : IDisposable
     /// Searches for <c>resources/ui/panels</c> and uploads dual-layer nine-slice textures onto <paramref name="device"/>.
     /// Falls back cleanly to a procedural bevel frame if external panel PNGs are unavailable.
     /// </summary>
-    public static CarbonUiSkin Load(IGraphicsDevice device)
+    public static NineSliceUiSkin Load(IGraphicsDevice device)
     {
         ArgumentNullException.ThrowIfNull(device);
 
@@ -78,7 +78,7 @@ public sealed class CarbonUiSkin : IDisposable
             entries[i] = new PanelSkinEntry(image.BodySource, image.FrameSource, image.HasFile ? specs[i].Margins : new NineSliceMargins(4f));
         }
 
-        return new CarbonUiSkin(atlas, entries);
+        return new NineSliceUiSkin(atlas, entries);
     }
 
     /// <summary>Searches standard runtime directories for <c>resources/ui/panels</c>.</summary>
@@ -248,11 +248,11 @@ public sealed class CarbonUiSkin : IDisposable
 
     /// <summary>Draws an ornate dialog window backdrop and frame.</summary>
     public void DrawWindow(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba frameColor, byte bodyAlpha = 246) =>
-        this.DrawPanel(spriteBatch, UiPanelStyle.OrnateWindow, in bounds, new ColorRgba(CarbonUiPalette.WindowFill.R, CarbonUiPalette.WindowFill.G, CarbonUiPalette.WindowFill.B, bodyAlpha), frameColor);
+        this.DrawPanel(spriteBatch, UiPanelStyle.OrnateWindow, in bounds, new ColorRgba(UiPalette.WindowFill.R, UiPalette.WindowFill.G, UiPalette.WindowFill.B, bodyAlpha), frameColor);
 
     /// <summary>Draws a clean double-bevel card with obsidian dark tint.</summary>
     public void DrawCard(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba frameColor, byte bodyAlpha = 238) =>
-        this.DrawPanel(spriteBatch, UiPanelStyle.DoubleCard, in bounds, new ColorRgba(CarbonUiPalette.CardFill.R, CarbonUiPalette.CardFill.G, CarbonUiPalette.CardFill.B, bodyAlpha), frameColor);
+        this.DrawPanel(spriteBatch, UiPanelStyle.DoubleCard, in bounds, new ColorRgba(UiPalette.CardFill.R, UiPalette.CardFill.G, UiPalette.CardFill.B, bodyAlpha), frameColor);
 
     /// <summary>Draws an inventory or hotbar slot bezel.</summary>
     public void DrawSlot(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba fillColor, ColorRgba frameColor) =>

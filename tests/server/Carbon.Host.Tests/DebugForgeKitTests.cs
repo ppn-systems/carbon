@@ -34,7 +34,7 @@ public sealed class DebugForgeKitTests
             {
                 DebugForgeKit = enabled,
             };
-            AuthOutcome account = await auth.RegisterAsync("smith", "secret-pass", CarbonProtocol.Version).ConfigureAwait(true);
+            AuthOutcome account = await auth.RegisterAsync("smith", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
 
             CharacterCreateOutcome created = await auth.CreateCharacterAsync(account.AccountId, "Smith", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
 
