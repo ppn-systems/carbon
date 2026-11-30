@@ -1,6 +1,6 @@
 # Carbon
 
-> **A 2.5D open-world MMORPG** built from the ground up — procedurally generated worlds, real-time multiplayer combat, survival needs, village economies, and deep character progression.
+> **A 2.5D open-world MMORPG** — procedurally generated worlds, real-time multiplayer combat, survival needs, village economies, and deep character progression.
 
 <div align="center">
 
@@ -12,31 +12,29 @@
 
 ## About the Game
 
-Carbon is an open-world multiplayer RPG where every world is procedurally generated from a seed, biomes stretch from lush plains and ancient forests to frozen tundra and volcanic ashlands, and the world is alive whether you are online or not. You start with nothing — no class, no gear — and carve your own path through exploration, combat, crafting, and trade.
-
-The world runs on a dedicated server and renders on a 2.5D client built on OpenGL, with smooth animations, spell VFX, and a day/night cycle that shifts monster behavior and atmosphere.
+Carbon is an open-world multiplayer RPG where every world is procedurally generated from a seed. Biomes stretch from lush plains and ancient forests to frozen tundra and volcanic ashlands. You start with nothing — no class, no gear — and carve your own path through exploration, combat, crafting, and trade. The world keeps running whether you are logged in or not.
 
 ---
 
 ## 🌍 A Living, Procedurally Generated World
 
-Every Carbon world is seeded. Mountains, rivers, biomes, villages, ruins, and mine shafts are placed by the same generator on both server and client, so the map you explore is always the same for a given seed.
+Every Carbon world is seeded. Mountains, rivers, biomes, villages, ruins, and mine shafts are placed by the same generator on every machine, so the map you explore is always the same for a given seed.
 
 **Biomes:** Lush Plains · Ancient Forest · Blossom Woods · Tropical Jungle · Misty Swamp · Savanna · Dune Desert · Red Mesa · Beach Sand · Frozen Tundra · Alpine Peaks · Volcanic Ashland · Shallow Water · Deep Ocean
 
 **World features:**
-- Multi-noise terrain with real erosion, domain warp, and ridge mountains
-- Rivers routed along water gradients (zero heap allocation)
-- A* roads bridging across rivers and over mountain passes
-- Villages, ancient ruins, bandit camps, watchtowers, boss arenas
-- Ore deposits that respawn on a server tick schedule
-- Cliffs, ramps, and elevation tiers with autotiled terrain transitions
+- Rugged terrain with mountains, ridges, erosion valleys, and coastal lowlands
+- Rivers that flow naturally from highlands to the sea
+- Roads that bridge across rivers and wind through mountain passes
+- Villages, ancient ruins, bandit camps, watchtowers, and boss arenas
+- Ore deposits that respawn over time
+- Cliffs, ramps, and elevation tiers with smooth terrain transitions
 
 ---
 
 ## ⚔️ Combat
 
-Combat is authoritative on the server. Every swing, spell, and projectile is validated before the result reaches any client.
+Every hit, swing, and spell is resolved fairly — the server decides the outcome and both players see the same result.
 
 <div align="center">
 
@@ -47,11 +45,11 @@ Combat is authoritative on the server. Every swing, spell, and projectile is val
 **Weapons:** bare hands, axes, swords (+0 to +10 enhancement), pickaxes, bows, staffs
 **Mechanics:**
 - Three-phase attack loop: **Windup → Active → Recovery**
-- Melee with cone hit-boxes, ranged projectiles, AoE spells
+- Melee with cone hit areas, ranged projectiles, AoE spells
 - Hit-stop feedback, swing VFX trails, impact particles
-- Combo chains that change clip (slash_fore → slash_back → thrust)
+- Combo chains — sword swings shift between forehand, backhand, and thrust
 - **Stamina** drains on attacks and sprinting; full stamina depletion causes a stagger
-- Server-authoritative crits (depends on DEX stat), evasion (depends on AGI stat)
+- Crits scale with Dexterity; evasion scales with Agility
 - Status effects: Poisoned, Slowed, Stunned, Burning, Frostbite, Bleeding, Blindness, Weakness, Drowning
 
 ---
@@ -64,7 +62,7 @@ Combat is authoritative on the server. Every swing, spell, and projectile is val
 
 </div>
 
-Monsters have fully animated rigs, archetype-specific attack patterns, and **elite variants** that spawn mini-bosses with enhanced abilities. At night, all monsters gain glowing eyes, aura effects, heightened aggro range, and increased aggression.
+Monsters are fully animated, each with their own attack patterns and an **elite variant** that acts as a powerful mini-boss. At night, all monsters gain glowing eyes, aura effects, a wider detection range, and increased aggression.
 
 | Monster | Attack Style | Elite Variant |
 | :--- | :--- | :--- |
@@ -76,7 +74,7 @@ Monsters have fully animated rigs, archetype-specific attack patterns, and **eli
 | Orc Shaman | Hex cone, projectile bolt | — |
 | Crimson Demon | Leap slam | — |
 
-Monsters pack together, assist nearby allies, leash back to their patrol point, flee at low health, and scale up in level and power the further you venture from the starting area.
+Monsters hunt in packs, call for nearby allies, return to their territory if you run, and flee when near death. They scale up in level and power the further you venture from the starting area.
 
 ### Underwater World
 
@@ -120,7 +118,7 @@ Level 1→10 takes roughly an hour. Level 1→99 is a ~100-hour journey, balance
 
 </div>
 
-Choose your body type, hair style, hair color, eye color, and skin tone. Armor visually layers on top of your character rig — equipped helmet, chestplate, leggings, and boots all render on the character.
+Choose your body type, hair style, hair color, eye color, and skin tone. Armor visually layers on top of your character — equipped helmet, chestplate, leggings, and boots all show up in the world.
 
 ---
 
@@ -132,7 +130,7 @@ Choose your body type, hair style, hair color, eye color, and skin tone. Armor v
 
 </div>
 
-The 40-slot inventory (hotbar + backpack + 4 armor slots) holds everything from raw resources to legendary gear. Items drop from monsters on the ground as loot entities and are picked up automatically at close range.
+The 40-slot inventory (hotbar + backpack + 4 armor slots) holds everything from raw resources to legendary gear. Items drop from monsters on the ground and are picked up automatically when you walk close.
 
 **Equipment tiers:** Wood → Stone → Copper → Iron → Crystal → Legendary  
 **Enhancement:** Every weapon and armor piece can be upgraded to **+10** at a forge, with escalating cost and risk — a failed enhancement at high levels can downgrade or destroy the item.  
@@ -156,16 +154,14 @@ Eating food (cooked meat, bread, arcane pie, roast meat) restores hunger and gra
 
 ## 🏘️ Villages & Traders
 
-Procedurally generated villages populate the world using the **same RimWorld-style building system** as player construction. Village buildings are real structures with walls, doors, floors, roofs, and interiors — not just painted sprites.
-
-Each village type (Temperate, Desert, Snow, Swamp) uses a matching material palette. Inside you'll find:
+Procedurally generated villages dot the world, each built from real structures — walls, doors, floors, roofs, and furnished interiors. Each village type (Temperate, Desert, Snow, Swamp) uses a matching material palette. Inside you'll find:
 
 - **Market Stall** — general goods trader with rotating stock
 - **Smithy** — buys and sells weapons, armor, tools; offers blacksmith repair
 - **Store** — crafting materials and consumables
 - **Houses** — with furniture, beds, and workbenches
 
-Trader stock restocks on a server schedule. Prices follow a **no-arbitrage economy**: buying from one vendor and reselling to another always loses gold. Village buildings are faction-owned and cannot be demolished by players.
+Trader stock restocks on its own schedule. Prices follow a **no-arbitrage economy**: buying from one vendor and reselling to another always loses gold. Village buildings are faction-owned and cannot be demolished by players.
 
 ---
 
@@ -179,7 +175,7 @@ Blueprint → deliver materials → Frame → apply construction work → Comple
 
 **Available structures:** Wood/Sandstone/Stone walls, doors, floors, pillars, forges, workbenches, stoves, alchemy tables, beds, and more.
 
-Structures persist in chunk deltas and replicate to all players in range. Only the owner (or a permitted player) can demolish. Deconstructing returns 75% of materials; a structure destroyed in combat drops 25%.
+Structures are persistent in the world and visible to all nearby players. Only the owner (or a permitted player) can demolish. Deconstructing returns 75% of materials; a structure destroyed in combat drops 25%.
 
 **Tree regrowth:** Cut trees leave stumps that grow through sapling → young tree → mature tree over time. Saplings can be planted to start a grove.
 
@@ -189,7 +185,7 @@ Structures persist in chunk deltas and replicate to all players in range. Only t
 
 Two currencies: **Gold** (soft, from monster drops and vendor sales) and **Diamonds** (hard, from elite kills, boss kills, and deep-zone ore veins).
 
-Gold income grows sub-linearly with level (EVE/RuneScape-style damping), and four gold sinks — vendor markups, repair fees, crafting station fees, and consumable prices — keep the economy balanced. A simulation test checks the inflation slope on every CI run.
+Gold rewards grow with your level but not proportionally, so high-level content stays meaningful without making lower-level gold worthless. Four natural sinks — vendor markups, repair fees, crafting station fees, and consumables — keep the economy from inflating over time.
 
 Crafting at a station lets you turn raw materials into equipment, food, and structure kits. Crafting always costs more than the output is worth at a vendor (intentionally), so the value comes from gear that isn't available for sale.
 
@@ -197,13 +193,13 @@ Crafting at a station lets you turn raw materials into equipment, food, and stru
 
 ## 🌙 Day / Night Cycle
 
-The world clock ticks in real time. A full day takes 10 minutes by default. At night:
-- Ambient light shifts to deep blue with a world light map post-process pass
-- Monsters gain eye glow, aura overlays, +25% aggro range, and increased leash range
+The world clock runs in real time. A full day takes 10 minutes. At night:
+- Ambient light shifts to deep blue; lanterns and campfires cast warm pools of light
+- Monsters gain eye glow, aura overlays, +25% detection range, and increased aggression
 - Certain creature types spawn exclusively at night
-- The sky renders stars and a moon cycle
+- The sky fills with stars and a moon cycle
 
-Rain weather also overlays the world, affecting atmosphere and stamina drain rates.
+Rain weather also overlays the world, changing the atmosphere and draining stamina faster.
 
 ---
 
@@ -223,12 +219,12 @@ Deep water past the continental shelf leads to the abyss — pitch dark, with on
 
 ## 🌐 Multiplayer
 
-Carbon is built for persistent online play. The server runs at a fixed tick rate and is fully authoritative over all game state: positions, inventory, gold, stat allocation, loot rolls, and structure placement.
+Carbon is a persistent online world. All players share the same map and can see, fight alongside, or trade with each other in real time.
 
-- **Dual transport:** TCP for reliable game state (login, chat, inventory), UDP for fast position and animation updates
-- **Area-of-Interest grid:** Only players in range receive chunk and entity updates
-- **0-RTT reconnect:** A disconnected client re-authenticates and re-enters the world without loading a new session
-- **Localization:** English and Vietnamese (UTF-8, bitmap font with full Latin and Vietnamese glyph sets)
+- **Smooth networking:** low-latency position updates with reliable delivery for all game events, automatic fallback if the connection degrades
+- **Proximity loading:** only the area around you is active — the world scales to many simultaneous players
+- **Reconnect gracefully:** logging back in after a disconnect drops you right back into the world
+- **Localization:** English and Vietnamese fully supported
 
 ---
 
@@ -250,11 +246,4 @@ dotnet run --project desktop/Carbon.Desktop -c Release
 dotnet test Carbon.slnx -c Release
 ```
 
-For the automated screenshot tool (Linux, requires Mesa + xvfb):
-
-```bash
-tools/screenshots/capture.sh               # all scenarios
-tools/screenshots/capture.sh /tmp/shots '^lush_plains$'
-```
-
-> **Current status:** `contracts/`, `engine/`, `graphics/`, `server/`, `desktop/`, and `resources/` are implemented and tested. `analyzer/` (Roslyn source generators) and `wasm/` (WebAssembly browser client) are planned targets.
+> **Current status:** `contracts/`, `engine/`, `graphics/`, `server/`, `desktop/`, and `resources/` are implemented and tested. Browser (WebAssembly) client support is planned.

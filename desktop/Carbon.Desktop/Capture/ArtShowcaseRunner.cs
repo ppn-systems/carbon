@@ -246,8 +246,8 @@ internal static class ArtShowcaseRunner
             sprites.End();
             ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "items_showcase.bmp"));
 
-            RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_attackLineup, "MONSTER ATTACK PHASE TIMELINES (SERVER PHASE -> CLIP TIME, ADR-013)", Path.Combine(outputDir, "monsters_attack_phases.bmp"));
-            RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_bossAttackLineup, "ABYSS LEVIATHAN ATTACK PATTERNS AND TELEGRAPHS (ADR-032 D15)", Path.Combine(outputDir, "boss_attack_phases.bmp"));
+            RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_attackLineup, "MONSTER ATTACK PHASE TIMELINES", Path.Combine(outputDir, "monsters_attack_phases.bmp"));
+            RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_bossAttackLineup, "ABYSS LEVIATHAN ATTACK PATTERNS AND TELEGRAPHS", Path.Combine(outputDir, "boss_attack_phases.bmp"));
             RenderDayNightEliteSheet(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "monsters_day_night_elite.bmp"));
             HeroAttackFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_attacks.bmp"));
             HeroImpactFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_impact.bmp"));
@@ -472,7 +472,7 @@ internal static class ArtShowcaseRunner
         ColorRgba black = new(0, 0, 0, 255);
         ColorRgba white = new(241, 245, 249, 255);
         ColorRgba cyan = new(103, 232, 249, 255);
-        sprites.DrawOutlinedString(font, "CARBON WATER CREATURES (ADR-032 D14)", new Vector2(28f, 24f), cyan, black, 1, 1.4f);
+        sprites.DrawOutlinedString(font, "CARBON WATER CREATURES", new Vector2(28f, 24f), cyan, black, 1, 1.4f);
         sprites.DrawOutlinedString(font, "TOP ROW: IDLE   |   BOTTOM ROW: ATTACK", new Vector2(28f, 52f), white, black, 1, 1.0f);
         for (int i = 0; i < s_waterLineup.Length; i++)
         {
