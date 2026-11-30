@@ -211,13 +211,14 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            // Death Knight unholy rally: heal and haste nearby Slime-pack allies so Slimes & Death Knights fight stronger together.
             if (_simulation.Entities.TryGetComponent(util.Attacker, out MonsterComponent dkMonster) &&
-                _creatureCatalog.GetDefinition(dkMonster.MonsterIndex).ArchetypeId == WorldActorCatalog.DeathKnight)
+                MonsterRallyPolicy.TryGetRally(
+                    _creatureCatalog.GetDefinition(dkMonster.MonsterIndex).ArchetypeId,
+                    out MonsterRallySpec rally))
             {
                 Vector2 center = _simulation.Entities.GetTransform(util.Attacker).Position;
-                _simulation.OverlapCircle(center, 160f, _combatHitScratch, out int nearbyAllies, MonsterLayer);
-                bool hasHaste = _statusEffects.Catalog.TryGetByKey("war_haste", out Carbon.Combat.Statuses.Config.StatusEffectDefinition hasteDef);
+                _simulation.OverlapCircle(center, rally.RadiusPx, _combatHitScratch, out int nearbyAllies, MonsterLayer);
+                bool hasStatus = _statusEffects.Catalog.TryGetByKey(rally.StatusEffectKey, out Carbon.Combat.Statuses.Config.StatusEffectDefinition statusDef);
                 for (int a = 0; a < nearbyAllies; a++)
                 {
                     Entity ally = _combatHitScratch[a];
@@ -229,23 +230,23 @@ public sealed partial class AuthoritativeWorld
                     }
 
                     ushort allyArchetype = _creatureCatalog.GetDefinition(allyComp.MonsterIndex).ArchetypeId;
-                    if (allyArchetype is not (WorldActorCatalog.WildSlime or WorldActorCatalog.SlimeKing or WorldActorCatalog.DeathKnight))
+                    if (!rally.IncludesAlly(allyArchetype))
                     {
                         continue;
                     }
 
-                    if (_simulation.Entities.HasHealth(ally))
+                    if (rally.HealMaxHealthRatio > 0f && _simulation.Entities.HasHealth(ally))
                     {
                         ref HealthComponent allyHp = ref _simulation.Entities.GetHealth(ally);
                         if (allyHp.Current > 0f && allyHp.Current < allyHp.Max)
                         {
-                            allyHp = allyHp with { Current = MathF.Min(allyHp.Max, allyHp.Current + (allyHp.Max * 0.10f)) };
+                            allyHp = allyHp with { Current = MathF.Min(allyHp.Max, allyHp.Current + (allyHp.Max * rally.HealMaxHealthRatio)) };
                         }
                     }
 
-                    if (hasHaste)
+                    if (hasStatus)
                     {
-                        _ = _statusEffects.Apply(ally, hasteDef, util.Attacker, Carbon.Combat.Statuses.StatusSource.Monster, WorldActorCatalog.DeathKnight, level: 1);
+                        _ = _statusEffects.Apply(ally, statusDef, util.Attacker, Carbon.Combat.Statuses.StatusSource.Monster, rally.CasterArchetypeId, level: rally.StatusLevel);
                     }
                 }
             }
