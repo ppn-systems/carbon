@@ -239,7 +239,7 @@ public sealed class SkillCatalogTests
 
         uint axeId = rules.ItemCatalog.ResolveId("iron_axe");
         SkillMasteryPolicy.EvaluateHarvestMultiplier(rules, new Carbon.Items.Containers.ItemSlot(axeId, 1), state, ToolTargetKind.Flora)
-            .Should().BeApproximately(2.0f, 0.001f);
+            .Should().BeApproximately(1.60f, 0.001f);
 
         uint pickId = 0;
         foreach (ItemArchetype item in rules.Items.All)
@@ -253,7 +253,7 @@ public sealed class SkillCatalogTests
 
         pickId.Should().NotBe(0U);
         SkillMasteryPolicy.EvaluateHarvestMultiplier(rules, new Carbon.Items.Containers.ItemSlot(pickId, 1), state, ToolTargetKind.Mineral)
-            .Should().BeApproximately(2.0f, 0.001f);
+            .Should().BeApproximately(1.60f, 0.001f);
 
         ItemArchetype? staffDef = null;
         foreach (ItemArchetype item in rules.Items.All)

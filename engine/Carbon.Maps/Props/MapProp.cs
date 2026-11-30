@@ -96,30 +96,30 @@ public readonly record struct MapProp(
     private static readonly PropSpec[] s_propSpecs =
     [
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Origin, 0f),           // 0: None
-        new(PropCategory.Flora, true, PropDestructibility.Create(260f, 1), FootprintAnchor.ScaledOffset, 14f),      // 1: OakTree
-        new(PropCategory.Flora, true, PropDestructibility.Create(360f, 2), FootprintAnchor.ScaledOffset, 20f),      // 2: PineTree
-        new(PropCategory.Flora, true, PropDestructibility.Create(360f, 2), FootprintAnchor.ScaledOffset, 20f),      // 3: SnowPine
-        new(PropCategory.Flora, true, PropDestructibility.Create(260f, 1), FootprintAnchor.ScaledOffset, 26f),      // 4: PalmTree
-        new(PropCategory.Flora, true, PropDestructibility.Create(260f, 1), FootprintAnchor.ScaledOffset, 22f),      // 5: BirchTree
-        new(PropCategory.Flora, true, PropDestructibility.Create(260f, 1), FootprintAnchor.ScaledOffset, 20f),      // 6: WillowTree
-        new(PropCategory.Flora, false, PropDestructibility.Create(60f, 0), FootprintAnchor.ScaledOffset, 18f),      // 7: DeadTree
-        new(PropCategory.Flora, false, PropDestructibility.Create(60f, 0), FootprintAnchor.ScaledOffset, 20f),      // 8: Cactus
-        new(PropCategory.Flora, false, PropDestructibility.Create(60f, 0), FootprintAnchor.Radius, 0f),             // 9: Bush
-        new(PropCategory.Flora, false, PropDestructibility.Create(60f, 0), FootprintAnchor.Radius, 0f),             // 10: MushroomCluster
-        new(PropCategory.Mineral, false, PropDestructibility.Create(360f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 11: CopperVein
-        new(PropCategory.Mineral, false, PropDestructibility.Create(540f, 2), FootprintAnchor.CollisionOrRadius, 0f), // 12: IronVein
-        new(PropCategory.Mineral, false, PropDestructibility.Create(780f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 13: GoldVein
-        new(PropCategory.Mineral, false, PropDestructibility.Create(360f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 14: CoalDeposit
-        new(PropCategory.Mineral, false, PropDestructibility.Create(540f, 2), FootprintAnchor.CollisionOrRadius, 0f), // 15: SilverVein
-        new(PropCategory.Mineral, false, PropDestructibility.Create(780f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 16: CrystalCluster
-        new(PropCategory.Mineral, false, PropDestructibility.Create(360f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 17: Boulder
-        new(PropCategory.Mineral, false, PropDestructibility.Create(780f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 18: BasaltPillar
+        new(PropCategory.Flora, true, PropDestructibility.Create(620f, 1), FootprintAnchor.ScaledOffset, 14f),      // 1: OakTree
+        new(PropCategory.Flora, true, PropDestructibility.Create(860f, 2), FootprintAnchor.ScaledOffset, 20f),      // 2: PineTree
+        new(PropCategory.Flora, true, PropDestructibility.Create(860f, 2), FootprintAnchor.ScaledOffset, 20f),      // 3: SnowPine
+        new(PropCategory.Flora, true, PropDestructibility.Create(620f, 1), FootprintAnchor.ScaledOffset, 26f),      // 4: PalmTree
+        new(PropCategory.Flora, true, PropDestructibility.Create(620f, 1), FootprintAnchor.ScaledOffset, 22f),      // 5: BirchTree
+        new(PropCategory.Flora, true, PropDestructibility.Create(620f, 1), FootprintAnchor.ScaledOffset, 20f),      // 6: WillowTree
+        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.ScaledOffset, 18f),      // 7: DeadTree
+        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.ScaledOffset, 20f),      // 8: Cactus
+        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Radius, 0f),             // 9: Bush
+        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Radius, 0f),             // 10: MushroomCluster
+        new(PropCategory.Mineral, false, PropDestructibility.Create(820f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 11: CopperVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(1250f, 2), FootprintAnchor.CollisionOrRadius, 0f), // 12: IronVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(1800f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 13: GoldVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(820f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 14: CoalDeposit
+        new(PropCategory.Mineral, false, PropDestructibility.Create(1250f, 2), FootprintAnchor.CollisionOrRadius, 0f), // 15: SilverVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(1800f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 16: CrystalCluster
+        new(PropCategory.Mineral, false, PropDestructibility.Create(820f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 17: Boulder
+        new(PropCategory.Mineral, false, PropDestructibility.Create(1800f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 18: BasaltPillar
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.ScaledOffset, 20f),  // 19: AncientShrine
-        new(PropCategory.Flora, true, PropDestructibility.Create(260f, 1), FootprintAnchor.ScaledOffset, 18f),      // 20: AcaciaTree
-        new(PropCategory.Flora, true, PropDestructibility.Create(360f, 2), FootprintAnchor.ScaledOffset, 16f),      // 21: CherryBlossomTree
-        new(PropCategory.Mineral, false, PropDestructibility.Create(780f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 22: GlacialCrystal
-        new(PropCategory.Flora, false, PropDestructibility.Create(60f, 0), FootprintAnchor.Radius, 0f),             // 23: DryBush
-        new(PropCategory.Flora, false, PropDestructibility.Create(60f, 0), FootprintAnchor.Radius, 0f),             // 24: DuneGrass
+        new(PropCategory.Flora, true, PropDestructibility.Create(620f, 1), FootprintAnchor.ScaledOffset, 18f),      // 20: AcaciaTree
+        new(PropCategory.Flora, true, PropDestructibility.Create(860f, 2), FootprintAnchor.ScaledOffset, 16f),      // 21: CherryBlossomTree
+        new(PropCategory.Mineral, false, PropDestructibility.Create(1800f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 22: GlacialCrystal
+        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Radius, 0f),             // 23: DryBush
+        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Radius, 0f),             // 24: DuneGrass
         new(PropCategory.Mineral, false, PropDestructibility.Create(10f, 0), FootprintAnchor.Radius, 0f),           // 25: LooseStones
         new(PropCategory.Flora, false, PropDestructibility.Create(10f, 0), FootprintAnchor.Radius, 0f),             // 26: FallenBranch
     ];

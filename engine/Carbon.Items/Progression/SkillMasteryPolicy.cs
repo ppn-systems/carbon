@@ -23,8 +23,8 @@ public static class SkillMasteryPolicy
     private const float ArcaneMinManaCostRatio = 0.50f;
     private const float BowDamagePerRank = 0.12f;
     private const float BowProjectileSpeedPerRank = 0.06f;
-    private const float ToolHarvestBonusPerRank = 0.20f;
-    private const float UnarmedHarvestBonusPerRank = 0.18f;
+    private const float ToolHarvestBonusPerRank = 0.12f;
+    private const float UnarmedHarvestBonusPerRank = 0.10f;
 
     /// <summary>Evaluates melee or bare-hand combat mastery bonuses for <paramref name="activeSlot"/>.</summary>
     public static MeleeMasteryBonus EvaluateMelee(

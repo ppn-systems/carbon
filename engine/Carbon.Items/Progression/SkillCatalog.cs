@@ -456,9 +456,9 @@ public static class SkillCatalog
             UnlockScrollCode: "scroll_iron_aegis",
             CastLockSeconds: 0.50f),
         CreatePassiveMastery(UnarmedMasteryId, "unarmed_mastery", "Unarmed Mastery", "Bare-Hand Damage & Stun", "#F59E0B", HeroArchetypeClass.Vanguard, SkillScalingMode.PhysicalWeapon, SkillAnimArchetype.UnarmedFist, bonusPerRank: 0.18f, SkillSchool.Melee, minLevel: 1),
-        CreatePassiveMastery(AxeMasteryId, "axe_mastery", "Lumberjack Mastery", "Axe Chopping & Combat", "#22C55E", HeroArchetypeClass.Vanguard, SkillScalingMode.PhysicalWeapon, SkillAnimArchetype.AxeCleaver, bonusPerRank: 0.20f, SkillSchool.Survival, minLevel: 1),
+        CreatePassiveMastery(AxeMasteryId, "axe_mastery", "Lumberjack Mastery", "Axe Chopping & Combat", "#22C55E", HeroArchetypeClass.Vanguard, SkillScalingMode.PhysicalWeapon, SkillAnimArchetype.AxeCleaver, bonusPerRank: 0.12f, SkillSchool.Survival, minLevel: 1),
         CreatePassiveMastery(BladeMasteryId, "blade_mastery", "Blade Mastery", "Sword Damage & Crit", "#EF4444", HeroArchetypeClass.Vanguard, SkillScalingMode.PhysicalWeapon, SkillAnimArchetype.BladeEdge, bonusPerRank: 0.12f, SkillSchool.Melee, minLevel: 2),
-        CreatePassiveMastery(PickaxeMasteryId, "pickaxe_mastery", "Mining Mastery", "Pickaxe Mining & Combat", "#64748B", HeroArchetypeClass.Vanguard, SkillScalingMode.PhysicalWeapon, SkillAnimArchetype.PickaxeStrike, bonusPerRank: 0.20f, SkillSchool.Survival, minLevel: 2),
+        CreatePassiveMastery(PickaxeMasteryId, "pickaxe_mastery", "Mining Mastery", "Pickaxe Mining & Combat", "#64748B", HeroArchetypeClass.Vanguard, SkillScalingMode.PhysicalWeapon, SkillAnimArchetype.PickaxeStrike, bonusPerRank: 0.12f, SkillSchool.Survival, minLevel: 2),
         CreatePassiveMastery(ArcaneFocusId, "arcane_focus", "Arcane Focus", "Staff Spell Power & MP", "#A855F7", HeroArchetypeClass.Arcanist, SkillScalingMode.ArcaneSpell, SkillAnimArchetype.StaffFocus, bonusPerRank: 0.14f, SkillSchool.Magic, minLevel: 4),
         CreatePassiveMastery(BowMasteryId, "bow_mastery", "Bow Mastery", "Bow Damage & Speed", "#84CC16", HeroArchetypeClass.Ranger, SkillScalingMode.PhysicalWeapon, SkillAnimArchetype.BowString, bonusPerRank: 0.12f, SkillSchool.Ranged, minLevel: 4),
     ]);
