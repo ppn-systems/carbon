@@ -23,10 +23,6 @@ using Carbon.Desktop.Networking.Configuration;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Races;
-using Carbon.Maps.Generators;
-using Carbon.Maps.Streaming;
-using Carbon.Simulation.ECS.Components;
-using Carbon.Simulation.World;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -392,25 +388,18 @@ public sealed partial class MultiplayerSession
             _currentAction = ActionState.None;
             _combo.Reset();
 
-            _worldSeed = enter.WorldSeed;
             _activeCharacterName = _characterNames.TryGetValue(characterId, out string? cachedName)
                 ? cachedName
                 : _options.CharacterName;
 
-            ProceduralWorldGenerator generator = this.CreateWorldGenerator(_worldSeed);
-            _chunkWorld = new ChunkWorld2D(generator, _tileSize, enter.Frequency) { WaterRules = _waterRules.Current };
-            _constructionMarkers.Clear();
             Vector2 initialPos = new(enter.PositionX, enter.PositionY);
-            _chunkWorld.UpdateAroundPosition(initialPos, chunkRadius: 4, evictionRadius: 8);
-
-            _simulation = new WorldSimulation(_tickRate, _tileSize)
-            {
-                WorldPhysics = _chunkWorld,
-            };
-
-            _localPlayer = _simulation.SpawnNetworkEntity(_localNetworkId, initialPos, radius: 7f);
-            this.MakeLocalPlayerSwimmer();
-            _simulation.Entities.SetVelocity(_localPlayer, new Velocity2D(0f, 0f, 5f));
+            this.InitializeZoneWorldLocked(
+                enter.WorldId,
+                enter.WorldKind,
+                enter.GeneratorKind,
+                enter.WorldSeed,
+                enter.Frequency,
+                initialPos);
         }
 
         _activeCharacterId = characterId;

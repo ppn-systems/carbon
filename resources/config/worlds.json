@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "worlds": [
+    {
+      "worldId": "skyhaven",
+      "worldKind": "TownHub",
+      "generatorKind": "skyhaven",
+      "worldSeed": 50501,
+      "tileSize": 32,
+      "frequency": 0.02,
+      "isStarterDefault": true,
+      "spawnX": 0,
+      "spawnY": 0,
+      "portals": [
+        {
+          "portalId": "skyhaven_airship_dock",
+          "tileX": 0,
+          "tileY": 20,
+          "targetWorldId": "overworld",
+          "labelKey": "portal.descend_overworld"
+        }
+      ]
+    },
+    {
+      "worldId": "overworld",
+      "worldKind": "Overworld",
+      "generatorKind": "procedural",
+      "worldSeed": 1337,
+      "tileSize": 32,
+      "frequency": 0.02,
+      "isStarterDefault": false,
+      "spawnX": 0,
+      "spawnY": 0,
+      "portals": [
+        {
+          "portalId": "overworld_spawn_balloon",
+          "tileX": 4,
+          "tileY": 0,
+          "isSpawnRelative": true,
+          "targetWorldId": "skyhaven",
+          "labelKey": "portal.ascend_skyhaven"
+        }
+      ]
+    }
+  ]
+}

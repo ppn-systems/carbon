@@ -130,7 +130,7 @@ public sealed class SettlementNpcSpawnerTests
     public void PopulateAround_Village_BuildsItOnceWithOneGuardAndTheBlacksmithAtTheForge()
     {
         Harness h = new(withVillages: true);
-        PointOfInterest village = FindVillage(h.Chunks.Generator);
+        PointOfInterest village = FindVillage((ProceduralWorldGenerator)h.Chunks.Generator);
         Vector2 centre = new((village.TileX + 0.5f) * 32f, (village.TileY + 0.5f) * 32f);
         h.Chunks.UpdateAroundPosition(centre, chunkRadius: 2, evictionRadius: 8);
 
@@ -164,7 +164,7 @@ public sealed class SettlementNpcSpawnerTests
     public void PopulateAround_Village_SpawnsAllFiveDistinctTradersWithoutColliding()
     {
         Harness h = new(withVillages: true);
-        PointOfInterest village = FindVillageWithAllTraders(h.Chunks.Generator);
+        PointOfInterest village = FindVillageWithAllTraders((ProceduralWorldGenerator)h.Chunks.Generator);
         Vector2 centre = new((village.TileX + 0.5f) * 32f, (village.TileY + 0.5f) * 32f);
         h.Chunks.UpdateAroundPosition(centre, chunkRadius: 2, evictionRadius: 8);
 
@@ -201,7 +201,7 @@ public sealed class SettlementNpcSpawnerTests
     public void VillageStructures_PlayerDeconstructAndDamage_AreRefused()
     {
         Harness h = new(withVillages: true);
-        PointOfInterest village = FindVillage(h.Chunks.Generator);
+        PointOfInterest village = FindVillage((ProceduralWorldGenerator)h.Chunks.Generator);
         h.Spawner.EnsureVillageBuilt(Chunk2D.ToChunkCoord(village.TileX), Chunk2D.ToChunkCoord(village.TileY));
         ConstructionEngine service = ConstructionEngine.ForWorld(h.Chunks, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
         KeyValuePair<(int X, int Y), StructureTile> wall = h.Chunks.Buildings.PlacedStructures.First(kv => kv.Value.Category == StructureCategory.Wall);

@@ -227,4 +227,50 @@ public sealed partial class MapHandlers
     public ValueTask HandleRoofToggleAsync(IPacketContext<MapRoofToggle> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.RoofToggle, (connId, req) =>
             _world.SubmitToggleNoRoofAsync(connId, req.TileX, req.TileY, req.NoRoof));
+
+    /// <summary>Opcode <c>0x110C</c>. Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
+    [PacketOpcode(MapOpCode.PortalInteract)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public async ValueTask HandlePortalInteractAsync(IPacketContext<PortalInteract> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        PortalInteract req = context.Packet;
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+
+        string targetWorldId = req.TargetWorldId ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(targetWorldId))
+        {
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.PortalInteract, ct).ConfigureAwait(false);
+            return;
+        }
+
+        WorldTransferOutcome outcome = await _world
+            .SubmitPortalInteractAsync(connectionId, targetWorldId, req.PortalTileX, req.PortalTileY)
+            .ConfigureAwait(false);
+
+        if (outcome.Status != OpStatus.Ok)
+        {
+            await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.PortalInteract, ct).ConfigureAwait(false);
+            return;
+        }
+
+        using PacketScope<WorldZoneTransfer> lease = PacketFactory<WorldZoneTransfer>.Acquire();
+        WorldZoneTransfer transfer = lease.Value;
+        transfer.PlayerNetworkId = outcome.PlayerNetworkId;
+        transfer.WorldId = outcome.WorldId;
+        transfer.WorldKind = outcome.WorldKind;
+        transfer.GeneratorKind = outcome.GeneratorKind;
+        transfer.WorldSeed = outcome.WorldSeed;
+        transfer.TileSize = outcome.TileSize;
+        transfer.Frequency = outcome.Frequency;
+        transfer.PositionX = outcome.PositionX;
+        transfer.PositionY = outcome.PositionY;
+        transfer.ServerTick = outcome.ServerTick;
+        await sender.ReplyAsync(transfer, ct).ConfigureAwait(false);
+    }
 }

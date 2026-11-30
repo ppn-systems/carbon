@@ -64,7 +64,12 @@ public sealed class PostgresSchemaMigrator : IDatabaseMigrator
             needs_malnutrition   REAL        NOT NULL DEFAULT 0,
             needs_poison_seconds REAL        NOT NULL DEFAULT 0,
             needs_rest           REAL        NOT NULL DEFAULT -1,
-            status_effects       TEXT        NOT NULL DEFAULT ''
+            status_effects       TEXT        NOT NULL DEFAULT '',
+            world_id             TEXT        NOT NULL DEFAULT 'skyhaven',
+            return_world_id      TEXT        NOT NULL DEFAULT 'overworld',
+            return_position_x    REAL        NOT NULL DEFAULT 0,
+            return_position_y    REAL        NOT NULL DEFAULT 0,
+            has_return_position  BOOLEAN     NOT NULL DEFAULT FALSE
         );
 
         CREATE INDEX IF NOT EXISTS ix_characters_account_id ON characters(account_id);

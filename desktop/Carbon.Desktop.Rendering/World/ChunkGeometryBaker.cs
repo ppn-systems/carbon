@@ -86,6 +86,12 @@ internal sealed partial class ChunkGeometryBaker
                 new ColorRgba(210, 180, 195, 230),
                 new ColorRgba(45, 50, 48, 255)
             ),
+            BiomeType.SkyAbyss => (
+                new ColorRgba(203, 213, 225, 255),
+                new ColorRgba(148, 163, 184, 255),
+                new ColorRgba(248, 250, 252, 240),
+                new ColorRgba(100, 116, 139, 255)
+            ),
             BiomeType.AncientForest or BiomeType.LushPlains or BiomeType.MistySwamp or BiomeType.TropicalJungle or
             BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.BeachSand or _ => (
                 new ColorRgba(70, 76, 82, 255),

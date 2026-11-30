@@ -29,6 +29,7 @@ internal static class InteractionPromptWidget
         InteractionKind.OpenDoor => "interact.open_door",
         InteractionKind.CloseDoor => "interact.close_door",
         InteractionKind.Forge => "interact.forge",
+        InteractionKind.Portal => "interact.board_airship",
         InteractionKind.None => null,
         _ => null,
     };

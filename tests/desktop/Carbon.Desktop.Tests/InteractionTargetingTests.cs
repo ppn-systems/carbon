@@ -149,7 +149,7 @@ public sealed class InteractionTargetingTests
                     InteractionKind.PickUp => $"PickUp({target.NetworkId})",
                     InteractionKind.Trade => $"Trade({target.NetworkId})",
                     InteractionKind.OpenDoor or InteractionKind.CloseDoor => $"Door({target.TileX},{target.TileY})",
-                    InteractionKind.Forge or InteractionKind.None => string.Empty,
+                    InteractionKind.Forge or InteractionKind.Portal or InteractionKind.None => string.Empty,
                     _ => string.Empty,
                 };
                 if (target.Kind == InteractionKind.Forge)

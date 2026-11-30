@@ -124,6 +124,9 @@ public sealed partial class MultiplayerSession : IWorldSession
     private Entity _localPlayer = Entity.Null;
     private ulong _localNetworkId;
     private ulong _worldSeed;
+    private string _worldId = "skyhaven";
+    private WorldKind _worldKind = WorldKind.TownHub;
+    private string _generatorKind = "skyhaven";
     private float _tileSize = 32f;
     private ushort _tickRate = 30;
     private uint _clientTick;
@@ -624,6 +627,15 @@ public sealed partial class MultiplayerSession : IWorldSession
     public ulong WorldSeed => _worldSeed;
 
     /// <inheritdoc/>
+    public string WorldId => _worldId;
+
+    /// <inheritdoc/>
+    public WorldKind WorldKind => _worldKind;
+
+    /// <summary>Gets the active terrain generator key (ADR-050).</summary>
+    public string GeneratorKind => _generatorKind;
+
+    /// <inheritdoc/>
     public float? AuthoritativeTimeHour =>
         this.IsReady && _tcpSession is { IsConnected: true } && _tickRate > 0
             ? Carbon.Maps.Generators.WorldProgression.ComputeTimeOfDayHours((ulong)(_latestServerTime * _tickRate), _tickRate)
@@ -692,6 +704,9 @@ public sealed partial class MultiplayerSession : IWorldSession
                         break;
                     case WorldInboxEventKind.ConstructionMarker:
                         this.ApplyConstructionMarker(evt.Marker);
+                        break;
+                    case WorldInboxEventKind.ZoneTransfer:
+                        this.ApplyZoneTransfer(in evt);
                         break;
                     default:
                         break;

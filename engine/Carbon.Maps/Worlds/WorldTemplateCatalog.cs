@@ -1,0 +1,135 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Text.Json;
+using Carbon.Contracts.Common;
+
+namespace Carbon.Maps.Worlds;
+
+/// <summary>
+/// Loads and indexes <see cref="WorldTemplate"/> definitions from <c>worlds.json</c> (ADR-050).
+/// </summary>
+public sealed class WorldTemplateCatalog
+{
+    private const string EmbeddedResourceName = "Carbon.Maps.Worlds.worlds.json";
+
+    private readonly Dictionary<string, WorldTemplate> _byId;
+    private readonly List<WorldTemplate> _all;
+
+    private WorldTemplateCatalog(List<WorldTemplate> all)
+    {
+        _all = all;
+        _byId = new Dictionary<string, WorldTemplate>(all.Count, StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < all.Count; i++)
+        {
+            _byId[all[i].WorldId] = all[i];
+        }
+    }
+
+    /// <summary>All configured world templates in catalog order.</summary>
+    public IReadOnlyList<WorldTemplate> All => _all;
+
+    /// <summary>Starter default world template (typically <c>"skyhaven"</c>).</summary>
+    public WorldTemplate StarterDefault
+    {
+        get
+        {
+            for (int i = 0; i < _all.Count; i++)
+            {
+                if (_all[i].IsStarterDefault)
+                {
+                    return _all[i];
+                }
+            }
+
+            return _all[0];
+        }
+    }
+
+    /// <summary>Looks up a world template by identifier.</summary>
+    public bool TryGet(string worldId, out WorldTemplate? template)
+    {
+        if (string.IsNullOrWhiteSpace(worldId))
+        {
+            template = null;
+            return false;
+        }
+
+        return _byId.TryGetValue(worldId, out template);
+    }
+
+    /// <summary>Loads the embedded <c>worlds.json</c> shipped with <c>Carbon.Maps</c>.</summary>
+    public static WorldTemplateCatalog LoadEmbedded()
+    {
+        Assembly asm = typeof(WorldTemplateCatalog).Assembly;
+        using Stream stream = asm.GetManifestResourceStream(EmbeddedResourceName)
+            ?? throw new InvalidOperationException($"Embedded world catalog '{EmbeddedResourceName}' was not found.");
+        return Parse(stream);
+    }
+
+    /// <summary>Loads <c>worlds.json</c> from disk if present, otherwise falls back to embedded.</summary>
+    public static WorldTemplateCatalog LoadFromFileOrEmbedded(string? path)
+    {
+        if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+        {
+            using FileStream stream = File.OpenRead(path);
+            return Parse(stream);
+        }
+
+        return LoadEmbedded();
+    }
+
+    private static WorldTemplateCatalog Parse(Stream stream)
+    {
+        using JsonDocument doc = JsonDocument.Parse(stream);
+        JsonElement worldsArray = doc.RootElement.GetProperty("worlds");
+        List<WorldTemplate> templates = new(worldsArray.GetArrayLength());
+
+        foreach (JsonElement w in worldsArray.EnumerateArray())
+        {
+            string worldId = w.GetProperty("worldId").GetString()
+                ?? throw new InvalidDataException("World entry missing worldId.");
+            string rawKind = w.GetProperty("worldKind").GetString() ?? "Overworld";
+            WorldKind worldKind = Enum.Parse<WorldKind>(rawKind, ignoreCase: true);
+            string generatorKind = w.GetProperty("generatorKind").GetString() ?? "procedural";
+            ulong worldSeed = w.GetProperty("worldSeed").GetUInt64();
+            float tileSize = w.GetProperty("tileSize").GetSingle();
+            float frequency = w.GetProperty("frequency").GetSingle();
+            bool isStarterDefault = w.TryGetProperty("isStarterDefault", out JsonElement starterEl) && starterEl.GetBoolean();
+            int spawnX = w.TryGetProperty("spawnX", out JsonElement sxEl) ? sxEl.GetInt32() : 0;
+            int spawnY = w.TryGetProperty("spawnY", out JsonElement syEl) ? syEl.GetInt32() : 0;
+
+            List<WorldPortalLink> portals = [];
+            if (w.TryGetProperty("portals", out JsonElement portalsEl))
+            {
+                foreach (JsonElement p in portalsEl.EnumerateArray())
+                {
+                    string portalId = p.GetProperty("portalId").GetString() ?? string.Empty;
+                    int tileX = p.GetProperty("tileX").GetInt32();
+                    int tileY = p.GetProperty("tileY").GetInt32();
+                    bool isSpawnRelative = p.TryGetProperty("isSpawnRelative", out JsonElement relEl) && relEl.GetBoolean();
+                    string targetWorldId = p.GetProperty("targetWorldId").GetString() ?? string.Empty;
+                    string labelKey = p.TryGetProperty("labelKey", out JsonElement lblEl) ? (lblEl.GetString() ?? string.Empty) : string.Empty;
+                    portals.Add(new WorldPortalLink(portalId, tileX, tileY, isSpawnRelative, targetWorldId, labelKey));
+                }
+            }
+
+            templates.Add(new WorldTemplate(
+                worldId,
+                worldKind,
+                generatorKind,
+                worldSeed,
+                tileSize,
+                frequency,
+                isStarterDefault,
+                spawnX,
+                spawnY,
+                portals));
+        }
+
+        return new WorldTemplateCatalog(templates);
+    }
+}

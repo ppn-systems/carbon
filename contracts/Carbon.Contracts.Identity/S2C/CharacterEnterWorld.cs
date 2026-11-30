@@ -126,4 +126,16 @@ public sealed partial class CharacterEnterWorld : PacketBase<CharacterEnterWorld
     /// <summary>One choice index per appearance option of the race, in the race's option order (ADR-042).</summary>
     [SerializeOrder(26)]
     public byte[] AppearanceOptions { get; set; } = [];
+
+    /// <summary>Active world zone identifier (e.g. <c>"skyhaven"</c>, <c>"overworld"</c>) (ADR-050).</summary>
+    [SerializeOrder(27)]
+    public string WorldId { get; set; } = "skyhaven";
+
+    /// <summary>Ruleset kind of the entered world zone (ADR-050).</summary>
+    [SerializeOrder(28)]
+    public WorldKind WorldKind { get; set; } = WorldKind.TownHub;
+
+    /// <summary>Terrain generator key for the entered world zone (<c>"skyhaven"</c> or <c>"procedural"</c>) (ADR-050).</summary>
+    [SerializeOrder(29)]
+    public string GeneratorKind { get; set; } = "skyhaven";
 }

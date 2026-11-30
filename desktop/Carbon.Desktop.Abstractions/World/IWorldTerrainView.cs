@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Common;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -38,6 +39,12 @@ public interface IWorldTerrainView
 
     /// <summary>Gets the active world seed.</summary>
     ulong WorldSeed { get; }
+
+    /// <summary>Gets the active world zone identifier (ADR-050).</summary>
+    string WorldId => "skyhaven";
+
+    /// <summary>Gets the ruleset classification of the active world zone (ADR-050).</summary>
+    WorldKind WorldKind => WorldKind.TownHub;
 
     /// <summary>
     /// Gets the authoritative synchronized in-game time-of-day hour (<c>0..24</c>), or <see langword="null"/> when running offline.

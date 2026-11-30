@@ -16,7 +16,7 @@ namespace Carbon.Maps.Generators;
 /// Synthesizes continuous multi-layered coherent noise fields (Elevation, Temperature, Moisture, Hydrology)
 /// with domain warping to produce massive macro-continental 10-biome landscapes.
 /// </summary>
-public sealed class ProceduralWorldGenerator : ITileSource
+public sealed class ProceduralWorldGenerator : IWorldGenerator
 {
     /// <summary>
     /// Version of the generation algorithm, sent to clients in <c>CharacterEnterWorld.GeneratorVersion</c>.

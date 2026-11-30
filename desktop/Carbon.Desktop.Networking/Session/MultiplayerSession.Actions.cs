@@ -1462,6 +1462,20 @@ public sealed partial class MultiplayerSession
         await this.SendTcpPacketAsync(p).ConfigureAwait(false);
     }
 
+    /// <summary>Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
+    public Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
+        this.DispatchPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
+
+    private async Task DispatchPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY)
+    {
+        using PacketScope<PortalInteract> lease = PacketFactory<PortalInteract>.Acquire();
+        PortalInteract p = lease.Value;
+        p.TargetWorldId = targetWorldId;
+        p.PortalTileX = portalTileX;
+        p.PortalTileY = portalTileY;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
     private async Task DispatchDoorToggleAsync(int tileX, int tileY)
     {
         using PacketScope<MapDoorToggle> lease = PacketFactory<MapDoorToggle>.Acquire();

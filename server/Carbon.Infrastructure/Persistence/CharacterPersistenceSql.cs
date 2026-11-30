@@ -26,7 +26,8 @@ internal static class CharacterPersistenceSql
                experience, current_mana, max_mana, current_stamina, max_stamina,
                class_id, character_flags, skill_flags, progression_blob,
                gold, diamonds, wallet_sequence, diamond_pity,
-               needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects
+               needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
+               world_id, return_world_id, return_position_x, return_position_y, has_return_position
         FROM characters
         WHERE account_id = @account_id
         ORDER BY name ASC;
@@ -38,7 +39,8 @@ internal static class CharacterPersistenceSql
                experience, current_mana, max_mana, current_stamina, max_stamina,
                class_id, character_flags, skill_flags, progression_blob,
                gold, diamonds, wallet_sequence, diamond_pity,
-               needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects
+               needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
+               world_id, return_world_id, return_position_x, return_position_y, has_return_position
         FROM characters
         WHERE id = @id
         LIMIT 1;
@@ -51,8 +53,9 @@ internal static class CharacterPersistenceSql
             experience, current_mana, max_mana, current_stamina, max_stamina,
             class_id, character_flags, skill_flags, progression_blob,
             gold, diamonds, wallet_sequence, diamond_pity,
-            needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects)
-        VALUES (@id, @account_id, @name, @level, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @xp, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @sflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @npoison, @nrest, @nstatus)
+            needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
+            world_id, return_world_id, return_position_x, return_position_y, has_return_position)
+        VALUES (@id, @account_id, @name, @level, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @xp, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @sflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @npoison, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret)
         ON CONFLICT DO NOTHING;
         """;
 
@@ -83,7 +86,12 @@ internal static class CharacterPersistenceSql
             needs_malnutrition = @nmal,
             needs_poison_seconds = @npoison,
             needs_rest = @nrest,
-            status_effects = @nstatus
+            status_effects = @nstatus,
+            world_id = @world_id,
+            return_world_id = @rworld_id,
+            return_position_x = @rpx,
+            return_position_y = @rpy,
+            has_return_position = @has_ret
         WHERE id = @id;
         """;
 
@@ -132,7 +140,12 @@ internal static class CharacterPersistenceSql
             reader.GetFloat(26),
             reader.GetFloat(27),
             reader.GetFloat(28),
-            reader.GetString(29));
+            reader.GetString(29),
+            reader.GetString(30),
+            reader.GetString(31),
+            reader.GetFloat(32),
+            reader.GetFloat(33),
+            isSqlite ? reader.GetInt32(34) != 0 : reader.GetBoolean(34));
     }
 
     internal static void AddPostgresMutableParameters(NpgsqlParameterCollection parameters, CharacterRecord c)
@@ -163,6 +176,11 @@ internal static class CharacterPersistenceSql
         _ = parameters.Add(new NpgsqlParameter("npoison", NpgsqlDbType.Real) { Value = c.NeedsPoisonSeconds });
         _ = parameters.Add(new NpgsqlParameter("nrest", NpgsqlDbType.Real) { Value = c.NeedsRest });
         _ = parameters.Add(new NpgsqlParameter("nstatus", NpgsqlDbType.Text) { Value = c.StatusEffects ?? string.Empty });
+        _ = parameters.Add(new NpgsqlParameter("world_id", NpgsqlDbType.Text) { Value = c.WorldId ?? "skyhaven" });
+        _ = parameters.Add(new NpgsqlParameter("rworld_id", NpgsqlDbType.Text) { Value = c.ReturnWorldId ?? "overworld" });
+        _ = parameters.Add(new NpgsqlParameter("rpx", NpgsqlDbType.Real) { Value = c.ReturnPositionX });
+        _ = parameters.Add(new NpgsqlParameter("rpy", NpgsqlDbType.Real) { Value = c.ReturnPositionY });
+        _ = parameters.Add(new NpgsqlParameter("has_ret", NpgsqlDbType.Boolean) { Value = c.HasReturnPosition });
     }
 
     internal static SqliteMutableParameters CreateSqliteMutableParameters(SqliteParameterCollection parameters) =>
@@ -206,6 +224,11 @@ internal static class CharacterPersistenceSql
         private readonly SqliteParameter _needsPoison = parameters.Add("@npoison", SqliteType.Real);
         private readonly SqliteParameter _needsRest = parameters.Add("@nrest", SqliteType.Real);
         private readonly SqliteParameter _status = parameters.Add("@nstatus", SqliteType.Text);
+        private readonly SqliteParameter _worldId = parameters.Add("@world_id", SqliteType.Text);
+        private readonly SqliteParameter _returnWorldId = parameters.Add("@rworld_id", SqliteType.Text);
+        private readonly SqliteParameter _returnPx = parameters.Add("@rpx", SqliteType.Real);
+        private readonly SqliteParameter _returnPy = parameters.Add("@rpy", SqliteType.Real);
+        private readonly SqliteParameter _hasReturn = parameters.Add("@has_ret", SqliteType.Integer);
 
         public void Bind(CharacterRecord c)
         {
@@ -235,6 +258,11 @@ internal static class CharacterPersistenceSql
             _needsPoison.Value = c.NeedsPoisonSeconds;
             _needsRest.Value = c.NeedsRest;
             _status.Value = c.StatusEffects ?? string.Empty;
+            _worldId.Value = c.WorldId ?? "skyhaven";
+            _returnWorldId.Value = c.ReturnWorldId ?? "overworld";
+            _returnPx.Value = c.ReturnPositionX;
+            _returnPy.Value = c.ReturnPositionY;
+            _hasReturn.Value = c.HasReturnPosition ? 1 : 0;
         }
     }
 }

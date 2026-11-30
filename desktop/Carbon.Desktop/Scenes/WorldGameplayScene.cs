@@ -145,7 +145,7 @@ public sealed class WorldGameplayScene : GameScene
         {
             ChunkWorld2D world = _session.ChunkWorld;
             (int sx, int sy) = world.SpawnTile;
-            if (BiomeLocator.TryFind(world.Generator, focusBiome, sx, sy, 4000, out int bx, out int by))
+            if (world.Generator is ProceduralWorldGenerator procGen && BiomeLocator.TryFind(procGen, focusBiome, sx, sy, 4000, out int bx, out int by))
             {
                 focusPos = new Vector2((bx + 0.5f) * world.TileSize, (by + 0.5f) * world.TileSize);
                 Console.WriteLine($"[Focus] {focusBiome} at tile {bx},{by}");

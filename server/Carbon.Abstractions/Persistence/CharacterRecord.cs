@@ -50,4 +50,9 @@ public sealed record CharacterRecord(
     float NeedsMalnutrition = 0f,
     float NeedsPoisonSeconds = 0f,
     float NeedsRest = -1f,
-    string StatusEffects = "");
+    string StatusEffects = "",
+    string WorldId = "skyhaven",
+    string ReturnWorldId = "overworld",
+    float ReturnPositionX = 0f,
+    float ReturnPositionY = 0f,
+    bool HasReturnPosition = false);

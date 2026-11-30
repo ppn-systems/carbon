@@ -126,4 +126,10 @@ public interface IGameplayController
     /// </summary>
     /// <returns><see langword="true"/> when a request was sent; <see langword="false"/> when alive or already waiting.</returns>
     bool TryRequestRespawn(RespawnMode mode = RespawnMode.Sanctuary) => false;
+
+    /// <summary>
+    /// Requests boarding a world portal or Skyhaven airship balloon dock (ADR-050).
+    /// </summary>
+    System.Threading.Tasks.Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
+        System.Threading.Tasks.Task.CompletedTask;
 }

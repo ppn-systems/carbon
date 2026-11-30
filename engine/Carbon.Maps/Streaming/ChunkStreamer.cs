@@ -15,7 +15,7 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 internal sealed class ChunkStreamer
 {
-    private readonly ProceduralWorldGenerator _generator;
+    private readonly IWorldGenerator _generator;
     private readonly ChunkDeltaStore _deltas;
     private readonly Lock _gate;
     private readonly float _frequency;
@@ -34,7 +34,7 @@ internal sealed class ChunkStreamer
     /// <param name="gate">The world lock serialising creation, eviction and edits.</param>
     /// <param name="frequency">Macro noise frequency.</param>
     /// <param name="tileSize">World units per tile.</param>
-    public ChunkStreamer(ProceduralWorldGenerator generator, ChunkDeltaStore deltas, Lock gate, float frequency, float tileSize)
+    public ChunkStreamer(IWorldGenerator generator, ChunkDeltaStore deltas, Lock gate, float frequency, float tileSize)
     {
         _generator = generator;
         _deltas = deltas;

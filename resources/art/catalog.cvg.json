@@ -1249,6 +1249,12 @@
       "id": "blossom_woods",
       "displayName": "Blossom Woods",
       "file": "biomes/blossom_woods.cvg.json"
+    },
+    {
+      "biomeId": 14,
+      "id": "sky_abyss",
+      "displayName": "Sky Abyss",
+      "file": "biomes/sky_abyss.cvg.json"
     }
   ],
   "structures": [
@@ -1395,6 +1401,12 @@
       "id": "spike_trap",
       "displayName": "Spike Trap",
       "file": "structures/spike_trap.cvg.json"
+    },
+    {
+      "structureType": 25,
+      "id": "airship_balloon",
+      "displayName": "Airship Balloon",
+      "file": "structures/airship_balloon.cvg.json"
     }
   ],
   "uiIcons": [

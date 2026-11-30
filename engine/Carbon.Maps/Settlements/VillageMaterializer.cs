@@ -44,7 +44,10 @@ public sealed class VillageMaterializer
         (FloorDiv(chunkX * Chunk2D.Size, PointOfInterestResolver.SiteSize), FloorDiv(chunkY * Chunk2D.Size, PointOfInterestResolver.SiteSize));
 
     /// <summary>Gets the village plots of a site (empty when the site holds no village).</summary>
-    public ReadOnlySpan<VillagePlot> PlotsOf(int siteX, int siteY) => _world.Generator.Landmarks.GetLayout(siteX, siteY).Plots;
+    public ReadOnlySpan<VillagePlot> PlotsOf(int siteX, int siteY) =>
+        _world.Generator.Landmarks is { } landmarks
+            ? landmarks.GetLayout(siteX, siteY).Plots
+            : ReadOnlySpan<VillagePlot>.Empty;
 
     /// <summary>
     /// Builds every missing structure of the site's village.
@@ -55,7 +58,12 @@ public sealed class VillageMaterializer
     /// <returns>Number of structure tiles placed.</returns>
     public int Materialize(int siteX, int siteY, ISet<long>? touchedChunks = null)
     {
-        LandmarkLayout layout = _world.Generator.Landmarks.GetLayout(siteX, siteY);
+        if (_world.Generator.Landmarks is not { } landmarks)
+        {
+            return 0;
+        }
+
+        LandmarkLayout layout = landmarks.GetLayout(siteX, siteY);
         ReadOnlySpan<VillagePlot> plots = layout.Plots;
         int placed = 0;
         for (int i = 0; i < plots.Length; i++)

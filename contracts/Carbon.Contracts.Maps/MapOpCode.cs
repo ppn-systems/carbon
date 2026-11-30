@@ -53,6 +53,9 @@ public static class MapOpCode
     /// <summary>Client marks or clears a tile as a no-roof zone.</summary>
     public const ushort RoofToggle = 0x110B;
 
+    /// <summary>Client requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
+    public const ushort PortalInteract = 0x110C;
+
     // ── S2C: Server → Client request-response (0x1110–0x111F) ───────────────
 
     // 0x1110 was WorldInfo, the answer to WorldInfoRequest, retired by ADR-038: never reuse it.
@@ -74,4 +77,7 @@ public static class MapOpCode
 
     /// <summary>A construction site (blueprint / frame) or a deconstruction changed stage or progress (AoI broadcast).</summary>
     public const ushort ConstructionChanged = 0x1133;
+
+    /// <summary>Server transfers the active player into a different world zone without disconnecting (ADR-050).</summary>
+    public const ushort WorldZoneTransfer = 0x1134;
 }

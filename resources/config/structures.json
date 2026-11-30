@@ -576,6 +576,33 @@
         1
       ],
       "moveSpeed": 1.0
+    },
+    {
+      "id": "airship_balloon",
+      "type": "AirshipBalloon",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 20
+        },
+        {
+          "item": "iron_ore",
+          "qty": 10
+        }
+      ],
+      "work": 500,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Heavy",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
     }
   ],
   "builderWorkPerSecond": 60

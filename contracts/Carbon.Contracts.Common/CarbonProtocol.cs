@@ -21,7 +21,9 @@ public static class CarbonProtocol
     /// (<c>SkillCastBroadcast.SkillRank</c>), per-attack monster VFX (<c>EntityAttackPhase.VisualVfxId</c>), and monster
     /// elite ranks (<c>EntitySpawn.MonsterRank</c>) (ADR-048). 10: entity jump input (<c>EntityMoveInput.Jump</c>)
     /// and airborne heights (<c>EntityDeltaBatch.JumpHeights</c>) (ADR-049). 11: <c>RespawnRequest.Mode</c> adds
-    /// in-place diamond revival alongside sanctuary respawn.
+    /// in-place diamond revival alongside sanctuary respawn. 12: multi-world zone metadata on
+    /// <c>CharacterEnterWorld</c>, <c>PortalInteract</c> (<c>0x110C</c>), and <c>WorldZoneTransfer</c>
+    /// (<c>0x1134</c>) (ADR-050).
     /// </summary>
-    public const ushort Version = 11;
+    public const ushort Version = 12;
 }

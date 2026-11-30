@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -62,7 +64,12 @@ public sealed class SqliteSchemaMigrator : IDatabaseMigrator
             needs_malnutrition   REAL    NOT NULL DEFAULT 0,
             needs_poison_seconds REAL    NOT NULL DEFAULT 0,
             needs_rest           REAL    NOT NULL DEFAULT -1,
-            status_effects       TEXT    NOT NULL DEFAULT ''
+            status_effects       TEXT    NOT NULL DEFAULT '',
+            world_id             TEXT    NOT NULL DEFAULT 'skyhaven',
+            return_world_id      TEXT    NOT NULL DEFAULT 'overworld',
+            return_position_x    REAL    NOT NULL DEFAULT 0,
+            return_position_y    REAL    NOT NULL DEFAULT 0,
+            has_return_position  INTEGER NOT NULL DEFAULT 0
         );
 
         CREATE INDEX IF NOT EXISTS ix_characters_account_id ON characters(account_id);
@@ -182,7 +189,51 @@ public sealed class SqliteSchemaMigrator : IDatabaseMigrator
             """,
             ct).ConfigureAwait(false);
 
+        await EnsureCharacterWorldColumnsAsync(conn, tx, ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    private static readonly (string Name, string Ddl)[] s_characterWorldColumns =
+    [
+        ("world_id", "ALTER TABLE characters ADD COLUMN world_id TEXT NOT NULL DEFAULT 'skyhaven';"),
+        ("return_world_id", "ALTER TABLE characters ADD COLUMN return_world_id TEXT NOT NULL DEFAULT 'overworld';"),
+        ("return_position_x", "ALTER TABLE characters ADD COLUMN return_position_x REAL NOT NULL DEFAULT 0;"),
+        ("return_position_y", "ALTER TABLE characters ADD COLUMN return_position_y REAL NOT NULL DEFAULT 0;"),
+        ("has_return_position", "ALTER TABLE characters ADD COLUMN has_return_position INTEGER NOT NULL DEFAULT 0;"),
+    ];
+
+    private static async Task EnsureCharacterWorldColumnsAsync(
+        SqliteConnection conn,
+        SqliteTransaction tx,
+        CancellationToken ct)
+    {
+        HashSet<string> existing = new(StringComparer.OrdinalIgnoreCase);
+        SqliteCommand pragma = new("PRAGMA table_info(characters);", conn, tx);
+        await using (ConfiguredAsyncDisposable pragmaScope = pragma.ConfigureAwait(false))
+        {
+            DbDataReader reader = await pragma.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                _ = existing.Add(reader.GetString(1));
+            }
+        }
+
+        for (int i = 0; i < s_characterWorldColumns.Length; i++)
+        {
+            (string name, string ddl) = s_characterWorldColumns[i];
+            if (existing.Contains(name))
+            {
+                continue;
+            }
+
+#pragma warning disable CA2100 // DDL is a compile-time constant, never user input.
+            SqliteCommand alter = new(ddl, conn, tx);
+#pragma warning restore CA2100
+            await using ConfiguredAsyncDisposable alterScope = alter.ConfigureAwait(false);
+            _ = await alter.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Applies an idempotent DDL migration once and records <paramref name="migrationId"/>.</summary>
