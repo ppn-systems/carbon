@@ -846,7 +846,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Guid.NewGuid(),
                 accountId,
                 "ReachTester",
-                Level: 3,
+                Level: 5,
                 Look: default,
                 PositionX: world.DefaultSpawnWorldPosition.X,
                 PositionY: world.DefaultSpawnWorldPosition.Y,

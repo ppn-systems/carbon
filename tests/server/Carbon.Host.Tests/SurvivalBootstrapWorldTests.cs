@@ -197,7 +197,9 @@ public sealed class SurvivalBootstrapWorldTests
         SqliteAccountStore accounts = new(factory);
         SqliteCharacterStore characters = new(factory);
         AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-        AuthoritativeWorld world = new(Seed, TileSize, 0.0008f, 30, new SqliteChunkDeltaStore(factory), characters, sink, entropy: TestGameplayEntropy.Create(Seed), propRegrowth: s_regrowth);
+        Carbon.Creatures.CreatureContent noWildMonsters = Carbon.Creatures.CreatureContent.LoadDefault();
+        noWildMonsters.Spawning.SafeZoneRadius = 1_000_000f;
+        AuthoritativeWorld world = new(Seed, TileSize, 0.0008f, 30, new SqliteChunkDeltaStore(factory), characters, sink, creatures: noWildMonsters, entropy: TestGameplayEntropy.Create(Seed), propRegrowth: s_regrowth);
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
         Vector2 spawn = world.DefaultSpawnWorldPosition;

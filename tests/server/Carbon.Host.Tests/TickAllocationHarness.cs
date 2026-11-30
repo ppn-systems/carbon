@@ -109,10 +109,13 @@ internal sealed class TickAllocationHarness : IDisposable
     public void Step()
     {
         _clientTick++;
-        float angle = _clientTick * 0.05f;
+        uint phase = _clientTick % 120U;
+        float sign = phase < 60U ? 1f : -1f;
+        uint stepInLeg = phase < 60U ? phase : 119U - phase;
+        float angle = stepInLeg * 0.05f;
         for (int i = 0; i < _connections.Length; i++)
         {
-            Vector2 direction = new(MathF.Cos(angle + i), MathF.Sin(angle + i));
+            Vector2 direction = new Vector2(MathF.Cos(angle + i), MathF.Sin(angle + i)) * sign;
             this.World.EnqueueMoveInput(_connections[i], _clientTick, direction, sprint: false);
         }
 

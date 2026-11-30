@@ -129,7 +129,7 @@
       "id": "death_knight",
       "theme": "skeleton",
       "kind": "monster",
-      "minLevel": 1,
+      "minLevel": 5,
       "maxLevel": 45,
       "goldBase": 2,
       "diamondBasePpm": 8,
