@@ -69,6 +69,7 @@ internal sealed class EconomyService
         WorldActorCatalog.RockGolem => "golem",
         WorldActorCatalog.FrostWolf => "wolf",
         WorldActorCatalog.AshWraith => "wraith",
+        WorldActorCatalog.DeathKnight => "death_knight",
         _ => null,
     };
 

@@ -160,6 +160,15 @@
       "level": 60,
       "accentColor": "#38BDF8",
       "file": "monsters/glacial_titan.cvg.json"
+    },
+    {
+      "archetypeId": 117,
+      "id": "death_knight",
+      "title": "Death Knight",
+      "subtitle": "UNDEAD VANGUARD",
+      "level": 5,
+      "accentColor": "#A855F7",
+      "file": "monsters/death_knight.cvg.json"
     }
   ],
   "npcs": [

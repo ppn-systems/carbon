@@ -78,6 +78,28 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
+            // Ultra-low chance (0.15%, scaled by level-difference penalty) to drop one of the monster's equipped items.
+            MonsterEquipmentLoadout equippedLoadout = new(meta.HeadId, meta.ChestId, meta.LegsId, meta.FeetId, meta.WeaponId, meta.WeaponUpgrade, 0f, 0f, 0f);
+            if (equippedLoadout.HasAny)
+            {
+                DeterministicRandom gearDropRng = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick + 17UL, monsterNetworkId);
+                bool isBossActor = meta.ArchetypeId is WorldActorCatalog.SlimeKing or WorldActorCatalog.OrcWarlord
+                    or WorldActorCatalog.AbyssLeviathan or WorldActorCatalog.CrimsonOverlord or WorldActorCatalog.GlacialTitan;
+                float keepMult = _commerce.ShouldDropFallbackLoot(attacker.Level, meta.Level, isBossActor, ref gearDropRng) ? 1f : 0f;
+                if (keepMult > 0f && gearDropRng.NextFloat() < MonsterEquipmentPolicy.EquippedItemDropChance)
+                {
+                    uint droppedItemId = MonsterEquipmentPolicy.PickRandomEquippedItem(in equippedLoadout, ref gearDropRng);
+                    if (droppedItemId != 0U)
+                    {
+                        float dur = _itemRules.Items.TryGet(droppedItemId, out ItemArchetype? droppedDef)
+                            ? droppedDef.MaxDurability
+                            : 0f;
+                        ItemSlot gearLoot = new(droppedItemId, 1, 0, dur);
+                        this.SpawnGroundLootLocked(position + new Vector2(8f, -6f), in gearLoot);
+                    }
+                }
+            }
+
             this.GrantExperienceLocked(attacker, _progressionService.Config.ScaleKillExperience(meta.ExperienceReward, meta.Level, attacker.Level), out _);
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
         }

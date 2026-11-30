@@ -26,4 +26,10 @@ internal readonly record struct NpcActorMeta(
     string? TraderProfileId = null,
     ulong TraderKey = 0UL,
     byte TraderStyle = 0,
-    MonsterRank Rank = MonsterRank.Normal);
+    MonsterRank Rank = MonsterRank.Normal,
+    ushort HeadId = 0,
+    ushort ChestId = 0,
+    ushort LegsId = 0,
+    ushort FeetId = 0,
+    ushort WeaponId = 0,
+    byte WeaponUpgrade = 0);

@@ -56,6 +56,9 @@ public static class WorldActorCatalog
     /// <summary>Glacial Titan land boss (tundra/peaks lairs, ADR-048) archetype identifier.</summary>
     public const ushort GlacialTitan = 116;
 
+    /// <summary>Death Knight armored skeletal warrior archetype identifier (allied with Slime packs).</summary>
+    public const ushort DeathKnight = 117;
+
     /// <summary>Village Guard NPC archetype identifier.</summary>
     public const ushort VillageGuard = 201;
 
@@ -98,6 +101,7 @@ public static class WorldActorCatalog
         new(AbyssLeviathan, "Abyss Leviathan", BaseLevel: 1, BaseMaxHealth: 2400f, MoveSpeed: 120f, Radius: 22f, BaseAttackDamage: 36f, WindupTicks: 20U, StarterGameCatalog.ManaCrystal, 3, 5, AttackRange: 46f, SecondaryDropItemId: StarterGameCatalog.ManaTonic, SecondaryDropQuantity: 2, SecondaryDropChance: 0.80f, RareDropItemId: StarterGameCatalog.CrystalStaff, RareDropChance: 0.25f),
         new(CrimsonOverlord, "Crimson Overlord", BaseLevel: 1, BaseMaxHealth: 2600f, MoveSpeed: 124f, Radius: 20f, BaseAttackDamage: 40f, WindupTicks: 20U, StarterGameCatalog.DemonEmber, 3, 5, AttackRange: 48f, SecondaryDropItemId: StarterGameCatalog.ManaCrystal, SecondaryDropQuantity: 3, SecondaryDropChance: 0.85f, RareDropItemId: StarterGameCatalog.DemonCleaver, RareDropChance: 0.30f),
         new(GlacialTitan, "Glacial Titan", BaseLevel: 1, BaseMaxHealth: 2800f, MoveSpeed: 112f, Radius: 21f, BaseAttackDamage: 38f, WindupTicks: 22U, StarterGameCatalog.IronOre, 4, 6, AttackRange: 48f, SecondaryDropItemId: StarterGameCatalog.ManaCrystal, SecondaryDropQuantity: 3, SecondaryDropChance: 0.85f, RareDropItemId: StarterGameCatalog.CrystalStaff, RareDropChance: 0.25f),
+        new(DeathKnight, "Death Knight", BaseLevel: 5, BaseMaxHealth: 185f, MoveSpeed: 138f, Radius: 9.0f, BaseAttackDamage: 18f, WindupTicks: 12U, StarterGameCatalog.BoneShard, 1, 2, AttackRange: 44f, SecondaryDropItemId: StarterGameCatalog.IronOre, SecondaryDropQuantity: 1, SecondaryDropChance: 0.20f, RareDropItemId: StarterGameCatalog.IronSword, RareDropChance: 0.002f),
     ];
 
     private static readonly NpcArchetypeSpec[] s_npcs =

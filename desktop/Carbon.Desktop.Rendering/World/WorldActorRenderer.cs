@@ -357,6 +357,21 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             }
             else if (remote.Kind == EntityKind.Monster && art.TryGetMonster(remote.ArchetypeId, out rig))
             {
+                if (remote.EquippedHeadId != 0 || remote.EquippedChestId != 0 || remote.EquippedLegsId != 0 || remote.EquippedFeetId != 0 || remote.EquippedWeaponId != 0)
+                {
+                    remoteLoadout = new VisualEquipmentLoadout(
+                        remote.EquippedHeadId,
+                        remote.EquippedChestId,
+                        remote.EquippedLegsId,
+                        remote.EquippedFeetId,
+                        remote.EquippedWeaponId,
+                        remote.WeaponUpgradeLevel);
+                    if (remote.EquippedWeaponId != 0)
+                    {
+                        _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);
+                    }
+                }
+
                 if (!remote.Attack.IsActive && !attacking && jumpHeight > 1.5f)
                 {
                     clip = "idle";

@@ -1092,7 +1092,20 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         if (_actorsByNetworkId.TryGetValue(networkId, out NpcActorMeta meta))
         {
-            return SpawnIdentity.Unknown with { Kind = meta.Kind, Name = meta.Name, Archetype = meta.ArchetypeId, Level = meta.Level, MonsterRank = meta.Rank };
+            return SpawnIdentity.Unknown with
+            {
+                Kind = meta.Kind,
+                Name = meta.Name,
+                Archetype = meta.ArchetypeId,
+                HeadId = meta.HeadId,
+                ChestId = meta.ChestId,
+                LegsId = meta.LegsId,
+                FeetId = meta.FeetId,
+                WeaponId = meta.WeaponId,
+                Level = meta.Level,
+                WeaponUpgrade = meta.WeaponUpgrade,
+                MonsterRank = meta.Rank,
+            };
         }
 
         if (_groundLoot.TryGetSpawnIdentity(networkId, this.TickRate, out SpawnIdentity lootIdentity))
