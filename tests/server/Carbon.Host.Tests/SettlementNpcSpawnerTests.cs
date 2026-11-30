@@ -171,7 +171,7 @@ public sealed class SettlementNpcSpawnerTests
         h.Spawner.PopulateAround(centre, radius: 2);
 
         List<NpcActorMeta> traders = [.. h.Actors.Values.Where(a => a.TraderProfileId is not null && Near(a.HomePos, centre, village.Radius))];
-        traders.Should().HaveCount(5, "every village trader building spawns its own trader");
+        traders.Should().HaveCount(6, "every village trader building plus the scroll merchant spawns its own trader");
         traders.Select(t => t.ArchetypeId).Should().BeEquivalentTo(
             [
                 WorldActorCatalog.VillageMerchant,
@@ -179,6 +179,7 @@ public sealed class SettlementNpcSpawnerTests
                 WorldActorCatalog.MasterBlacksmith,
                 WorldActorCatalog.OreBroker,
                 WorldActorCatalog.Provisioner,
+                WorldActorCatalog.ScrollMerchant,
             ]);
         traders.Select(t => t.TraderProfileId).Should().BeEquivalentTo(
             [
@@ -187,11 +188,13 @@ public sealed class SettlementNpcSpawnerTests
                 TradeService.BlacksmithProfile,
                 TradeService.OreBrokerProfile,
                 TradeService.ProvisionerProfile,
+                TradeService.ScrollMerchantProfile,
             ]);
-        traders.Select(t => t.TraderKey).Distinct().Should().HaveCount(5, "each trader role produces a distinct stable key");
-        traders.Select(t => t.HomePos).Distinct().Should().HaveCount(5, "village traders do not collide on the same tile");
+        traders.Select(t => t.TraderKey).Distinct().Should().HaveCount(6, "each trader role produces a distinct stable key");
+        traders.Select(t => t.HomePos).Distinct().Should().HaveCount(6, "village traders do not collide on the same tile");
         traders.Single(t => t.ArchetypeId == WorldActorCatalog.OreBroker).PatrolRadius.Should().Be(6f);
         traders.Single(t => t.ArchetypeId == WorldActorCatalog.Provisioner).PatrolRadius.Should().Be(6f);
+        traders.Single(t => t.ArchetypeId == WorldActorCatalog.ScrollMerchant).PatrolRadius.Should().Be(6f);
     }
 
     [Fact]

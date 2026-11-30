@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -9,6 +10,8 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Water;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
+using Carbon.Economy.Currency;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
@@ -24,16 +27,21 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld
 {
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId) =>
-        _commands.SubmitAsync(WorldCommandKind.Respawn, connectionId, 0);
+    public ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) =>
+        _commands.SubmitAsync(WorldCommandKind.Respawn, connectionId, (ushort)mode);
 
     /// <summary>
-    /// Respawns a dead player at the sanctuary with full health, mana and stamina and refilled needs. Synchronous form used
-    /// by the tick and tests; handlers use <see cref="SubmitRespawnAsync"/> (ADR-017).
+    /// Respawns a dead player at the sanctuary (free) or in-place (spending 1 diamond), with full health, mana, stamina
+    /// and refilled needs. Synchronous form used by the tick and tests; handlers use <see cref="SubmitRespawnAsync"/> (ADR-017).
     /// </summary>
-    /// <returns><see cref="OpStatus.Ok"/>, or <see cref="OpStatus.Forbidden"/> when not in the world or not dead.</returns>
-    public OpStatus TryRespawn(ulong connectionId)
+    /// <returns><see cref="OpStatus.Ok"/>, or <see cref="OpStatus.Forbidden"/> when alive, not in the world, or short on diamonds.</returns>
+    public OpStatus TryRespawn(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary)
     {
+        if (!Enum.IsDefined(mode))
+        {
+            return OpStatus.Invalid;
+        }
+
         lock (_gate)
         {
             if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
@@ -43,7 +51,25 @@ public sealed partial class AuthoritativeWorld
                 return OpStatus.Forbidden;
             }
 
-            this.RespawnLocked(state);
+            if (mode == RespawnMode.InPlaceWithDiamond)
+            {
+                long diamondCost = _economy?.Config.DeathPenalty.InPlaceReviveDiamonds ?? 1L;
+                if (diamondCost > 0L)
+                {
+                    if (!state.Wallet.TrySpend(CurrencyKind.Diamond, diamondCost, CurrencyReason.InPlaceRevive, _currentTick).IsOk)
+                    {
+                        return OpStatus.Forbidden;
+                    }
+
+                    _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(
+                        state.Session.ConnectionId,
+                        state.Wallet.Gold,
+                        state.Wallet.Diamonds,
+                        state.Wallet.Sequence));
+                }
+            }
+
+            this.RespawnLocked(state, teleportToSanctuary: mode == RespawnMode.Sanctuary);
             return OpStatus.Ok;
         }
     }
@@ -113,13 +139,16 @@ public sealed partial class AuthoritativeWorld
         this.MarkCharacterDirtyLocked(victim, inventoryChanged: false);
     }
 
-    /// <summary>Moves a dead player to the sanctuary and refills health, mana, stamina and needs.</summary>
-    private void RespawnLocked(PlayerState state)
+    /// <summary>Restores a dead player's health, mana, stamina and needs, optionally teleporting to the sanctuary spawn.</summary>
+    private void RespawnLocked(PlayerState state, bool teleportToSanctuary)
     {
-        Vector2 sanctuaryPos = _chunkWorld.SpawnWorldPosition;
         _simulation.Entities.SetHealth(state.Entity, new HealthComponent(state.Stats.MaxHealth, state.Stats.MaxHealth));
         _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-        _simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, sanctuaryPos));
+        if (teleportToSanctuary)
+        {
+            Vector2 sanctuaryPos = _chunkWorld.SpawnWorldPosition;
+            _simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, sanctuaryPos));
+        }
         if (_simulation.Entities.HasVelocity(state.Entity))
         {
             _simulation.Entities.SetVelocity(state.Entity, new Velocity2D(0f, 0f, 5f));

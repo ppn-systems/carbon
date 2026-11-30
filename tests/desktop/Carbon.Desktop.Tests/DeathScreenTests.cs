@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -39,7 +40,7 @@ public sealed class DeathScreenTests : IDisposable
     [Fact]
     public void OnPlayerDeath_MonsterKill_OpensTheDeathScreenWithTheKiller()
     {
-        DeathSession death = new(() => Task.FromResult(OpStatus.Ok), id => id == 40 ? "monster.wild_slime.name" : null);
+        DeathSession death = new(_ => Task.FromResult(OpStatus.Ok), id => id == 40 ? "monster.wild_slime.name" : null);
         death.Death.Should().BeNull("a living player sees no death screen");
 
         using PlayerDeath packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40 };
@@ -53,18 +54,21 @@ public sealed class DeathScreenTests : IDisposable
     [InlineData(true)]
     public void GetText_DeathThatDropped1250Gold_ShowsTitleKillerAndRespawnButNothingAboutTheGold(bool pending)
     {
-        DeathSession session = new(() => Task.FromResult(OpStatus.Ok), id => id == 40 ? "monster.wild_slime.name" : null);
+        DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), id => id == 40 ? "monster.wild_slime.name" : null);
         using PlayerDeath packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40 };
         session.OnPlayerDeath(packet);
         DeathView death = session.Death!.Value;
 
-        DeathScreenText text = new DeathScreenWidget().GetText(in death, pending);
+        DeathScreenText text = new DeathScreenWidget().GetText(in death, pending, diamonds: 2);
 
-        string[] lines = [text.Title, text.Cause, text.Button, text.Hint];
+        string[] lines = [text.Title, text.Cause, text.Button, text.ReviveHereButton, text.ReviveHereSubtext, text.DiamondsLine, text.Hint];
         lines.Should().Equal(
             GameText.Get("death.title"),
             GameText.Format("death.killed_by", new TextArg("name", GameText.Get("monster.wild_slime.name"))),
             GameText.Get(pending ? "death.respawning" : "death.respawn"),
+            GameText.Get(pending ? "death.respawning" : "death.revive_here"),
+            GameText.Get("death.revive_here_cost"),
+            GameText.Format("death.your_diamonds", new TextArg("count", 2L)),
             GameText.Get("death.respawn_hint"));
         foreach (string line in lines)
         {
@@ -95,7 +99,7 @@ public sealed class DeathScreenTests : IDisposable
     {
         TaskCompletionSource<OpStatus> answer = new();
         int sent = 0;
-        DeathSession death = Dead(() =>
+        DeathSession death = Dead(_ =>
         {
             sent++;
             return answer.Task;
@@ -116,7 +120,7 @@ public sealed class DeathScreenTests : IDisposable
     public void TryRequestRespawn_ServerRefuses_KeepsTheScreenOpenAndAllowsAnotherTry()
     {
         int sent = 0;
-        DeathSession death = Dead(() =>
+        DeathSession death = Dead(_ =>
         {
             sent++;
             return Task.FromResult(OpStatus.Forbidden);
@@ -145,7 +149,7 @@ public sealed class DeathScreenTests : IDisposable
     public void TryRequestRespawn_WhileAlive_SendsNothing()
     {
         int sent = 0;
-        DeathSession death = new(() =>
+        DeathSession death = new(_ =>
         {
             sent++;
             return Task.FromResult(OpStatus.Ok);
@@ -159,7 +163,7 @@ public sealed class DeathScreenTests : IDisposable
     public async Task Handle_EnterOnThreeFrames_SendsExactlyOneRespawnRequest()
     {
         int sent = 0;
-        DeathSession death = Dead(() =>
+        DeathSession death = Dead(_ =>
         {
             sent++;
             return new TaskCompletionSource<OpStatus>().Task;
@@ -189,6 +193,22 @@ public sealed class DeathScreenTests : IDisposable
         Vector2 center = new(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f));
         DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();
         session.Commands.Should().Equal("Respawn()");
+    }
+
+    [Fact]
+    public async Task Handle_ClickOnReviveInPlaceButton_RequiresAtLeastOneDiamond()
+    {
+        RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Monster, 40), LocalPlayerDiamonds = 0 };
+        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        RectangleF reviveBtn = _hud.GetReviveInPlaceButtonRect(Width, Height);
+        Vector2 center = new(reviveBtn.X + (reviveBtn.Width * 0.5f), reviveBtn.Y + (reviveBtn.Height * 0.5f));
+
+        DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();
+        session.Commands.Should().BeEmpty("revive in place must stay blocked with 0 diamonds");
+
+        session.LocalPlayerDiamonds = 1;
+        DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();
+        session.Commands.Should().Equal("Respawn(InPlaceWithDiamond)");
     }
 
     [Fact]
@@ -230,7 +250,7 @@ public sealed class DeathScreenTests : IDisposable
         }
     }
 
-    private static DeathSession Dead(Func<Task<OpStatus>> send)
+    private static DeathSession Dead(Func<RespawnMode, Task<OpStatus>> send)
     {
         DeathSession death = new(send, _ => null);
         using PlayerDeath packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40 };

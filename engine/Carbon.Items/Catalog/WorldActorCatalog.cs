@@ -77,6 +77,9 @@ public static class WorldActorCatalog
     /// <summary>Food provisioner NPC archetype identifier.</summary>
     public const ushort Provisioner = 208;
 
+    /// <summary>Skill scroll merchant NPC archetype identifier.</summary>
+    public const ushort ScrollMerchant = 209;
+
     private static readonly MonsterArchetypeSpec[] s_monsters =
     [
         new(WildSlime, "Wild Slime", BaseLevel: 1, BaseMaxHealth: 75f, MoveSpeed: 130f, Radius: 8f, BaseAttackDamage: 9f, WindupTicks: 8U, StarterGameCatalog.BerryHerb, 1, 2, SecondaryDropItemId: StarterGameCatalog.ManaCrystal, SecondaryDropQuantity: 1, SecondaryDropChance: 0.22f),
@@ -106,6 +109,7 @@ public static class WorldActorCatalog
         new(GeneralTrader, "General Trader", Level: 8, Radius: 8f, NpcCapabilities.Trader),
         new(OreBroker, "Ore Broker", Level: 10, Radius: 8f, NpcCapabilities.Trader),
         new(Provisioner, "Food Provisioner", Level: 8, Radius: 8f, NpcCapabilities.Trader),
+        new(ScrollMerchant, "Scroll Merchant", Level: 12, Radius: 8f, NpcCapabilities.Trader),
     ];
 
     /// <summary>Resolves static baseline specs for <paramref name="archetypeId"/> (defaults to <see cref="WildSlime"/>).</summary>

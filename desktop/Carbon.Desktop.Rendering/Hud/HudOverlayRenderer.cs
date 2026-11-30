@@ -137,11 +137,18 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         }
     }
 
-    /// <summary>Returns the death screen's Respawn button rectangle (ADR-031), in window pixels.</summary>
-    public RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight)
+    /// <summary>Returns the death screen's Return to Spawn button rectangle (ADR-031), in window pixels.</summary>
+    public RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight) =>
+        this.MapCanvasRectToWindow(DeathScreenWidget.GetRespawnButtonRect, viewportWidth, viewportHeight);
+
+    /// <summary>Returns the death screen's in-place 1-Diamond revive button rectangle, in window pixels.</summary>
+    public RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight) =>
+        this.MapCanvasRectToWindow(DeathScreenWidget.GetReviveInPlaceButtonRect, viewportWidth, viewportHeight);
+
+    private RectangleF MapCanvasRectToWindow(Func<int, int, RectangleF> rectProvider, int viewportWidth, int viewportHeight)
     {
         (_, viewportWidth, viewportHeight) = this.ToCanvas(Vector2.Zero, viewportWidth, viewportHeight);
-        RectangleF canvas = DeathScreenWidget.GetRespawnButtonRect(viewportWidth, viewportHeight);
+        RectangleF canvas = rectProvider(viewportWidth, viewportHeight);
         float scale = _ui.Scale;
         return new RectangleF(canvas.X * scale, canvas.Y * scale, canvas.Width * scale, canvas.Height * scale);
     }
@@ -951,7 +958,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _statusStrip.DrawSkin(spriteBatch, _uiSkin, f.World, f.ViewportWidth);
                 break;
             case HudElement.DeathScreen:
-                DeathScreenWidget.DrawSkin(spriteBatch, _uiSkin, f.RespawnPending, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
+                DeathScreenWidget.DrawSkin(spriteBatch, _uiSkin, f.RespawnPending, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.World.LocalPlayerDiamonds);
                 break;
             case HudElement.InteractPrompt:
                 if (!_state.HasActiveModal && _state.InteractPrompt is InteractionPrompt prompt)
@@ -1069,7 +1076,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _statusStrip.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
                 break;
             case HudElement.DeathScreen when f.Death is DeathView death:
-                _deathScreen.DrawText(spriteBatch, f.Fonts.Ui, in death, f.RespawnPending, f.ViewportWidth, f.ViewportHeight);
+                _deathScreen.DrawText(spriteBatch, f.Fonts.Ui, in death, f.RespawnPending, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
                 break;
             case HudElement.OxygenBar:
                 WaterView breath = f.World.LocalWater;

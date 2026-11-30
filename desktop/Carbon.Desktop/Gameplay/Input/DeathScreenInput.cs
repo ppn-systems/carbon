@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Rendering.Hud;
 
@@ -24,9 +25,17 @@ internal static class DeathScreenInput
         }
 
         bool clickedRespawn = leftClickPressed && hud.GetRespawnButtonRect(viewportWidth, viewportHeight).Contains(in mouseScreen);
-        if (confirmPressed || clickedRespawn)
+        bool clickedReviveHere = leftClickPressed &&
+            session.LocalPlayerDiamonds >= 1L &&
+            hud.GetReviveInPlaceButtonRect(viewportWidth, viewportHeight).Contains(in mouseScreen);
+
+        if (clickedReviveHere)
         {
-            _ = session.TryRequestRespawn();
+            _ = session.TryRequestRespawn(RespawnMode.InPlaceWithDiamond);
+        }
+        else if (confirmPressed || clickedRespawn)
+        {
+            _ = session.TryRequestRespawn(RespawnMode.Sanctuary);
         }
 
         return true;

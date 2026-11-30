@@ -73,7 +73,7 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.EquipSkillSlot => new(
             _handlers.TryEquipSkillSlot(command.ConnectionId, (byte)command.Arg0, command.Arg1),
             0),
-        WorldCommandKind.Respawn => new(_handlers.TryRespawn(command.ConnectionId), 0),
+        WorldCommandKind.Respawn => new(_handlers.TryRespawn(command.ConnectionId, (Carbon.Contracts.Items.RespawnMode)command.Arg0), 0),
         // Trading runs on TradeService's own queue (drained on the same tick, under the same lock).
         WorldCommandKind.TraderOpen or WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch => new WorldMutationOutcome(OpStatus.Invalid, 0),
         _ => new WorldMutationOutcome(OpStatus.Invalid, 0),

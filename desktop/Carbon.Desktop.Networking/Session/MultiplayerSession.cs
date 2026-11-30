@@ -586,7 +586,27 @@ public sealed partial class MultiplayerSession : IWorldSession
     public bool IsUdpActive => _udpSession is { IsConnected: true };
 
     /// <inheritdoc/>
-    public bool IsReady => _chunkWorld is not null && _simulation is not null && _simulation.Entities.IsAlive(_localPlayer);
+    public bool IsReady
+    {
+        get
+        {
+            lock (_worldGate)
+            {
+                return _chunkWorld is not null && _simulation is not null && _simulation.Entities.IsAlive(_localPlayer);
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public ChunkWorld2D? TryGetChunkWorld()
+    {
+        lock (_worldGate)
+        {
+            return _chunkWorld is not null && _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
+                ? _chunkWorld
+                : null;
+        }
+    }
 
     /// <inheritdoc/>
     public string ActiveCharacterName => _activeCharacterName;

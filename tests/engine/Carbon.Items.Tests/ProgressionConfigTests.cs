@@ -259,7 +259,8 @@ public sealed class ProgressionConfigTests
         s_config.GetLevelDifferenceMultiplier(1, 99).Should().Be(diff.MinMultiplier, "farming level-1 monsters at the cap pays the floor");
         s_config.GetLevelDifferenceMultiplier(32, 30).Should().BeApproximately(1f + (2f * diff.BonusPerLevel), 1e-4f);
         s_config.GetLevelDifferenceMultiplier(99, 1).Should().Be(diff.MaxMultiplier);
-        s_config.ScaleKillExperience(10U, 1, 99).Should().BeGreaterThanOrEqualTo(1U);
+        s_config.ScaleKillExperience(10U, 1, 99).Should().Be(1U);
+        s_config.ScaleKillExperience(400U, 1, 99).Should().Be(1U, "massively out-leveled kills grant +1 experience floor");
     }
 
     [Fact]

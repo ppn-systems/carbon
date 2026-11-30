@@ -92,6 +92,7 @@ public sealed record EconomyConfig
         Require(this.Gold.EliteMultiplier >= 1 && this.Gold.BossMultiplier >= 1, "gold multipliers must be >= 1");
         Require(this.Gold.DistanceBonusPercentPerTier >= 0 && this.Gold.MaxDistanceTier >= 0, "gold distance bonus must be >= 0");
         Require(this.Gold.LowLevelGap >= 0, "gold.lowLevelGap must be >= 0");
+        Require(this.Gold.LowLevelChancePercent is >= 0 and <= 100, "gold.lowLevelChancePercent must be in [0, 100]");
         Require(this.Gold.LowLevelMultiplierPercent is >= 0 and <= 100, "gold.lowLevelMultiplierPercent must be in [0, 100]");
         Require(this.Diamond.LevelBonusPercentPerLevel >= 0, "diamond.levelBonusPercentPerLevel must be >= 0");
         Require(this.Diamond.EliteMultiplier >= 1 && this.Diamond.BossMultiplier >= 1, "diamond multipliers must be >= 1");
@@ -133,8 +134,9 @@ public sealed record EconomyConfig
         Require(
             this.DeathPenalty.LootLifetimeSeconds is >= 1 and <= 3600
             && this.DeathPenalty.OwnerProtectionSeconds >= 0
-            && this.DeathPenalty.OwnerProtectionSeconds <= this.DeathPenalty.LootLifetimeSeconds,
-            "deathPenalty needs 1 <= lootLifetimeSeconds <= 3600 and 0 <= ownerProtectionSeconds <= lootLifetimeSeconds");
+            && this.DeathPenalty.OwnerProtectionSeconds <= this.DeathPenalty.LootLifetimeSeconds
+            && this.DeathPenalty.InPlaceReviveDiamonds >= 0,
+            "deathPenalty needs 1 <= lootLifetimeSeconds <= 3600, 0 <= ownerProtectionSeconds <= lootLifetimeSeconds, and inPlaceReviveDiamonds >= 0");
         this.ValidateConsumablePriceBands();
         Require(this.DesignTargets.KillsPerHour > 0, "designTargets.killsPerHour must be positive");
         Require(this.DesignTargets.InflationSlope.Min <= this.DesignTargets.InflationSlope.Max, "designTargets.inflationSlope min must be <= max");

@@ -209,7 +209,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(cameraRig);
-        if (!world.IsReady || viewportWidth <= 0 || viewportHeight <= 0)
+        ChunkWorld2D? chunkWorld = world.TryGetChunkWorld();
+        if (chunkWorld is null || !world.IsReady || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return;
         }
@@ -252,7 +253,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Screen shake offsets the world view only (HUD and camera follow are untouched); zero when the setting is off.
         Vector2 shake = _impact.CameraOffset(this.Feel);
         Matrix4x4 viewProj = Matrix4x4.CreateTranslation(-shake.X, -shake.Y, 0f) * cameraRig.Camera.ViewProjectionMatrix;
-        ChunkWorld2D chunkWorld = world.ChunkWorld;
         float tileSize = chunkWorld.TileSize;
 
         // Pass 1: Static cached terrain VBO chunks

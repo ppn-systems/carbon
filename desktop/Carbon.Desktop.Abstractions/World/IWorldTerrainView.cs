@@ -15,6 +15,9 @@ public interface IWorldTerrainView
     /// <summary>Gets the chunk world coordinator backing terrain, props, and structures.</summary>
     ChunkWorld2D ChunkWorld { get; }
 
+    /// <summary>Gets the active chunk world safely, or <see langword="null"/> if not entered or logging out.</summary>
+    ChunkWorld2D? TryGetChunkWorld() => this.IsReady ? this.ChunkWorld : null;
+
     /// <summary>Gets the client-side fixed-tick simulation engine.</summary>
     WorldSimulation Simulation { get; }
 

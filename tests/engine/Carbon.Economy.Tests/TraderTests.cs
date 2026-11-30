@@ -30,20 +30,22 @@ public sealed class TraderTests
     private static PriceBook Prices => s_prices.Value;
 
     [Fact]
-    public void LoadFromJson_ShippedConfig_HasTheFiveSpecializedProfiles()
+    public void LoadFromJson_ShippedConfig_HasTheSixSpecializedProfiles()
     {
-        Catalog.Profiles.Should().HaveCount(5);
+        Catalog.Profiles.Should().HaveCount(6);
         Catalog.TryGet("ore_broker", out TraderProfile oreBroker).Should().BeTrue();
         Catalog.TryGet("provisioner", out TraderProfile provisioner).Should().BeTrue();
         Catalog.TryGet("blacksmith", out TraderProfile smith).Should().BeTrue();
         Catalog.TryGet("merchant", out TraderProfile merchant).Should().BeTrue();
         Catalog.TryGet("general", out TraderProfile general).Should().BeTrue();
+        Catalog.TryGet("scroll_merchant", out TraderProfile scrollMerchant).Should().BeTrue();
 
         oreBroker.BuyRatioPercent.Should().Be(35);
         provisioner.BuyRatioPercent.Should().Be(35);
         smith.BuyRatioPercent.Should().Be(30);
         merchant.BuyRatioPercent.Should().Be(35);
         general.BuyRatioPercent.Should().Be(30);
+        scrollMerchant.BuyRatioPercent.Should().Be(35);
 
         foreach (TraderProfile profile in Catalog.Profiles)
         {

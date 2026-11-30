@@ -115,6 +115,21 @@ internal sealed class EconomyService
     }
 
     /// <summary>
+    /// Evaluates whether a fallback monster catalog drop is kept after applying the configured over-level item penalty.
+    /// </summary>
+    public bool ShouldDropFallbackLoot(int playerLevel, int monsterLevel, bool isBoss, ref DeterministicRandom random)
+    {
+        GameEconomy? economy = _economy();
+        if (economy is null)
+        {
+            return true;
+        }
+
+        int keepPercent = LootTable.ComputeItemDropKeepPercent(economy.Config.ItemDropLevelPenalty, monsterLevel, playerLevel, isBoss);
+        return keepPercent >= 100 || (keepPercent > 0 && random.NextInt(0, 100) < keepPercent);
+    }
+
+    /// <summary>
     /// Takes the death penalty from a player who just died (ADR-031): debits <c>economy.json → deathPenalty</c>'s share of
     /// their carried gold and drops exactly that amount as one to <c>maxPiles</c> gold piles around <paramref name="position"/>.
     /// The piles are reserved for the dead player for <c>ownerProtectionSeconds</c>, then anyone may take them. Sizes and

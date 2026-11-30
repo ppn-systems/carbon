@@ -213,12 +213,12 @@ public sealed class LootRollerTests
     [Theory]
     [InlineData(10, 0, false, 100)]
     [InlineData(10, 10, false, 100)]
-    [InlineData(10, 18, false, 100)]
-    [InlineData(10, 19, false, 90)]
-    [InlineData(10, 22, false, 60)]
-    [InlineData(10, 25, false, 30)]
-    [InlineData(10, 27, false, 15)]
-    [InlineData(10, 80, false, 15)]
+    [InlineData(10, 16, false, 100)]
+    [InlineData(10, 17, false, 88)]
+    [InlineData(10, 20, false, 52)]
+    [InlineData(10, 23, false, 16)]
+    [InlineData(10, 25, false, 3)]
+    [InlineData(10, 80, false, 3)]
     [InlineData(10, 80, true, 100)]
     public void ItemDropKeepPercent_FollowsConfiguredLevelGapCurve(
         int sourceLevel,
@@ -260,13 +260,13 @@ public sealed class LootRollerTests
         }
 
         int onLevelItems = CountTotalItems(playerLevel: 10, isBoss: false);
-        int midPenaltyItems = CountTotalItems(playerLevel: 22, isBoss: false); // gap 12 => 60%
-        int floorItems = CountTotalItems(playerLevel: 40, isBoss: false);      // gap 30 => 15%
+        int midPenaltyItems = CountTotalItems(playerLevel: 22, isBoss: false); // gap 12 => 28%
+        int floorItems = CountTotalItems(playerLevel: 40, isBoss: false);      // gap 30 => 3%
         int bossOnLevel = CountTotalItems(playerLevel: 10, isBoss: true);
         int bossOverLeveled = CountTotalItems(playerLevel: 40, isBoss: true);
 
-        midPenaltyItems.Should().BeInRange((int)(onLevelItems * 0.50), (int)(onLevelItems * 0.70));
-        floorItems.Should().BeInRange((int)(onLevelItems * 0.10), (int)(onLevelItems * 0.22));
+        midPenaltyItems.Should().BeInRange((int)(onLevelItems * 0.20), (int)(onLevelItems * 0.36));
+        floorItems.Should().BeInRange((int)(onLevelItems * 0.01), (int)(onLevelItems * 0.06));
         bossOverLeveled.Should().Be(bossOnLevel, "bosses are exempt from the item drop level penalty");
     }
 
@@ -291,8 +291,8 @@ public sealed class LootRollerTests
     {
         string raw = System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(RepositoryPaths.ConfigDirectory, "economy.json")))!
             .ToJsonString();
-        string badGrace = raw.Replace("\"graceGap\":8", "\"graceGap\":-1", StringComparison.Ordinal);
-        string badMin = raw.Replace("\"minPercent\":15", "\"minPercent\":120", StringComparison.Ordinal);
+        string badGrace = raw.Replace("\"graceGap\":6", "\"graceGap\":-1", StringComparison.Ordinal);
+        string badMin = raw.Replace("\"minPercent\":3", "\"minPercent\":120", StringComparison.Ordinal);
 
         FluentActions.Invoking(() => Carbon.Economy.Config.EconomyConfig.LoadFromJson(badGrace))
             .Should().Throw<System.IO.InvalidDataException>();

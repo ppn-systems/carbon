@@ -124,7 +124,9 @@ public sealed class LootTable
     /// <returns>Expected gold.</returns>
     public double ExpectedGoldPerKill(in LootContext context)
     {
-        double chance = context.IsElite || context.IsBoss ? 1d : this.Config.Gold.DropChancePercent / 100d;
+        double chance = this.IsTrivial(context)
+            ? this.Config.Gold.LowLevelChancePercent / 100d
+            : (context.IsElite || context.IsBoss ? 1d : this.Config.Gold.DropChancePercent / 100d);
         return chance * this.ScaledGoldMean(context);
     }
 
@@ -186,17 +188,23 @@ public sealed class LootTable
     /// </summary>
     /// <param name="context">Roll context.</param>
     /// <returns>Keep percentage in <c>[0, 100]</c>.</returns>
-    public int ItemDropKeepPercent(in LootContext context)
+    public int ItemDropKeepPercent(in LootContext context) =>
+        ComputeItemDropKeepPercent(this.Config.ItemDropLevelPenalty, context.SourceLevel, context.PlayerLevel, context.IsBoss);
+
+    /// <summary>
+    /// Shared calculation for the over-level item drop retention curve (<c>[minPercent..100]</c>).
+    /// </summary>
+    public static int ComputeItemDropKeepPercent(ItemDropLevelPenaltyRules rules, int sourceLevel, int playerLevel, bool isBoss)
     {
-        ItemDropLevelPenaltyRules rules = this.Config.ItemDropLevelPenalty;
-        if (context.PlayerLevel <= 0
-            || (rules.IsBossExempt && context.IsBoss)
+        ArgumentNullException.ThrowIfNull(rules);
+        if (playerLevel <= 0
+            || (rules.IsBossExempt && isBoss)
             || rules.PenaltyPercentPerLevel == 0)
         {
             return 100;
         }
 
-        int over = context.PlayerLevel - context.SourceLevel - rules.GraceGap;
+        int over = playerLevel - sourceLevel - rules.GraceGap;
         if (over <= 0)
         {
             return 100;

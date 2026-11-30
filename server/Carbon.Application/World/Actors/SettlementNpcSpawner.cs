@@ -199,6 +199,7 @@ internal sealed class SettlementNpcSpawner
         this.SpawnTrader(in poi, VillageBuildingRole.Store, WorldActorCatalog.GeneralTrader, "general");
         this.SpawnTrader(in poi, VillageBuildingRole.OreExchange, WorldActorCatalog.OreBroker, TradeService.OreBrokerProfile);
         this.SpawnTrader(in poi, VillageBuildingRole.FoodMarket, WorldActorCatalog.Provisioner, TradeService.ProvisionerProfile);
+        this.SpawnPlazaScrollMerchant(in poi, npcTx, npcTy);
 
         if (this.IsStandable(smithTx, smithTy))
         {
@@ -276,6 +277,80 @@ internal sealed class SettlementNpcSpawner
             TraderProfileId: profile,
             TraderKey: TraderKeyOf(in poi, role),
             TraderStyle: StyleOf(poi.Type)));
+    }
+
+    private void SpawnPlazaScrollMerchant(in PointOfInterest poi, int guardTx, int guardTy)
+    {
+        if (!this.TryFindAdjacentStandableTile(guardTx, guardTy, out int sx, out int sy))
+        {
+            return;
+        }
+
+        NpcArchetypeSpec spec = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.ScrollMerchant);
+        this.SpawnActor(new NpcActorMeta(
+            EntityKind.Npc,
+            spec.ArchetypeId,
+            spec.Name,
+            spec.Level,
+            this.TileCenter(sx, sy),
+            200f,
+            40f,
+            spec.Radius,
+            0f,
+            0U,
+            StarterGameCatalog.ManaCrystal,
+            1,
+            0U,
+            PatrolRadius: 6f,
+            TraderProfileId: TradeService.ScrollMerchantProfile,
+            TraderKey: TraderKeyOf(in poi, (VillageBuildingRole)8),
+            TraderStyle: StyleOf(poi.Type)));
+    }
+
+    private bool TryFindAdjacentStandableTile(int centerTx, int centerTy, out int tx, out int ty)
+    {
+        for (int radius = 2; radius <= 5; radius++)
+        {
+            for (int dy = -radius; dy <= radius; dy++)
+            {
+                for (int dx = -radius; dx <= radius; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius)
+                    {
+                        continue;
+                    }
+
+                    int cx = centerTx + dx;
+                    int cy = centerTy + dy;
+                    if (!this.IsStandable(cx, cy))
+                    {
+                        continue;
+                    }
+
+                    Vector2 center = this.TileCenter(cx, cy);
+                    bool occupied = false;
+                    foreach (NpcActorMeta existing in _actors.Values)
+                    {
+                        if (Vector2.DistanceSquared(existing.HomePos, center) < (_tileSize * _tileSize * 0.8f))
+                        {
+                            occupied = true;
+                            break;
+                        }
+                    }
+
+                    if (!occupied)
+                    {
+                        tx = cx;
+                        ty = cy;
+                        return true;
+                    }
+                }
+            }
+        }
+
+        tx = 0;
+        ty = 0;
+        return false;
     }
 
     /// <summary>Finds the NPC spot of the first plot with <paramref name="role"/> in the village of <paramref name="poi"/>.</summary>

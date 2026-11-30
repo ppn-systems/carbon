@@ -78,6 +78,7 @@ public sealed class PlayerActionServiceTests
     public void Attack_SkillScroll_UnlocksOnceAutoEquipsAndRefusesDuplicateReuse()
     {
         Harness h = new();
+        h.Player.Level = 3;
         uint scrollId = h.Rules.ItemCatalog.ResolveId("scroll_whirlwind");
         h.Hold(new ItemSlot(scrollId, 2));
         h.Player.PendingAttackAbility = 0;

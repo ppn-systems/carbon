@@ -40,26 +40,31 @@ public sealed partial class AuthoritativeWorld
             string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
             if (!_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position))
             {
-                ItemSlot loot = new(meta.DropItemId, Math.Max(1, meta.DropQuantity));
-                this.SpawnGroundLootLocked(position, in loot);
-
-                MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(meta.ArchetypeId);
                 DeterministicRandom dropRandom = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick, monsterNetworkId);
-                float roll = dropRandom.NextFloat();
-                if (spec.SecondaryDropItemId != 0U && spec.SecondaryDropQuantity > 0 && roll < spec.SecondaryDropChance)
+                MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(meta.ArchetypeId);
+                bool isBossFallback = spec.ArchetypeId is WorldActorCatalog.SlimeKing or WorldActorCatalog.OrcWarlord
+                    or WorldActorCatalog.AbyssLeviathan or WorldActorCatalog.CrimsonOverlord or WorldActorCatalog.GlacialTitan;
+                if (_commerce.ShouldDropFallbackLoot(attacker.Level, meta.Level, isBossFallback, ref dropRandom))
                 {
-                    ItemSlot secondaryLoot = new(spec.SecondaryDropItemId, spec.SecondaryDropQuantity);
-                    this.SpawnGroundLootLocked(position + new Vector2(10f, 4f), in secondaryLoot);
-                }
+                    ItemSlot loot = new(meta.DropItemId, Math.Max(1, meta.DropQuantity));
+                    this.SpawnGroundLootLocked(position, in loot);
 
-                float rareRoll = dropRandom.NextFloat();
-                if (spec.RareDropItemId != 0U && rareRoll < spec.RareDropChance)
-                {
-                    float dur = _itemRules.Items.TryGet(spec.RareDropItemId, out ItemArchetype? rareDef)
-                        ? rareDef.MaxDurability
-                        : 0f;
-                    ItemSlot rareLoot = new(spec.RareDropItemId, 1, 0, dur);
-                    this.SpawnGroundLootLocked(position + new Vector2(-10f, 6f), in rareLoot);
+                    float roll = dropRandom.NextFloat();
+                    if (spec.SecondaryDropItemId != 0U && spec.SecondaryDropQuantity > 0 && roll < spec.SecondaryDropChance)
+                    {
+                        ItemSlot secondaryLoot = new(spec.SecondaryDropItemId, spec.SecondaryDropQuantity);
+                        this.SpawnGroundLootLocked(position + new Vector2(10f, 4f), in secondaryLoot);
+                    }
+
+                    float rareRoll = dropRandom.NextFloat();
+                    if (spec.RareDropItemId != 0U && rareRoll < spec.RareDropChance)
+                    {
+                        float dur = _itemRules.Items.TryGet(spec.RareDropItemId, out ItemArchetype? rareDef)
+                            ? rareDef.MaxDurability
+                            : 0f;
+                        ItemSlot rareLoot = new(spec.RareDropItemId, 1, 0, dur);
+                        this.SpawnGroundLootLocked(position + new Vector2(-10f, 6f), in rareLoot);
+                    }
                 }
             }
             else

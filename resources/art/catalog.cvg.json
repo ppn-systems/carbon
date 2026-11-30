@@ -226,6 +226,14 @@
       "subtitle": "PROVISIONS",
       "accentColor": "#84CC16",
       "file": "npcs/provisioner.cvg.json"
+    },
+    {
+      "archetypeId": 209,
+      "id": "scroll_merchant",
+      "title": "Scroll Merchant",
+      "subtitle": "SKILL TOMES",
+      "accentColor": "#A855F7",
+      "file": "npcs/scroll_merchant.cvg.json"
     }
   ],
   "items": [

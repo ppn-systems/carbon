@@ -27,8 +27,8 @@
       "nightMultiplier": 1.35,
       "levelDifference": {
         "graceLevels": 5,
-        "penaltyPerLevel": 0.1,
-        "minMultiplier": 0.1,
+        "penaltyPerLevel": 0.12,
+        "minMultiplier": 0,
         "bonusPerLevel": 0.05,
         "maxMultiplier": 1.25
       }

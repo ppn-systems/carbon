@@ -89,6 +89,9 @@ internal sealed class TradeService : IWorldTradeService
     /// <summary>Profile id of the food provisioner.</summary>
     public const string ProvisionerProfile = "provisioner";
 
+    /// <summary>Profile id of the skill scroll merchant.</summary>
+    public const string ScrollMerchantProfile = "scroll_merchant";
+
     /// <summary>Completes every queued, unprocessed trade command with a failure status (host shutdown, ADR-017 D4).</summary>
     public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
 
@@ -100,6 +103,7 @@ internal sealed class TradeService : IWorldTradeService
         BlacksmithProfile => TraderKind.Blacksmith,
         OreBrokerProfile => TraderKind.OreBroker,
         ProvisionerProfile => TraderKind.Provisioner,
+        ScrollMerchantProfile => TraderKind.ScrollMerchant,
         _ => TraderKind.None,
     };
 

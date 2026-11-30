@@ -152,7 +152,7 @@ public sealed partial class EntityHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitRespawnAsync(connectionId).ConfigureAwait(false);
+        WorldMutationOutcome outcome = await _world.SubmitRespawnAsync(connectionId, context.Packet.Mode).ConfigureAwait(false);
         await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.RespawnRequest, ct).ConfigureAwait(false);
     }
 }

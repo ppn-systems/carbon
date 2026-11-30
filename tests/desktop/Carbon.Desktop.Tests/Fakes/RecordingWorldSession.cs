@@ -9,6 +9,7 @@ using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Identity;
@@ -75,10 +76,14 @@ internal sealed class RecordingWorldSession : IWorldSession
     /// <summary>Gets or sets the death the death screen reads (ADR-031); <see langword="null"/> while alive.</summary>
     public DeathView? LocalDeath { get; set; }
 
-    /// <summary>Gets or sets what <see cref="TryRequestRespawn"/> does; by default it records <c>Respawn()</c>.</summary>
-    public Func<bool>? RespawnHandler { get; set; }
+    /// <summary>Gets or sets what <see cref="TryRequestRespawn"/> does; by default it records <c>Respawn(mode)</c>.</summary>
+    public Func<RespawnMode, bool>? RespawnHandler { get; set; }
 
-    public bool TryRequestRespawn() => this.RespawnHandler is { } handler ? this.Record("Respawn()") && handler() : this.Record("Respawn()");
+    public bool TryRequestRespawn(RespawnMode mode = RespawnMode.Sanctuary)
+    {
+        string cmd = mode == RespawnMode.InPlaceWithDiamond ? "Respawn(InPlaceWithDiamond)" : "Respawn()";
+        return this.RespawnHandler is { } handler ? this.Record(cmd) && handler(mode) : this.Record(cmd);
+    }
 
     // ---- Interact key (InteractionController tests): opt-in world state. Left unset, these members stay unsupported. ----
 
@@ -154,7 +159,7 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public float LocalPlayerStaminaFlash => Unused<float>();
     public long LocalPlayerGold => Unused<long>();
-    public long LocalPlayerDiamonds => Unused<long>();
+    public long LocalPlayerDiamonds { get; set; }
     public float LocalPlayerFood => Unused<float>();
     public float LocalPlayerMaxFood => Unused<float>();
     public byte LocalPlayerHungerState => Unused<byte>();

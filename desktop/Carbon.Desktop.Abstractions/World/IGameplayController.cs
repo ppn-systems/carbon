@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Maps.Building.Structures;
@@ -121,8 +122,8 @@ public interface IGameplayController
     bool TryToggleRest();
 
     /// <summary>
-    /// Asks the server to respawn the dead local player (ADR-031). Sends at most one request until the server answers.
+    /// Asks the server to respawn the dead local player (ADR-031) either at the sanctuary or in place for diamonds.
     /// </summary>
     /// <returns><see langword="true"/> when a request was sent; <see langword="false"/> when alive or already waiting.</returns>
-    bool TryRequestRespawn() => false;
+    bool TryRequestRespawn(RespawnMode mode = RespawnMode.Sanctuary) => false;
 }

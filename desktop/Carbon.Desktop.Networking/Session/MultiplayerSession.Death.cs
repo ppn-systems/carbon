@@ -3,6 +3,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
@@ -23,9 +24,10 @@ public sealed partial class MultiplayerSession
     public bool IsRespawnPending => _death.IsRespawnPending;
 
     /// <inheritdoc/>
-    public bool TryRequestRespawn() => this.IsReady && _tcpSession is { IsConnected: true } && _death.TryRequestRespawn();
+    public bool TryRequestRespawn(RespawnMode mode = RespawnMode.Sanctuary) =>
+        this.IsReady && _tcpSession is { IsConnected: true } && _death.TryRequestRespawn(mode);
 
-    private async Task<OpStatus> SendRespawnRequestAsync()
+    private async Task<OpStatus> SendRespawnRequestAsync(RespawnMode mode)
     {
         if (_tcpSession is not TcpSession tcp)
         {
@@ -34,6 +36,7 @@ public sealed partial class MultiplayerSession
 
         RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
         using PacketScope<RespawnRequest> lease = PacketFactory<RespawnRequest>.Acquire();
+        lease.Value.Mode = mode;
         using MutationResult reply = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.Respawn, CancellationToken.None).ConfigureAwait(false);
         return reply.Status;
     }

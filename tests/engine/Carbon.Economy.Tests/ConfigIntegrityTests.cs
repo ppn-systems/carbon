@@ -283,10 +283,10 @@ public sealed class ConfigIntegrityTests
     public void Traders_ShippedProfiles_HaveZeroStockOverlap_AndCoverAllFourBiomes()
     {
         TraderCatalog catalog = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
-        catalog.Profiles.Should().HaveCount(5);
+        catalog.Profiles.Should().HaveCount(6);
         TraderCatalog.StyleNames.Should().HaveCount(4);
 
-        string[] expectedIds = ["ore_broker", "provisioner", "blacksmith", "merchant", "general"];
+        string[] expectedIds = ["ore_broker", "provisioner", "blacksmith", "merchant", "general", "scroll_merchant"];
         foreach (string id in expectedIds)
         {
             catalog.TryGet(id, out _).Should().BeTrue($"profile '{id}' must exist in traders.json");

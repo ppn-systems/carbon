@@ -6,6 +6,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;
@@ -171,7 +172,7 @@ public sealed class WorldCommandExecutorTests
         public WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
             new(this.Slot($"RepairItem {connectionId} {slotIndex} {expectedItemId} {steps} {venue}"), 0x0000_0304U);
 
-        public OpStatus TryRespawn(ulong connectionId) => this.Slot($"Respawn {connectionId}");
+        public OpStatus TryRespawn(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) => this.Slot($"Respawn {connectionId}");
 
         public bool Dead { get; set; }
 

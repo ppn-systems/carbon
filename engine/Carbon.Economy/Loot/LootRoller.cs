@@ -116,8 +116,11 @@ public static class LootRoller
         }
 
         GoldRules rules = table.Config.Gold;
-        bool guaranteed = context.IsElite || context.IsBoss;
-        if (!guaranteed && random.NextInt(0, 100) >= rules.DropChancePercent)
+        bool trivial = table.IsTrivial(context);
+        int dropChance = trivial
+            ? rules.LowLevelChancePercent
+            : (context.IsElite || context.IsBoss ? 100 : rules.DropChancePercent);
+        if (dropChance <= 0 || (dropChance < 100 && random.NextInt(0, 100) >= dropChance))
         {
             return 0;
         }

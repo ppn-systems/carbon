@@ -32,4 +32,7 @@ public sealed record DeathPenaltyRules
 
     /// <summary>Gets the seconds the dropped gold lies on the ground before it despawns.</summary>
     public int LootLifetimeSeconds { get; set; } = 300;
+
+    /// <summary>Gets the diamond cost to revive immediately at the death location.</summary>
+    public int InPlaceReviveDiamonds { get; set; } = 1;
 }

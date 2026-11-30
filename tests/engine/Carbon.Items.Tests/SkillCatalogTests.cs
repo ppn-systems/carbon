@@ -73,9 +73,9 @@ public sealed class SkillCatalogTests
         skills.Count.Should().Be(9, "Human (raceId=1) accesses all four skill schools");
 
         SkillCatalog.Skills.TryGet(SkillCatalog.FlameBurstId, out SkillDefinition? flameBurst).Should().BeTrue();
-        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 4, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
-            .Should().BeFalse("Flame Burst requires level 5");
-        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 5, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
+        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 24, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
+            .Should().BeFalse("Flame Burst requires level 25");
+        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 25, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
             .Should().BeTrue();
 
         SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 99, level: 20, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)

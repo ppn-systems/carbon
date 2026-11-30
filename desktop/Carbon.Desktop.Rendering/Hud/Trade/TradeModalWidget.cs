@@ -535,6 +535,7 @@ public static class TradeModalWidget
         TraderKind.Blacksmith => GameText.Get("trade.title_blacksmith"),
         TraderKind.OreBroker => GameText.Get("trade.title_ore_broker"),
         TraderKind.Provisioner => GameText.Get("trade.title_provisioner"),
+        TraderKind.ScrollMerchant => GameText.Get("trade.title_scroll_merchant"),
         TraderKind.General or TraderKind.None or _ => GameText.Get("trade.title_general"),
     };
 

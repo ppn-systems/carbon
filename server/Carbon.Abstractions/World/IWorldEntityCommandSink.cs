@@ -46,8 +46,7 @@ public interface IWorldEntityCommandSink
     ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(ulong connectionId, bool rest);
 
     /// <summary>
-    /// Queues a dead player's respawn request (ADR-031). It runs on the next fixed tick and is
-    /// <see cref="Contracts.Common.OpStatus.Forbidden"/> unless the player is dead.
+    /// Queues a dead player's respawn request (ADR-031) at either the sanctuary or in-place with a diamond.
     /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId);
+    ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, Carbon.Contracts.Items.RespawnMode mode = Carbon.Contracts.Items.RespawnMode.Sanctuary);
 }

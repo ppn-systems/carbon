@@ -31,6 +31,9 @@ public sealed record GoldRules
     /// <summary>Gets how many levels below the player a monster may be before it counts as trivial ("gray").</summary>
     public int LowLevelGap { get; set; } = 8;
 
+    /// <summary>Gets the chance (percent) that a trivial monster drops gold at all.</summary>
+    public int LowLevelChancePercent { get; set; } = 10;
+
     /// <summary>Gets the percent of gold a trivial monster still yields.</summary>
-    public int LowLevelMultiplierPercent { get; set; } = 20;
+    public int LowLevelMultiplierPercent { get; set; } = 5;
 }

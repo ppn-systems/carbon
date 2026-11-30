@@ -335,7 +335,7 @@ public sealed class WorldGameplayScene : GameScene
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(spriteBatch);
 
-        if (_cameraRig is null || _worldRenderer is null || _hudRenderer is null || !_session.IsReady)
+        if (_pendingLogoutTask is not null || _cameraRig is null || _worldRenderer is null || _hudRenderer is null || !_session.IsReady)
         {
             return;
         }
