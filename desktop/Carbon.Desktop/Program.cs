@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
@@ -18,6 +19,7 @@ using Carbon.Graphics.Windowing.Window;
 using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
+using StbImageSharp;
 
 namespace Carbon.Desktop;
 
@@ -64,6 +66,7 @@ public static class Program
             IsVSyncEnabled = true,
             IsResizable = true,
         };
+        TryApplyWindowIcon(settings);
 
         using GameWindow window = new(settings);
         SpriteBatch? spriteBatch = null;
@@ -116,5 +119,20 @@ public static class Program
             sceneDirector?.Dispose();
             spriteBatch?.Dispose();
         }
+    }
+
+    private static void TryApplyWindowIcon(WindowSettings settings)
+    {
+        string iconPath = Path.Combine(AppContext.BaseDirectory, "resources", "ui", "app_icon.png");
+        if (!File.Exists(iconPath))
+        {
+            return;
+        }
+
+        byte[] bytes = File.ReadAllBytes(iconPath);
+        ImageResult image = ImageResult.FromMemory(bytes, ColorComponents.RedGreenBlueAlpha);
+        settings.IconRgba = image.Data;
+        settings.IconWidth = image.Width;
+        settings.IconHeight = image.Height;
     }
 }

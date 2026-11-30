@@ -48,6 +48,21 @@ public sealed class WindowSettings
     public int Samples { get; set; }
 
     /// <summary>
+    /// Gets or sets the optional window icon RGBA pixel buffer (top-left origin, 4 bytes per pixel).
+    /// </summary>
+    public byte[]? IconRgba { get; set; }
+
+    /// <summary>
+    /// Gets or sets the width in pixels of <see cref="IconRgba"/>.
+    /// </summary>
+    public int IconWidth { get; set; }
+
+    /// <summary>
+    /// Gets or sets the height in pixels of <see cref="IconRgba"/>.
+    /// </summary>
+    public int IconHeight { get; set; }
+
+    /// <summary>
     /// Gets default standard 720p window configuration settings.
     /// </summary>
     public static WindowSettings Default => new();
