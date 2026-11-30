@@ -455,9 +455,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         }
     }
 
-    private static ReadOnlySpan<char> FormatCoordinatesSpan(int tileX, int tileY, Span<char> buffer) =>
-        FormatCoordinates(tileX, tileY, buffer);
-
     private void EnsureAtlas()
     {
         if (_atlas is not null || _device.Gl is null || _disposed)
