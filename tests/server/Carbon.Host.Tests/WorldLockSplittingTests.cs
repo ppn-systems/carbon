@@ -167,8 +167,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
                 return;
             }
 
-            bool completed = Task.Run(() => _ = _world.CurrentTick).Wait(TimeSpan.FromMilliseconds(250));
-            if (!completed)
+            if (_world.IsLockHeldByCurrentThread)
             {
                 this.LockContentionDetected = true;
             }

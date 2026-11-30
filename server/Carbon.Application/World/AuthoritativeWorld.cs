@@ -594,6 +594,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
     }
 
+    internal bool IsLockHeldByCurrentThread => _gate.IsHeldByCurrentThread;
+
     /// <inheritdoc/>
     public Vector2 DefaultSpawnWorldPosition => _chunkWorld.SpawnWorldPosition;
 
