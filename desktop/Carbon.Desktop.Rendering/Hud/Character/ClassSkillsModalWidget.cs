@@ -424,7 +424,7 @@ internal sealed class ClassSkillsModalWidget
                 0f);
 
             bool levelOk = world.LocalPlayerLevel >= skill.MinLevel || rank > 0;
-            int upgradeCost = rank < skill.MaxRank && (rank > 0 || (skill.IsPassive && levelOk)) ? world.GetSkillUpgradeCost(rank, skill.IsPassive) : 0;
+            bool canAffordNext = world.CanUpgradeSkill(skill, rank, out int upgradeCost);
             string btnTxt;
             bool activeBtn;
             if (rank == 0)
@@ -437,7 +437,7 @@ internal sealed class ClassSkillsModalWidget
                 else if (skill.IsPassive)
                 {
                     btnTxt = GameText.Format("hud.skills.unlock_cost", new TextArg("cost", upgradeCost));
-                    activeBtn = upgradeCost > 0 && sp >= upgradeCost;
+                    activeBtn = canAffordNext;
                 }
                 else
                 {
@@ -453,7 +453,7 @@ internal sealed class ClassSkillsModalWidget
             else
             {
                 btnTxt = GameText.Format("hud.skills.upgrade_cost", new TextArg("cost", upgradeCost));
-                activeBtn = upgradeCost > 0 && sp >= upgradeCost;
+                activeBtn = canAffordNext;
             }
 
             CarbonUiSkin.DrawCenteredText(spriteBatch, uiFont, btnTxt, in btnRect, activeBtn ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, black, 0.78f * layout.TextScale);

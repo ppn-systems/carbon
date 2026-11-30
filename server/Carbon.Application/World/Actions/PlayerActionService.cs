@@ -64,6 +64,7 @@ internal sealed class PlayerActionService
     private readonly StaminaService _stamina;
     private readonly IPlayerActionHost _host;
     private readonly IGameplayEntropy _entropy;
+    private readonly EquipmentWearService _wear;
     private readonly Entity[] _hitScratch = new Entity[32];
     private readonly Entity[] _damagedScratch = new Entity[32];
 
@@ -98,6 +99,7 @@ internal sealed class PlayerActionService
         _stamina = stamina ?? throw new ArgumentNullException(nameof(stamina));
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
+        _wear = new EquipmentWearService(_itemRules, _outbound, _host);
     }
 
     private ItemRules Rules => _itemRules();
@@ -617,91 +619,16 @@ internal sealed class PlayerActionService
         PlayerState state,
         in ItemSlot activeSlot,
         float loss,
-        out ItemSlot updatedSlot)
-    {
-        DurabilityWearOutcome wear = DurabilityWear.Apply(this.Rules, in activeSlot, loss);
-        updatedSlot = wear.Slot;
-        if (!wear.Changed)
-        {
-            return false;
-        }
-
-        ushort slotIndex = state.Session.SelectedHotbarSlot;
-        state.Inventory.SetSlot(slotIndex, in updatedSlot);
-        this.QueueWearAlert(state, in activeSlot, in wear);
-        if (wear.Broke)
-        {
-            // The held weapon feeds the derived stats and the look other players see.
-            _host.RecomputeDerivedStats(state);
-            _host.BroadcastEquipment(state);
-            state.IsStatsDirty = true;
-        }
-
-        _host.MarkCharacterDirty(state, inventoryChanged: true);
-        return true;
-    }
+        out ItemSlot updatedSlot) =>
+        _wear.WearActiveTool(state, in activeSlot, loss, out updatedSlot);
 
     /// <summary>
     /// Wears every equipped armor piece (slots <c>36..39</c>) by <paramref name="loss"/> and pushes each change to the
     /// owner. A piece taken to 0 is destroyed (ADR-035): its slot empties, the owner gets a break alert, and stats are
     /// recomputed and the new look broadcast once.
     /// </summary>
-    public void WearArmor(PlayerState victim, float loss)
-    {
-        bool anyBroke = false;
-        bool anyChanged = false;
-        ItemRules rules = this.Rules;
-        for (int sIdx = PlayerInventoryLayout.HeadSlot; sIdx <= PlayerInventoryLayout.FeetSlot; sIdx++)
-        {
-            if (sIdx >= victim.Inventory.Capacity)
-            {
-                break;
-            }
-
-            ItemSlot slot = victim.Inventory.GetSlot(sIdx);
-            DurabilityWearOutcome wear = DurabilityWear.Apply(rules, in slot, loss);
-            if (!wear.Changed)
-            {
-                continue;
-            }
-
-            anyChanged = true;
-            ItemSlot updated = wear.Slot;
-            victim.Inventory.SetSlot(sIdx, in updated);
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(victim.Session.ConnectionId, (ushort)sIdx, updated));
-            this.QueueWearAlert(victim, in slot, in wear);
-            anyBroke |= wear.Broke;
-        }
-
-        if (anyBroke)
-        {
-            _host.RecomputeDerivedStats(victim);
-            _host.BroadcastEquipment(victim);
-            victim.IsStatsDirty = true;
-        }
-
-        if (anyChanged)
-        {
-            _host.MarkCharacterDirty(victim, inventoryChanged: true);
-        }
-    }
-
-    private void QueueWearAlert(PlayerState owner, in ItemSlot before, in DurabilityWearOutcome wear)
-    {
-        DurabilityAlertKind kind = wear.Broke
-            ? DurabilityAlertKind.Broke
-            : wear.ReachedCritical ? DurabilityAlertKind.AboutToBreak : DurabilityAlertKind.None;
-        if (kind == DurabilityAlertKind.None)
-        {
-            return;
-        }
-
-        _outbound.Pending.DurabilityAlerts.Add(new OutboundDurabilityAlert(
-            owner.Session.ConnectionId,
-            kind,
-            before.ItemId,
-            ItemEnhancementPolicy.GetUpgradeLevel(in before)));
-    }
+    public void WearArmor(PlayerState victim, float loss) =>
+        _wear.WearArmor(victim, loss);
 
     private bool RollBonusCritical(PlayerState state, float chance) =>
         _entropy.KeyAt(_currentTick()).CreateRandom(GameplayDomain.StatusProc, _currentTick() + 13UL, state.Session.PlayerNetworkId).NextBool(chance);

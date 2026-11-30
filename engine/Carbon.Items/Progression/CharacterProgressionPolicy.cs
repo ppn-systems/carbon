@@ -76,4 +76,31 @@ public static class CharacterProgressionPolicy
         spec = def.EvaluateRank(rank);
         return true;
     }
+
+    /// <summary>
+    /// Evaluates whether <paramref name="skill"/> can be unlocked (passive rank <c>0-&gt;1</c>) or upgraded from
+    /// <paramref name="currentRank"/>, outputting the next-rank SP <paramref name="cost"/>.
+    /// </summary>
+    public static bool CanUpgradeSkill(
+        SkillDefinition skill,
+        byte currentRank,
+        ushort playerLevel,
+        ushort unspentSkillPoints,
+        out int cost)
+    {
+        ArgumentNullException.ThrowIfNull(skill);
+        cost = 0;
+        if (currentRank >= skill.MaxRank)
+        {
+            return false;
+        }
+
+        if (currentRank == 0 && (!skill.IsPassive || playerLevel < skill.MinLevel))
+        {
+            return false;
+        }
+
+        cost = GetUpgradeCost(currentRank, skill.IsPassive);
+        return cost > 0 && unspentSkillPoints >= cost;
+    }
 }

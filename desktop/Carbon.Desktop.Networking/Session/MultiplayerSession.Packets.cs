@@ -477,6 +477,10 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc />
     public int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => CharacterProgressionPolicy.GetUpgradeCost(currentRank, isPassive);
 
+    /// <inheritdoc/>
+    public bool CanUpgradeSkill(SkillDefinition skill, byte currentRank, out int cost) =>
+        CharacterProgressionPolicy.CanUpgradeSkill(skill, currentRank, this.LocalPlayerLevel, this.LocalUnspentSkillPoints, out cost);
+
     private void ApplyReconnectedWorldState(CharacterEnterWorld enter)
     {
         lock (_worldGate)

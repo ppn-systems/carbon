@@ -916,17 +916,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                         return OpStatus.Conflict;
                     }
 
-                    int remainingSp = unspentSkills;
+                    ushort remainingSp = unspentSkills;
                     byte nextRank = curRank;
                     for (int step = 0; step < requested && nextRank < skillDef.MaxRank; step++)
                     {
-                        int stepCost = CharacterProgressionPolicy.GetUpgradeCost(nextRank, skillDef.IsPassive);
-                        if (stepCost <= 0 || remainingSp < stepCost)
+                        if (!CharacterProgressionPolicy.CanUpgradeSkill(skillDef, nextRank, state.Level, remainingSp, out int stepCost))
                         {
                             break;
                         }
 
-                        remainingSp -= stepCost;
+                        remainingSp = (ushort)(remainingSp - stepCost);
                         nextRank++;
                     }
 
