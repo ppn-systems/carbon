@@ -11,14 +11,14 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
-/// Renders soft multi-layered drifting clouds over <see cref="BiomeType.SkyAbyss"/> tiles in floating sky zones
-/// such as Skyhaven, creating depth and motion beneath the island cliffs (ADR-050).
+/// Renders volumetric multi-puff drifting clouds over <see cref="BiomeType.SkyAbyss"/> tiles in floating sky zones
+/// such as Skyhaven (ADR-050).
 /// </summary>
 internal static class SkyCloudRenderer
 {
-    private static readonly ColorRgba s_cloudCore = new(255, 255, 255, 145);
-    private static readonly ColorRgba s_cloudMid = new(224, 242, 254, 95);
-    private static readonly ColorRgba s_cloudEdge = new(224, 242, 254, 0);
+    private static readonly ColorRgba s_cloudShadow = new(147, 197, 253, 85);
+    private static readonly ColorRgba s_cloudBody = new(241, 245, 249, 175);
+    private static readonly ColorRgba s_cloudHighlight = new(255, 255, 255, 215);
 
     public static void DrawDriftingClouds(
         GeometryBatch batch,
@@ -30,10 +30,10 @@ internal static class SkyCloudRenderer
         float maxY,
         float animTime)
     {
-        float driftX = animTime * 14f % 512f;
-        float driftY = animTime * 4f % 512f;
+        float driftX = animTime * 10f % 640f;
+        float driftY = animTime * 3f % 640f;
 
-        int cellSize = 192;
+        int cellSize = 224;
         int startCellX = (int)MathF.Floor((minX - driftX) / cellSize) - 1;
         int endCellX = (int)MathF.Ceiling((maxX - driftX) / cellSize) + 1;
         int startCellY = (int)MathF.Floor((minY - driftY) / cellSize) - 1;
@@ -47,13 +47,13 @@ internal static class SkyCloudRenderer
                 h ^= h >> 16;
                 h *= 0x85EBCA6Bu;
                 h ^= h >> 13;
-                if ((h % 10u) >= 4u)
+                if ((h % 10u) >= 5u)
                 {
                     continue;
                 }
 
-                float wx = (cx * cellSize) + ((h & 0x7Fu) * 1.1f) + driftX;
-                float wy = (cy * cellSize) + (((h >> 7) & 0x7Fu) * 1.1f) + driftY;
+                float wx = (cx * cellSize) + ((h & 0x7Fu) * 1.2f) + driftX;
+                float wy = (cy * cellSize) + (((h >> 7) & 0x7Fu) * 1.2f) + driftY;
 
                 int tx = (int)MathF.Floor(wx / tileSize);
                 int ty = (int)MathF.Floor(wy / tileSize);
@@ -63,11 +63,23 @@ internal static class SkyCloudRenderer
                     continue;
                 }
 
-                float radius = 56f + ((h >> 14) & 0x1Fu);
-                Vector2 center = new(wx, wy);
-                batch.FillRadialGradient(center, radius * 1.25f, s_cloudMid, s_cloudEdge, segments: 20, scaleY: 0.58f);
-                batch.FillRadialGradient(center + new Vector2(-radius * 0.25f, -4f), radius * 0.85f, s_cloudCore, s_cloudEdge, segments: 18, scaleY: 0.62f);
-                batch.FillRadialGradient(center + new Vector2(radius * 0.28f, 2f), radius * 0.72f, s_cloudCore, s_cloudEdge, segments: 16, scaleY: 0.60f);
+                float scale = 0.85f + (((h >> 14) & 0x0Fu) * 0.04f);
+                Vector2 c = new(wx, wy);
+
+                // Soft under-shadow puff
+                batch.FillCircle(c + (new Vector2(4f, 10f) * scale), 26f * scale, s_cloudShadow, segments: 18);
+                batch.FillCircle(c + (new Vector2(-24f, 12f) * scale), 20f * scale, s_cloudShadow, segments: 16);
+                batch.FillCircle(c + (new Vector2(28f, 12f) * scale), 18f * scale, s_cloudShadow, segments: 16);
+
+                // Main billowing cloud cluster
+                batch.FillCircle(c + (new Vector2(-22f, 4f) * scale), 20f * scale, s_cloudBody, segments: 18);
+                batch.FillCircle(c + (new Vector2(24f, 5f) * scale), 18f * scale, s_cloudBody, segments: 18);
+                batch.FillCircle(c + (new Vector2(0f, -4f) * scale), 25f * scale, s_cloudBody, segments: 20);
+
+                // Sunlit top-left highlights
+                batch.FillCircle(c + (new Vector2(-18f, -1f) * scale), 14f * scale, s_cloudHighlight, segments: 16);
+                batch.FillCircle(c + (new Vector2(-2f, -8f) * scale), 18f * scale, s_cloudHighlight, segments: 18);
+                batch.FillCircle(c + (new Vector2(18f, -2f) * scale), 12f * scale, s_cloudHighlight, segments: 14);
             }
         }
     }

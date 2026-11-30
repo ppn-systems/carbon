@@ -10,17 +10,17 @@ using Carbon.Maps.Props;
 namespace Carbon.Maps.Generators;
 
 /// <summary>
-/// Deterministic generator for Skyhaven (Vân Thành), the grand floating starter sky citadel (ADR-050).
-/// Synthesizes an organic multi-tiered floating island (<c>HeightLevel 3 → 2 → 1 → 0</c>) with a royal plaza,
-/// crescent jade ponds, sakura &amp; oak gardens, a South Airship Pier extending over the sky abyss,
-/// and surrounding <see cref="BiomeType.SkyAbyss"/> void.
+/// Deterministic generator for Skyhaven (Vân Thành), the floating starter sky citadel (ADR-050).
+/// Keeps the entire walkable island plateau at a uniform <c>HeightLevel = 2</c> so movement across avenues,
+/// gardens, and the South Airship Pier is never blocked by internal cliff edges, while stepping down cleanly
+/// (<c>HeightLevel 2 → 1 → 0</c>) at the outer silver-stone sky rim into <see cref="BiomeType.SkyAbyss"/>.
 /// </summary>
 public sealed class SkyhavenGenerator : IWorldGenerator
 {
     private static readonly Lazy<StructureCatalog> s_shippedStructures = new(StructureCatalog.LoadEmbedded);
 
-    /// <summary>Default floating island radius in tiles (organic diameter ~92 tiles).</summary>
-    public const int IslandRadiusTiles = 46;
+    /// <summary>Default floating island radius in tiles.</summary>
+    public const int IslandRadiusTiles = 42;
 
     /// <summary>Tile X of the South Airship Balloon dock in Skyhaven.</summary>
     public const int BalloonDockTileX = 0;
@@ -104,53 +104,46 @@ public sealed class SkyhavenGenerator : IWorldGenerator
     {
         byte variant = (byte)(((uint)(worldX * 73856093) ^ (uint)(worldY * 19349663)) & 0xFF);
 
-        // South Airship Pier extending out over the clouds (walkable HeightLevel 2).
-        if (worldX is >= -3 and <= 3 && worldY is >= 28 and <= 43)
+        // South Airship Pier extending cleanly out over the sky abyss (uniform HeightLevel 2).
+        if (worldX is >= -2 and <= 2 && worldY is >= 28 and <= 43)
         {
             return new MapTile(BiomeType.BeachSand, 0.72f, 0.55f, 0.55f, IsSolid: false, variant, HeightLevel: 2);
         }
 
         int r2 = (worldX * worldX) + (worldY * worldY);
         float dist = MathF.Sqrt(r2);
-        // Deterministic platform-independent organic coastline ripple (no MathF.Sin/Cos/Atan2).
+        // Deterministic platform-independent organic coastline ripple.
         float invR2 = r2 > 0 ? 1f / r2 : 0f;
         float cos2 = ((worldX * worldX) - (worldY * worldY)) * invR2;
         float sin2 = 2f * worldX * worldY * invR2;
-        float organicRipple = (cos2 * 2.2f) + (sin2 * 1.4f);
+        float organicRipple = (cos2 * 2.0f) + (sin2 * 1.2f);
         float effectiveDist = dist - organicRipple;
 
-        // Tier 3 (Summit Citadel): Central Royal Plaza & Cardinal Avenues.
-        if ((Math.Abs(worldX) <= 7 && Math.Abs(worldY) <= 7)
-            || ((Math.Abs(worldX) <= 1 || Math.Abs(worldY) <= 1) && dist <= 32f))
-        {
-            return new MapTile(BiomeType.BeachSand, 0.85f, 0.55f, 0.55f, IsSolid: false, variant, HeightLevel: 3);
-        }
-
         // Crescent Jade Ponds in the North gardens (leaving the North Avenue clear).
-        if (worldY <= -4 && Math.Abs(worldX) >= 3 && dist is >= 11.5f and <= 16.5f)
+        if (worldY <= -5 && Math.Abs(worldX) >= 3 && dist is >= 11.5f and <= 15.5f)
         {
             return new MapTile(BiomeType.ShallowWater, 0.48f, 0.55f, 0.90f, IsSolid: false, variant, HeightLevel: 2);
         }
 
-        // Tier 3 Inner Sanctuary Lawn around the summit plaza.
-        if (effectiveDist <= 18f)
+        // Entire walkable island plateau shares HeightLevel = 2 so no internal cliff edges block walking.
+        if (effectiveDist <= 36.5f)
         {
-            return new MapTile(BiomeType.LushPlains, 0.82f, 0.55f, 0.65f, IsSolid: false, variant, HeightLevel: 3);
-        }
+            if ((Math.Abs(worldX) <= 7 && Math.Abs(worldY) <= 7)
+                || ((Math.Abs(worldX) <= 1 || Math.Abs(worldY) <= 1) && dist <= 32f))
+            {
+                return new MapTile(BiomeType.BeachSand, 0.80f, 0.55f, 0.55f, IsSolid: false, variant, HeightLevel: 2);
+            }
 
-        // Tier 2 Middle Terrace: Sakura Blossom & Lush Gardens.
-        if (effectiveDist <= 37f)
-        {
             BiomeType gardenBiome = (Math.Abs(worldX) >= 7 && Math.Abs(worldY) >= 7) || worldY < -10
                 ? BiomeType.BlossomWoods
                 : BiomeType.LushPlains;
-            return new MapTile(gardenBiome, 0.70f, 0.55f, 0.68f, IsSolid: false, variant, HeightLevel: 2);
+            return new MapTile(gardenBiome, 0.75f, 0.55f, 0.68f, IsSolid: false, variant, HeightLevel: 2);
         }
 
-        // Tier 1 Outer Floating Cliff Rim (steep 2.5D cliff drop-off into the sky).
-        if (effectiveDist <= IslandRadiusTiles - 2f)
+        // Crisp 3-tile silver-stone cliff rim stepping down into the sky abyss (HeightLevel 1 -> 0).
+        if (effectiveDist <= IslandRadiusTiles - 2.5f)
         {
-            return new MapTile(BiomeType.RedMesa, 0.52f, 0.50f, 0.45f, IsSolid: false, variant, HeightLevel: 1);
+            return new MapTile(BiomeType.AlpinePeaks, 0.52f, 0.45f, 0.45f, IsSolid: false, variant, HeightLevel: 1);
         }
 
         // Surrounding Deep Azure Sky Abyss.
@@ -166,9 +159,8 @@ public sealed class SkyhavenGenerator : IWorldGenerator
         BiomeType biome,
         float tileSizePx)
     {
-        // Keep central plaza, avenues, wall ring (r ~ 34..35), and pier completely clear.
         float dist = MathF.Sqrt((wx * wx) + (wy * wy));
-        if (dist < 19f || dist > 32.5f || Math.Abs(wx) <= 3 || Math.Abs(wy) <= 3)
+        if (dist < 17f || dist > 32f || Math.Abs(wx) <= 3 || Math.Abs(wy) <= 3)
         {
             return;
         }
@@ -178,7 +170,6 @@ public sealed class SkyhavenGenerator : IWorldGenerator
         hash *= 0x85EBCA6Bu;
         hash ^= hash >> 13;
 
-        // Place spaced ornamental cherry blossom / oak trees and flower clusters.
         bool onTreeGrid = (Math.Abs(wx) % 5 == 2) && (Math.Abs(wy) % 5 == 2);
         if (onTreeGrid && (hash % 10u) < 7u)
         {

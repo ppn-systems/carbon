@@ -51,25 +51,25 @@ public static class SkyhavenLayout
             PlaceStructure(world, structures, 7, y, StructureType.WoodBridge);
         }
 
-        // 3. Grand South Airship Pier (-3..3, 32..43) with lantern campfires, railings, and AirshipBalloon at (0, 39).
+        // 3. Clean 5-wide South Airship Pier (-2..2, 32..43) — flush PlankDeck with corner lanterns & AirshipBalloon at (0, 39).
         for (int y = 32; y <= 43; y++)
         {
-            for (int x = -3; x <= 3; x++)
+            for (int x = -2; x <= 2; x++)
             {
                 PlaceStructure(world, structures, x, y, StructureType.PlankDeck);
             }
 
-            if (y <= 42)
+            if (y is >= 33 and <= 42)
             {
-                PlaceStructure(world, structures, -3, y, StructureType.WoodFence);
-                PlaceStructure(world, structures, 3, y, StructureType.WoodFence);
+                PlaceStructure(world, structures, -2, y, StructureType.WoodFence);
+                PlaceStructure(world, structures, 2, y, StructureType.WoodFence);
             }
         }
 
-        PlaceStructure(world, structures, -2, 33, StructureType.Campfire);
-        PlaceStructure(world, structures, 2, 33, StructureType.Campfire);
-        PlaceStructure(world, structures, -2, 42, StructureType.RoofPillar);
-        PlaceStructure(world, structures, 2, 42, StructureType.RoofPillar);
+        PlaceStructure(world, structures, -1, 33, StructureType.Campfire);
+        PlaceStructure(world, structures, 1, 33, StructureType.Campfire);
+        PlaceStructure(world, structures, -2, 43, StructureType.RoofPillar);
+        PlaceStructure(world, structures, 2, 43, StructureType.RoofPillar);
         PlaceStructure(world, structures, SkyhavenGenerator.BalloonDockTileX, SkyhavenGenerator.BalloonDockTileY, StructureType.AirshipBalloon);
 
         // 4. Plaza pillars, central hearth campfire, merchant stalls, smithy, and stash.
