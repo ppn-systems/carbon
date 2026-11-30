@@ -295,7 +295,8 @@ public sealed partial class AuthoritativeWorld
                             delta.Revision,
                             delta.GeneratorVersion,
                             delta.Serialize(_currentTick),
-                            now));
+                            now,
+                            this.WorldId));
                     }
                 }
 

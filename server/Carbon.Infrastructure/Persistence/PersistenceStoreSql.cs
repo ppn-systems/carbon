@@ -37,14 +37,20 @@ internal static class PersistenceStoreSql
         """;
 
     internal const string ChunkDeltaLoadAllSql = """
-        SELECT chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc
+        SELECT chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc, world_id
         FROM world_chunk_deltas;
         """;
 
+    internal const string ChunkDeltaLoadForWorldSql = """
+        SELECT chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc, world_id
+        FROM world_chunk_deltas
+        WHERE world_id = @world_id;
+        """;
+
     internal const string ChunkDeltaUpsertSql = """
-        INSERT INTO world_chunk_deltas (chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc)
-        VALUES (@cx, @cy, @rev, @ver, @payload, @updated)
-        ON CONFLICT (chunk_x, chunk_y) DO UPDATE
+        INSERT INTO world_chunk_deltas (world_id, chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc)
+        VALUES (@world_id, @cx, @cy, @rev, @ver, @payload, @updated)
+        ON CONFLICT (world_id, chunk_x, chunk_y) DO UPDATE
         SET revision = excluded.revision,
             generator_version = excluded.generator_version,
             payload = excluded.payload,
@@ -129,7 +135,8 @@ internal static class PersistenceStoreSql
                 (uint)reader.GetInt64(2),
                 (ushort)reader.GetInt32(3),
                 payload,
-                updated));
+                updated,
+                reader.GetString(6)));
         }
 
         return results;

@@ -203,6 +203,18 @@ public sealed class PostgresSchemaMigrator : IDatabaseMigrator
             "ALTER TABLE characters ALTER COLUMN experience TYPE BIGINT;",
             ct).ConfigureAwait(false);
 
+        // ADR-050: isolate persisted chunk deltas per world_id so Skyhaven doors/tiles never leak into Overworld.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0027_world_chunk_deltas_world_id",
+            """
+            ALTER TABLE world_chunk_deltas ADD COLUMN IF NOT EXISTS world_id TEXT NOT NULL DEFAULT 'overworld';
+            ALTER TABLE world_chunk_deltas DROP CONSTRAINT IF EXISTS world_chunk_deltas_pkey;
+            ALTER TABLE world_chunk_deltas ADD PRIMARY KEY (world_id, chunk_x, chunk_y);
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

@@ -606,6 +606,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             for (int i = 0; i < deltas.Count; i++)
             {
+                if (!string.Equals(deltas[i].WorldId, this.WorldId, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
                 ChunkDelta domainDelta;
                 try
                 {

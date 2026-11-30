@@ -191,6 +191,26 @@ public sealed class SqliteSchemaMigrator : IDatabaseMigrator
 
         await EnsureCharacterWorldColumnsAsync(conn, tx, ct).ConfigureAwait(false);
 
+        // ADR-050: isolate persisted chunk deltas per world_id so Skyhaven doors/tiles never leak into Overworld.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0027_world_chunk_deltas_world_id",
+            """
+            DROP TABLE IF EXISTS world_chunk_deltas;
+            CREATE TABLE world_chunk_deltas (
+                world_id          TEXT    NOT NULL DEFAULT 'overworld',
+                chunk_x           INTEGER NOT NULL,
+                chunk_y           INTEGER NOT NULL,
+                revision          INTEGER NOT NULL,
+                generator_version INTEGER NOT NULL,
+                payload           BLOB    NOT NULL,
+                updated_at_utc    INTEGER NOT NULL,
+                PRIMARY KEY (world_id, chunk_x, chunk_y)
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
