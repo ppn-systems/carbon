@@ -69,14 +69,14 @@ for wy in range(ORIGIN_Y, ORIGIN_Y + HEIGHT):
         sy = (wy + 26) / 10.5
         d_sat = math.sqrt(sx * sx + sy * sy) - 0.05 * math.cos(math.atan2(wy + 26, wx - 36) * 3.0)
 
-        if eff_main <= 0.90 or d_sat <= 0.85:
+        if eff_main <= 0.95 or d_sat <= 0.91:
             # Gardens & lawns
             if wy < -6 or (abs(wx) > 10 and abs(wy) > 8):
                 set_t(wx, wy, "b")  # BlossomWoods
             else:
                 set_t(wx, wy, "g")  # LushPlains
         elif eff_main <= 0.98 or d_sat <= 0.95:
-            set_t(wx, wy, "^")  # AlpinePeaks silver stone rim (HeightLevel 1)
+            set_t(wx, wy, "^")  # AlpinePeaks 1-tile silver cliff rim (HeightLevel 1)
 
 # 2. Scenic Crescent Jade Lake in the North & Sky Bridge to Moonwatch Isle
 for wy in range(-28, -10):
@@ -107,11 +107,6 @@ for wy in range(30, 46):
 # 4. Royal Sun Plaza & 4 Cardinal Grand Avenues
 fill_rect(set_t, -8, -8, 8, 8, "p")
 fill_rect(set_f, -7, -7, 7, 7, "S")
-# Inlaid WoodFloor compass medallion in the center of the Plaza
-for wy in range(-3, 4):
-    for wx in range(-3, 4):
-        if abs(wx) + abs(wy) <= 3 and (wx != 0 or wy != 0):
-            set_f(wx, wy, "W")
 
 # Twin Sky Waterfall Spillways at the South-West and South-East cliff edges
 for wx in (-15, -14, 14, 15):
@@ -125,6 +120,13 @@ fill_rect(set_f, -1, -30, 1, 31, "S")
 fill_rect(set_t, -33, -2, 33, 2, "p")
 fill_rect(set_f, -32, -1, 32, 1, "S")
 
+# Inlaid WoodFloor compass medallion in the center of the Plaza (drawn after avenues so it isn't overwritten)
+for wy in range(-4, 5):
+    for wx in range(-4, 5):
+        if abs(wx) + abs(wy) <= 4 and not (wx == 0 and wy == 0):
+            if abs(wx) == abs(wy) or wx == 0 or wy == 0:
+                set_f(wx, wy, "W")
+
 # Secondary promenades to Merchant Quarter, Forge, Library/Inn, and Moonwatch Bridge
 fill_rect(set_t, -26, -1, -9, 1, "p")
 fill_rect(set_f, -25, -1, -9, 1, "S")
@@ -134,6 +136,8 @@ fill_rect(set_t, 10, -10, 12, 14, "p")
 fill_rect(set_f, 10, -10, 12, 14, "S")
 fill_rect(set_t, 12, -24, 25, -23, "p")
 fill_rect(set_f, 12, -24, 25, -23, "S")
+fill_rect(set_t, 2, -24, 12, -23, "p")
+fill_rect(set_f, 2, -24, 12, -23, "S")
 
 # 5. Plaza Landmarks (Hearth, Pillars, Seating)
 set_s(0, -4, "C")
@@ -246,7 +250,11 @@ for rx, ry in [(-19, -15), (-14, -22), (14, -22), (19, -15), (-29, 10), (27, 12)
     if get_t(rx, ry) in ("b", "g"):
         set_p(rx, ry, "r")
 
-for fx, fy in [(-9, -9), (9, -9), (-9, 9), (9, 9), (-11, -11), (11, -11), (34, -31), (38, -21)]:
+for fx, fy in [
+    (-9, -9), (9, -9), (-9, 9), (9, 9), (-11, -11), (11, -11), (34, -31), (38, -21),
+    (-22, 5), (-22, 7), (-18, 20), (-8, 20), (8, 20), (18, 20), (24, -14), (-24, -14),
+    (-7, 13), (7, 13), (-7, 25), (7, 25), (-19, -24), (19, -24), (32, -26), (40, -26),
+]:
     if get_t(fx, fy) in ("b", "g"):
         set_p(fx, fy, "*")
 

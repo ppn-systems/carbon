@@ -12,23 +12,22 @@ namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
 /// Renders floating-sky atmosphere for <see cref="BiomeType.SkyAbyss"/> zones such as Skyhaven (ADR-050):
-/// multi-layer drifting clouds, 3D floating-island underside rock strata &amp; aether crystal veins,
+/// multi-layer drifting clouds, continuous 2.5D floating-island cliff shadow &amp; cloud skirt,
 /// cascading sky waterfalls, and drifting sakura petals across the citadel.
 /// </summary>
 internal static class SkyCloudRenderer
 {
-    private static readonly ColorRgba s_deepCloud = new(96, 152, 236, 95);
-    private static readonly ColorRgba s_cloudShadow = new(147, 197, 253, 95);
-    private static readonly ColorRgba s_cloudBody = new(241, 245, 249, 185);
-    private static readonly ColorRgba s_cloudHighlight = new(255, 255, 255, 225);
+    private static readonly ColorRgba s_deepCloud = new(96, 152, 236, 80);
+    private static readonly ColorRgba s_cloudShadow = new(147, 197, 253, 90);
+    private static readonly ColorRgba s_cloudBody = new(241, 245, 249, 180);
+    private static readonly ColorRgba s_cloudHighlight = new(255, 255, 255, 220);
 
-    private static readonly ColorRgba s_rockDeep = new(44, 58, 84, 245);
-    private static readonly ColorRgba s_rockMid = new(71, 85, 115, 240);
-    private static readonly ColorRgba s_rockLight = new(116, 134, 166, 220);
-    private static readonly ColorRgba s_crystalCyan = new(56, 189, 248, 210);
-    private static readonly ColorRgba s_vineGreen = new(34, 139, 78, 220);
+    private static readonly ColorRgba s_cliffWallUpper = new(71, 85, 105, 245);
+    private static readonly ColorRgba s_cliffWallLower = new(42, 54, 76, 235);
+    private static readonly ColorRgba s_cliffMistInner = new(226, 240, 255, 145);
+    private static readonly ColorRgba s_cliffMistOuter = new(226, 240, 255, 0);
 
-    private static readonly ColorRgba s_waterfallCore = new(125, 211, 252, 215);
+    private static readonly ColorRgba s_waterfallCore = new(96, 185, 242, 220);
     private static readonly ColorRgba s_waterfallFoam = new(240, 249, 255, 235);
     private static readonly ColorRgba s_sakuraPetal = new(249, 168, 212, 200);
     private static readonly ColorRgba s_sakuraBright = new(252, 231, 243, 215);
@@ -46,7 +45,7 @@ internal static class SkyCloudRenderer
         // 1. Distant deep-sky clouds drifting slowly beneath the island.
         DrawCloudGrid(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime, speedX: 4.5f, speedY: 1.4f, cellSize: 288, seedSalt: 0x3A19F2C1u, distant: true);
 
-        // 2. 3D Floating Island Underside & Sky Waterfalls along southern land-to-SkyAbyss edges.
+        // 2. Continuous 2.5D floating-island cliff face, cloud mist skirt, and sky waterfalls.
         DrawIslandUndersideAndWaterfalls(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime);
 
         // 3. Mid-layer billowing sunlit clouds over SkyAbyss.
@@ -161,10 +160,9 @@ internal static class SkyCloudRenderer
                 float x0 = tx * tileSize;
                 float y0 = (ty + 1) * tileSize;
 
-                float dropH = tileSize * 2.1f;
                 if (tile.Biome == BiomeType.ShallowWater)
                 {
-                    // Cascading Sky Waterfall pouring into drifting mist below.
+                    float dropH = tileSize * 2.1f;
                     batch.FillRectangle(new RectangleF(x0 + 2f, y0 - 2f, tileSize - 4f, dropH), s_waterfallCore);
                     float flow = animTime * 42f % 14f;
                     for (float sy = flow; sy < dropH - 6f; sy += 14f)
@@ -181,37 +179,10 @@ internal static class SkyCloudRenderer
                     continue;
                 }
 
-                // 3D Floating Rock Strata Underside + Crystal Veins + Hanging Vines.
-                uint h = ((uint)tx * 73856093u) ^ ((uint)ty * 19349663u);
-                float spikeDepth = 28f + ((h & 0x7u) * 5f);
-                float midX = x0 + (tileSize * 0.5f) + ((((h >> 4) & 0x3u) - 1.5f) * 3f);
-
-                batch.FillTriangle(
-                    new Vector2(x0, y0),
-                    new Vector2(x0 + tileSize, y0),
-                    new Vector2(midX, y0 + spikeDepth),
-                    s_rockDeep);
-                batch.FillTriangle(
-                    new Vector2(x0 + 2f, y0),
-                    new Vector2(x0 + (tileSize * 0.72f), y0),
-                    new Vector2(midX - 2f, y0 + (spikeDepth * 0.68f)),
-                    s_rockMid);
-                batch.FillRectangle(new RectangleF(x0, y0 - 2f, tileSize, 5f), s_rockLight);
-
-                if ((h % 7u) == 0u)
-                {
-                    Vector2 tip = new(midX, y0 + (spikeDepth * 0.75f));
-                    batch.FillTriangle(
-                        tip + new Vector2(-3.5f, -6f),
-                        tip + new Vector2(3.5f, -6f),
-                        tip + new Vector2(0f, 6f),
-                        s_crystalCyan);
-                }
-                else if ((h % 5u) == 0u)
-                {
-                    float sway = MathF.Sin((animTime * 2.2f) + tx) * 2.5f;
-                    batch.DrawLine(new Vector2(x0 + 7f, y0 + 2f), new Vector2(x0 + 7f + sway, y0 + 18f), s_vineGreen, 2.0f);
-                }
+                // Continuous, smooth 2.5D floating cliff strata + soft cloud-mist skirt underneath.
+                batch.FillRectangle(new RectangleF(x0, y0, tileSize + 0.5f, 10f), s_cliffWallUpper);
+                batch.FillRectangle(new RectangleF(x0, y0 + 10f, tileSize + 0.5f, 8f), s_cliffWallLower);
+                batch.FillRadialGradient(new Vector2(x0 + (tileSize * 0.5f), y0 + 20f), 22f, s_cliffMistInner, s_cliffMistOuter, segments: 12, scaleY: 0.45f);
             }
         }
     }
