@@ -85,8 +85,8 @@
         },
         {
           "monster": "death_knight",
-          "weight": 18,
-          "nightWeight": 28
+          "weight": 26,
+          "nightWeight": 36
         },
         {
           "monster": "skeleton_archer",
@@ -105,8 +105,8 @@
         },
         {
           "monster": "death_knight",
-          "weight": 20,
-          "nightWeight": 32
+          "weight": 28,
+          "nightWeight": 38
         },
         {
           "monster": "skeleton_archer",
@@ -125,8 +125,8 @@
         },
         {
           "monster": "death_knight",
-          "weight": 22,
-          "nightWeight": 34
+          "weight": 28,
+          "nightWeight": 38
         },
         {
           "monster": "skeleton_archer",

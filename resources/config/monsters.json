@@ -216,7 +216,7 @@
     },
     {
       "id": "death_knight",
-      "minLevel": 5,
+      "minLevel": 1,
       "maxLevel": 45,
       "archetypeId": 117,
       "displayName": "Death Knight",
