@@ -534,6 +534,7 @@ public sealed partial class MultiplayerSession : IWorldSession
                         : new TransformSnapshot(0.0, s.Position, s.Velocity);
                     Vector2 viewPos = s.Interpolation.Count > 0 ? sampled.Position : s.Position;
                     Vector2 viewVel = s.Interpolation.Count > 0 ? sampled.Velocity : s.Velocity;
+                    float viewJumpHeight = s.Interpolation.Count > 0 ? sampled.JumpHeight : s.JumpHeight;
 
                     target.Add(new RemoteEntityView(
                         s.NetworkId,
@@ -564,7 +565,7 @@ public sealed partial class MultiplayerSession : IWorldSession
                         s.ComboStep,
                         s.Look,
                         s.Rank,
-                        s.JumpHeight));
+                        viewJumpHeight));
                 }
 
                 _cachedRemoteViews = target;

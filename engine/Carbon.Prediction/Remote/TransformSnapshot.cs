@@ -11,8 +11,10 @@ namespace Carbon.Prediction.Remote;
 /// <param name="Position">World position at <paramref name="Timestamp"/>.</param>
 /// <param name="Velocity">Linear velocity at <paramref name="Timestamp"/>.</param>
 /// <param name="Rotation">Facing rotation in radians.</param>
+/// <param name="JumpHeight">Replicated vertical airborne height offset above ground (ADR-049).</param>
 public readonly record struct TransformSnapshot(
     double Timestamp,
     Vector2 Position,
     Vector2 Velocity,
-    float Rotation = 0f);
+    float Rotation = 0f,
+    float JumpHeight = 0f);

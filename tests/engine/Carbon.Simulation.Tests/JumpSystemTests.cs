@@ -56,4 +56,28 @@ public sealed class JumpSystemTests
         JumpSystem.TryStartJump(world.Entities, actor).Should().BeTrue();
         JumpSystem.TryStartJump(world.Entities, actor).Should().BeFalse();
     }
+
+    [Fact]
+    public void EvaluateArcHeight_FollowsContinuousSmoothCurve_BetweenFixedTicks()
+    {
+        JumpSystem.EvaluateArcHeight(0f, 26f).Should().Be(0f);
+        JumpSystem.EvaluateArcHeight(0.5f, 26f).Should().BeApproximately(26f, 0.001f);
+        JumpSystem.EvaluateArcHeight(1f, 26f).Should().Be(0f);
+
+        WorldSimulation world = new(tickRate: 30);
+        Entity actor = world.SpawnEntity(Vector2.Zero, radius: 8f);
+        JumpSystem.TryStartJump(world.Entities, actor, durationSeconds: 0.46f, peakHeight: 26f).Should().BeTrue();
+        _ = world.Update(1.0 / 30.0);
+
+        float start = world.GetInterpolatedJumpHeight(actor, alpha: 0f);
+        float quarter = world.GetInterpolatedJumpHeight(actor, alpha: 0.25f);
+        float half = world.GetInterpolatedJumpHeight(actor, alpha: 0.5f);
+        float end = world.GetInterpolatedJumpHeight(actor, alpha: 1f);
+
+        quarter.Should().BeGreaterThan(start);
+        half.Should().BeGreaterThan(quarter);
+        end.Should().BeGreaterThan(half);
+        // Sin^0.78 is concave upward-then-flat, so sub-tick midpoint rises faster than strict linear chord average
+        half.Should().BeGreaterThan((start + end) * 0.5f);
+    }
 }

@@ -222,6 +222,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
         _impact.Update(world, frameDt, this.Feel, _feedback);
+        _actors.BeginFrame(frameDt);
         if (_vfxLibrary is not null)
         {
             _vfxLayer.Update(world, _vfxLibrary, frameDt);
@@ -346,6 +347,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
 
         this.CollectActors(world, minX, maxX, minY, maxY);
+
+        _actors.DrawJumpDust(_geometryBatch);
 
         // Pass 3: Strict North-to-South Y-sorted drawing
         _groundSortList.Sort();

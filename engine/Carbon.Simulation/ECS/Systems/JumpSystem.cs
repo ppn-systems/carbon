@@ -72,6 +72,7 @@ public static class JumpSystem
             return false;
         }
 
+        jump.PreviousElapsedSeconds = 0f;
         jump.ElapsedSeconds = 0f;
         jump.DurationSeconds = durationSeconds;
         jump.PeakHeight = peakHeight;
@@ -134,6 +135,26 @@ public static class JumpSystem
     }
 
     /// <summary>
+    /// Evaluates the vertical jump offset above ground for normalized airtime <paramref name="normalizedTime"/> (<c>[0..1]</c>).
+    /// Uses a brisk launch and floaty apex curve (<c>sin(pi * t)^0.78</c>) so rises feel snappy and crests stay readable.
+    /// </summary>
+    public static float EvaluateArcHeight(float normalizedTime, float peakHeight)
+    {
+        if (peakHeight <= 0f)
+        {
+            return 0f;
+        }
+
+        float clamped = Math.Clamp(normalizedTime, 0f, 1f);
+        if (clamped <= 0f || clamped >= 1f)
+        {
+            return 0f;
+        }
+
+        return peakHeight * MathF.Pow(MathF.Sin(clamped * MathF.PI), 0.78f);
+    }
+
+    /// <summary>
     /// Advances a single <see cref="JumpComponent"/> by <paramref name="dt"/>, updating <paramref name="collider"/>
     /// and returning <see langword="true"/> while airborne or on the landing tick.
     /// </summary>
@@ -143,6 +164,7 @@ public static class JumpSystem
         bool hasCollider,
         float dt)
     {
+        jump.PreviousElapsedSeconds = jump.ElapsedSeconds;
         jump.PreviousVisualHeight = jump.VisualHeight;
 
         if (!jump.IsAirborne)
@@ -175,7 +197,7 @@ public static class JumpSystem
         }
 
         float t = Math.Clamp(jump.ElapsedSeconds / jump.DurationSeconds, 0f, 1f);
-        jump.VisualHeight = jump.PeakHeight * 4f * t * (1f - t);
+        jump.VisualHeight = EvaluateArcHeight(t, jump.PeakHeight);
         if (hasCollider && !TerrainMask.IsJumping(collider.Mask))
         {
             collider = collider with { Mask = collider.Mask & ~TerrainMask.Grounded };

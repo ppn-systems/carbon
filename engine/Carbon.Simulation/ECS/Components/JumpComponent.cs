@@ -11,6 +11,9 @@ namespace Carbon.Simulation.ECS.Components;
 [StructLayout(LayoutKind.Sequential)]
 public struct JumpComponent
 {
+    /// <summary>Previous tick's elapsed jump time, used to evaluate continuous easing between fixed ticks.</summary>
+    public float PreviousElapsedSeconds;
+
     /// <summary>Elapsed time since the current jump started, in seconds.</summary>
     public float ElapsedSeconds;
 

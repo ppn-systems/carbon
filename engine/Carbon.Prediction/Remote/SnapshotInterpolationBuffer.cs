@@ -76,7 +76,8 @@ public sealed class SnapshotInterpolationBuffer
                     renderTime,
                     Vector2.Lerp(a.Position, b.Position, t),
                     Vector2.Lerp(a.Velocity, b.Velocity, t),
-                    DeterministicMath.WrapAngle(a.Rotation + (DeterministicMath.WrapAngle(b.Rotation - a.Rotation) * t)));
+                    DeterministicMath.WrapAngle(a.Rotation + (DeterministicMath.WrapAngle(b.Rotation - a.Rotation) * t)),
+                    a.JumpHeight + ((b.JumpHeight - a.JumpHeight) * t));
             }
         }
 
@@ -86,7 +87,8 @@ public sealed class SnapshotInterpolationBuffer
             renderTime,
             latest.Position + (latest.Velocity * dt),
             latest.Velocity,
-            latest.Rotation);
+            latest.Rotation,
+            latest.JumpHeight);
     }
 
     /// <summary>

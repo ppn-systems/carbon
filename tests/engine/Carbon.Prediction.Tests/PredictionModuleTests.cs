@@ -82,6 +82,14 @@ public sealed class PredictionModuleTests
         rotBuffer.PushSnapshot(new TransformSnapshot(2.0, Vector2.Zero, Vector2.Zero, -MathF.PI + 0.1f)).Should().BeTrue();
         TransformSnapshot rotMid = rotBuffer.Sample(1.5);
         MathF.Abs(MathF.Abs(rotMid.Rotation) - MathF.PI).Should().BeLessThan(0.05f);
+
+        // Smooth vertical JumpHeight interpolation across snapshots
+        SnapshotInterpolationBuffer jumpBuffer = new(capacity: 4);
+        jumpBuffer.PushSnapshot(new TransformSnapshot(1.0, Vector2.Zero, Vector2.Zero, JumpHeight: 10f)).Should().BeTrue();
+        jumpBuffer.PushSnapshot(new TransformSnapshot(2.0, Vector2.Zero, Vector2.Zero, JumpHeight: 26f)).Should().BeTrue();
+        TransformSnapshot jumpMid = jumpBuffer.Sample(1.25);
+        jumpMid.JumpHeight.Should().BeApproximately(14f, 0.001f);
+        jumpBuffer.Sample(2.5, maxExtrapolationSeconds: 0.1f).JumpHeight.Should().BeApproximately(26f, 0.001f);
     }
 
     [Fact]

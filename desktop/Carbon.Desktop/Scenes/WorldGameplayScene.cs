@@ -310,7 +310,8 @@ public sealed class WorldGameplayScene : GameScene
             ? Vector2.Zero
             : (_options.AutoWalk is (float awx, float awy) ? new Vector2(awx, awy) : input.MoveDirection);
         bool sprint = !_hudState.IsWorldMapInputCapturingText && input.Sprint;
-        bool jump = !_hudState.IsWorldMapInputCapturingText && input.JumpPressed;
+        bool jump = !_hudState.IsWorldMapInputCapturingText &&
+            (input.JumpPressed || string.Equals(_options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase));
         _session.Update(dt, move, sprint, jump);
 
         this.FlushSessionFeeds();

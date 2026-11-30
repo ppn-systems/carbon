@@ -189,7 +189,12 @@ internal sealed class RemoteEntityState
             this.JumpHeight = jumpHeights[index];
         }
 
-        _ = this.Interpolation.PushSnapshot(new TransformSnapshot(snapshotTime, this.Position, this.Velocity));
+        _ = this.Interpolation.PushSnapshot(new TransformSnapshot(
+            snapshotTime,
+            this.Position,
+            this.Velocity,
+            Rotation: 0f,
+            JumpHeight: this.JumpHeight));
     }
 
     public AttackPhaseView BuildAttackView() => new(

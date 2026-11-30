@@ -510,7 +510,16 @@ public sealed class WorldSimulation
 
         ref readonly JumpComponent jump = ref _entities.GetComponent<JumpComponent>(entity);
         float t = Math.Clamp(alpha ?? _clock.InterpolationAlpha, 0f, 1f);
-        return jump.PreviousVisualHeight + ((jump.VisualHeight - jump.PreviousVisualHeight) * t);
+        if (jump.IsAirborne && jump.DurationSeconds > 0f)
+        {
+            float interpElapsed = jump.PreviousElapsedSeconds + ((jump.ElapsedSeconds - jump.PreviousElapsedSeconds) * t);
+            return JumpSystem.EvaluateArcHeight(interpElapsed / jump.DurationSeconds, jump.PeakHeight);
+        }
+
+        // Settle the final tick smoothly down to the ground instead of snapping.
+        return jump.PreviousVisualHeight > 0f
+            ? jump.PreviousVisualHeight * (1f - t)
+            : 0f;
     }
 
     /// <summary>

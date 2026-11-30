@@ -33,10 +33,19 @@ namespace Carbon.Desktop.Rendering.World;
 internal sealed class WorldActorRenderer(IVectorArtStore? art)
 {
     private const string DownedClip = "downed";
+    private const ulong LocalActorTrackKey = ulong.MaxValue;
 
     private readonly SlowTrail _slowTrail = new();
     private readonly MonsterEffectTints _monsterTints = new();
+    private readonly JumpMotionTracker _jumpMotion = new();
+    private readonly JumpDustEffect _jumpDust = new();
     private float _slowTrailTime;
+
+    /// <summary>Advances transient ground jump particles once per render frame.</summary>
+    public void BeginFrame(float dt) => _jumpDust.Update(dt);
+
+    /// <summary>Draws active takeoff and landing dust rings and puffs on the ground plane.</summary>
+    public void DrawJumpDust(GeometryBatch batch) => _jumpDust.Draw(batch);
 
     public void DrawLocalEntity(
         GeometryBatch batch,
@@ -88,6 +97,11 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         {
             clip = restClip;
         }
+        else if (!isNorm && jumpHeight > 1.5f)
+        {
+            // Hold steady idle base while airborne so procedural jump tuck replaces foot walk cycling cleanly.
+            clip = "idle";
+        }
 
         bool suppressWade = jumpHeight > 2f;
         if (wade.IsWading && !suppressWade)
@@ -112,6 +126,17 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
 
         // The body commits toward the target in every facing (docs/art/combat-animation.md §3.3).
         Vector2 lean = action.IsActive ? AttackLean(in action) : Vector2.Zero;
+
+        bool suppressArmJump = downed || action.IsActive || world.AttackSwingTimer > 0f || restClip is not null;
+        JumpVisualState jumpPose = _jumpMotion.Sample(
+            LocalActorTrackKey,
+            jumpHeight,
+            animTime,
+            footPos,
+            col.Radius,
+            wade.IsWading,
+            suppressArmJump,
+            _jumpDust);
 
         if (art is not null && hasRig && rig is not null)
         {
@@ -148,7 +173,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 world.AttackSwingTimer,
                 palette,
                 loadout,
-                art);
+                art,
+                jumpPose: jumpPose);
             if (!downed && restClip is null)
             {
                 WeaponTrailRenderer.Draw(batch, rig, equipped, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
@@ -317,13 +343,24 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     // The terrain is generated on the client, so a remote swimmer's depth needs no extra wire data.
                     clip = swimClip;
                 }
+                else if (jumpHeight > 1.5f)
+                {
+                    clip = "idle";
+                }
             }
             else if (remote.Kind == EntityKind.Npc && art.TryGetNpc(remote.ArchetypeId, out rig))
             {
-                // NPC rig resolved
+                if (jumpHeight > 1.5f)
+                {
+                    clip = "idle";
+                }
             }
             else if (remote.Kind == EntityKind.Monster && art.TryGetMonster(remote.ArchetypeId, out rig))
             {
+                if (!remote.Attack.IsActive && !attacking && jumpHeight > 1.5f)
+                {
+                    clip = "idle";
+                }
                 // Night empowerment and elite status are painted on the rig (eye-glow, aura, crown), never as lights.
                 overlays = ((world.AuthoritativeIsNight ?? (atmosphere.Night > 0.4f)) ? RigOverlay.NightGlow : RigOverlay.None) |
                            ((rig.IsElite || remote.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None);
@@ -391,6 +428,12 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
 
             if (rig is not null)
             {
+                bool remoteDead = remote.Kind == EntityKind.Player && remote.MaxHealth > 0f && remote.CurrentHealth <= 0f;
+                bool suppressRemoteArms = remoteDead || remoteAction.IsActive || attacking || remote.Attack.IsActive;
+                JumpVisualState jumpPose = remoteDead
+                    ? default
+                    : _jumpMotion.Sample(remote.NetworkId, jumpHeight, animTime, footPos, r, wade.IsWading, suppressRemoteArms, _jumpDust);
+
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
@@ -408,7 +451,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     equipment: remoteLoadout,
                     art: art,
                     overlays: overlays,
-                    overlayTime: animTime + (remote.NetworkId % 11 * 0.37f));
+                    overlayTime: animTime + (remote.NetworkId % 11 * 0.37f),
+                    jumpPose: jumpPose);
                 if (remoteAction.IsActive)
                 {
                     WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
@@ -576,11 +620,12 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
     /// </summary>
     private static void DrawActorShadow(GeometryBatch batch, in SunShadow.State sun, Vector2 footPos, float radius, float jumpHeight = 0f)
     {
-        float heightRatio = Math.Clamp(jumpHeight / 26f, 0f, 1f);
-        float scale = 1f - (0.35f * heightRatio);
-        byte contactAlpha = (byte)MathF.Round(105f * (1f - (0.45f * heightRatio)));
-        SunShadow.Draw(batch, in sun, footPos, radius * 0.8f * scale, 26f, 54f);
-        batch.FillRadialGradient(new Vector2(footPos.X, footPos.Y + 1f), radius * 1.3f * scale, new ColorRgba(0, 0, 0, contactAlpha), new ColorRgba(0, 0, 0, 0), 10, 0.55f);
+        float heightRatio = Math.Clamp(jumpHeight / 26f, 0f, 1.25f);
+        float smoothRatio = MathF.Sqrt(Math.Clamp(heightRatio, 0f, 1f));
+        float scale = 1f - (0.38f * smoothRatio);
+        byte contactAlpha = (byte)MathF.Round(108f * (1f - (0.50f * smoothRatio)));
+        SunShadow.Draw(batch, in sun, footPos, radius * 0.82f * scale, 26f, 54f * (1f - (0.30f * smoothRatio)));
+        batch.FillRadialGradient(new Vector2(footPos.X, footPos.Y + 1f), radius * 1.32f * scale, new ColorRgba(0, 0, 0, contactAlpha), new ColorRgba(0, 0, 0, 0), 12, 0.55f);
     }
 
     /// <summary>Gets whether the local player has an effect that lowers move speed (ADR-029).</summary>
