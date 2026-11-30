@@ -13,6 +13,19 @@ namespace Carbon.Items.Progression;
 /// </summary>
 public static class SkillMasteryPolicy
 {
+    private const float BladeDamagePerRank = 0.12f;
+    private const float BladeCritPerRank = 0.025f;
+    private const float ToolCombatDamagePerRank = 0.10f;
+    private const float UnarmedDamagePerRank = 0.18f;
+    private const float UnarmedCritPerRank = 0.025f;
+    private const float ArcaneDamagePerRank = 0.14f;
+    private const float ArcaneManaReductionPerRank = 0.06f;
+    private const float ArcaneMinManaCostRatio = 0.50f;
+    private const float BowDamagePerRank = 0.12f;
+    private const float BowProjectileSpeedPerRank = 0.06f;
+    private const float ToolHarvestBonusPerRank = 0.20f;
+    private const float UnarmedHarvestBonusPerRank = 0.18f;
+
     /// <summary>Evaluates melee or bare-hand combat mastery bonuses for <paramref name="activeSlot"/>.</summary>
     public static MeleeMasteryBonus EvaluateMelee(
         ItemRules rules,
@@ -27,19 +40,19 @@ public static class SkillMasteryPolicy
             if ((def.Capabilities & ToolCapabilities.MeleeWeapon) != 0)
             {
                 byte bladeRank = progression.GetSkillRank(SkillCatalog.BladeMasteryId);
-                return new MeleeMasteryBonus(1f + (bladeRank * 0.12f), bladeRank * 0.025f);
+                return new MeleeMasteryBonus(1f + (bladeRank * BladeDamagePerRank), bladeRank * BladeCritPerRank);
             }
 
             if ((def.Capabilities & ToolCapabilities.ChopFlora) != 0)
             {
                 byte axeRank = progression.GetSkillRank(SkillCatalog.AxeMasteryId);
-                return new MeleeMasteryBonus(1f + (axeRank * 0.10f), 0f);
+                return new MeleeMasteryBonus(1f + (axeRank * ToolCombatDamagePerRank), 0f);
             }
 
             if ((def.Capabilities & ToolCapabilities.MineMineral) != 0)
             {
                 byte pickRank = progression.GetSkillRank(SkillCatalog.PickaxeMasteryId);
-                return new MeleeMasteryBonus(1f + (pickRank * 0.10f), 0f);
+                return new MeleeMasteryBonus(1f + (pickRank * ToolCombatDamagePerRank), 0f);
             }
 
             if (def.Category is ItemCategory.Weapon or ItemCategory.Tool)
@@ -49,7 +62,7 @@ public static class SkillMasteryPolicy
         }
 
         byte unarmedRank = progression.GetSkillRank(SkillCatalog.UnarmedMasteryId);
-        return new MeleeMasteryBonus(1f + (unarmedRank * 0.18f), unarmedRank * 0.025f);
+        return new MeleeMasteryBonus(1f + (unarmedRank * UnarmedDamagePerRank), unarmedRank * UnarmedCritPerRank);
     }
 
     /// <summary>Evaluates ranged staff (<see cref="SkillCatalog.ArcaneFocusId"/>) or bow (<see cref="SkillCatalog.BowMasteryId"/>) mastery bonuses.</summary>
@@ -65,17 +78,17 @@ public static class SkillMasteryPolicy
         {
             byte focusRank = progression.GetSkillRank(SkillCatalog.ArcaneFocusId);
             return new RangedMasteryBonus(
-                DamageMultiplier: 1f + (focusRank * 0.14f),
-                ManaCostMultiplier: MathF.Max(0.50f, 1f - (focusRank * 0.06f)),
+                DamageMultiplier: 1f + (focusRank * ArcaneDamagePerRank),
+                ManaCostMultiplier: MathF.Max(ArcaneMinManaCostRatio, 1f - (focusRank * ArcaneManaReductionPerRank)),
                 ProjectileSpeedMultiplier: 1f,
                 UsesSpellPower: true);
         }
 
         byte bowRank = progression.GetSkillRank(SkillCatalog.BowMasteryId);
         return new RangedMasteryBonus(
-            DamageMultiplier: 1f + (bowRank * 0.12f),
+            DamageMultiplier: 1f + (bowRank * BowDamagePerRank),
             ManaCostMultiplier: 1f,
-            ProjectileSpeedMultiplier: 1f + (bowRank * 0.06f),
+            ProjectileSpeedMultiplier: 1f + (bowRank * BowProjectileSpeedPerRank),
             UsesSpellPower: false);
     }
 
@@ -92,7 +105,7 @@ public static class SkillMasteryPolicy
         if (activeSlot.IsEmpty)
         {
             return targetKind == ToolTargetKind.Flora
-                ? 1f + (progression.GetSkillRank(SkillCatalog.UnarmedMasteryId) * 0.18f)
+                ? 1f + (progression.GetSkillRank(SkillCatalog.UnarmedMasteryId) * UnarmedHarvestBonusPerRank)
                 : 1f;
         }
 
@@ -103,12 +116,12 @@ public static class SkillMasteryPolicy
 
         if (targetKind == ToolTargetKind.Flora && (def.Capabilities & ToolCapabilities.ChopFlora) != 0)
         {
-            return 1f + (progression.GetSkillRank(SkillCatalog.AxeMasteryId) * 0.20f);
+            return 1f + (progression.GetSkillRank(SkillCatalog.AxeMasteryId) * ToolHarvestBonusPerRank);
         }
 
         if (targetKind == ToolTargetKind.Mineral && (def.Capabilities & ToolCapabilities.MineMineral) != 0)
         {
-            return 1f + (progression.GetSkillRank(SkillCatalog.PickaxeMasteryId) * 0.20f);
+            return 1f + (progression.GetSkillRank(SkillCatalog.PickaxeMasteryId) * ToolHarvestBonusPerRank);
         }
 
         return 1f;
@@ -135,13 +148,13 @@ public static class SkillMasteryPolicy
         if (isWoodStructure && (toolDef.Capabilities & ToolCapabilities.ChopFlora) != 0)
         {
             return MathF.Max(40f, toolDef.FloraHarvestDamage) *
-                   (1f + (progression.GetSkillRank(SkillCatalog.AxeMasteryId) * 0.20f));
+                   (1f + (progression.GetSkillRank(SkillCatalog.AxeMasteryId) * ToolHarvestBonusPerRank));
         }
 
         if (!isWoodStructure && (toolDef.Capabilities & ToolCapabilities.MineMineral) != 0)
         {
             return MathF.Max(45f, toolDef.MineralHarvestDamage) *
-                   (1f + (progression.GetSkillRank(SkillCatalog.PickaxeMasteryId) * 0.20f));
+                   (1f + (progression.GetSkillRank(SkillCatalog.PickaxeMasteryId) * ToolHarvestBonusPerRank));
         }
 
         return MathF.Max(15f, toolDef.BaseDamage * 0.7f);

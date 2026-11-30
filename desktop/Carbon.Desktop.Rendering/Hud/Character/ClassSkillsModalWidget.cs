@@ -423,39 +423,7 @@ internal sealed class ClassSkillsModalWidget
                 black,
                 0f);
 
-            bool levelOk = world.LocalPlayerLevel >= skill.MinLevel || rank > 0;
-            bool canAffordNext = world.CanUpgradeSkill(skill, rank, out int upgradeCost);
-            string btnTxt;
-            bool activeBtn;
-            if (rank == 0)
-            {
-                if (!levelOk)
-                {
-                    btnTxt = GameText.Format("hud.skills.req_level", new TextArg("level", skill.MinLevel));
-                    activeBtn = false;
-                }
-                else if (skill.IsPassive)
-                {
-                    btnTxt = GameText.Format("hud.skills.unlock_cost", new TextArg("cost", upgradeCost));
-                    activeBtn = canAffordNext;
-                }
-                else
-                {
-                    btnTxt = GameText.Get("hud.skills.need_scroll");
-                    activeBtn = false;
-                }
-            }
-            else if (rank >= skill.MaxRank)
-            {
-                btnTxt = GameText.Get("hud.skills.max");
-                activeBtn = false;
-            }
-            else
-            {
-                btnTxt = GameText.Format("hud.skills.upgrade_cost", new TextArg("cost", upgradeCost));
-                activeBtn = canAffordNext;
-            }
-
+            ResolveCardActionButton(world, skill, rank, out string btnTxt, out bool activeBtn);
             CarbonUiSkin.DrawCenteredText(spriteBatch, uiFont, btnTxt, in btnRect, activeBtn ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, black, 0.78f * layout.TextScale);
         }
 
@@ -680,43 +648,7 @@ internal sealed class ClassSkillsModalWidget
                 new TextArg("level", curSpec.ProcLevel))
             : null;
 
-        string progress;
-        if (rank == 0)
-        {
-            if (skill.IsPassive)
-            {
-                int unlockCost = world.GetSkillUpgradeCost(0, isPassive: true);
-                progress = _tipProgress.Format("hud.skills.tip_unlock_passive", new TextArg("level", skill.MinLevel), new TextArg("cost", unlockCost));
-            }
-            else
-            {
-                string scrollName = _scrollNames.Text(skill.UnlockScrollCode, skill.UnlockScrollCode);
-                progress = world.LocalPlayerLevel < skill.MinLevel
-                    ? _tipProgress.Format("hud.skills.tip_unlock_lvl", new TextArg("level", skill.MinLevel), new TextArg("scroll", scrollName))
-                    : _tipProgress.Format("hud.skills.tip_unlock_scroll", new TextArg("scroll", scrollName));
-            }
-        }
-        else if (rank < skill.MaxRank)
-        {
-            SkillSpec nextSpec = skill.EvaluateRank((byte)(rank + 1));
-            int costSp = world.GetSkillUpgradeCost(rank, skill.IsPassive);
-            bool isRestore = nextSpec.SelfHealRatio > 0f || nextSpec.StaminaRestoreRatio > 0f;
-            int nextVal = skill.IsPassive
-                ? (int)MathF.Round((nextSpec.DamageMultiplier - 1f) * 100f)
-                : (isRestore
-                    ? (int)MathF.Round(MathF.Max(nextSpec.SelfHealRatio, nextSpec.StaminaRestoreRatio) * 100f)
-                    : (int)MathF.Round(nextSpec.DamageMultiplier * 100f));
-            progress = _tipProgress.Format(
-                skill.IsPassive ? "hud.skills.tip_next_rank_passive" : (isRestore ? "hud.skills.tip_next_rank_restore" : "hud.skills.tip_next_rank"),
-                new TextArg("next", rank + 1),
-                new TextArg("max", skill.MaxRank),
-                new TextArg("val", nextVal),
-                new TextArg("cost", costSp));
-        }
-        else
-        {
-            progress = GameText.Get("hud.skills.tip_max_rank");
-        }
+        string progress = this.FormatTooltipProgress(world, skill, rank);
 
         text = new TooltipTextBlock(header, summary, power, cost, proc, progress);
 
@@ -892,5 +824,78 @@ internal sealed class ClassSkillsModalWidget
         }
 
         return arr;
+    }
+
+    private static void ResolveCardActionButton(IWorldCombatView world, SkillDefinition skill, byte rank, out string text, out bool actionable)
+    {
+        bool levelOk = world.LocalPlayerLevel >= skill.MinLevel || rank > 0;
+        bool canAffordNext = world.CanUpgradeSkill(skill, rank, out int upgradeCost);
+        if (rank == 0)
+        {
+            if (!levelOk)
+            {
+                text = GameText.Format("hud.skills.req_level", new TextArg("level", skill.MinLevel));
+                actionable = false;
+                return;
+            }
+
+            if (skill.IsPassive)
+            {
+                text = GameText.Format("hud.skills.unlock_cost", new TextArg("cost", upgradeCost));
+                actionable = canAffordNext;
+                return;
+            }
+
+            text = GameText.Get("hud.skills.need_scroll");
+            actionable = false;
+            return;
+        }
+
+        if (rank >= skill.MaxRank)
+        {
+            text = GameText.Get("hud.skills.max");
+            actionable = false;
+            return;
+        }
+
+        text = GameText.Format("hud.skills.upgrade_cost", new TextArg("cost", upgradeCost));
+        actionable = canAffordNext;
+    }
+
+    private string FormatTooltipProgress(IWorldCombatView world, SkillDefinition skill, byte rank)
+    {
+        if (rank == 0)
+        {
+            if (skill.IsPassive)
+            {
+                int unlockCost = world.GetSkillUpgradeCost(0, isPassive: true);
+                return _tipProgress.Format("hud.skills.tip_unlock_passive", new TextArg("level", skill.MinLevel), new TextArg("cost", unlockCost));
+            }
+
+            string scrollName = _scrollNames.Text(skill.UnlockScrollCode, skill.UnlockScrollCode);
+            return world.LocalPlayerLevel < skill.MinLevel
+                ? _tipProgress.Format("hud.skills.tip_unlock_lvl", new TextArg("level", skill.MinLevel), new TextArg("scroll", scrollName))
+                : _tipProgress.Format("hud.skills.tip_unlock_scroll", new TextArg("scroll", scrollName));
+        }
+
+        if (rank >= skill.MaxRank)
+        {
+            return GameText.Get("hud.skills.tip_max_rank");
+        }
+
+        SkillSpec nextSpec = skill.EvaluateRank((byte)(rank + 1));
+        int costSp = world.GetSkillUpgradeCost(rank, skill.IsPassive);
+        bool isRestore = nextSpec.SelfHealRatio > 0f || nextSpec.StaminaRestoreRatio > 0f;
+        int nextVal = skill.IsPassive
+            ? (int)MathF.Round((nextSpec.DamageMultiplier - 1f) * 100f)
+            : (isRestore
+                ? (int)MathF.Round(MathF.Max(nextSpec.SelfHealRatio, nextSpec.StaminaRestoreRatio) * 100f)
+                : (int)MathF.Round(nextSpec.DamageMultiplier * 100f));
+        return _tipProgress.Format(
+            skill.IsPassive ? "hud.skills.tip_next_rank_passive" : (isRestore ? "hud.skills.tip_next_rank_restore" : "hud.skills.tip_next_rank"),
+            new TextArg("next", rank + 1),
+            new TextArg("max", skill.MaxRank),
+            new TextArg("val", nextVal),
+            new TextArg("cost", costSp));
     }
 }
