@@ -251,6 +251,13 @@ internal sealed class AiStateMachine
         else
         {
             brain = brain with { ChaseTicks = brain.ChaseTicks + 1 };
+            UpdateProgress(pos, ref brain, aiEntity, tickIndex);
+            if (brain.StuckTicks >= 160)
+            {
+                BeginReturnHome(world, aiEntity, threatStore, pathStore, ref brain);
+                return;
+            }
+
             float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
             Vector2 moveDir = _steerer.ComputeChaseDirection(
                 world,
@@ -266,6 +273,15 @@ internal sealed class AiStateMachine
                 toTarget,
                 neighborScratch,
                 ref budget);
+            if (brain.StuckTicks >= 35 && moveDir != Vector2.Zero)
+            {
+                brain = brain with { RepathCooldownTicks = 0 };
+                if (AiSteering.TryFindOpenDirection(world, pos, moveDir, FleeProbeDistance, brain.UnstuckStrafeSign, out Vector2 unstuckDir))
+                {
+                    moveDir = unstuckDir;
+                }
+            }
+
             this.ApplyMoveVelocity(world, aiEntity, pos, entityRadius, in terrain, moveDir * (brain.MoveSpeed * speedMult));
         }
     }
@@ -394,7 +410,10 @@ internal sealed class AiStateMachine
                 RepathCooldownTicks = 0,
                 ChaseTicks = 0,
                 FleeRemainingTicks = 0,
-                HasFled = false
+                HasFled = false,
+                StuckTicks = 0,
+                LastProgressPosition = pos,
+                UnstuckStrafeSign = 0
             };
             return;
         }
@@ -408,6 +427,40 @@ internal sealed class AiStateMachine
                 hp = new HealthComponent(healed, hp.Max);
                 world.MarkDirty(aiEntity, EntityDirtyMask.Health);
             }
+        }
+
+        UpdateProgress(pos, ref brain, aiEntity, 0UL);
+        if (brain.StuckTicks >= 120)
+        {
+            entities.SetTransform(aiEntity, new Transform2D(brain.HomePosition));
+            world.MarkDirty(aiEntity, EntityDirtyMask.Transform);
+            SetEntityVelocity(world, aiEntity, Vector2.Zero);
+            ResetAggroAndPath(threatStore, pathStore, aiEntity);
+            if (entities.HasHealth(aiEntity))
+            {
+                ref HealthComponent hp = ref entities.GetHealth(aiEntity);
+                if (hp.Current < hp.Max)
+                {
+                    hp = new HealthComponent(hp.Max, hp.Max);
+                    world.MarkDirty(aiEntity, EntityDirtyMask.Health);
+                }
+            }
+
+            brain = brain with
+            {
+                State = brain.PatrolRadius > 0f ? AiState.Patrol : AiState.Idle,
+                TargetEntity = Entity.Null,
+                CooldownRemainingTicks = 0,
+                WindupRemainingTicks = 0,
+                RepathCooldownTicks = 0,
+                ChaseTicks = 0,
+                FleeRemainingTicks = 0,
+                HasFled = false,
+                StuckTicks = 0,
+                LastProgressPosition = brain.HomePosition,
+                UnstuckStrafeSign = 0,
+            };
+            return;
         }
 
         float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
@@ -606,5 +659,41 @@ internal sealed class AiStateMachine
         {
             path.Clear();
         }
+    }
+
+    private static void UpdateProgress(Vector2 pos, ref AiBrainComponent brain, Entity aiEntity, ulong tickIndex)
+    {
+        if (brain.LastProgressPosition == default && brain.StuckTicks == 0)
+        {
+            brain = brain with { LastProgressPosition = pos };
+            return;
+        }
+
+        if (Vector2.DistanceSquared(pos, brain.LastProgressPosition) < 9f)
+        {
+            sbyte sign = brain.UnstuckStrafeSign;
+            if (sign == 0)
+            {
+                sign = (((aiEntity.Id + (int)(tickIndex / 40UL)) & 1) == 0) ? (sbyte)1 : (sbyte)-1;
+            }
+            else if (brain.StuckTicks > 0 && (brain.StuckTicks % 40) == 0)
+            {
+                sign = (sbyte)-sign;
+            }
+
+            brain = brain with
+            {
+                StuckTicks = (ushort)Math.Min(ushort.MaxValue, brain.StuckTicks + 1),
+                UnstuckStrafeSign = sign,
+            };
+            return;
+        }
+
+        brain = brain with
+        {
+            LastProgressPosition = pos,
+            StuckTicks = 0,
+            UnstuckStrafeSign = 0,
+        };
     }
 }

@@ -70,6 +70,19 @@ public static class MonsterFactory
         sheet.SetBase(StatType.AttackPower, stats.Damage);
         sheet.SetBase(StatType.Defense, stats.Armor);
 
+        MonsterBehaviorDefinition behavior = def.Behavior;
+        MonsterRank resolvedRank = rankOverride ?? (def.IsBoss ? MonsterRank.Boss : (def.IsElite ? MonsterRank.Elite : MonsterRank.Normal));
+        float rankMarginBonus = resolvedRank switch
+        {
+            MonsterRank.Elite => 0.10f,
+            MonsterRank.Champion => 0.18f,
+            MonsterRank.Mythic or MonsterRank.Boss => 0.25f,
+            MonsterRank.Normal or MonsterRank.Veteran or _ => 0f,
+        };
+        float nightAggro = resolvedRank >= MonsterRank.Elite
+            ? MathF.Max(behavior.NightAggroMultiplier, 1.25f)
+            : behavior.NightAggroMultiplier;
+
         entities.SetComponent(monster, new AiBrainComponent(
             def.PatrolRadius > 0f ? AiState.Patrol : AiState.Idle,
             position,
@@ -80,18 +93,16 @@ public static class MonsterFactory
             TargetLayerMask: targetLayerMask,
             PatrolRadius: def.PatrolRadius,
             ExternalAttackControl: true));
-        MonsterBehaviorDefinition behavior = def.Behavior;
         entities.SetComponent(monster, new AiTacticsComponent(
             PackId: catalog.GetPackId(monsterIndex),
             AssistRadius: behavior.AssistRadius,
             FleeHealthFraction: behavior.FleeHealthFraction,
             FleeTicks: behavior.FleeTicks,
             GiveUpTicks: behavior.GiveUpTicks,
-            ThreatSwitchMargin: behavior.ThreatSwitchMargin,
+            ThreatSwitchMargin: MathF.Max(1f, behavior.ThreatSwitchMargin) + rankMarginBonus,
             SurroundRadius: behavior.SurroundRadius,
-            NightAggroMultiplier: behavior.NightAggroMultiplier,
+            NightAggroMultiplier: nightAggro,
             NightLeashMultiplier: behavior.NightLeashMultiplier));
-        MonsterRank resolvedRank = rankOverride ?? (def.IsBoss ? MonsterRank.Boss : (def.IsElite ? MonsterRank.Elite : MonsterRank.Normal));
         entities.SetComponent(monster, new MonsterComponent(monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.Damage, spawnCell, resolvedRank));
         entities.SetComponent(monster, default(AttackStateComponent));
 

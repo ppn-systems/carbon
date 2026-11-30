@@ -85,6 +85,10 @@ public sealed class CreatureSystems
         ArgumentNullException.ThrowIfNull(effects);
 
         AiBehaviorSystem aiSystem = ai ?? new AiBehaviorSystem();
+        aiSystem.IsMovementBlocked ??= static (entities, entity) =>
+            entities.GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>().TryGet(entity, out Carbon.Combat.Statuses.StatusEffectBuffer? buf) &&
+            buf is not null &&
+            (buf.ActiveControlMask & Carbon.Combat.Statuses.CrowdControlMask.Stunned) != 0;
         AttackSystem attacks = new(catalog.AttackProfiles, effects);
         MonsterBrainSystem brain = new(catalog, attacks);
         MonsterSpawnerSystem spawner = new(catalog, config, surface, worldOrigin, entropy);

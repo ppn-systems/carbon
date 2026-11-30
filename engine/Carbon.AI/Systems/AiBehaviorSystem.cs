@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Navigation;
 using Carbon.AI.Threat;
@@ -8,7 +9,9 @@ using Carbon.Maps.Navigation;
 using Carbon.Physics.Obstacles;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
+using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 
 namespace Carbon.AI.Systems;
@@ -75,6 +78,12 @@ public sealed class AiBehaviorSystem : ISimulationSystem
     public int PathSearchesDeferredLastTick { get; private set; }
 
     /// <summary>
+    /// Gets or sets an optional predicate returning <see langword="true"/> when an entity's movement is blocked by
+    /// crowd control (e.g. Stunned/Rooted), freezing AI steering across all states.
+    /// </summary>
+    public Func<EntityRegistry, Entity, bool>? IsMovementBlocked { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether it is night. The host sets it from its authoritative clock; at night
     /// <see cref="AiTacticsComponent.NightAggroMultiplier"/> and <see cref="AiTacticsComponent.NightLeashMultiplier"/> apply.
     /// </summary>
@@ -105,6 +114,21 @@ public sealed class AiBehaviorSystem : ISimulationSystem
             }
 
             ref AiBrainComponent brain = ref brains[i];
+            if (this.IsMovementBlocked is { } blocked && blocked(entities, aiEntity))
+            {
+                if (entities.HasVelocity(aiEntity))
+                {
+                    ref Velocity2D vel = ref entities.GetVelocity(aiEntity);
+                    if (vel.Linear != Vector2.Zero)
+                    {
+                        vel.Linear = Vector2.Zero;
+                        world.MarkDirty(aiEntity, EntityDirtyMask.Velocity);
+                    }
+                }
+
+                continue;
+            }
+
             AiActorTerrain terrain = AiActorTerrain.Resolve(entities, aiEntity, _walkabilityGrid);
             AiTacticsComponent tactics = entities.TryGetComponent(aiEntity, out AiTacticsComponent t) ? t : s_noTactics;
 

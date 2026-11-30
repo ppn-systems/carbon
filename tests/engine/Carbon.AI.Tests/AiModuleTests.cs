@@ -245,6 +245,54 @@ public sealed class AiModuleTests
         world.Entities.GetComponent<JumpComponent>(mob).IsAirborne.Should().BeTrue();
     }
 
+    [Fact]
+    public void IsMovementBlocked_StopsChasingEntityImmediately()
+    {
+        WorldSimulation world = new(tickRate: 30);
+        AiBehaviorSystem ai = new() { IsMovementBlocked = static (_, _) => true };
+        world.RegisterSystem(ai);
+
+        Entity mob = world.SpawnEntity(Vector2.Zero, radius: 8f);
+        world.Entities.SetVelocity(mob, new Velocity2D(new Vector2(80f, 0f)));
+        world.Entities.SetComponent(mob, new AiBrainComponent(
+            AiState.Chase,
+            HomePosition: Vector2.Zero,
+            AggroRadius: 160f,
+            AttackRange: 20f,
+            LeashRadius: 240f,
+            MoveSpeed: 120f,
+            TargetLayerMask: 2));
+
+        _ = world.Update(1.0 / 30.0);
+
+        world.Entities.GetVelocity(mob).Linear.Should().Be(Vector2.Zero);
+    }
+
+    [Fact]
+    public void ReturnHome_WhenStuckFor120Ticks_ResetsToHomeAndHeals()
+    {
+        WorldSimulation world = new(tickRate: 30);
+        world.RegisterSystem(new AiBehaviorSystem());
+
+        Entity mob = world.SpawnEntity(new Vector2(100f, 0f), radius: 8f);
+        world.Entities.SetHealth(mob, new HealthComponent(20f, 100f));
+        world.Entities.SetComponent(mob, new AiBrainComponent(
+            AiState.ReturnHome,
+            HomePosition: Vector2.Zero,
+            AggroRadius: 160f,
+            AttackRange: 20f,
+            LeashRadius: 240f,
+            MoveSpeed: 120f,
+            LastProgressPosition: new Vector2(100f, 0f),
+            StuckTicks: 120));
+
+        _ = world.Update(1.0 / 30.0);
+
+        world.Entities.GetTransform(mob).Position.Should().Be(Vector2.Zero);
+        world.Entities.GetHealth(mob).Current.Should().Be(100f);
+        world.Entities.GetComponent<AiBrainComponent>(mob).State.Should().Be(AiState.Idle);
+    }
+
     private sealed class CliffWalkabilityStub(int cliffColumnX, float tileSize) : Carbon.Maps.Navigation.ITileWalkabilityGrid
     {
         private bool _allowCliffs;

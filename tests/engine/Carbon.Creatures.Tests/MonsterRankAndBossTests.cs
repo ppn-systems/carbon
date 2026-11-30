@@ -244,6 +244,22 @@ public sealed class MonsterRankAndBossTests
         catalog.GetDefinition(slimeKingIdx).Attacks[1].VisualVfxId.Should().Be((byte)VfxClipId.AcidPool);
     }
 
+    [Fact]
+    public void MonsterFactory_HigherRanksIncreaseThreatSwitchMargin()
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        catalog.TryGetIndex("wild_slime", out ushort slimeIdx).Should().BeTrue();
+        WorldSimulation world = new(tickRate: 30);
+        ScaledMonsterStats stats = new(Level: 5, BandIndex: 0, MaxHealth: 100f, Damage: 10f, Armor: 2f, MoveSpeed: 80f, IsNight: false);
+
+        Entity normal = MonsterFactory.Spawn(world, catalog, slimeIdx, Vector2.Zero, in stats, monsterLayer: 4U, targetLayerMask: 2U, rankOverride: MonsterRank.Normal);
+        Entity mythic = MonsterFactory.Spawn(world, catalog, slimeIdx, new Vector2(32f, 0f), in stats, monsterLayer: 4U, targetLayerMask: 2U, rankOverride: MonsterRank.Mythic);
+
+        float normalMargin = world.Entities.GetComponent<Carbon.AI.Components.AiTacticsComponent>(normal).ThreatSwitchMargin;
+        float mythicMargin = world.Entities.GetComponent<Carbon.AI.Components.AiTacticsComponent>(mythic).ThreatSwitchMargin;
+        mythicMargin.Should().BeGreaterThan(normalMargin);
+    }
+
     private sealed class RecordingEffects : IAttackEffects
     {
         public int ProjectilesLaunched { get; private set; }

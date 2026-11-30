@@ -157,9 +157,21 @@ internal sealed class CombatService
                 if (_simulation.Entities.HasComponent<AiBrainComponent>(target))
                 {
                     ref AiBrainComponent brain = ref _simulation.Entities.GetComponent<AiBrainComponent>(target);
-                    if (brain.State != AiState.Flee)
+                    if (brain.State is AiState.Idle or AiState.Patrol)
                     {
                         brain = brain with { State = AiState.Chase, TargetEntity = attacker.Entity, RepathCooldownTicks = 0 };
+                    }
+                    else if (brain.State == AiState.ReturnHome)
+                    {
+                        float reengageRadius = brain.LeashRadius * 0.85f;
+                        if (Vector2.DistanceSquared(targetPos, brain.HomePosition) <= reengageRadius * reengageRadius)
+                        {
+                            brain = brain with { State = AiState.Chase, TargetEntity = attacker.Entity, RepathCooldownTicks = 0 };
+                        }
+                    }
+                    else if (brain.State != AiState.Flee && !brain.TargetEntity.IsValid)
+                    {
+                        brain = brain with { TargetEntity = attacker.Entity, RepathCooldownTicks = 0 };
                     }
                 }
 
