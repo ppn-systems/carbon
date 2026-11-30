@@ -14,7 +14,6 @@ using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Input;
@@ -44,10 +43,6 @@ internal sealed class StartScene : MenuScene
         [StartMenuAction.Register] = new(GameText.Get("login.register"), MenuButtonStyle.PrimaryGold),
         [StartMenuAction.Server] = new(GameText.Get("login.server"), MenuButtonStyle.NeutralSlate),
     };
-
-    private RectangleF _identity;
-    private string? _initialOf;
-    private string _initial = string.Empty;
 
     private readonly MenuButton _quitButton = new(GameText.Get("login.quit"), MenuButtonStyle.DangerRed);
 
@@ -127,15 +122,13 @@ internal sealed class StartScene : MenuScene
         const float buttonW = panelW - 112f;
         const float buttonH = 46f;
         const float buttonPitch = 58f;
-        bool signedIn = _model.SignedInName is not null;
-        float topPad = signedIn ? 116f : 28f;
+        const float topPad = 28f;
         int buttonCount = _model.Actions.Count + 1;
         float buttonsH = (buttonCount * buttonH) + ((buttonCount - 1) * (buttonPitch - buttonH));
         float panelH = topPad + buttonsH + (this.StatusMessage.Length > 0 ? 64f : 28f);
         float px = MathF.Floor((width - panelW) * 0.5f);
         float py = PanelTop(height, panelH);
         _card = new RectangleF(px, py, panelW, panelH);
-        _identity = signedIn ? new RectangleF(px + 32f, py + 24f, panelW - 64f, 74f) : default;
 
         float bx = px + 56f;
         float by = py + topPad;
@@ -252,11 +245,6 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawSkins(SpriteBatch spriteBatch, CarbonUiSkin skin)
     {
-        if (_model.SignedInName is not null)
-        {
-            skin.DrawInset(spriteBatch, in _identity, CarbonUiPalette.SlotFill, CarbonUiPalette.BorderActive);
-        }
-
         foreach (StartMenuAction action in _model.Actions)
         {
             _buttons[action].DrawSkin(spriteBatch, skin);
@@ -268,14 +256,6 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font)
     {
-        if (_model.SignedInName is not null)
-        {
-            // The player's badge: a gold ring around their initial.
-            Vector2 centre = new(_identity.X + 38f, _identity.Y + (_identity.Height * 0.5f));
-            geometry.FillCircle(centre, 24f, new ColorRgba(52, 44, 30, 255), segments: 28);
-            geometry.DrawCircle(centre, 24f, CarbonUiPalette.BorderActive, segments: 28, thickness: 2f);
-        }
-
         foreach (StartMenuAction action in _model.Actions)
         {
             _buttons[action].DrawOverlay(geometry);
@@ -287,27 +267,6 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
     {
-        ColorRgba black = CarbonUiPalette.TextOutline;
-        if (_model.SignedInName is { } name)
-        {
-            Vector2 centre = new(_identity.X + 38f, _identity.Y + (_identity.Height * 0.5f));
-            if (!ReferenceEquals(_initialOf, name))
-            {
-                _initialOf = name;
-                _initial = name.Length > 0 ? name[..1].ToUpperInvariant() : string.Empty;
-            }
-
-            string initial = _initial;
-            TextMeasureOutcome im = font.MeasureString(initial, TextLayoutOptions.Default, 2f);
-            spriteBatch.DrawOutlinedString(font, initial, new Vector2(MathF.Floor(centre.X - (im.Width * 0.5f)), MathF.Floor(centre.Y - (im.Height * 0.5f))), CarbonUiPalette.TextWarm, black, 1, 2f);
-
-            float tx = _identity.X + 76f;
-            float tw = _identity.Right - tx - 12f;
-            spriteBatch.DrawOutlinedString(font, GameText.Get("login.signed_in_label"), new Vector2(tx, _identity.Y + 10f), CarbonUiPalette.TextMuted, black, 1, 1f);
-            spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, name, tw, 1f), new Vector2(tx, _identity.Y + 29f), CarbonUiPalette.TextWarm, black, 1, 1f);
-            spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, GameText.Get("login.remembered_note"), tw, 1f), new Vector2(tx, _identity.Y + 49f), MenuPalette.SuccessText, black, 1, 1f);
-        }
-
         foreach (StartMenuAction action in _model.Actions)
         {
             _buttons[action].DrawText(spriteBatch, font);
