@@ -131,6 +131,10 @@ internal sealed class WorldModalInputRouter(
         {
             hud.ScrollForge(scrollSlotDelta);
         }
+        else if (hudState.Trader is { } trader)
+        {
+            hud.ScrollTradeStock(scrollSlotDelta, trader.ItemIds.Length);
+        }
         else if (hudState.ShowWorldMapModal)
         {
             _ = hud.HandleWorldMapScroll(-scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);

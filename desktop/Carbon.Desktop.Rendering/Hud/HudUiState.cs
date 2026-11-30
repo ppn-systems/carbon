@@ -54,6 +54,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets the bag slot being dragged towards the basket, or -1.</summary>
     public int TradeDragSlot { get; set; } = -1;
 
+    /// <summary>Gets or sets the vertical scroll offset (first visible row index) in the trader stock list.</summary>
+    public int TradeStockScrollOffset { get; set; }
+
     /// <summary>Gets the repair window (ADR-028); open while <see cref="RepairWindowState.IsOpen"/>.</summary>
     public RepairWindowState Repair { get; } = new();
 

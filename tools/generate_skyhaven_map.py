@@ -107,6 +107,17 @@ for wy in range(30, 46):
 # 4. Royal Sun Plaza & 4 Cardinal Grand Avenues
 fill_rect(set_t, -8, -8, 8, 8, "p")
 fill_rect(set_f, -7, -7, 7, 7, "S")
+# Inlaid WoodFloor compass medallion in the center of the Plaza
+for wy in range(-3, 4):
+    for wx in range(-3, 4):
+        if abs(wx) + abs(wy) <= 3 and (wx != 0 or wy != 0):
+            set_f(wx, wy, "W")
+
+# Twin Sky Waterfall Spillways at the South-West and South-East cliff edges
+for wx in (-15, -14, 14, 15):
+    for wy in range(25, 36):
+        if get_t(wx, wy) != ".":
+            set_t(wx, wy, "w")
 
 # Cardinal Avenues (3-wide stone boulevards)
 fill_rect(set_t, -2, -31, 2, 31, "p")
@@ -134,9 +145,12 @@ set_s(4, 4, "T")
 set_s(-4, -4, "T")
 set_s(4, -4, "T")
 
-# Avenue lantern campfires
+# Avenue lantern campfires & Southern Colonnade pillars
 for pos in [(-2, -10), (2, -10), (-2, 10), (2, 10), (-2, 24), (2, 24), (-10, -2), (10, -2)]:
     set_s(pos[0], pos[1], "C")
+for py in (16, 22, 28):
+    set_s(-2, py, "R")
+    set_s(2, py, "R")
 
 # 6. Enclosed Buildings (RoofRenderer auto-detects enclosed rooms with doors!)
 def build_room(x0: int, y0: int, x1: int, y1: int, wall: str, floor: str, door_pos: tuple[int, int], door: str) -> None:

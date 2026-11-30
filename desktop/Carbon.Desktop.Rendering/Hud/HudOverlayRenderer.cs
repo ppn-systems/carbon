@@ -70,6 +70,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly DamageVignetteWidget _vignette = new();
 
     private float _animTime;
+    private string? _lastObservedWorldId;
+    private float _airshipFlightRemaining;
+    private bool _airshipFlightAscending;
     private bool _disposed;
 
     /// <summary>
@@ -365,6 +368,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Scrolls the Blacksmith Forge Anvil gear list up or down.</summary>
     public void ScrollForge(int delta) => _forgeModal.Scroll(delta);
+
+    /// <summary>Scrolls the active trader's stock list up or down.</summary>
+    public void ScrollTradeStock(int delta, int totalItems)
+    {
+        int maxScroll = Math.Max(0, totalItems - TradeModalWidget.MaxStockRows);
+        _state.TradeStockScrollOffset = Math.Clamp(_state.TradeStockScrollOffset + delta, 0, maxScroll);
+    }
 
     private bool IsBuildPaletteVisible => _state.BuildPalette.IsOpen && !_state.HasActiveModal;
 
@@ -709,6 +719,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _forgeModal.Update(frameDt, world);
         _toasts.Step(frameDt);
         _mapArchive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
+        if (_lastObservedWorldId is not null && !string.Equals(_lastObservedWorldId, world.WorldId, StringComparison.Ordinal))
+        {
+            _airshipFlightRemaining = World.AirshipFlightCutscene.DurationSeconds;
+            _airshipFlightAscending = world.WorldKind == Contracts.Common.WorldKind.TownHub;
+        }
+
+        _lastObservedWorldId = world.WorldId;
 
         this.EnsureGpuResources();
         this.ReloadFontIfLanguageChanged();
@@ -834,7 +851,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         }
         else if (_state.Trader is TraderView trader)
         {
-            TradeModalWidget.Render(spriteBatch, _geometryBatch, _uiSkin, hudFont, _art, screenProj, world, world, trader, _state.TradeBasket, _state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos);
+            TradeModalWidget.Render(spriteBatch, _geometryBatch, _uiSkin, hudFont, _art, screenProj, world, world, trader, _state.TradeBasket, _state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos, _state.TradeStockScrollOffset);
         }
         else if (_state.Repair.IsOpen)
         {
@@ -883,6 +900,21 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             };
             this.DrawElements(HudComposition.DeathVeil, spriteBatch, screenProj, in deathFrame);
             this.DrawElements(HudComposition.DeathScreen, spriteBatch, screenProj, in deathFrame);
+        }
+
+        if (_airshipFlightRemaining > 0f)
+        {
+            World.AirshipFlightCutscene.Render(
+                _geometryBatch,
+                spriteBatch,
+                hudFont,
+                screenProj,
+                viewportWidth,
+                viewportHeight,
+                _airshipFlightRemaining,
+                _airshipFlightAscending,
+                _animTime);
+            _airshipFlightRemaining = Math.Max(0f, _airshipFlightRemaining - frameDt);
         }
     }
 

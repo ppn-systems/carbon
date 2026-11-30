@@ -36,8 +36,8 @@ namespace Carbon.Desktop.Rendering.Hud.Trade;
 /// </summary>
 public static class TradeModalWidget
 {
-    /// <summary>Most stock rows shown.</summary>
-    public const int MaxStockRows = 9;
+    /// <summary>Most stock rows shown at once before scrolling.</summary>
+    public const int MaxStockRows = 8;
 
     /// <summary>Basket or cart lines shown at once (the rest are summarized as "+N more").</summary>
     public const int VisibleLines = 3;
@@ -78,7 +78,7 @@ public static class TradeModalWidget
     }
 
     /// <summary>Gets what the cursor is over: a button, a line control, a stock row, an occupied bag cell or a card.</summary>
-    public static TradeWindowHit HitTest(Vector2 mouse, TraderView trader, TradeBasket basket, IWorldInventoryView world, int viewportWidth, int viewportHeight)
+    public static TradeWindowHit HitTest(Vector2 mouse, TraderView trader, TradeBasket basket, IWorldInventoryView world, int viewportWidth, int viewportHeight, int stockScrollOffset = 0)
     {
         ArgumentNullException.ThrowIfNull(trader);
         ArgumentNullException.ThrowIfNull(basket);
@@ -144,11 +144,27 @@ public static class TradeModalWidget
             }
         }
 
-        for (int i = 0; i < Math.Min(MaxStockRows, trader.ItemIds.Length); i++)
+        int totalStock = trader.ItemIds.Length;
+        int scroll = ClampScroll(stockScrollOffset, totalStock);
+        if (totalStock > MaxStockRows)
+        {
+            if (StockScrollUpRect(ox, oy).Contains(mouse))
+            {
+                return new TradeWindowHit(TradeWindowTarget.StockScrollUp);
+            }
+
+            if (StockScrollDownRect(ox, oy).Contains(mouse))
+            {
+                return new TradeWindowHit(TradeWindowTarget.StockScrollDown);
+            }
+        }
+
+        int visibleStock = Math.Min(MaxStockRows, totalStock - scroll);
+        for (int i = 0; i < visibleStock; i++)
         {
             if (StockRow(ox, oy, i).Contains(mouse))
             {
-                return new TradeWindowHit(TradeWindowTarget.Stock, i);
+                return new TradeWindowHit(TradeWindowTarget.Stock, scroll + i);
             }
         }
 
@@ -185,25 +201,28 @@ public static class TradeModalWidget
         int draggedSlot,
         int viewportWidth,
         int viewportHeight,
-        Vector2? mouse)
+        Vector2? mouse,
+        int stockScrollOffset = 0)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
         ArgumentNullException.ThrowIfNull(basket);
+        ArgumentNullException.ThrowIfNull(trader);
+        int scroll = ClampScroll(stockScrollOffset, trader.ItemIds.Length);
         geometryBatch.Begin(screenProj);
         geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, 120));
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawSkin(spriteBatch, skin, inventory, trader, basket, viewportWidth, viewportHeight, mouse);
+        DrawSkin(spriteBatch, skin, inventory, trader, basket, viewportWidth, viewportHeight, mouse, scroll);
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
-        DrawGeometry(geometryBatch, inventory, trader, basket, art, viewportWidth, viewportHeight);
+        DrawGeometry(geometryBatch, inventory, trader, basket, art, viewportWidth, viewportHeight, scroll);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawText(spriteBatch, font, inventory, economy, trader, basket, viewportWidth, viewportHeight);
+        DrawText(spriteBatch, font, inventory, economy, trader, basket, viewportWidth, viewportHeight, scroll);
         spriteBatch.End();
 
         if (draggedSlot >= 0 && mouse.HasValue && art is not null)
@@ -220,7 +239,7 @@ public static class TradeModalWidget
     }
 
     /// <summary>Pass 1: frames, rows, cells and buttons.</summary>
-    private static void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, IWorldInventoryView world, TraderView trader, TradeBasket basket, int viewportWidth, int viewportHeight, Vector2? mouse)
+    private static void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, IWorldInventoryView world, TraderView trader, TradeBasket basket, int viewportWidth, int viewportHeight, Vector2? mouse, int scrollOffset)
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(world);
@@ -234,16 +253,27 @@ public static class TradeModalWidget
         bool hoverClose = mouse.HasValue && close.Contains(mouse.Value);
         skin.DrawButton(spriteBatch, in close, hoverClose ? new ColorRgba(158, 46, 52, 245) : CarbonUiPalette.DangerFill, CarbonUiPalette.DangerBorder);
 
-        for (int i = 0; i < Math.Min(MaxStockRows, trader.ItemIds.Length); i++)
+        int totalStock = trader.ItemIds.Length;
+        int visibleStock = Math.Min(MaxStockRows, totalStock - scrollOffset);
+        for (int i = 0; i < visibleStock; i++)
         {
+            int idx = scrollOffset + i;
             RectangleF row = StockRow(ox, oy, i);
-            bool soldOut = trader.Remaining[i] - basket.InCartAt(i) <= 0;
+            bool soldOut = trader.Remaining[idx] - basket.InCartAt(idx) <= 0;
             bool hover = !soldOut && mouse.HasValue && row.Contains(mouse.Value);
             skin.DrawSlot(
                 spriteBatch,
                 in row,
                 hover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill,
                 hover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
+        }
+
+        if (totalStock > MaxStockRows)
+        {
+            RectangleF up = StockScrollUpRect(ox, oy);
+            RectangleF down = StockScrollDownRect(ox, oy);
+            skin.DrawButton(spriteBatch, in up, Hover(mouse, up) ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
+            skin.DrawButton(spriteBatch, in down, Hover(mouse, down) ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -302,7 +332,7 @@ public static class TradeModalWidget
     }
 
     /// <summary>Pass 2: item icons, coins, the stock gauges and reserved markers.</summary>
-    private static void DrawGeometry(GeometryBatch batch, IWorldInventoryView world, TraderView trader, TradeBasket basket, IVectorArtStore? art, int viewportWidth, int viewportHeight)
+    private static void DrawGeometry(GeometryBatch batch, IWorldInventoryView world, TraderView trader, TradeBasket basket, IVectorArtStore? art, int viewportWidth, int viewportHeight, int scrollOffset)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(world);
@@ -310,29 +340,47 @@ public static class TradeModalWidget
         (float ox, float oy) = Origin(viewportWidth, viewportHeight);
         CompiledItemVectorArt? coin = null;
         _ = art?.TryGetUiIcon("coin", out coin);
-        for (int i = 0; i < Math.Min(MaxStockRows, trader.ItemIds.Length); i++)
+        int totalStock = trader.ItemIds.Length;
+        int visibleStock = Math.Min(MaxStockRows, totalStock - scrollOffset);
+        for (int i = 0; i < visibleStock; i++)
         {
+            int idx = scrollOffset + i;
             RectangleF row = StockRow(ox, oy, i);
-            if (art is not null && art.TryGetItem(trader.ItemIds[i], out CompiledItemVectorArt? icon))
+            if (art is not null && art.TryGetItem(trader.ItemIds[idx], out CompiledItemVectorArt? icon))
             {
                 VectorRigRenderer.DrawItemIcon(batch, icon, new Vector2(row.X + 20f, row.Y + (row.Height * 0.5f)), 26f);
             }
 
             if (coin is not null)
             {
-                VectorRigRenderer.DrawItemIcon(batch, coin, new Vector2(row.X + 268f, row.Y + (row.Height * 0.5f)), 14f);
+                VectorRigRenderer.DrawItemIcon(batch, coin, new Vector2(row.X + 258f, row.Y + (row.Height * 0.5f)), 14f);
             }
 
             // Stock gauge: how much of this restock is left once the cart is bought.
-            int left = Math.Max(0, trader.Remaining[i] - basket.InCartAt(i));
-            float frac = trader.Stocked[i] == 0 ? 0f : left / (float)trader.Stocked[i];
-            RectangleF gauge = new(row.X + 44f, row.Y + row.Height - 6f, 150f, 3f);
+            int left = Math.Max(0, trader.Remaining[idx] - basket.InCartAt(idx));
+            float frac = trader.Stocked[idx] == 0 ? 0f : left / (float)trader.Stocked[idx];
+            RectangleF gauge = new(row.X + 44f, row.Y + row.Height - 6f, 144f, 3f);
             batch.FillRectangle(gauge, new ColorRgba(10, 14, 22, 230));
             batch.FillRectangle(new RectangleF(gauge.X, gauge.Y, gauge.Width * frac, gauge.Height), left == 0 ? s_soldOut : new ColorRgba(16, 185, 129, 230));
-            if (basket.InCartAt(i) > 0)
+            if (basket.InCartAt(idx) > 0)
             {
                 batch.FillRectangle(new RectangleF(row.X, row.Y + 4f, 3f, row.Height - 8f), s_reserved);
             }
+        }
+
+        if (totalStock > MaxStockRows)
+        {
+            RectangleF up = StockScrollUpRect(ox, oy);
+            RectangleF down = StockScrollDownRect(ox, oy);
+            float trackTop = up.Bottom + 4f;
+            float trackH = Math.Max(16f, down.Y - 4f - trackTop);
+            RectangleF track = new(up.X + 5f, trackTop, 6f, trackH);
+            batch.FillRectangle(track, new ColorRgba(12, 16, 26, 220));
+            int maxScroll = totalStock - MaxStockRows;
+            float thumbH = Math.Max(18f, trackH * (MaxStockRows / (float)totalStock));
+            float frac = maxScroll > 0 ? scrollOffset / (float)maxScroll : 0f;
+            float thumbY = trackTop + ((trackH - thumbH) * frac);
+            batch.FillRectangle(new RectangleF(track.X, thumbY, track.Width, thumbH), CarbonUiPalette.BorderActive);
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -371,7 +419,7 @@ public static class TradeModalWidget
     }
 
     /// <summary>Pass 3: labels.</summary>
-    private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, IWorldEconomyView economy, TraderView trader, TradeBasket basket, int viewportWidth, int viewportHeight)
+    private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, IWorldEconomyView economy, TraderView trader, TradeBasket basket, int viewportWidth, int viewportHeight, int scrollOffset)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(economy);
@@ -385,25 +433,34 @@ public static class TradeModalWidget
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, "X", CloseRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
 
         spriteBatch.DrawOutlinedString(font, GameText.Get("trade.stock"), new Vector2(ox + 26f, oy + 52f), CarbonUiPalette.TextMuted, black, 1, 1f);
-        for (int i = 0; i < Math.Min(MaxStockRows, trader.ItemIds.Length); i++)
+        int totalStock = trader.ItemIds.Length;
+        int visibleStock = Math.Min(MaxStockRows, totalStock - scrollOffset);
+        for (int i = 0; i < visibleStock; i++)
         {
+            int idx = scrollOffset + i;
             RectangleF row = StockRow(ox, oy, i);
-            int left = trader.Remaining[i] - basket.InCartAt(i);
+            int left = trader.Remaining[idx] - basket.InCartAt(idx);
             bool soldOut = left <= 0;
-            string name = CarbonUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(trader.ItemIds[i]), 150f, 1f);
+            string name = CarbonUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(trader.ItemIds[idx]), 144f, 1f);
             spriteBatch.DrawOutlinedString(font, name, new Vector2(row.X + 44f, row.Y + 7f), soldOut ? CarbonUiPalette.TextMuted : CarbonUiPalette.TextPrimary, black, 1, 1f);
-            string leftText = trader.Remaining[i] == 0
+            string leftText = trader.Remaining[idx] == 0
                 ? GameText.Get("trade.sold_out")
                 : GameText.Format("trade.left", new TextArg("count", Math.Max(0, left)));
-            spriteBatch.DrawOutlinedString(font, leftText, new Vector2(row.X + 200f, row.Y + 12f), soldOut ? s_soldOut : CarbonUiPalette.TextMuted, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, leftText, new Vector2(row.X + 192f, row.Y + 12f), soldOut ? s_soldOut : CarbonUiPalette.TextMuted, black, 1, 1f);
             spriteBatch.DrawOutlinedString(
                 font,
-                trader.UnitPrices[i].ToString("N0", CultureInfo.InvariantCulture),
-                new Vector2(row.X + 280f, row.Y + 12f),
-                economy.LocalPlayerGold >= trader.UnitPrices[i] ? s_gold : CarbonUiPalette.DangerBorder,
+                trader.UnitPrices[idx].ToString("N0", CultureInfo.InvariantCulture),
+                new Vector2(row.X + 270f, row.Y + 12f),
+                economy.LocalPlayerGold >= trader.UnitPrices[idx] ? s_gold : CarbonUiPalette.DangerBorder,
                 black,
                 1,
                 1f);
+        }
+
+        if (totalStock > MaxStockRows)
+        {
+            CarbonUiSkin.DrawCenteredText(spriteBatch, font, "^", StockScrollUpRect(ox, oy), CarbonUiPalette.TextPrimary, black, 0.9f);
+            CarbonUiSkin.DrawCenteredText(spriteBatch, font, "v", StockScrollDownRect(ox, oy), CarbonUiPalette.TextPrimary, black, 0.9f);
         }
 
         spriteBatch.DrawOutlinedString(font, GameText.Get("trade.your_bag"), new Vector2(ox + 432f, oy + 52f), CarbonUiPalette.TextMuted, black, 1, 1f);
@@ -553,7 +610,17 @@ public static class TradeModalWidget
 
     private static RectangleF RepairButtonRect(float ox, float oy) => new(ox + PanelW - 24f - (ButtonW * 2f), oy + PanelH - 44f, ButtonW, ButtonH);
 
-    private static RectangleF StockRow(float ox, float oy, int index) => new(ox + 24f, oy + 74f + (index * (RowH + RowGap)), 380f, RowH);
+    private static int ClampScroll(int scrollOffset, int totalStock)
+    {
+        int maxScroll = Math.Max(0, totalStock - MaxStockRows);
+        return Math.Clamp(scrollOffset, 0, maxScroll);
+    }
+
+    private static RectangleF StockRow(float ox, float oy, int index) => new(ox + 24f, oy + 74f + (index * (RowH + RowGap)), 360f, RowH);
+
+    private static RectangleF StockScrollUpRect(float ox, float oy) => new(ox + 388f, oy + 74f, 16f, 18f);
+
+    private static RectangleF StockScrollDownRect(float ox, float oy) => new(ox + 388f, oy + 74f + ((MaxStockRows - 1) * (RowH + RowGap)) + RowH - 18f, 16f, 18f);
 
     private static RectangleF BagCell(float ox, float oy, int bagSlot) =>
         new(ox + 432f + (bagSlot % BagColumns * (Cell + 1f)), oy + 74f + (bagSlot / BagColumns * (Cell + 1f)), Cell, Cell);

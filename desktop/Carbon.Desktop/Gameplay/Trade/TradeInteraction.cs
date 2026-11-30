@@ -66,6 +66,16 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
         }
 
         _hud.State.Trader = active;
+        if (active is null)
+        {
+            _hud.State.TradeStockScrollOffset = 0;
+        }
+        else
+        {
+            int maxScroll = Math.Max(0, active.ItemIds.Length - TradeModalWidget.MaxStockRows);
+            _hud.State.TradeStockScrollOffset = Math.Clamp(_hud.State.TradeStockScrollOffset, 0, maxScroll);
+        }
+
         _shown = active is not null;
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         _session.CopyInventorySlots(bag);
@@ -110,7 +120,19 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
         UiScaleState ui = _hud.UiScale;
         ui.Resize(width, height);
         mouse = ui.ToCanvas(mouse);
-        TradeWindowHit hit = TradeModalWidget.HitTest(mouse, trader, _hud.State.TradeBasket, _session, ui.CanvasWidth, ui.CanvasHeight);
+        TradeWindowHit hit = TradeModalWidget.HitTest(mouse, trader, _hud.State.TradeBasket, _session, ui.CanvasWidth, ui.CanvasHeight, _hud.State.TradeStockScrollOffset);
+        if (input.LeftClickPressed && hit.Target == TradeWindowTarget.StockScrollUp)
+        {
+            _hud.ScrollTradeStock(-1, trader.ItemIds.Length);
+            return;
+        }
+
+        if (input.LeftClickPressed && hit.Target == TradeWindowTarget.StockScrollDown)
+        {
+            _hud.ScrollTradeStock(1, trader.ItemIds.Length);
+            return;
+        }
+
         if (input.LeftClickPressed && hit.Target == TradeWindowTarget.Repair)
         {
             _openRepair();
