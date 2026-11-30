@@ -528,7 +528,6 @@ public sealed partial class MultiplayerSession
             transfer.WorldSeed,
             transfer.Frequency,
             pos));
-        this.RequestMissingChunkDeltasAround(pos);
     }
 
     private void ApplyZoneTransfer(in WorldInboxEvent evt)
@@ -547,6 +546,8 @@ public sealed partial class MultiplayerSession
                 evt.Frequency,
                 evt.RejoinPosition);
         }
+
+        this.RequestMissingChunkDeltasAround(evt.RejoinPosition);
     }
 
     private async Task HandleTcpFaultAsync(TcpSession faultedTcp)

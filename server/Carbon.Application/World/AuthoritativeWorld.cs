@@ -685,12 +685,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             // ADR-031: a character saved dead (it logged out before respawning) respawns at the sanctuary with full vitals.
             bool diedBeforeLogout = character.CurrentHealth <= 0f;
-            bool uninitializedPos = character.PositionX == 0f && character.PositionY == 0f;
-            bool invalidHubPos = this.WorldKind == WorldKind.TownHub && _chunkWorld.Generator.SampleTile(
-                (int)MathF.Floor(character.PositionX / this.TileSize),
-                (int)MathF.Floor(character.PositionY / this.TileSize)).IsSolid;
+            bool invalidHubPos = this.WorldKind == WorldKind.TownHub && (
+                (character.PositionX == 0f && character.PositionY == 0f) ||
+                _chunkWorld.Generator.SampleTile(
+                    (int)MathF.Floor(character.PositionX / this.TileSize),
+                    (int)MathF.Floor(character.PositionY / this.TileSize)).IsSolid);
             Vector2 spawnPos = _debugSpawnPosition
-                ?? (diedBeforeLogout || uninitializedPos || invalidHubPos ? _chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
+                ?? (diedBeforeLogout || invalidHubPos ? _chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
             _chunkWorld.UpdateAroundPosition(spawnPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: connectionId);
             _settlements.PopulateAround(spawnPos, radius: 2);
 

@@ -110,9 +110,13 @@ public sealed class SkyhavenGenerator : IWorldGenerator
             return new MapTile(BiomeType.BeachSand, 0.72f, 0.55f, 0.55f, IsSolid: false, variant, HeightLevel: 2);
         }
 
-        float dist = MathF.Sqrt((worldX * worldX) + (worldY * worldY));
-        float angle = MathF.Atan2(worldY, worldX);
-        float organicRipple = (MathF.Cos(angle * 3f) * 2.4f) + (MathF.Sin(angle * 5f) * 1.4f);
+        int r2 = (worldX * worldX) + (worldY * worldY);
+        float dist = MathF.Sqrt(r2);
+        // Deterministic platform-independent organic coastline ripple (no MathF.Sin/Cos/Atan2).
+        float invR2 = r2 > 0 ? 1f / r2 : 0f;
+        float cos2 = ((worldX * worldX) - (worldY * worldY)) * invR2;
+        float sin2 = 2f * worldX * worldY * invR2;
+        float organicRipple = (cos2 * 2.2f) + (sin2 * 1.4f);
         float effectiveDist = dist - organicRipple;
 
         // Tier 3 (Summit Citadel): Central Royal Plaza & Cardinal Avenues.

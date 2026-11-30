@@ -164,8 +164,16 @@ public static class SkyhavenLayout
         {
             for (int dx = -1; dx <= 1; dx++)
             {
-                MapTile t = world.Generator.SampleTile(cx + dx, cy + dy);
+                int tx = cx + dx;
+                int ty = cy + dy;
+                MapTile t = world.Generator.SampleTile(tx, ty);
                 if (t.IsSolid || t.HeightLevel != center.HeightLevel || t.Biome is BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss)
+                {
+                    return false;
+                }
+
+                Chunk2D chunk = world.GetOrCreateChunk(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
+                if (chunk.HasActivePropAt(Chunk2D.ToLocalCoord(tx), Chunk2D.ToLocalCoord(ty)))
                 {
                     return false;
                 }
