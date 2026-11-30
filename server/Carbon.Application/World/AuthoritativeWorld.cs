@@ -904,8 +904,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     byte curRank = prog.GetSkillRank(targetId);
                     if (curRank == 0)
                     {
-                        // ADR-048: active skills must be unlocked once by consuming their Skill Scroll before spending SP.
-                        return OpStatus.Forbidden;
+                        if (!skillDef.IsPassive || state.Level < skillDef.MinLevel)
+                        {
+                            // ADR-048: active skills require a Skill Scroll at Rank 0->1; passive masteries unlock with SP once level-eligible.
+                            return OpStatus.Forbidden;
+                        }
                     }
 
                     if (curRank >= skillDef.MaxRank)
@@ -917,7 +920,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     byte nextRank = curRank;
                     for (int step = 0; step < requested && nextRank < skillDef.MaxRank; step++)
                     {
-                        int stepCost = CharacterProgressionPolicy.GetUpgradeCost(nextRank);
+                        int stepCost = CharacterProgressionPolicy.GetUpgradeCost(nextRank, skillDef.IsPassive);
                         if (stepCost <= 0 || remainingSp < stepCost)
                         {
                             break;
@@ -1002,7 +1005,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
                 if (skillId != 0)
                 {
-                    if (!SkillCatalog.Skills.TryGet(skillId, out _))
+                    if (!SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? equipDef) || equipDef.IsPassive)
                     {
                         return OpStatus.Invalid;
                     }

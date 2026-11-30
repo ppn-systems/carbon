@@ -188,5 +188,5 @@ public interface IWorldCombatView
     void CopyEquippedSkillSlots(System.Span<ushort> destination) => destination.Clear();
 
     /// <summary>Returns the Skill Point cost to upgrade a skill from <paramref name="currentRank"/> to the next rank.</summary>
-    int GetSkillUpgradeCost(byte currentRank) => 0;
+    int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => 0;
 }

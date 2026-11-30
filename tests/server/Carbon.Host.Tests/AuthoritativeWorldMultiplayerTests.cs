@@ -408,6 +408,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.StepFixedTick();
             sink.SkillCasts.Should().Contain(c => c.CasterNetworkId == advEnter.PlayerNetworkId && c.AbilitySlot == SkillCatalog.WhirlwindId);
 
+            // Passive weapon/tool masteries unlock at Rank 1 for 1 SP without a scroll and cannot be assigned to active hotbar slots.
+            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.AxeMasteryId, 1).Should().Be(OpStatus.Ok);
+            world.TryEquipSkillSlot(405UL, 1, SkillCatalog.AxeMasteryId).Should().Be(OpStatus.Invalid);
+
             // Forge upgrade +0 -> +1 on IronSword (slot 2) using mats in scout inventory (101UL)
             int scoutTx = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f);
             int scoutTy = (int)MathF.Floor(world.DefaultSpawnWorldPosition.Y / 32f);

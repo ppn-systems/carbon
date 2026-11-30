@@ -21,11 +21,14 @@ namespace Carbon.Items.Tests;
 public sealed class SkillCatalogTests
 {
     [Fact]
-    public void Skills_HasAllNineSkillsAcrossSchoolsWithUnboundDefaultKeys()
+    public void Skills_HasAllActiveAndPassiveSkillsAcrossSchoolsWithUnboundDefaultKeys()
     {
-        SkillCatalog.Skills.All.Length.Should().Be(9);
-        SkillCatalog.TotalLearnableRanks.Should().Be(45);
+        SkillCatalog.Skills.All.Length.Should().Be(15);
+        SkillCatalog.TotalLearnableRanks.Should().Be(75);
+        CharacterProgressionPolicy.GetUpgradeCost(0, isPassive: true).Should().Be(1);
 
+        int activeCount = 0;
+        int passiveCount = 0;
         bool hasMelee = false;
         bool hasRanged = false;
         bool hasMagic = false;
@@ -35,10 +38,20 @@ public sealed class SkillCatalogTests
         {
             def.MaxRank.Should().Be(5);
             def.DefaultKeyLabel.Should().BeEmpty("players bind optional keys explicitly in settings");
-            def.Tier1Vfx.Should().NotBe(VfxClipId.None);
-            def.Tier3Vfx.Should().NotBe(VfxClipId.None);
             def.AllowedRaceIds.Should().Contain(1);
-            def.CastLockSeconds.Should().BeInRange(0.30f, 1.0f);
+            if (def.IsPassive)
+            {
+                passiveCount++;
+                def.CastLockSeconds.Should().Be(0f);
+                def.UnlockScrollCode.Should().BeEmpty();
+            }
+            else
+            {
+                activeCount++;
+                def.Tier1Vfx.Should().NotBe(VfxClipId.None);
+                def.Tier3Vfx.Should().NotBe(VfxClipId.None);
+                def.CastLockSeconds.Should().BeInRange(0.30f, 1.0f);
+            }
 
             switch (def.School)
             {
@@ -59,6 +72,8 @@ public sealed class SkillCatalogTests
             }
         }
 
+        activeCount.Should().Be(9);
+        passiveCount.Should().Be(6);
         hasMelee.Should().BeTrue();
         hasRanged.Should().BeTrue();
         hasMagic.Should().BeTrue();
@@ -70,7 +85,7 @@ public sealed class SkillCatalogTests
     {
         List<SkillDefinition> skills = [];
         SkillCatalog.CollectCharacterSkills(HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None, skills, raceId: 1);
-        skills.Count.Should().Be(9, "Human (raceId=1) accesses all four skill schools");
+        skills.Count.Should().Be(15, "Human (raceId=1) accesses all active and passive skills");
 
         SkillCatalog.Skills.TryGet(SkillCatalog.FlameBurstId, out SkillDefinition? flameBurst).Should().BeTrue();
         SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 24, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
@@ -157,11 +172,17 @@ public sealed class SkillCatalogTests
     }
 
     [Fact]
-    public void SkillScrollItems_MatchAllNineCatalogSkills()
+    public void SkillScrollItems_MatchAllActiveCatalogSkills()
     {
         ItemCatalog items = ItemRules.LoadShippedDefaults().ItemCatalog;
         foreach (SkillDefinition def in SkillCatalog.Skills.All)
         {
+            if (def.IsPassive)
+            {
+                def.UnlockScrollCode.Should().BeEmpty();
+                continue;
+            }
+
             def.UnlockScrollCode.Should().NotBeNullOrWhiteSpace();
             items.TryGetByCode(def.UnlockScrollCode, out ItemCatalogEntry? entry).Should().BeTrue();
             entry!.UnlocksSkillId.Should().Be(def.Id);
@@ -174,6 +195,11 @@ public sealed class SkillCatalogTests
     {
         foreach (SkillDefinition def in SkillCatalog.Skills.All)
         {
+            if (def.IsPassive)
+            {
+                continue;
+            }
+
             SkillSpec r1 = def.EvaluateRank(1);
             SkillSpec r5 = def.EvaluateRank(def.MaxRank);
             r5.CooldownSeconds.Should().BeLessThanOrEqualTo(r1.CooldownSeconds);

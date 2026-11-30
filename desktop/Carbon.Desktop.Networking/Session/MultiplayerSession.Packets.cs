@@ -475,7 +475,7 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc />
-    public int GetSkillUpgradeCost(byte currentRank) => CharacterProgressionPolicy.GetUpgradeCost(currentRank);
+    public int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => CharacterProgressionPolicy.GetUpgradeCost(currentRank, isPassive);
 
     private void ApplyReconnectedWorldState(CharacterEnterWorld enter)
     {

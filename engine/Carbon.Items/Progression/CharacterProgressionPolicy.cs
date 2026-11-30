@@ -20,7 +20,8 @@ public static class CharacterProgressionPolicy
 
     /// <summary>
     /// Returns the skill points required to upgrade a skill from <paramref name="currentRank"/> to the next rank
-    /// (<c>1-&gt;2: 1 SP</c>, <c>2-&gt;3: 2 SP</c>, <c>3-&gt;4: 3 SP</c>, <c>4-&gt;5: 5 SP</c>). Rank <c>0-&gt;1</c> requires a Skill Scroll.
+    /// (<c>1-&gt;2: 1 SP</c>, <c>2-&gt;3: 2 SP</c>, <c>3-&gt;4: 3 SP</c>, <c>4-&gt;5: 5 SP</c>).
+    /// Active skills require a Skill Scroll at Rank <c>0-&gt;1</c>; passive masteries unlock at Rank <c>0-&gt;1</c> for <c>1 SP</c>.
     /// </summary>
     public static int GetUpgradeCost(byte currentRank) => currentRank switch
     {
@@ -31,6 +32,10 @@ public static class CharacterProgressionPolicy
         _ => 0,
     };
 
+    /// <summary>Returns skill points required to advance <paramref name="currentRank"/>, including <c>0-&gt;1: 1 SP</c> for passives.</summary>
+    public static int GetUpgradeCost(byte currentRank, bool isPassive) =>
+        currentRank == 0 ? (isPassive ? 1 : 0) : GetUpgradeCost(currentRank);
+
     /// <summary>Returns cumulative skill points spent to reach <paramref name="rank"/> from Rank <c>1</c>.</summary>
     public static int GetCumulativeUpgradeCost(byte rank) => rank switch
     {
@@ -40,6 +45,10 @@ public static class CharacterProgressionPolicy
         4 => 6,
         _ => 11 + ((rank - 5) * 5),
     };
+
+    /// <summary>Returns cumulative skill points spent to reach <paramref name="rank"/>, including Rank <c>1</c> cost for passives.</summary>
+    public static int GetCumulativeUpgradeCost(byte rank, bool isPassive) =>
+        (isPassive && rank >= 1 ? 1 : 0) + GetCumulativeUpgradeCost(rank);
 
     /// <summary>
     /// Returns cumulative skill mastery points earned by <paramref name="level"/> (<c>1 SP</c> per level up to <see cref="SkillCatalog.TotalUpgradeCost"/>).

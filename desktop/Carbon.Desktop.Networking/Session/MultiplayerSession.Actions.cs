@@ -1556,6 +1556,8 @@ public sealed partial class MultiplayerSession
         SkillAnimArchetype.FlameBurst => ActionAnimationKind.FlameBurst,
         SkillAnimArchetype.LightningStrike => ActionAnimationKind.LightningStrike,
         SkillAnimArchetype.GuardAegis => ActionAnimationKind.GuardAegis,
+        SkillAnimArchetype.UnarmedFist or SkillAnimArchetype.BladeEdge or SkillAnimArchetype.StaffFocus or
+        SkillAnimArchetype.BowString or SkillAnimArchetype.AxeCleaver or SkillAnimArchetype.PickaxeStrike or
         SkillAnimArchetype.SelfAura or _ => ActionAnimationKind.SelfAura,
     };
 

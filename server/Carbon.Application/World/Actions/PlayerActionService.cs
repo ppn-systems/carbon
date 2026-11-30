@@ -204,7 +204,12 @@ internal sealed class PlayerActionService
 
         if (rangedDef is not null)
         {
-            if (!state.TrySpendMana(rangedDef.AttackManaCost))
+            bool isStaff = (rangedDef.Capabilities & ToolCapabilities.MagicFocus) != 0;
+            byte focusRank = isStaff ? state.Progression.GetSkillRank(SkillCatalog.ArcaneFocusId) : (byte)0;
+            byte bowRank = !isStaff ? state.Progression.GetSkillRank(SkillCatalog.BowMasteryId) : (byte)0;
+
+            float manaCost = rangedDef.AttackManaCost * MathF.Max(0.50f, 1f - (focusRank * 0.06f));
+            if (!state.TrySpendMana(manaCost))
             {
                 return;
             }
@@ -212,9 +217,12 @@ internal sealed class PlayerActionService
             CombatStrikeEvaluation rangedEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot);
             bool rangedCrit = this.RollCritical(state);
 
-            // Staffs (MagicFocus) scale with spell power, bows with physical attack (ADR-021 D4).
-            float rangedScale = (rangedDef.Capabilities & ToolCapabilities.MagicFocus) != 0 ? state.Stats.SpellPowerMultiplier : state.Stats.AttackMultiplier;
+            // Staffs (MagicFocus) scale with spell power + Arcane Focus; bows with physical attack + Bow Mastery (ADR-021 D4).
+            float rangedScale = isStaff
+                ? state.Stats.SpellPowerMultiplier * (1f + (focusRank * 0.14f))
+                : state.Stats.AttackMultiplier * (1f + (bowRank * 0.12f));
             float finalRangedDmg = CombatRoll.ApplyCritical(rangedEval.Damage * rangedScale, rangedCrit, state.Stats.CritDamage);
+            float projSpeed = rangedDef.ProjectileSpeed * (1f + (bowRank * 0.06f));
 
             if (this.WearActiveTool(state, in activeSlot, 0.8f, out ItemSlot degradedRanged))
             {
@@ -226,13 +234,13 @@ internal sealed class PlayerActionService
 
             _combat.QueueSkillCast(attackerPos, aimDir, state.Session.PlayerNetworkId, AbilityInputEncoding.EncodePlayerProjectileCast(rangedDef.ProjectileArchetype));
 
-            uint lifeTicks = (uint)Math.Max(12, MathF.Ceiling(rangedDef.AttackRange / rangedDef.ProjectileSpeed * _tickRate));
+            uint lifeTicks = (uint)Math.Max(12, MathF.Ceiling(rangedDef.AttackRange / projSpeed * _tickRate));
             _ = _projectiles.Spawn(
                 state.Session.PlayerNetworkId,
                 state.Session.ConnectionId,
                 fromPlayer: true,
                 attackerPos + (aimDir * 10f),
-                aimDir * rangedDef.ProjectileSpeed,
+                aimDir * projSpeed,
                 rangedDef.ProjectileArchetype,
                 finalRangedDmg,
                 rangedCrit,
@@ -247,9 +255,10 @@ internal sealed class PlayerActionService
         }
 
         CombatStrikeEvaluation combatEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot);
+        ResolveMeleeMasteryBonuses(state, in activeSlot, this.Rules, out float masteryDmgMult, out float bonusCritChance);
         bool isCrit = combatEval.Outcome == ToolStrikeOutcome.Optimal &&
-            this.RollCritical(state);
-        float finalDamage = CombatRoll.ApplyCritical(combatEval.Damage * state.Stats.AttackMultiplier, isCrit, state.Stats.CritDamage);
+            (this.RollCritical(state) || (bonusCritChance > 0f && this.RollBonusCritical(state, bonusCritChance)));
+        float finalDamage = CombatRoll.ApplyCritical(combatEval.Damage * state.Stats.AttackMultiplier * masteryDmgMult, isCrit, state.Stats.CritDamage);
 
         bool anyDamaged = _combat.ApplyMonsterHits(state, attackerPos, aimDir, _hitScratch.AsSpan(0, hitCount), finalDamage, isCrit, knockbackSpeed: 135f);
 
@@ -430,7 +439,11 @@ internal sealed class PlayerActionService
         }
 
         state.Progression.SetSkillRank(skillId, 1);
-        _ = state.Progression.TryAutoAssignSkill(skillId);
+        if (!skillDef.IsPassive)
+        {
+            _ = state.Progression.TryAutoAssignSkill(skillId);
+        }
+
         state.IsStatsDirty = true;
 
         this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 0.75f)));
@@ -692,6 +705,54 @@ internal sealed class PlayerActionService
             before.ItemId,
             ItemEnhancementPolicy.GetUpgradeLevel(in before)));
     }
+
+    private static void ResolveMeleeMasteryBonuses(
+        PlayerState state,
+        in ItemSlot activeSlot,
+        ItemRules rules,
+        out float damageMultiplier,
+        out float bonusCritChance)
+    {
+        damageMultiplier = 1f;
+        bonusCritChance = 0f;
+
+        if (!activeSlot.IsEmpty && rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? def) && def is not null)
+        {
+            if ((def.Capabilities & ToolCapabilities.MeleeWeapon) != 0)
+            {
+                byte bladeRank = state.Progression.GetSkillRank(SkillCatalog.BladeMasteryId);
+                damageMultiplier += bladeRank * 0.12f;
+                bonusCritChance += bladeRank * 0.025f;
+                return;
+            }
+
+            if ((def.Capabilities & ToolCapabilities.ChopFlora) != 0)
+            {
+                byte axeRank = state.Progression.GetSkillRank(SkillCatalog.AxeMasteryId);
+                damageMultiplier += axeRank * 0.10f;
+                return;
+            }
+
+            if ((def.Capabilities & ToolCapabilities.MineMineral) != 0)
+            {
+                byte pickRank = state.Progression.GetSkillRank(SkillCatalog.PickaxeMasteryId);
+                damageMultiplier += pickRank * 0.10f;
+                return;
+            }
+
+            if (def.Category is ItemCategory.Weapon or ItemCategory.Tool)
+            {
+                return;
+            }
+        }
+
+        byte unarmedRank = state.Progression.GetSkillRank(SkillCatalog.UnarmedMasteryId);
+        damageMultiplier += unarmedRank * 0.18f;
+        bonusCritChance += unarmedRank * 0.025f;
+    }
+
+    private bool RollBonusCritical(PlayerState state, float chance) =>
+        _entropy.KeyAt(_currentTick()).CreateRandom(GameplayDomain.StatusProc, _currentTick() + 13UL, state.Session.PlayerNetworkId).NextBool(chance);
 
     private static bool IsSkillEquipped(CharacterProgressionState progression, ushort skillId)
     {

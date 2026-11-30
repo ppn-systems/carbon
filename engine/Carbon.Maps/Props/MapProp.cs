@@ -100,14 +100,14 @@ public readonly record struct MapProp(
         {
             MapPropType.None or MapPropType.AncientShrine => PropDestructibility.Indestructible,
             MapPropType.Bush or MapPropType.Cactus or MapPropType.MushroomCluster or MapPropType.DeadTree or
-            MapPropType.DryBush or MapPropType.DuneGrass => PropDestructibility.Create(40f, 0),
+            MapPropType.DryBush or MapPropType.DuneGrass => PropDestructibility.Create(60f, 0),
             MapPropType.LooseStones or MapPropType.FallenBranch => PropDestructibility.Create(10f, 0),
-            MapPropType.OakTree or MapPropType.BirchTree or MapPropType.WillowTree or MapPropType.PalmTree or MapPropType.AcaciaTree => PropDestructibility.Create(100f, 1),
-            MapPropType.CoalDeposit or MapPropType.CopperVein or MapPropType.Boulder => PropDestructibility.Create(140f, 1),
-            MapPropType.PineTree or MapPropType.SnowPine or MapPropType.CherryBlossomTree => PropDestructibility.Create(140f, 2),
-            MapPropType.IronVein or MapPropType.SilverVein => PropDestructibility.Create(220f, 2),
-            MapPropType.GoldVein or MapPropType.CrystalCluster or MapPropType.GlacialCrystal or MapPropType.BasaltPillar => PropDestructibility.Create(320f, 3),
-            _ => PropDestructibility.Create(80f, 1),
+            MapPropType.OakTree or MapPropType.BirchTree or MapPropType.WillowTree or MapPropType.PalmTree or MapPropType.AcaciaTree => PropDestructibility.Create(260f, 1),
+            MapPropType.CoalDeposit or MapPropType.CopperVein or MapPropType.Boulder => PropDestructibility.Create(360f, 1),
+            MapPropType.PineTree or MapPropType.SnowPine or MapPropType.CherryBlossomTree => PropDestructibility.Create(360f, 2),
+            MapPropType.IronVein or MapPropType.SilverVein => PropDestructibility.Create(540f, 2),
+            MapPropType.GoldVein or MapPropType.CrystalCluster or MapPropType.GlacialCrystal or MapPropType.BasaltPillar => PropDestructibility.Create(780f, 3),
+            _ => PropDestructibility.Create(160f, 1),
         };
 
     /// <summary>Gets whether <paramref name="type"/> is a standing tree (it has a canopy and a trunk collider).</summary>

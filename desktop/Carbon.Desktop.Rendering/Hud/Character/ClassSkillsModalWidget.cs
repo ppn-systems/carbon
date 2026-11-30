@@ -27,6 +27,7 @@ internal sealed class ClassSkillsModalWidget
 
     private static readonly string[] s_slotNumbers = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
+    private readonly List<SkillDefinition> _allSkills = new(16);
     private readonly List<SkillDefinition> _skills = new(12);
     private readonly ushort[] _equippedSlots = new ushort[HudLayout.SkillBarSlotCount];
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
@@ -44,6 +45,20 @@ internal sealed class ClassSkillsModalWidget
     private readonly CachedText _tipProgress = new();
 
     private ushort _selectedSkillForBar;
+    private bool _showPassives;
+
+    private void PopulateTabSkills(IWorldCombatView world)
+    {
+        _ = PlayerModalTabs.HasClassSkills(world, _allSkills);
+        _skills.Clear();
+        for (int i = 0; i < _allSkills.Count; i++)
+        {
+            if (_allSkills[i].IsPassive == _showPassives)
+            {
+                _skills.Add(_allSkills[i]);
+            }
+        }
+    }
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -62,14 +77,39 @@ internal sealed class ClassSkillsModalWidget
 
     public bool TryHitTestUpgradeButton(IWorldCombatView world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
     {
-        _ = PlayerModalTabs.HasClassSkills(world, _skills);
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
+        if (GetTabRect(in layout, 0).Contains(mousePos))
+        {
+            _showPassives = false;
+            skillId = 0;
+            return false;
+        }
+
+        if (GetTabRect(in layout, 1).Contains(mousePos))
+        {
+            _showPassives = true;
+            skillId = 0;
+            return false;
+        }
+
+        this.PopulateTabSkills(world);
         for (int i = 0; i < _skills.Count && i < MaxRenderedCards; i++)
         {
             if (GetUpgradeButtonRect(in layout, i).Contains(mousePos))
             {
-                skillId = _skills[i].Id;
-                _selectedSkillForBar = skillId;
+                SkillDefinition skill = _skills[i];
+                byte rank = world.GetSkillRank(skill.Id);
+                if (rank == 0 && (!skill.IsPassive || world.LocalPlayerLevel < skill.MinLevel))
+                {
+                    break;
+                }
+
+                skillId = skill.Id;
+                if (!skill.IsPassive)
+                {
+                    _selectedSkillForBar = skillId;
+                }
+
                 return true;
             }
         }
@@ -92,7 +132,12 @@ internal sealed class ClassSkillsModalWidget
     {
         assignSlotIndex = 0;
         assignSkillId = 0;
-        _ = PlayerModalTabs.HasClassSkills(world, _skills);
+        if (_showPassives)
+        {
+            return false;
+        }
+
+        this.PopulateTabSkills(world);
         world.CopyEquippedSkillSlots(_equippedSlots);
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
 
@@ -150,14 +195,27 @@ internal sealed class ClassSkillsModalWidget
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
-        _ = PlayerModalTabs.HasClassSkills(world, _skills);
+        this.PopulateTabSkills(world);
         world.CopyEquippedSkillSlots(_equippedSlots);
-        ushort selected = this.ResolveSelectedSkill(world);
+        ushort selected = _showPassives ? (ushort)0 : this.ResolveSelectedSkill(world);
 
         PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout);
         PlayerModalTabs.DrawBackToInventorySkin(spriteBatch, skin, in layout, mouseScreenPos);
         RectangleF contentCard = new(layout.ContentX, layout.ContentY, layout.ContentW, layout.ContentH);
         skin.DrawCard(spriteBatch, in contentCard, CarbonUiPalette.BorderSubtle, bodyAlpha: 236);
+
+        for (int t = 0; t < 2; t++)
+        {
+            RectangleF tabRect = GetTabRect(in layout, t);
+            bool isPassiveTab = t == 1;
+            bool activeTab = isPassiveTab == _showPassives;
+            bool tabHover = mouseScreenPos.HasValue && tabRect.Contains(mouseScreenPos.Value);
+            skin.DrawButton(
+                spriteBatch,
+                in tabRect,
+                activeTab ? CarbonUiPalette.ConfirmFill : (tabHover ? CarbonUiPalette.CardFill : CarbonUiPalette.SlotFill),
+                activeTab ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
+        }
 
         ushort unspent = world.LocalUnspentSkillPoints;
         float iconSize = MathF.Round(38f * s);
@@ -173,12 +231,13 @@ internal sealed class ClassSkillsModalWidget
                 : (rank > 0 ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
             skin.DrawInset(spriteBatch, in cardRect, CarbonUiPalette.SlotFill, border);
 
-            RectangleF iconSocket = new(cardRect.X + MathF.Round(8f * s), cardRect.Y + MathF.Round(14f * s), iconSize, iconSize);
+            RectangleF iconSocket = new(cardRect.X + MathF.Round(8f * s), cardRect.Y + MathF.Round(12f * s), iconSize, iconSize);
             skin.DrawSlot(spriteBatch, in iconSocket, CarbonUiPalette.WindowFill, CarbonUiPalette.BorderOuter);
 
             RectangleF btnRect = GetUpgradeButtonRect(in layout, i);
-            int upgradeCost = rank > 0 && rank < skill.MaxRank ? world.GetSkillUpgradeCost(rank) : 0;
-            bool canAct = rank > 0 && rank < skill.MaxRank && upgradeCost > 0 && unspent >= upgradeCost;
+            bool canUnlockPassive = rank == 0 && skill.IsPassive && world.LocalPlayerLevel >= skill.MinLevel;
+            int upgradeCost = rank < skill.MaxRank && (rank > 0 || canUnlockPassive) ? world.GetSkillUpgradeCost(rank, skill.IsPassive) : 0;
+            bool canAct = upgradeCost > 0 && unspent >= upgradeCost;
             bool hover = mouseScreenPos.HasValue && btnRect.Contains(mouseScreenPos.Value);
             skin.DrawButton(
                 spriteBatch,
@@ -187,22 +246,25 @@ internal sealed class ClassSkillsModalWidget
                 canAct ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderSubtle);
         }
 
-        // Bottom 9-slot Active Bar strip
+        // Bottom 9-slot Active Bar strip (or passive mastery info banner)
         RectangleF strip = GetBarStripRect(in layout);
         skin.DrawInset(spriteBatch, in strip, CarbonUiPalette.WindowFill, CarbonUiPalette.BorderOuter);
-        for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+        if (!_showPassives)
         {
-            RectangleF slotRect = GetBarSlotRect(in layout, b);
-            bool hasSkill = _equippedSlots[b] != 0;
-            bool hover = mouseScreenPos.HasValue && slotRect.Contains(mouseScreenPos.Value);
-            ColorRgba bdr = hover ? CarbonUiPalette.TextWarm : (hasSkill ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
-            skin.DrawSlot(spriteBatch, in slotRect, hasSkill ? CarbonUiPalette.CardFill : CarbonUiPalette.SlotFill, bdr);
+            for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+            {
+                RectangleF slotRect = GetBarSlotRect(in layout, b);
+                bool hasSkill = _equippedSlots[b] != 0;
+                bool hover = mouseScreenPos.HasValue && slotRect.Contains(mouseScreenPos.Value);
+                ColorRgba bdr = hover ? CarbonUiPalette.TextWarm : (hasSkill ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
+                skin.DrawSlot(spriteBatch, in slotRect, hasSkill ? CarbonUiPalette.CardFill : CarbonUiPalette.SlotFill, bdr);
+            }
         }
     }
 
     public void DrawGeometry(GeometryBatch batch, IWorldCombatView world, int viewportWidth, int viewportHeight)
     {
-        _ = PlayerModalTabs.HasClassSkills(world, _skills);
+        this.PopulateTabSkills(world);
         world.CopyEquippedSkillSlots(_equippedSlots);
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
@@ -213,23 +275,26 @@ internal sealed class ClassSkillsModalWidget
             byte rank = world.GetSkillRank(skill.Id);
             byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
             RectangleF cardRect = GetCardRect(in layout, i);
-            Vector2 center = new(cardRect.X + MathF.Round(27f * s), cardRect.Y + MathF.Round(33f * s));
+            Vector2 center = new(cardRect.X + MathF.Round(27f * s), cardRect.Y + MathF.Round(31f * s));
             SkillBarWidget.DrawSkillGlyph(batch, skill.AnimArchetype, center, SkillBarWidget.ResolveAccentColor(skill), rank > 0, tier, scale: 0.88f);
         }
 
-        for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+        if (!_showPassives)
         {
-            ushort eqId = _equippedSlots[b];
-            if (eqId == 0 || !TryFindSkill(_skills, eqId, out SkillDefinition? eqSkill))
+            for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
             {
-                continue;
-            }
+                ushort eqId = _equippedSlots[b];
+                if (eqId == 0 || !TryFindSkill(_allSkills, eqId, out SkillDefinition? eqSkill))
+                {
+                    continue;
+                }
 
-            byte rank = world.GetSkillRank(eqId);
-            byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
-            RectangleF slotRect = GetBarSlotRect(in layout, b);
-            Vector2 center = new(slotRect.X + (slotRect.Width * 0.5f), slotRect.Y + (slotRect.Height * 0.5f));
-            SkillBarWidget.DrawSkillGlyph(batch, eqSkill.AnimArchetype, center, SkillBarWidget.ResolveAccentColor(eqSkill), rank > 0, tier);
+                byte rank = world.GetSkillRank(eqId);
+                byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
+                RectangleF slotRect = GetBarSlotRect(in layout, b);
+                Vector2 center = new(slotRect.X + (slotRect.Width * 0.5f), slotRect.Y + (slotRect.Height * 0.5f));
+                SkillBarWidget.DrawSkillGlyph(batch, eqSkill.AnimArchetype, center, SkillBarWidget.ResolveAccentColor(eqSkill), rank > 0, tier);
+            }
         }
     }
 
@@ -245,8 +310,17 @@ internal sealed class ClassSkillsModalWidget
         BitmapFont numericFont = fonts.Numeric;
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
-        _ = PlayerModalTabs.HasClassSkills(world, _skills);
+        this.PopulateTabSkills(world);
         world.CopyEquippedSkillSlots(_equippedSlots);
+
+        for (int t = 0; t < 2; t++)
+        {
+            RectangleF tabRect = GetTabRect(in layout, t);
+            bool isPassiveTab = t == 1;
+            bool activeTab = isPassiveTab == _showPassives;
+            string tabTxt = GameText.Get(t == 0 ? "hud.skills.tab_active" : "hud.skills.tab_passive");
+            CarbonUiSkin.DrawCenteredText(spriteBatch, uiFont, tabTxt, in tabRect, activeTab ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, CarbonUiPalette.TextOutline, 0.80f * layout.TextScale);
+        }
 
         ushort sp = world.LocalUnspentSkillPoints;
         string raceLabel = world.Races.Current?.FindRace(world.LocalPlayerRaceId) is { } rDef
@@ -303,6 +377,14 @@ internal sealed class ClassSkillsModalWidget
                     new TextArg("level", skill.MinLevel),
                     new TextArg("summary", _skillSummaries.Text(skill.Code, skill.Summary)));
             }
+            else if (skill.IsPassive)
+            {
+                int bonusPct = (int)MathF.Round((curSpec.DamageMultiplier - 1f) * 100f);
+                detail = _details[i].Format(
+                    "hud.skills.detail_passive",
+                    new TextArg("bonus", bonusPct),
+                    new TextArg("summary", _skillSummaries.Text(skill.Code, skill.Summary)));
+            }
             else if (curSpec.SelfHealRatio > 0f || curSpec.StaminaRestoreRatio > 0f)
             {
                 int hpPct = (int)MathF.Round(curSpec.SelfHealRatio * 100f);
@@ -342,15 +424,26 @@ internal sealed class ClassSkillsModalWidget
                 0f);
 
             bool levelOk = world.LocalPlayerLevel >= skill.MinLevel || rank > 0;
-            int upgradeCost = rank > 0 && rank < skill.MaxRank ? world.GetSkillUpgradeCost(rank) : 0;
+            int upgradeCost = rank < skill.MaxRank && (rank > 0 || (skill.IsPassive && levelOk)) ? world.GetSkillUpgradeCost(rank, skill.IsPassive) : 0;
             string btnTxt;
             bool activeBtn;
             if (rank == 0)
             {
-                btnTxt = levelOk
-                    ? GameText.Get("hud.skills.need_scroll")
-                    : GameText.Format("hud.skills.req_level", new TextArg("level", skill.MinLevel));
-                activeBtn = false;
+                if (!levelOk)
+                {
+                    btnTxt = GameText.Format("hud.skills.req_level", new TextArg("level", skill.MinLevel));
+                    activeBtn = false;
+                }
+                else if (skill.IsPassive)
+                {
+                    btnTxt = GameText.Format("hud.skills.unlock_cost", new TextArg("cost", upgradeCost));
+                    activeBtn = upgradeCost > 0 && sp >= upgradeCost;
+                }
+                else
+                {
+                    btnTxt = GameText.Get("hud.skills.need_scroll");
+                    activeBtn = false;
+                }
             }
             else if (rank >= skill.MaxRank)
             {
@@ -367,9 +460,11 @@ internal sealed class ClassSkillsModalWidget
         }
 
         RectangleF strip = GetBarStripRect(in layout);
-        float maxCaptionW = MathF.Max(60f, GetBarSlotRect(in layout, 0).X - strip.X - MathF.Round(22f * s));
+        float maxCaptionW = _showPassives
+            ? strip.Width - MathF.Round(20f * s)
+            : MathF.Max(60f, GetBarSlotRect(in layout, 0).X - strip.X - MathF.Round(22f * s));
         float capX = strip.X + MathF.Round(10f * s);
-        string barCaption = CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get("hud.skills.active_bar"), maxCaptionW, layout.TextScale);
+        string barCaption = CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get(_showPassives ? "hud.skills.passive_bar" : "hud.skills.active_bar"), maxCaptionW, layout.TextScale);
         spriteBatch.DrawOutlinedString(
             uiFont,
             barCaption,
@@ -379,7 +474,7 @@ internal sealed class ClassSkillsModalWidget
             1,
             layout.TextScale);
         float hintScale = 0.80f * layout.TextScale;
-        string barHint = CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get("hud.skills.active_bar_hint"), maxCaptionW, hintScale);
+        string barHint = CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get(_showPassives ? "hud.skills.passive_bar_hint" : "hud.skills.active_bar_hint"), maxCaptionW, hintScale);
         spriteBatch.DrawOutlinedString(
             uiFont,
             barHint,
@@ -389,17 +484,20 @@ internal sealed class ClassSkillsModalWidget
             1,
             hintScale);
 
-        for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+        if (!_showPassives)
         {
-            RectangleF slotRect = GetBarSlotRect(in layout, b);
-            spriteBatch.DrawOutlinedString(
-                numericFont,
-                s_slotNumbers[b],
-                new Vector2(slotRect.X + 4f, slotRect.Y + 2f),
-                _equippedSlots[b] != 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted,
-                black,
-                1,
-                0.82f * layout.TextScale);
+            for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+            {
+                RectangleF slotRect = GetBarSlotRect(in layout, b);
+                spriteBatch.DrawOutlinedString(
+                    numericFont,
+                    s_slotNumbers[b],
+                    new Vector2(slotRect.X + 4f, slotRect.Y + 2f),
+                    _equippedSlots[b] != 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted,
+                    black,
+                    1,
+                    0.82f * layout.TextScale);
+            }
         }
     }
 
@@ -498,7 +596,7 @@ internal sealed class ClassSkillsModalWidget
             return false;
         }
 
-        _ = PlayerModalTabs.HasClassSkills(world, _skills);
+        this.PopulateTabSkills(world);
         world.CopyEquippedSkillSlots(_equippedSlots);
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         if (!this.TryFindHoveredSkill(in layout, mouseScreenPos.Value, out skill))
@@ -522,7 +620,12 @@ internal sealed class ClassSkillsModalWidget
         string summary = _skillSummaries.Text(skill.Code, skill.Summary);
 
         string power;
-        if (curSpec.SelfHealRatio > 0f || curSpec.StaminaRestoreRatio > 0f)
+        if (skill.IsPassive)
+        {
+            int bonusPct = (int)MathF.Round((curSpec.DamageMultiplier - 1f) * 100f);
+            power = _tipPower.Format("hud.skills.tip_damage", new TextArg("dmg", 100 + bonusPct));
+        }
+        else if (curSpec.SelfHealRatio > 0f || curSpec.StaminaRestoreRatio > 0f)
         {
             power = _tipPower.Format(
                 "hud.skills.tip_restore",
@@ -543,23 +646,31 @@ internal sealed class ClassSkillsModalWidget
                 new TextArg("dmg", (int)MathF.Round(curSpec.DamageMultiplier * 100f)));
         }
 
-        int mpPct = (int)MathF.Round(curSpec.ManaCostPercent * 100f);
-        int staPct = (int)MathF.Round(curSpec.StaminaCostPercent * 100f);
-        int mpFlat = (int)MathF.Ceiling(curSpec.ComputeManaCost(world.LocalPlayerMaxMana));
-        int staFlat = (int)MathF.Ceiling(curSpec.ComputeStaminaCost(world.LocalPlayerMaxStamina));
-        string cost = staPct > 0
-            ? _tipCost.Format(
-                "hud.skills.tip_cost_both",
-                new TextArg("mp_pct", mpPct),
-                new TextArg("mp", mpFlat),
-                new TextArg("sta_pct", staPct),
-                new TextArg("sta", staFlat),
-                new TextArg("cd", curSpec.CooldownSeconds, decimals: 1))
-            : _tipCost.Format(
-                "hud.skills.tip_cost_mp",
-                new TextArg("mp_pct", mpPct),
-                new TextArg("mp", mpFlat),
-                new TextArg("cd", curSpec.CooldownSeconds, decimals: 1));
+        string cost;
+        if (skill.IsPassive)
+        {
+            cost = GameText.Get("hud.skills.tip_passive_always");
+        }
+        else
+        {
+            int mpPct = (int)MathF.Round(curSpec.ManaCostPercent * 100f);
+            int staPct = (int)MathF.Round(curSpec.StaminaCostPercent * 100f);
+            int mpFlat = (int)MathF.Ceiling(curSpec.ComputeManaCost(world.LocalPlayerMaxMana));
+            int staFlat = (int)MathF.Ceiling(curSpec.ComputeStaminaCost(world.LocalPlayerMaxStamina));
+            cost = staPct > 0
+                ? _tipCost.Format(
+                    "hud.skills.tip_cost_both",
+                    new TextArg("mp_pct", mpPct),
+                    new TextArg("mp", mpFlat),
+                    new TextArg("sta_pct", staPct),
+                    new TextArg("sta", staFlat),
+                    new TextArg("cd", curSpec.CooldownSeconds, decimals: 1))
+                : _tipCost.Format(
+                    "hud.skills.tip_cost_mp",
+                    new TextArg("mp_pct", mpPct),
+                    new TextArg("mp", mpFlat),
+                    new TextArg("cd", curSpec.CooldownSeconds, decimals: 1));
+        }
 
         string? proc = skill.ProcEffectKey is { Length: > 0 } procKey
             ? _tipProc.Format(
@@ -572,21 +683,31 @@ internal sealed class ClassSkillsModalWidget
         string progress;
         if (rank == 0)
         {
-            string scrollName = _scrollNames.Text(skill.UnlockScrollCode, skill.UnlockScrollCode);
-            progress = world.LocalPlayerLevel < skill.MinLevel
-                ? _tipProgress.Format("hud.skills.tip_unlock_lvl", new TextArg("level", skill.MinLevel), new TextArg("scroll", scrollName))
-                : _tipProgress.Format("hud.skills.tip_unlock_scroll", new TextArg("scroll", scrollName));
+            if (skill.IsPassive)
+            {
+                int unlockCost = world.GetSkillUpgradeCost(0, isPassive: true);
+                progress = _tipProgress.Format("hud.skills.tip_unlock_passive", new TextArg("level", skill.MinLevel), new TextArg("cost", unlockCost));
+            }
+            else
+            {
+                string scrollName = _scrollNames.Text(skill.UnlockScrollCode, skill.UnlockScrollCode);
+                progress = world.LocalPlayerLevel < skill.MinLevel
+                    ? _tipProgress.Format("hud.skills.tip_unlock_lvl", new TextArg("level", skill.MinLevel), new TextArg("scroll", scrollName))
+                    : _tipProgress.Format("hud.skills.tip_unlock_scroll", new TextArg("scroll", scrollName));
+            }
         }
         else if (rank < skill.MaxRank)
         {
             SkillSpec nextSpec = skill.EvaluateRank((byte)(rank + 1));
-            int costSp = world.GetSkillUpgradeCost(rank);
+            int costSp = world.GetSkillUpgradeCost(rank, skill.IsPassive);
             bool isRestore = nextSpec.SelfHealRatio > 0f || nextSpec.StaminaRestoreRatio > 0f;
-            int nextVal = isRestore
-                ? (int)MathF.Round(MathF.Max(nextSpec.SelfHealRatio, nextSpec.StaminaRestoreRatio) * 100f)
-                : (int)MathF.Round(nextSpec.DamageMultiplier * 100f);
+            int nextVal = skill.IsPassive
+                ? (int)MathF.Round((nextSpec.DamageMultiplier - 1f) * 100f)
+                : (isRestore
+                    ? (int)MathF.Round(MathF.Max(nextSpec.SelfHealRatio, nextSpec.StaminaRestoreRatio) * 100f)
+                    : (int)MathF.Round(nextSpec.DamageMultiplier * 100f));
             progress = _tipProgress.Format(
-                isRestore ? "hud.skills.tip_next_rank_restore" : "hud.skills.tip_next_rank",
+                skill.IsPassive ? "hud.skills.tip_next_rank_passive" : (isRestore ? "hud.skills.tip_next_rank_restore" : "hud.skills.tip_next_rank"),
                 new TextArg("next", rank + 1),
                 new TextArg("max", skill.MaxRank),
                 new TextArg("val", nextVal),
@@ -632,12 +753,15 @@ internal sealed class ClassSkillsModalWidget
             }
         }
 
-        for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+        if (!_showPassives)
         {
-            ushort eqId = _equippedSlots[b];
-            if (eqId != 0 && GetBarSlotRect(in layout, b).Contains(mousePos) && TryFindSkill(_skills, eqId, out found))
+            for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
             {
-                return true;
+                ushort eqId = _equippedSlots[b];
+                if (eqId != 0 && GetBarSlotRect(in layout, b).Contains(mousePos) && TryFindSkill(_allSkills, eqId, out found))
+                {
+                    return true;
+                }
             }
         }
 
@@ -681,19 +805,34 @@ internal sealed class ClassSkillsModalWidget
         return 0;
     }
 
+    private static RectangleF GetTabRect(in PlayerModalLayout layout, int tabIndex)
+    {
+        float s = layout.Scale;
+        float pad = MathF.Round(10f * s);
+        float gap = MathF.Round(8f * s);
+        float tabW = MathF.Round(132f * s);
+        float tabH = MathF.Round(22f * s);
+        return new RectangleF(
+            layout.ContentX + pad + (tabIndex * (tabW + gap)),
+            layout.ContentY + MathF.Round(6f * s),
+            tabW,
+            tabH);
+    }
+
     private static RectangleF GetCardRect(in PlayerModalLayout layout, int index)
     {
         float s = layout.Scale;
         float pad = MathF.Round(10f * s);
         float gap = MathF.Round(8f * s);
         float cardW = (layout.ContentW - (pad * 2f) - gap) * 0.5f;
-        float cardH = MathF.Round(66f * s);
-        float rowGap = MathF.Round(6f * s);
+        float cardH = MathF.Round(61f * s);
+        float rowGap = MathF.Round(5f * s);
+        float topOffset = MathF.Round(34f * s);
         int col = index % Columns;
         int row = index / Columns;
         return new RectangleF(
             layout.ContentX + pad + (col * (cardW + gap)),
-            layout.ContentY + pad + (row * (cardH + rowGap)),
+            layout.ContentY + topOffset + (row * (cardH + rowGap)),
             cardW,
             cardH);
     }

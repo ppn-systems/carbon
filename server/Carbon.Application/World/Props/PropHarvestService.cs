@@ -11,6 +11,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Progression;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
@@ -121,13 +122,16 @@ internal sealed class PropHarvestService
         ItemRules rules = _itemRules();
         bool isTree = MapProp.IsTree(existing.Type);
         TreeGrowthRules trees = _treeRules();
+        ToolTargetKind targetKind = ToToolTargetKind(existing.Category);
         PropStrikeEvaluation eval = isTree && existing.GrowthStage == TreeGrowthStage.Stump
             ? ToolUsagePolicy.EvaluateStumpDig(rules, in activeSlot, trees.DigBareHandDamage, trees.DigAxeEfficiency)
             : ToolUsagePolicy.EvaluatePropStrike(
                 rules,
                 in activeSlot,
-                ToToolTargetKind(existing.Category),
+                targetKind,
                 existing.Destructibility.HarvestTier);
+
+        float harvestDmg = eval.Damage * ResolveHarvestMasteryMultiplier(state, rules, in activeSlot, targetKind);
 
         toolWear = null;
         if (eval.DurabilityLoss > 0f && _wearTool(state, in activeSlot, eval.DurabilityLoss, out ItemSlot degradedSlot))
@@ -142,7 +146,7 @@ internal sealed class PropHarvestService
         // Trees do not respawn whole: a felled one becomes a stump below (ADR-040 D1).
         ulong regrowDelay = isTree ? 0UL : _regrowDelayTicks(existing.Type, tileX, tileY);
         ulong respawnAt = regrowDelay > 0UL ? _currentTick() + regrowDelay : 0UL;
-        if (!_chunkWorld.TryDamagePropAt(tileX, tileY, eval.Damage, eval.EffectiveTier, respawnAt, out MapProp updated))
+        if (!_chunkWorld.TryDamagePropAt(tileX, tileY, harvestDmg, eval.EffectiveTier, respawnAt, out MapProp updated))
         {
             return new PropStrikeOutcome(false, existing, this.ChunkRevision(tileX, tileY), eval);
         }
@@ -290,11 +294,11 @@ internal sealed class PropHarvestService
                 bool isWoodStruct = targetStruct.Material == StructureMaterial.Wood;
                 if (isWoodStruct && (toolDef.Capabilities & ToolCapabilities.ChopFlora) != 0)
                 {
-                    dmg = MathF.Max(40f, toolDef.FloraHarvestDamage);
+                    dmg = MathF.Max(40f, toolDef.FloraHarvestDamage) * (1f + (state.Progression.GetSkillRank(SkillCatalog.AxeMasteryId) * 0.20f));
                 }
                 else if (!isWoodStruct && (toolDef.Capabilities & ToolCapabilities.MineMineral) != 0)
                 {
-                    dmg = MathF.Max(45f, toolDef.MineralHarvestDamage);
+                    dmg = MathF.Max(45f, toolDef.MineralHarvestDamage) * (1f + (state.Progression.GetSkillRank(SkillCatalog.PickaxeMasteryId) * 0.20f));
                 }
                 else
                 {
@@ -401,6 +405,37 @@ internal sealed class PropHarvestService
 
         this.QueuePropChange(wx, wy, strike.Prop.Destructibility.CurrentDurability, strike.Prop.Destructibility.IsDestroyed, strike.Prop.GrowthStage);
         return true;
+    }
+
+    private static float ResolveHarvestMasteryMultiplier(
+        PlayerState state,
+        ItemRules rules,
+        in ItemSlot activeSlot,
+        ToolTargetKind targetKind)
+    {
+        if (activeSlot.IsEmpty)
+        {
+            return targetKind == ToolTargetKind.Flora
+                ? 1f + (state.Progression.GetSkillRank(SkillCatalog.UnarmedMasteryId) * 0.18f)
+                : 1f;
+        }
+
+        if (!rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? def) || def is null)
+        {
+            return 1f;
+        }
+
+        if (targetKind == ToolTargetKind.Flora && (def.Capabilities & ToolCapabilities.ChopFlora) != 0)
+        {
+            return 1f + (state.Progression.GetSkillRank(SkillCatalog.AxeMasteryId) * 0.20f);
+        }
+
+        if (targetKind == ToolTargetKind.Mineral && (def.Capabilities & ToolCapabilities.MineMineral) != 0)
+        {
+            return 1f + (state.Progression.GetSkillRank(SkillCatalog.PickaxeMasteryId) * 0.20f);
+        }
+
+        return 1f;
     }
 
     private void QueuePropChange(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)
