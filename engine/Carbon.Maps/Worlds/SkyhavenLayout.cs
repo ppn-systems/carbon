@@ -1,111 +1,51 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Maps.Worlds;
 
 /// <summary>
-/// Deterministically places Skyhaven's architectural landmarks and Overworld's return Airship Balloon
-/// into <see cref="ChunkWorld2D.Buildings"/> so server and client share identical portal/hub geometry (ADR-050).
+/// Materializes Skyhaven's hand-crafted architecture from <see cref="HandCraftedMapCatalog.Skyhaven"/> and
+/// Overworld's return Airship Balloon into <see cref="ChunkWorld2D.Buildings"/> (ADR-050).
 /// </summary>
 public static class SkyhavenLayout
 {
-    /// <summary>Materializes Skyhaven's grand plaza, crescent bridges, stalls, smithy, ramparts, and South Airship Pier.</summary>
+    /// <summary>Materializes every floor, wall, door, building, and pier from <c>skyhaven.json</c>.</summary>
     public static void MaterializeSkyhaven(ChunkWorld2D world, StructureCatalog structures)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(structures);
 
-        // 1. Paved Royal Plaza (-6..6, -6..6) and 3-wide Cardinal Avenues out to the Citadel Gates.
-        for (int y = -6; y <= 6; y++)
+        IReadOnlyList<HandCraftedStructurePlacement> placements = HandCraftedMapCatalog.Skyhaven.Structures;
+        for (int i = 0; i < placements.Count; i++)
         {
-            for (int x = -6; x <= 6; x++)
+            HandCraftedStructurePlacement p = placements[i];
+            StructureTile tile = structures.TryGet(p.Type, out StructureDefinition def)
+                ? def.CreateTile()
+                : BuildingGrid.CreateBlueprint(p.Type);
+            if (!tile.IsOccupied)
             {
-                PlaceStructure(world, structures, x, y, StructureType.StoneFloor);
-            }
-        }
-
-        for (int d = 7; d <= 31; d++)
-        {
-            for (int w = -1; w <= 1; w++)
-            {
-                PlaceStructure(world, structures, w, -d, StructureType.StoneFloor);
-                PlaceStructure(world, structures, w, d, StructureType.StoneFloor);
-                PlaceStructure(world, structures, -d, w, StructureType.StoneFloor);
-                PlaceStructure(world, structures, d, w, StructureType.StoneFloor);
-            }
-        }
-
-        // 2. Wooden bridges crossing the Northern Jade Crescent Ponds.
-        for (int y = -15; y <= -12; y++)
-        {
-            PlaceStructure(world, structures, -7, y, StructureType.WoodBridge);
-            PlaceStructure(world, structures, -6, y, StructureType.WoodBridge);
-            PlaceStructure(world, structures, 6, y, StructureType.WoodBridge);
-            PlaceStructure(world, structures, 7, y, StructureType.WoodBridge);
-        }
-
-        // 3. Clean 5-wide South Airship Pier (-2..2, 32..43) — flush PlankDeck with corner lanterns & AirshipBalloon at (0, 39).
-        for (int y = 32; y <= 43; y++)
-        {
-            for (int x = -2; x <= 2; x++)
-            {
-                PlaceStructure(world, structures, x, y, StructureType.PlankDeck);
+                continue;
             }
 
-            if (y is >= 33 and <= 42)
-            {
-                PlaceStructure(world, structures, -2, y, StructureType.WoodFence);
-                PlaceStructure(world, structures, 2, y, StructureType.WoodFence);
-            }
-        }
-
-        PlaceStructure(world, structures, -1, 33, StructureType.Campfire);
-        PlaceStructure(world, structures, 1, 33, StructureType.Campfire);
-        PlaceStructure(world, structures, -2, 43, StructureType.RoofPillar);
-        PlaceStructure(world, structures, 2, 43, StructureType.RoofPillar);
-        PlaceStructure(world, structures, SkyhavenGenerator.BalloonDockTileX, SkyhavenGenerator.BalloonDockTileY, StructureType.AirshipBalloon);
-
-        // 4. Plaza pillars, central hearth campfire, merchant stalls, smithy, and stash.
-        PlaceStructure(world, structures, -5, -5, StructureType.RoofPillar);
-        PlaceStructure(world, structures, 5, -5, StructureType.RoofPillar);
-        PlaceStructure(world, structures, -5, 5, StructureType.RoofPillar);
-        PlaceStructure(world, structures, 5, 5, StructureType.RoofPillar);
-
-        PlaceStructure(world, structures, 0, -2, StructureType.Campfire);
-        PlaceStructure(world, structures, -5, -2, StructureType.MarketStall);
-        PlaceStructure(world, structures, 4, -2, StructureType.MarketStall);
-        PlaceStructure(world, structures, -5, 3, StructureType.ForgeAnvil);
-        PlaceStructure(world, structures, -4, 3, StructureType.Workbench);
-        PlaceStructure(world, structures, 5, 3, StructureType.WoodChest);
-
-        // 5. Citadel StoneWall ramparts around radius 34..35 with 4 wide Cardinal Gates.
-        for (int y = -35; y <= 35; y++)
-        {
-            for (int x = -35; x <= 35; x++)
-            {
-                if (Math.Abs(x) <= 2 || Math.Abs(y) <= 2)
-                {
-                    continue;
-                }
-
-                int r2 = (x * x) + (y * y);
-                if (r2 is >= 34 * 34 and <= 35 * 35)
-                {
-                    PlaceStructure(world, structures, x, y, StructureType.StoneWall);
-                }
-            }
+            world.Buildings.PlaceStructure(p.TileX, p.TileY, in tile);
+            world.Construction.SetRecord(p.TileX, p.TileY, new StructureRecord(
+                StructureOwners.Village,
+                0,
+                0,
+                StructureRotation.North,
+                p.FloorBeneath));
         }
     }
 
     /// <summary>
-    /// Materializes the anchored return Hot-Air Balloon near Overworld spawn on a flat 3x3 patch
+    /// Materializes the anchored return Hot-Air Balloon near Overworld spawn on a flat, prop-free 3x3 patch
     /// so cliff edges never slice diagonally across the wooden launch deck.
     /// </summary>
     public static void MaterializeOverworldSpawnBalloon(ChunkWorld2D world, StructureCatalog structures, (int X, int Y) spawnTile)

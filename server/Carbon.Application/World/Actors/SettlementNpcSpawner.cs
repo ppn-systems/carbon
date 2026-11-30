@@ -102,7 +102,7 @@ internal sealed class SettlementNpcSpawner
         }
     }
 
-    /// <summary>Spawns Skyhaven's permanent hub NPCs around the central plaza (ADR-050).</summary>
+    /// <summary>Spawns Skyhaven's permanent hub NPCs from <c>skyhaven.json</c> (ADR-050).</summary>
     public void SpawnSkyhavenHub()
     {
         if (_skyhavenHubSpawned)
@@ -112,35 +112,35 @@ internal sealed class SettlementNpcSpawner
 
         _skyhavenHubSpawned = true;
         PointOfInterest anchor = new(PointOfInterestType.RiverVillage, 0, 0, 0, 0, 0);
+        IReadOnlyList<Carbon.Maps.Worlds.HandCraftedNpcPlacement> npcs = Carbon.Maps.Worlds.HandCraftedMapCatalog.Skyhaven.Npcs;
 
-        // Plaza Guard
-        NpcArchetypeSpec guardSpec = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.VillageGuard);
-        this.SpawnActor(new NpcActorMeta(
-            EntityKind.Npc,
-            guardSpec.ArchetypeId,
-            guardSpec.Name,
-            guardSpec.Level,
-            this.TileCenter(0, -3),
-            200f,
-            70f,
-            guardSpec.Radius,
-            0f,
-            0U,
-            StarterGameCatalog.BerryHerb,
-            1,
-            0U,
-            PatrolRadius: 10f));
-
-        // West Stall Merchant
-        this.SpawnSkyhavenTrader(WorldActorCatalog.VillageMerchant, "merchant", -4, -2, anchor, VillageBuildingRole.Stall);
-        // East Stall General Trader
-        this.SpawnSkyhavenTrader(WorldActorCatalog.GeneralTrader, "general", 3, -2, anchor, VillageBuildingRole.Store);
-        // Blacksmith by ForgeAnvil
-        this.SpawnSkyhavenTrader(WorldActorCatalog.MasterBlacksmith, TradeService.BlacksmithProfile, -4, 3, anchor, VillageBuildingRole.Smithy);
-        // Scroll Merchant
-        this.SpawnSkyhavenTrader(WorldActorCatalog.ScrollMerchant, TradeService.ScrollMerchantProfile, 3, 3, anchor, (VillageBuildingRole)8);
-        // Provisioner greeting arrivals
-        this.SpawnSkyhavenTrader(WorldActorCatalog.Provisioner, TradeService.ProvisionerProfile, 0, 4, anchor, VillageBuildingRole.FoodMarket);
+        for (int i = 0; i < npcs.Count; i++)
+        {
+            Carbon.Maps.Worlds.HandCraftedNpcPlacement npc = npcs[i];
+            if (!string.IsNullOrEmpty(npc.TraderProfileId))
+            {
+                this.SpawnSkyhavenTrader(npc.ArchetypeId, npc.TraderProfileId, npc.TileX, npc.TileY, anchor, (VillageBuildingRole)npc.RoleIndex);
+            }
+            else
+            {
+                NpcArchetypeSpec spec = WorldActorCatalog.GetNpcSpec(npc.ArchetypeId);
+                this.SpawnActor(new NpcActorMeta(
+                    EntityKind.Npc,
+                    spec.ArchetypeId,
+                    spec.Name,
+                    spec.Level,
+                    this.TileCenter(npc.TileX, npc.TileY),
+                    200f,
+                    70f,
+                    spec.Radius,
+                    0f,
+                    0U,
+                    StarterGameCatalog.BerryHerb,
+                    1,
+                    0U,
+                    PatrolRadius: 8f));
+            }
+        }
     }
 
     private void SpawnSkyhavenTrader(

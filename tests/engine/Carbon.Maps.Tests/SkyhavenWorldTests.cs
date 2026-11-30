@@ -37,13 +37,13 @@ public sealed class SkyhavenWorldTests
         generator.SampleTile(0, 0).Biome.Should().Be(BiomeType.BeachSand);
         generator.SampleTile(0, 0).IsSolid.Should().BeFalse();
 
-        generator.SampleTile(0, 39).Biome.Should().Be(BiomeType.BeachSand);
-        generator.SampleTile(0, 39).IsSolid.Should().BeFalse();
+        generator.SampleTile(0, 41).Biome.Should().Be(BiomeType.BeachSand);
+        generator.SampleTile(0, 41).IsSolid.Should().BeFalse();
 
         generator.SampleTile(70, 70).Biome.Should().Be(BiomeType.SkyAbyss);
         generator.SampleTile(70, 70).IsSolid.Should().BeTrue();
 
-        world.Buildings.TryGetStructure(0, 39, out StructureTile dock).Should().BeTrue();
+        world.Buildings.TryGetStructure(0, 41, out StructureTile dock).Should().BeTrue();
         dock.Type.Should().Be(StructureType.AirshipBalloon);
     }
 

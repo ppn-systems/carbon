@@ -84,15 +84,15 @@ public sealed class WorldDirectoryTransferTests
             entered.WorldKind.Should().Be(WorldKind.TownHub);
             entered.GeneratorKind.Should().Be("skyhaven");
 
-            // Out of range from plaza (0,0) to dock (0,39) must be rejected.
-            WorldTransferOutcome tooFar = await directory.SubmitPortalInteractAsync(42UL, "overworld", 0, 39);
+            // Out of range from plaza (0,0) to dock (0,41) must be rejected.
+            WorldTransferOutcome tooFar = await directory.SubmitPortalInteractAsync(42UL, "overworld", 0, 41);
             tooFar.Status.Should().Be(OpStatus.OutOfRange);
 
-            // Re-enter at dock (0, 39) to simulate walking up to the Skyhaven Airship Dock.
-            CharacterRecord atDock = starter with { PositionX = 16f, PositionY = 39f * 32f };
+            // Re-enter at dock (0, 41) to simulate walking up to the Skyhaven Airship Dock.
+            CharacterRecord atDock = starter with { PositionX = 16f, PositionY = 41f * 32f };
             _ = directory.TryEnterWorld(42UL, atDock);
 
-            WorldTransferOutcome toOverworld = await directory.SubmitPortalInteractAsync(42UL, "overworld", 0, 39);
+            WorldTransferOutcome toOverworld = await directory.SubmitPortalInteractAsync(42UL, "overworld", 0, 41);
             toOverworld.Status.Should().Be(OpStatus.Ok);
             toOverworld.WorldId.Should().Be("overworld");
             toOverworld.WorldKind.Should().Be(WorldKind.Overworld);

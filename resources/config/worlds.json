@@ -15,7 +15,7 @@
         {
           "portalId": "skyhaven_airship_dock",
           "tileX": 0,
-          "tileY": 39,
+          "tileY": 41,
           "targetWorldId": "overworld",
           "labelKey": "portal.descend_overworld"
         }
