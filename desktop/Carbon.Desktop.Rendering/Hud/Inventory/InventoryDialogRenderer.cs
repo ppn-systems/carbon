@@ -132,15 +132,6 @@ internal sealed class InventoryDialogRenderer
 
         if (this.State.Kind == InventoryDialogKind.Split)
         {
-            RectangleF bar = GetSplitBarRect(in layout);
-            spriteBatch.DrawOutlinedString(
-                font,
-                GameText.Get("inventory.split.hint"),
-                new Vector2(bar.X, bar.Bottom + MathF.Round(12f * s)),
-                CarbonUiPalette.BorderOuter,
-                black,
-                1,
-                layout.TextScale);
             DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Minus), "-", CarbonUiPalette.TextPrimary, layout.TitleScale);
             DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Plus), "+", CarbonUiPalette.TextPrimary, layout.TitleScale);
         }

@@ -102,9 +102,6 @@ internal sealed class DeathScreenWidget
         ColorRgba reviveCostColor = diamonds >= 1L && !pending ? s_diamondText : CarbonUiPalette.TextMuted;
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereButton, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 4f, reviveBtn.Width - 8f, 24f), reviveTitleColor, outline, 0.95f);
         CarbonUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereSubtext, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 26f, reviveBtn.Width - 8f, 20f), reviveCostColor, outline, 0.8f);
-
-        CarbonUiSkin.DrawCenteredText(
-            spriteBatch, font, text.Hint, new RectangleF(x, y + PanelHeight + 8f, PanelWidth, 22f), CarbonUiPalette.TextWarm, outline, 0.9f);
     }
 
     /// <summary>Gets every line <see cref="DrawText"/> draws for <paramref name="death"/>, in drawing order.</summary>
@@ -112,7 +109,6 @@ internal sealed class DeathScreenWidget
         GameText.Get("death.title"),
         this.DescribeCause(in death),
         GameText.Get(pending ? "death.respawning" : "death.respawn"),
-        GameText.Get("death.respawn_hint"),
         GameText.Get("death.respawn_free"),
         GameText.Get(pending ? "death.respawning" : "death.revive_here"),
         GameText.Get("death.revive_here_cost"),

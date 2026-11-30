@@ -441,16 +441,6 @@ internal sealed class ClassSkillsModalWidget
             black,
             1,
             layout.TextScale);
-        float hintScale = 0.80f * layout.TextScale;
-        string barHint = CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get(_showPassives ? "hud.skills.passive_bar_hint" : "hud.skills.active_bar_hint"), maxCaptionW, hintScale);
-        spriteBatch.DrawOutlinedString(
-            uiFont,
-            barHint,
-            new Vector2(capX, strip.Y + MathF.Round(30f * s)),
-            CarbonUiPalette.TextMuted,
-            black,
-            1,
-            hintScale);
 
         if (!_showPassives)
         {

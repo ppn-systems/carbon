@@ -61,15 +61,14 @@ public sealed class DeathScreenTests : IDisposable
 
         DeathScreenText text = new DeathScreenWidget().GetText(in death, pending, diamonds: 2);
 
-        string[] lines = [text.Title, text.Cause, text.Button, text.ReviveHereButton, text.ReviveHereSubtext, text.DiamondsLine, text.Hint];
+        string[] lines = [text.Title, text.Cause, text.Button, text.ReviveHereButton, text.ReviveHereSubtext, text.DiamondsLine];
         lines.Should().Equal(
             GameText.Get("death.title"),
             GameText.Format("death.killed_by", new TextArg("name", GameText.Get("monster.wild_slime.name"))),
             GameText.Get(pending ? "death.respawning" : "death.respawn"),
             GameText.Get(pending ? "death.respawning" : "death.revive_here"),
             GameText.Get("death.revive_here_cost"),
-            GameText.Format("death.your_diamonds", new TextArg("count", 2L)),
-            GameText.Get("death.respawn_hint"));
+            GameText.Format("death.your_diamonds", new TextArg("count", 2L)));
         foreach (string line in lines)
         {
             line.Should().NotContainAny(["1,250", "1250", "1.250"], "the gold drop is silent");

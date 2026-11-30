@@ -458,7 +458,5 @@ internal sealed class StatusEffectStripWidget
             spriteBatch.DrawOutlinedString(numericFont, _panelLines[i], new Vector2(x, y), CarbonUiPalette.TextPrimary, outline, 1, 1f);
             y += LineHeight;
         }
-
-        spriteBatch.DrawOutlinedString(uiFont, GameText.Get("status_effects.close_hint"), new Vector2(x, y), s_dimText, outline, 1, 0.9f);
     }
 }

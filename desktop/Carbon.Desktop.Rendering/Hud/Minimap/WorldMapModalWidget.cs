@@ -685,7 +685,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         }
 
         // Map bottom cursor readout (land/biome name in Display/Cinzel when over explored terrain)
-        string cursorInfo;
+        string cursorInfo = string.Empty;
         BitmapFont cursorFont = font;
         if (IsInMapPlot(in layout, _lastMouseCanvas, 2f))
         {
@@ -706,16 +706,10 @@ internal sealed class WorldMapModalWidget : IDisposable
                 cursorFont = displayFont;
             }
         }
-        else if (state.ArmedPinIcon is not null)
+        if (cursorInfo.Length > 0)
         {
-            cursorInfo = GameText.Get("world_map.hint_place_armed");
+            spriteBatch.DrawOutlinedString(cursorFont, cursorInfo, new Vector2(layout.MapStatusStrip.X + 8f, layout.MapStatusStrip.Y + 4f), CarbonUiPalette.TextMuted, outline, 1, 0.78f);
         }
-        else
-        {
-            cursorInfo = GameText.Get("world_map.hint_default");
-        }
-
-        spriteBatch.DrawOutlinedString(cursorFont, cursorInfo, new Vector2(layout.MapStatusStrip.X + 8f, layout.MapStatusStrip.Y + 4f), CarbonUiPalette.TextMuted, outline, 1, 0.78f);
 
         // Sidebar Inspector text
         spriteBatch.DrawOutlinedString(font, GameText.Get("world_map.inspector_title"), new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 8f), CarbonUiPalette.TextWarm, outline, 1, 0.9f);
@@ -755,7 +749,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         }
         else
         {
-            string emptyHint = GameText.Get(state.ArmedPinIcon is not null ? "world_map.hint_place_armed" : "world_map.inspector_empty");
+            string emptyHint = GameText.Get("world_map.inspector_empty");
             TextLayoutOptions wrap = new(layout.InspectorCard.Width - 20f, wordWrap: true);
             spriteBatch.DrawOutlinedString(font, emptyHint, new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 38f), in wrap, CarbonUiPalette.TextMuted, outline, 1, 0.78f);
         }

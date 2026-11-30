@@ -496,9 +496,6 @@ public static class TradeModalWidget
         DrawCardText(spriteBatch, font, inventory, SellCard(ox, oy), GameText.Get("trade_basket.to_sell"), basket.SellLines, basket.SellTotal, gold, buy: false, basket);
 
         spriteBatch.DrawOutlinedString(font, gold.ToString("N0", CultureInfo.InvariantCulture), new Vector2(ox + 46f, oy + PanelH - 38f), s_gold, black, 1, 1f);
-        string hint = GameText.Get(trader.CanRepair ? "trade.hint_smith" : "trade.hint");
-        float hintMax = (trader.CanRepair ? RepairButtonRect(ox, oy).X : ox + PanelW) - (ox + 150f) - 12f;
-        spriteBatch.DrawOutlinedString(font, CarbonUiSkin.TruncateToWidth(font, hint, hintMax, 1f), new Vector2(ox + 150f, oy + PanelH - 38f), CarbonUiPalette.TextMuted, black, 1, 1f);
         if (trader.CanRepair)
         {
             CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("trade.repair"), RepairButtonRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
