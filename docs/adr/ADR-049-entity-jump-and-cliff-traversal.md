@@ -4,7 +4,7 @@
 - **Status**: Accepted
 - **Amends**:
   - [ADR-032](ADR-032-water-wading-swimming-and-sea-creatures.md) (adds `TerrainMask.Grounded` alongside terrain & water collider masks)
-  - [ADR-039](ADR-039-no-save-compatibility-before-release.md) (bumps `CarbonProtocol.Version` to 10)
+  - [ADR-039](ADR-039-no-save-compatibility-before-release.md) (bumps `WireProtocol.Version` to 10)
 - **Scope**: `contracts/`, `engine/Carbon.Physics`, `engine/Carbon.Maps`, `engine/Carbon.Simulation`, `engine/Carbon.Prediction`, `engine/Carbon.AI`, `server/`, `desktop/`, `resources/localization/`, `tests/`
 
 ## Context
@@ -27,7 +27,7 @@
    - Land AI actors resolve A* navigation paths with `TerrainMask.Grounded` cleared so paths naturally route up and down `±1` cliffs.
    - During active movement (`Chase`, `Patrol`, `Flee`, `ReturnHome`), `AiStateMachine` / `AiNavigationSteerer` probes ahead along the steering direction and triggers `JumpSystem.TryStartJump` whenever the actor is about to step across a `±1 HeightLevel` cliff transition. Water-bound creatures stay water-bound (`!IsWaterBound`).
 
-4. **D4 — Input Rebind (`Space` = Jump) & Wire Protocol (`CarbonProtocol.Version = 10`)**:
+4. **D4 — Input Rebind (`Space` = Jump) & Wire Protocol (`WireProtocol.Version = 10`)**:
    - `EntityMoveInput` adds `[SerializeOrder(4)] bool Jump`.
    - `EntityDeltaBatch` adds `[SerializeOrder(10)] ReadOnlyMemory<float> JumpHeights` backed by `DeltaColumns` so observers render airborne arcs and ground-anchored shadows for jumping players and monsters.
    - Desktop binds `Key.Space` exclusively to `JumpPressed` (removing `Space` from primary attack, which uses left click `LMB`) and updates `resources/localization/en.ini` & `vi.ini` plus `SettingsModalWidget` (`Controls`).
