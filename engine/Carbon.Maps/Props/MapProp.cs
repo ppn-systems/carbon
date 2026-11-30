@@ -41,10 +41,17 @@ public readonly record struct MapProp(
     public Vector2 WorldPosition => new(this.WorldPositionX, this.WorldPositionY);
 
     /// <summary>
-    /// Gets a value indicating whether this prop acts as a physical collision obstacle on the ground.
-    /// Trees only collide at their trunk base (<see cref="CollisionRadius"/>), while ores collide across their outcrop.
+    /// Gets the world coordinate center of this prop's physical collider (for trees, aligned with the trunk/stump base).
     /// </summary>
-    public bool HasCollision => this.IsSolid && this.CollisionRadius > 0.001f && !this.Destructibility.IsDestroyed && this.IsFullStage;
+    public Vector2 CollisionCenter => IsTree(this.Type)
+        ? new Vector2(this.WorldPositionX, this.WorldPositionY + (12f * (this.Radius > 0.1f ? this.Radius / 24f : this.Scale)))
+        : this.WorldPosition;
+
+    /// <summary>
+    /// Gets a value indicating whether this prop acts as a physical collision obstacle on the ground.
+    /// Standing trees and felled tree stumps collide at their trunk base (<see cref="CollisionRadius"/>); saplings do not.
+    /// </summary>
+    public bool HasCollision => this.IsSolid && this.CollisionRadius > 0.001f && !this.Destructibility.IsDestroyed && this.GrowthStage != TreeGrowthStage.Sapling;
 
     /// <summary>
     /// Gets a value indicating whether this prop possesses an overhead leafy canopy or roof foliage.

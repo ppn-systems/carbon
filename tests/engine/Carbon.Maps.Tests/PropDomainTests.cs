@@ -104,12 +104,12 @@ public sealed class PropDomainTests
         Assert.False(collidedCanopy);
         Assert.Equal(new Vector2(200f, 180f), canopyPos); // Position unchanged, player walks freely!
 
-        // 2. Entity trying to step directly on the trunk at (200, 205) -> 5px from trunk (inside 15px radius)
-        Vector2 trunkPos = new(200f, 205f);
+        // 2. Entity trying to step directly on the trunk/stump base -> 5px from CollisionCenter (inside 15px radius)
+        Vector2 trunkPos = testTree.CollisionCenter + new Vector2(0f, 5f);
         bool collidedTrunk = world.ResolveEntityCollision(ref trunkPos, radius: 7f, out _);
         Assert.True(collidedTrunk);
-        // Entity should be pushed out along Y axis to at least 15px distance
-        float newDist = Vector2.Distance(trunkPos, new Vector2(200f, 200f));
+        // Entity should be pushed out along Y axis to at least 15px distance from CollisionCenter
+        float newDist = Vector2.Distance(trunkPos, testTree.CollisionCenter);
         Assert.True(newDist >= 14.99f);
     }
 

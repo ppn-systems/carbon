@@ -353,66 +353,159 @@
     {
       "kind": "ellipse",
       "x": 2.0,
-      "y": 12.0,
-      "rx": 11.5,
-      "ry": 5.5,
+      "y": 15.0,
+      "rx": 13.5,
+      "ry": 5.4,
       "color": "#0000002D"
     },
     {
-      "kind": "rect",
-      "x": -9.0,
-      "y": 4.0,
-      "w": 18.0,
-      "h": 10.0,
+      "kind": "polygon",
+      "points": [
+        [
+          -12.2,
+          16.5
+        ],
+        [
+          -5.0,
+          16.1
+        ],
+        [
+          -5.8,
+          10.3
+        ]
+      ],
       "color": "$bark",
       "outlineColor": "$barkDark",
-      "outlineThickness": 1.0
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          12.4,
+          16.5
+        ],
+        [
+          5.0,
+          16.1
+        ],
+        [
+          5.8,
+          10.5
+        ]
+      ],
+      "color": "$bark",
+      "outlineColor": "$barkDark",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -8.0,
+          16.2
+        ],
+        [
+          8.0,
+          16.2
+        ],
+        [
+          6.4,
+          6.5
+        ],
+        [
+          -6.4,
+          6.5
+        ]
+      ],
+      "color": "$bark",
+      "outlineColor": "$barkDark",
+      "outlineThickness": 1.1
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -5.8,
+          15.3
+        ],
+        [
+          -1.5,
+          15.3
+        ],
+        [
+          -2.0,
+          9.0
+        ],
+        [
+          -5.0,
+          9.0
+        ]
+      ],
+      "color": "$barkHi"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          1.2,
+          15.7
+        ],
+        [
+          3.6,
+          15.7
+        ],
+        [
+          2.4,
+          11.0
+        ]
+      ],
+      "color": "$barkDark"
     },
     {
       "kind": "ellipse",
       "x": 0.0,
-      "y": 5.0,
-      "rx": 9.0,
-      "ry": 6.2,
-      "color": "#DEB887",
+      "y": 6.5,
+      "rx": 6.800000000000001,
+      "ry": 4.2,
+      "color": "#DDBA86",
       "outlineColor": "$barkDark",
-      "outlineThickness": 1.4
+      "outlineThickness": 1.3
     },
     {
       "kind": "ring",
       "x": 0.0,
-      "y": 5.0,
-      "rx": 5.0,
-      "ry": 5.0,
-      "thickness": 1.1,
-      "color": "#B48252"
+      "y": 6.5,
+      "rx": 3.9,
+      "ry": 2.5,
+      "thickness": 1.0,
+      "color": "#B68554"
     },
     {
       "kind": "ellipse",
-      "x": -13.0,
-      "y": 10.0,
-      "rx": 2.2,
+      "x": 0.0,
+      "y": 6.5,
+      "rx": 1.8,
       "ry": 1.1,
-      "color": "#D2A872",
-      "rotDeg": 22
+      "color": "#9A6B3E"
     },
     {
       "kind": "ellipse",
-      "x": 13.5,
-      "y": 11.5,
+      "x": -10.5,
+      "y": 15.3,
       "rx": 2.0,
-      "ry": 1.0,
-      "color": "#D2A872",
-      "rotDeg": -18
+      "ry": 0.9,
+      "color": "#B68554",
+      "rotDeg": 16
     },
     {
       "kind": "ellipse",
-      "x": 8.0,
-      "y": 14.5,
-      "rx": 2.4,
-      "ry": 1.1,
-      "color": "#C69864",
-      "rotDeg": 12
+      "x": 10.8,
+      "y": 15.7,
+      "rx": 2.2,
+      "ry": 0.9,
+      "color": "#B68554",
+      "rotDeg": -14
     }
   ]
 }
