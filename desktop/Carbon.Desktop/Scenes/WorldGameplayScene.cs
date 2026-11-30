@@ -371,7 +371,10 @@ public sealed class WorldGameplayScene : GameScene
             _mouseScreenPosition,
             _worldRenderer.FeedbackTracker,
             _mouseWorldPosition,
-            playerScreen);
+            playerScreen,
+            _worldRenderer.TimeOfDayHour,
+            _worldRenderer.NightFactor,
+            _worldRenderer.RainIntensity);
 
         base.Render(context, spriteBatch, dt);
 

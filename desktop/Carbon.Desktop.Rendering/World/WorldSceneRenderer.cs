@@ -124,6 +124,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Gets the current in-game hour <c>[0..24)</c> from the atmospheric cycle.</summary>
     public float TimeOfDayHour => _atmosphere.Hour;
 
+    /// <summary>Gets the current night darkness factor <c>[0..1]</c> from the atmospheric cycle.</summary>
+    public float NightFactor => _atmosphere.Night;
+
+    /// <summary>Gets the current rain intensity <c>[0..1]</c> from the atmospheric cycle.</summary>
+    public float RainIntensity => _atmosphere.Rain;
+
     /// <summary>Gets the declarative vector-art repository shared with HUD widgets.</summary>
     public IVectorArtStore? VectorArt => _art;
 
@@ -411,7 +417,18 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _feedback.DrawDebrisParticles(_geometryBatch);
         WorldActorRenderer.DrawActionTrails(_geometryBatch, world, world, playerPos);
         CampfireRenderer.DrawVisibleCampfires(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
-        AirshipBalloonRenderer.DrawVisibleBalloons(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
+        AirshipBalloonRenderer.DrawVisibleBalloons(
+            _geometryBatch,
+            chunkWorld,
+            _lights,
+            tileSize,
+            minX,
+            maxX,
+            minY,
+            maxY,
+            _animTime,
+            _atmosphere.Night,
+            _atmosphere.Rain);
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
         this.DrawWeatherOverlay(cameraRig, minX, minY, maxX, maxY, playerPos);

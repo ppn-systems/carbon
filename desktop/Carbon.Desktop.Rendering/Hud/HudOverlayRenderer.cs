@@ -698,7 +698,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? mouseWindowPos = null,
         CombatFeedbackTracker? feedback = null,
         Vector2? aimedWorldPos = null,
-        Vector2? playerWindowPos = null)
+        Vector2? playerWindowPos = null,
+        float timeOfDayHour = 12f,
+        float nightFactor = 0f,
+        float rainIntensity = 0f)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -913,7 +916,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 viewportHeight,
                 _airshipFlightRemaining,
                 _airshipFlightAscending,
-                _animTime);
+                _animTime,
+                world.AuthoritativeTimeHour ?? timeOfDayHour,
+                nightFactor,
+                rainIntensity);
             _airshipFlightRemaining = Math.Max(0f, _airshipFlightRemaining - frameDt);
         }
     }
