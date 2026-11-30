@@ -70,7 +70,7 @@ public static class TopographyRules
     /// <summary>
     /// Checks whether a tile coordinate falls on a designated procedural ramp corridor,
     /// used to prevent foliage and boulder obstructions on mountain highway passes.
-    /// Spaced organically every ~10-12 tiles along cliff edges.
+    /// Spaced organically every ~6 tiles along straight cliff walls.
     /// </summary>
     public static bool IsPotentialRampSlot(int worldTileX, int worldTileY) => IsRampColumn(worldTileX, worldTileY) || IsRampRow(worldTileX, worldTileY);
 
@@ -164,28 +164,28 @@ public static class TopographyRules
             return false;
         }
 
-        return heightQuery(x - (2 * px), y - (2 * py)) >= currentHeight &&
-            heightQuery(x + (2 * px), y + (2 * py)) >= currentHeight;
+        // Chamfered south corners extend -H upward into the tile above; guard West/East ramps so the southern
+        // flank does not turn into a chamfered corner cutting across the stairs.
+        return dx == 0 || heightQuery(x, y + 2) >= heightQuery(x, y + 1);
     }
 
-    // Ramps are 2 tiles wide and appear once per 11-tile block along a cliff. The position inside each
-    // block is jittered by a hash of the block, so ramps no longer line up on a visible world grid.
-    private const int RampBlock = 11;
+    // Ramps are 2-3 tiles wide and appear once per 6-tile block along straight cliff runs. Outer edge slots
+    // (0 and 5) stay unslotted so neighboring blocks never fuse into overly wide staircases.
+    private const int RampBlock = 6;
+    private const int RampSlotWidth = 3;
 
-    private static bool IsRampColumn(int worldTileX, int worldTileY)
-    {
-        int block = FloorDiv(worldTileX, RampBlock);
-        int offset = 1 + (int)(SpatialHash.Hash32(0x52A3UL, block, FloorDiv(worldTileY, RampBlock * 3), 0x0C01UL) % (RampBlock - 3));
-        int slot = worldTileX - (block * RampBlock);
-        return slot == offset || slot == offset + 1;
-    }
+    private static bool IsRampColumn(int worldTileX, int worldTileY) =>
+        IsJitteredRampBand(worldTileX, worldTileY, 0x0C01UL);
 
-    private static bool IsRampRow(int worldTileX, int worldTileY)
+    private static bool IsRampRow(int worldTileX, int worldTileY) =>
+        IsJitteredRampBand(worldTileY, worldTileX, 0x0D02UL);
+
+    private static bool IsJitteredRampBand(int primaryCoord, int crossCoord, ulong salt)
     {
-        int block = FloorDiv(worldTileY, RampBlock);
-        int offset = 1 + (int)(SpatialHash.Hash32(0x52A3UL, FloorDiv(worldTileX, RampBlock * 3), block, 0x0D02UL) % (RampBlock - 3));
-        int slot = worldTileY - (block * RampBlock);
-        return slot == offset || slot == offset + 1;
+        int block = FloorDiv(primaryCoord, RampBlock);
+        int offset = 1 + (int)(SpatialHash.Hash32(0x52A3UL, block, FloorDiv(crossCoord, RampBlock * 3), salt) % (RampBlock - RampSlotWidth - 1));
+        int slot = primaryCoord - (block * RampBlock);
+        return slot >= offset && slot < offset + RampSlotWidth;
     }
 
     private static int FloorDiv(int a, int b) => a >= 0 ? a / b : ((a + 1) / b) - 1;
