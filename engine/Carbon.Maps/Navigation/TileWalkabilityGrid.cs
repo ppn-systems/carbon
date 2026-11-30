@@ -219,7 +219,9 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
                 {
                     byte h1 = this.GetHeightLevel(fromX + dx, fromY);
                     byte h2 = this.GetHeightLevel(fromX, fromY + dy);
-                    return Math.Abs(h1 - fromHeight) <= 1 && Math.Abs(h2 - fromHeight) <= 1;
+                    bool side1Clear = Math.Abs(h1 - fromHeight) <= 1 && Math.Abs(h1 - toHeight) <= 1;
+                    bool side2Clear = Math.Abs(h2 - fromHeight) <= 1 && Math.Abs(h2 - toHeight) <= 1;
+                    return side1Clear || side2Clear;
                 }
 
                 return true;

@@ -106,6 +106,14 @@ public sealed class PredictionReconciler
         for (int i = 0; i < _history.Count; i++)
         {
             ref PredictedTickRecord future = ref _history[i];
+            if (i == 0 && future.HasPreJumpSnapshot)
+            {
+                jumpState = future.PreJumpState;
+                if (hasCol)
+                {
+                    col = col with { Mask = future.PreColliderMask };
+                }
+            }
 
             if (future.Jump)
             {

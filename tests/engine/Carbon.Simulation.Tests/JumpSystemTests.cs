@@ -80,4 +80,18 @@ public sealed class JumpSystemTests
         // Sin^0.78 is concave upward-then-flat, so sub-tick midpoint rises faster than strict linear chord average
         half.Should().BeGreaterThan((start + end) * 0.5f);
     }
+
+    [Fact]
+    public void FixedTickClock_PeekStepCount_MatchesExecutedTicksWithoutMutatingAccumulator()
+    {
+        WorldSimulation world = new(tickRate: 30);
+
+        // At 60 FPS (16.67ms per frame), odd frames produce 0 ticks while even frames produce 1 tick.
+        const double frame60Hz = 1.0 / 60.0;
+        world.Clock.PeekStepCount(frame60Hz).Should().Be(0);
+        world.Update(frame60Hz).Should().Be(0);
+
+        world.Clock.PeekStepCount(frame60Hz).Should().Be(1);
+        world.Update(frame60Hz).Should().Be(1);
+    }
 }

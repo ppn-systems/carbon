@@ -222,5 +222,27 @@ public sealed class TileWalkabilityGridTests
         Assert.True(world.NavGrid.CanTraverse(x, y, x, y - 1, jumpMask));
         Assert.True(world.NavGrid.CanTraverse(x, y - 1, x, y, jumpMask));
         Assert.False(world.NavGrid.CanTraverse(x, y, x, y - 2, jumpMask));
+
+        // Diagonal jump corner onto plateau stays passable when one adjacent cardinal side is clear.
+        chunk.SetTile(x + 1, y, new MapTile(BiomeType.LushPlains, 0.85f, 0.5f, 0.5f, false, 0, HeightLevel: 2));
+        chunk.SetTile(x + 1, y - 1, new MapTile(BiomeType.LushPlains, 0.62f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
+        Assert.True(world.NavGrid.CanTraverse(x, y, x + 1, y - 1, jumpMask));
+
+        // Standing flush against the East cliff (pos.X = (x+1)*32 - 7) is blocked while grounded, but clears while jumping.
+        chunk.SetTile(x + 1, y, new MapTile(BiomeType.LushPlains, 0.62f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
+        float tileSize = world.TileSize;
+        Vector2 flushPos = new(((x + 1) * tileSize) - 7f, (y + 0.5f) * tileSize);
+        Vector2 blockedPos = flushPos + new Vector2(2.5f, 0f);
+        Assert.True(world.ResolveCircleCollision(ref blockedPos, 7f, uint.MaxValue, out _));
+        Assert.True(blockedPos.X <= ((x + 1) * tileSize) - 6.99f);
+
+        Vector2 jumpingPos = flushPos;
+        for (int step = 0; step < 4; step++)
+        {
+            jumpingPos.X += 8.33f / 4f;
+            Assert.False(world.ResolveCircleCollision(ref jumpingPos, 7f, jumpMask, out _));
+        }
+
+        Assert.True(jumpingPos.X > (x + 1) * tileSize);
     }
 }
