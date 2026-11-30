@@ -140,6 +140,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     private const float MinLocalFreshnessSeconds = 0.01f;
     private ushort _itemSeqId;
     private bool _wasMovingLastTick;
+    private bool _pendingJumpThisTick;
     private float _idleKeepAliveTimer;
     private bool _inventoryLoaded;
     private Vector2 _localFacingDir = new(0f, 1f);
@@ -199,6 +200,20 @@ public sealed partial class MultiplayerSession : IWorldSession
                 return _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
                     ? _simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
                     : Vector2.Zero;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public float LocalPlayerJumpHeight
+    {
+        get
+        {
+            lock (_worldGate)
+            {
+                return _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
+                    ? _simulation.GetInterpolatedJumpHeight(_localPlayer)
+                    : 0f;
             }
         }
     }
@@ -548,7 +563,8 @@ public sealed partial class MultiplayerSession : IWorldSession
                         this.IsLootLockedForLocalPlayer(s),
                         s.ComboStep,
                         s.Look,
-                        s.Rank));
+                        s.Rank,
+                        s.JumpHeight));
                 }
 
                 _cachedRemoteViews = target;
@@ -664,13 +680,14 @@ public sealed partial class MultiplayerSession : IWorldSession
     }
 
     /// <inheritdoc/>
-    public void Update(double dt, Vector2 moveDir, bool sprint)
+    public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false)
     {
         if (!this.IsReady)
         {
             return;
         }
 
+        _pendingJumpThisTick |= jump;
         this.DrainWorldInbox();
 
         float fdt = (float)dt;
@@ -803,14 +820,20 @@ public sealed partial class MultiplayerSession : IWorldSession
 
             _local.RegenerateMana(fdt, manaRegenPerSecond);
 
+            bool jumpThisTick = _pendingJumpThisTick;
+            _pendingJumpThisTick = false;
+
             if (isMoving)
             {
                 if (!_currentAction.IsActive)
                 {
                     _localFacingDir = Vector2.Normalize(moveDir);
                 }
+            }
 
-                _simulation!.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, speed, _clientTick));
+            if (isMoving || jumpThisTick)
+            {
+                _simulation!.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, speed, _clientTick, jumpThisTick));
             }
 
             int ticks = _simulation!.Update(dt);
@@ -824,15 +847,15 @@ public sealed partial class MultiplayerSession : IWorldSession
                 for (int t = 0; t < ticks; t++)
                 {
                     _clientTick++;
-                    _reconciler.RecordPredictedTick(new PredictedTickRecord(_clientTick, moveDir, speed, postPos, postVel));
+                    _reconciler.RecordPredictedTick(new PredictedTickRecord(_clientTick, moveDir, speed, postPos, postVel, t == 0 && jumpThisTick));
                 }
 
-                bool shouldTransmit = isMoving || _wasMovingLastTick || _idleKeepAliveTimer >= IdleKeepAliveSeconds;
+                bool shouldTransmit = isMoving || jumpThisTick || _wasMovingLastTick || _idleKeepAliveTimer >= IdleKeepAliveSeconds;
                 if (shouldTransmit && _tcpSession is { IsConnected: true })
                 {
                     _wasMovingLastTick = isMoving;
                     _idleKeepAliveTimer = 0f;
-                    this.SendMoveInputAsync(moveDir, canSprint);
+                    this.SendMoveInputAsync(moveDir, canSprint, jumpThisTick);
                 }
             }
 

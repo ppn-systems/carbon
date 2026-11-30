@@ -798,7 +798,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <inheritdoc/>
-    public void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint)
+    public void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false)
     {
         if (!float.IsFinite(direction.X) || !float.IsFinite(direction.Y))
         {
@@ -811,6 +811,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             {
                 state.PendingDirection = direction;
                 state.IsPendingSprint = sprint;
+                state.IsPendingJump |= jump;
                 state.LastClientTick = clientTick;
                 state.HasPendingInput = true;
             }

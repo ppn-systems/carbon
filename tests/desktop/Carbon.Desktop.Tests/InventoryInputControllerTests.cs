@@ -497,7 +497,7 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
             MoveDirection: Vector2.Zero,
             Sprint: shift,
             ZoomMultiplier: null,
-            SpaceActionPressed: false,
+            JumpPressed: false,
             LeftClickPressed: leftPressed,
             LeftMouseDown: leftDown,
             RightClickPressed: rightPressed,

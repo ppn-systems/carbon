@@ -215,4 +215,66 @@ public sealed class AiModuleTests
         world.Entities.GetComponent<AiBrainComponent>(mob).State.Should().Be(AiState.Chase);
         world.Entities.GetComponent<AiBrainComponent>(mob).TargetEntity.Should().Be(hiddenPlayer);
     }
+
+    [Fact]
+    public void AiBehaviorSystem_LandMonsterChasingAcrossSingleLevelCliff_TriggersJump()
+    {
+        CliffWalkabilityStub grid = new(cliffColumnX: 2, tileSize: 32f);
+        WorldSimulation world = new(tickRate: 30);
+        world.RegisterSystem(new AiBehaviorSystem(grid, tileSize: 32f));
+
+        // Lowland monster at column 1 (x = 56, right before cliff at x = 64) chasing plateau target at column 3 (x = 112).
+        Entity mob = world.SpawnEntity(new Vector2(56f, 48f), radius: 8f);
+        world.Entities.SetVelocity(mob, new Velocity2D(0f, 0f));
+        world.Entities.SetComponent(mob, new AiBrainComponent(
+            AiState.Chase,
+            HomePosition: new Vector2(56f, 48f),
+            AggroRadius: 160f,
+            AttackRange: 20f,
+            LeashRadius: 240f,
+            MoveSpeed: 120f,
+            TargetLayerMask: 2));
+
+        Entity target = world.SpawnEntity(new Vector2(112f, 48f), radius: 8f);
+        world.Entities.SetCollider(target, Collider2D.CreateCircle(8f) with { Layer = 2 });
+        world.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(mob, static () => new ThreatTable()).AddThreat(target, 100f);
+
+        _ = world.Update(1.0 / 30.0);
+
+        TerrainMask.IsJumping(world.Entities.GetCollider(mob).Mask).Should().BeTrue("land monster must automatically jump to traverse +/-1 height cliffs");
+        world.Entities.GetComponent<JumpComponent>(mob).IsAirborne.Should().BeTrue();
+    }
+
+    private sealed class CliffWalkabilityStub(int cliffColumnX, float tileSize) : Carbon.Maps.Navigation.ITileWalkabilityGrid
+    {
+        private bool _allowCliffs;
+
+        public Carbon.Maps.Navigation.TileWalkability GetWalkability(int worldTileX, int worldTileY) =>
+            Carbon.Maps.Navigation.TileWalkability.WalkableNormal;
+
+        public float GetMoveCost(int worldTileX, int worldTileY) => 1f;
+
+        public bool IsWalkable(int worldTileX, int worldTileY) => true;
+
+        public byte GetHeightLevel(int worldTileX, int worldTileY) =>
+            worldTileX >= cliffColumnX ? (byte)1 : (byte)0;
+
+        public bool CanTraverse(int fromX, int fromY, int toX, int toY)
+        {
+            _ = tileSize;
+            byte h1 = this.GetHeightLevel(fromX, fromY);
+            byte h2 = this.GetHeightLevel(toX, toY);
+            return h1 == h2 || (_allowCliffs && Math.Abs(h1 - h2) <= 1);
+        }
+
+        public Carbon.Maps.Navigation.ITileWalkabilityGrid ForTerrainMask(uint terrainMask)
+        {
+            if (TerrainMask.IsJumping(terrainMask))
+            {
+                return new CliffWalkabilityStub(cliffColumnX, tileSize) { _allowCliffs = true };
+            }
+
+            return this;
+        }
+    }
 }

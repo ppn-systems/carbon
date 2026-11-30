@@ -14,6 +14,9 @@ namespace Carbon.Physics.Obstacles;
 /// </summary>
 public static class TerrainMask
 {
+    /// <summary>The collider is grounded and blocked by cliff transitions; cleared while airborne in a jump (ADR-049).</summary>
+    public const uint Grounded = 1U << 31;
+
     /// <summary>Deep water (Deep and Abyss tiers, <c>DeepOcean</c> tiles) blocks the collider.</summary>
     public const uint DeepWater = 1U << 30;
 
@@ -34,6 +37,11 @@ public static class TerrainMask
     /// <param name="mask">The collider's collision mask.</param>
     /// <returns><c>true</c> for a water creature.</returns>
     public static bool IsWaterBound(uint mask) => (mask & LandWalker) == 0;
+
+    /// <summary>Gets whether a collider with <paramref name="mask"/> is airborne in a jump.</summary>
+    /// <param name="mask">The collider's collision mask.</param>
+    /// <returns><c>true</c> when jumping.</returns>
+    public static bool IsJumping(uint mask) => (mask & Grounded) == 0;
 
     /// <summary>Gets the bit of water depth tier <paramref name="tier"/> (1 = Shore … 5 = Abyss).</summary>
     /// <param name="tier">The tier, 1..5.</param>

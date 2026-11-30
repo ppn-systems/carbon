@@ -55,10 +55,12 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         }
 
         Vector2 entityPos = world.LocalPlayerInterpolatedPosition;
+        float jumpHeight = MathF.Max(0f, world.LocalPlayerJumpHeight);
         ref readonly Collider2D col = ref sim.Entities.GetCollider(entity);
         Vector2 velocity = sim.Entities.HasVelocity(entity) ? sim.Entities.GetVelocity(entity).Linear : Vector2.Zero;
         float tileSize = world.ChunkWorld.TileSize;
         Vector2 footPos = new(entityPos.X, entityPos.Y + col.Radius);
+        Vector2 jumpOffset = new(0f, -jumpHeight);
         CompiledVectorRig? rig = null;
         CharacterPalette palette = CharacterPalette.Default;
         bool hasRig = art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out rig, out palette);
@@ -87,13 +89,14 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             clip = restClip;
         }
 
-        if (wade.IsWading)
+        bool suppressWade = jumpHeight > 2f;
+        if (wade.IsWading && !suppressWade)
         {
             WadingRenderer.DrawBehind(batch, footPos, in wade, animTime, 1u);
         }
         else
         {
-            DrawActorShadow(batch, in sun, footPos, col.Radius);
+            DrawActorShadow(batch, in sun, footPos, col.Radius, jumpHeight);
             ColorRgba footRing = restClip is not null
                 ? ResolveRestRingColor(restMode, animTime)
                 : new ColorRgba(56, 189, 248, 150);
@@ -133,7 +136,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             VectorRigRenderer.DrawEntityRig(
                 batch,
                 rig,
-                footPos + new Vector2(0f, wade.Sink) + lean,
+                footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink) + lean,
                 dir8,
                 clip,
                 eval,
@@ -148,12 +151,12 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 art);
             if (!downed && restClip is null)
             {
-                WeaponTrailRenderer.Draw(batch, rig, equipped, footPos + new Vector2(0f, wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
+                WeaponTrailRenderer.Draw(batch, rig, equipped, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
             }
         }
         else
         {
-            batch.FillCircle(entityPos, col.Radius, new ColorRgba(56, 189, 248, 255));
+            batch.FillCircle(entityPos + jumpOffset, col.Radius, new ColorRgba(56, 189, 248, 255));
         }
 
         if (restClip is not null)
@@ -161,7 +164,10 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             DrawRestFeedback(batch, footPos, restMode, animTime);
         }
 
-        WadingRenderer.DrawFront(batch, art, tileSize, footPos, in wade, velocity, animTime, 1u);
+        if (!suppressWade)
+        {
+            WadingRenderer.DrawFront(batch, art, tileSize, footPos, in wade, velocity, animTime, 1u);
+        }
     }
 
     public void DrawRemoteEntity(
@@ -188,7 +194,9 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         }
 
         float r = remote.Radius > 0f ? remote.Radius : 7f;
+        float jumpHeight = MathF.Max(0f, remote.JumpHeight);
         Vector2 footPos = new(remote.Position.X, remote.Position.Y + r);
+        Vector2 jumpOffset = new(0f, -jumpHeight);
         Vector2 facing = remote.FacingDirection.LengthSquared() > 1e-4f
             ? remote.FacingDirection
             : (remote.Velocity.LengthSquared() > 4f ? Vector2.Normalize(remote.Velocity) : new Vector2(0f, 1f));
@@ -209,13 +217,14 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         };
         uint wadeSeed = (uint)remote.NetworkId;
         WadingRenderer.Wade wade = WadingRenderer.Resolve(world.ChunkWorld, remote.Position, hasWadeRig ? wadeRig!.WorldHeight : 35f, r);
-        if (wade.IsWading)
+        bool suppressWade = jumpHeight > 2f;
+        if (wade.IsWading && !suppressWade)
         {
             WadingRenderer.DrawBehind(batch, footPos, in wade, animTime, wadeSeed);
         }
         else
         {
-            DrawActorShadow(batch, in sun, footPos, r);
+            DrawActorShadow(batch, in sun, footPos, r, jumpHeight);
         }
 
         if (remote.Kind == EntityKind.Npc)
@@ -385,7 +394,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
-                    footPos + new Vector2(0f, wade.Sink) + (remoteAction.IsActive ? AttackLean(in remoteAction) : Vector2.Zero),
+                    footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink) + (remoteAction.IsActive ? AttackLean(in remoteAction) : Vector2.Zero),
                     dir8,
                     clip,
                     eval,
@@ -402,15 +411,19 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     overlayTime: animTime + (remote.NetworkId % 11 * 0.37f));
                 if (remoteAction.IsActive)
                 {
-                    WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + new Vector2(0f, wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
+                    WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
                 }
 
-                WadingRenderer.DrawFront(batch, art, world.ChunkWorld.TileSize, footPos, in wade, remote.Velocity, animTime, wadeSeed);
+                if (!suppressWade)
+                {
+                    WadingRenderer.DrawFront(batch, art, world.ChunkWorld.TileSize, footPos, in wade, remote.Velocity, animTime, wadeSeed);
+                }
+
                 return;
             }
         }
 
-        batch.FillCircle(remote.Position, r, new ColorRgba(250, 204, 21, 255));
+        batch.FillCircle(remote.Position + jumpOffset, r, new ColorRgba(250, 204, 21, 255));
     }
 
     public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos)
@@ -561,10 +574,13 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
     /// An actor's shadow: a soft contact shadow right under the feet (always, so actors stay grounded at night), plus a
     /// short sun shadow cast by its body.
     /// </summary>
-    private static void DrawActorShadow(GeometryBatch batch, in SunShadow.State sun, Vector2 footPos, float radius)
+    private static void DrawActorShadow(GeometryBatch batch, in SunShadow.State sun, Vector2 footPos, float radius, float jumpHeight = 0f)
     {
-        SunShadow.Draw(batch, in sun, footPos, radius * 0.8f, 26f, 54f);
-        batch.FillRadialGradient(new Vector2(footPos.X, footPos.Y + 1f), radius * 1.3f, new ColorRgba(0, 0, 0, 105), new ColorRgba(0, 0, 0, 0), 10, 0.55f);
+        float heightRatio = Math.Clamp(jumpHeight / 26f, 0f, 1f);
+        float scale = 1f - (0.35f * heightRatio);
+        byte contactAlpha = (byte)MathF.Round(105f * (1f - (0.45f * heightRatio)));
+        SunShadow.Draw(batch, in sun, footPos, radius * 0.8f * scale, 26f, 54f);
+        batch.FillRadialGradient(new Vector2(footPos.X, footPos.Y + 1f), radius * 1.3f * scale, new ColorRgba(0, 0, 0, contactAlpha), new ColorRgba(0, 0, 0, 0), 10, 0.55f);
     }
 
     /// <summary>Gets whether the local player has an effect that lowers move speed (ADR-029).</summary>

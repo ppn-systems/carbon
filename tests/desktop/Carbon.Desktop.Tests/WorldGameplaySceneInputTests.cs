@@ -97,15 +97,6 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ShowPlayerModal.Should().BeFalse();
     }
 
-    [Fact]
-    public void SpaceKey_NoWindowOpen_StrikesAheadOfThePlayer()
-    {
-        this.Press(Key.Space);
-
-        Vector2 expected = _player + (Vector2.UnitX * (32f * 1.25f));
-        _session.Received(1).TryTriggerPrimaryAction(expected, out Arg.Any<(int, int)>());
-    }
-
     [Theory]
     [InlineData(Key.C, PlayerModalTab.Crafting)]
     public void TabKeys_OpenTheirTab(Key key, PlayerModalTab tab)
@@ -273,29 +264,6 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 
         _session.DidNotReceive().TryToggleRest();
         _session.DidNotReceive().CycleNearestHostileTarget();
-    }
-
-    [Fact]
-    public void SpaceKey_AfterWalkingLeft_StrikesToTheLeft()
-    {
-        this.Hold(Key.A);
-
-        this.Press(Key.Space);
-
-        Vector2 expected = _player - (Vector2.UnitX * (32f * 1.25f));
-        _session.Received(1).TryTriggerPrimaryAction(expected, out Arg.Any<(int, int)>());
-    }
-
-    [Fact]
-    public void SpaceKey_TargetLocked_StrikesAtTheTarget()
-    {
-        Vector2 target = _player + new Vector2(10f, 30f);
-        _session.LockedTargetNetworkId.Returns(42UL);
-        _session.RemoteEntities.Returns(new List<RemoteEntityView> { Monster(42UL, target) });
-
-        this.Press(Key.Space);
-
-        _session.Received(1).TryTriggerPrimaryAction(target, out Arg.Any<(int, int)>());
     }
 
     [Fact]
@@ -571,6 +539,30 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ReturnToInventoryOnClose.Should().BeFalse();
     }
 
+    [Fact]
+    public void SpaceKey_TriggersJumpInsteadOfPrimaryAttack()
+    {
+        this.Press(Key.Space);
+
+        _session.Received().Update(Arg.Any<double>(), Arg.Any<Vector2>(), Arg.Any<bool>(), true);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+    }
+
+    [Fact]
+    public void SpaceKey_WhileHoldingLeft_JumpsWithLeftwardDirection()
+    {
+        bool[] down = new bool[512];
+        bool[] prev = new bool[512];
+        down[(int)Key.A] = true;
+        prev[(int)Key.A] = true;
+        down[(int)Key.Space] = true;
+        _keyboard = new KeyboardSnapshot(down, prev);
+        this.Frame();
+
+        _session.Received().Update(Arg.Any<double>(), Arg.Is<Vector2>(v => v.X < 0f), Arg.Any<bool>(), true);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+    }
+
     private static RemoteEntityView Npc(ulong id, ushort archetype, Vector2 position) =>
         new(id, Contracts.Entities.EntityKind.Npc, "Blacksmith", position, Vector2.Zero, 8f, 100f, 100f, ArchetypeId: archetype);
 
@@ -590,15 +582,6 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         down[(int)key] = true;
         _keyboard = new KeyboardSnapshot(down, new bool[512]);
         this.Frame();
-    }
-
-    private void Hold(Key key)
-    {
-        bool[] down = new bool[512];
-        down[(int)key] = true;
-        _keyboard = new KeyboardSnapshot(down, down);
-        _scene.Update(_context, 1.0 / 60.0);
-        _keyboard = new KeyboardSnapshot(new bool[512], new bool[512]);
     }
 
     private void Move(Vector2 at)

@@ -84,6 +84,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         victim.HasPendingInput = false;
+        victim.IsPendingJump = false;
         victim.HasPendingAttack = false;
         victim.PendingPickupLootId = 0UL;
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Died);

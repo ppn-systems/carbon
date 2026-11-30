@@ -246,31 +246,6 @@ internal sealed class WorldInteractionInput
             }
         }
 
-        if (input.SpaceActionPressed)
-        {
-            Vector2 spaceAim = _session.LocalPlayerInterpolatedPosition + (_lastMoveDirection * (_session.ChunkWorld.TileSize * 1.25f));
-            if (_session.LockedTargetNetworkId != 0UL)
-            {
-                IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
-                for (int i = 0; i < remotes.Count; i++)
-                {
-                    if (remotes[i].NetworkId == _session.LockedTargetNetworkId)
-                    {
-                        spaceAim = remotes[i].Position;
-                        Vector2 toTarget = spaceAim - _session.LocalPlayerInterpolatedPosition;
-                        if (toTarget.LengthSquared() > 1e-4f)
-                        {
-                            _lastMoveDirection = Vector2.Normalize(toTarget);
-                        }
-
-                        break;
-                    }
-                }
-            }
-
-            _ = _session.TryTriggerPrimaryAction(spaceAim, out _);
-        }
-
         if (input.InteractOrPickupPressed)
         {
             _ = _interaction.TryInteract(_openForge);

@@ -19,7 +19,8 @@ public static class CarbonProtocol
     /// type, option choices), which <c>EntitySpawn</c> also carries for players (ADR-042). 9: active skill bar slot
     /// assignment (<c>EntityEquipSkill</c>, <c>PlayerStatsSync.EquippedSkillIds</c>), skill rank visual evolution
     /// (<c>SkillCastBroadcast.SkillRank</c>), per-attack monster VFX (<c>EntityAttackPhase.VisualVfxId</c>), and monster
-    /// elite ranks (<c>EntitySpawn.MonsterRank</c>) (ADR-048).
+    /// elite ranks (<c>EntitySpawn.MonsterRank</c>) (ADR-048). 10: entity jump input (<c>EntityMoveInput.Jump</c>)
+    /// and airborne heights (<c>EntityDeltaBatch.JumpHeights</c>) (ADR-049).
     /// </summary>
-    public const ushort Version = 9;
+    public const ushort Version = 10;
 }

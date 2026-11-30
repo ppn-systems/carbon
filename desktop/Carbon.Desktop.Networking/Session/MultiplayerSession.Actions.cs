@@ -1295,10 +1295,10 @@ public sealed partial class MultiplayerSession
         return true;
     }
 
-    private void SendMoveInputAsync(Vector2 moveDir, bool sprint) =>
-        _ = this.DispatchMoveInputAsync(_clientTick, moveDir, sprint);
+    private void SendMoveInputAsync(Vector2 moveDir, bool sprint, bool jump = false) =>
+        _ = this.DispatchMoveInputAsync(_clientTick, moveDir, sprint, jump);
 
-    private async Task DispatchMoveInputAsync(uint tick, Vector2 moveDir, bool sprint)
+    private async Task DispatchMoveInputAsync(uint tick, Vector2 moveDir, bool sprint, bool jump)
     {
         using PacketScope<EntityMoveInput> lease = PacketFactory<EntityMoveInput>.Acquire();
         EntityMoveInput p = lease.Value;
@@ -1306,6 +1306,7 @@ public sealed partial class MultiplayerSession
         p.DirectionX = moveDir.X;
         p.DirectionY = moveDir.Y;
         p.Sprint = sprint;
+        p.Jump = jump;
         await this.SendGameplayPacketAsync(p, DeliveryMethod.UnreliableSequenced, channel: 1).ConfigureAwait(false);
     }
 

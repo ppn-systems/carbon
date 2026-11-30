@@ -12,9 +12,11 @@ namespace Carbon.Prediction.Reconciliation;
 /// <param name="BaseSpeed">Base speed in world units per second.</param>
 /// <param name="PredictedPosition">Resulting locally predicted world position.</param>
 /// <param name="PredictedVelocity">Resulting locally predicted linear velocity.</param>
+/// <param name="Jump">Whether jump input was triggered during this tick.</param>
 public readonly record struct PredictedTickRecord(
     uint Tick,
     Vector2 MoveDirection,
     float BaseSpeed,
     Vector2 PredictedPosition,
-    Vector2 PredictedVelocity);
+    Vector2 PredictedVelocity,
+    bool Jump = false);

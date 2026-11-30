@@ -100,10 +100,17 @@ public sealed class PredictionReconciler
         IWorldPhysics2D? physics = simulation.WorldPhysics ?? simulation.ObstacleGrid;
         bool hasCol = simulation.Entities.HasCollider(localEntity);
         Collider2D col = hasCol ? simulation.Entities.GetCollider(localEntity) : default;
+        bool hasJump = simulation.Entities.HasComponent<JumpComponent>(localEntity);
+        JumpComponent jumpState = hasJump ? simulation.Entities.GetComponent<JumpComponent>(localEntity) : default;
 
         for (int i = 0; i < _history.Count; i++)
         {
             ref PredictedTickRecord future = ref _history[i];
+
+            if (future.Jump)
+            {
+                _ = JumpSystem.TryStartJump(ref jumpState, ref col, hasCol);
+            }
 
             _ = MovementSystem.ApplyMoveInput(future.MoveDirection, future.BaseSpeed, pos, drag, physics, ref vel);
 
@@ -116,11 +123,23 @@ public sealed class PredictionReconciler
                 dt,
                 physics);
 
+            _ = JumpSystem.StepSingle(ref jumpState, ref col, hasCol, dt);
+
             future = future with
             {
                 PredictedPosition = pos,
                 PredictedVelocity = vel
             };
+        }
+
+        if (hasJump)
+        {
+            simulation.Entities.GetComponent<JumpComponent>(localEntity) = jumpState;
+        }
+
+        if (hasCol)
+        {
+            simulation.Entities.GetCollider(localEntity) = col;
         }
 
         ref Transform2D transform = ref simulation.Entities.GetTransform(localEntity);

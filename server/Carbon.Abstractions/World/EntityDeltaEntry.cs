@@ -12,10 +12,12 @@ namespace Carbon.Abstractions.World;
 /// <param name="VelocityX">Linear X velocity.</param>
 /// <param name="VelocityY">Linear Y velocity.</param>
 /// <param name="CurrentHealth">Current health points.</param>
+/// <param name="JumpHeight">Current visual airborne height offset above ground.</param>
 public readonly record struct EntityDeltaEntry(
     ulong NetworkId,
     float PositionX,
     float PositionY,
     float VelocityX,
     float VelocityY,
-    float CurrentHealth);
+    float CurrentHealth,
+    float JumpHeight = 0f);

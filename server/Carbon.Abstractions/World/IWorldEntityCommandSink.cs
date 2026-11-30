@@ -12,7 +12,7 @@ namespace Carbon.Abstractions.World;
 public interface IWorldEntityCommandSink
 {
     /// <summary>Enqueues a client movement input command for the next fixed simulation tick.</summary>
-    void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint);
+    void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false);
 
     /// <summary>Enqueues a client combat swing, skill activation, or consumable action onto the next fixed tick.</summary>
     OpStatus EnqueueAttackInput(ulong connectionId, ulong targetNetworkId, Vector2 aimWorldPosition, byte abilitySlot);

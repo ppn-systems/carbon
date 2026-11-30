@@ -204,7 +204,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CancellationToken ct = default) => Unused<Task<(bool, string)>>();
 
     public ProceduralWorldGenerator? TryCreateWorldGenerator(ulong seed) => null;
-    public void Update(double dt, Vector2 moveDir, bool sprint) => Unused<bool>();
+    public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false) => Unused<bool>();
     public void SelectHotbarSlot(byte slotIndex) => Unused<bool>();
     public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk) => throw NotUsed();
     public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1) => Unused<bool>();

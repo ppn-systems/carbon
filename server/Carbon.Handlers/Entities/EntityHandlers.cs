@@ -49,7 +49,8 @@ public sealed partial class EntityHandlers
             connectionId,
             req.ClientTick,
             new Vector2(req.DirectionX, req.DirectionY),
-            req.Sprint);
+            req.Sprint,
+            req.Jump);
 
         return ValueTask.CompletedTask;
     }

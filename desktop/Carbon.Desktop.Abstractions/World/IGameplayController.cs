@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Abstractions.World;
 public interface IGameplayController
 {
     /// <summary>Advances client simulation, prediction reconciliation, chunk streaming, and interpolation for the frame.</summary>
-    void Update(double dt, Vector2 moveDir, bool sprint);
+    void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false);
 
     /// <summary>Selects a hotbar slot (<c>0..8</c>) and updates active tool/weapon harvest tier.</summary>
     void SelectHotbarSlot(byte slotIndex);

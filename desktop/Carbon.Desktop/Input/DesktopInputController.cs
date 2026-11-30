@@ -62,7 +62,7 @@ internal static class DesktopInputController
             MoveDirection: moveDir,
             Sprint: shiftHeld,
             ZoomMultiplier: zoomMultiplier,
-            SpaceActionPressed: keyboard.IsKeyPressed(Key.Space),
+            JumpPressed: keyboard.IsKeyPressed(Key.Space),
             LeftClickPressed: mouse.IsButtonPressed(MouseButton.Left),
             LeftMouseDown: mouse.IsButtonDown(MouseButton.Left),
             RightClickPressed: mouse.IsButtonPressed(MouseButton.Right),

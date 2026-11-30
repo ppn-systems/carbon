@@ -88,6 +88,18 @@ internal sealed class AiStateMachine
         }
     }
 
+    private void ApplyMoveVelocity(
+        WorldSimulation world,
+        Entity aiEntity,
+        Vector2 pos,
+        float entityRadius,
+        in AiActorTerrain terrain,
+        Vector2 linear)
+    {
+        _steerer.TryJumpAcrossCliff(world, aiEntity, pos, entityRadius, in terrain, linear);
+        SetEntityVelocity(world, aiEntity, linear);
+    }
+
     private static void SetEntityVelocity(WorldSimulation world, Entity entity, Vector2 linear)
     {
         if (!world.Entities.HasVelocity(entity))
@@ -162,7 +174,7 @@ internal sealed class AiStateMachine
         if (_steerer.TryGetPatrolDirection(world, pos, entityRadius, brain.PatrolDestination, in terrain, out Vector2 moveDir))
         {
             float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
-            SetEntityVelocity(world, aiEntity, moveDir * (brain.MoveSpeed * 0.6f * speedMult));
+            this.ApplyMoveVelocity(world, aiEntity, pos, entityRadius, in terrain, moveDir * (brain.MoveSpeed * 0.6f * speedMult));
             return;
         }
 
@@ -254,7 +266,7 @@ internal sealed class AiStateMachine
                 toTarget,
                 neighborScratch,
                 ref budget);
-            SetEntityVelocity(world, aiEntity, moveDir * (brain.MoveSpeed * speedMult));
+            this.ApplyMoveVelocity(world, aiEntity, pos, entityRadius, in terrain, moveDir * (brain.MoveSpeed * speedMult));
         }
     }
 
@@ -338,7 +350,7 @@ internal sealed class AiStateMachine
             fleeVelocity = openDir * (brain.MoveSpeed * fleeSpeedMult);
         }
 
-        SetEntityVelocity(world, aiEntity, fleeVelocity);
+        this.ApplyMoveVelocity(world, aiEntity, pos, 7f, in terrain, fleeVelocity);
         brain = brain with { FleeRemainingTicks = brain.FleeRemainingTicks - 1 };
     }
 
@@ -411,7 +423,7 @@ internal sealed class AiStateMachine
             homeDistSq,
             toHome,
             ref budget);
-        SetEntityVelocity(world, aiEntity, dirHome * (brain.MoveSpeed * speedMult));
+        this.ApplyMoveVelocity(world, aiEntity, pos, entityRadius, in terrain, dirHome * (brain.MoveSpeed * speedMult));
     }
 
     private void StepAttack(

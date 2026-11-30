@@ -96,11 +96,6 @@ internal sealed partial class ChunkGeometryBaker
         };
     }
 
-    private ColorRgba ResolveBiomeColor(BiomeType biome, uint fallbackColorHex, IVectorArtStore? art) =>
-        art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt)
-            ? biomeArt.GroundColor
-            : HexToColor(fallbackColorHex);
-
     private const float CliffFaceHeight = 14f;
 
     private static readonly ColorRgba s_foam = new(255, 255, 255, 235);
@@ -200,7 +195,6 @@ internal sealed partial class ChunkGeometryBaker
         float x,
         float y,
         in MapTile tile,
-        ChunkWorld2D world,
         float tileSize,
         IVectorArtStore? art)
     {
@@ -227,15 +221,9 @@ internal sealed partial class ChunkGeometryBaker
 
         const float H = CliffFaceHeight;
         bool isWater = tile.Biome == BiomeType.ShallowWater;
-        bool south = (mask & CliffFaceMask.South) != 0 &&
-            world.NavGrid.GetRamp(wtx, wty) != RampDirection.South &&
-            world.NavGrid.GetRamp(wtx, wty + 1) != RampDirection.South;
-        bool east = (mask & CliffFaceMask.East) != 0 &&
-            world.NavGrid.GetRamp(wtx, wty) != RampDirection.East &&
-            world.NavGrid.GetRamp(wtx + 1, wty) != RampDirection.East;
-        bool west = (mask & CliffFaceMask.West) != 0 &&
-            world.NavGrid.GetRamp(wtx, wty) != RampDirection.West &&
-            world.NavGrid.GetRamp(wtx - 1, wty) != RampDirection.West;
+        bool south = (mask & CliffFaceMask.South) != 0;
+        bool east = (mask & CliffFaceMask.East) != 0;
+        bool west = (mask & CliffFaceMask.West) != 0;
 
         // Outer corners on a diagonal edge are chamfered: one slanted face replaces the south face and the
         // side face, and the lower ground fills the cut-away triangle. Consecutive corner tiles line up,
@@ -284,12 +272,8 @@ internal sealed partial class ChunkGeometryBaker
         // 2. North Face: Top edge drop shadow down onto northern tile
         if ((mask & CliffFaceMask.North) != 0)
         {
-            if (world.NavGrid.GetRamp(wtx, wty) != RampDirection.North &&
-                world.NavGrid.GetRamp(wtx, wty - 1) != RampDirection.North)
-            {
-                builder.AddRectangle(new RectangleF(x, y, s, 2.5f), rockShadow);
-                builder.AddRectangle(new RectangleF(x, y - 6f, s, 6f), dropShadow);
-            }
+            builder.AddRectangle(new RectangleF(x, y, s, 2.5f), rockShadow);
+            builder.AddRectangle(new RectangleF(x, y - 6f, s, 6f), dropShadow);
         }
 
         // 3. East / West faces: seen from above as narrow strips
@@ -325,100 +309,6 @@ internal sealed partial class ChunkGeometryBaker
             }
         }
     }
-
-    private void BakeTileRamps(
-        ChunkMeshBuilder builder,
-        int wtx,
-        int wty,
-        float x,
-        float y,
-        in MapTile tile,
-        ChunkWorld2D world,
-        float tileSize,
-        IVectorArtStore? art)
-    {
-        RampDirection ramp = world.NavGrid.GetRamp(wtx, wty);
-        if (ramp == RampDirection.None)
-        {
-            return;
-        }
-
-        float s = tileSize;
-        ColorRgba groundBed = this.ResolveBiomeColor(tile.Biome, tile.ColorRgba, art);
-        (ColorRgba rockBase, _, ColorRgba rockHighlight, ColorRgba rockShadow) = this.GetCliffPalette(tile.Biome, art);
-
-        // Warm natural earthen-stone pathway blended smoothly into the local ground rather than mechanical grating bars.
-        ColorRgba earthPath = BlendColor(groundBed, 0.62f, 60f, 52f, 41f);
-        ColorRgba stoneFlagLight = BlendColor(groundBed, 0.35f, 118f, 108f, 92f);
-        ColorRgba stoneFlagWarm = BlendColor(groundBed, 0.35f, 100f, 90f, 76f);
-        ColorRgba softEdgeCrease = new(rockShadow.R, rockShadow.G, rockShadow.B, 115);
-        ColorRgba curbColor = BlendColor(rockBase, 0.65f, 46f, 42f, 34f, 230);
-        ColorRgba footShadow = new(0, 0, 0, 42);
-
-        const float wallW = 3.5f;
-        const int steps = 3;
-        const float apron = 5f;
-
-        bool horizontal = ramp is RampDirection.West or RampDirection.East;
-        bool extendsNegative = ramp is RampDirection.West or RampDirection.North;
-        bool mateBefore = horizontal
-            ? world.NavGrid.GetRamp(wtx, wty - 1) == ramp
-            : world.NavGrid.GetRamp(wtx - 1, wty) == ramp;
-        bool mateAfter = horizontal
-            ? world.NavGrid.GetRamp(wtx, wty + 1) == ramp
-            : world.NavGrid.GetRamp(wtx + 1, wty) == ramp;
-
-        float originA = horizontal ? x : y;
-        float originB = horizontal ? y : x;
-        float padBefore = mateBefore ? 0f : wallW;
-        float padAfter = mateAfter ? 0f : wallW;
-        float trailA = extendsNegative ? originA - apron : originA;
-        float trailLen = s + apron;
-        float innerB = originB + padBefore;
-        float innerCross = s - padBefore - padAfter;
-
-        builder.AddRectangle(OrientRect(horizontal, trailA, innerB, trailLen, innerCross), earthPath);
-        float footA = extendsNegative ? trailA - 2.5f : trailA + trailLen;
-        builder.AddRectangle(OrientRect(horizontal, footA, innerB + 1f, 2.5f, innerCross - 2f), footShadow);
-
-        if (!mateBefore)
-        {
-            builder.AddRectangle(OrientRect(horizontal, trailA, originB, trailLen, wallW), curbColor);
-            builder.AddRectangle(OrientRect(horizontal, trailA, originB + wallW - 1f, trailLen, 1f), rockHighlight);
-        }
-
-        if (!mateAfter)
-        {
-            builder.AddRectangle(OrientRect(horizontal, trailA, originB + s - wallW, trailLen, wallW), curbColor);
-            builder.AddRectangle(OrientRect(horizontal, trailA, originB + s - wallW, trailLen, 1f), rockHighlight);
-        }
-
-        float stepSpan = (trailLen - 4f) / steps;
-        float flagB = innerB + (mateBefore ? 0f : 2f);
-        float flagCross = innerCross - (mateBefore ? 0f : 2f) - (mateAfter ? 0f : 2f);
-        float slabSpan = MathF.Max(3f, stepSpan - 2f);
-        for (int i = 0; i < steps; i++)
-        {
-            int logicalStep = extendsNegative ? steps - 1 - i : i;
-            float sa = trailA + 2f + (logicalStep * stepSpan);
-            ColorRgba tone = (i & 1) == 0 ? stoneFlagLight : stoneFlagWarm;
-            builder.AddRectangle(OrientRect(horizontal, sa + 0.5f, flagB, slabSpan, flagCross), tone);
-            float creaseA = extendsNegative ? sa : sa + slabSpan + 0.5f;
-            builder.AddRectangle(OrientRect(horizontal, creaseA, flagB, 1.5f, flagCross), softEdgeCrease);
-        }
-    }
-
-    private static RectangleF OrientRect(bool horizontal, float axisPos, float crossPos, float axisLen, float crossLen) =>
-        horizontal
-            ? new RectangleF(axisPos, crossPos, axisLen, crossLen)
-            : new RectangleF(crossPos, axisPos, crossLen, axisLen);
-
-    private static ColorRgba BlendColor(ColorRgba source, float weight, float rBias, float gBias, float bBias, byte alpha = 255) =>
-        new(
-            (byte)Math.Clamp((source.R * weight) + rBias, 0, 255),
-            (byte)Math.Clamp((source.G * weight) + gBias, 0, 255),
-            (byte)Math.Clamp((source.B * weight) + bBias, 0, 255),
-            alpha);
 
     private static void BakeTileBuildings(
         ChunkMeshBuilder builder,
@@ -504,14 +394,5 @@ internal sealed partial class ChunkGeometryBaker
         {
             builder.AddRectangle(new RectangleF(x, y, s, s), new ColorRgba(20, 30, 45, 35));
         }
-    }
-
-    private static ColorRgba HexToColor(uint hex)
-    {
-        byte r = (byte)((hex >> 24) & 0xFF);
-        byte g = (byte)((hex >> 16) & 0xFF);
-        byte b = (byte)((hex >> 8) & 0xFF);
-        byte a = (byte)(hex & 0xFF);
-        return new ColorRgba(r, g, b, a);
     }
 }

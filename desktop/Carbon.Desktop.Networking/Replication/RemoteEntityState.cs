@@ -27,6 +27,7 @@ internal sealed class RemoteEntityState
     public Vector2 Position { get; set; }
     public Vector2 Velocity { get; set; }
     public Vector2 FacingDir { get; set; } = new(0f, 1f);
+    public float JumpHeight { get; set; }
     public float AttackAnimTimer { get; set; }
     public float AttackAnimDuration { get; set; } = 0.30f;
     public float HitFlashTimer { get; set; }
@@ -180,6 +181,12 @@ internal sealed class RemoteEntityState
         if (index < healths.Length)
         {
             this.CurrentHealth = healths[index];
+        }
+
+        ReadOnlySpan<float> jumpHeights = pkt.JumpHeights.Span;
+        if (index < jumpHeights.Length)
+        {
+            this.JumpHeight = jumpHeights[index];
         }
 
         _ = this.Interpolation.PushSnapshot(new TransformSnapshot(snapshotTime, this.Position, this.Velocity));

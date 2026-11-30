@@ -160,12 +160,10 @@ public sealed class TileWalkabilityGridTests
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
 
-        // Pick a lowland/plateau pair away from procedural ramp slots (their positions are jittered).
+        // Pick a lowland/plateau pair without solid props.
         int x = 0;
         int y = 1;
-        while (TopographyRules.IsPotentialRampSlot(x, y) ||
-               TopographyRules.IsPotentialRampSlot(x, y - 1) ||
-               world.HasSolidPropAt(x, y) ||
+        while (world.HasSolidPropAt(x, y) ||
                world.HasSolidPropAt(x, y - 1))
         {
             x++;
@@ -192,5 +190,37 @@ public sealed class TileWalkabilityGridTests
         // With ramp -> Can traverse smoothly across the height levels!
         Assert.True(world.NavGrid.CanTraverse(x, y, x, y - 1));
         Assert.True(world.NavGrid.CanTraverse(x, y - 1, x, y));
+    }
+
+    [Fact]
+    public void TileWalkabilityGrid_RetiresProceduralRampsAndRequiresJumpMaskAcrossCliffs()
+    {
+        ProceduralWorldGenerator generator = new(1337UL);
+        ChunkWorld2D world = new(generator, tileSize: 32f);
+        world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
+        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+
+        for (int ty = 0; ty < Chunk2D.Size; ty++)
+        {
+            for (int tx = 0; tx < Chunk2D.Size; tx++)
+            {
+                Assert.Equal(RampDirection.None, world.NavGrid.GetRamp(tx, ty));
+            }
+        }
+
+        const int x = 4;
+        const int y = 6;
+        chunk.SetTile(x, y, new MapTile(BiomeType.LushPlains, 0.4f, 0.5f, 0.5f, false, 0, HeightLevel: 0));
+        chunk.SetTile(x, y - 1, new MapTile(BiomeType.LushPlains, 0.62f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
+        chunk.SetTile(x, y - 2, new MapTile(BiomeType.AlpinePeaks, 0.85f, 0.5f, 0.5f, false, 0, HeightLevel: 2));
+
+        // Grounded walking cannot step onto plateau.
+        Assert.False(world.NavGrid.CanTraverse(x, y, x, y - 1, uint.MaxValue));
+
+        // Airborne jump crosses a single-level cliff, but not a 2-level sheer cliff directly.
+        uint jumpMask = uint.MaxValue & ~Carbon.Physics.Obstacles.TerrainMask.Grounded;
+        Assert.True(world.NavGrid.CanTraverse(x, y, x, y - 1, jumpMask));
+        Assert.True(world.NavGrid.CanTraverse(x, y - 1, x, y, jumpMask));
+        Assert.False(world.NavGrid.CanTraverse(x, y, x, y - 2, jumpMask));
     }
 }

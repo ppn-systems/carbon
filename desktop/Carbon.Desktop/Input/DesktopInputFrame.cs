@@ -11,7 +11,7 @@ internal readonly record struct DesktopInputFrame(
     Vector2 MoveDirection,
     bool Sprint,
     float? ZoomMultiplier,
-    bool SpaceActionPressed,
+    bool JumpPressed,
     bool LeftClickPressed,
     bool LeftMouseDown,
     bool RightClickPressed,

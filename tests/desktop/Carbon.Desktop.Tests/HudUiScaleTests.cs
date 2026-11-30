@@ -298,7 +298,7 @@ public sealed class HudUiScaleTests : IDisposable
         MoveDirection: Vector2.Zero,
         Sprint: false,
         ZoomMultiplier: null,
-        SpaceActionPressed: false,
+        JumpPressed: false,
         LeftClickPressed: true,
         LeftMouseDown: true,
         RightClickPressed: false,

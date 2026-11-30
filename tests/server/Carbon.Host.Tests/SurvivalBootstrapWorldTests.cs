@@ -257,11 +257,13 @@ public sealed class SurvivalBootstrapWorldTests
             {
                 Span<(int X, int Y)> path = stackalloc (int X, int Y)[512];
                 GridPathfinder pathfinder = new(2048);
-                if (pathfinder.FindPath(navWorld.NavGrid, startTile, approachTile.Value, path, out int pathLen) == PathSearchStatus.Found)
+                ITileWalkabilityGrid jumpGrid = navWorld.NavGrid.ForTerrainMask(uint.MaxValue & ~Carbon.Physics.Obstacles.TerrainMask.Grounded);
+                if (pathfinder.FindPath(jumpGrid, startTile, approachTile.Value, path, out int pathLen) == PathSearchStatus.Found)
                 {
                     for (int i = 1; i < pathLen; i++)
                     {
-                        WalkToDirect(world, sink, TileCenter(path[i]), i == pathLen - 1 ? TileSize * 0.5f : TileSize * 0.75f);
+                        bool crossesCliff = navWorld.NavGrid.GetHeightLevel(path[i - 1].X, path[i - 1].Y) != navWorld.NavGrid.GetHeightLevel(path[i].X, path[i].Y);
+                        WalkToDirect(world, sink, TileCenter(path[i]), i == pathLen - 1 ? TileSize * 0.5f : TileSize * 0.75f, jumpOnStart: crossesCliff);
                     }
 
                     if (Vector2.Distance(sink.SelfPositions[Connection], target) <= stopDistance)
@@ -291,7 +293,7 @@ public sealed class SurvivalBootstrapWorldTests
         return null;
     }
 
-    private static void WalkToDirect(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, Vector2 target, float stopDistance)
+    private static void WalkToDirect(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, Vector2 target, float stopDistance, bool jumpOnStart = false)
     {
         uint clientTick = 1U;
         Vector2 lastCheckPos = default;
@@ -319,17 +321,20 @@ public sealed class SurvivalBootstrapWorldTests
             if (detourTicksRemaining > 0)
             {
                 detourTicksRemaining--;
+                bool jumpDuringDetour = detourTicksRemaining == 23;
                 Vector2 perp = new(-dir.Y * detourSign, dir.X * detourSign);
-                world.EnqueueMoveInput(Connection, clientTick++, Vector2.Normalize((dir * 0.25f) + (perp * 0.95f)), sprint: false);
+                world.EnqueueMoveInput(Connection, clientTick++, Vector2.Normalize((dir * 0.25f) + (perp * 0.95f)), sprint: false, jump: jumpDuringDetour);
                 continue;
             }
 
+            bool stuckJump = false;
             if (tick > 0 && tick % 8 == 0)
             {
                 if (Vector2.Distance(at, lastCheckPos) < 2f)
                 {
                     consecutiveDetours++;
                     detourTicksRemaining = 24;
+                    stuckJump = true;
                     if (consecutiveDetours >= 15)
                     {
                         detourSign = -detourSign;
@@ -344,7 +349,7 @@ public sealed class SurvivalBootstrapWorldTests
                 lastCheckPos = at;
             }
 
-            world.EnqueueMoveInput(Connection, clientTick++, dir, sprint: false);
+            world.EnqueueMoveInput(Connection, clientTick++, dir, sprint: false, jump: (jumpOnStart && tick == 0) || stuckJump);
         }
 
         throw new InvalidOperationException($"could not walk to {target}");

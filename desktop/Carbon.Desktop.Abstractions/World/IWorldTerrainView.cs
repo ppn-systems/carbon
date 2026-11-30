@@ -21,6 +21,9 @@ public interface IWorldTerrainView
     /// <summary>Gets the frame-interpolated local player world position (with prediction smoothing).</summary>
     Vector2 LocalPlayerInterpolatedPosition { get; }
 
+    /// <summary>Gets the frame-interpolated local player vertical jump offset in world units.</summary>
+    float LocalPlayerJumpHeight => 0f;
+
     /// <summary>Gets the normalized facing direction of the local player.</summary>
     Vector2 LocalFacingDirection { get; }
 

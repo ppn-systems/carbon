@@ -35,6 +35,7 @@ internal sealed class SettingsModalWidget
     [
         ("settings.key.move", "settings.action.move"),
         ("settings.key.sprint", "settings.action.sprint"),
+        ("settings.key.jump", "settings.action.jump"),
         ("settings.key.attack", "settings.action.attack"),
         ("settings.key.select_slot", "settings.action.select_slot"),
         ("settings.key.lock_target", "settings.action.lock_target"),
