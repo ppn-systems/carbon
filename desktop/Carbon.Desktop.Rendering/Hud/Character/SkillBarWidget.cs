@@ -106,9 +106,7 @@ internal sealed class SkillBarWidget
             byte rank = world.GetSkillRank(skillId);
             SkillSpec spec = skill.EvaluateRank(rank);
             float cd = world.GetSkillCooldown(skillId);
-            float manaCost = spec.ComputeManaCost(world.LocalPlayerMaxMana);
-            float staminaCost = spec.ComputeStaminaCost(world.LocalPlayerMaxStamina);
-            bool ready = cd <= 0.02f && world.LocalPlayerMana >= manaCost && world.LocalPlayerStamina >= staminaCost;
+            bool ready = spec.IsReady(cd, world.SkillActionLockRemaining, world.LocalPlayerMana, world.LocalPlayerMaxMana, world.LocalPlayerStamina, world.LocalPlayerMaxStamina);
             ColorRgba border = !ready
                 ? CarbonUiPalette.BorderSubtle
                 : ResolveTierBorder(spec.VisualTier);
@@ -159,10 +157,7 @@ internal sealed class SkillBarWidget
             float cd = world.GetSkillCooldown(skillId);
             float gcdRem = world.SkillActionLockRemaining;
             float gcdDur = MathF.Max(0.1f, world.SkillActionLockDuration);
-            float manaCost = spec.ComputeManaCost(world.LocalPlayerMaxMana);
-            float staminaCost = spec.ComputeStaminaCost(world.LocalPlayerMaxStamina);
-            bool hasResources = world.LocalPlayerMana >= manaCost && world.LocalPlayerStamina >= staminaCost;
-            bool ready = cd <= 0.02f && gcdRem <= 0.02f && hasResources;
+            bool ready = spec.IsReady(cd, gcdRem, world.LocalPlayerMana, world.LocalPlayerMaxMana, world.LocalPlayerStamina, world.LocalPlayerMaxStamina);
 
             SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.44f)), accent, ready, spec.VisualTier);
 
@@ -190,7 +185,7 @@ internal sealed class SkillBarWidget
                 float maskH = (SlotSize - 4f) * frac;
                 batch.FillRectangle(new RectangleF(sx + 2f, sy + SlotSize - 2f - maskH, SlotSize - 4f, maskH), new ColorRgba(56, 189, 248, 55));
             }
-            else if (!hasResources)
+            else if (!ready)
             {
                 batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), new ColorRgba(10, 12, 22, 130));
             }

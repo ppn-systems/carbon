@@ -7,7 +7,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Simulation.ECS;
@@ -155,31 +154,6 @@ public interface IWorldCombatView
 
     /// <summary>Gets the seconds left on the red damage vignette (&gt; 0 just after the local player took damage).</summary>
     float LocalDamageVignetteTimer => 0f;
-
-    /// <summary>Drains newly buffered floating combat/loot events into <paramref name="destination"/>.</summary>
-    void DrainCombatEvents(List<CombatFeedbackEvent> destination);
-
-    /// <summary>Drains newly buffered prop impact/fracture events into <paramref name="destination"/>.</summary>
-    void DrainPropImpactEvents(List<PropImpactEvent> destination);
-
-    /// <summary>
-    /// Drains confirmed damaging hits since the last call into <paramref name="destination"/>, for the impact
-    /// presentation (hit-stop, shake, target flash). Hits the local player deals leave the target flash to that
-    /// presentation, which shows it when the swing makes contact.
-    /// </summary>
-    void DrainStrikeImpactEvents(List<StrikeImpactEvent> destination)
-    {
-    }
-
-    /// <summary>Drains the local player's items that broke since the last call (ADR-035) into <paramref name="destination"/>.</summary>
-    void DrainItemBreakEvents(List<ItemBreakEvent> destination)
-    {
-    }
-
-    /// <summary>Drains queued spritesheet VFX spawn requests since the last frame (ADR-048).</summary>
-    void DrainVfxEvents(List<WorldVfxEvent> destination)
-    {
-    }
 
     /// <summary>Gets the local character's race ID from <c>races.json</c> (ADR-042 / ADR-048).</summary>
     ushort LocalPlayerRaceId => 1;

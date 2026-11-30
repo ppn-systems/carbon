@@ -45,7 +45,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     public float LocalGhostHpRatio { get; private set; } = 1f;
 
     /// <summary>Drains feedback events from <paramref name="combat"/> and advances particles, timers, and ghost HP trails.</summary>
-    public void Update(IWorldCombatView combat, IWorldTerrainView terrain, float frameDt, float animTime, Vector2? aimedWorldPos)
+    public void Update(IWorldReadModel combat, IWorldTerrainView terrain, float frameDt, float animTime, Vector2? aimedWorldPos)
     {
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(terrain);

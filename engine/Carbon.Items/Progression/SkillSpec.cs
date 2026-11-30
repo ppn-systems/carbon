@@ -42,4 +42,11 @@ public readonly record struct SkillSpec(
     /// <summary>Computes percentage-scaled stamina restoration against <paramref name="maxStamina"/>.</summary>
     public float ComputeStaminaRestore(float maxStamina) =>
         this.StaminaRestoreRatio > 0f ? MathF.Max(this.StaminaRestore, maxStamina * this.StaminaRestoreRatio) : this.StaminaRestore;
+
+    /// <summary>Gets whether the skill is off cooldown/action-lock and the player has enough mana and stamina.</summary>
+    public bool IsReady(float cooldownRemaining, float gcdRemaining, float currentMana, float maxMana, float currentStamina, float maxStamina) =>
+        cooldownRemaining <= 0.02f &&
+        gcdRemaining <= 0.02f &&
+        currentMana >= this.ComputeManaCost(maxMana) &&
+        currentStamina >= this.ComputeStaminaCost(maxStamina);
 }
