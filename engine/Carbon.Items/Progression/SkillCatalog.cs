@@ -516,16 +516,6 @@ public static class SkillCatalog
     public static int TotalUpgradeCost { get; } = ComputeTotalUpgradeCost();
 
     /// <summary>
-    /// Legacy class-gate helper preserved for compatibility; forwards to race access with default human race (<c>1</c>) at Lv 1.
-    /// </summary>
-    public static bool CanCharacterAccessSkill(
-        SkillDefinition skill,
-        HeroArchetypeClass heroClass,
-        CharacterTraits traits,
-        CharacterSkillMask unlockedMask) =>
-        CanRaceAccessSkill(skill, raceId: 1, level: 99, heroClass, traits, unlockedMask);
-
-    /// <summary>
     /// Returns <see langword="true"/> when a character of <paramref name="raceId"/> at <paramref name="level"/>
     /// (or with legacy class traits / unlocked mask) may learn and cast <paramref name="skill"/> (ADR-048).
     /// </summary>

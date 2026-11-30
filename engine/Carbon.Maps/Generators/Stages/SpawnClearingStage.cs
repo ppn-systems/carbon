@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
 
 namespace Carbon.Maps.Generators.Stages;
 
@@ -15,15 +14,6 @@ public sealed class SpawnClearingStage : IChunkStage
     public const int Radius = 9;
 
     private readonly Lazy<(int X, int Y)> _spawn;
-
-    /// <summary>
-    /// Gets whether <paramref name="type"/> is classified as loose starter forage (loose stones, fallen branches, dry
-    /// bushes).
-    /// </summary>
-    /// <param name="type">The prop type.</param>
-    /// <returns><see langword="true"/> for a loose forage prop type.</returns>
-    public static bool IsStarterForage(MapPropType type) =>
-        type is MapPropType.LooseStones or MapPropType.FallenBranch or MapPropType.DryBush;
 
     /// <summary>Gets whether a world tile lies inside the clearing around <paramref name="spawn"/>.</summary>
     /// <param name="spawn">The spawn tile.</param>

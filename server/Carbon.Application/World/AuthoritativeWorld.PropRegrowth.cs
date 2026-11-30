@@ -10,7 +10,6 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Data;
-using Carbon.Maps.Generators.Stages;
 using Carbon.Maps.Props;
 
 namespace Carbon.Application.World;
@@ -22,10 +21,13 @@ public sealed partial class AuthoritativeWorld
     /// spawn clearing after its short delay, flora after its <c>props.json</c> delay, stone and ore never (0).
     /// Trees felled before the growth stages existed (legacy rows) come back after the stump stage's time.
     /// </summary>
-    private ulong PropRegrowDelayTicksLocked(MapPropType type, int tileX, int tileY) =>
-        MapProp.IsTree(type)
+    private ulong PropRegrowDelayTicksLocked(MapPropType type, int tileX, int tileY)
+    {
+        _ = (tileX, tileY);
+        return MapProp.IsTree(type)
             ? _propRegrowth.Trees.StageTicks(TreeGrowthStage.Stump, this.TickRate)
-            : _propRegrowth.DelayTicks(type, SpawnClearingStage.IsInClearing(_chunkWorld.SpawnTile, tileX, tileY), this.TickRate);
+            : _propRegrowth.DelayTicks(type, this.TickRate);
+    }
 
     /// <summary>Whether a living player stands on the world tile, so a prop due there waits instead of growing into them.</summary>
     private bool IsPropTileBlockedLocked(int tileX, int tileY)
