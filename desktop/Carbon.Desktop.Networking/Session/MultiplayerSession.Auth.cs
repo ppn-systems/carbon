@@ -51,7 +51,7 @@ public sealed partial class MultiplayerSession
             TcpSession tcp = await this.EnsureTcpConnectedAsync(host.Trim(), tcpPort, ct).ConfigureAwait(false);
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
 
-            using AuthResult result = await RequestPasswordSignInAsync(tcp, reqOpts, username.Trim(), password, ct).ConfigureAwait(false);
+            using AuthResult result = await SessionAuthRequests.RequestPasswordSignInAsync(tcp, reqOpts, username.Trim(), password, ct).ConfigureAwait(false);
 
             if (result.Status == AuthStatus.Ok)
             {
@@ -64,7 +64,7 @@ public sealed partial class MultiplayerSession
                 return new AuthOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
             }
 
-            return new AuthOutcome(false, FormatAuthStatus(result.Status));
+            return new AuthOutcome(false, SessionAuthRequests.FormatAuthStatus(result.Status));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -131,7 +131,7 @@ public sealed partial class MultiplayerSession
                 return new AuthOutcome(true, GameText.Get("auth.registered"), result.AccountId);
             }
 
-            return new AuthOutcome(false, FormatAuthStatus(result.Status));
+            return new AuthOutcome(false, SessionAuthRequests.FormatAuthStatus(result.Status));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -168,7 +168,7 @@ public sealed partial class MultiplayerSession
         {
             TcpSession tcp = await this.EnsureTcpConnectedAsync(host.Trim(), tcpPort, ct).ConfigureAwait(false);
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
-            using AuthResult result = await RequestTokenSignInAsync(tcp, reqOpts, token, ct).ConfigureAwait(false);
+            using AuthResult result = await SessionAuthRequests.RequestTokenSignInAsync(tcp, reqOpts, token, ct).ConfigureAwait(false);
 
             if (result.Status == AuthStatus.Ok)
             {
@@ -181,7 +181,7 @@ public sealed partial class MultiplayerSession
                 return new AuthOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
             }
 
-            return new AuthOutcome(false, FormatAuthStatus(result.Status), CredentialsRejected: result.Status == AuthStatus.InvalidCredentials);
+            return new AuthOutcome(false, SessionAuthRequests.FormatAuthStatus(result.Status), CredentialsRejected: result.Status == AuthStatus.InvalidCredentials);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -520,30 +520,6 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private static async Task<AuthResult> RequestPasswordSignInAsync(TcpSession tcp, RequestOptions reqOpts, string username, string password, CancellationToken ct)
-    {
-        using PacketScope<AuthLogin> lease = PacketFactory<AuthLogin>.Acquire();
-        lease.Value.Username = username;
-        lease.Value.Password = password;
-        lease.Value.ClientProtocolVersion = WireProtocol.Version;
-        return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
-    }
-
-    private static async Task<AuthResult> RequestTokenSignInAsync(TcpSession tcp, RequestOptions reqOpts, Bytes32 token, CancellationToken ct)
-    {
-        using PacketScope<TokenSignInRequest> lease = PacketFactory<TokenSignInRequest>.Acquire();
-        lease.Value.Token = token;
-        lease.Value.ClientProtocolVersion = WireProtocol.Version;
-        try
-        {
-            return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            lease.Value.Token = Bytes32.Zero; // the pooled request must not keep the secret
-        }
-    }
-
     private TcpSession RequireAuthenticatedTcpSession()
     {
         if (_tcpSession is not { IsConnected: true } || !_isAuthenticated)
@@ -592,39 +568,10 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private static string FormatAuthStatus(AuthStatus status) => status switch
-    {
-        AuthStatus.InvalidCredentials => GameText.Get("auth.invalid_credentials"),
-        AuthStatus.AccountExists => GameText.Get("auth.username_exists"),
-        AuthStatus.Locked => GameText.Get("auth.banned"),
-        AuthStatus.InvalidInput => GameText.Get("auth.invalid_format"),
-        AuthStatus.ProtocolMismatch => GameText.Get("auth.version_mismatch"),
-        AuthStatus.Ok => GameText.Format("auth.error_status", new TextArg("status", status.ToString())),
-        _ => GameText.Format("auth.error_status", new TextArg("status", status.ToString())),
-    };
-
     /// <summary>
     /// The auto-login starter look: the catalog's default, on the first race's body named <paramref name="bodyCode"/>
     /// when it has one (ADR-042).
     /// </summary>
-    internal static CharacterLook StarterLook(RaceCatalog? races, string? bodyCode)
-    {
-        if (races is null)
-        {
-            return default;
-        }
-
-        CharacterLook look = races.DefaultLook();
-        BodyTypeDefinition? body = bodyCode is null
-            ? null
-            : races.Races[0].Bodies.Find(b => string.Equals(b.Code, bodyCode, StringComparison.OrdinalIgnoreCase));
-        if (body is null)
-        {
-            return look;
-        }
-
-        Span<byte> options = stackalloc byte[look.OptionCount];
-        look.CopyOptionsTo(options);
-        return new CharacterLook(look.RaceId, body.Id, options);
-    }
+    internal static CharacterLook StarterLook(RaceCatalog? races, string? bodyCode) =>
+        SessionAuthRequests.StarterLook(races, bodyCode);
 }

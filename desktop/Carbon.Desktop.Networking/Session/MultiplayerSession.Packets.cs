@@ -351,8 +351,8 @@ public sealed partial class MultiplayerSession
 
                     // A remembered sign-in reconnects with its token; a typed one with the password kept in memory.
                     using AuthResult authRes = string.IsNullOrEmpty(_lastPassword)
-                        ? await RequestTokenSignInAsync(tcp, reqOpts, _lastToken, opCts.Token).ConfigureAwait(false)
-                        : await RequestPasswordSignInAsync(tcp, reqOpts, _lastUsername, _lastPassword, opCts.Token).ConfigureAwait(false);
+                        ? await SessionAuthRequests.RequestTokenSignInAsync(tcp, reqOpts, _lastToken, opCts.Token).ConfigureAwait(false)
+                        : await SessionAuthRequests.RequestPasswordSignInAsync(tcp, reqOpts, _lastUsername, _lastPassword, opCts.Token).ConfigureAwait(false);
 
                     if (authRes.Status is AuthStatus.InvalidCredentials or AuthStatus.Locked or AuthStatus.ProtocolMismatch)
                     {
@@ -740,7 +740,7 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private async ValueTask SendGameplayPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+    internal async ValueTask SendGameplayPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
         TPacket packet,
         DeliveryMethod deliveryMethod,
         byte channel)
@@ -763,7 +763,7 @@ public sealed partial class MultiplayerSession
         await this.SendTcpPacketAsync(packet).ConfigureAwait(false);
     }
 
-    private async ValueTask SendTcpPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet)
+    internal async ValueTask SendTcpPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         TcpSession? tcp = _tcpSession;
@@ -1022,7 +1022,7 @@ public sealed partial class MultiplayerSession
                 }
                 else if (_skills.Current.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef))
                 {
-                    caster.ActiveActionKind = MapSkillAnimKind(skillDef.AnimArchetype);
+                    caster.ActiveActionKind = ActionAnimationResolver.MapSkillAnimKind(skillDef.AnimArchetype);
                     Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : caster.FacingDir;
                     SkillSpec remoteSpec = skillDef.EvaluateRank(Math.Max((byte)1, pkt.SkillRank));
                     this.EmitSkillVfxLocked(

@@ -5,14 +5,12 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.C2S;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.C2S;
@@ -46,7 +44,7 @@ public sealed partial class MultiplayerSession
         _selectedSlot = slotIndex;
         if (_tcpSession is { IsConnected: true })
         {
-            _ = this.DispatchHotbarSlotAsync(slotIndex);
+            _ = SessionPacketSender.DispatchHotbarSlotAsync(this, slotIndex);
         }
     }
 
@@ -191,7 +189,7 @@ public sealed partial class MultiplayerSession
         }
 
         byte slot = _selectedSlot;
-        _ = this.DispatchAttackInputAsync(targetNetId, aimWorldPosition, slot);
+        _ = SessionPacketSender.DispatchAttackInputAsync(this, targetNetId, aimWorldPosition, slot);
 
         if (activeSlot.Quantity > 0 && hasArchetype && archetype is { Category: ItemCategory.Placeable or ItemCategory.Tool })
         {
@@ -310,7 +308,7 @@ public sealed partial class MultiplayerSession
         _lastAttackDir = aimDir;
         _localFacingDir = aimDir;
 
-        ActionAnimationKind actionKind = MapSkillAnimKind(skillDef.AnimArchetype);
+        ActionAnimationKind actionKind = ActionAnimationResolver.MapSkillAnimKind(skillDef.AnimArchetype);
         byte comboStep = _combo.Next(actionKind, _comboClock);
         float duration = ResolveActionDuration(actionKind, comboStep);
 
@@ -340,7 +338,7 @@ public sealed partial class MultiplayerSession
         }
 
         byte abilityCode = AbilityInputEncoding.EncodeSkill(skillId);
-        _ = this.DispatchAttackInputAsync(targetNetId, aimWorldPosition, abilityCode);
+        _ = SessionPacketSender.DispatchAttackInputAsync(this, targetNetId, aimWorldPosition, abilityCode);
         return true;
     }
 
@@ -454,7 +452,7 @@ public sealed partial class MultiplayerSession
         }
 
         ushort seq = ++_itemSeqId;
-        _ = this.DispatchMoveInventorySlotAsync(fromSlot, toSlot, expectedItemId, seq);
+        _ = SessionPacketSender.DispatchMoveInventorySlotAsync(this, fromSlot, toSlot, expectedItemId, seq);
         return true;
     }
 
@@ -642,7 +640,7 @@ public sealed partial class MultiplayerSession
         }
 
         ushort seq = ++_itemSeqId;
-        _ = this.DispatchDropInventoryItemAsync(slotIndex, quantity, expectedItemId, seq);
+        _ = SessionPacketSender.DispatchDropInventoryItemAsync(this, slotIndex, quantity, expectedItemId, seq);
         return true;
     }
 
@@ -676,7 +674,7 @@ public sealed partial class MultiplayerSession
         }
 
         ushort seq = ++_itemSeqId;
-        _ = this.DispatchSplitInventorySlotAsync(fromSlot, (ushort)target, (ushort)quantity, expectedItemId, seq);
+        _ = SessionPacketSender.DispatchSplitInventorySlotAsync(this, fromSlot, (ushort)target, (ushort)quantity, expectedItemId, seq);
         return true;
     }
 
@@ -689,7 +687,7 @@ public sealed partial class MultiplayerSession
         }
 
         ushort seq = ++_itemSeqId;
-        _ = this.DispatchSortInventoryAsync(seq);
+        _ = SessionPacketSender.DispatchSortInventoryAsync(this, seq);
         return true;
     }
 
@@ -714,7 +712,7 @@ public sealed partial class MultiplayerSession
         }
 
         ushort seq = ++_itemSeqId;
-        _ = this.DispatchDestroyInventoryItemAsync(slotIndex, quantity, expectedItemId, seq);
+        _ = SessionPacketSender.DispatchDestroyInventoryItemAsync(this, slotIndex, quantity, expectedItemId, seq);
         return true;
     }
 
@@ -810,7 +808,7 @@ public sealed partial class MultiplayerSession
         modifiedChunk = (Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
         if (_tcpSession is { IsConnected: true })
         {
-            _ = this.DispatchStructureDemolishAsync(tx, ty);
+            _ = SessionPacketSender.DispatchStructureDemolishAsync(this, tx, ty);
             return true;
         }
 
@@ -834,7 +832,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _ = this.DispatchAllocatePointAsync(kind, targetId, amount);
+        _ = SessionPacketSender.DispatchAllocatePointAsync(this, kind, targetId, amount);
         return true;
     }
 
@@ -858,7 +856,7 @@ public sealed partial class MultiplayerSession
             _local.Progression.SetEquippedSkill(slotIndex, skillId);
         }
 
-        _ = this.DispatchEquipSkillAsync(slotIndex, skillId);
+        _ = SessionPacketSender.DispatchEquipSkillAsync(this, slotIndex, skillId);
         return true;
     }
 
@@ -871,7 +869,7 @@ public sealed partial class MultiplayerSession
         }
 
         bool rest = _local.RestMode == RestMode.None;
-        _ = this.DispatchRestRequestAsync(rest);
+        _ = SessionPacketSender.DispatchRestRequestAsync(this, rest);
         return true;
     }
 
@@ -883,7 +881,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _ = this.DispatchPickupLootAsync(lootNetworkId);
+        _ = SessionPacketSender.DispatchPickupLootAsync(this, lootNetworkId);
         return true;
     }
 
@@ -979,7 +977,7 @@ public sealed partial class MultiplayerSession
             }
         }
 
-        _ = this.DispatchCraftItemAsync(recipeId, quantity);
+        _ = SessionPacketSender.DispatchCraftItemAsync(this, recipeId, quantity);
         return true;
     }
 
@@ -1168,7 +1166,7 @@ public sealed partial class MultiplayerSession
             activeSlot.ItemId,
             comboStep);
 
-        _ = this.DispatchPropHarvestAsync(bestWx, bestWy);
+        _ = SessionPacketSender.DispatchPropHarvestAsync(this, bestWx, bestWy);
         modifiedChunk = (Chunk2D.ToChunkCoord(bestWx), Chunk2D.ToChunkCoord(bestWy));
         return true;
     }
@@ -1194,7 +1192,7 @@ public sealed partial class MultiplayerSession
             }
         }
 
-        _ = this.DispatchStructurePlaceAsync(tileX, tileY, structureType, rotation);
+        _ = SessionPacketSender.DispatchStructurePlaceAsync(this, tileX, tileY, structureType, rotation);
         return true;
     }
 
@@ -1228,7 +1226,7 @@ public sealed partial class MultiplayerSession
             ys[i] = tiles[i].Y;
         }
 
-        _ = this.DispatchStructurePlaceBatchAsync(xs, ys, structureType, rotation);
+        _ = SessionPacketSender.DispatchStructurePlaceBatchAsync(this, xs, ys, structureType, rotation);
         return true;
     }
 
@@ -1241,7 +1239,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _ = this.DispatchDoorToggleAsync(tileX, tileY);
+        _ = SessionPacketSender.DispatchDoorToggleAsync(this, tileX, tileY);
         return true;
     }
 
@@ -1254,7 +1252,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _ = this.DispatchStructureRepairAsync(tileX, tileY);
+        _ = SessionPacketSender.DispatchStructureRepairAsync(this, tileX, tileY);
         return true;
     }
 
@@ -1267,7 +1265,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _ = this.DispatchStructureUninstallAsync(tileX, tileY);
+        _ = SessionPacketSender.DispatchStructureUninstallAsync(this, tileX, tileY);
         return true;
     }
 
@@ -1279,7 +1277,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _ = this.DispatchRoofToggleAsync(tileX, tileY, noRoof);
+        _ = SessionPacketSender.DispatchRoofToggleAsync(this, tileX, tileY, noRoof);
         return true;
     }
 
@@ -1291,324 +1289,20 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _ = this.DispatchBuildPermissionUpdateAsync(targetCharacterName, allow);
+        _ = SessionPacketSender.DispatchBuildPermissionUpdateAsync(this, targetCharacterName, allow);
         return true;
     }
 
     private void SendMoveInputAsync(Vector2 moveDir, bool sprint, bool jump = false) =>
-        _ = this.DispatchMoveInputAsync(_clientTick, moveDir, sprint, jump);
-
-    private async Task DispatchMoveInputAsync(uint tick, Vector2 moveDir, bool sprint, bool jump)
-    {
-        using PacketScope<EntityMoveInput> lease = PacketFactory<EntityMoveInput>.Acquire();
-        EntityMoveInput p = lease.Value;
-        p.ClientTick = tick;
-        p.DirectionX = moveDir.X;
-        p.DirectionY = moveDir.Y;
-        p.Sprint = sprint;
-        p.Jump = jump;
-        await this.SendGameplayPacketAsync(p, DeliveryMethod.UnreliableSequenced, channel: 1).ConfigureAwait(false);
-    }
-
-    private async Task DispatchAttackInputAsync(ulong targetNetId, Vector2 aimWorldPosition, byte abilitySlot)
-    {
-        using PacketScope<EntityAttackInput> lease = PacketFactory<EntityAttackInput>.Acquire();
-        EntityAttackInput p = lease.Value;
-        p.TargetNetworkId = targetNetId;
-        p.AimX = aimWorldPosition.X;
-        p.AimY = aimWorldPosition.Y;
-        p.AbilitySlot = abilitySlot;
-        await this.SendGameplayPacketAsync(p, DeliveryMethod.ReliableUnordered, channel: 0).ConfigureAwait(false);
-    }
-
-    private async Task DispatchHotbarSlotAsync(byte slotIndex)
-    {
-        using PacketScope<SelectHotbarSlot> lease = PacketFactory<SelectHotbarSlot>.Acquire();
-        lease.Value.SlotIndex = slotIndex;
-        await this.SendTcpPacketAsync(lease.Value).ConfigureAwait(false);
-    }
-
-    private async Task DispatchMoveInventorySlotAsync(ushort fromSlot, ushort toSlot, ushort expectedItemId, ushort seq)
-    {
-        using PacketScope<MoveInventorySlot> lease = PacketFactory<MoveInventorySlot>.Acquire();
-        MoveInventorySlot p = lease.Value;
-        p.FromSlot = fromSlot;
-        p.ToSlot = toSlot;
-        p.ExpectedItemId = expectedItemId;
-        p.SequenceId = seq;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchDropInventoryItemAsync(ushort slotIndex, int quantity, ushort expectedItemId, ushort seq)
-    {
-        using PacketScope<DropInventoryItem> lease = PacketFactory<DropInventoryItem>.Acquire();
-        DropInventoryItem p = lease.Value;
-        p.SlotIndex = slotIndex;
-        p.Quantity = quantity;
-        p.ExpectedItemId = expectedItemId;
-        p.SequenceId = seq;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchSplitInventorySlotAsync(ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId, ushort seq)
-    {
-        using PacketScope<SplitInventorySlot> lease = PacketFactory<SplitInventorySlot>.Acquire();
-        SplitInventorySlot p = lease.Value;
-        p.FromSlot = fromSlot;
-        p.ToSlot = toSlot;
-        p.Quantity = quantity;
-        p.ExpectedItemId = expectedItemId;
-        p.SequenceId = seq;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchSortInventoryAsync(ushort seq)
-    {
-        using PacketScope<SortInventory> lease = PacketFactory<SortInventory>.Acquire();
-        lease.Value.SequenceId = seq;
-        await this.SendTcpPacketAsync(lease.Value).ConfigureAwait(false);
-    }
-
-    private async Task DispatchDestroyInventoryItemAsync(ushort slotIndex, int quantity, ushort expectedItemId, ushort seq)
-    {
-        using PacketScope<DestroyInventoryItem> lease = PacketFactory<DestroyInventoryItem>.Acquire();
-        DestroyInventoryItem p = lease.Value;
-        p.SlotIndex = slotIndex;
-        p.Quantity = quantity;
-        p.ExpectedItemId = expectedItemId;
-        p.SequenceId = seq;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchStructureDemolishAsync(int tileX, int tileY)
-    {
-        using PacketScope<Carbon.Contracts.Maps.C2S.MapStructureDemolish> lease = PacketFactory<Carbon.Contracts.Maps.C2S.MapStructureDemolish>.Acquire();
-        Carbon.Contracts.Maps.C2S.MapStructureDemolish p = lease.Value;
-        p.TileX = tileX;
-        p.TileY = tileY;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchAllocatePointAsync(PointAllocationKind kind, ushort targetId, byte amount)
-    {
-        using PacketScope<EntityAllocatePoint> lease = PacketFactory<EntityAllocatePoint>.Acquire();
-        EntityAllocatePoint p = lease.Value;
-        p.Kind = kind;
-        p.TargetId = targetId;
-        p.Amount = amount;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchEquipSkillAsync(byte slotIndex, ushort skillId)
-    {
-        using PacketScope<EntityEquipSkill> lease = PacketFactory<EntityEquipSkill>.Acquire();
-        EntityEquipSkill p = lease.Value;
-        p.SlotIndex = slotIndex;
-        p.SkillId = skillId;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchRestRequestAsync(bool rest)
-    {
-        using PacketScope<EntityRestRequest> lease = PacketFactory<EntityRestRequest>.Acquire();
-        lease.Value.Rest = rest;
-        await this.SendTcpPacketAsync(lease.Value).ConfigureAwait(false);
-    }
-
-    private async Task DispatchPickupLootAsync(ulong lootNetworkId)
-    {
-        using PacketScope<EntityPickupLoot> lease = PacketFactory<EntityPickupLoot>.Acquire();
-        lease.Value.LootNetworkId = lootNetworkId;
-        await this.SendTcpPacketAsync(lease.Value).ConfigureAwait(false);
-    }
-
-    private async Task DispatchCraftItemAsync(ushort recipeId, ushort quantity)
-    {
-        using PacketScope<CraftItem> lease = PacketFactory<CraftItem>.Acquire();
-        CraftItem p = lease.Value;
-        p.RecipeId = recipeId;
-        p.Quantity = quantity;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchPropHarvestAsync(int tileX, int tileY)
-    {
-        using PacketScope<MapPropHarvest> lease = PacketFactory<MapPropHarvest>.Acquire();
-        MapPropHarvest p = lease.Value;
-        p.TileX = tileX;
-        p.TileY = tileY;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchStructurePlaceAsync(int tileX, int tileY, StructureType structureType, StructureRotation rotation)
-    {
-        using PacketScope<MapStructurePlace> lease = PacketFactory<MapStructurePlace>.Acquire();
-        MapStructurePlace p = lease.Value;
-        p.TileX = tileX;
-        p.TileY = tileY;
-        p.StructureType = (byte)structureType;
-        p.Rotation = (byte)rotation;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchStructurePlaceBatchAsync(int[] tileXs, int[] tileYs, StructureType structureType, StructureRotation rotation)
-    {
-        using PacketScope<MapStructurePlaceBatch> lease = PacketFactory<MapStructurePlaceBatch>.Acquire();
-        MapStructurePlaceBatch p = lease.Value;
-        p.TileXs = tileXs;
-        p.TileYs = tileYs;
-        p.StructureType = (byte)structureType;
-        p.Rotation = (byte)rotation;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
+        _ = SessionPacketSender.DispatchMoveInputAsync(this, _clientTick, moveDir, sprint, jump);
 
     /// <summary>Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
     public Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
-        this.DispatchPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
+        SessionPacketSender.DispatchPortalInteractAsync(this, targetWorldId, portalTileX, portalTileY);
 
-    private async Task DispatchPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY)
-    {
-        using PacketScope<PortalInteract> lease = PacketFactory<PortalInteract>.Acquire();
-        PortalInteract p = lease.Value;
-        p.TargetWorldId = targetWorldId;
-        p.PortalTileX = portalTileX;
-        p.PortalTileY = portalTileY;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
+    internal static ActionAnimationKind ResolveActionKind(ItemArchetype? archetype) =>
+        ActionAnimationResolver.ResolveActionKind(archetype);
 
-    private async Task DispatchDoorToggleAsync(int tileX, int tileY)
-    {
-        using PacketScope<MapDoorToggle> lease = PacketFactory<MapDoorToggle>.Acquire();
-        MapDoorToggle p = lease.Value;
-        p.TileX = tileX;
-        p.TileY = tileY;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchStructureRepairAsync(int tileX, int tileY)
-    {
-        using PacketScope<MapStructureRepair> lease = PacketFactory<MapStructureRepair>.Acquire();
-        MapStructureRepair p = lease.Value;
-        p.TileX = tileX;
-        p.TileY = tileY;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchStructureUninstallAsync(int tileX, int tileY)
-    {
-        using PacketScope<MapStructureUninstall> lease = PacketFactory<MapStructureUninstall>.Acquire();
-        MapStructureUninstall p = lease.Value;
-        p.TileX = tileX;
-        p.TileY = tileY;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchRoofToggleAsync(int tileX, int tileY, bool noRoof)
-    {
-        using PacketScope<MapRoofToggle> lease = PacketFactory<MapRoofToggle>.Acquire();
-        MapRoofToggle p = lease.Value;
-        p.TileX = tileX;
-        p.TileY = tileY;
-        p.NoRoof = noRoof;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    private async Task DispatchBuildPermissionUpdateAsync(string targetCharacterName, bool allow)
-    {
-        using PacketScope<MapBuildPermissionUpdate> lease = PacketFactory<MapBuildPermissionUpdate>.Acquire();
-        MapBuildPermissionUpdate p = lease.Value;
-        p.TargetCharacterName = targetCharacterName;
-        p.Allow = allow;
-        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Gets the swing animation for the held item: a tool chops or mines, a bow or staff shoots, a melee weapon slashes,
-    /// and anything else (nothing held, a material, a piece of armour) is a punch.
-    /// </summary>
-    internal static ActionAnimationKind ResolveActionKind(ItemArchetype? archetype)
-    {
-        if (archetype is null)
-        {
-            return ActionAnimationKind.Punch;
-        }
-
-        if (archetype.Category == ItemCategory.Placeable)
-        {
-            return ActionAnimationKind.PlaceStructure;
-        }
-
-        if (archetype.Category == ItemCategory.Consumable)
-        {
-            return ActionAnimationKind.ConsumeItem;
-        }
-
-        if (archetype.Category == ItemCategory.Tool)
-        {
-            return (archetype.Capabilities & ToolCapabilities.MineMineral) != 0
-                ? ActionAnimationKind.PickaxeMine
-                : ActionAnimationKind.AxeChop;
-        }
-
-        if (archetype.Category == ItemCategory.Weapon && archetype.ProjectileSpeed > 0f)
-        {
-            return (archetype.Capabilities & ToolCapabilities.MagicFocus) != 0
-                ? ActionAnimationKind.StaffCast
-                : ActionAnimationKind.BowShot;
-        }
-
-        return archetype.Category == ItemCategory.Weapon ? ActionAnimationKind.SwordSlash : ActionAnimationKind.Punch;
-    }
-
-    private static ActionAnimationKind MapSkillAnimKind(SkillAnimArchetype anim) => anim switch
-    {
-        SkillAnimArchetype.SpinSlash => ActionAnimationKind.SpinSlash,
-        SkillAnimArchetype.ArcaneWave => ActionAnimationKind.ArcaneWave,
-        SkillAnimArchetype.EarthSlam => ActionAnimationKind.EarthSlam,
-        SkillAnimArchetype.ShadowDash => ActionAnimationKind.ShadowDash,
-        SkillAnimArchetype.VolleyShot => ActionAnimationKind.VolleyShot,
-        SkillAnimArchetype.FlameBurst => ActionAnimationKind.FlameBurst,
-        SkillAnimArchetype.LightningStrike => ActionAnimationKind.LightningStrike,
-        SkillAnimArchetype.GuardAegis => ActionAnimationKind.GuardAegis,
-        SkillAnimArchetype.UnarmedFist or SkillAnimArchetype.BladeEdge or SkillAnimArchetype.StaffFocus or
-        SkillAnimArchetype.BowString or SkillAnimArchetype.AxeCleaver or SkillAnimArchetype.PickaxeStrike or
-        SkillAnimArchetype.SelfAura or _ => ActionAnimationKind.SelfAura,
-    };
-
-    /// <summary>
-    /// Gets the local action length: a hero attack lasts its <see cref="HeroAttackTiming"/> (the clip and the server's
-    /// damage tick line up, <c>docs/art/combat-animation.md</c> §3.1); skills and other actions keep fixed lengths.
-    /// </summary>
-    internal static float ResolveActionDuration(ActionAnimationKind kind, byte comboStep)
-    {
-        HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, comboStep));
-        return timing.Total > 0f ? timing.Total : ResolveFixedActionDuration(kind);
-    }
-
-    private static float ResolveFixedActionDuration(ActionAnimationKind kind) => kind switch
-    {
-        ActionAnimationKind.AxeChop => 0.30f,
-        ActionAnimationKind.PickaxeMine => 0.30f,
-        ActionAnimationKind.BowShot => 0.26f,
-        ActionAnimationKind.StaffCast => 0.28f,
-        ActionAnimationKind.ConsumeItem => 0.24f,
-        ActionAnimationKind.PlaceStructure => 0.20f,
-        ActionAnimationKind.SpinSlash => 0.42f,
-        ActionAnimationKind.ArcaneWave => 0.45f,
-        ActionAnimationKind.SelfAura => 0.48f,
-        ActionAnimationKind.EarthSlam => 0.46f,
-        ActionAnimationKind.ShadowDash => 0.32f,
-        ActionAnimationKind.VolleyShot => 0.30f,
-        ActionAnimationKind.FlameBurst => 0.38f,
-        ActionAnimationKind.LightningStrike => 0.38f,
-        ActionAnimationKind.GuardAegis => 0.48f,
-        ActionAnimationKind.SwordSlash
-            or ActionAnimationKind.MonsterStrike
-            or ActionAnimationKind.MonsterBowShot
-            or ActionAnimationKind.MonsterSpellCast
-            or ActionAnimationKind.MonsterHeavySlam
-            or ActionAnimationKind.Punch
-            or ActionAnimationKind.None
-            or _ => 0.24f,
-    };
+    internal static float ResolveActionDuration(ActionAnimationKind kind, byte comboStep) =>
+        ActionAnimationResolver.ResolveActionDuration(kind, comboStep);
 }
