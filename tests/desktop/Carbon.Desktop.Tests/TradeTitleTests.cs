@@ -17,6 +17,7 @@ public sealed class TradeTitleTests
     [InlineData(TraderKind.Blacksmith, "trade.title_blacksmith")]
     [InlineData(TraderKind.OreBroker, "trade.title_ore_broker")]
     [InlineData(TraderKind.Provisioner, "trade.title_provisioner")]
+    [InlineData(TraderKind.ScrollMerchant, "trade.title_scroll_merchant")]
     [InlineData(TraderKind.None, "trade.title_general")]
     public void Title_MapsEveryTraderKindToLocalizedSpecialtyTitle(TraderKind kind, string expectedKey)
     {
@@ -28,7 +29,7 @@ public sealed class TradeTitleTests
     }
 
     [Fact]
-    public void Title_AllFiveTraderKindsHaveDistinctLocalizedTitles()
+    public void Title_AllSixTraderKindsHaveDistinctLocalizedTitles()
     {
         string[] titles =
         [
@@ -37,6 +38,7 @@ public sealed class TradeTitleTests
             TradeModalWidget.Title(TraderKind.Blacksmith),
             TradeModalWidget.Title(TraderKind.OreBroker),
             TradeModalWidget.Title(TraderKind.Provisioner),
+            TradeModalWidget.Title(TraderKind.ScrollMerchant),
         ];
 
         titles.Should().OnlyHaveUniqueItems();

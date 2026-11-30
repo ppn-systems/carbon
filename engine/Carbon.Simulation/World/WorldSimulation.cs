@@ -194,6 +194,9 @@ public sealed class WorldSimulation
         // 3. Movement System: integrate velocity -> position with CCD sub-stepping against world physics
         MovementSystem.Update(_entities, args.DeltaTime, physics, _markDirtyCallback);
 
+        // 3b. Jump System: advance airborne arcs, visual height, and collider jump flags
+        JumpSystem.Update(_entities, args.DeltaTime, _markDirtyCallback);
+
         // 4. Custom Movement systems
         this.RunSystems(SimulationPhase.Movement, args);
 
@@ -494,6 +497,30 @@ public sealed class WorldSimulation
     /// <returns>The interpolated 2D world position.</returns>
     public Vector2 GetInterpolatedPosition(Entity entity, float? alpha = null) =>
         this.GetInterpolatedTransform(entity, alpha).Position;
+
+    /// <summary>
+    /// Computes the smoothly interpolated vertical jump height offset of an entity between fixed ticks.
+    /// </summary>
+    public float GetInterpolatedJumpHeight(Entity entity, float? alpha = null)
+    {
+        if (!_entities.HasComponent<JumpComponent>(entity))
+        {
+            return 0f;
+        }
+
+        ref readonly JumpComponent jump = ref _entities.GetComponent<JumpComponent>(entity);
+        float t = Math.Clamp(alpha ?? _clock.InterpolationAlpha, 0f, 1f);
+        if (jump.IsAirborne && jump.DurationSeconds > 0f)
+        {
+            float interpElapsed = jump.PreviousElapsedSeconds + ((jump.ElapsedSeconds - jump.PreviousElapsedSeconds) * t);
+            return JumpSystem.EvaluateArcHeight(interpElapsed / jump.DurationSeconds, jump.PeakHeight);
+        }
+
+        // Settle the final tick smoothly down to the ground instead of snapping.
+        return jump.PreviousVisualHeight > 0f
+            ? jump.PreviousVisualHeight * (1f - t)
+            : 0f;
+    }
 
     /// <summary>
     /// Marks one or more replication dirty flags on an alive entity.

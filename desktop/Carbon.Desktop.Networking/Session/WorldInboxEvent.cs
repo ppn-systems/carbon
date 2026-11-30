@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
@@ -37,6 +38,34 @@ internal readonly struct WorldInboxEvent
     public byte DoorState { get; init; }
 
     public ConstructionMarker Marker { get; init; }
+
+    public string? WorldId { get; init; }
+
+    public WorldKind WorldKind { get; init; }
+
+    public string? GeneratorKind { get; init; }
+
+    public ulong PlayerNetworkId { get; init; }
+
+    public static WorldInboxEvent ForZoneTransfer(
+        ulong playerNetworkId,
+        string worldId,
+        WorldKind worldKind,
+        string generatorKind,
+        ulong worldSeed,
+        float frequency,
+        Vector2 position) =>
+        new()
+        {
+            Kind = WorldInboxEventKind.ZoneTransfer,
+            PlayerNetworkId = playerNetworkId,
+            WorldId = worldId,
+            WorldKind = worldKind,
+            GeneratorKind = generatorKind,
+            WorldSeed = worldSeed,
+            Frequency = frequency,
+            RejoinPosition = position,
+        };
 
     public static WorldInboxEvent ForRejoin(Vector2 rejoinPosition, ulong worldSeed, float frequency) =>
         new()

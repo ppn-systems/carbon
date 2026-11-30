@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Common;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -15,11 +16,17 @@ public interface IWorldTerrainView
     /// <summary>Gets the chunk world coordinator backing terrain, props, and structures.</summary>
     ChunkWorld2D ChunkWorld { get; }
 
+    /// <summary>Gets the active chunk world safely, or <see langword="null"/> if not entered or logging out.</summary>
+    ChunkWorld2D? TryGetChunkWorld() => this.IsReady ? this.ChunkWorld : null;
+
     /// <summary>Gets the client-side fixed-tick simulation engine.</summary>
     WorldSimulation Simulation { get; }
 
     /// <summary>Gets the frame-interpolated local player world position (with prediction smoothing).</summary>
     Vector2 LocalPlayerInterpolatedPosition { get; }
+
+    /// <summary>Gets the frame-interpolated local player vertical jump offset in world units.</summary>
+    float LocalPlayerJumpHeight => 0f;
 
     /// <summary>Gets the normalized facing direction of the local player.</summary>
     Vector2 LocalFacingDirection { get; }
@@ -32,6 +39,12 @@ public interface IWorldTerrainView
 
     /// <summary>Gets the active world seed.</summary>
     ulong WorldSeed { get; }
+
+    /// <summary>Gets the active world zone identifier (ADR-050).</summary>
+    string WorldId => "skyhaven";
+
+    /// <summary>Gets the ruleset classification of the active world zone (ADR-050).</summary>
+    WorldKind WorldKind => WorldKind.TownHub;
 
     /// <summary>
     /// Gets the authoritative synchronized in-game time-of-day hour (<c>0..24</c>), or <see langword="null"/> when running offline.

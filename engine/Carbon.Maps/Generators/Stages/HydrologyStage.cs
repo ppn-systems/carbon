@@ -97,7 +97,13 @@ public sealed class HydrologyStage : ITileStage
             }
 
             sample.Elevation = elevation;
-            sample.Moisture = Math.Clamp(sample.Moisture + (0.30f * k), 0f, 1f);
+
+            // Moisturize arid river valleys strongly into oasis greenery while giving humid temperate forests a soft,
+            // noise-modulated moisture edge instead of concentric artificial biome stripes.
+            float aridWeight = Math.Clamp((0.62f - sample.RawMoisture) / 0.45f, 0.22f, 1f);
+            float bankNoise = (_lakes.Evaluate((sample.Fx * 6.5f) + 41f, (sample.Fy * 6.5f) - 19f, octaves: 1) - 0.5f) * 0.12f;
+            float wetBoost = MathF.Max(0f, (0.30f * aridWeight * k) + (bankNoise * k));
+            sample.Moisture = Math.Clamp(sample.Moisture + wetBoost, 0f, 1f);
         }
 
         return true;

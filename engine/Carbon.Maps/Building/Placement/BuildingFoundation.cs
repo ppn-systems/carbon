@@ -19,7 +19,7 @@ public static class BuildingFoundation
     /// <returns>The affordance rating.</returns>
     public static TerrainAffordance GetAffordance(BiomeType biome) => biome switch
     {
-        BiomeType.DeepOcean or BiomeType.ShallowWater => TerrainAffordance.None,
+        BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss => TerrainAffordance.None,
         BiomeType.DuneDesert or BiomeType.MistySwamp or BiomeType.BeachSand => TerrainAffordance.Medium,
         BiomeType.LushPlains or BiomeType.AncientForest or BiomeType.RedMesa or
         BiomeType.TropicalJungle or BiomeType.FrozenTundra or BiomeType.VolcanicAshland or
@@ -46,6 +46,7 @@ public static class BuildingFoundation
         StructureType.SandstoneWall => TerrainAffordance.Medium,
         StructureType.WoodBridge => TerrainAffordance.None,
         StructureType.WoodFence or StructureType.Barricade or StructureType.SpikeTrap => TerrainAffordance.Medium,
+        StructureType.AirshipBalloon => TerrainAffordance.Light,
         _ => TerrainAffordance.Heavy
     };
 

@@ -15,6 +15,8 @@
         <EmbeddedResource Include="..\..\resources\config\structures.json" LogicalName="Carbon.Maps.Building.structures.json" Link="Building\structures.json" />
         <EmbeddedResource Include="..\..\resources\config\village_buildings.json" LogicalName="Carbon.Maps.Settlements.village_buildings.json" Link="Settlements\village_buildings.json" />
         <EmbeddedResource Include="..\..\resources\config\props.json" LogicalName="Carbon.Maps.Props.props.json" Link="Props\props.json" />
+        <EmbeddedResource Include="..\..\resources\config\worlds.json" LogicalName="Carbon.Maps.Worlds.worlds.json" Link="Worlds\worlds.json" />
+        <EmbeddedResource Include="..\..\resources\maps\skyhaven.json" LogicalName="Carbon.Maps.Worlds.skyhaven.json" Link="Worlds\skyhaven.json" />
     </ItemGroup>
 
     <ItemGroup>

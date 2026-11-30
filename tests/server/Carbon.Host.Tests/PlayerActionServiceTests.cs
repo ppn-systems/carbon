@@ -78,6 +78,7 @@ public sealed class PlayerActionServiceTests
     public void Attack_SkillScroll_UnlocksOnceAutoEquipsAndRefusesDuplicateReuse()
     {
         Harness h = new();
+        h.Player.Level = 3;
         uint scrollId = h.Rules.ItemCatalog.ResolveId("scroll_whirlwind");
         h.Hold(new ItemSlot(scrollId, 2));
         h.Player.PendingAttackAbility = 0;
@@ -757,5 +758,24 @@ public sealed class PlayerActionServiceTests
         h.Actions.Attack(h.Player);
 
         h.Host.SkillProcTargets.Should().Be(0, "invulnerable targets take zero damage and must not receive skill status procs");
+    }
+
+    [Fact]
+    public void Attack_BladeMasteryPassive_IncreasesSwordDamageWithoutHotbarAssignment()
+    {
+        Harness hBase = new();
+        Entity mobBase = hBase.SpawnMonster(1000f);
+        hBase.Hold(new ItemSlot(StarterGameCatalog.IronSword, 1, InstanceId: 9, Durability: 200f));
+        hBase.Actions.Attack(hBase.Player);
+        float baseDamage = 1000f - hBase.Simulation.Entities.GetHealth(mobBase).Current;
+
+        Harness hMaster = new();
+        Entity mobMaster = hMaster.SpawnMonster(1000f);
+        hMaster.Hold(new ItemSlot(StarterGameCatalog.IronSword, 1, InstanceId: 9, Durability: 200f));
+        hMaster.Player.Progression.SetSkillRank(SkillCatalog.BladeMasteryId, 5);
+        hMaster.Actions.Attack(hMaster.Player);
+        float masterDamage = 1000f - hMaster.Simulation.Entities.GetHealth(mobMaster).Current;
+
+        masterDamage.Should().BeGreaterThan(baseDamage, "BladeMastery passively boosts melee sword attacks");
     }
 }

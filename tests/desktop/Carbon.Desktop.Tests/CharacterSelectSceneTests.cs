@@ -33,6 +33,7 @@ namespace Carbon.Desktop.Tests;
 /// written against the scene before those responsibilities moved out of it. The scene is driven frame by frame with
 /// fake input in a 1280×720 window. Button centres come from <c>CharacterSelectScene.LayoutControls</c> at that size.
 /// </summary>
+[Collection("GameText")]
 public sealed class CharacterSelectSceneTests : IDisposable
 {
     // LayoutControls at 1280×720 (a 920 × 580 panel): ox = 180, oy = 80. In the creator the selector rows sit in the left

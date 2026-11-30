@@ -33,14 +33,14 @@ public sealed class RememberTokenPacketTests
     public void TokenSignInRequestAndRevoke_RoundTrip_KeepTheToken()
     {
         Bytes32 token = RandomToken();
-        using TokenSignInRequest signIn = new() { Token = token, ClientProtocolVersion = CarbonProtocol.Version };
+        using TokenSignInRequest signIn = new() { Token = token, ClientProtocolVersion = WireProtocol.Version };
         using RememberTokenRevoke revoke = new() { Token = token };
 
         using TokenSignInRequest signInCopy = TokenSignInRequest.Deserialize(signIn.Serialize());
         using RememberTokenRevoke revokeCopy = RememberTokenRevoke.Deserialize(revoke.Serialize());
 
         Assert.True(signInCopy.Token == token);
-        Assert.Equal(CarbonProtocol.Version, signInCopy.ClientProtocolVersion);
+        Assert.Equal(WireProtocol.Version, signInCopy.ClientProtocolVersion);
         Assert.True(revokeCopy.Token == token);
     }
 }

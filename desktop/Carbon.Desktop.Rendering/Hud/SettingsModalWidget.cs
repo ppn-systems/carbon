@@ -35,6 +35,7 @@ internal sealed class SettingsModalWidget
     [
         ("settings.key.move", "settings.action.move"),
         ("settings.key.sprint", "settings.action.sprint"),
+        ("settings.key.jump", "settings.action.jump"),
         ("settings.key.attack", "settings.action.attack"),
         ("settings.key.select_slot", "settings.action.select_slot"),
         ("settings.key.lock_target", "settings.action.lock_target"),
@@ -47,7 +48,6 @@ internal sealed class SettingsModalWidget
         ("settings.key.inventory", "settings.action.inventory"),
         ("settings.key.build", "settings.action.build"),
         ("settings.key.craft", "settings.action.craft"),
-        ("settings.key.class_skills", "settings.action.class_skills"),
         ("settings.key.map", "settings.action.map"),
         ("settings.key.menu", "settings.action.menu"),
     ];
@@ -177,14 +177,14 @@ internal sealed class SettingsModalWidget
 
     public void DrawSkin(
         SpriteBatch spriteBatch,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         UiSettings settings,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos)
     {
         (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight);
-        skin.DrawWindow(spriteBatch, new RectangleF(ox, oy, w, h), CarbonUiPalette.BorderOuter, bodyAlpha: 248);
+        skin.DrawWindow(spriteBatch, new RectangleF(ox, oy, w, h), UiPalette.BorderOuter, bodyAlpha: 248);
 
         if (_page == SettingsPage.Menu)
         {
@@ -193,8 +193,8 @@ internal sealed class SettingsModalWidget
             skin.DrawButton(
                 spriteBatch,
                 in backBtn,
-                backHover ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill,
-                CarbonUiPalette.ConfirmBorder);
+                backHover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
+                UiPalette.ConfirmBorder);
 
             DrawNeutralMenuButton(spriteBatch, skin, GetMenuOptionsRect(ox, oy), mouseScreenPos);
             DrawNeutralMenuButton(spriteBatch, skin, GetMenuControlsRect(ox, oy), mouseScreenPos);
@@ -212,10 +212,10 @@ internal sealed class SettingsModalWidget
                 {
                     ColorRgba fill = on
                         ? (hover ? s_toggleOnHoverFill : s_toggleOnFill)
-                        : (hover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
+                        : (hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
                     ColorRgba border = hover
-                        ? CarbonUiPalette.BorderActive
-                        : (on ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderSubtle);
+                        ? UiPalette.BorderActive
+                        : (on ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
                     skin.DrawButton(spriteBatch, in rect, fill, border);
                 }
                 else
@@ -223,16 +223,16 @@ internal sealed class SettingsModalWidget
                     skin.DrawButton(
                         spriteBatch,
                         in rect,
-                        hover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill,
-                        hover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
+                        hover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
+                        hover ? UiPalette.BorderActive : UiPalette.BorderOuter);
                 }
             }
         }
         else
         {
-            skin.DrawCard(spriteBatch, new RectangleF(ox + 20f, oy + 54f, ControlsPanelW - 40f, 290f), CarbonUiPalette.BorderSubtle, bodyAlpha: 238);
-            DrawKeycapColumn(spriteBatch, skin, ox + 32f, oy, 96f, s_controlsLeft.Length);
-            DrawKeycapColumn(spriteBatch, skin, ox + 312f, oy, 64f, s_controlsRight.Length);
+            skin.DrawCard(spriteBatch, new RectangleF(ox + 20f, oy + 54f, ControlsPanelW - 40f, 290f), UiPalette.BorderSubtle, bodyAlpha: 238);
+            DrawKeycapColumn(spriteBatch, skin, ox + 32f, oy, 108f, s_controlsLeft.Length);
+            DrawKeycapColumn(spriteBatch, skin, ox + 322f, oy, 64f, s_controlsRight.Length);
         }
 
         RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page);
@@ -240,14 +240,14 @@ internal sealed class SettingsModalWidget
         skin.DrawButton(
             spriteBatch,
             in doneRect,
-            hoverDone ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill,
-            CarbonUiPalette.ConfirmBorder);
+            hoverDone ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
+            UiPalette.ConfirmBorder);
     }
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, UiSettings settings, int viewportWidth, int viewportHeight)
     {
         (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight);
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
 
         string headingKey = _page switch
         {
@@ -256,14 +256,14 @@ internal sealed class SettingsModalWidget
             SettingsPage.Menu or _ => "settings.game_menu",
         };
         RectangleF titleBand = new(ox + 20f, oy + 16f, w - 40f, 28f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(headingKey), in titleBand, CarbonUiPalette.TextWarm, black, 1.15f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(headingKey), in titleBand, UiPalette.TextWarm, black, 1.15f);
 
         if (_page == SettingsPage.Menu)
         {
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.back_to_game"), GetMenuBackToGameRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.title"), GetMenuOptionsRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.controls_title"), GetMenuControlsRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.return_to_title"), GetMenuReturnToTitleRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.back_to_game"), GetMenuBackToGameRect(ox, oy), UiPalette.TextPrimary, black, 1f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.title"), GetMenuOptionsRect(ox, oy), UiPalette.TextPrimary, black, 1f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.controls_title"), GetMenuControlsRect(ox, oy), UiPalette.TextPrimary, black, 1f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.return_to_title"), GetMenuReturnToTitleRect(ox, oy), UiPalette.TextPrimary, black, 1f);
             return;
         }
 
@@ -277,10 +277,10 @@ internal sealed class SettingsModalWidget
                 string labelText = GameText.Get(labelKey);
 
                 bool isToggle = TryGetToggleState(idx, settings, out bool toggleOn);
-                ColorRgba labelColor = isToggle && !toggleOn ? CarbonUiPalette.TextMuted : CarbonUiPalette.TextPrimary;
+                ColorRgba labelColor = isToggle && !toggleOn ? UiPalette.TextMuted : UiPalette.TextPrimary;
                 ColorRgba valueColor = isToggle
-                    ? (toggleOn ? s_toggleOnValueText : CarbonUiPalette.TextMuted)
-                    : CarbonUiPalette.TextWarm;
+                    ? (toggleOn ? s_toggleOnValueText : UiPalette.TextMuted)
+                    : UiPalette.TextWarm;
 
                 TextMeasureOutcome valMeasure = font.MeasureString(valueText, TextLayoutOptions.Default, 1f);
                 TextMeasureOutcome lblMeasure = font.MeasureString(labelText, TextLayoutOptions.Default, 1f);
@@ -290,7 +290,7 @@ internal sealed class SettingsModalWidget
 
                 spriteBatch.DrawOutlinedString(
                     font,
-                    CarbonUiSkin.TruncateToWidth(font, labelText, maxLabelW, 1f),
+                    NineSliceUiSkin.TruncateToWidth(font, labelText, maxLabelW, 1f),
                     new Vector2(rect.X + padX, textY),
                     labelColor,
                     black,
@@ -308,14 +308,14 @@ internal sealed class SettingsModalWidget
         }
         else
         {
-            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.combat"), new Vector2(ox + 32f, oy + 66f), CarbonUiPalette.TextWarm, black, 1, 1f);
-            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.menus"), new Vector2(ox + 312f, oy + 66f), CarbonUiPalette.TextWarm, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.combat"), new Vector2(ox + 32f, oy + 66f), UiPalette.TextWarm, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.menus"), new Vector2(ox + 322f, oy + 66f), UiPalette.TextWarm, black, 1, 1f);
 
-            DrawControlColumnText(spriteBatch, font, black, ox + 32f, oy, 96f, 158f, s_controlsLeft);
-            DrawControlColumnText(spriteBatch, font, black, ox + 312f, oy, 64f, 186f, s_controlsRight);
+            DrawControlColumnText(spriteBatch, font, black, ox + 32f, oy, 108f, 160f, s_controlsLeft);
+            DrawControlColumnText(spriteBatch, font, black, ox + 322f, oy, 64f, 174f, s_controlsRight);
         }
 
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page), CarbonUiPalette.TextPrimary, black, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page), UiPalette.TextPrimary, black, 1f);
     }
 
     /// <summary>Gets an option button rectangle in row <paramref name="row"/> (<c>0..3</c>), col <paramref name="col"/> (<c>0..1</c>).</summary>
@@ -412,22 +412,22 @@ internal sealed class SettingsModalWidget
         return new(ox + MathF.Floor((panelW - 240f) * 0.5f), y, 240f, 40f);
     }
 
-    private static void DrawNeutralMenuButton(SpriteBatch spriteBatch, CarbonUiSkin skin, RectangleF rect, Vector2? mouseScreenPos)
+    private static void DrawNeutralMenuButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouseScreenPos)
     {
         bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
         skin.DrawButton(
             spriteBatch,
             in rect,
-            hover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill,
-            hover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
+            hover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
+            hover ? UiPalette.BorderActive : UiPalette.BorderOuter);
     }
 
-    private static void DrawKeycapColumn(SpriteBatch spriteBatch, CarbonUiSkin skin, float colX, float oy, float keyW, int rowCount)
+    private static void DrawKeycapColumn(SpriteBatch spriteBatch, NineSliceUiSkin skin, float colX, float oy, float keyW, int rowCount)
     {
         for (int i = 0; i < rowCount; i++)
         {
             RectangleF cap = new(colX, oy + 94f + (i * 32f), keyW, 24f);
-            skin.DrawInset(spriteBatch, in cap, CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
+            skin.DrawInset(spriteBatch, in cap, UiPalette.SlotFill, UiPalette.BorderSubtle);
         }
     }
 
@@ -446,22 +446,22 @@ internal sealed class SettingsModalWidget
         {
             float y = oy + 94f + (i * 32f);
             RectangleF cap = new(colX, y, keyW, 24f);
-            CarbonUiSkin.DrawCenteredText(
+            NineSliceUiSkin.DrawCenteredText(
                 spriteBatch,
                 font,
-                CarbonUiSkin.TruncateToWidth(font, GameText.Get(rows[i].KeyLabel), keyW - 8f, 1f),
+                NineSliceUiSkin.TruncateToWidth(font, GameText.Get(rows[i].KeyLabel), keyW - 8f, 0.90f),
                 in cap,
-                CarbonUiPalette.TextWarm,
+                UiPalette.TextWarm,
                 outline,
-                1f);
+                0.90f);
 
-            string actionText = CarbonUiSkin.TruncateToWidth(font, GameText.Get(rows[i].ActionLabel), actionW, 1f);
+            string actionText = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(rows[i].ActionLabel), actionW, 1f);
             float textH = font.MeasureString(actionText, TextLayoutOptions.Default, 1f).Height;
             spriteBatch.DrawOutlinedString(
                 font,
                 actionText,
                 new Vector2(actionX, y + MathF.Floor((24f - textH) * 0.5f)),
-                CarbonUiPalette.TextPrimary,
+                UiPalette.TextPrimary,
                 outline,
                 1,
                 1f);

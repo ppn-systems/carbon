@@ -190,7 +190,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
     void global::Carbon.Desktop.Abstractions.World.IWorldCombatView.CopyEquippedSkillSlots(global::System.Span<global::System.UInt16> destination) =>
         this.EquippedSkills.AsSpan(0, global::System.Math.Min(this.EquippedSkills.Length, destination.Length)).CopyTo(destination);
 
-    void global::Carbon.Desktop.Abstractions.World.IWorldCombatView.DrainVfxEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.WorldVfxEvent> destination) => this.Inner.DrainVfxEvents(destination);
+    void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainVfxEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.WorldVfxEvent> destination) => this.Inner.DrainVfxEvents(destination);
 
     global::System.String? global::Carbon.Desktop.Abstractions.World.IWorldCombatView.ResolveMonsterNameKey(global::System.UInt16 archetypeId) => this.Inner.ResolveMonsterNameKey(archetypeId);
 
@@ -201,13 +201,13 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Int32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.GetRepairStationTier(global::Carbon.Contracts.Common.RepairVenue venue) => this.Inner.GetRepairStationTier(venue);
 
-    void global::Carbon.Desktop.Abstractions.World.IWorldCombatView.DrainCombatEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.CombatFeedbackEvent> destination) => this.Inner.DrainCombatEvents(destination);
+    void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainCombatEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.CombatFeedbackEvent> destination) => this.Inner.DrainCombatEvents(destination);
 
-    void global::Carbon.Desktop.Abstractions.World.IWorldCombatView.DrainPropImpactEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.PropImpactEvent> destination) => this.Inner.DrainPropImpactEvents(destination);
+    void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainPropImpactEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.PropImpactEvent> destination) => this.Inner.DrainPropImpactEvents(destination);
 
-    void global::Carbon.Desktop.Abstractions.World.IWorldCombatView.DrainStrikeImpactEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.StrikeImpactEvent> destination) => this.Inner.DrainStrikeImpactEvents(destination);
+    void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainStrikeImpactEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.StrikeImpactEvent> destination) => this.Inner.DrainStrikeImpactEvents(destination);
 
-    void global::Carbon.Desktop.Abstractions.World.IWorldCombatView.DrainItemBreakEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.ItemBreakEvent> destination) => this.Inner.DrainItemBreakEvents(destination);
+    void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainItemBreakEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.ItemBreakEvent> destination) => this.Inner.DrainItemBreakEvents(destination);
 
     void global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.DrainDirtyChunks(global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> destination) => this.Inner.DrainDirtyChunks(destination);
 
@@ -223,7 +223,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Desktop.Abstractions.World.Trading.ITraderSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Trading => this.Inner.Trading;
 
-    void global::Carbon.Desktop.Abstractions.World.IGameplayController.Update(global::System.Double dt, global::System.Numerics.Vector2 moveDir, global::System.Boolean sprint) => this.Inner.Update(dt, moveDir, sprint);
+    void global::Carbon.Desktop.Abstractions.World.IGameplayController.Update(global::System.Double dt, global::System.Numerics.Vector2 moveDir, global::System.Boolean sprint, global::System.Boolean jump) => this.Inner.Update(dt, moveDir, sprint, jump);
 
     void global::Carbon.Desktop.Abstractions.World.IGameplayController.SelectHotbarSlot(global::System.Byte slotIndex) => this.Inner.SelectHotbarSlot(slotIndex);
 
@@ -275,7 +275,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleRest() => this.Inner.TryToggleRest();
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRequestRespawn() => this.Inner.TryRequestRespawn();
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRequestRespawn(global::Carbon.Contracts.Items.RespawnMode mode) => this.Inner.TryRequestRespawn(mode);
 
     global::Carbon.Configuration.Catalog.ConfigCatalog? global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.GameConfig => this.Inner.GameConfig;
 

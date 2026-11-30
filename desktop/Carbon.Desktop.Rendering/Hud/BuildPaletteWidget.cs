@@ -189,7 +189,7 @@ internal sealed class BuildPaletteWidget
 
     public void DrawSkin(
         SpriteBatch spriteBatch,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         IWorldConstructionView construction,
         IWorldInventoryView inventory,
         BuildPaletteState state,
@@ -203,11 +203,11 @@ internal sealed class BuildPaletteWidget
         }
 
         RectangleF panel = ComputePanelBounds(viewportWidth, viewportHeight);
-        skin.DrawCard(spriteBatch, in panel, CarbonUiPalette.BorderOuter, bodyAlpha: 244);
+        skin.DrawCard(spriteBatch, in panel, UiPalette.BorderOuter, bodyAlpha: 244);
 
         // Close button
         RectangleF closeRect = new(panel.X + panel.Width - CloseButtonSize - 8f, panel.Y + 8f, CloseButtonSize, CloseButtonSize);
-        skin.DrawButton(spriteBatch, in closeRect, CarbonUiPalette.DangerFill, CarbonUiPalette.DangerBorder);
+        skin.DrawButton(spriteBatch, in closeRect, UiPalette.DangerFill, UiPalette.DangerBorder);
 
         // Category tabs
         float tabsLeft = panel.X + 10f;
@@ -219,8 +219,8 @@ internal sealed class BuildPaletteWidget
             RectangleF tabRect = new(tabsLeft + (i * (tabWidth + 5f)), tabsY, tabWidth, TabHeight);
             bool active = i < s_categories.Length ? (!state.IsOrdersTabSelected && state.ActiveCategory == s_categories[i]) : state.IsOrdersTabSelected;
             bool hovered = mousePos is { } mp && Contains(tabRect, mp);
-            ColorRgba fill = active ? CarbonUiPalette.SlotSelectedFill : (hovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
-            ColorRgba border = active ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle;
+            ColorRgba fill = active ? UiPalette.SlotSelectedFill : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
+            ColorRgba border = active ? UiPalette.BorderActive : UiPalette.BorderSubtle;
             skin.DrawButton(spriteBatch, in tabRect, fill, border);
         }
 
@@ -234,8 +234,8 @@ internal sealed class BuildPaletteWidget
                 RectangleF rect = new(panel.X + 10f + (i * (orderWidth + 8f)), itemsY + 8f, orderWidth, 46f);
                 bool active = state.ToolMode == s_orderTools[i];
                 bool hovered = mousePos is { } mp && Contains(rect, mp);
-                ColorRgba fill = active ? CarbonUiPalette.SlotSelectedFill : (hovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
-                ColorRgba border = active ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle;
+                ColorRgba fill = active ? UiPalette.SlotSelectedFill : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
+                ColorRgba border = active ? UiPalette.BorderActive : UiPalette.BorderSubtle;
                 skin.DrawButton(spriteBatch, in rect, fill, border);
             }
         }
@@ -255,10 +255,10 @@ internal sealed class BuildPaletteWidget
                 bool selected = state.ToolMode == BuildToolMode.Place && state.SelectedStructure == def.Type;
                 bool hovered = mousePos is { } mp && Contains(slotRect, mp);
                 bool hasHammer = HasRequiredHammer(inventory, def.ToolTier);
-                ColorRgba fill = selected ? CarbonUiPalette.SlotSelectedFill : (hovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill);
+                ColorRgba fill = selected ? UiPalette.SlotSelectedFill : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
                 ColorRgba border = selected
-                    ? CarbonUiPalette.BorderActive
-                    : (hasHammer ? CarbonUiPalette.BorderSubtle : CarbonUiPalette.DangerBorder);
+                    ? UiPalette.BorderActive
+                    : (hasHammer ? UiPalette.BorderSubtle : UiPalette.DangerBorder);
                 skin.DrawSlot(spriteBatch, in slotRect, fill, border);
             }
         }
@@ -273,13 +273,13 @@ internal sealed class BuildPaletteWidget
             skin.DrawButton(
                 spriteBatch,
                 in modeRect,
-                active ? CarbonUiPalette.SlotSelectedFill : (hovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill),
-                active ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
+                active ? UiPalette.SlotSelectedFill : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill),
+                active ? UiPalette.BorderActive : UiPalette.BorderSubtle);
         }
 
         RectangleF rotateRect = new(panel.X + panel.Width - RotateButtonWidth - 10f, controlsY, RotateButtonWidth, ControlBarHeight);
         bool rotateHovered = mousePos is { } rmp && Contains(rotateRect, rmp);
-        skin.DrawButton(spriteBatch, in rotateRect, rotateHovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
+        skin.DrawButton(spriteBatch, in rotateRect, rotateHovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
     }
 
     public void DrawGeometry(
@@ -343,7 +343,7 @@ internal sealed class BuildPaletteWidget
         RectangleF panel = ComputePanelBounds(viewportWidth, viewportHeight);
 
         RectangleF closeRect = new(panel.X + panel.Width - CloseButtonSize - 8f, panel.Y + 8f, CloseButtonSize, CloseButtonSize);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, "X", in closeRect, CarbonUiPalette.TextPrimary, CarbonUiPalette.TextOutline, 0.95f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "X", in closeRect, UiPalette.TextPrimary, UiPalette.TextOutline, 0.95f);
 
         float tabsLeft = panel.X + 10f;
         float tabsY = panel.Y + 8f;
@@ -354,9 +354,9 @@ internal sealed class BuildPaletteWidget
             RectangleF tabRect = new(tabsLeft + (i * (tabWidth + 5f)), tabsY, tabWidth, TabHeight);
             string label = i < s_categories.Length ? GameText.Get(CategoryKey(s_categories[i])) : GameText.Get("build.palette.cat.orders");
             bool active = i < s_categories.Length ? (!state.IsOrdersTabSelected && state.ActiveCategory == s_categories[i]) : state.IsOrdersTabSelected;
-            ColorRgba color = active ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary;
-            string fitted = CarbonUiSkin.TruncateToWidth(font, label, tabRect.Width - 6f, 0.90f);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, fitted, in tabRect, color, CarbonUiPalette.TextOutline, 0.90f);
+            ColorRgba color = active ? UiPalette.TextWarm : UiPalette.TextPrimary;
+            string fitted = NineSliceUiSkin.TruncateToWidth(font, label, tabRect.Width - 6f, 0.90f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, fitted, in tabRect, color, UiPalette.TextOutline, 0.90f);
         }
 
         float itemsY = panel.Y + 46f;
@@ -366,9 +366,9 @@ internal sealed class BuildPaletteWidget
             for (int i = 0; i < s_orderTools.Length; i++)
             {
                 RectangleF rect = new(panel.X + 10f + (i * (orderWidth + 8f)), itemsY + 8f, orderWidth, 46f);
-                string label = CarbonUiSkin.TruncateToWidth(font, GameText.Get(OrderKey(s_orderTools[i])), rect.Width - 10f, 0.95f);
-                ColorRgba color = state.ToolMode == s_orderTools[i] ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary;
-                CarbonUiSkin.DrawCenteredText(spriteBatch, font, label, in rect, color, CarbonUiPalette.TextOutline, 0.95f);
+                string label = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(OrderKey(s_orderTools[i])), rect.Width - 10f, 0.95f);
+                ColorRgba color = state.ToolMode == s_orderTools[i] ? UiPalette.TextWarm : UiPalette.TextPrimary;
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in rect, color, UiPalette.TextOutline, 0.95f);
             }
         }
         else if (construction.StructureDefinitions is { } catalog)
@@ -387,8 +387,8 @@ internal sealed class BuildPaletteWidget
                 if (!HasRequiredHammer(inventory, def.ToolTier))
                 {
                     byte requiredTier = ItemRules.RequiredBuildToolTier(def.ToolTier);
-                    string needHammer = CarbonUiSkin.TruncateToWidth(font, GameText.Format("build.palette.need_hammer", new TextArg("tier", requiredTier)), slotRect.Width - 6f, 0.72f);
-                    CarbonUiSkin.DrawCenteredText(spriteBatch, font, needHammer, new RectangleF(slotRect.X, slotRect.Y + slotRect.Height - 16f, slotRect.Width, 14f), CarbonUiPalette.DangerBorder, CarbonUiPalette.TextOutline, 0.72f);
+                    string needHammer = NineSliceUiSkin.TruncateToWidth(font, GameText.Format("build.palette.need_hammer", new TextArg("tier", requiredTier)), slotRect.Width - 6f, 0.72f);
+                    NineSliceUiSkin.DrawCenteredText(spriteBatch, font, needHammer, new RectangleF(slotRect.X, slotRect.Y + slotRect.Height - 16f, slotRect.Width, 14f), UiPalette.DangerBorder, UiPalette.TextOutline, 0.72f);
                 }
             }
         }
@@ -397,15 +397,15 @@ internal sealed class BuildPaletteWidget
         for (int i = 0; i < s_drawModes.Length; i++)
         {
             RectangleF modeRect = new(panel.X + 10f + (i * (DrawModeButtonWidth + 6f)), controlsY, DrawModeButtonWidth, ControlBarHeight);
-            string label = CarbonUiSkin.TruncateToWidth(font, GameText.Get(DrawModeKey(s_drawModes[i])), modeRect.Width - 8f, 0.85f);
-            ColorRgba color = state.DrawMode == s_drawModes[i] ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary;
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, label, in modeRect, color, CarbonUiPalette.TextOutline, 0.85f);
+            string label = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(DrawModeKey(s_drawModes[i])), modeRect.Width - 8f, 0.85f);
+            ColorRgba color = state.DrawMode == s_drawModes[i] ? UiPalette.TextWarm : UiPalette.TextPrimary;
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in modeRect, color, UiPalette.TextOutline, 0.85f);
         }
 
         RectangleF rotateRect = new(panel.X + panel.Width - RotateButtonWidth - 10f, controlsY, RotateButtonWidth, ControlBarHeight);
         string dir = GameText.Get(DirectionKey(state.Rotation));
-        string rotLabel = CarbonUiSkin.TruncateToWidth(font, GameText.Format("build.palette.rotate", new TextArg("dir", dir)), rotateRect.Width - 8f, 0.85f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, rotLabel, in rotateRect, CarbonUiPalette.TextPrimary, CarbonUiPalette.TextOutline, 0.85f);
+        string rotLabel = NineSliceUiSkin.TruncateToWidth(font, GameText.Format("build.palette.rotate", new TextArg("dir", dir)), rotateRect.Width - 8f, 0.85f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, rotLabel, in rotateRect, UiPalette.TextPrimary, UiPalette.TextOutline, 0.85f);
     }
 
     internal static RectangleF ComputePanelBounds(int viewportWidth, int viewportHeight)

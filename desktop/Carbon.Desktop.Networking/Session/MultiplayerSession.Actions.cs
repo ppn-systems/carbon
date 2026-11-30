@@ -1295,10 +1295,10 @@ public sealed partial class MultiplayerSession
         return true;
     }
 
-    private void SendMoveInputAsync(Vector2 moveDir, bool sprint) =>
-        _ = this.DispatchMoveInputAsync(_clientTick, moveDir, sprint);
+    private void SendMoveInputAsync(Vector2 moveDir, bool sprint, bool jump = false) =>
+        _ = this.DispatchMoveInputAsync(_clientTick, moveDir, sprint, jump);
 
-    private async Task DispatchMoveInputAsync(uint tick, Vector2 moveDir, bool sprint)
+    private async Task DispatchMoveInputAsync(uint tick, Vector2 moveDir, bool sprint, bool jump)
     {
         using PacketScope<EntityMoveInput> lease = PacketFactory<EntityMoveInput>.Acquire();
         EntityMoveInput p = lease.Value;
@@ -1306,6 +1306,7 @@ public sealed partial class MultiplayerSession
         p.DirectionX = moveDir.X;
         p.DirectionY = moveDir.Y;
         p.Sprint = sprint;
+        p.Jump = jump;
         await this.SendGameplayPacketAsync(p, DeliveryMethod.UnreliableSequenced, channel: 1).ConfigureAwait(false);
     }
 
@@ -1461,6 +1462,20 @@ public sealed partial class MultiplayerSession
         await this.SendTcpPacketAsync(p).ConfigureAwait(false);
     }
 
+    /// <summary>Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
+    public Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
+        this.DispatchPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
+
+    private async Task DispatchPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY)
+    {
+        using PacketScope<PortalInteract> lease = PacketFactory<PortalInteract>.Acquire();
+        PortalInteract p = lease.Value;
+        p.TargetWorldId = targetWorldId;
+        p.PortalTileX = portalTileX;
+        p.PortalTileY = portalTileY;
+        await this.SendTcpPacketAsync(p).ConfigureAwait(false);
+    }
+
     private async Task DispatchDoorToggleAsync(int tileX, int tileY)
     {
         using PacketScope<MapDoorToggle> lease = PacketFactory<MapDoorToggle>.Acquire();
@@ -1555,6 +1570,8 @@ public sealed partial class MultiplayerSession
         SkillAnimArchetype.FlameBurst => ActionAnimationKind.FlameBurst,
         SkillAnimArchetype.LightningStrike => ActionAnimationKind.LightningStrike,
         SkillAnimArchetype.GuardAegis => ActionAnimationKind.GuardAegis,
+        SkillAnimArchetype.UnarmedFist or SkillAnimArchetype.BladeEdge or SkillAnimArchetype.StaffFocus or
+        SkillAnimArchetype.BowString or SkillAnimArchetype.AxeCleaver or SkillAnimArchetype.PickaxeStrike or
         SkillAnimArchetype.SelfAura or _ => ActionAnimationKind.SelfAura,
     };
 

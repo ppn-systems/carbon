@@ -23,12 +23,12 @@ internal static class ItemRarityColors
         ItemRarity.Rare => Rare,
         ItemRarity.Epic => Epic,
         ItemRarity.Legendary => Legendary,
-        ItemRarity.Common or _ => CarbonUiPalette.BorderSubtle,
+        ItemRarity.Common or _ => UiPalette.BorderSubtle,
     };
 
     /// <summary>Gets the tooltip title colour of an item of <paramref name="rarity"/>.</summary>
     public static ColorRgba GetTitle(ItemRarity rarity) =>
-        rarity == ItemRarity.Common ? CarbonUiPalette.TextPrimary : GetBorder(rarity);
+        rarity == ItemRarity.Common ? UiPalette.TextPrimary : GetBorder(rarity);
 
     /// <summary>Gets the rarity of <paramref name="itemId"/>, or common when the catalog does not know it.</summary>
     public static ItemRarity GetRarity(ItemRules rules, uint itemId) =>

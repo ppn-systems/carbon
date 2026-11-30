@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
@@ -42,7 +43,8 @@ public static class VectorRigRenderer
         VisualEquipmentLoadout equipment = default,
         IVectorArtStore? art = null,
         RigOverlay overlays = RigOverlay.None,
-        float overlayTime = 0f)
+        float overlayTime = 0f,
+        JumpVisualState jumpPose = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
@@ -50,25 +52,31 @@ public static class VectorRigRenderer
         float drawHeight = targetHeightOverride > 0f ? targetHeightOverride : rig.WorldHeight;
         float uniformScale = drawHeight / rig.DesignHeight;
         bool mirrorX = direction is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
-        float sx = mirrorX ? -uniformScale : uniformScale;
-        float sy = uniformScale;
+        Vector2 stretch = jumpPose.IsActive ? JumpPoseCompositor.ComputeStretchScale(in jumpPose) : Vector2.One;
+        float sx = (mirrorX ? -uniformScale : uniformScale) * stretch.X;
+        float sy = uniformScale * stretch.Y;
 
         bool isNorth = direction == Direction8.North;
         bool isSide = direction is Direction8.East or Direction8.West or Direction8.SouthEast or Direction8.SouthWest or Direction8.NorthEast or Direction8.NorthWest;
         bool isSouth = !isNorth && !isSide;
         bool isModularHuman = rig.SupportsModularHuman || string.Equals(rig.Id, "base_hero", StringComparison.OrdinalIgnoreCase);
+        bool hasEquippedArmor = equipment.HeadId != 0 || equipment.ChestId != 0 || equipment.LegsId != 0 || equipment.FeetId != 0;
         CharacterPalette look = palette ?? CharacterPalette.Default;
 
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
         rig.EvaluatePose(clipName, "idle", timeOrNormalizedProgress, isNormalized, bones);
+        if (jumpPose.IsActive)
+        {
+            JumpPoseCompositor.ApplyPoseOverlay(bones, in jumpPose, isSide, isNorth);
+        }
 
         // If North-facing, draw item behind torso first; render non-cape shapes, then promote Cape back shapes on top of torso.
         if (isNorth && equippedItem is not null)
         {
-            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel);
+            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y);
         }
 
-        if (isModularHuman && !isNorth && equipment.ChestId != 0)
+        if ((isModularHuman || hasEquippedArmor) && !isNorth && equipment.ChestId != 0)
         {
             ModularCharacterOverlays.DrawEquippedBackCape(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: false, equipment.ChestId, art, hitFlash);
         }
@@ -84,7 +92,7 @@ public static class VectorRigRenderer
             DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman);
         }
 
-        if (isModularHuman)
+        if (isModularHuman || hasEquippedArmor)
         {
             ModularCharacterOverlays.DrawLegAndFootArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment, art, hitFlash);
             ModularCharacterOverlays.DrawChestAndArmArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment.ChestId, art, hitFlash);
@@ -93,13 +101,17 @@ public static class VectorRigRenderer
                 ModularCharacterOverlays.DrawEquippedBackCape(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: true, equipment.ChestId, art, hitFlash);
             }
 
-            ModularCharacterOverlays.DrawFaceAndHair(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, isSouth, isSide, isNorth, in look, equipment.HeadId, hitFlash);
+            if (isModularHuman)
+            {
+                ModularCharacterOverlays.DrawFaceAndHair(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, isSouth, isSide, isNorth, in look, equipment.HeadId, hitFlash);
+            }
+
             ModularCharacterOverlays.DrawHeadArmor(batch, rig, in bones[(int)VectorBoneId.Headgear], footPosition, sx, sy, isSouth, isNorth, equipment.HeadId, art, hitFlash);
         }
 
         if (!isNorth && equippedItem is not null)
         {
-            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel);
+            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y);
         }
 
         if ((overlays & RigOverlay.NightGlow) != 0)
@@ -277,14 +289,16 @@ public static class VectorRigRenderer
         in BonePose frontArmPose,
         in ActionState action,
         float swingTimer,
-        byte weaponUpgradeLevel = 0)
+        byte weaponUpgradeLevel = 0,
+        float stretchX = 1f,
+        float stretchY = 1f)
     {
         if (!item.IsHeldVisible && !action.IsActive)
         {
             return;
         }
 
-        HeldItemPose held = ComputeHeldItemPose(rig, item, footPos, dir8, uniformScale, mirrorX, in frontArmPose, in action, swingTimer);
+        HeldItemPose held = ComputeHeldItemPose(rig, item, footPos, dir8, uniformScale, mirrorX, in frontArmPose, in action, swingTimer, stretchX, stretchY);
         float totalRot = held.Rotation;
         float itemScale = held.Scale;
         Vector2 itemCenter = held.Center;
@@ -344,6 +358,8 @@ public static class VectorRigRenderer
     /// <param name="frontArmPose">Evaluated front-arm bone.</param>
     /// <param name="action">Active action.</param>
     /// <param name="swingTimer">Legacy swing seconds when no action is active.</param>
+    /// <param name="stretchX">Horizontal squash-and-stretch multiplier.</param>
+    /// <param name="stretchY">Vertical squash-and-stretch multiplier.</param>
     /// <returns>The held item pose.</returns>
     internal static HeldItemPose ComputeHeldItemPose(
         CompiledVectorRig rig,
@@ -354,9 +370,11 @@ public static class VectorRigRenderer
         bool mirrorX,
         in BonePose frontArmPose,
         in ActionState action,
-        float swingTimer)
+        float swingTimer,
+        float stretchX = 1f,
+        float stretchY = 1f)
     {
-        Vector2 handWorld = ComputeHand(rig, footPos, dir8, uniformScale, mirrorX, in frontArmPose);
+        Vector2 handWorld = ComputeHand(rig, footPos, dir8, uniformScale, mirrorX, in frontArmPose, stretchX, stretchY);
 
         Vector2 dirVec = action.IsActive && action.AimDirection.LengthSquared() > 1e-4f
             ? action.AimDirection
@@ -427,8 +445,18 @@ public static class VectorRigRenderer
     /// <param name="uniformScale">Rig scale.</param>
     /// <param name="mirrorX">Whether the rig is mirrored (facing west).</param>
     /// <param name="frontArmPose">Evaluated front-arm bone.</param>
+    /// <param name="stretchX">Horizontal squash-and-stretch multiplier.</param>
+    /// <param name="stretchY">Vertical squash-and-stretch multiplier.</param>
     /// <returns>Hand position.</returns>
-    internal static Vector2 ComputeHand(CompiledVectorRig rig, Vector2 footPos, Direction8 dir8, float uniformScale, bool mirrorX, in BonePose frontArmPose)
+    internal static Vector2 ComputeHand(
+        CompiledVectorRig rig,
+        Vector2 footPos,
+        Direction8 dir8,
+        float uniformScale,
+        bool mirrorX,
+        in BonePose frontArmPose,
+        float stretchX = 1f,
+        float stretchY = 1f)
     {
         Vector2 baseGrip = dir8 == Direction8.North
             ? rig.NorthGrip
@@ -441,8 +469,8 @@ public static class VectorRigRenderer
         float handLocalX = armPivot.X + rotatedRel.X + frontArmPose.Dx;
         float handLocalY = armPivot.Y + rotatedRel.Y + frontArmPose.Dy;
         return new Vector2(
-            footPos.X + (handLocalX * (mirrorX ? -uniformScale : uniformScale)),
-            footPos.Y + (handLocalY * uniformScale));
+            footPos.X + (handLocalX * (mirrorX ? -uniformScale : uniformScale) * stretchX),
+            footPos.Y + (handLocalY * uniformScale * stretchY));
     }
 
     private static float WrapAngle(float radians)

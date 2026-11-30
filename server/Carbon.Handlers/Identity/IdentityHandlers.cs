@@ -351,6 +351,9 @@ public sealed partial class IdentityHandlers
             reply.Traits = result.Traits;
             reply.UnlockedSkillMask = result.UnlockedSkillMask;
             reply.ProgressionBlob = result.ProgressionBlob is { Length: > 0 } blob ? blob : ReadOnlyMemory<byte>.Empty;
+            reply.WorldId = result.WorldId;
+            reply.WorldKind = result.WorldKind;
+            reply.GeneratorKind = result.GeneratorKind;
             return sender.ReplyAsync(reply, ct).DisposeOnCompletionAsync(lease);
         }
         catch

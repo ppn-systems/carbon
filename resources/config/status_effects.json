@@ -49,6 +49,8 @@
     { "monster": "crimson_overlord", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
     { "monster": "glacial_titan", "effect": "frostbite", "chance": 0.7, "level": 3 },
     { "monster": "glacial_titan", "effect": "slowed", "chance": 0.5, "level": 2 },
-    { "monster": "glacial_titan", "effect": "stunned", "chance": 1, "minDamageFraction": 0.14 }
+    { "monster": "glacial_titan", "effect": "stunned", "chance": 1, "minDamageFraction": 0.14 },
+    { "monster": "death_knight", "effect": "frostbite", "chance": 0.25 },
+    { "monster": "death_knight", "effect": "weakness", "chance": 0.2 }
   ]
 }

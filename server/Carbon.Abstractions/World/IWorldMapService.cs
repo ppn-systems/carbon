@@ -78,4 +78,7 @@ public interface IWorldMapService
 
     /// <summary>Queues granting or revoking shared building and door access for another character by name (ADR-046 D1/D3).</summary>
     ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow);
+
+    /// <summary>Attempts to board a world portal or Skyhaven balloon dock to transfer to <paramref name="targetWorldId"/> (ADR-050).</summary>
+    ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(ulong connectionId, string targetWorldId, int portalTileX, int portalTileY);
 }

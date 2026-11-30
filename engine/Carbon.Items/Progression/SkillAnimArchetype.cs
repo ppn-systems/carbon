@@ -31,4 +31,22 @@ public enum SkillAnimArchetype : byte
 
     /// <summary>Protective shield / war-haste aura.</summary>
     GuardAegis = 8,
+
+    /// <summary>Passive unarmed fist mastery glyph.</summary>
+    UnarmedFist = 9,
+
+    /// <summary>Passive sword mastery glyph.</summary>
+    BladeEdge = 10,
+
+    /// <summary>Passive magic staff mastery glyph.</summary>
+    StaffFocus = 11,
+
+    /// <summary>Passive bow mastery glyph.</summary>
+    BowString = 12,
+
+    /// <summary>Passive woodcutting axe mastery glyph.</summary>
+    AxeCleaver = 13,
+
+    /// <summary>Passive mining pickaxe mastery glyph.</summary>
+    PickaxeStrike = 14,
 }

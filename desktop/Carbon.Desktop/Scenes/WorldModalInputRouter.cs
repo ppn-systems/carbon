@@ -131,6 +131,10 @@ internal sealed class WorldModalInputRouter(
         {
             hud.ScrollForge(scrollSlotDelta);
         }
+        else if (hudState.Trader is { } trader)
+        {
+            hud.ScrollTradeStock(scrollSlotDelta, trader.ItemIds.Length);
+        }
         else if (hudState.ShowWorldMapModal)
         {
             _ = hud.HandleWorldMapScroll(-scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
@@ -165,6 +169,20 @@ internal sealed class WorldModalInputRouter(
                 hudState.ReturnToInventoryOnClose = true;
                 hudState.ActivePlayerTab = PlayerModalTab.Character;
             }
+            else if (input.LeftClickPressed &&
+                     hud.TryHitTestInventorySkillsButton(mouseScreen, windowWidth, windowHeight))
+            {
+                if (hudState.HasAccessibleClassSkills(session))
+                {
+                    inventoryInput.ResetDragState();
+                    hudState.ReturnToInventoryOnClose = true;
+                    hudState.ActivePlayerTab = PlayerModalTab.Skills;
+                }
+                else
+                {
+                    hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"));
+                }
+            }
             else
             {
                 inventoryInput.HandleTabInput(in input, windowWidth, windowHeight);
@@ -176,15 +194,7 @@ internal sealed class WorldModalInputRouter(
             {
                 if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
                 {
-                    if (hudState.ReturnToInventoryOnClose)
-                    {
-                        hudState.ReturnToInventoryOnClose = false;
-                        hudState.ActivePlayerTab = PlayerModalTab.Inventory;
-                    }
-                    else
-                    {
-                        hudState.ShowPlayerModal = false;
-                    }
+                    CloseOrReturnFromPopupTab(hudState);
                 }
                 else if (hud.TryHitTestCharacterBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
                 {
@@ -203,7 +213,12 @@ internal sealed class WorldModalInputRouter(
             {
                 if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
                 {
-                    hudState.ShowPlayerModal = false;
+                    CloseOrReturnFromPopupTab(hudState);
+                }
+                else if (hud.TryHitTestSkillsBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
+                {
+                    hudState.ReturnToInventoryOnClose = false;
+                    hudState.ActivePlayerTab = PlayerModalTab.Inventory;
                 }
                 else if (hud.TryHitTestSkillUpgrade(session, mouseScreen, windowWidth, windowHeight, out ushort skillId))
                 {
@@ -282,6 +297,19 @@ internal sealed class WorldModalInputRouter(
         if (inventoryInput.CarriedSlot >= afterDrop.Length || afterDrop[inventoryInput.CarriedSlot].Quantity <= 1)
         {
             inventoryInput.ResetDragState();
+        }
+    }
+
+    private static void CloseOrReturnFromPopupTab(HudUiState hudState)
+    {
+        if (hudState.ReturnToInventoryOnClose)
+        {
+            hudState.ReturnToInventoryOnClose = false;
+            hudState.ActivePlayerTab = PlayerModalTab.Inventory;
+        }
+        else
+        {
+            hudState.ShowPlayerModal = false;
         }
     }
 }

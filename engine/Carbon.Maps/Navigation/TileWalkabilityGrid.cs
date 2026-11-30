@@ -21,11 +21,11 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 {
     private readonly ChunkWorld2D _world;
     private readonly ConcurrentDictionary<(int X, int Y), RampDirection> _ramps = new();
-    private readonly Func<int, int, byte> _heightQuery;
-    private readonly Func<int, int, bool> _waterQuery;
     private readonly Func<int, int, byte> _heightLevelQuery;
     private readonly Func<int, int, RampDirection> _rampQuery;
-    private readonly WaterBoundGrid?[] _waterGrids = new WaterBoundGrid?[32];
+    private readonly MaskedGrid?[] _waterGrids = new MaskedGrid?[32];
+    private MaskedGrid? _landJumperGrid;
+    private MaskedGrid? _swimmerJumperGrid;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TileWalkabilityGrid"/> class.
@@ -35,9 +35,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
 
-        // Cached once: creating these lambdas per GetRamp/CanTraverse call allocated on every collision query.
-        _heightQuery = (x, y) => _world.PeekTileAtWorld(x, y).HeightLevel;
-        _waterQuery = (x, y) => _world.PeekTileAtWorld(x, y).Biome is BiomeType.DeepOcean or BiomeType.ShallowWater;
+        // Cached once: creating these delegates per CanTraverse call allocated on every collision query.
         _heightLevelQuery = this.GetHeightLevel;
         _rampQuery = this.GetRamp;
     }
@@ -58,29 +56,10 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     }
 
     /// <summary>
-    /// Queries the ramp direction registered on the specified tile, resolving procedural ramps if not manually placed.
+    /// Queries any explicit ramp registered on the specified tile (procedural cliff stairs are retired per ADR-049).
     /// </summary>
-    public RampDirection GetRamp(int worldTileX, int worldTileY)
-    {
-        if (_ramps.TryGetValue((worldTileX, worldTileY), out RampDirection direction))
-        {
-            return direction;
-        }
-
-        MapTile tile = _world.PeekTileAtWorld(worldTileX, worldTileY);
-        if (tile.HeightLevel == 0 || tile.Biome is BiomeType.DeepOcean or BiomeType.ShallowWater)
-        {
-            return RampDirection.None;
-        }
-
-        return TopographyRules.ResolveProceduralRamp(
-            worldTileX,
-            worldTileY,
-            tile.HeightLevel,
-            _heightQuery,
-            _waterQuery,
-            IsRiverside(_world.Generator.GetRiverDistance(worldTileX, worldTileY)));
-    }
+    public RampDirection GetRamp(int worldTileX, int worldTileY) =>
+        _ramps.TryGetValue((worldTileX, worldTileY), out RampDirection direction) ? direction : RampDirection.None;
 
     /// <inheritdoc/>
     public byte GetHeightLevel(int worldTileX, int worldTileY) =>
@@ -155,13 +134,20 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     /// <inheritdoc/>
     public ITileWalkabilityGrid ForTerrainMask(uint terrainMask)
     {
-        if (!TerrainMask.IsWaterBound(terrainMask))
+        if (TerrainMask.IsWaterBound(terrainMask))
         {
-            return this;
+            int key = (int)((terrainMask & TerrainMask.WaterTiers) >> 24);
+            return _waterGrids[key] ??= new MaskedGrid(this, (terrainMask & TerrainMask.WaterTiers) | TerrainMask.Grounded);
         }
 
-        int key = (int)((terrainMask & TerrainMask.WaterTiers) >> 24);
-        return _waterGrids[key] ??= new WaterBoundGrid(this, terrainMask & TerrainMask.WaterTiers);
+        if (TerrainMask.IsJumping(terrainMask))
+        {
+            return TerrainMask.CanSwim(terrainMask)
+                ? (_swimmerJumperGrid ??= new MaskedGrid(this, ~(TerrainMask.DeepWater | TerrainMask.Grounded)))
+                : (_landJumperGrid ??= new MaskedGrid(this, uint.MaxValue & ~TerrainMask.Grounded));
+        }
+
+        return this;
     }
 
     /// <inheritdoc/>
@@ -227,6 +213,20 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 
         if (fromHeight != toHeight)
         {
+            if (Math.Abs(fromHeight - toHeight) <= 1 && TerrainMask.IsJumping(terrainMask))
+            {
+                if (dx != 0 && dy != 0)
+                {
+                    byte h1 = this.GetHeightLevel(fromX + dx, fromY);
+                    byte h2 = this.GetHeightLevel(fromX, fromY + dy);
+                    bool side1Clear = Math.Abs(h1 - fromHeight) <= 1 && Math.Abs(h1 - toHeight) <= 1;
+                    bool side2Clear = Math.Abs(h2 - fromHeight) <= 1 && Math.Abs(h2 - toHeight) <= 1;
+                    return side1Clear || side2Clear;
+                }
+
+                return true;
+            }
+
             return CliffAutotiler.CanStepAcross(
                 fromX,
                 fromY,
@@ -265,11 +265,8 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             !_world.Buildings.TryGetStructure(x, y, out _);
     }
 
-    // Dry river bank close to the channel (width-scaled distance just outside the water threshold).
-    private static bool IsRiverside(float riverDistance) => riverDistance is > WorldConstants.RiverChannel and <= 4.0f;
-
-    /// <summary>The grid as a water creature sees it: only its own depth tiers are open (ADR-032 D14).</summary>
-    private sealed class WaterBoundGrid(TileWalkabilityGrid grid, uint terrainMask) : ITileWalkabilityGrid
+    /// <summary>The grid filtered to a specific collider mask (water tiers and/or jump traversal).</summary>
+    private sealed class MaskedGrid(TileWalkabilityGrid grid, uint terrainMask) : ITileWalkabilityGrid
     {
         public TileWalkability GetWalkability(int worldTileX, int worldTileY) =>
             grid.IsOpen(worldTileX, worldTileY, terrainMask) ? TileWalkability.WalkableNormal : TileWalkability.Impassable;

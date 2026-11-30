@@ -210,7 +210,7 @@ internal sealed class StatusEffectStripWidget
         _panel = StatusEffectStripLayout.Panel(height, viewportWidth, this.ShowMinimap);
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, IWorldCombatView world, int viewportWidth)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldCombatView world, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(world);
@@ -221,16 +221,16 @@ internal sealed class StatusEffectStripWidget
         {
             RectangleF rect = StatusEffectStripLayout.Icon(i, viewportWidth, this.ShowMinimap);
             bool buff = catalog.TryGet(effects[i].EffectId, out StatusEffectDefinition def) && def.Category == StatusCategory.Buff;
-            skin.DrawInset(spriteBatch, rect, CarbonUiPalette.WindowFill, buff ? s_buffFrame : s_debuffFrame);
+            skin.DrawInset(spriteBatch, rect, UiPalette.WindowFill, buff ? s_buffFrame : s_debuffFrame);
         }
 
         if (this.IsPanelOpen)
         {
-            skin.DrawCard(spriteBatch, _panel, CarbonUiPalette.BorderOuter, bodyAlpha: 240);
+            skin.DrawCard(spriteBatch, _panel, UiPalette.BorderOuter, bodyAlpha: 240);
         }
         else if (_tooltipText is not null)
         {
-            skin.DrawInset(spriteBatch, _tooltipBox, CarbonUiPalette.WindowFill, CarbonUiPalette.BorderOuter);
+            skin.DrawInset(spriteBatch, _tooltipBox, UiPalette.WindowFill, UiPalette.BorderOuter);
         }
     }
 
@@ -271,7 +271,7 @@ internal sealed class StatusEffectStripWidget
         BitmapFont uiFont = fonts.Ui;
         IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
         StatusEffectCatalog catalog = world.StatusEffectDefinitions;
-        ColorRgba outline = CarbonUiPalette.TextOutline;
+        ColorRgba outline = UiPalette.TextOutline;
         int count = Math.Min(_count, effects.Count);
         Span<char> stack = stackalloc char[4];
         for (int i = 0; i < count; i++)
@@ -281,26 +281,28 @@ internal sealed class StatusEffectStripWidget
             if (effect.Stacks > 1)
             {
                 _ = effect.Stacks.TryFormat(stack, out int written, provider: System.Globalization.CultureInfo.InvariantCulture);
-                spriteBatch.DrawOutlinedString(numericFont, stack[..written], new Vector2(rect.X + rect.Width - 9f, rect.Y + 1f), CarbonUiPalette.TextPrimary, outline, 1, 0.85f);
+                ReadOnlySpan<char> stackSpan = stack[..written];
+                float stackW = numericFont.MeasureString(stackSpan, TextLayoutOptions.Default, 0.72f).Width;
+                spriteBatch.DrawOutlinedString(numericFont, stackSpan, new Vector2(rect.X + rect.Width - stackW - 2f, rect.Y + 1f), UiPalette.TextPrimary, outline, 1, 0.72f);
             }
 
             if (this.IconNumeral(in effect) is { } numeral)
             {
                 // Top left: the stack count keeps the top right and the countdown the bottom left.
-                spriteBatch.DrawOutlinedString(numericFont, numeral, new Vector2(rect.X + 2f, rect.Y + 1f), s_ring, outline, 1, 0.8f);
+                spriteBatch.DrawOutlinedString(numericFont, numeral, new Vector2(rect.X + 2f, rect.Y + 1f), s_ring, outline, 1, 0.70f);
             }
 
             if (effect.IsTimed)
             {
                 string countdown = DurationTextFormatter.FormatShort(_countdowns[i], effect.RemainingSeconds);
                 // The next row (or the toasts) sits right under each icon, so the countdown goes inside it, bottom left.
-                spriteBatch.DrawOutlinedString(numericFont, countdown, new Vector2(rect.X + 2f, rect.Y + rect.Height - 13f), CarbonUiPalette.TextPrimary, outline, 1, 0.75f);
+                spriteBatch.DrawOutlinedString(numericFont, countdown, new Vector2(rect.X + 2f, rect.Y + rect.Height - 11f), UiPalette.TextPrimary, outline, 1, 0.68f);
             }
         }
 
         if (!this.IsPanelOpen && _tooltipText is not null)
         {
-            spriteBatch.DrawOutlinedString(numericFont, _tooltipText, new Vector2(_tooltipBox.X + 8f, _tooltipBox.Y + 5f), CarbonUiPalette.TextPrimary, outline, 1, 1f);
+            spriteBatch.DrawOutlinedString(numericFont, _tooltipText, new Vector2(_tooltipBox.X + 8f, _tooltipBox.Y + 5f), UiPalette.TextPrimary, outline, 1, 1f);
         }
 
         if (this.IsPanelOpen && catalog.TryGet(this.SelectedEffectId, out StatusEffectDefinition def))
@@ -442,21 +444,19 @@ internal sealed class StatusEffectStripWidget
 
     private void DrawPanelText(SpriteBatch spriteBatch, BitmapFont uiFont, BitmapFont numericFont, StatusEffectDefinition def)
     {
-        ColorRgba outline = CarbonUiPalette.TextOutline;
+        ColorRgba outline = UiPalette.TextOutline;
         float x = _panel.X + PanelPadding;
         float y = _panel.Y + PanelPadding;
         ColorRgba titleColor = def.Category == StatusCategory.Buff ? s_buffFrame : s_debuffFrame;
         spriteBatch.DrawOutlinedString(numericFont, _panelTitle, new Vector2(x, y), titleColor, outline, 1, 1.15f);
         y += 24f;
         float textWidth = _panel.Width - (PanelPadding * 2f);
-        spriteBatch.DrawOutlinedString(uiFont, _descriptions.Text(def.Key, def.Key), new Vector2(x, y), new TextLayoutOptions(textWidth, wordWrap: true), CarbonUiPalette.TextPrimary, outline, 1, 1f);
+        spriteBatch.DrawOutlinedString(uiFont, _descriptions.Text(def.Key, def.Key), new Vector2(x, y), new TextLayoutOptions(textWidth, wordWrap: true), UiPalette.TextPrimary, outline, 1, 1f);
         y += _descriptionHeight + 8f;
         for (int i = 0; i < _panelLines.Count; i++)
         {
-            spriteBatch.DrawOutlinedString(numericFont, _panelLines[i], new Vector2(x, y), CarbonUiPalette.TextPrimary, outline, 1, 1f);
+            spriteBatch.DrawOutlinedString(numericFont, _panelLines[i], new Vector2(x, y), UiPalette.TextPrimary, outline, 1, 1f);
             y += LineHeight;
         }
-
-        spriteBatch.DrawOutlinedString(uiFont, GameText.Get("status_effects.close_hint"), new Vector2(x, y), s_dimText, outline, 1, 0.9f);
     }
 }

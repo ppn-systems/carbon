@@ -15,7 +15,7 @@ internal static class EnhancementTierStyles
     /// <summary>Highest enhancement level with its own badge string.</summary>
     public const byte MaxLevel = 10;
 
-    private static readonly EnhancementTierStyle s_none = new(0, 0, 0, string.Empty, CarbonUiPalette.SlotFill, CarbonUiPalette.TextWarm, default, false);
+    private static readonly EnhancementTierStyle s_none = new(0, 0, 0, string.Empty, UiPalette.SlotFill, UiPalette.TextWarm, default, false);
 
     /// <summary>Tier rows in ascending level order (data, not scattered constants).</summary>
     private static readonly EnhancementTierStyle[] s_tiers =

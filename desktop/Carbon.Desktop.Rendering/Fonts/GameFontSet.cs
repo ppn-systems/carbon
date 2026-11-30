@@ -19,19 +19,28 @@ public sealed class GameFontSet : IDisposable
         this.Display = shared;
         this.Arcane = shared;
         this.Numeric = shared;
+        this.DisplayTitle = shared;
     }
 
     /// <summary>Initializes a new instance with distinct role-specific baked fonts.</summary>
     public GameFontSet(BitmapFont ui, BitmapFont display, BitmapFont arcane, BitmapFont numeric)
+        : this(ui, display, arcane, numeric, display)
+    {
+    }
+
+    /// <summary>Initializes a new instance with distinct role-specific baked fonts plus a crisp 3x display title font.</summary>
+    public GameFontSet(BitmapFont ui, BitmapFont display, BitmapFont arcane, BitmapFont numeric, BitmapFont displayTitle)
     {
         ArgumentNullException.ThrowIfNull(ui);
         ArgumentNullException.ThrowIfNull(display);
         ArgumentNullException.ThrowIfNull(arcane);
         ArgumentNullException.ThrowIfNull(numeric);
+        ArgumentNullException.ThrowIfNull(displayTitle);
         this.Ui = ui;
         this.Display = display;
         this.Arcane = arcane;
         this.Numeric = numeric;
+        this.DisplayTitle = displayTitle;
     }
 
     /// <summary>Gets the primary UI font (<c>Inter</c>).</summary>
@@ -45,6 +54,9 @@ public sealed class GameFontSet : IDisposable
 
     /// <summary>Gets the condensed combat/stats numeric font (<c>Roboto Condensed</c>).</summary>
     public BitmapFont Numeric { get; }
+
+    /// <summary>Gets the high-resolution display title font (<c>Cinzel</c> baked for 3x title rendering).</summary>
+    public BitmapFont DisplayTitle { get; }
 
     /// <summary>Resolves the <see cref="BitmapFont"/> mapped to <paramref name="role"/>.</summary>
     public BitmapFont Resolve(GameFontRole role) => role switch
@@ -72,6 +84,14 @@ public sealed class GameFontSet : IDisposable
         if (!ReferenceEquals(this.Numeric, this.Ui) && !ReferenceEquals(this.Numeric, this.Display) && !ReferenceEquals(this.Numeric, this.Arcane))
         {
             this.Numeric.Dispose();
+        }
+
+        if (!ReferenceEquals(this.DisplayTitle, this.Ui) &&
+            !ReferenceEquals(this.DisplayTitle, this.Display) &&
+            !ReferenceEquals(this.DisplayTitle, this.Arcane) &&
+            !ReferenceEquals(this.DisplayTitle, this.Numeric))
+        {
+            this.DisplayTitle.Dispose();
         }
     }
 }

@@ -40,26 +40,31 @@ public sealed partial class AuthoritativeWorld
             string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
             if (!_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position))
             {
-                ItemSlot loot = new(meta.DropItemId, Math.Max(1, meta.DropQuantity));
-                this.SpawnGroundLootLocked(position, in loot);
-
-                MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(meta.ArchetypeId);
                 DeterministicRandom dropRandom = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick, monsterNetworkId);
-                float roll = dropRandom.NextFloat();
-                if (spec.SecondaryDropItemId != 0U && spec.SecondaryDropQuantity > 0 && roll < spec.SecondaryDropChance)
+                MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(meta.ArchetypeId);
+                bool isBossFallback = spec.ArchetypeId is WorldActorCatalog.SlimeKing or WorldActorCatalog.OrcWarlord
+                    or WorldActorCatalog.AbyssLeviathan or WorldActorCatalog.CrimsonOverlord or WorldActorCatalog.GlacialTitan;
+                if (_commerce.ShouldDropFallbackLoot(attacker.Level, meta.Level, isBossFallback, ref dropRandom))
                 {
-                    ItemSlot secondaryLoot = new(spec.SecondaryDropItemId, spec.SecondaryDropQuantity);
-                    this.SpawnGroundLootLocked(position + new Vector2(10f, 4f), in secondaryLoot);
-                }
+                    ItemSlot loot = new(meta.DropItemId, Math.Max(1, meta.DropQuantity));
+                    this.SpawnGroundLootLocked(position, in loot);
 
-                float rareRoll = dropRandom.NextFloat();
-                if (spec.RareDropItemId != 0U && rareRoll < spec.RareDropChance)
-                {
-                    float dur = _itemRules.Items.TryGet(spec.RareDropItemId, out ItemArchetype? rareDef)
-                        ? rareDef.MaxDurability
-                        : 0f;
-                    ItemSlot rareLoot = new(spec.RareDropItemId, 1, 0, dur);
-                    this.SpawnGroundLootLocked(position + new Vector2(-10f, 6f), in rareLoot);
+                    float roll = dropRandom.NextFloat();
+                    if (spec.SecondaryDropItemId != 0U && spec.SecondaryDropQuantity > 0 && roll < spec.SecondaryDropChance)
+                    {
+                        ItemSlot secondaryLoot = new(spec.SecondaryDropItemId, spec.SecondaryDropQuantity);
+                        this.SpawnGroundLootLocked(position + new Vector2(10f, 4f), in secondaryLoot);
+                    }
+
+                    float rareRoll = dropRandom.NextFloat();
+                    if (spec.RareDropItemId != 0U && rareRoll < spec.RareDropChance)
+                    {
+                        float dur = _itemRules.Items.TryGet(spec.RareDropItemId, out ItemArchetype? rareDef)
+                            ? rareDef.MaxDurability
+                            : 0f;
+                        ItemSlot rareLoot = new(spec.RareDropItemId, 1, 0, dur);
+                        this.SpawnGroundLootLocked(position + new Vector2(-10f, 6f), in rareLoot);
+                    }
                 }
             }
             else
@@ -70,6 +75,28 @@ public sealed partial class AuthoritativeWorld
                 {
                     Vector2 offset = new((r - 0.5f) * 14f, (r % 2 == 0 ? 1 : -1) * 10f);
                     _ = _commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId + (ulong)(r + 1), position + offset);
+                }
+            }
+
+            // Ultra-low chance (0.15%, scaled by level-difference penalty) to drop one of the monster's equipped items.
+            MonsterEquipmentLoadout equippedLoadout = new(meta.HeadId, meta.ChestId, meta.LegsId, meta.FeetId, meta.WeaponId, meta.WeaponUpgrade, 0f, 0f, 0f);
+            if (equippedLoadout.HasAny)
+            {
+                DeterministicRandom gearDropRng = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick + 17UL, monsterNetworkId);
+                bool isBossActor = meta.ArchetypeId is WorldActorCatalog.SlimeKing or WorldActorCatalog.OrcWarlord
+                    or WorldActorCatalog.AbyssLeviathan or WorldActorCatalog.CrimsonOverlord or WorldActorCatalog.GlacialTitan;
+                float keepMult = _commerce.ShouldDropFallbackLoot(attacker.Level, meta.Level, isBossActor, ref gearDropRng) ? 1f : 0f;
+                if (keepMult > 0f && gearDropRng.NextFloat() < MonsterEquipmentPolicy.EquippedItemDropChance)
+                {
+                    uint droppedItemId = MonsterEquipmentPolicy.PickRandomEquippedItem(in equippedLoadout, ref gearDropRng);
+                    if (droppedItemId != 0U)
+                    {
+                        float dur = _itemRules.Items.TryGet(droppedItemId, out ItemArchetype? droppedDef)
+                            ? droppedDef.MaxDurability
+                            : 0f;
+                        ItemSlot gearLoot = new(droppedItemId, 1, 0, dur);
+                        this.SpawnGroundLootLocked(position + new Vector2(8f, -6f), in gearLoot);
+                    }
                 }
             }
 

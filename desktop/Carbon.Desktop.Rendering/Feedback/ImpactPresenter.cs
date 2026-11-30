@@ -49,7 +49,7 @@ public sealed class ImpactPresenter
     /// <param name="dt">Frame seconds.</param>
     /// <param name="options">Impact settings.</param>
     /// <param name="particles">Particle sink for impact bursts, or <see langword="null"/>.</param>
-    public void Update(IWorldCombatView world, float dt, ImpactFeelOptions options, IImpactParticleSink? particles = null)
+    public void Update(IWorldReadModel world, float dt, ImpactFeelOptions options, IImpactParticleSink? particles = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         _scratch.Clear();

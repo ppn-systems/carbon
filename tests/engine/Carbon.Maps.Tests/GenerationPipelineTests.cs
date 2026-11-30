@@ -13,14 +13,50 @@ namespace Carbon.Maps.Tests;
 
 public sealed class GenerationPipelineTests
 {
-    // Pins tiles, props and landmarks over 81 scattered chunks plus 90k pure samples (generator version 26: sparser
-    // mineral veins and stray field boulders). Every generated field is hashed by value, never a record's GetHashCode.
+    // Pins tiles, props and landmarks over 81 scattered chunks plus 90k pure samples (generator version 29: rebalanced
+    // tree, ore, and boulder durability for slower harvesting). Every generated field is hashed by value, never a record's GetHashCode.
     // Update it only together with GeneratorVersion.
-    private const ulong GoldenWorldFingerprint = 4054407248313787377UL;
+    private const ulong GoldenWorldFingerprint = 14900680514204117899UL;
 
     [Fact]
     public void Generate_WorldFingerprint_IsStable() =>
         Assert.Equal(GoldenWorldFingerprint, WorldFingerprint(new ProceduralWorldGenerator(42UL)));
+
+    [Fact]
+    public void Generate_CliffEdges_MaintainOneTileClearanceFromTreesAndSolidProps()
+    {
+        ProceduralWorldGenerator generator = new(1337UL);
+        ElevationStage elevation = new(1337UL);
+        for (int cy = -2; cy <= 2; cy++)
+        {
+            for (int cx = -2; cx <= 2; cx++)
+            {
+                Chunk2D chunk = generator.GenerateChunk(cx, cy);
+                int originX = cx * Chunk2D.Size;
+                int originY = cy * Chunk2D.Size;
+                for (int i = 0; i < chunk.Props.Count; i++)
+                {
+                    MapProp prop = chunk.Props[i];
+                    if (prop.Category != PropCategory.Flora && !prop.IsSolid)
+                    {
+                        continue;
+                    }
+
+                    int wx = originX + prop.LocalTileX;
+                    int wy = originY + prop.LocalTileY;
+                    byte center = chunk.GetTile(prop.LocalTileX, prop.LocalTileY).HeightLevel;
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            byte nh = elevation.SampleTerrainHeightLevel(wx + dx, wy + dy);
+                            Assert.Equal(center, nh);
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     /// <summary>FNV-1a over every generated tile, prop and landmark field of a fixed sample of the world.</summary>
     internal static ulong WorldFingerprint(ProceduralWorldGenerator generator)
@@ -129,7 +165,7 @@ public sealed class GenerationPipelineTests
         foreach (BiomeType biome in Enum.GetValues<BiomeType>())
         {
             BiomePropTable table = BiomePropTables.Get(biome);
-            if (biome is BiomeType.DeepOcean or BiomeType.ShallowWater)
+            if (biome is BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss)
             {
                 Assert.Same(BiomePropTable.Empty, table);
                 continue;

@@ -82,6 +82,14 @@ public sealed class PredictionModuleTests
         rotBuffer.PushSnapshot(new TransformSnapshot(2.0, Vector2.Zero, Vector2.Zero, -MathF.PI + 0.1f)).Should().BeTrue();
         TransformSnapshot rotMid = rotBuffer.Sample(1.5);
         MathF.Abs(MathF.Abs(rotMid.Rotation) - MathF.PI).Should().BeLessThan(0.05f);
+
+        // Smooth vertical JumpHeight interpolation across snapshots
+        SnapshotInterpolationBuffer jumpBuffer = new(capacity: 4);
+        jumpBuffer.PushSnapshot(new TransformSnapshot(1.0, Vector2.Zero, Vector2.Zero, JumpHeight: 10f)).Should().BeTrue();
+        jumpBuffer.PushSnapshot(new TransformSnapshot(2.0, Vector2.Zero, Vector2.Zero, JumpHeight: 26f)).Should().BeTrue();
+        TransformSnapshot jumpMid = jumpBuffer.Sample(1.25);
+        jumpMid.JumpHeight.Should().BeApproximately(14f, 0.001f);
+        jumpBuffer.Sample(2.5, maxExtrapolationSeconds: 0.1f).JumpHeight.Should().BeApproximately(26f, 0.001f);
     }
 
     [Fact]
@@ -108,5 +116,91 @@ public sealed class PredictionModuleTests
 
         res.WasCorrected.Should().BeTrue();
         res.CorrectedPosition.X.Should().BeLessThanOrEqualTo(56.01f);
+    }
+
+    [Fact]
+    public void ClientPredictionReconciler_MidJumpReplay_RestoresPreJumpStateInsteadOfLandingEarly()
+    {
+        CliffPhysicsStub cliffPhysics = new(wallX: 64f);
+        WorldSimulation sim = new(tickRate: 30)
+        {
+            WorldPhysics = cliffPhysics,
+        };
+
+        Entity player = sim.SpawnEntity(new Vector2(57f, 48f), radius: 7f);
+        sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f));
+
+        PredictionReconciler reconciler = new();
+        // Record tick 1 (just before cliff), tick 2 (jump initiated while flush against wall), and tick 3 (climbing).
+        JumpComponent groundedJump = default;
+        uint groundedMask = uint.MaxValue;
+        reconciler.RecordPredictedTick(new PredictedTickRecord(
+            1, Vector2.Zero, 250f, new Vector2(57f, 48f), Vector2.Zero,
+            Jump: false, HasPreJumpSnapshot: true, PreJumpState: groundedJump, PreColliderMask: groundedMask));
+
+        reconciler.RecordPredictedTick(new PredictedTickRecord(
+            2, Vector2.UnitX, 250f, new Vector2(65.33f, 48f), new Vector2(250f, 0f),
+            Jump: true, HasPreJumpSnapshot: true, PreJumpState: groundedJump, PreColliderMask: groundedMask));
+
+        JumpComponent tick2Airborne = new()
+        {
+            ElapsedSeconds = 1f / 30f,
+            DurationSeconds = 0.46f,
+            PeakHeight = 26f,
+            CooldownRemaining = 0.12f,
+        };
+        reconciler.RecordPredictedTick(new PredictedTickRecord(
+            3, Vector2.UnitX, 250f, new Vector2(73.66f, 48f), new Vector2(250f, 0f),
+            Jump: false, HasPreJumpSnapshot: true, PreJumpState: tick2Airborne, PreColliderMask: groundedMask & ~TerrainMask.Grounded));
+
+        // Simulate live client state near the very end of the jump arc; without restoring pre-tick state,
+        // replay would land immediately on tick 2 and slam into the cliff wall at X = 64.
+        sim.Entities.SetComponent(player, new JumpComponent
+        {
+            ElapsedSeconds = 0.45f,
+            DurationSeconds = 0.46f,
+            PeakHeight = 26f,
+            CooldownRemaining = 0f,
+        });
+        sim.Entities.GetCollider(player) = sim.Entities.GetCollider(player) with { Mask = groundedMask & ~TerrainMask.Grounded };
+
+        // Server acks tick 1 at X = 54 (misprediction > 2u while standing before the cliff).
+        ReconciliationOutcome res = reconciler.Reconcile(1, new Vector2(54f, 48f), Vector2.Zero, sim, player, errorThreshold: 1.5f);
+
+        res.WasCorrected.Should().BeTrue();
+        res.CorrectedPosition.X.Should().BeGreaterThan(64f, "restoring pre-tick jump state lets the replayed jump cross the cliff cleanly");
+    }
+
+    private sealed class CliffPhysicsStub(float wallX) : IWorldPhysics2D
+    {
+        public float GetMoveSpeedMultiplier(Vector2 worldPosition) => 1f;
+
+        public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal) =>
+            this.ResolveCircleCollision(ref position, radius, uint.MaxValue, out pushNormal);
+
+        public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal)
+        {
+            pushNormal = Vector2.Zero;
+            if (!TerrainMask.IsJumping(terrainMask) && position.X + radius > wallX && position.X < wallX)
+            {
+                position.X = wallX - radius;
+                pushNormal = -Vector2.UnitX;
+                return true;
+            }
+
+            return false;
+        }
+
+        public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal)
+        {
+            pushNormal = Vector2.Zero;
+            return false;
+        }
+
+        public bool Raycast(in Ray2D ray, out Carbon.Physics.Raycast.RaycastHit2D hit)
+        {
+            hit = default;
+            return false;
+        }
     }
 }

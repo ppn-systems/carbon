@@ -33,6 +33,7 @@ internal sealed class PlayerState(
     public Vector2 PendingDirection { get; set; }
     public Vector2 LastSavedPosition { get; set; }
     public bool IsPendingSprint { get; set; }
+    public bool IsPendingJump { get; set; }
     public uint LastClientTick { get; set; }
     public bool HasPendingInput { get; set; }
     public bool HasPendingAttack { get; set; }

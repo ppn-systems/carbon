@@ -294,6 +294,7 @@ internal sealed partial class WorldOutboundSink
         pkt.VelocitiesX = columns.VelocitiesX;
         pkt.VelocitiesY = columns.VelocitiesY;
         pkt.CurrentHealths = columns.Healths;
+        pkt.JumpHeights = columns.JumpHeights;
     }
 
     // The columns go back to the pool after the send; the (possibly pooled) packet must not keep pointing at them.
@@ -305,5 +306,6 @@ internal sealed partial class WorldOutboundSink
         pkt.VelocitiesX = ReadOnlyMemory<float>.Empty;
         pkt.VelocitiesY = ReadOnlyMemory<float>.Empty;
         pkt.CurrentHealths = ReadOnlyMemory<float>.Empty;
+        pkt.JumpHeights = ReadOnlyMemory<float>.Empty;
     }
 }

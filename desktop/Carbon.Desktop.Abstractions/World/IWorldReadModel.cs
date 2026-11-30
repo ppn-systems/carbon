@@ -17,6 +17,7 @@ public interface IWorldReadModel :
     INpcCapabilityLookup,
     IWorldTerrainView,
     IWorldCombatView,
+    ICombatEventFeed,
     IWorldInventoryView,
     IWorldEconomyView,
     IWorldConstructionView

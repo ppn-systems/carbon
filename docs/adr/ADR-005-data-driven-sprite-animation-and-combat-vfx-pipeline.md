@@ -8,8 +8,8 @@
 
 Người dùng yêu cầu chuẩn hóa kiến trúc **DDD / SRP / SOLID** ở phía client desktop, thay thế việc vẽ tay ảnh `.png` bằng hệ thống **khai báo bản vẽ vector (`*.cvg.json`) nạp trực tiếp lên GPU qua `GeometryBatch`**, đồng thời nâng cấp toàn diện **UI nhân vật, quái vật và vật phẩm**:
 
-1. Không dùng file ảnh raster (`.png`), tránh phụ thuộc pixel vỡ hạt khi phóng to ở chân dung HUD hoặc màn chọn nhân vật; toàn bộ hình dạng, bảng màu, xương chuyển động (`bone`) và animation nằm trong file riêng `resources/art/*.cvg.json` để dễ chỉnh sửa trực tiếp.
-2. `IClientWorldSession`, `NalixMultiplayerSession`, `WorldSceneRenderer` và `HudOverlayRenderer` trước đây ôm quá nhiều trách nhiệm (vi phạm ISP và SRP).
+1. Không dùng file ảnh raster (`.png`), tránh vỡ hạt khi phóng to ở chân dung HUD hoặc màn chọn nhân vật; toàn bộ hình dạng, bảng màu, xương chuyển động (`bone`) và animation nằm trong `resources/art/*.cvg.json`.
+2. Session client, `WorldSceneRenderer` và `HudOverlayRenderer` trước đây ôm quá nhiều trách nhiệm (vi phạm ISP và SRP).
 3. Thanh máu quái trước đây dễ chìm, thiếu hiệu ứng trễ sát thương (ghost damage trail) và khung mục tiêu riêng; thanh hotbar & thông tin vật phẩm cần hiển thị đẹp, rõ cấp độ công cụ/vũ khí; thao tác chặt cây/đào đá cần animation và VFX phân tách rõ ràng.
 
 ## 2. Quyết định (Decision)
@@ -21,18 +21,18 @@ Người dùng yêu cầu chuẩn hóa kiến trúc **DDD / SRP / SOLID** ở ph
 - Nạp bằng `System.Text.Json` Source Generation (`CvgJsonContext`, 100% Native AOT) thành dữ liệu đã tiền biên dịch `CompiledVectorRig` và `CompiledItemVectorArt`; `VectorRigRenderer` vẽ không cấp phát bộ nhớ trên hot-path (`stackalloc`).
 
 ### D2. Chuẩn hóa DDD / ISP / SRP / DIP
-- **ISP (`Carbon.Desktop.Abstractions`)**: Tách `IClientWorldSession` thành 4 port theo vai trò: `IClientAuthService`, `IClientCharacterService`, `IClientWorldReadModel` (chỉ đọc cho Renderer/HUD) và `IClientGameplayController`.
-- **SRP (`Carbon.Desktop.Networking`)**: Tách `NalixMultiplayerSession` thành 4 partial file gọn sạch (`NalixMultiplayerSession.cs`, `.Auth.cs`, `.Actions.cs`, `.Packets.cs`).
+- **ISP (`Carbon.Desktop.Abstractions`)**: Tách port session client theo vai trò (auth, character, read-model cho Renderer/HUD, và gameplay controller).
+- **SRP (`Carbon.Desktop.Networking`)**: Tách `MultiplayerSession` thành các partial file theo trách nhiệm (Auth, Actions, Packets).
 - **DIP & SRP (`Carbon.Desktop.Rendering`)**:
-  - `IVectorArtRepository` tách nguồn đọc dữ liệu `.cvg.json` khỏi lớp vẽ.
+  - `IVectorArtStore` tách nguồn đọc dữ liệu `.cvg.json` khỏi lớp vẽ.
   - `CombatFeedbackTracker` quản lý rung prop, hạt va chạm, số sát thương, ghost-HP trail và khóa mục tiêu giao chiến.
   - `WorldEntityOverlayRenderer` vẽ screen-space nameplate gọn, thanh máu quái có ghost trail & rank pip, độ bền prop.
-  - HUD được tách thành các widget độc lập dưới `Hud/`: `HeroVitalsWidget`, `MonsterTargetWidget`, `HotbarAndItemWidget` (+ tooltip thẻ vật phẩm), `CraftingWorkbenchWidget`, `MinimapRadarWidget`.
+  - HUD được tách thành các widget độc lập dưới `Hud/` (vitals, target frame, hotbar + tooltip, crafting, minimap).
 
 ### D3. Giao diện Nhân vật, Quái vật & Vật phẩm Nâng cao
-- **Hero Unit Frame (`HeroVitalsWidget`)**: Khung chân dung nhân vật vẽ trực tiếp từ `.cvg.json`, huy hiệu class, thanh máu ghost-trail, thanh sẵn sàng hành động.
-- **Monster Plates & Target Frame (`WorldEntityOverlayRenderer` + `MonsterTargetWidget`)**: Thanh máu quái tỷ lệ chuẩn `68–76×9px` có damage ghost-trail, khung khóa mục tiêu trên đỉnh màn hình hiển thị chân dung vector quái/NPC + thông số máu chi tiết.
-- **Hotbar & Item Tooltip (`HotbarAndItemWidget`)**: Ô hotbar 9 ngăn viền phân cấp vật phẩm, icon vector đa lớp, độ bền đổi màu, và thẻ tooltip RPG chi tiết khi rà chuột qua vật phẩm.
+- **Hero Unit Frame**: Khung chân dung nhân vật vẽ trực tiếp từ `.cvg.json`, huy hiệu class, thanh máu ghost-trail, thanh sẵn sàng hành động.
+- **Monster Plates & Target Frame (`WorldEntityOverlayRenderer`)**: Thanh máu quái tỷ lệ chuẩn `68–76×9px` có damage ghost-trail, khung khóa mục tiêu hiển thị chân dung vector quái/NPC + thông số máu chi tiết.
+- **Hotbar & Item Tooltip**: Ô hotbar 9 ngăn viền phân cấp vật phẩm, icon vector đa lớp, độ bền đổi màu, và thẻ tooltip RPG chi tiết khi rà chuột qua vật phẩm.
 
 ## 3. Hệ quả (Consequences)
 - Mọi bản vẽ nhân vật, quái, NPC và vật phẩm nằm hoàn toàn ở `resources/art/*.cvg.json` — mở rộng hoặc đổi giao diện tức thì không cần ảnh `.png` hay biên dịch lại.

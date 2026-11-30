@@ -24,7 +24,7 @@ namespace Carbon.Maps.Streaming;
 public sealed class ChunkWorld2D : IWorldPhysics2D
 {
     private WaterRules _waterRules = WaterRules.Default;
-    private readonly ProceduralWorldGenerator _generator;
+    private readonly IWorldGenerator _generator;
     private readonly float _tileSize;
     private readonly float _frequency;
     // Serialises chunk creation, eviction and edits. Reads of resident chunks stay lock-free.
@@ -58,7 +58,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <summary>
     /// Gets the deterministic generator powering world synthesis.
     /// </summary>
-    public ProceduralWorldGenerator Generator => _generator;
+    public IWorldGenerator Generator => _generator;
 
     /// <summary>Gets the lock guarding chunk and delta changes (tests: background builds never take it, ADR-045 D9).</summary>
     internal Lock Gate => _gate;
@@ -127,10 +127,10 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// Initializes a new instance of the <see cref="ChunkWorld2D"/> class.
     /// Automatically locates a natural safe starter location within a grand LushPlains biome.
     /// </summary>
-    /// <param name="generator">The procedural terrain generator.</param>
+    /// <param name="generator">The terrain generator.</param>
     /// <param name="tileSize">Physical dimension of each tile (default: the generator's settings).</param>
     /// <param name="frequency">Macro spatial noise frequency (default: the generator's settings).</param>
-    public ChunkWorld2D(ProceduralWorldGenerator generator, float? tileSize = null, float? frequency = null)
+    public ChunkWorld2D(IWorldGenerator generator, float? tileSize = null, float? frequency = null)
     {
         _generator = generator ?? throw new ArgumentNullException(nameof(generator));
         _tileSize = tileSize ?? generator.Settings.TileSize;
@@ -142,10 +142,12 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _props = new ChunkWorldPropMutator(_gate, _deltas, _streamer, _buildings, _construction, _tileSize);
         _waterQueries = new ChunkWorldWaterQueries(this, _buildings, _tileSize);
 
-        ProceduralWorldGenerator genRef = _generator;
+        IWorldGenerator genRef = _generator;
         float freqCopy = _frequency;
         _spawn = new Lazy<(int X, int Y)>(
-            () => freqCopy == genRef.Settings.Frequency ? genRef.SpawnTile : SpawnLocator.Locate(genRef, freqCopy),
+            () => freqCopy == genRef.Settings.Frequency || genRef is not ProceduralWorldGenerator
+                ? genRef.SpawnTile
+                : SpawnLocator.Locate((ProceduralWorldGenerator)genRef, freqCopy),
             LazyThreadSafetyMode.ExecutionAndPublication);
 
         _navGrid = new TileWalkabilityGrid(this);

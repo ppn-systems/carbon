@@ -92,17 +92,9 @@ public sealed partial class MapHandlers
     [PacketOpcode(MapOpCode.PropHarvest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandlePropHarvestAsync(IPacketContext<MapPropHarvest> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        MapPropHarvest req = context.Packet;
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitHarvestPropAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.PropHarvest, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandlePropHarvestAsync(IPacketContext<MapPropHarvest> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.PropHarvest, (connId, req) =>
+            _world.SubmitHarvestPropAsync(connId, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x1104</c>. Places a player structure blueprint on a valid tile within range (requires owning a matching kit).</summary>
     [PacketOpcode(MapOpCode.StructurePlace)]
@@ -176,65 +168,33 @@ public sealed partial class MapHandlers
     [PacketOpcode(MapOpCode.StructureDemolish)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleStructureDemolishAsync(IPacketContext<MapStructureDemolish> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        MapStructureDemolish req = context.Packet;
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitDemolishStructureAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureDemolish, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleStructureDemolishAsync(IPacketContext<MapStructureDemolish> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.StructureDemolish, (connId, req) =>
+            _world.SubmitDemolishStructureAsync(connId, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x1106</c>. Toggles a constructed door open or closed within range.</summary>
     [PacketOpcode(MapOpCode.DoorToggle)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleDoorToggleAsync(IPacketContext<MapDoorToggle> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        MapDoorToggle req = context.Packet;
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitToggleDoorAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.DoorToggle, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleDoorToggleAsync(IPacketContext<MapDoorToggle> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.DoorToggle, (connId, req) =>
+            _world.SubmitToggleDoorAsync(connId, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x1108</c>. Starts or continues repair work on a damaged constructed structure within range.</summary>
     [PacketOpcode(MapOpCode.StructureRepair)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleStructureRepairAsync(IPacketContext<MapStructureRepair> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        MapStructureRepair req = context.Packet;
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitRepairStructureAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureRepair, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleStructureRepairAsync(IPacketContext<MapStructureRepair> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.StructureRepair, (connId, req) =>
+            _world.SubmitRepairStructureAsync(connId, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x1109</c>. Uninstalls a minifiable constructed structure within range and refunds its kit.</summary>
     [PacketOpcode(MapOpCode.StructureUninstall)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleStructureUninstallAsync(IPacketContext<MapStructureUninstall> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        MapStructureUninstall req = context.Packet;
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitUninstallStructureAsync(connectionId, req.TileX, req.TileY).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructureUninstall, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleStructureUninstallAsync(IPacketContext<MapStructureUninstall> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.StructureUninstall, (connId, req) =>
+            _world.SubmitUninstallStructureAsync(connId, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x110A</c>. Grants or revokes shared building and door access for a named character.</summary>
     [PacketOpcode(MapOpCode.BuildPermissionUpdate)]
@@ -264,15 +224,53 @@ public sealed partial class MapHandlers
     [PacketOpcode(MapOpCode.RoofToggle)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleRoofToggleAsync(IPacketContext<MapRoofToggle> context)
+    public ValueTask HandleRoofToggleAsync(IPacketContext<MapRoofToggle> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.RoofToggle, (connId, req) =>
+            _world.SubmitToggleNoRoofAsync(connId, req.TileX, req.TileY, req.NoRoof));
+
+    /// <summary>Opcode <c>0x110C</c>. Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
+    [PacketOpcode(MapOpCode.PortalInteract)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public async ValueTask HandlePortalInteractAsync(IPacketContext<PortalInteract> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        MapRoofToggle req = context.Packet;
+        PortalInteract req = context.Packet;
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitToggleNoRoofAsync(connectionId, req.TileX, req.TileY, req.NoRoof).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.RoofToggle, ct).ConfigureAwait(false);
+
+        string targetWorldId = req.TargetWorldId ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(targetWorldId))
+        {
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.PortalInteract, ct).ConfigureAwait(false);
+            return;
+        }
+
+        WorldTransferOutcome outcome = await _world
+            .SubmitPortalInteractAsync(connectionId, targetWorldId, req.PortalTileX, req.PortalTileY)
+            .ConfigureAwait(false);
+
+        if (outcome.Status != OpStatus.Ok)
+        {
+            await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.PortalInteract, ct).ConfigureAwait(false);
+            return;
+        }
+
+        using PacketScope<WorldZoneTransfer> lease = PacketFactory<WorldZoneTransfer>.Acquire();
+        WorldZoneTransfer transfer = lease.Value;
+        transfer.PlayerNetworkId = outcome.PlayerNetworkId;
+        transfer.WorldId = outcome.WorldId;
+        transfer.WorldKind = outcome.WorldKind;
+        transfer.GeneratorKind = outcome.GeneratorKind;
+        transfer.WorldSeed = outcome.WorldSeed;
+        transfer.TileSize = outcome.TileSize;
+        transfer.Frequency = outcome.Frequency;
+        transfer.PositionX = outcome.PositionX;
+        transfer.PositionY = outcome.PositionY;
+        transfer.ServerTick = outcome.ServerTick;
+        await sender.ReplyAsync(transfer, ct).ConfigureAwait(false);
     }
 }

@@ -21,11 +21,15 @@ public sealed class MonsterCatalogTests
     {
         MonsterCatalog catalog = CreatureTestData.LoadCatalog();
 
-        string[] required = ["wild_slime", "rock_golem", "frost_wolf", "ash_wraith", "skeleton_archer", "orc_shaman", "crimson_demon", "slime_king"];
+        string[] required = ["wild_slime", "rock_golem", "frost_wolf", "ash_wraith", "skeleton_archer", "orc_shaman", "crimson_demon", "slime_king", "death_knight"];
         foreach (string id in required)
         {
             catalog.TryGetIndex(id, out _).Should().BeTrue($"'{id}' is a required monster");
         }
+
+        catalog.GetPackId(catalog.GetIndex("death_knight")).Should().Be(
+            catalog.GetPackId(catalog.GetIndex("wild_slime")),
+            "Death Knight and Wild Slime share the slime pack so they assist each other in combat");
 
         catalog.TryGetEliteVariant(catalog.GetIndex("wild_slime"), out ushort elite).Should().BeTrue();
         catalog.GetDefinition(elite).Id.Should().Be("slime_king");

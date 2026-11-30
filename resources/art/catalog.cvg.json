@@ -160,6 +160,15 @@
       "level": 60,
       "accentColor": "#38BDF8",
       "file": "monsters/glacial_titan.cvg.json"
+    },
+    {
+      "archetypeId": 117,
+      "id": "death_knight",
+      "title": "Death Knight",
+      "subtitle": "UNDEAD VANGUARD",
+      "level": 5,
+      "accentColor": "#A855F7",
+      "file": "monsters/death_knight.cvg.json"
     }
   ],
   "npcs": [
@@ -226,6 +235,14 @@
       "subtitle": "PROVISIONS",
       "accentColor": "#84CC16",
       "file": "npcs/provisioner.cvg.json"
+    },
+    {
+      "archetypeId": 209,
+      "id": "scroll_merchant",
+      "title": "Scroll Merchant",
+      "subtitle": "SKILL TOMES",
+      "accentColor": "#A855F7",
+      "file": "npcs/scroll_merchant.cvg.json"
     }
   ],
   "items": [
@@ -1232,6 +1249,12 @@
       "id": "blossom_woods",
       "displayName": "Blossom Woods",
       "file": "biomes/blossom_woods.cvg.json"
+    },
+    {
+      "biomeId": 14,
+      "id": "sky_abyss",
+      "displayName": "Sky Abyss",
+      "file": "biomes/sky_abyss.cvg.json"
     }
   ],
   "structures": [
@@ -1378,6 +1401,12 @@
       "id": "spike_trap",
       "displayName": "Spike Trap",
       "file": "structures/spike_trap.cvg.json"
+    },
+    {
+      "structureType": 25,
+      "id": "airship_balloon",
+      "displayName": "Airship Balloon",
+      "file": "structures/airship_balloon.cvg.json"
     }
   ],
   "uiIcons": [

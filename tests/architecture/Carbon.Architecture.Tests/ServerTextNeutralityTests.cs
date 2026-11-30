@@ -21,6 +21,12 @@ public sealed class ServerTextNeutralityTests
         "ConfigDocument.Name",
         "ConfigManifest.Names",
 
+        // World zone and generator identifiers (ADR-050; localized on client via worlds/biomes).
+        "CharacterEnterWorld.WorldId",
+        "CharacterEnterWorld.GeneratorKind",
+        "WorldZoneTransfer.WorldId",
+        "WorldZoneTransfer.GeneratorKind",
+
         // Names players chose.
         "CharacterSummary.Name",
         "EnhancementAnnouncement.PlayerName",

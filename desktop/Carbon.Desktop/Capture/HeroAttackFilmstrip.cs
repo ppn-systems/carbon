@@ -64,7 +64,7 @@ internal static class HeroAttackFilmstrip
         GeometryBatch geom,
         SpriteBatch sprites,
         BitmapFont font,
-        CarbonVectorArtLibrary art,
+        VectorArtLibrary art,
         Matrix4x4 ortho,
         string path)
     {

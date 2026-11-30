@@ -117,7 +117,7 @@ public sealed class ClasslessStartTests : IDisposable
 
     private async Task<Guid> RegisterAsync(string username)
     {
-        AuthOutcome registered = await _auth.RegisterAsync(username, "secret-pass", CarbonProtocol.Version).ConfigureAwait(true);
+        AuthOutcome registered = await _auth.RegisterAsync(username, "secret-pass", WireProtocol.Version).ConfigureAwait(true);
         registered.Status.Should().Be(AuthStatus.Ok);
         return registered.AccountId;
     }

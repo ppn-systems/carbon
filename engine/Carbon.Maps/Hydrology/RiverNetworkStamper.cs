@@ -15,6 +15,7 @@ internal static class RiverNetworkStamper
     public const float Quantum = 16f;
     public const float MaxStampedDistance = 12.5f;
     public const float BaseHalfWidth = 2.2f;
+    public const float HeadwaterHalfWidth = 1.25f;
     public const float HalfWidthPerSqrtFlow = 1.7f;
     public const float MaxHalfWidth = 18f;
     public const float MinPoolRadius = 6f;

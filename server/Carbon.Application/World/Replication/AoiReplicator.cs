@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Replication.Messages;
@@ -101,7 +102,10 @@ internal sealed class AoiReplicator
                     float hp = _simulation.Entities.HasHealth(visibleEntity)
                         ? _simulation.Entities.GetHealth(visibleEntity).Current
                         : 100f;
-                    pending.DeltaEntries.Add(new EntityDeltaEntry(visibleNetId, pos.X, pos.Y, vel.X, vel.Y, hp));
+                    float jumpHeight = _simulation.Entities.TryGetComponent(visibleEntity, out JumpComponent jump)
+                        ? jump.VisualHeight
+                        : 0f;
+                    pending.DeltaEntries.Add(new EntityDeltaEntry(visibleNetId, pos.X, pos.Y, vel.X, vel.Y, hp, jumpHeight));
                 }
             }
         }

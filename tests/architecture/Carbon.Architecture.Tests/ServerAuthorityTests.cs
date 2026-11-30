@@ -67,13 +67,14 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldProgression",
         "desktop/Carbon.Desktop.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop.Rendering/Hud/Crafting/ForgeAnvilModalWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/HotbarAndItemWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/HotbarWidget.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Rendering/Hud/Inventory/InventoryModalWidget.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Rendering/Hud/Character/PlayerModalTabs.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Rendering/Hud/Character/SkillBarWidget.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Rendering/VectorArt/Characters/ModularCharacterOverlays.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop/Capture/ArtShowcaseRunner.cs|WorldActorCatalog",
-        "desktop/Carbon.Desktop/Scenes/CharacterSelectScene.cs|StarterGameCatalog",
+        // MOVED, not new: extracted from CharacterSelectScene.cs into HeroStagePreview.cs during Wave 1 SRP refactor.
+        "desktop/Carbon.Desktop/Menu/Forms/HeroStagePreview.cs|StarterGameCatalog",
 
         // NEW after the guard was written: added in #30 (creatures, owned by a parallel agent). Uses archetype id
         // constants only, to pick an attack clip. Audit SA-1c: declare the clip in the monster .cvg.json instead.
@@ -90,11 +91,7 @@ public sealed partial class ServerAuthorityTests
     /// Do NOT add new entries for gameplay values; purely visual values (animation timing, UI layout) may be renamed
     /// to avoid gameplay terms or added here with a comment.
     /// </summary>
-    private static readonly HashSet<string> s_numericConstantAllowlist = new(StringComparer.Ordinal)
-    {
-        // Visual only: terrain apron mesh extent ("reach" is a false positive).
-        "desktop/Carbon.Desktop.Rendering/World/ChunkGeometryBaker.cs|apronReach",
-    };
+    private static readonly HashSet<string> s_numericConstantAllowlist = new(StringComparer.Ordinal);
 
     [Fact]
     public void Desktop_ShouldNotUseNewGameplayBalanceTypes()

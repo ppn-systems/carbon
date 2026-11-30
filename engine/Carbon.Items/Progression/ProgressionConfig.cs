@@ -356,7 +356,7 @@ public sealed class ProgressionConfig
 
         if (diff.GraceLevels < 0 || diff.GraceLevels > 100 ||
             !(diff.PenaltyPerLevel >= 0f && diff.PenaltyPerLevel <= 1f) ||
-            !(diff.MinMultiplier > 0f && diff.MinMultiplier <= 1f) ||
+            !(diff.MinMultiplier >= 0f && diff.MinMultiplier <= 1f) ||
             !(diff.BonusPerLevel >= 0f && diff.BonusPerLevel <= 1f) ||
             !(diff.MaxMultiplier >= 1f && diff.MaxMultiplier <= 10f))
         {

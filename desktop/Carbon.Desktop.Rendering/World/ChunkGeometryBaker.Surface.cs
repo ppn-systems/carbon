@@ -124,13 +124,10 @@ internal sealed partial class ChunkGeometryBaker
                 }
 
                 // 2.5D Cliff Drop Faces & Drop Shadows
-                this.BakeTileCliffFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, world, tileSize, art);
+                this.BakeTileCliffFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
 
                 // Foam and spray at the foot of waterfalls
                 this.BakeTileWaterfallSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);
-
-                // Ramps (Incline passages connecting height levels)
-                this.BakeTileRamps(builder, wtx, wty, tileWorldX, tileWorldY, in tile, world, tileSize, art);
 
                 // Building Structures (Walls, Doors, Floors, Roof Interior Shading)
                 BakeTileBuildings(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);

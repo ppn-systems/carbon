@@ -1,0 +1,462 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
+using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Economy;
+using Carbon.Items.Containers;
+using Carbon.Items.Progression;
+using Carbon.Items.Races;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Networking;
+using Carbon.Maps.Props;
+using Carbon.Maps.Worlds;
+using Carbon.Survival.Config;
+using Carbon.Survival.Food;
+using Carbon.Survival.Stamina;
+
+namespace Carbon.Application.World;
+
+/// <summary>
+/// Multi-world coordinator hosting concurrent <see cref="AuthoritativeWorld"/> instances (e.g. Skyhaven and Overworld),
+/// routing per-connection commands and executing atomic cross-world portal transfers (ADR-050).
+/// </summary>
+public sealed class WorldDirectory : IAuthoritativeWorld
+{
+    private readonly Dictionary<string, AuthoritativeWorld> _worlds;
+    private readonly List<AuthoritativeWorld> _worldList;
+    private readonly ConcurrentDictionary<ulong, string> _connectionWorld = new();
+    private readonly WorldDirectoryTradeRouter _tradeRouter;
+    private readonly string _defaultWorldId;
+
+    /// <summary>Initializes a new <see cref="WorldDirectory"/> from a catalog and per-template dependency builder.</summary>
+    public WorldDirectory(
+        WorldTemplateCatalog catalog,
+        Func<WorldTemplate, AuthoritativeWorldDependencies> dependencyFactory)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(dependencyFactory);
+
+        _worlds = new Dictionary<string, AuthoritativeWorld>(catalog.All.Count, StringComparer.OrdinalIgnoreCase);
+        _worldList = new List<AuthoritativeWorld>(catalog.All.Count);
+
+        foreach (WorldTemplate template in catalog.All)
+        {
+            AuthoritativeWorldDependencies deps = dependencyFactory(template) with
+            {
+                WorldId = template.WorldId,
+                WorldKind = template.WorldKind,
+                GeneratorKind = template.GeneratorKind,
+                WorldSeed = template.WorldSeed,
+                TileSize = template.TileSize,
+                Frequency = template.Frequency,
+            };
+
+            AuthoritativeWorld world = new(deps);
+            _worlds[template.WorldId] = world;
+            _worldList.Add(world);
+        }
+
+        _defaultWorldId = catalog.StarterDefault.WorldId;
+        _tradeRouter = new WorldDirectoryTradeRouter(this);
+    }
+
+    /// <summary>Gets the starter default world instance (typically <c>"skyhaven"</c>).</summary>
+    public AuthoritativeWorld DefaultWorld => _worlds[_defaultWorldId];
+
+    /// <summary>All active world instances.</summary>
+    public IReadOnlyList<AuthoritativeWorld> Worlds => _worldList;
+
+    /// <summary>Looks up a world instance by identifier.</summary>
+    public bool TryGetWorld(string worldId, out AuthoritativeWorld? world) =>
+        _worlds.TryGetValue(worldId, out world);
+
+    /// <summary>Resolves the world currently hosting <paramref name="connectionId"/>, or <see cref="DefaultWorld"/>.</summary>
+    public AuthoritativeWorld ResolveForConnection(ulong connectionId)
+    {
+        if (_connectionWorld.TryGetValue(connectionId, out string? worldId)
+            && _worlds.TryGetValue(worldId, out AuthoritativeWorld? world))
+        {
+            return world;
+        }
+
+        return this.DefaultWorld;
+    }
+
+    /// <inheritdoc/>
+    public ulong WorldSeed => this.DefaultWorld.WorldSeed;
+
+    /// <inheritdoc/>
+    public float TileSize => this.DefaultWorld.TileSize;
+
+    /// <inheritdoc/>
+    public Vector2 DefaultSpawnWorldPosition => this.DefaultWorld.DefaultSpawnWorldPosition;
+
+    /// <inheritdoc/>
+    public ushort TickRate => this.DefaultWorld.TickRate;
+
+    /// <inheritdoc/>
+    public ulong CurrentTick => this.DefaultWorld.CurrentTick;
+
+    /// <inheritdoc/>
+    public IWorldTradeService Trade => _tradeRouter;
+
+    /// <summary>Initializes chunk deltas and build permissions across all worlds.</summary>
+    public async Task InitializeAllFromStoreAsync(CancellationToken ct = default)
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            await _worldList[i].InitializeFromStoreAsync(ct).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Applies hot-reloaded game data across all worlds.</summary>
+    public void ApplyGameData(
+        GameEconomy? economy,
+        NeedsConfig needsConfig,
+        FoodCatalog foodCatalog,
+        ProgressionConfig? progression = null,
+        StatusEffectCatalog? statusEffects = null,
+        StaminaConfig? stamina = null,
+        WaterRules? water = null,
+        PropRegrowthRules? propRegrowth = null,
+        RaceCatalog? races = null)
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].ApplyGameData(economy, needsConfig, foodCatalog, progression, statusEffects, stamina, water, propRegrowth, races);
+        }
+    }
+
+    /// <inheritdoc/>
+    public EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        string targetId = !string.IsNullOrWhiteSpace(character.WorldId) && _worlds.ContainsKey(character.WorldId)
+            ? character.WorldId
+            : _defaultWorldId;
+
+        if (_connectionWorld.TryGetValue(connectionId, out string? previousId)
+            && !string.Equals(previousId, targetId, StringComparison.OrdinalIgnoreCase)
+            && _worlds.TryGetValue(previousId, out AuthoritativeWorld? previousWorld))
+        {
+            _ = previousWorld.LeaveWorld(connectionId);
+        }
+
+        AuthoritativeWorld target = _worlds[targetId];
+        EnterWorldOutcome outcome = target.TryEnterWorld(connectionId, character);
+        if (outcome.Status == OpStatus.Ok)
+        {
+            _connectionWorld[connectionId] = target.WorldId;
+        }
+
+        return outcome;
+    }
+
+    /// <inheritdoc/>
+    public byte GetZoneTier(float positionX, float positionY) => this.DefaultWorld.GetZoneTier(positionX, positionY);
+
+    /// <inheritdoc/>
+    public bool LeaveWorld(ulong connectionId)
+    {
+        if (_connectionWorld.TryRemove(connectionId, out string? worldId)
+            && _worlds.TryGetValue(worldId, out AuthoritativeWorld? world))
+        {
+            return world.LeaveWorld(connectionId);
+        }
+
+        return false;
+    }
+
+    /// <inheritdoc/>
+    public bool TryGetPendingCharacterSnapshot(Guid characterId, out CharacterRecord? character)
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (_worldList[i].TryGetPendingCharacterSnapshot(characterId, out character))
+            {
+                return true;
+            }
+        }
+
+        character = null;
+        return false;
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
+        ulong connectionId,
+        string targetWorldId,
+        int portalTileX,
+        int portalTileY)
+    {
+        if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId, out AuthoritativeWorld? target))
+        {
+            return WorldTransferOutcome.Failed(OpStatus.NotFound);
+        }
+
+        AuthoritativeWorld source = this.ResolveForConnection(connectionId);
+        if (ReferenceEquals(source, target))
+        {
+            return WorldTransferOutcome.Failed(OpStatus.Invalid);
+        }
+
+        if (!source.IsNearPortalTile(connectionId, portalTileX, portalTileY))
+        {
+            return WorldTransferOutcome.Failed(OpStatus.OutOfRange);
+        }
+
+        if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY)
+            || snapshot is null)
+        {
+            return WorldTransferOutcome.Failed(OpStatus.NotFound);
+        }
+
+        CharacterRecord nextRecord = BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
+
+        EnterWorldOutcome entered = target.TryEnterWorld(connectionId, nextRecord);
+        if (entered.Status != OpStatus.Ok)
+        {
+            // Roll back eviction from source so a failed target entry never leaves the player stranded.
+            _ = source.TryEnterWorld(connectionId, snapshot);
+            return WorldTransferOutcome.Failed(entered.Status);
+        }
+
+        _connectionWorld[connectionId] = target.WorldId;
+        await target.FlushDirtyPersistenceAsync().ConfigureAwait(false);
+
+        return new WorldTransferOutcome(
+            OpStatus.Ok,
+            entered.WorldId,
+            entered.WorldKind,
+            entered.GeneratorKind,
+            entered.WorldSeed,
+            entered.TileSize,
+            entered.Frequency,
+            entered.PositionX,
+            entered.PositionY,
+            entered.PlayerNetworkId,
+            entered.ServerTick);
+    }
+
+    /// <inheritdoc/>
+    public void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false) =>
+        this.ResolveForConnection(connectionId).EnqueueMoveInput(connectionId, clientTick, direction, sprint, jump);
+
+    /// <inheritdoc/>
+    public OpStatus EnqueueAttackInput(ulong connectionId, ulong targetNetworkId, Vector2 aimWorldPosition, byte abilitySlot) =>
+        this.ResolveForConnection(connectionId).EnqueueAttackInput(connectionId, targetNetworkId, aimWorldPosition, abilitySlot);
+
+    /// <inheritdoc/>
+    public OpStatus EnqueuePickupLoot(ulong connectionId, ulong lootNetworkId) =>
+        this.ResolveForConnection(connectionId).EnqueuePickupLoot(connectionId, lootNetworkId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount = 1) =>
+        this.ResolveForConnection(connectionId).SubmitAllocateCharacterPointAsync(connectionId, kind, targetId, amount);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(ulong connectionId, byte slotIndex, ushort skillId) =>
+        this.ResolveForConnection(connectionId).SubmitEquipSkillAsync(connectionId, slotIndex, skillId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(ulong connectionId, bool rest) =>
+        this.ResolveForConnection(connectionId).SubmitSetRestingAsync(connectionId, rest);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) =>
+        this.ResolveForConnection(connectionId).SubmitRespawnAsync(connectionId, mode);
+
+    /// <inheritdoc/>
+    public bool TryGetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output) =>
+        this.ResolveForConnection(connectionId).TryGetInventorySnapshot(connectionId, output);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(ulong connectionId, byte slotIndex) =>
+        this.ResolveForConnection(connectionId).SubmitSelectHotbarSlotAsync(connectionId, slotIndex);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCraftRecipeAsync(ulong connectionId, ushort recipeId, ushort quantity) =>
+        this.ResolveForConnection(connectionId).SubmitCraftRecipeAsync(connectionId, recipeId, quantity);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitMoveInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId) =>
+        this.ResolveForConnection(connectionId).SubmitMoveInventorySlotAsync(connectionId, fromSlot, toSlot, expectedItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSplitInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId) =>
+        this.ResolveForConnection(connectionId).SubmitSplitInventorySlotAsync(connectionId, fromSlot, toSlot, quantity, expectedItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSortInventoryAsync(ulong connectionId) =>
+        this.ResolveForConnection(connectionId).SubmitSortInventoryAsync(connectionId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
+        this.ResolveForConnection(connectionId).SubmitDestroyInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
+        this.ResolveForConnection(connectionId).SubmitUpgradeInventoryItemAsync(connectionId, slotIndex, protectionItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitDropInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
+        this.ResolveForConnection(connectionId).SubmitDropInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
+        this.ResolveForConnection(connectionId).SubmitRepairItemAsync(connectionId, slotIndex, expectedItemId, steps, venue);
+
+    /// <inheritdoc/>
+    public bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet) =>
+        this.ResolveForConnection(connectionId).TryCreateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, out packet);
+
+    /// <inheritdoc/>
+    public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
+        this.ResolveForConnection(connectionId).TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(ulong connectionId, int tileX, int tileY) =>
+        this.ResolveForConnection(connectionId).SubmitHarvestPropAsync(connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North) =>
+        this.ResolveForConnection(connectionId).SubmitPlaceStructureAsync(connectionId, tileX, tileY, structureType, rotation);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North) =>
+        this.ResolveForConnection(connectionId).SubmitPlaceStructureBatchAsync(connectionId, tiles, structureType, rotation);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitDemolishStructureAsync(ulong connectionId, int tileX, int tileY) =>
+        this.ResolveForConnection(connectionId).SubmitDemolishStructureAsync(connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitRepairStructureAsync(ulong connectionId, int tileX, int tileY) =>
+        this.ResolveForConnection(connectionId).SubmitRepairStructureAsync(connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitUninstallStructureAsync(ulong connectionId, int tileX, int tileY) =>
+        this.ResolveForConnection(connectionId).SubmitUninstallStructureAsync(connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitToggleDoorAsync(ulong connectionId, int tileX, int tileY) =>
+        this.ResolveForConnection(connectionId).SubmitToggleDoorAsync(connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitToggleNoRoofAsync(ulong connectionId, int tileX, int tileY, bool noRoof) =>
+        this.ResolveForConnection(connectionId).SubmitToggleNoRoofAsync(connectionId, tileX, tileY, noRoof);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow) =>
+        this.ResolveForConnection(connectionId).SubmitBuildPermissionUpdateAsync(connectionId, targetCharacterName, allow);
+
+    /// <inheritdoc/>
+    public void StepFixedTick()
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].StepFixedTick();
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task FlushDirtyPersistenceAsync(CancellationToken ct = default)
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            await _worldList[i].FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void FailPendingCommands()
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].FailPendingCommands();
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool StopBackgroundBuilds(TimeSpan timeout)
+    {
+        bool allStopped = true;
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (!_worldList[i].StopBackgroundBuilds(timeout))
+            {
+                allStopped = false;
+            }
+        }
+
+        return allStopped;
+    }
+
+    private static CharacterRecord BuildTransferRecord(
+        AuthoritativeWorld source,
+        AuthoritativeWorld target,
+        CharacterRecord snapshot,
+        float leaveX,
+        float leaveY)
+    {
+        if (target.WorldKind == WorldKind.TownHub && source.WorldKind != WorldKind.TownHub)
+        {
+            Vector2 hubSpawn = target.DefaultSpawnWorldPosition;
+            return snapshot with
+            {
+                WorldId = target.WorldId,
+                PositionX = hubSpawn.X,
+                PositionY = hubSpawn.Y,
+                ReturnWorldId = source.WorldId,
+                ReturnPositionX = leaveX,
+                ReturnPositionY = leaveY,
+                HasReturnPosition = true,
+            };
+        }
+
+        if (target.WorldKind != WorldKind.TownHub
+            && snapshot.HasReturnPosition
+            && string.Equals(snapshot.ReturnWorldId, target.WorldId, StringComparison.OrdinalIgnoreCase))
+        {
+            return snapshot with
+            {
+                WorldId = target.WorldId,
+                PositionX = snapshot.ReturnPositionX,
+                PositionY = snapshot.ReturnPositionY,
+            };
+        }
+
+        Vector2 destSpawn = target.DefaultSpawnWorldPosition;
+        return snapshot with
+        {
+            WorldId = target.WorldId,
+            PositionX = destSpawn.X,
+            PositionY = destSpawn.Y,
+        };
+    }
+
+    private sealed class WorldDirectoryTradeRouter(WorldDirectory directory) : IWorldTradeService
+    {
+        public ValueTask<WorldMutationOutcome> SubmitTraderOpenAsync(ulong connectionId, ulong traderNetworkId) =>
+            directory.ResolveForConnection(connectionId).Trade.SubmitTraderOpenAsync(connectionId, traderNetworkId);
+
+        public ValueTask<WorldMutationOutcome> SubmitTraderSellBatchAsync(ulong connectionId, ulong traderNetworkId, ushort[] slotIndices, ushort[] itemIds, ushort[] quantities, long expectedGold) =>
+            directory.ResolveForConnection(connectionId).Trade.SubmitTraderSellBatchAsync(connectionId, traderNetworkId, slotIndices, itemIds, quantities, expectedGold);
+
+        public ValueTask<WorldMutationOutcome> SubmitTraderBuyBatchAsync(ulong connectionId, ulong traderNetworkId, long epoch, byte[] stockSlots, ushort[] itemIds, ushort[] quantities, long expectedGold) =>
+            directory.ResolveForConnection(connectionId).Trade.SubmitTraderBuyBatchAsync(connectionId, traderNetworkId, epoch, stockSlots, itemIds, quantities, expectedGold);
+    }
+}

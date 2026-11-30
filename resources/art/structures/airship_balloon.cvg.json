@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 2,
+  "structureType": 25,
+  "id": "airship_balloon",
+  "displayName": "Airship Balloon",
+  "size": [
+    1,
+    1
+  ],
+  "palette": {
+    "shadow": "#00000048",
+    "basket": "#92400E",
+    "basketRim": "#B45309",
+    "rope": "#D6D3D1",
+    "canopyA": "#DC2626",
+    "canopyB": "#FEF3C7",
+    "canopyShade": "#991B1B",
+    "gold": "#FBBF24",
+    "flame": "#F97316"
+  },
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "cx": 16,
+      "cy": 29,
+      "rx": 9,
+      "ry": 3,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 11,
+      "y": 22,
+      "w": 10,
+      "h": 6,
+      "color": "$basket"
+    },
+    {
+      "kind": "rect",
+      "x": 10,
+      "y": 21,
+      "w": 12,
+      "h": 2,
+      "color": "$basketRim"
+    },
+    {
+      "kind": "line",
+      "x1": 12,
+      "y1": 21,
+      "x2": 10,
+      "y2": 15,
+      "color": "$rope",
+      "width": 1.2
+    },
+    {
+      "kind": "line",
+      "x1": 20,
+      "y1": 21,
+      "x2": 22,
+      "y2": 15,
+      "color": "$rope",
+      "width": 1.2
+    },
+    {
+      "kind": "ellipse",
+      "cx": 16,
+      "cy": 18,
+      "rx": 2,
+      "ry": 2,
+      "color": "$flame"
+    },
+    {
+      "kind": "ellipse",
+      "cx": 16,
+      "cy": 9,
+      "rx": 11,
+      "ry": 8,
+      "color": "$canopyA"
+    },
+    {
+      "kind": "ellipse",
+      "cx": 16,
+      "cy": 9,
+      "rx": 5.5,
+      "ry": 8,
+      "color": "$canopyB"
+    },
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 15,
+      "w": 8,
+      "h": 2,
+      "color": "$gold"
+    },
+    {
+      "kind": "ellipse",
+      "cx": 16,
+      "cy": 2,
+      "rx": 3,
+      "ry": 1.5,
+      "color": "$canopyShade"
+    }
+  ]
+}

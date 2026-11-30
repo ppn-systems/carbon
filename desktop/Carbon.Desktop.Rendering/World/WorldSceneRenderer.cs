@@ -74,6 +74,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private ulong _boundSeed;
     private float _animTime;
     private bool _disposed;
+    private ChunkWorld2D? _boundChunkWorld;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorldSceneRenderer"/> class. GPU resources (geometry batch, terrain
@@ -90,7 +91,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _device = device ?? throw new ArgumentNullException(nameof(device));
         ArgumentNullException.ThrowIfNull(options);
 
-        _art = artRepository ?? CarbonVectorArtLibrary.LoadOrDefault();
+        _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
         _actors = new WorldActorRenderer(_art);
         _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
         _qualityOverride = options.GraphicsQualityOverride;
@@ -123,6 +124,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Gets the current in-game hour <c>[0..24)</c> from the atmospheric cycle.</summary>
     public float TimeOfDayHour => _atmosphere.Hour;
 
+    /// <summary>Gets the current night darkness factor <c>[0..1]</c> from the atmospheric cycle.</summary>
+    public float NightFactor => _atmosphere.Night;
+
+    /// <summary>Gets the current rain intensity <c>[0..1]</c> from the atmospheric cycle.</summary>
+    public float RainIntensity => _atmosphere.Rain;
+
     /// <summary>Gets the declarative vector-art repository shared with HUD widgets.</summary>
     public IVectorArtStore? VectorArt => _art;
 
@@ -143,11 +150,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        if (_roofs is null || _boundSeed != world.WorldSeed || !ReferenceEquals(_landmarks, world.ChunkWorld.Generator.Landmarks))
+        if (_roofs is null
+            || _boundSeed != world.WorldSeed
+            || !ReferenceEquals(_boundChunkWorld, world.ChunkWorld)
+            || !ReferenceEquals(_landmarks, world.ChunkWorld.Generator.Landmarks))
         {
             _landmarks = world.ChunkWorld.Generator.Landmarks;
             _roofs = new RoofRenderer(world.ChunkWorld.TileSize);
             _boundSeed = world.WorldSeed;
+            _boundChunkWorld = world.ChunkWorld;
             this.InvalidateAll();
         }
     }
@@ -209,7 +220,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(cameraRig);
-        if (!world.IsReady || viewportWidth <= 0 || viewportHeight <= 0)
+        ChunkWorld2D? chunkWorld = world.TryGetChunkWorld();
+        if (chunkWorld is null || !world.IsReady || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return;
         }
@@ -222,6 +234,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
         _impact.Update(world, frameDt, this.Feel, _feedback);
+        _actors.BeginFrame(frameDt);
         if (_vfxLibrary is not null)
         {
             _vfxLayer.Update(world, _vfxLibrary, frameDt);
@@ -251,7 +264,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Screen shake offsets the world view only (HUD and camera follow are untouched); zero when the setting is off.
         Vector2 shake = _impact.CameraOffset(this.Feel);
         Matrix4x4 viewProj = Matrix4x4.CreateTranslation(-shake.X, -shake.Y, 0f) * cameraRig.Camera.ViewProjectionMatrix;
-        ChunkWorld2D chunkWorld = world.ChunkWorld;
         float tileSize = chunkWorld.TileSize;
 
         // Pass 1: Static cached terrain VBO chunks
@@ -271,6 +283,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         // Pass 2..4: Ambient ripples, ground remnants, Y-sorted props & vector-rig entities, canopies & VFX
         _geometryBatch.Begin(viewProj);
+        if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
+        {
+            SkyCloudRenderer.DrawDriftingClouds(_geometryBatch, chunkWorld, tileSize, minX, maxX, minY, maxY, _animTime);
+        }
+
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
             chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
@@ -347,6 +364,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         this.CollectActors(world, minX, maxX, minY, maxY);
 
+        _actors.DrawJumpDust(_geometryBatch);
+
         // Pass 3: Strict North-to-South Y-sorted drawing
         _groundSortList.Sort();
         Span<GroundRenderItem> groundSpan = CollectionsMarshal.AsSpan(_groundSortList);
@@ -397,6 +416,19 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _feedback.DrawDebrisParticles(_geometryBatch);
         WorldActorRenderer.DrawActionTrails(_geometryBatch, world, world, playerPos);
+        CampfireRenderer.DrawVisibleCampfires(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
+        AirshipBalloonRenderer.DrawVisibleBalloons(
+            _geometryBatch,
+            chunkWorld,
+            _lights,
+            tileSize,
+            minX,
+            maxX,
+            minY,
+            maxY,
+            _animTime,
+            _atmosphere.Night,
+            _atmosphere.Rain);
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
         this.DrawWeatherOverlay(cameraRig, minX, minY, maxX, maxY, playerPos);

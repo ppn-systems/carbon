@@ -70,7 +70,9 @@ public sealed class TreeGrowthTests
         FellToStump(world, x, y, mature, atTick: 0UL);
         Assert.True(world.TryGetPropAt(x, y, out MapProp stump));
         Assert.Equal(TreeGrowthStage.Stump, stump.GrowthStage);
-        Assert.False(stump.HasCollision || stump.HasCanopy, "a stump has no trunk collider or canopy");
+        Assert.True(stump.HasCollision, "a felled stump keeps its base collider so players cannot walk onto it");
+        Assert.True(stump.CollisionCenter.Y > stump.WorldPositionY, "tree trunk/stump collider aligns with its visual ground base");
+        Assert.False(stump.HasCanopy, "a stump has no canopy");
 
         ulong stumpEnd = trees.StageTicks(TreeGrowthStage.Stump, TickRate);
         ulong saplingEnd = stumpEnd + trees.StageTicks(TreeGrowthStage.Sapling, TickRate);

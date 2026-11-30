@@ -95,7 +95,7 @@ internal sealed class ItemTooltipBuilder
                 new TextArg("category", category),
                 new TextArg("tier", tier),
                 new TextArg("equipped", equipped)),
-            CarbonUiPalette.TextMuted));
+            UiPalette.TextMuted));
 
         if (def is not null)
         {
@@ -116,7 +116,7 @@ internal sealed class ItemTooltipBuilder
             };
             if (stats is not null)
             {
-                output.Add(new ItemTooltipLine(stats, CarbonUiPalette.TextPrimary, def.UnlocksSkillId > 0 ? GameFontRole.Ui : GameFontRole.Numeric));
+                output.Add(new ItemTooltipLine(stats, UiPalette.TextPrimary, def.UnlocksSkillId > 0 ? GameFontRole.Ui : GameFontRole.Numeric));
             }
 
             if (upg > 0)
@@ -137,13 +137,13 @@ internal sealed class ItemTooltipBuilder
                 float max = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(def, upg));
                 string text = GameText.Format("tooltip.durability", Num("value", slot.Durability), Num("max", max));
                 DurabilityBand band = rules.Repair.GetDurabilityBand(slot.Durability, max);
-                output.Add(new ItemTooltipLine(text, band == DurabilityBand.Healthy ? CarbonUiPalette.TextMuted : DurabilityBarStyle.GetFill(rules.Repair, slot.Durability, max), GameFontRole.Numeric));
+                output.Add(new ItemTooltipLine(text, band == DurabilityBand.Healthy ? UiPalette.TextMuted : DurabilityBarStyle.GetFill(rules.Repair, slot.Durability, max), GameFontRole.Numeric));
             }
         }
 
         if (foods is not null && foods.TryGet(items, slot.ItemId, out FoodDefinition? food))
         {
-            output.Add(new ItemTooltipLine(SyncedFoodCatalog.FormatTooltip(food, slot.FreshnessSeconds), CarbonUiPalette.StaminaFill, GameFontRole.Numeric));
+            output.Add(new ItemTooltipLine(SyncedFoodCatalog.FormatTooltip(food, slot.FreshnessSeconds), UiPalette.StaminaFill, GameFontRole.Numeric));
         }
 
         if (entry is not null && entry.BasePrice > 0)
@@ -155,7 +155,7 @@ internal sealed class ItemTooltipBuilder
                     new TextArg("total", entry.BasePrice * slot.Quantity),
                     new TextArg("count", slot.Quantity))
                 : GameText.Format("tooltip.value", new TextArg("price", entry.BasePrice));
-            output.Add(new ItemTooltipLine(value, CarbonUiPalette.TextWarm, GameFontRole.Numeric));
+            output.Add(new ItemTooltipLine(value, UiPalette.TextWarm, GameFontRole.Numeric));
         }
 
         if (rules.Items.TryGet(slot.ItemId, out ItemArchetype? hintDef) && !string.IsNullOrWhiteSpace(hintDef.ActionHint))
@@ -163,7 +163,7 @@ internal sealed class ItemTooltipBuilder
             string hint = entry is null ? hintDef.ActionHint : GameText.ItemHint(entry.Code, hintDef.ActionHint);
             if (!string.IsNullOrWhiteSpace(hint))
             {
-                output.Add(new ItemTooltipLine(hint, CarbonUiPalette.TextMuted));
+                output.Add(new ItemTooltipLine(hint, UiPalette.TextMuted));
             }
         }
     }

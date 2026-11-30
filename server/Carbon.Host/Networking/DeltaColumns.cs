@@ -25,6 +25,7 @@ internal sealed class DeltaColumns : IPoolable, IPoolStateTracked
     private float[] _velocitiesX = [];
     private float[] _velocitiesY = [];
     private float[] _healths = [];
+    private float[] _jumpHeights = [];
     private int _count;
 
     /// <summary>Initializes an empty <see cref="DeltaColumns"/> instance for object pooling.</summary>
@@ -62,6 +63,9 @@ internal sealed class DeltaColumns : IPoolable, IPoolStateTracked
     /// <summary>Active slice of current health values.</summary>
     public ReadOnlyMemory<float> Healths => _healths.AsMemory(0, _count);
 
+    /// <summary>Active slice of visual jump height offsets.</summary>
+    public ReadOnlyMemory<float> JumpHeights => _jumpHeights.AsMemory(0, _count);
+
     /// <summary>Copies <paramref name="entries"/> into grow-only backing arrays and updates <see cref="Count"/>.</summary>
     /// <param name="entries">Delta entries to copy.</param>
     internal void CopyFrom(ReadOnlySpan<EntityDeltaEntry> entries)
@@ -84,6 +88,7 @@ internal sealed class DeltaColumns : IPoolable, IPoolStateTracked
             _velocitiesX = new float[nextCap];
             _velocitiesY = new float[nextCap];
             _healths = new float[nextCap];
+            _jumpHeights = new float[nextCap];
         }
 
         for (int i = 0; i < count; i++)
@@ -95,6 +100,7 @@ internal sealed class DeltaColumns : IPoolable, IPoolStateTracked
             _velocitiesX[i] = e.VelocityX;
             _velocitiesY[i] = e.VelocityY;
             _healths[i] = e.CurrentHealth;
+            _jumpHeights[i] = e.JumpHeight;
         }
 
         _count = count;
@@ -112,6 +118,7 @@ internal sealed class DeltaColumns : IPoolable, IPoolStateTracked
             _velocitiesX = [];
             _velocitiesY = [];
             _healths = [];
+            _jumpHeights = [];
         }
     }
 }

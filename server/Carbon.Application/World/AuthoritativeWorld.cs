@@ -53,6 +53,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -92,7 +93,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldCommandQueue _commands = new();
     private readonly WorldCommandExecutor _commandExecutor;
     private readonly TradeService _trade;
-    private readonly ProceduralWorldGenerator _generator;
+    private readonly IWorldGenerator _generator;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
     private readonly InventoryService _inventory;
@@ -170,6 +171,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _logger = dependencies.Logger ?? NullLogger.Instance;
         _propRegrowth = dependencies.PropRegrowth ?? PropRegrowthRules.LoadEmbedded();
+        this.WorldId = string.IsNullOrWhiteSpace(dependencies.WorldId) ? "overworld" : dependencies.WorldId;
+        this.WorldKind = dependencies.WorldKind;
+        this.GeneratorKind = string.IsNullOrWhiteSpace(dependencies.GeneratorKind) ? "procedural" : dependencies.GeneratorKind;
         this.WorldSeed = dependencies.WorldSeed;
         this.TileSize = dependencies.TileSize > 0f ? dependencies.TileSize : 32f;
         this.Frequency = dependencies.Frequency > 0f ? dependencies.Frequency : 0.0008f;
@@ -185,14 +189,20 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _itemRules = dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
 
         StructureCatalog structures = dependencies.StructureCatalog ?? StructureCatalog.LoadEmbedded();
-        _generator = new ProceduralWorldGenerator(this.WorldSeed, structures: structures); // villages are planned with the served catalog
-        _chunkWorld = new ChunkWorld2D(_generator, this.TileSize, this.Frequency);
+        (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures);
+
         _playerMaterials = new PlayerMaterialAdapter(this);
         _simulation = new WorldSimulation(this.TickRate, this.TileSize)
         {
             WorldPhysics = _chunkWorld,
         };
         CreatureContent creatureContent = dependencies.Creatures ?? CreatureContent.LoadDefault();
+        if (this.WorldKind == WorldKind.TownHub)
+        {
+            // Never mutate shared dependencies.Creatures.Spawning — use a fresh default instance for TownHub.
+            creatureContent = CreatureContent.LoadDefault();
+            creatureContent.Spawning.SafeZoneRadius = 1_000_000f;
+        }
         _creatureCatalog = creatureContent.Catalog;
         _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this));
         _simulation.RegisterSystem(new LootExpirationSystem());
@@ -259,6 +269,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             });
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _dirtyChunks);
+        if (this.WorldKind == WorldKind.TownHub)
+        {
+            _settlements.SpawnSkyhavenHub();
+        }
         _projectiles = new ProjectileService(_simulation, _chunkWorld, MonsterLayer, () => ++_nextNetworkId, new ProjectileHits(this));
 
         _needs = new NeedsService(
@@ -368,6 +382,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         })
     {
     }
+
+    /// <summary>Gets the world zone identifier (ADR-050).</summary>
+    public string WorldId { get; }
+
+    /// <summary>Gets the ruleset classification of this world zone (ADR-050).</summary>
+    public WorldKind WorldKind { get; }
+
+    /// <summary>Gets the terrain generator key (ADR-050).</summary>
+    public string GeneratorKind { get; }
 
     /// <summary>
     /// Switches the running server domains to tables rebuilt from a new config snapshot (ADR-014 hot reload).
@@ -542,7 +565,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public static ushort GeneratorVersion => ProceduralWorldGenerator.GeneratorVersion;
 
     /// <summary>Gets the world generator (tests: villages are planned with the served <c>structures.json</c>).</summary>
-    internal ProceduralWorldGenerator Generator => _generator;
+    internal IWorldGenerator Generator => _generator;
 
     /// <summary>Gets the simulation, for tests that drive entities directly (kill and respawn guards).</summary>
     internal WorldSimulation Simulation => _simulation;
@@ -571,6 +594,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
     }
 
+    internal bool IsLockHeldByCurrentThread => _gate.IsHeldByCurrentThread;
+
     /// <inheritdoc/>
     public Vector2 DefaultSpawnWorldPosition => _chunkWorld.SpawnWorldPosition;
 
@@ -583,6 +608,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             for (int i = 0; i < deltas.Count; i++)
             {
+                if (!string.Equals(deltas[i].WorldId, this.WorldId, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
                 ChunkDelta domainDelta;
                 try
                 {
@@ -650,8 +680,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             // ADR-031: a character saved dead (it logged out before respawning) respawns at the sanctuary with full vitals.
             bool diedBeforeLogout = character.CurrentHealth <= 0f;
+            bool invalidHubPos = this.WorldKind == WorldKind.TownHub && (
+                (character.PositionX == 0f && character.PositionY == 0f) ||
+                _chunkWorld.Generator.SampleTile(
+                    (int)MathF.Floor(character.PositionX / this.TileSize),
+                    (int)MathF.Floor(character.PositionY / this.TileSize)).IsSolid);
             Vector2 spawnPos = _debugSpawnPosition
-                ?? (diedBeforeLogout ? _chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
+                ?? (diedBeforeLogout || invalidHubPos ? _chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
             _chunkWorld.UpdateAroundPosition(spawnPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: connectionId);
             _settlements.PopulateAround(spawnPos, radius: 2);
 
@@ -661,7 +696,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation.Entities.SetCollider(entity, SwimmingColliders.AsSwimmer(new Collider2D(ColliderKind.Circle, DefaultEntityRadius, default, false, PlayerLayer, uint.MaxValue)));
             _simulation.Entities.SetVelocity(entity, new Velocity2D(0f, 0f, 5f));
             _simulation.Entities.SetComponent(entity, default(SpawnAnchorComponent));
-            _creatures.Spawner.RequestScan();
+            if (this.WorldKind != WorldKind.TownHub)
+            {
+                _creatures.Spawner.RequestScan();
+            }
 
             InventoryContainer inventory = new(PlayerInventoryCapacity);
             character = CharacterPersistence.LoadInventory(character, inventory);
@@ -759,7 +797,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 (byte)character.Class,
                 character.Flags,
                 (ulong)playerState.Progression.UnlockedSkillMask,
-                CharacterProgressionBinaryCodec.GetOrSerializeShared(playerState.Progression));
+                CharacterProgressionBinaryCodec.GetOrSerializeShared(playerState.Progression),
+                this.WorldId,
+                this.WorldKind,
+                this.GeneratorKind);
         }
     }
 
@@ -798,7 +839,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <inheritdoc/>
-    public void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint)
+    public void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false)
     {
         if (!float.IsFinite(direction.X) || !float.IsFinite(direction.Y))
         {
@@ -811,6 +852,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             {
                 state.PendingDirection = direction;
                 state.IsPendingSprint = sprint;
+                state.IsPendingJump |= jump;
                 state.LastClientTick = clientTick;
                 state.HasPendingInput = true;
             }
@@ -903,8 +945,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     byte curRank = prog.GetSkillRank(targetId);
                     if (curRank == 0)
                     {
-                        // ADR-048: active skills must be unlocked once by consuming their Skill Scroll before spending SP.
-                        return OpStatus.Forbidden;
+                        if (!skillDef.IsPassive || state.Level < skillDef.MinLevel)
+                        {
+                            // ADR-048: active skills require a Skill Scroll at Rank 0->1; passive masteries unlock with SP once level-eligible.
+                            return OpStatus.Forbidden;
+                        }
                     }
 
                     if (curRank >= skillDef.MaxRank)
@@ -912,17 +957,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                         return OpStatus.Conflict;
                     }
 
-                    int remainingSp = unspentSkills;
+                    ushort remainingSp = unspentSkills;
                     byte nextRank = curRank;
                     for (int step = 0; step < requested && nextRank < skillDef.MaxRank; step++)
                     {
-                        int stepCost = CharacterProgressionPolicy.GetUpgradeCost(nextRank);
-                        if (stepCost <= 0 || remainingSp < stepCost)
+                        if (!CharacterProgressionPolicy.CanUpgradeSkill(skillDef, nextRank, state.Level, remainingSp, out int stepCost))
                         {
                             break;
                         }
 
-                        remainingSp -= stepCost;
+                        remainingSp = (ushort)(remainingSp - stepCost);
                         nextRank++;
                     }
 
@@ -940,27 +984,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     return OpStatus.Invalid;
                 }
 
-                if (_isTickDraining)
-                {
-                    this.EnqueueStatsSyncLocked(state, leveledUp: false);
-                }
-                else
-                {
-                    immediateSync = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
-                    cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
-                    dispatchImmediate = true;
-                }
+                this.QueueStatsSyncLocked(state, ref immediateSync, cooldownStack, ref cooldownRented, ref cooldownCount, ref dispatchImmediate);
             }
 
-            if (dispatchImmediate)
-            {
-                ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
-                    ? cooldownRented.AsSpan(0, cooldownCount)
-                    : cooldownStack[..cooldownCount];
-                IPlayerStateSink playerSink = _outboundSink;
-                playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
-            }
-
+            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownStack, cooldownRented, cooldownCount);
             return OpStatus.Ok;
         }
         finally
@@ -1001,7 +1028,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
                 if (skillId != 0)
                 {
-                    if (!SkillCatalog.Skills.TryGet(skillId, out _))
+                    if (!SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? equipDef) || equipDef.IsPassive)
                     {
                         return OpStatus.Invalid;
                     }
@@ -1016,27 +1043,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 state.IsStatsDirty = true;
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
 
-                if (_isTickDraining)
-                {
-                    this.EnqueueStatsSyncLocked(state, leveledUp: false);
-                }
-                else
-                {
-                    immediateSync = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
-                    cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
-                    dispatchImmediate = true;
-                }
+                this.QueueStatsSyncLocked(state, ref immediateSync, cooldownStack, ref cooldownRented, ref cooldownCount, ref dispatchImmediate);
             }
 
-            if (dispatchImmediate)
-            {
-                ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
-                    ? cooldownRented.AsSpan(0, cooldownCount)
-                    : cooldownStack[..cooldownCount];
-                IPlayerStateSink playerSink = _outboundSink;
-                playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
-            }
-
+            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownStack, cooldownRented, cooldownCount);
             return OpStatus.Ok;
         }
         finally
@@ -1062,8 +1072,70 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         return true;
     }
 
+    /// <summary>Captures a fresh character snapshot, removes the player from this world, and reports their departure coordinates (ADR-050).</summary>
+    public bool TrySnapshotAndLeaveForTransfer(
+        ulong connectionId,
+        out CharacterRecord? snapshot,
+        out float leaveX,
+        out float leaveY)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                snapshot = null;
+                leaveX = 0f;
+                leaveY = 0f;
+                return false;
+            }
+
+            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+            leaveX = pos.X;
+            leaveY = pos.Y;
+            Guid charId = state.SourceCharacter.Id;
+
+            if (!this.RemovePlayerLocked(connectionId))
+            {
+                snapshot = null;
+                return false;
+            }
+
+            _ = _persistence.TryGetPending(_players.Values, charId, out snapshot);
+            return snapshot is not null;
+        }
+    }
+
+    /// <summary>Checks whether the player bound to <paramref name="connectionId"/> stands within interaction reach of <paramref name="tileX"/>, <paramref name="tileY"/>.</summary>
+    public bool IsNearPortalTile(ulong connectionId, int tileX, int tileY, float maxRadiusTiles = 4.5f)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                return false;
+            }
+
+            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+            float cx = (tileX + 0.5f) * this.TileSize;
+            float cy = (tileY + 0.5f) * this.TileSize;
+            float maxDist = maxRadiusTiles * this.TileSize;
+            float dx = pos.X - cx;
+            float dy = pos.Y - cy;
+            return ((dx * dx) + (dy * dy)) <= (maxDist * maxDist);
+        }
+    }
+
     /// <inheritdoc/>
-    public bool StopBackgroundBuilds(TimeSpan timeout) => _generator.StopBackgroundBuilds(timeout);
+    public ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
+        ulong connectionId,
+        string targetWorldId,
+        int portalTileX,
+        int portalTileY) =>
+        ValueTask.FromResult(WorldTransferOutcome.Failed(OpStatus.NotFound));
+
+    /// <inheritdoc/>
+    public bool StopBackgroundBuilds(TimeSpan timeout) =>
+        (_generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
 
     private void MarkCharacterDirtyLocked(PlayerState state, bool inventoryChanged = true) =>
         _persistence.MarkDirty(state, inventoryChanged);
@@ -1091,7 +1163,20 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         if (_actorsByNetworkId.TryGetValue(networkId, out NpcActorMeta meta))
         {
-            return SpawnIdentity.Unknown with { Kind = meta.Kind, Name = meta.Name, Archetype = meta.ArchetypeId, Level = meta.Level, MonsterRank = meta.Rank };
+            return SpawnIdentity.Unknown with
+            {
+                Kind = meta.Kind,
+                Name = meta.Name,
+                Archetype = meta.ArchetypeId,
+                HeadId = meta.HeadId,
+                ChestId = meta.ChestId,
+                LegsId = meta.LegsId,
+                FeetId = meta.FeetId,
+                WeaponId = meta.WeaponId,
+                Level = meta.Level,
+                WeaponUpgrade = meta.WeaponUpgrade,
+                MonsterRank = meta.Rank,
+            };
         }
 
         if (_groundLoot.TryGetSpawnIdentity(networkId, this.TickRate, out SpawnIdentity lootIdentity))
@@ -1296,10 +1381,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         lock (_gate)
         {
-            (int spawnX, int spawnY) = DebugSpawnResolver.Resolve(_generator, _chunkWorld.SpawnTile, overrides, out bool movesSpawn);
-            if (movesSpawn)
+            (int spawnX, int spawnY) = _chunkWorld.SpawnTile;
+            bool movesSpawn = false;
+            if (_generator is ProceduralWorldGenerator procGen)
             {
-                _debugSpawnPosition = new Vector2((spawnX + 0.5f) * this.TileSize, (spawnY + 0.5f) * this.TileSize);
+                (spawnX, spawnY) = DebugSpawnResolver.Resolve(procGen, _chunkWorld.SpawnTile, overrides, out movesSpawn);
+                if (movesSpawn)
+                {
+                    _debugSpawnPosition = new Vector2((spawnX + 0.5f) * this.TileSize, (spawnY + 0.5f) * this.TileSize);
+                }
             }
 
             _debugStartLevel = overrides.StartLevel ?? 0;
@@ -1318,5 +1408,63 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             string hourText = overrides.StartHour?.ToString("0.##", CultureInfo.InvariantCulture) ?? "default";
             return $"spawn={spawnText}, startHour={hourText}, startLevel={overrides.StartLevel?.ToString(CultureInfo.InvariantCulture) ?? "default"}, treeStages={staged}";
         }
+    }
+
+    private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(StructureCatalog structures)
+    {
+        bool isHandCraftedHub = string.Equals(this.GeneratorKind, "skyhaven", StringComparison.OrdinalIgnoreCase);
+        IWorldGenerator generator = isHandCraftedHub
+            ? new SkyhavenGenerator(this.WorldSeed, this.Frequency, this.TileSize, structures)
+            : new ProceduralWorldGenerator(this.WorldSeed, structures: structures);
+        ChunkWorld2D chunkWorld = new(generator, this.TileSize, this.Frequency);
+        if (isHandCraftedHub)
+        {
+            SkyhavenLayout.MaterializeSkyhaven(chunkWorld, structures);
+        }
+        else
+        {
+            SkyhavenLayout.MaterializeOverworldSpawnBalloon(chunkWorld, structures, chunkWorld.SpawnTile);
+        }
+
+        return (generator, chunkWorld);
+    }
+
+    private void QueueStatsSyncLocked(
+        PlayerState state,
+        ref PlayerStatsSnapshot immediateSync,
+        Span<CooldownEntry> cooldownStack,
+        ref CooldownEntry[]? cooldownRented,
+        ref int cooldownCount,
+        ref bool dispatchImmediate)
+    {
+        if (_isTickDraining)
+        {
+            this.EnqueueStatsSyncLocked(state, leveledUp: false);
+            return;
+        }
+
+        immediateSync = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+        cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
+        dispatchImmediate = true;
+    }
+
+    private void DispatchImmediateStatsSync(
+        ulong connectionId,
+        bool dispatchImmediate,
+        in PlayerStatsSnapshot immediateSync,
+        Span<CooldownEntry> cooldownStack,
+        CooldownEntry[]? cooldownRented,
+        int cooldownCount)
+    {
+        if (!dispatchImmediate)
+        {
+            return;
+        }
+
+        ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
+            ? cooldownRented.AsSpan(0, cooldownCount)
+            : cooldownStack[..cooldownCount];
+        IPlayerStateSink playerSink = _outboundSink;
+        playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
     }
 }

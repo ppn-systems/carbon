@@ -7,6 +7,7 @@ using Carbon.AI.Systems;
 using Carbon.AI.Tactics;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Statuses;
+using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Physics.Obstacles;
@@ -136,7 +137,9 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             float dist = toTarget.Length();
 
             uint terrainMask = entities.HasCollider(entity) ? entities.GetCollider(entity).Mask : uint.MaxValue;
-            float speedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrainMask) : 1f) * statusSpeedScale;
+            bool enraged = def.IsBoss && hpFraction <= 0.45f;
+            float speedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrainMask) : 1f) * statusSpeedScale * (enraged ? 1.15f : 1f);
+            float damageMult = enraged ? 1.18f : 1f;
             float speed = brain.MoveSpeed * speedMult;
             Vector2 dir = dist > 1e-3f ? toTarget / dist : Vector2.Zero;
             MonsterBehaviorDefinition behavior = def.Behavior;
@@ -172,36 +175,54 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             _catalog.GetAttackProfileRange(monster.MonsterIndex, out ushort firstProfile, out int profileCount);
             bool needCloser = false;
             bool needFarther = holdFire;
-            bool started = false;
-            for (int p = 0; p < profileCount && !started && !holdFire; p++)
+            ushort bestProfileId = 0;
+            float bestScore = float.NegativeInfinity;
+            if (!holdFire)
             {
-                ushort profileId = (ushort)(firstProfile + p);
-                ref readonly AttackProfile profile = ref _attacks.GetProfile(profileId);
-                if (!profile.CanUseAt((byte)monster.Rank, hpFraction) ||
-                    !AttackSystem.IsReady(world, entity, profileId, tick.TickIndex))
+                for (int p = 0; p < profileCount; p++)
                 {
-                    continue;
+                    ushort profileId = (ushort)(firstProfile + p);
+                    ref readonly AttackProfile profile = ref _attacks.GetProfile(profileId);
+                    if (!profile.CanUseAt((byte)monster.Rank, hpFraction) ||
+                        !AttackSystem.IsReady(world, entity, profileId, tick.TickIndex))
+                    {
+                        continue;
+                    }
+
+                    if (dist > profile.MaxRange)
+                    {
+                        needCloser = true;
+                    }
+                    else if (dist < profile.MinRange)
+                    {
+                        needFarther = true;
+                    }
+                    else
+                    {
+                        float score = ScoreAttackProfile(in profile, dist, hpFraction);
+                        if (score > bestScore)
+                        {
+                            bestScore = score;
+                            bestProfileId = profileId;
+                        }
+                    }
                 }
-                if (dist > profile.MaxRange)
-                {
-                    needCloser = true;
-                }
-                else if (dist < profile.MinRange)
-                {
-                    needFarther = true;
-                }
-                else
-                {
-                    started = _attacks.TryBeginAttack(
-                        world,
-                        entity,
-                        profileId,
-                        brain.TargetEntity,
-                        targetPos,
-                        monster.Damage * profile.DamageMultiplier,
-                        brain.TargetLayerMask,
-                        tick.TickIndex);
-                }
+            }
+
+            bool started = false;
+            if (bestProfileId != 0)
+            {
+                ref readonly AttackProfile chosen = ref _attacks.GetProfile(bestProfileId);
+                Vector2 aimPos = ResolvePredictedAimPosition(entities, brain.TargetEntity, targetPos, dist, in chosen, monster.Rank, tick.DeltaTime);
+                started = _attacks.TryBeginAttack(
+                    world,
+                    entity,
+                    bestProfileId,
+                    brain.TargetEntity,
+                    aimPos,
+                    monster.Damage * chosen.DamageMultiplier * damageMult,
+                    brain.TargetLayerMask,
+                    tick.TickIndex);
             }
 
             if (started)
@@ -222,7 +243,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             }
             else if (kiter)
             {
-                velocity = HoldRange(world, pos, dir, dist, _catalog.GetPreferredRange(monster.MonsterIndex), behavior, side, speed, retreatVelocity);
+                velocity = HoldRange(world, physics, terrainMask, pos, dir, dist, _catalog.GetPreferredRange(monster.MonsterIndex), behavior, monster.Rank, side, speed, retreatVelocity);
             }
             else if (surround)
             {
@@ -262,11 +283,14 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
     private static Vector2 HoldRange(
         WorldSimulation world,
+        IWorldPhysics2D? physics,
+        uint terrainMask,
         Vector2 pos,
         Vector2 dir,
         float dist,
         float preferredRange,
         MonsterBehaviorDefinition behavior,
+        MonsterRank rank,
         float side,
         float speed,
         Vector2 retreatVelocity)
@@ -291,11 +315,83 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             return Vector2.Zero;
         }
 
-        // Circle-strafe around the target; flip to the other side when a wall blocks this one.
+        // Circle-strafe around the target; flip to the other side when a wall or invalid terrain blocks this one.
         Vector2 tangent = new Vector2(-dir.Y, dir.X) * side;
-        return AiSteering.TryFindOpenDirection(world, pos, tangent, RetreatProbeDistance, -side, out Vector2 strafeDir)
-            ? strafeDir * (speed * behavior.StrafeSpeedFactor)
-            : Vector2.Zero;
+        if (AiSteering.TryFindOpenDirection(world, pos, tangent, RetreatProbeDistance, -side, out Vector2 strafeDir) &&
+            (physics is null || terrainMask == uint.MaxValue || physics.GetMoveSpeedMultiplier(pos + (strafeDir * 16f), terrainMask) > 0f))
+        {
+            float rankAgility = rank switch
+            {
+                MonsterRank.Veteran => 1.10f,
+                MonsterRank.Elite => 1.20f,
+                MonsterRank.Champion => 1.30f,
+                MonsterRank.Mythic or MonsterRank.Boss => 1.40f,
+                MonsterRank.Normal or _ => 1f,
+            };
+            return strafeDir * (speed * behavior.StrafeSpeedFactor * rankAgility);
+        }
+
+        return Vector2.Zero;
+    }
+
+    private static float ScoreAttackProfile(in AttackProfile profile, float dist, float hpFraction)
+    {
+        float score = 10f + (profile.DamageMultiplier * 10f);
+        if (profile.Kind == AttackKind.Spell && hpFraction < 0.80f)
+        {
+            score += 24f;
+        }
+
+        if (profile.Kind == AttackKind.Leap && dist > profile.MinRange + 32f)
+        {
+            score += 18f;
+        }
+
+        if (profile.HalfAngleRadians >= 1.0f || profile.AreaRadius >= 48f)
+        {
+            score += 8f;
+        }
+
+        return score;
+    }
+
+    private static Vector2 ResolvePredictedAimPosition(
+        EntityRegistry entities,
+        Entity target,
+        Vector2 targetPos,
+        float dist,
+        in AttackProfile profile,
+        MonsterRank rank,
+        float deltaTime)
+    {
+        if (!entities.HasVelocity(target))
+        {
+            return targetPos;
+        }
+
+        Vector2 targetVel = entities.GetVelocity(target).Linear;
+        if (targetVel.LengthSquared() < 1f)
+        {
+            return targetPos;
+        }
+
+        float windupSeconds = profile.WindupTicks * deltaTime;
+        float leadSeconds = profile.Kind switch
+        {
+            AttackKind.Projectile => MathF.Min(0.75f, windupSeconds + (dist / MathF.Max(120f, profile.ProjectileSpeed))),
+            AttackKind.Melee => MathF.Min(0.25f, windupSeconds * 0.50f),
+            AttackKind.Leap or AttackKind.Spell or _ => MathF.Min(0.55f, windupSeconds * 0.70f),
+        };
+        float accuracy = rank switch
+        {
+            MonsterRank.Veteran => 0.72f,
+            MonsterRank.Elite => 0.85f,
+            MonsterRank.Champion => 0.92f,
+            MonsterRank.Mythic or MonsterRank.Boss => 0.98f,
+            MonsterRank.Normal or _ => 0.55f,
+        };
+
+        return targetPos + (targetVel * (leadSeconds * accuracy));
     }
 
     private static Vector2 SteerToSlot(
@@ -317,7 +413,11 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             return fallback == Vector2.Zero ? Vector2.Zero : fallback * speed;
         }
 
-        return toSlot * (speed / MathF.Sqrt(lenSq));
+        Vector2 desiredDir = toSlot / MathF.Sqrt(lenSq);
+        float side = ((entity.Id & 1) == 0) ? 1f : -1f;
+        return AiSteering.TryFindOpenDirection(world, pos, desiredDir, RetreatProbeDistance, side, out Vector2 openDir)
+            ? openDir * speed
+            : Vector2.Zero;
     }
 
     private static bool IsTargetable(EntityRegistry entities, Entity target) =>

@@ -31,6 +31,9 @@ namespace Carbon.AI.Components;
 /// <param name="ChaseTicks">Consecutive ticks spent chasing without reaching attack range (drives <see cref="AiTacticsComponent.GiveUpTicks"/>).</param>
 /// <param name="FleeRemainingTicks">Remaining ticks of the current <see cref="AiState.Flee"/> episode.</param>
 /// <param name="HasFled">Whether the actor already fled during the current engagement (reset when it gets home).</param>
+/// <param name="LastProgressPosition">Last world position where the actor made measurable movement progress.</param>
+/// <param name="StuckTicks">Consecutive ticks spent without making movement progress while chasing or returning home.</param>
+/// <param name="UnstuckStrafeSign">Perpendicular unstuck steering direction (<c>-1</c> or <c>+1</c>) used when wedged.</param>
 public readonly record struct AiBrainComponent(
     AiState State,
     Vector2 HomePosition,
@@ -51,4 +54,7 @@ public readonly record struct AiBrainComponent(
     bool ExternalAttackControl = false,
     uint ChaseTicks = 0,
     uint FleeRemainingTicks = 0,
-    bool HasFled = false);
+    bool HasFled = false,
+    Vector2 LastProgressPosition = default,
+    ushort StuckTicks = 0,
+    sbyte UnstuckStrafeSign = 0);

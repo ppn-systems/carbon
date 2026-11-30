@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Maps.Building.Structures;
@@ -15,7 +16,7 @@ namespace Carbon.Desktop.Abstractions.World;
 public interface IGameplayController
 {
     /// <summary>Advances client simulation, prediction reconciliation, chunk streaming, and interpolation for the frame.</summary>
-    void Update(double dt, Vector2 moveDir, bool sprint);
+    void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false);
 
     /// <summary>Selects a hotbar slot (<c>0..8</c>) and updates active tool/weapon harvest tier.</summary>
     void SelectHotbarSlot(byte slotIndex);
@@ -121,8 +122,14 @@ public interface IGameplayController
     bool TryToggleRest();
 
     /// <summary>
-    /// Asks the server to respawn the dead local player (ADR-031). Sends at most one request until the server answers.
+    /// Asks the server to respawn the dead local player (ADR-031) either at the sanctuary or in place for diamonds.
     /// </summary>
     /// <returns><see langword="true"/> when a request was sent; <see langword="false"/> when alive or already waiting.</returns>
-    bool TryRequestRespawn() => false;
+    bool TryRequestRespawn(RespawnMode mode = RespawnMode.Sanctuary) => false;
+
+    /// <summary>
+    /// Requests boarding a world portal or Skyhaven airship balloon dock (ADR-050).
+    /// </summary>
+    System.Threading.Tasks.Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
+        System.Threading.Tasks.Task.CompletedTask;
 }

@@ -22,4 +22,7 @@ public enum SkillEffectKind : byte
 
     /// <summary>Self-targeted restoration + timed defensive/attack/haste buff (ADR-048).</summary>
     SelfBuff = 5,
+
+    /// <summary>Always-on passive weapon or tool mastery scaling automatically with equipped gear.</summary>
+    PassiveMastery = 6,
 }

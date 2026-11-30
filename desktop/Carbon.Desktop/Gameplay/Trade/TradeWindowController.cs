@@ -146,7 +146,8 @@ internal sealed class TradeWindowController(TradeBasket basket)
             case TradeWindowTarget.BuyButton:
                 return Describe(_basket.PressBuy(session, trader, gold));
             case TradeWindowTarget.None or TradeWindowTarget.SellArea or TradeWindowTarget.BuyArea or TradeWindowTarget.SellMinus or
-                TradeWindowTarget.SellPlus or TradeWindowTarget.Repair or TradeWindowTarget.Enhance:
+                TradeWindowTarget.SellPlus or TradeWindowTarget.Repair or TradeWindowTarget.Enhance or
+                TradeWindowTarget.StockScrollUp or TradeWindowTarget.StockScrollDown:
                 return null;
             default:
                 return null;

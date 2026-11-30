@@ -613,67 +613,129 @@
   "remnantShapes": [
     {
       "kind": "ellipse",
-      "x": 2.0,
-      "y": 12.0,
+      "x": 1.5,
+      "y": 17.5,
       "rx": 11.5,
-      "ry": 5.5,
+      "ry": 4.8,
       "color": "#0000002D"
     },
     {
-      "kind": "rect",
-      "x": -9.0,
-      "y": 4.0,
-      "w": 18.0,
-      "h": 10.0,
+      "kind": "polygon",
+      "points": [
+        [
+          -9.5,
+          19.0
+        ],
+        [
+          -4.5,
+          18.5
+        ],
+        [
+          -4.2,
+          13.5
+        ]
+      ],
+      "color": "$barkDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          9.5,
+          19.0
+        ],
+        [
+          4.5,
+          18.5
+        ],
+        [
+          4.2,
+          13.5
+        ]
+      ],
+      "color": "$barkDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -6.8,
+          18.6
+        ],
+        [
+          6.8,
+          18.6
+        ],
+        [
+          5.2,
+          6.0
+        ],
+        [
+          -5.2,
+          6.0
+        ]
+      ],
       "color": "$bark",
       "outlineColor": "$barkDark",
-      "outlineThickness": 1.0
+      "outlineThickness": 1.1
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -4.0,
+          18.0
+        ],
+        [
+          -1.0,
+          18.0
+        ],
+        [
+          -1.5,
+          7.0
+        ],
+        [
+          -3.8,
+          7.0
+        ]
+      ],
+      "color": "$barkHi"
+    },
+    {
+      "kind": "line",
+      "x1": -5.8,
+      "y1": 13.8,
+      "x2": 5.8,
+      "y2": 13.8,
+      "thickness": 1.1,
+      "color": "$barkDark"
     },
     {
       "kind": "ellipse",
       "x": 0.0,
-      "y": 5.0,
-      "rx": 9.0,
-      "ry": 6.2,
-      "color": "#DEB887",
+      "y": 6.0,
+      "rx": 5.4,
+      "ry": 3.4,
+      "color": "#E0BA84",
       "outlineColor": "$barkDark",
-      "outlineThickness": 1.4
+      "outlineThickness": 1.2
     },
     {
       "kind": "ring",
       "x": 0.0,
-      "y": 5.0,
-      "rx": 5.0,
-      "ry": 5.0,
-      "thickness": 1.1,
-      "color": "#B48252"
+      "y": 6.0,
+      "rx": 3.2,
+      "ry": 2.0,
+      "thickness": 0.9,
+      "color": "#B68554"
     },
     {
       "kind": "ellipse",
-      "x": -13.0,
-      "y": 10.0,
-      "rx": 2.2,
-      "ry": 1.1,
-      "color": "#D2A872",
-      "rotDeg": 22
-    },
-    {
-      "kind": "ellipse",
-      "x": 13.5,
-      "y": 11.5,
-      "rx": 2.0,
-      "ry": 1.0,
-      "color": "#D2A872",
-      "rotDeg": -18
-    },
-    {
-      "kind": "ellipse",
-      "x": 8.0,
-      "y": 14.5,
-      "rx": 2.4,
-      "ry": 1.1,
-      "color": "#C69864",
-      "rotDeg": 12
+      "x": 0.0,
+      "y": 6.0,
+      "rx": 1.4,
+      "ry": 0.9,
+      "color": "#9A6B3E"
     }
   ]
 }

@@ -59,6 +59,28 @@ public sealed class FixedTickClock
     }
 
     /// <summary>
+    /// Computes how many fixed simulation ticks <see cref="Advance"/> will execute for
+    /// <paramref name="elapsedSeconds"/> without mutating the clock accumulator.
+    /// </summary>
+    /// <param name="elapsedSeconds">Elapsed wall-clock time in seconds since previous frame.</param>
+    /// <param name="maxSubSteps">Maximum sub-steps allowed per frame.</param>
+    /// <returns>The number of fixed ticks that would run.</returns>
+    public int PeekStepCount(double elapsedSeconds, int maxSubSteps = 5)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxSubSteps, nameof(maxSubSteps));
+
+        double acc = _accumulator + Math.Min(elapsedSeconds, MaxDeltaTimeCap);
+        int steps = 0;
+        while (acc >= _interval && steps < maxSubSteps)
+        {
+            acc -= _interval;
+            steps++;
+        }
+
+        return steps;
+    }
+
+    /// <summary>
     /// Advances elapsed wall-clock time and triggers fixed simulation ticks.
     /// </summary>
     /// <param name="elapsedSeconds">Elapsed wall-clock time in seconds since previous frame.</param>

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -13,6 +14,8 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 
@@ -75,6 +78,49 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public ProceduralWorldGenerator? TryCreateWorldGenerator(ulong seed) =>
         _structures.Current is null ? null : this.CreateWorldGenerator(seed);
+
+    internal Carbon.Maps.Generators.IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize)
+    {
+        StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
+        return string.Equals(generatorKind, "skyhaven", StringComparison.OrdinalIgnoreCase)
+            ? new Carbon.Maps.Generators.SkyhavenGenerator(seed, frequency, tileSize, structures)
+            : this.CreateWorldGenerator(seed);
+    }
+
+    internal void InitializeZoneWorldLocked(
+        string worldId,
+        WorldKind worldKind,
+        string generatorKind,
+        ulong worldSeed,
+        float frequency,
+        Vector2 initialPos)
+    {
+        _worldId = string.IsNullOrWhiteSpace(worldId) ? "skyhaven" : worldId;
+        _worldKind = worldKind;
+        _generatorKind = string.IsNullOrWhiteSpace(generatorKind) ? "skyhaven" : generatorKind;
+        _worldSeed = worldSeed;
+
+        Carbon.Maps.Generators.IWorldGenerator generator = this.CreateZoneGenerator(_generatorKind, worldSeed, frequency, _tileSize);
+        _chunkWorld = new ChunkWorld2D(generator, _tileSize, frequency) { WaterRules = _waterRules.Current };
+        if (string.Equals(_generatorKind, "skyhaven", StringComparison.OrdinalIgnoreCase))
+        {
+            Carbon.Maps.Worlds.SkyhavenLayout.MaterializeSkyhaven(_chunkWorld, generator.Structures);
+        }
+        else
+        {
+            Carbon.Maps.Worlds.SkyhavenLayout.MaterializeOverworldSpawnBalloon(_chunkWorld, generator.Structures, _chunkWorld.SpawnTile);
+        }
+
+        _constructionMarkers.Clear();
+        _chunkWorld.UpdateAroundPosition(initialPos, chunkRadius: 4, evictionRadius: 8);
+        _simulation = new WorldSimulation(_tickRate, _tileSize)
+        {
+            WorldPhysics = _chunkWorld,
+        };
+        _localPlayer = _simulation.SpawnNetworkEntity(_localNetworkId, initialPos, radius: 7f);
+        this.MakeLocalPlayerSwimmer();
+        _simulation.Entities.SetVelocity(_localPlayer, new Velocity2D(0f, 0f, 5f));
+    }
 
     /// <inheritdoc/>
     public void CopyConstructionMarkers(List<ConstructionMarker> destination)

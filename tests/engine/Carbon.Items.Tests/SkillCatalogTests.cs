@@ -21,11 +21,14 @@ namespace Carbon.Items.Tests;
 public sealed class SkillCatalogTests
 {
     [Fact]
-    public void Skills_HasAllNineSkillsAcrossSchoolsWithUnboundDefaultKeys()
+    public void Skills_HasAllActiveAndPassiveSkillsAcrossSchoolsWithUnboundDefaultKeys()
     {
-        SkillCatalog.Skills.All.Length.Should().Be(9);
-        SkillCatalog.TotalLearnableRanks.Should().Be(45);
+        SkillCatalog.Skills.All.Length.Should().Be(15);
+        SkillCatalog.TotalLearnableRanks.Should().Be(75);
+        CharacterProgressionPolicy.GetUpgradeCost(0, isPassive: true).Should().Be(1);
 
+        int activeCount = 0;
+        int passiveCount = 0;
         bool hasMelee = false;
         bool hasRanged = false;
         bool hasMagic = false;
@@ -35,10 +38,20 @@ public sealed class SkillCatalogTests
         {
             def.MaxRank.Should().Be(5);
             def.DefaultKeyLabel.Should().BeEmpty("players bind optional keys explicitly in settings");
-            def.Tier1Vfx.Should().NotBe(VfxClipId.None);
-            def.Tier3Vfx.Should().NotBe(VfxClipId.None);
             def.AllowedRaceIds.Should().Contain(1);
-            def.CastLockSeconds.Should().BeInRange(0.30f, 1.0f);
+            if (def.IsPassive)
+            {
+                passiveCount++;
+                def.CastLockSeconds.Should().Be(0f);
+                def.UnlockScrollCode.Should().BeEmpty();
+            }
+            else
+            {
+                activeCount++;
+                def.Tier1Vfx.Should().NotBe(VfxClipId.None);
+                def.Tier3Vfx.Should().NotBe(VfxClipId.None);
+                def.CastLockSeconds.Should().BeInRange(0.30f, 1.0f);
+            }
 
             switch (def.School)
             {
@@ -59,6 +72,8 @@ public sealed class SkillCatalogTests
             }
         }
 
+        activeCount.Should().Be(9);
+        passiveCount.Should().Be(6);
         hasMelee.Should().BeTrue();
         hasRanged.Should().BeTrue();
         hasMagic.Should().BeTrue();
@@ -70,12 +85,12 @@ public sealed class SkillCatalogTests
     {
         List<SkillDefinition> skills = [];
         SkillCatalog.CollectCharacterSkills(HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None, skills, raceId: 1);
-        skills.Count.Should().Be(9, "Human (raceId=1) accesses all four skill schools");
+        skills.Count.Should().Be(15, "Human (raceId=1) accesses all active and passive skills");
 
         SkillCatalog.Skills.TryGet(SkillCatalog.FlameBurstId, out SkillDefinition? flameBurst).Should().BeTrue();
-        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 4, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
-            .Should().BeFalse("Flame Burst requires level 5");
-        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 5, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
+        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 24, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
+            .Should().BeFalse("Flame Burst requires level 25");
+        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 25, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
             .Should().BeTrue();
 
         SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 99, level: 20, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
@@ -157,11 +172,17 @@ public sealed class SkillCatalogTests
     }
 
     [Fact]
-    public void SkillScrollItems_MatchAllNineCatalogSkills()
+    public void SkillScrollItems_MatchAllActiveCatalogSkills()
     {
         ItemCatalog items = ItemRules.LoadShippedDefaults().ItemCatalog;
         foreach (SkillDefinition def in SkillCatalog.Skills.All)
         {
+            if (def.IsPassive)
+            {
+                def.UnlockScrollCode.Should().BeEmpty();
+                continue;
+            }
+
             def.UnlockScrollCode.Should().NotBeNullOrWhiteSpace();
             items.TryGetByCode(def.UnlockScrollCode, out ItemCatalogEntry? entry).Should().BeTrue();
             entry!.UnlocksSkillId.Should().Be(def.Id);
@@ -174,6 +195,11 @@ public sealed class SkillCatalogTests
     {
         foreach (SkillDefinition def in SkillCatalog.Skills.All)
         {
+            if (def.IsPassive)
+            {
+                continue;
+            }
+
             SkillSpec r1 = def.EvaluateRank(1);
             SkillSpec r5 = def.EvaluateRank(def.MaxRank);
             r5.CooldownSeconds.Should().BeLessThanOrEqualTo(r1.CooldownSeconds);
@@ -189,5 +215,60 @@ public sealed class SkillCatalogTests
 
         SkillCatalog.Skills.TryGet(SkillCatalog.VitalSurgeId, out SkillDefinition? surge).Should().BeTrue();
         surge!.EvaluateRank(surge.MaxRank).CooldownSeconds.Should().BeGreaterThanOrEqualTo(30.0f);
+    }
+
+    [Fact]
+    public void SkillMasteryPolicy_EvaluatesWeaponToolAndUnarmedBonuses()
+    {
+        ItemRules rules = ItemRules.LoadShippedDefaults();
+        CharacterProgressionState state = new();
+        state.SetSkillRank(SkillCatalog.UnarmedMasteryId, 5);
+        state.SetSkillRank(SkillCatalog.BladeMasteryId, 5);
+        state.SetSkillRank(SkillCatalog.AxeMasteryId, 5);
+        state.SetSkillRank(SkillCatalog.PickaxeMasteryId, 5);
+        state.SetSkillRank(SkillCatalog.ArcaneFocusId, 5);
+        state.SetSkillRank(SkillCatalog.BowMasteryId, 5);
+
+        MeleeMasteryBonus unarmed = SkillMasteryPolicy.EvaluateMelee(rules, Carbon.Items.Containers.ItemSlot.Empty, state);
+        unarmed.DamageMultiplier.Should().BeApproximately(1.90f, 0.001f);
+        unarmed.BonusCritChance.Should().BeApproximately(0.125f, 0.001f);
+
+        MeleeMasteryBonus sword = SkillMasteryPolicy.EvaluateMelee(rules, new Carbon.Items.Containers.ItemSlot(StarterGameCatalog.IronSword, 1), state);
+        sword.DamageMultiplier.Should().BeApproximately(1.60f, 0.001f);
+        sword.BonusCritChance.Should().BeApproximately(0.125f, 0.001f);
+
+        uint axeId = rules.ItemCatalog.ResolveId("iron_axe");
+        SkillMasteryPolicy.EvaluateHarvestMultiplier(rules, new Carbon.Items.Containers.ItemSlot(axeId, 1), state, ToolTargetKind.Flora)
+            .Should().BeApproximately(1.60f, 0.001f);
+
+        uint pickId = 0;
+        foreach (ItemArchetype item in rules.Items.All)
+        {
+            if ((item.Capabilities & ToolCapabilities.MineMineral) != 0)
+            {
+                pickId = item.Id;
+                break;
+            }
+        }
+
+        pickId.Should().NotBe(0U);
+        SkillMasteryPolicy.EvaluateHarvestMultiplier(rules, new Carbon.Items.Containers.ItemSlot(pickId, 1), state, ToolTargetKind.Mineral)
+            .Should().BeApproximately(1.60f, 0.001f);
+
+        ItemArchetype? staffDef = null;
+        foreach (ItemArchetype item in rules.Items.All)
+        {
+            if ((item.Capabilities & ToolCapabilities.MagicFocus) != 0)
+            {
+                staffDef = item;
+                break;
+            }
+        }
+
+        staffDef.Should().NotBeNull();
+        RangedMasteryBonus staffBonus = SkillMasteryPolicy.EvaluateRanged(staffDef!, state);
+        staffBonus.UsesSpellPower.Should().BeTrue();
+        staffBonus.DamageMultiplier.Should().BeApproximately(1.70f, 0.001f);
+        staffBonus.ManaCostMultiplier.Should().BeApproximately(0.70f, 0.001f);
     }
 }

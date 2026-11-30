@@ -135,6 +135,27 @@ internal sealed record ServerGameConfig(
         });
     }
 
+    /// <summary>Registers the hot-reload step across all worlds in <paramref name="worldDirectory"/>.</summary>
+    public static void BindHotReload(GameConfigStore config, WorldDirectory worldDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(worldDirectory);
+        config.AddReloadStep((result, next) =>
+        {
+            foreach (string name in (IEnumerable<string>)[.. result.Changed, .. result.Removed])
+            {
+                if (RestartRequiredDocuments.Contains(name))
+                {
+                    throw new InvalidDataException($"'{name}.json' changed, and the running server cannot swap it; restart the server to apply it.");
+                }
+            }
+
+            ServerGameConfig data = Load(next);
+            data.Races.RequireCompatibleWith(worldDirectory.DefaultWorld.Races);
+            return () => worldDirectory.ApplyGameData(data.Economy, data.Needs, data.Food, data.Progression, data.StatusEffects, data.Stamina, data.Water, data.Props, data.Races);
+        });
+    }
+
     /// <summary>Rejects a monster proc that names a monster missing from <c>monsters.json</c> (ADR-029 D1).</summary>
     /// <param name="statusEffects">Status effect catalog.</param>
     /// <param name="monsters">Monster catalog.</param>

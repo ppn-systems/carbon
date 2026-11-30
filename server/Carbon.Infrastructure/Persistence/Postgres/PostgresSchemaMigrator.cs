@@ -64,7 +64,12 @@ public sealed class PostgresSchemaMigrator : IDatabaseMigrator
             needs_malnutrition   REAL        NOT NULL DEFAULT 0,
             needs_poison_seconds REAL        NOT NULL DEFAULT 0,
             needs_rest           REAL        NOT NULL DEFAULT -1,
-            status_effects       TEXT        NOT NULL DEFAULT ''
+            status_effects       TEXT        NOT NULL DEFAULT '',
+            world_id             TEXT        NOT NULL DEFAULT 'skyhaven',
+            return_world_id      TEXT        NOT NULL DEFAULT 'overworld',
+            return_position_x    REAL        NOT NULL DEFAULT 0,
+            return_position_y    REAL        NOT NULL DEFAULT 0,
+            has_return_position  BOOLEAN     NOT NULL DEFAULT FALSE
         );
 
         CREATE INDEX IF NOT EXISTS ix_characters_account_id ON characters(account_id);
@@ -196,6 +201,18 @@ public sealed class PostgresSchemaMigrator : IDatabaseMigrator
             tx,
             "0026_character_experience_bigint",
             "ALTER TABLE characters ALTER COLUMN experience TYPE BIGINT;",
+            ct).ConfigureAwait(false);
+
+        // ADR-050: isolate persisted chunk deltas per world_id so Skyhaven doors/tiles never leak into Overworld.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0027_world_chunk_deltas_world_id",
+            """
+            ALTER TABLE world_chunk_deltas ADD COLUMN IF NOT EXISTS world_id TEXT NOT NULL DEFAULT 'overworld';
+            ALTER TABLE world_chunk_deltas DROP CONSTRAINT IF EXISTS world_chunk_deltas_pkey;
+            ALTER TABLE world_chunk_deltas ADD PRIMARY KEY (world_id, chunk_x, chunk_y);
+            """,
             ct).ConfigureAwait(false);
 
         await tx.CommitAsync(ct).ConfigureAwait(false);

@@ -49,4 +49,7 @@ public enum CurrencyReason : byte
 
     /// <summary>Neutral: gold a dying player dropped (debited at death, credited to whoever picks the pile up; ADR-031).</summary>
     DeathDrop = 13,
+
+    /// <summary>Sink: diamond spent to revive immediately at the death location.</summary>
+    InPlaceRevive = 14,
 }

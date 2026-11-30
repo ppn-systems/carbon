@@ -39,20 +39,20 @@ public sealed class VectorArtCatalogTests
         int monsterArchetypes = monsters.RootElement.GetProperty("monsters").EnumerateArray()
             .Select(m => m.GetProperty("archetypeId").GetUInt16()).Distinct().Count();
         summary.MonstersValidated.Should().Be(monsterArchetypes, "every monsters.json archetype has a rig");
-        summary.NpcsValidated.Should().Be(8, "guard, harbour master, shrine keeper, blacksmith, village merchant, general trader, ore broker, provisioner");
+        summary.NpcsValidated.Should().Be(9, "guard, harbour master, shrine keeper, blacksmith, village merchant, general trader, ore broker, provisioner, scroll merchant");
         summary.ItemsValidated.Should().Be(ItemRules.LoadShippedDefaults().ItemCatalog.Count, "every items.json item has art");
         summary.PropsValidated.Should().Be(Enum.GetValues<MapPropType>().Length - 1, "every non-None prop type has art");
-        summary.BiomesValidated.Should().Be(14);
+        summary.BiomesValidated.Should().Be(Enum.GetValues<BiomeType>().Length);
         summary.StructuresValidated.Should().Be(Enum.GetValues<StructureType>().Length - 1, "every non-None structure type has art");
         summary.RasterImagesFound.Should().Be(0, "declarative vector pipeline uses zero PNG/JPG images");
 
-        string? uiPanelDir = CarbonUiSkin.TryFindPanelDirectory();
+        string? uiPanelDir = NineSliceUiSkin.TryFindPanelDirectory();
         uiPanelDir.Should().NotBeNull("standardized 9-slice UI panels must exist under resources/ui/panels/");
         File.Exists(Path.Combine(uiPanelDir!, "ornate_window.png")).Should().BeTrue();
         File.Exists(Path.Combine(uiPanelDir!, "ornate_highlight.png")).Should().BeTrue();
         File.Exists(Path.Combine(uiPanelDir!, "bevel_panel.png")).Should().BeTrue();
 
-        CarbonVectorArtLibrary lib = CarbonVectorArtLibrary.LoadFromDirectory(artRoot!);
+        VectorArtLibrary lib = VectorArtLibrary.LoadFromDirectory(artRoot!);
 
         foreach (MapPropType propType in Enum.GetValues<MapPropType>())
         {
@@ -168,7 +168,7 @@ public sealed class VectorArtCatalogTests
             }
         }
 
-        CarbonVectorArtLibrary? lib = CarbonVectorArtLibrary.LoadFromDirectory(artRoot);
+        VectorArtLibrary? lib = VectorArtLibrary.LoadFromDirectory(artRoot);
         lib.Should().NotBeNull();
 
         foreach (ItemArchetype item in ItemRules.LoadShippedDefaults().Items.All)

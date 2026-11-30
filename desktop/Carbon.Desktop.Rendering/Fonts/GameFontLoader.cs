@@ -162,6 +162,7 @@ public static class GameFontLoader
         BitmapFont? ownedDisplay = null;
         BitmapFont? ownedArcane = null;
         BitmapFont? ownedNumeric = null;
+        BitmapFont? ownedTitle = null;
         try
         {
             ownedUi = LoadFont(device, active, GameFontRole.Ui, uiScale);
@@ -175,20 +176,47 @@ public static class GameFontLoader
                 ? ownedUi
                 : (ownedNumeric = LoadFont(device, active, GameFontRole.Numeric, uiScale));
 
-            GameFontSet result = new(ownedUi, display, arcane, numeric);
+            BitmapFont displayTitle = LoadDisplayTitleFont(device, active, uiScale) ?? display;
+            if (!ReferenceEquals(displayTitle, display))
+            {
+                ownedTitle = displayTitle;
+            }
+
+            GameFontSet result = new(ownedUi, display, arcane, numeric, displayTitle);
             ownedUi = null;
             ownedDisplay = null;
             ownedArcane = null;
             ownedNumeric = null;
+            ownedTitle = null;
             return result;
         }
         finally
         {
+            ownedTitle?.Dispose();
             ownedNumeric?.Dispose();
             ownedArcane?.Dispose();
             ownedDisplay?.Dispose();
             ownedUi?.Dispose();
         }
+    }
+
+    private static BitmapFont? LoadDisplayTitleFont(IGraphicsDevice device, LocaleInfo active, float uiScale)
+    {
+        string? fontsDir = TryFindFontsDirectory();
+        if (fontsDir is null)
+        {
+            return null;
+        }
+
+        List<FontFaceSource> faces = LoadFaces(active, GameFontRole.Display, fontsDir);
+        if (faces.Count == 0)
+        {
+            faces = LoadFaces(active, GameFontRole.Ui, fontsDir);
+        }
+
+        return faces.Count > 0
+            ? TrueTypeFontLoader.CreateFromTrueType($"{active.Code}:display_title", device, faces, UnicodeGlyphRanges.Ascii, uiScale * 3f)
+            : null;
     }
 
     /// <summary>

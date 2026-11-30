@@ -12,7 +12,7 @@ namespace Carbon.Abstractions.World;
 public interface IWorldEntityCommandSink
 {
     /// <summary>Enqueues a client movement input command for the next fixed simulation tick.</summary>
-    void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint);
+    void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false);
 
     /// <summary>Enqueues a client combat swing, skill activation, or consumable action onto the next fixed tick.</summary>
     OpStatus EnqueueAttackInput(ulong connectionId, ulong targetNetworkId, Vector2 aimWorldPosition, byte abilitySlot);
@@ -46,8 +46,7 @@ public interface IWorldEntityCommandSink
     ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(ulong connectionId, bool rest);
 
     /// <summary>
-    /// Queues a dead player's respawn request (ADR-031). It runs on the next fixed tick and is
-    /// <see cref="Contracts.Common.OpStatus.Forbidden"/> unless the player is dead.
+    /// Queues a dead player's respawn request (ADR-031) at either the sanctuary or in-place with a diamond.
     /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId);
+    ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, Carbon.Contracts.Items.RespawnMode mode = Carbon.Contracts.Items.RespawnMode.Sanctuary);
 }

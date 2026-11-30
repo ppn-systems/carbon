@@ -24,7 +24,7 @@ public sealed partial class TokenSignInRequest : PacketBase<TokenSignInRequest>,
     [SerializeOrder(0)]
     public Bytes32 Token { get; set; }
 
-    /// <summary>Client protocol version (<see cref="CarbonProtocol.Version"/>).</summary>
+    /// <summary>Client protocol version (<see cref="WireProtocol.Version"/>).</summary>
     [SerializeOrder(1)]
-    public ushort ClientProtocolVersion { get; set; } = CarbonProtocol.Version;
+    public ushort ClientProtocolVersion { get; set; } = WireProtocol.Version;
 }

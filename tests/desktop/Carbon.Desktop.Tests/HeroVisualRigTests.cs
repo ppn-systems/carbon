@@ -19,7 +19,7 @@ public sealed class HeroVisualRigTests
         string? artRoot = VectorArtValidator.TryFindArtRootDirectory();
         artRoot.Should().NotBeNull("resources/art/catalog.cvg.json must exist in repository or build output");
 
-        CarbonVectorArtLibrary lib = CarbonVectorArtLibrary.LoadFromDirectory(artRoot!);
+        VectorArtLibrary lib = VectorArtLibrary.LoadFromDirectory(artRoot!);
         Span<BonePose> pose = stackalloc BonePose[(int)VectorBoneId.Count];
         foreach (RaceDefinition race in RaceCatalog.LoadShippedDefaults().Races)
         {

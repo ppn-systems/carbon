@@ -36,43 +36,43 @@ internal sealed class VitalsClusterWidget
         float barsY,
         float xpY)
     {
-        const float lvW = 58f;
-        const float segGap = 6f;
+        const float lvW = 62f;
+        const float segGap = 5f;
         float barW = (totalWidth - lvW - (VitalsBarCount * segGap)) / VitalsBarCount;
         const float barH = 20f;
 
         // Level badge
         RectangleF lvRect = new(startX, barsY, lvW, barH);
-        batch.FillRectangle(lvRect, CarbonUiPalette.WindowFill);
-        batch.DrawRectangle(lvRect, world.LocalUnspentStatPoints > 0 ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter, 1.2f);
+        batch.FillRectangle(lvRect, UiPalette.WindowFill);
+        batch.DrawRectangle(lvRect, world.LocalUnspentStatPoints > 0 ? UiPalette.BorderActive : UiPalette.BorderOuter, 1.2f);
 
         // HP bar
         float hpX = startX + lvW + segGap;
         float maxHp = MathF.Max(1f, world.LocalPlayerMaxHealth);
         float hpRatio = Math.Clamp(world.LocalPlayerHealth / maxHp, 0f, 1f);
         float ghostRatio = feedback is not null ? Math.Clamp(feedback.LocalGhostHpRatio, hpRatio, 1f) : hpRatio;
-        DrawMeterGeometry(batch, new RectangleF(hpX, barsY, barW, barH), hpRatio, ghostRatio, CarbonUiPalette.HpFill);
+        DrawMeterGeometry(batch, new RectangleF(hpX, barsY, barW, barH), hpRatio, ghostRatio, UiPalette.HpFill);
 
         // MP bar
         float mpX = hpX + barW + segGap;
         float mpRatio = Math.Clamp(world.LocalPlayerMana / MathF.Max(1f, world.LocalPlayerMaxMana), 0f, 1f);
-        DrawMeterGeometry(batch, new RectangleF(mpX, barsY, barW, barH), mpRatio, mpRatio, CarbonUiPalette.MpFill);
+        DrawMeterGeometry(batch, new RectangleF(mpX, barsY, barW, barH), mpRatio, mpRatio, UiPalette.MpFill);
 
         // Stamina bar
         float staX = mpX + barW + segGap;
         float staRatio = Math.Clamp(world.LocalPlayerStamina / MathF.Max(1f, world.LocalPlayerMaxStamina), 0f, 1f);
         RectangleF staRect = new(staX, barsY, barW, barH);
-        DrawMeterGeometry(batch, staRect, staRatio, staRatio, world.LocalPlayerStaminaExhausted ? CarbonUiPalette.StaminaExhaustedFill : CarbonUiPalette.StaminaFill);
+        DrawMeterGeometry(batch, staRect, staRatio, staRatio, world.LocalPlayerStaminaExhausted ? UiPalette.StaminaExhaustedFill : UiPalette.StaminaFill);
         DrawStaminaCues(batch, in staRect, world.LocalPlayerStaminaExhausted, world.LocalPlayerStaminaFlash);
 
         // Hunger bar (food meter) with a thin meal-progress strip while eating
         float foodX = staX + barW + segGap;
         float foodRatio = Math.Clamp(world.LocalPlayerFood / MathF.Max(1f, world.LocalPlayerMaxFood), 0f, 1f);
         HungerState hungerState = (HungerState)world.LocalPlayerHungerState;
-        ColorRgba foodFill = world.LocalPlayerFoodPoisoned ? CarbonUiPalette.PoisonFill
-            : hungerState >= HungerState.Starving ? CarbonUiPalette.HpFill
-            : hungerState >= HungerState.Hungry ? CarbonUiPalette.HungerWarnFill
-            : CarbonUiPalette.HungerFill;
+        ColorRgba foodFill = world.LocalPlayerFoodPoisoned ? UiPalette.PoisonFill
+            : hungerState >= HungerState.Starving ? UiPalette.HpFill
+            : hungerState >= HungerState.Hungry ? UiPalette.HungerWarnFill
+            : UiPalette.HungerFill;
         DrawMeterGeometry(batch, new RectangleF(foodX, barsY, barW, barH), foodRatio, foodRatio, foodFill);
         float eatProgress = world.LocalPlayerEatProgress;
         if (eatProgress >= 0f)
@@ -85,7 +85,7 @@ internal sealed class VitalsClusterWidget
         // Rest bar (ADR-018); a soft top highlight while sleeping or sitting
         float restX = foodX + barW + segGap;
         float restRatio = Math.Clamp(world.LocalPlayerRest / MathF.Max(1f, world.LocalPlayerMaxRest), 0f, 1f);
-        ColorRgba restFill = (RestState)world.LocalPlayerRestState >= RestState.VeryTired ? CarbonUiPalette.RestWarnFill : CarbonUiPalette.RestFill;
+        ColorRgba restFill = (RestState)world.LocalPlayerRestState >= RestState.VeryTired ? UiPalette.RestWarnFill : UiPalette.RestFill;
         DrawMeterGeometry(batch, new RectangleF(restX, barsY, barW, barH), restRatio, restRatio, restFill);
         if (world.LocalPlayerRestMode != RestMode.None)
         {
@@ -95,13 +95,13 @@ internal sealed class VitalsClusterWidget
         // Thin XP bar across the hotbar width
         float xpRatio = Math.Clamp(world.LocalPlayerExperience / MathF.Max(1f, world.LocalPlayerXpToNext), 0f, 1f);
         RectangleF xpTrack = new(startX, xpY, totalWidth, 5f);
-        batch.FillRectangle(xpTrack, CarbonUiPalette.SlotFill);
+        batch.FillRectangle(xpTrack, UiPalette.SlotFill);
         if (xpRatio > 0.004f)
         {
-            batch.FillRectangle(new RectangleF(startX, xpY, totalWidth * xpRatio, 5f), CarbonUiPalette.XpFill);
+            batch.FillRectangle(new RectangleF(startX, xpY, totalWidth * xpRatio, 5f), UiPalette.XpFill);
         }
 
-        batch.DrawRectangle(xpTrack, CarbonUiPalette.BorderSubtle, 1f);
+        batch.DrawRectangle(xpTrack, UiPalette.BorderSubtle, 1f);
     }
 
     public void DrawText(
@@ -112,47 +112,88 @@ internal sealed class VitalsClusterWidget
         float totalWidth,
         float barsY)
     {
-        const float lvW = 58f;
-        const float segGap = 6f;
+        const float lvW = 62f;
+        const float segGap = 5f;
         float barW = (totalWidth - lvW - (VitalsBarCount * segGap)) / VitalsBarCount;
         const float barH = 20f;
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        const float textScale = 0.88f;
+        ColorRgba black = UiPalette.TextOutline;
 
         string lvText = _levelLabel.Format(
             world.LocalUnspentStatPoints > 0 ? "hud.level_unspent" : "hud.level",
             new TextArg("level", world.LocalPlayerLevel));
-        CarbonUiSkin.DrawCenteredText(
+        NineSliceUiSkin.DrawCenteredText(
             spriteBatch,
             font,
             lvText,
             new RectangleF(startX, barsY, lvW, barH),
-            world.LocalUnspentStatPoints > 0 ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary,
+            world.LocalUnspentStatPoints > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary,
             black,
-            1f);
+            textScale);
 
         float hpX = startX + lvW + segGap;
         Span<char> hpBuffer = stackalloc char[24];
-        _ = hpBuffer.TryWrite($"{(int)MathF.Ceiling(world.LocalPlayerHealth)}/{(int)MathF.Ceiling(world.LocalPlayerMaxHealth)}", out int hpTextLength);
-        ReadOnlySpan<char> hpText = hpBuffer[..hpTextLength];
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, hpText, new RectangleF(hpX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, 1f);
+        ReadOnlySpan<char> hpText = FormatCompactRatio(hpBuffer, (int)MathF.Ceiling(world.LocalPlayerHealth), (int)MathF.Ceiling(world.LocalPlayerMaxHealth));
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, hpText, new RectangleF(hpX, barsY, barW, barH), UiPalette.TextPrimary, black, textScale);
 
         float mpX = hpX + barW + segGap;
         Span<char> mpBuffer = stackalloc char[24];
-        _ = mpBuffer.TryWrite($"{(int)MathF.Floor(world.LocalPlayerMana)}/{(int)MathF.Ceiling(world.LocalPlayerMaxMana)}", out int mpTextLength);
-        ReadOnlySpan<char> mpText = mpBuffer[..mpTextLength];
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, mpText, new RectangleF(mpX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, 1f);
+        ReadOnlySpan<char> mpText = FormatCompactRatio(mpBuffer, (int)MathF.Floor(world.LocalPlayerMana), (int)MathF.Ceiling(world.LocalPlayerMaxMana));
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, mpText, new RectangleF(mpX, barsY, barW, barH), UiPalette.TextPrimary, black, textScale);
 
         float staX = mpX + barW + segGap;
         Span<char> staBuffer = stackalloc char[24];
-        _ = staBuffer.TryWrite($"{(int)MathF.Floor(world.LocalPlayerStamina)}/{(int)MathF.Ceiling(world.LocalPlayerMaxStamina)}", out int staTextLength);
-        ReadOnlySpan<char> staText = world.LocalPlayerStaminaExhausted ? GameText.Get("stamina.exhausted") : staBuffer[..staTextLength];
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, staText, new RectangleF(staX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, 1f);
+        ReadOnlySpan<char> staText = world.LocalPlayerStaminaExhausted
+            ? GameText.Get("stamina.exhausted")
+            : FormatCompactRatio(staBuffer, (int)MathF.Floor(world.LocalPlayerStamina), (int)MathF.Ceiling(world.LocalPlayerMaxStamina));
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, staText, new RectangleF(staX, barsY, barW, barH), UiPalette.TextPrimary, black, textScale);
 
         float foodX = staX + barW + segGap;
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, this.BuildHungerLabel(world), new RectangleF(foodX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.BuildHungerLabel(world), new RectangleF(foodX, barsY, barW, barH), UiPalette.TextPrimary, black, textScale);
 
         float restX = foodX + barW + segGap;
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, this.BuildRestLabel(world), new RectangleF(restX, barsY, barW, barH), CarbonUiPalette.TextPrimary, black, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.BuildRestLabel(world), new RectangleF(restX, barsY, barW, barH), UiPalette.TextPrimary, black, textScale);
+    }
+
+    internal static ReadOnlySpan<char> FormatCompactRatio(Span<char> buffer, int current, int max)
+    {
+        int pos = WriteCompactNumber(buffer, current);
+        if (pos < buffer.Length)
+        {
+            buffer[pos++] = '/';
+        }
+
+        pos += WriteCompactNumber(buffer[pos..], max);
+        return buffer[..pos];
+    }
+
+    private static int WriteCompactNumber(Span<char> buffer, int value)
+    {
+        if (value < 1000)
+        {
+            return value.TryFormat(buffer, out int len, provider: System.Globalization.CultureInfo.InvariantCulture) ? len : 0;
+        }
+
+        int tenths = (int)MathF.Round(value / 100f);
+        int whole = tenths / 10;
+        int frac = tenths % 10;
+        if (!whole.TryFormat(buffer, out int pos, provider: System.Globalization.CultureInfo.InvariantCulture))
+        {
+            return 0;
+        }
+
+        if (frac > 0 && pos + 1 < buffer.Length)
+        {
+            buffer[pos++] = '.';
+            buffer[pos++] = (char)('0' + frac);
+        }
+
+        if (pos < buffer.Length)
+        {
+            buffer[pos++] = 'K';
+        }
+
+        return pos;
     }
 
     /// <summary>
@@ -170,7 +211,7 @@ internal sealed class VitalsClusterWidget
 
         if (flash > 0f)
         {
-            ColorRgba red = CarbonUiPalette.StaminaRefusedFlash;
+            ColorRgba red = UiPalette.StaminaRefusedFlash;
             byte alpha = (byte)(200f * Math.Clamp(flash, 0f, 1f));
             batch.FillRectangle(rect, new ColorRgba(red.R, red.G, red.B, alpha));
             batch.DrawRectangle(rect, new ColorRgba(255, 230, 220, alpha), 2f);
@@ -185,10 +226,10 @@ internal sealed class VitalsClusterWidget
         ColorRgba fillColor)
     {
         batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y - 1f, rect.Width + 2f, rect.Height + 2f), new ColorRgba(8, 10, 14, 245));
-        batch.FillRectangle(rect, CarbonUiPalette.SlotFill);
+        batch.FillRectangle(rect, UiPalette.SlotFill);
         if (ghostRatio > ratio + 0.004f)
         {
-            batch.FillRectangle(new RectangleF(rect.X, rect.Y, rect.Width * ghostRatio, rect.Height), CarbonUiPalette.BorderActive);
+            batch.FillRectangle(new RectangleF(rect.X, rect.Y, rect.Width * ghostRatio, rect.Height), UiPalette.BorderActive);
         }
 
         float fillW = rect.Width * ratio;
@@ -198,7 +239,7 @@ internal sealed class VitalsClusterWidget
             batch.FillRectangle(new RectangleF(rect.X, rect.Y, fillW, 3f), new ColorRgba(255, 255, 255, 50));
         }
 
-        batch.DrawRectangle(rect, CarbonUiPalette.BorderSubtle, 1f);
+        batch.DrawRectangle(rect, UiPalette.BorderSubtle, 1f);
     }
 
     private string BuildRestLabel(IWorldCombatView world)

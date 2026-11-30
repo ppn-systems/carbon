@@ -22,4 +22,7 @@ public enum InteractionKind : byte
 
     /// <summary>Use a forge (an anvil, or a forge artisan who does not trade).</summary>
     Forge = 5,
+
+    /// <summary>Board a world portal or Skyhaven airship balloon (ADR-050).</summary>
+    Portal = 6,
 }

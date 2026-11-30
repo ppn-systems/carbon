@@ -34,6 +34,9 @@ namespace Carbon.Abstractions.World;
 /// <param name="Traits">Persisted character progression traits bitmask.</param>
 /// <param name="UnlockedSkillMask">Unlocked skill bitmask.</param>
 /// <param name="ProgressionBlob">Serialized attribute and skill progression payload.</param>
+/// <param name="WorldId">Active world zone identifier (ADR-050).</param>
+/// <param name="WorldKind">Ruleset classification of the entered world zone (ADR-050).</param>
+/// <param name="GeneratorKind">Terrain generator key for the entered world zone (ADR-050).</param>
 public readonly record struct EnterWorldOutcome(
     OpStatus Status,
     ulong PlayerNetworkId,
@@ -60,4 +63,7 @@ public readonly record struct EnterWorldOutcome(
     byte ClassId = 0,
     CharacterTraits Traits = CharacterTraits.StarterLoadoutGranted,
     ulong UnlockedSkillMask = 0UL,
-    byte[]? ProgressionBlob = null);
+    byte[]? ProgressionBlob = null,
+    string WorldId = "skyhaven",
+    WorldKind WorldKind = WorldKind.TownHub,
+    string GeneratorKind = "skyhaven");

@@ -151,7 +151,7 @@ public sealed class ProtocolContractGuardTests
         using AuthLogin loginCopy = AuthLogin.Deserialize(login.Serialize());
         Assert.Equal("hero_01", loginCopy.Username);
         Assert.Equal("secret_password", loginCopy.Password);
-        Assert.Equal(CarbonProtocol.Version, loginCopy.ClientProtocolVersion);
+        Assert.Equal(WireProtocol.Version, loginCopy.ClientProtocolVersion);
 
         Guid cid = Guid.NewGuid();
         using CharacterSummary summary = new()
@@ -468,6 +468,10 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((ushort)40, copy.KillerArchetypeId);
         Assert.Equal((ushort)0x4078, PlayerDeath.StaticOpCode);
         Assert.Equal((ushort)0x4079, RespawnRequest.StaticOpCode);
+
+        using RespawnRequest req = new() { Mode = RespawnMode.InPlaceWithDiamond };
+        using RespawnRequest reqCopy = RespawnRequest.Deserialize(req.Serialize());
+        Assert.Equal(RespawnMode.InPlaceWithDiamond, reqCopy.Mode);
     }
 
     [Fact]

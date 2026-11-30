@@ -341,4 +341,48 @@ internal sealed class AiNavigationSteerer
 
         return true;
     }
+
+    /// <summary>
+    /// Probes one step ahead along <paramref name="velocity"/> and starts a jump if a non-water-bound AI actor is
+    /// about to step across a single-level (<c>±1 HeightLevel</c>) cliff transition.
+    /// </summary>
+    public void TryJumpAcrossCliff(
+        WorldSimulation world,
+        Entity aiEntity,
+        Vector2 pos,
+        float entityRadius,
+        in AiActorTerrain terrain,
+        Vector2 velocity)
+    {
+        if (terrain.IsWaterBound || terrain.BaseGrid is null || velocity.LengthSquared() < 1f)
+        {
+            return;
+        }
+
+        int curX = (int)MathF.Floor(pos.X / _tileSize);
+        int curY = (int)MathF.Floor(pos.Y / _tileSize);
+        Vector2 dir = Vector2.Normalize(velocity);
+        Vector2 probe = pos + (dir * (entityRadius + (_tileSize * 0.45f)));
+        int aheadX = (int)MathF.Floor(probe.X / _tileSize);
+        int aheadY = (int)MathF.Floor(probe.Y / _tileSize);
+        if (curX == aheadX && curY == aheadY)
+        {
+            return;
+        }
+
+        byte curHeight = terrain.BaseGrid.GetHeightLevel(curX, curY);
+        byte aheadHeight = terrain.BaseGrid.GetHeightLevel(aheadX, aheadY);
+        if (curHeight == aheadHeight || Math.Abs(curHeight - aheadHeight) > 1)
+        {
+            return;
+        }
+
+        ITileWalkabilityGrid checkGrid = terrain.EntityGrid ?? terrain.BaseGrid;
+        if (!checkGrid.CanTraverse(curX, curY, aheadX, aheadY))
+        {
+            return;
+        }
+
+        _ = Carbon.Simulation.ECS.Systems.JumpSystem.TryStartJump(world.Entities, aiEntity);
+    }
 }

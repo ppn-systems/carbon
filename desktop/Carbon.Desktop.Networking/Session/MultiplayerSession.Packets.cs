@@ -37,12 +37,10 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Maps.Data;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Prediction.Remote;
-using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 
 namespace Carbon.Desktop.Networking.Session;
@@ -135,6 +133,7 @@ public sealed partial class MultiplayerSession
         tcpSubs.Add(tcp.On<MapPropChanged>(this.OnMapPropChanged));
         tcpSubs.Add(tcp.On<MapStructureChanged>(this.OnMapStructureChanged));
         tcpSubs.Add(tcp.On<MapConstructionChanged>(this.OnMapConstructionChanged));
+        tcpSubs.Add(tcp.On<WorldZoneTransfer>(this.OnWorldZoneTransfer));
 
         _tcpSession = tcp;
         _ = await tcp.ConnectWithResumeAsync(host, tcpPort, ct).ConfigureAwait(false);
@@ -475,7 +474,11 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc />
-    public int GetSkillUpgradeCost(byte currentRank) => CharacterProgressionPolicy.GetUpgradeCost(currentRank);
+    public int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => CharacterProgressionPolicy.GetUpgradeCost(currentRank, isPassive);
+
+    /// <inheritdoc/>
+    public bool CanUpgradeSkill(SkillDefinition skill, byte currentRank, out int cost) =>
+        CharacterProgressionPolicy.CanUpgradeSkill(skill, currentRank, this.LocalPlayerLevel, this.LocalUnspentSkillPoints, out cost);
 
     private void ApplyReconnectedWorldState(CharacterEnterWorld enter)
     {
@@ -509,20 +512,42 @@ public sealed partial class MultiplayerSession
             }
             else
             {
-                _worldSeed = worldSeed;
-                ProceduralWorldGenerator generator = this.CreateWorldGenerator(_worldSeed);
-                _chunkWorld = new ChunkWorld2D(generator, _tileSize, frequency) { WaterRules = _waterRules.Current };
-                _constructionMarkers.Clear();
-                _chunkWorld.UpdateAroundPosition(rejoinPos, chunkRadius: 4, evictionRadius: 8);
-                _simulation = new WorldSimulation(_tickRate, _tileSize)
-                {
-                    WorldPhysics = _chunkWorld,
-                };
-                _localPlayer = _simulation.SpawnNetworkEntity(_localNetworkId, rejoinPos, radius: 7f);
-                this.MakeLocalPlayerSwimmer();
-                _simulation.Entities.SetVelocity(_localPlayer, new Velocity2D(0f, 0f, 5f));
+                this.InitializeZoneWorldLocked(_worldId, _worldKind, _generatorKind, worldSeed, frequency, rejoinPos);
             }
         }
+    }
+
+    private void OnWorldZoneTransfer(WorldZoneTransfer transfer)
+    {
+        Vector2 pos = new(transfer.PositionX, transfer.PositionY);
+        this.PostWorldMutation(WorldInboxEvent.ForZoneTransfer(
+            transfer.PlayerNetworkId,
+            transfer.WorldId,
+            transfer.WorldKind,
+            transfer.GeneratorKind,
+            transfer.WorldSeed,
+            transfer.Frequency,
+            pos));
+    }
+
+    private void ApplyZoneTransfer(in WorldInboxEvent evt)
+    {
+        lock (_worldGate)
+        {
+            _localNetworkId = evt.PlayerNetworkId;
+            _remoteEntities.Clear();
+            _pendingServerReconcile = Vector2.Zero;
+            _pendingServerVelocity = Vector2.Zero;
+            this.InitializeZoneWorldLocked(
+                evt.WorldId ?? "skyhaven",
+                evt.WorldKind,
+                evt.GeneratorKind ?? "skyhaven",
+                evt.WorldSeed,
+                evt.Frequency,
+                evt.RejoinPosition);
+        }
+
+        this.RequestMissingChunkDeltasAround(evt.RejoinPosition);
     }
 
     private async Task HandleTcpFaultAsync(TcpSession faultedTcp)

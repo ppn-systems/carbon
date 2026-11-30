@@ -50,7 +50,7 @@ public sealed class PasswordHashStorageTests : IDisposable
     {
         Guid id = await this.RegisterAsync("ana").ConfigureAwait(true);
 
-        AuthOutcome login = await _auth.LoginAsync("ana", Password, CarbonProtocol.Version).ConfigureAwait(true);
+        AuthOutcome login = await _auth.LoginAsync("ana", Password, WireProtocol.Version).ConfigureAwait(true);
 
         login.Status.Should().Be(AuthStatus.Ok);
         login.AccountId.Should().Be(id);
@@ -61,7 +61,7 @@ public sealed class PasswordHashStorageTests : IDisposable
     {
         _ = await this.RegisterAsync("ben").ConfigureAwait(true);
 
-        AuthOutcome login = await _auth.LoginAsync("ben", "correct horsf", CarbonProtocol.Version).ConfigureAwait(true);
+        AuthOutcome login = await _auth.LoginAsync("ben", "correct horsf", WireProtocol.Version).ConfigureAwait(true);
 
         login.Status.Should().Be(AuthStatus.InvalidCredentials);
     }
@@ -97,7 +97,7 @@ public sealed class PasswordHashStorageTests : IDisposable
         hash[17] ^= 0x01;
         await this.WriteStoredHashAsync("fay", hash).ConfigureAwait(true);
 
-        AuthOutcome login = await _auth.LoginAsync("fay", Password, CarbonProtocol.Version).ConfigureAwait(true);
+        AuthOutcome login = await _auth.LoginAsync("fay", Password, WireProtocol.Version).ConfigureAwait(true);
 
         login.Status.Should().Be(AuthStatus.InvalidCredentials, "a hash that differs in one bit must not verify");
     }
@@ -114,14 +114,14 @@ public sealed class PasswordHashStorageTests : IDisposable
         hash.AsSpan(0, Math.Min(length, hash.Length)).CopyTo(damaged);
         await this.WriteStoredHashAsync("gus", damaged).ConfigureAwait(true);
 
-        AuthOutcome login = await _auth.LoginAsync("gus", Password, CarbonProtocol.Version).ConfigureAwait(true);
+        AuthOutcome login = await _auth.LoginAsync("gus", Password, WireProtocol.Version).ConfigureAwait(true);
 
         login.Status.Should().Be(AuthStatus.InvalidCredentials, "a damaged stored hash fails the sign-in instead of crashing it");
     }
 
     private async Task<Guid> RegisterAsync(string username)
     {
-        AuthOutcome registered = await _auth.RegisterAsync(username, Password, CarbonProtocol.Version).ConfigureAwait(true);
+        AuthOutcome registered = await _auth.RegisterAsync(username, Password, WireProtocol.Version).ConfigureAwait(true);
         registered.Status.Should().Be(AuthStatus.Ok);
         return registered.AccountId;
     }

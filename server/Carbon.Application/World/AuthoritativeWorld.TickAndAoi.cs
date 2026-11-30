@@ -65,7 +65,7 @@ public sealed partial class AuthoritativeWorld
                 if (state.HasPendingInput)
                 {
                     inputMoving = state.PendingDirection.LengthSquared() > 1e-4f;
-                    if (inputMoving)
+                    if (inputMoving || state.IsPendingJump)
                     {
                         this.WakeLocked(state);
                     }
@@ -101,8 +101,10 @@ public sealed partial class AuthoritativeWorld
                         state.Entity,
                         state.PendingDirection,
                         speed,
-                        state.LastClientTick));
+                        state.LastClientTick,
+                        state.IsPendingJump));
                     state.HasPendingInput = false;
+                    state.IsPendingJump = false;
                 }
 
                 state.RegenerateMana(dt);
@@ -293,7 +295,8 @@ public sealed partial class AuthoritativeWorld
                             delta.Revision,
                             delta.GeneratorVersion,
                             delta.Serialize(_currentTick),
-                            now));
+                            now,
+                            this.WorldId));
                     }
                 }
 

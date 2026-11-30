@@ -14,7 +14,8 @@
     "distanceBonusPercentPerTier": 10,
     "maxDistanceTier": 10,
     "lowLevelGap": 8,
-    "lowLevelMultiplierPercent": 20
+    "lowLevelChancePercent": 10,
+    "lowLevelMultiplierPercent": 5
   },
   "diamond": {
     "levelBonusPercentPerLevel": 10,
@@ -30,9 +31,9 @@
     }
   },
   "itemDropLevelPenalty": {
-    "graceGap": 8,
-    "penaltyPercentPerLevel": 10,
-    "minPercent": 15,
+    "graceGap": 6,
+    "penaltyPercentPerLevel": 12,
+    "minPercent": 3,
     "bossExempt": true
   },
   "vendor": {
@@ -81,7 +82,8 @@
     "goldPerPile": 250,
     "maxPiles": 5,
     "ownerProtectionSeconds": 120,
-    "lootLifetimeSeconds": 300
+    "lootLifetimeSeconds": 300,
+    "inPlaceReviveDiamonds": 1
   },
   "designTargets": {
     "killsPerHour": 120,

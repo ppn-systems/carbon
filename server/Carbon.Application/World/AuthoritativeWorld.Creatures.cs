@@ -10,6 +10,7 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Combat.Attacks;
+using Carbon.Combat.Stats;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
@@ -84,6 +85,48 @@ public sealed partial class AuthoritativeWorld
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(evt.Monster);
             MonsterComponent monster = _simulation.Entities.GetComponent<MonsterComponent>(evt.Monster);
 
+            DeterministicRandom gearRng = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick, netId);
+            MonsterEquipmentLoadout gear = MonsterEquipmentPolicy.Roll(
+                def.ArchetypeId,
+                evt.Level,
+                evt.Rank,
+                evt.IsNight,
+                _economy?.Items,
+                ref gearRng);
+            if (gear.HasAny)
+            {
+                if (gear.BonusHealth > 0f)
+                {
+                    float newMaxHp = hp.Max + gear.BonusHealth;
+                    hp = new HealthComponent(newMaxHp, newMaxHp);
+                    _simulation.Entities.SetHealth(evt.Monster, hp);
+                }
+
+                if (gear.BonusDamage > 0f)
+                {
+                    monster = monster with { Damage = monster.Damage + gear.BonusDamage };
+                    _simulation.Entities.SetComponent(evt.Monster, monster);
+                }
+
+                if (_simulation.Entities.GetAttachmentStore<StatSheet>().TryGet(evt.Monster, out StatSheet? sheet) && sheet is not null)
+                {
+                    if (gear.BonusHealth > 0f)
+                    {
+                        sheet.SetBase(StatType.MaxHealth, hp.Max);
+                    }
+
+                    if (gear.BonusDamage > 0f)
+                    {
+                        sheet.SetBase(StatType.AttackPower, monster.Damage);
+                    }
+
+                    if (gear.BonusDefense > 0f)
+                    {
+                        sheet.SetBase(StatType.Defense, sheet.GetBase(StatType.Defense) + gear.BonusDefense);
+                    }
+                }
+            }
+
             uint baseExp = _progressionService.Config.ComputeBaseKillExperience(hp.Max, evt.Level, evt.IsElite, evt.IsNight);
             uint scaledExp = (uint)MathF.Round(baseExp * MonsterRankPolicy.GetExperienceMultiplier(evt.Rank));
 
@@ -103,7 +146,13 @@ public sealed partial class AuthoritativeWorld
                 scaledExp,
                 brain.AttackRange,
                 LootTableId: def.LootTableId,
-                Rank: evt.Rank);
+                Rank: evt.Rank,
+                HeadId: gear.HeadId,
+                ChestId: gear.ChestId,
+                LegsId: gear.LegsId,
+                FeetId: gear.FeetId,
+                WeaponId: gear.WeaponId,
+                WeaponUpgrade: gear.WeaponUpgrade);
         }
 
         _simulation.ClearEvents<MonsterSpawnedEvent>();
@@ -159,6 +208,46 @@ public sealed partial class AuthoritativeWorld
                         MonsterLayer,
                         PlayerLayer,
                         rankOverride: MonsterRank.Normal);
+                }
+            }
+
+            if (_simulation.Entities.TryGetComponent(util.Attacker, out MonsterComponent dkMonster) &&
+                MonsterRallyPolicy.TryGetRally(
+                    _creatureCatalog.GetDefinition(dkMonster.MonsterIndex).ArchetypeId,
+                    out MonsterRallySpec rally))
+            {
+                Vector2 center = _simulation.Entities.GetTransform(util.Attacker).Position;
+                _simulation.OverlapCircle(center, rally.RadiusPx, _combatHitScratch, out int nearbyAllies, MonsterLayer);
+                bool hasStatus = _statusEffects.Catalog.TryGetByKey(rally.StatusEffectKey, out Carbon.Combat.Statuses.Config.StatusEffectDefinition statusDef);
+                for (int a = 0; a < nearbyAllies; a++)
+                {
+                    Entity ally = _combatHitScratch[a];
+                    if (ally == util.Attacker ||
+                        !_simulation.Entities.IsAlive(ally) ||
+                        !_simulation.Entities.TryGetComponent(ally, out MonsterComponent allyComp))
+                    {
+                        continue;
+                    }
+
+                    ushort allyArchetype = _creatureCatalog.GetDefinition(allyComp.MonsterIndex).ArchetypeId;
+                    if (!rally.IncludesAlly(allyArchetype))
+                    {
+                        continue;
+                    }
+
+                    if (rally.HealMaxHealthRatio > 0f && _simulation.Entities.HasHealth(ally))
+                    {
+                        ref HealthComponent allyHp = ref _simulation.Entities.GetHealth(ally);
+                        if (allyHp.Current > 0f && allyHp.Current < allyHp.Max)
+                        {
+                            allyHp = allyHp with { Current = MathF.Min(allyHp.Max, allyHp.Current + (allyHp.Max * rally.HealMaxHealthRatio)) };
+                        }
+                    }
+
+                    if (hasStatus)
+                    {
+                        _ = _statusEffects.Apply(ally, statusDef, util.Attacker, Carbon.Combat.Statuses.StatusSource.Monster, rally.CasterArchetypeId, level: rally.StatusLevel);
+                    }
                 }
             }
         }

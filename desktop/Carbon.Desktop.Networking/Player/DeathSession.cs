@@ -4,6 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
 
@@ -17,9 +18,9 @@ namespace Carbon.Desktop.Networking.Player;
 /// </summary>
 /// <param name="sendRespawnRequest">Sends a <c>RespawnRequest</c> and completes with the server's <c>MutationResult</c> status.</param>
 /// <param name="resolveMonsterNameKey">Maps a monster archetype id to its name's localization key (<see langword="null"/> when unknown).</param>
-internal sealed class DeathSession(Func<Task<OpStatus>> sendRespawnRequest, Func<ushort, string?> resolveMonsterNameKey)
+internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawnRequest, Func<ushort, string?> resolveMonsterNameKey)
 {
-    private readonly Func<Task<OpStatus>> _send = sendRespawnRequest ?? throw new ArgumentNullException(nameof(sendRespawnRequest));
+    private readonly Func<RespawnMode, Task<OpStatus>> _send = sendRespawnRequest ?? throw new ArgumentNullException(nameof(sendRespawnRequest));
     private readonly Func<ushort, string?> _monsterNameKey = resolveMonsterNameKey ?? throw new ArgumentNullException(nameof(resolveMonsterNameKey));
     private readonly Lock _gate = new();
     private DeathView? _death;
@@ -63,7 +64,7 @@ internal sealed class DeathSession(Func<Task<OpStatus>> sendRespawnRequest, Func
 
     /// <summary>Sends a respawn request when dead and none is waiting.</summary>
     /// <returns><see langword="true"/> when a request was sent.</returns>
-    public bool TryRequestRespawn()
+    public bool TryRequestRespawn(RespawnMode mode = RespawnMode.Sanctuary)
     {
         lock (_gate)
         {
@@ -75,7 +76,7 @@ internal sealed class DeathSession(Func<Task<OpStatus>> sendRespawnRequest, Func
             _pending = true;
         }
 
-        _ = this.SendAndApplyAsync();
+        _ = this.SendAndApplyAsync(mode);
         return true;
     }
 
@@ -89,12 +90,12 @@ internal sealed class DeathSession(Func<Task<OpStatus>> sendRespawnRequest, Func
         }
     }
 
-    private async Task SendAndApplyAsync()
+    private async Task SendAndApplyAsync(RespawnMode mode)
     {
         OpStatus status;
         try
         {
-            status = await _send().ConfigureAwait(false);
+            status = await _send(mode).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

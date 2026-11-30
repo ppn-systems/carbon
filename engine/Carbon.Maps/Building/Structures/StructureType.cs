@@ -131,5 +131,10 @@ public enum StructureType : byte
     /// <summary>
     /// Concealed spring-loaded floor spikes dealing trap damage to hostile creatures stepping on it.
     /// </summary>
-    SpikeTrap = 24
+    SpikeTrap = 24,
+
+    /// <summary>
+    /// Anchored hot-air balloon / airship portal linking Skyhaven and world zones (ADR-050).
+    /// </summary>
+    AirshipBalloon = 25
 }

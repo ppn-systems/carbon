@@ -16,14 +16,14 @@ namespace Carbon.Maps.Generators;
 /// Synthesizes continuous multi-layered coherent noise fields (Elevation, Temperature, Moisture, Hydrology)
 /// with domain warping to produce massive macro-continental 10-biome landscapes.
 /// </summary>
-public sealed class ProceduralWorldGenerator : ITileSource
+public sealed class ProceduralWorldGenerator : IWorldGenerator
 {
     /// <summary>
     /// Version of the generation algorithm, sent to clients in <c>CharacterEnterWorld.GeneratorVersion</c>.
     /// Bump it whenever any change alters generated output (the golden-hash test fails), so a client running
     /// a different generator refuses to play instead of silently desyncing.
     /// </summary>
-    public const ushort GeneratorVersion = 26;
+    public const ushort GeneratorVersion = 29;
 
     /// <summary>Width-scaled distance over which rivers and lakes lower and moisten the land around them.</summary>
     public const float RiparianReach = WorldConstants.RiparianReach;
@@ -120,7 +120,7 @@ public sealed class ProceduralWorldGenerator : ITileSource
         List<IChunkStage> chunkStages =
         [
             new LandmarkStage(_landmarks),
-            new PropStage(seed, _landmarks),
+            new PropStage(seed, _landmarks, elevation),
             new SpawnClearingStage(_spawn),
         ];
         if (extraChunkStages != null)

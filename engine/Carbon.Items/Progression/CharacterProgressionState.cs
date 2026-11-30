@@ -207,7 +207,8 @@ public sealed class CharacterProgressionState
         int sum = 0;
         foreach (KeyValuePair<ushort, byte> kvp in _skillRanks)
         {
-            sum += CharacterProgressionPolicy.GetCumulativeUpgradeCost(kvp.Value);
+            bool isPassive = SkillCatalog.Skills.TryGet(kvp.Key, out SkillDefinition? def) && def.IsPassive;
+            sum += CharacterProgressionPolicy.GetCumulativeUpgradeCost(kvp.Value, isPassive);
         }
 
         return sum;

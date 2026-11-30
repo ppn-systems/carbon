@@ -64,16 +64,32 @@ public static class HitboxQuery
 
             Vector2 toTarget = world.Entities.GetTransform(candidate).Position - origin;
             float distSq = toTarget.LengthSquared();
-            if (distSq <= 1e-6f)
+            float targetRadius = world.Entities.HasCollider(candidate) ? world.Entities.GetCollider(candidate).Radius : 0f;
+            if (distSq <= MathF.Max(1e-6f, (targetRadius + 2f) * (targetRadius + 2f)))
             {
                 results[count++] = candidate;
                 continue;
             }
 
-            float dot = Vector2.Dot(toTarget / MathF.Sqrt(distSq), forward);
+            float dist = MathF.Sqrt(distSq);
+            float dot = Vector2.Dot(toTarget / dist, forward);
             if (dot >= minCos)
             {
                 results[count++] = candidate;
+                continue;
+            }
+
+            // Expand the cone check by the target's collider angular radius so grazing hits connect.
+            if (targetRadius > 0f && halfAngleRadians < MathF.PI)
+            {
+                float sinAngular = MathF.Min(1f, targetRadius / dist);
+                float cosAngular = MathF.Sqrt(MathF.Max(0f, 1f - (sinAngular * sinAngular)));
+                float sinHalf = MathF.Sqrt(MathF.Max(0f, 1f - (minCos * minCos)));
+                float expandedMinCos = (minCos * cosAngular) - (sinHalf * sinAngular);
+                if (dot >= expandedMinCos)
+                {
+                    results[count++] = candidate;
+                }
             }
         }
     }

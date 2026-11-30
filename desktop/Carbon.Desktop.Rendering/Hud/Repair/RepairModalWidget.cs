@@ -45,7 +45,7 @@ public sealed class RepairModalWidget
     public void Render(
         SpriteBatch spriteBatch,
         GeometryBatch geometryBatch,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         BitmapFont font,
         IVectorArtStore? art,
         Matrix4x4 screenProj,
@@ -91,21 +91,21 @@ public sealed class RepairModalWidget
         spriteBatch.End();
     }
 
-    private void DrawSkin(RepairWindowState state, SpriteBatch spriteBatch, CarbonUiSkin skin, in RepairPlan full, in RepairPlan partial, float ox, float oy, Vector2? mouse)
+    private void DrawSkin(RepairWindowState state, SpriteBatch spriteBatch, NineSliceUiSkin skin, in RepairPlan full, in RepairPlan partial, float ox, float oy, Vector2? mouse)
     {
-        ColorRgba frame = state.Vfx.IsPlayingSuccess ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderOuter;
+        ColorRgba frame = state.Vfx.IsPlayingSuccess ? UiPalette.ConfirmBorder : UiPalette.BorderOuter;
         skin.DrawWindow(spriteBatch, new RectangleF(ox, oy, RepairLayout.PanelW, RepairLayout.PanelH), frame, bodyAlpha: 246);
-        skin.DrawCard(spriteBatch, RepairLayout.ListCard(ox, oy), CarbonUiPalette.BorderSubtle, bodyAlpha: 236);
-        skin.DrawCard(spriteBatch, RepairLayout.DetailCard(ox, oy), CarbonUiPalette.BorderSubtle, bodyAlpha: 236);
+        skin.DrawCard(spriteBatch, RepairLayout.ListCard(ox, oy), UiPalette.BorderSubtle, bodyAlpha: 236);
+        skin.DrawCard(spriteBatch, RepairLayout.DetailCard(ox, oy), UiPalette.BorderSubtle, bodyAlpha: 236);
 
         RectangleF close = RepairLayout.CloseRect(ox, oy);
         bool hoverClose = mouse.HasValue && close.Contains(mouse.Value);
-        skin.DrawButton(spriteBatch, in close, hoverClose ? new ColorRgba(158, 46, 52, 245) : CarbonUiPalette.DangerFill, CarbonUiPalette.DangerBorder);
+        skin.DrawButton(spriteBatch, in close, hoverClose ? new ColorRgba(158, 46, 52, 245) : UiPalette.DangerFill, UiPalette.DangerBorder);
 
         if (state.Damaged.Count > RepairLayout.MaxRows)
         {
-            skin.DrawButton(spriteBatch, RepairLayout.ScrollUpRect(ox, oy), CarbonUiPalette.CardFill, CarbonUiPalette.BorderSubtle);
-            skin.DrawButton(spriteBatch, RepairLayout.ScrollDownRect(ox, oy), CarbonUiPalette.CardFill, CarbonUiPalette.BorderSubtle);
+            skin.DrawButton(spriteBatch, RepairLayout.ScrollUpRect(ox, oy), UiPalette.CardFill, UiPalette.BorderSubtle);
+            skin.DrawButton(spriteBatch, RepairLayout.ScrollDownRect(ox, oy), UiPalette.CardFill, UiPalette.BorderSubtle);
         }
 
         for (int i = 0; i < RepairLayout.MaxRows && state.ScrollOffset + i < state.Damaged.Count; i++)
@@ -116,24 +116,24 @@ public sealed class RepairModalWidget
             skin.DrawSlot(
                 spriteBatch,
                 in row,
-                selected ? CarbonUiPalette.SlotSelectedFill : hover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill,
-                selected ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
+                selected ? UiPalette.SlotSelectedFill : hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill,
+                selected ? UiPalette.BorderActive : UiPalette.BorderSubtle);
         }
 
-        skin.DrawSlot(spriteBatch, RepairLayout.StageRect(ox, oy), CarbonUiPalette.SlotFill, CarbonUiPalette.BorderOuter);
+        skin.DrawSlot(spriteBatch, RepairLayout.StageRect(ox, oy), UiPalette.SlotFill, UiPalette.BorderOuter);
         bool idle = !state.Vfx.IsActive;
         DrawActionButton(spriteBatch, skin, RepairLayout.FullButtonRect(ox, oy), idle && full.HasItem && full.CanRepair, mouse);
         DrawActionButton(spriteBatch, skin, RepairLayout.PartialButtonRect(ox, oy), idle && partial.IsPartial && partial.CanRepair, mouse);
     }
 
-    private static void DrawActionButton(SpriteBatch spriteBatch, CarbonUiSkin skin, RectangleF rect, bool enabled, Vector2? mouse)
+    private static void DrawActionButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, bool enabled, Vector2? mouse)
     {
         bool hover = enabled && mouse.HasValue && rect.Contains(mouse.Value);
         skin.DrawButton(
             spriteBatch,
             in rect,
-            enabled ? (hover ? new ColorRgba(92, 80, 52, 245) : new ColorRgba(62, 54, 38, 240)) : CarbonUiPalette.SlotFill,
-            enabled ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle);
+            enabled ? (hover ? new ColorRgba(92, 80, 52, 245) : new ColorRgba(62, 54, 38, 240)) : UiPalette.SlotFill,
+            enabled ? UiPalette.BorderActive : UiPalette.BorderSubtle);
     }
 
     private void DrawGeometry(
@@ -242,28 +242,28 @@ public sealed class RepairModalWidget
         float ox,
         float oy)
     {
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         RepairTable table = inventory.Items.Rules.Repair;
-        spriteBatch.DrawOutlinedString(font, GameText.Get("repair.title"), new Vector2(ox + 46f, oy + 13f), CarbonUiPalette.TextWarm, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, GameText.Get("repair.title"), new Vector2(ox + 46f, oy + 13f), UiPalette.TextWarm, black, 1, 1f);
         int tier = economy.GetRepairStationTier(state.Venue);
         string venue = state.Venue == RepairVenue.Blacksmith
             ? GameText.Get(tier > 0 ? "repair.venue.blacksmith" : "repair.venue.no_blacksmith")
             : GameText.Get(VenueKey(table, tier));
         spriteBatch.DrawOutlinedString(
             font,
-            CarbonUiSkin.TruncateToWidth(font, venue, 300f, 1f),
+            NineSliceUiSkin.TruncateToWidth(font, venue, 300f, 1f),
             new Vector2(ox + 170f, oy + 14f),
-            tier > 0 ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.DangerBorder,
+            tier > 0 ? UiPalette.ConfirmBorder : UiPalette.DangerBorder,
             black,
             1,
             1f);
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, "X", RepairLayout.CloseRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "X", RepairLayout.CloseRect(ox, oy), UiPalette.TextPrimary, black, 1f);
 
-        spriteBatch.DrawOutlinedString(font, GameText.Format("repair.list_count", new TextArg("count", state.Damaged.Count)), new Vector2(ox + 26f, oy + 52f), CarbonUiPalette.TextMuted, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, GameText.Format("repair.list_count", new TextArg("count", state.Damaged.Count)), new Vector2(ox + 26f, oy + 52f), UiPalette.TextMuted, black, 1, 1f);
         if (state.Damaged.Count > RepairLayout.MaxRows)
         {
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, "^", RepairLayout.ScrollUpRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, font, "v", RepairLayout.ScrollDownRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "^", RepairLayout.ScrollUpRect(ox, oy), UiPalette.TextPrimary, black, 1f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "v", RepairLayout.ScrollDownRect(ox, oy), UiPalette.TextPrimary, black, 1f);
         }
 
         for (int i = 0; i < RepairLayout.MaxRows && state.ScrollOffset + i < state.Damaged.Count; i++)
@@ -272,31 +272,31 @@ public sealed class RepairModalWidget
             ItemSlot item = slots[s];
             RectangleF row = RepairLayout.ItemRow(ox, oy, i);
             float max = MaxDurabilityOf(inventory.Items.Rules.Repair, in item);
-            string name = CarbonUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(item.ItemId), 150f, 1f);
-            spriteBatch.DrawOutlinedString(font, name, new Vector2(row.X + 46f, row.Y + 5f), CarbonUiPalette.TextPrimary, black, 1, 1f);
+            string name = NineSliceUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(item.ItemId), 150f, 1f);
+            spriteBatch.DrawOutlinedString(font, name, new Vector2(row.X + 46f, row.Y + 5f), UiPalette.TextPrimary, black, 1, 1f);
             string tag = s >= PlayerInventoryLayout.BagLimit ? GameText.Get("repair.tag.equipped")
                 : s < PlayerInventoryLayout.HotbarCount ? GameText.Format("repair.tag.slot", new TextArg("slot", s + 1))
                 : GameText.Get("repair.tag.bag");
-            spriteBatch.DrawOutlinedString(font, $"{tag}  {Whole(item.Durability)}/{Whole(max)}", new Vector2(row.X + 46f, row.Y + 21f), CarbonUiPalette.TextMuted, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, $"{tag}  {Whole(item.Durability)}/{Whole(max)}", new Vector2(row.X + 46f, row.Y + 21f), UiPalette.TextMuted, black, 1, 1f);
         }
 
         if (state.Damaged.Count == 0)
         {
-            spriteBatch.DrawOutlinedString(font, GameText.Get("repair.none_damaged"), new Vector2(ox + 26f, oy + 82f), CarbonUiPalette.TextMuted, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, GameText.Get("repair.none_damaged"), new Vector2(ox + 26f, oy + 82f), UiPalette.TextMuted, black, 1, 1f);
         }
 
         if (!plan.HasItem)
         {
-            spriteBatch.DrawOutlinedString(font, GameText.Get("repair.select"), new Vector2(ox + RepairLayout.InfoX, oy + 66f), CarbonUiPalette.TextMuted, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, GameText.Get("repair.select"), new Vector2(ox + RepairLayout.InfoX, oy + 66f), UiPalette.TextMuted, black, 1, 1f);
             return;
         }
 
         RepairQuote quote = plan.Quote;
         spriteBatch.DrawOutlinedString(
             font,
-            CarbonUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(plan.ItemId), 210f, 1.25f),
+            NineSliceUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(plan.ItemId), 210f, 1.25f),
             new Vector2(ox + RepairLayout.InfoX, oy + 58f),
-            CarbonUiPalette.TextPrimary,
+            UiPalette.TextPrimary,
             black,
             1,
             1.25f);
@@ -304,7 +304,7 @@ public sealed class RepairModalWidget
             font,
             GameText.Format("repair.durability", new TextArg("now", Whole(quote.Durability)), new TextArg("max", Whole(quote.MaxDurability))),
             new Vector2(ox + RepairLayout.InfoX, oy + 86f),
-            CarbonUiPalette.TextMuted,
+            UiPalette.TextMuted,
             black,
             1,
             1f);
@@ -317,12 +317,12 @@ public sealed class RepairModalWidget
                     new TextArg("amount", Whole(quote.RestoredDurability)),
                     new TextArg("after", Whole(quote.NewDurability))),
             new Vector2(ox + RepairLayout.InfoX, oy + 132f),
-            state.Vfx.IsPlayingSuccess ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.TextWarm,
+            state.Vfx.IsPlayingSuccess ? UiPalette.ConfirmBorder : UiPalette.TextWarm,
             black,
             1,
             1f);
 
-        spriteBatch.DrawOutlinedString(font, GameText.Get("repair.requirements"), new Vector2(ox + RepairLayout.RequirementX, oy + RepairLayout.RequirementY - 24f), CarbonUiPalette.TextWarm, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, GameText.Get("repair.requirements"), new Vector2(ox + RepairLayout.RequirementX, oy + RepairLayout.RequirementY - 24f), UiPalette.TextWarm, black, 1, 1f);
         for (int i = 0; i < rows.Length; i++)
         {
             RepairRequirement row = rows[i];
@@ -344,25 +344,25 @@ public sealed class RepairModalWidget
             };
             spriteBatch.DrawOutlinedString(
                 font,
-                CarbonUiSkin.TruncateToWidth(font, text, 310f, 1f),
+                NineSliceUiSkin.TruncateToWidth(font, text, 310f, 1f),
                 new Vector2(ox + RepairLayout.RequirementX + 26f, oy + RepairLayout.RequirementY + (i * RepairLayout.RequirementH)),
-                row.IsMet ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.DangerBorder,
+                row.IsMet ? UiPalette.ConfirmBorder : UiPalette.DangerBorder,
                 black,
                 1,
                 1f);
         }
 
         string fullLabel = state.Vfx.IsWorking ? GameText.Get("repair.button.working") : GameText.Get("repair.button.full");
-        CarbonUiSkin.DrawCenteredText(spriteBatch, font, fullLabel, RepairLayout.FullButtonRect(ox, oy), CarbonUiPalette.TextPrimary, black, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, fullLabel, RepairLayout.FullButtonRect(ox, oy), UiPalette.TextPrimary, black, 1f);
         string partialLabel = partial.IsPartial
             ? GameText.Format("repair.button.partial", new TextArg("steps", partial.Quote.Steps), new TextArg("total", partial.Quote.StepsNeeded))
             : GameText.Get("repair.button.partial_none");
-        CarbonUiSkin.DrawCenteredText(
+        NineSliceUiSkin.DrawCenteredText(
             spriteBatch,
             font,
-            CarbonUiSkin.TruncateToWidth(font, partialLabel, RepairLayout.ButtonW - 10f, 1f),
+            NineSliceUiSkin.TruncateToWidth(font, partialLabel, RepairLayout.ButtonW - 10f, 1f),
             RepairLayout.PartialButtonRect(ox, oy),
-            partial.IsPartial ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted,
+            partial.IsPartial ? UiPalette.TextPrimary : UiPalette.TextMuted,
             black,
             1f);
     }

@@ -12,6 +12,7 @@ using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Progression;
 
@@ -38,7 +39,7 @@ internal sealed class CharacterSheetModalWidget
     public bool TryHitTestBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
-        return GetBackToInventoryButtonRect(in layout).Contains(mousePos);
+        return PlayerModalTabs.GetBackToInventoryButtonRect(in layout).Contains(mousePos);
     }
 
     public bool TryHitTestStatPlusButton(Vector2 mousePos, int viewportWidth, int viewportHeight, out PrimaryAttributeId attribute)
@@ -59,7 +60,7 @@ internal sealed class CharacterSheetModalWidget
 
     public void DrawSkin(
         SpriteBatch spriteBatch,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
@@ -67,22 +68,15 @@ internal sealed class CharacterSheetModalWidget
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout);
-
-        RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
-        bool backHover = mouseScreenPos.HasValue && backBtn.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in backBtn,
-            backHover ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.CardFill,
-            backHover ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderOuter);
+        PlayerModalTabs.DrawBackToInventorySkin(spriteBatch, skin, in layout, mouseScreenPos);
 
         RectangleF leftCard = GetLeftCardRect(in layout);
         RectangleF rightCard = GetRightCardRect(in layout);
-        skin.DrawCard(spriteBatch, in leftCard, CarbonUiPalette.BorderSubtle, bodyAlpha: 236);
-        skin.DrawCard(spriteBatch, in rightCard, CarbonUiPalette.BorderSubtle, bodyAlpha: 236);
+        skin.DrawCard(spriteBatch, in leftCard, UiPalette.BorderSubtle, bodyAlpha: 236);
+        skin.DrawCard(spriteBatch, in rightCard, UiPalette.BorderSubtle, bodyAlpha: 236);
 
         RectangleF statsBox = GetStatsRect(in layout);
-        skin.DrawInset(spriteBatch, in statsBox, CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
+        skin.DrawInset(spriteBatch, in statsBox, UiPalette.SlotFill, UiPalette.BorderSubtle);
 
         PrimaryAttributeId? hovered = null;
         bool hasAp = world.LocalUnspentStatPoints > 0;
@@ -96,12 +90,12 @@ internal sealed class CharacterSheetModalWidget
                 hovered = CharacterStatsPreview.Attributes[i];
             }
 
-            skin.DrawInset(spriteBatch, in rowBox, hoverPlus && hasAp ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill, CarbonUiPalette.BorderSubtle);
+            skin.DrawInset(spriteBatch, in rowBox, hoverPlus && hasAp ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
             skin.DrawButton(
                 spriteBatch,
                 in plusRect,
-                hasAp ? (hoverPlus ? CarbonUiPalette.ConfirmHoverFill : CarbonUiPalette.ConfirmFill) : CarbonUiPalette.SlotFill,
-                hasAp ? CarbonUiPalette.ConfirmBorder : CarbonUiPalette.BorderSubtle);
+                hasAp ? (hoverPlus ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill) : UiPalette.SlotFill,
+                hasAp ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
         }
 
         // Refresh preview once per frame here so the subsequent text pass sees matching numbers.
@@ -120,13 +114,13 @@ internal sealed class CharacterSheetModalWidget
         // XP meter under the top identity strip
         RectangleF xpTrack = GetXpTrackRect(in layout);
         float xpRatio = Math.Clamp(world.LocalPlayerExperience / MathF.Max(1f, world.LocalPlayerXpToNext), 0f, 1f);
-        batch.FillRectangle(xpTrack, CarbonUiPalette.SlotFill);
+        batch.FillRectangle(xpTrack, UiPalette.SlotFill);
         if (xpRatio > 0.004f)
         {
-            batch.FillRectangle(new RectangleF(xpTrack.X, xpTrack.Y, xpTrack.Width * xpRatio, xpTrack.Height), CarbonUiPalette.XpFill);
+            batch.FillRectangle(new RectangleF(xpTrack.X, xpTrack.Y, xpTrack.Width * xpRatio, xpTrack.Height), UiPalette.XpFill);
         }
 
-        batch.DrawRectangle(xpTrack, CarbonUiPalette.BorderSubtle, 1f);
+        batch.DrawRectangle(xpTrack, UiPalette.BorderSubtle, 1f);
 
         // Alternating row stripes and subtle group dividers inside the derived-stats table
         RectangleF statsBox = GetStatsRect(in layout);
@@ -144,7 +138,7 @@ internal sealed class CharacterSheetModalWidget
                 float divY = rowRect.Bottom + MathF.Round(2f * s);
                 batch.FillRectangle(
                     new RectangleF(statsBox.X + rowInsetX, divY, statsBox.Width - (rowInsetX * 2f), 1f),
-                    CarbonUiPalette.BorderSubtle);
+                    UiPalette.BorderSubtle);
             }
         }
     }
@@ -161,19 +155,10 @@ internal sealed class CharacterSheetModalWidget
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
         float ts = layout.TextScale;
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
 
         PlayerModalTabs.DrawWindowChromeText(spriteBatch, uiFont, in layout, GameText.Get("character.title"));
-
-        RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
-        CarbonUiSkin.DrawCenteredText(
-            spriteBatch,
-            uiFont,
-            CarbonUiSkin.TruncateToWidth(uiFont, GameText.Get("character.back_to_inventory"), backBtn.Width - MathF.Round(8f * s), ts),
-            in backBtn,
-            CarbonUiPalette.TextPrimary,
-            black,
-            ts);
+        PlayerModalTabs.DrawBackToInventoryText(spriteBatch, uiFont, in layout);
 
         // Left card: compact identity + XP readout + single-column derived stats
         RectangleF leftCard = GetLeftCardRect(in layout);
@@ -186,9 +171,9 @@ internal sealed class CharacterSheetModalWidget
             : $"{heroName} · {GameText.ClassName(world.LocalPlayerClass)} · {levelText}";
         spriteBatch.DrawOutlinedString(
             uiFont,
-            CarbonUiSkin.TruncateToWidth(uiFont, identity, idW, ts),
+            NineSliceUiSkin.TruncateToWidth(uiFont, identity, idW, ts),
             new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(10f * s)),
-            CarbonUiPalette.TextWarm,
+            UiPalette.TextWarm,
             black,
             1,
             ts);
@@ -200,9 +185,9 @@ internal sealed class CharacterSheetModalWidget
             new TextArg("next", world.LocalPlayerXpToNext.ToString("N0", CultureInfo.InvariantCulture)));
         spriteBatch.DrawOutlinedString(
             numericFont,
-            CarbonUiSkin.TruncateToWidth(numericFont, xpText, idW, ts),
+            NineSliceUiSkin.TruncateToWidth(numericFont, xpText, idW, ts),
             new Vector2(xpTrack.X, xpTrack.Bottom + MathF.Round(3f * s)),
-            CarbonUiPalette.TextMuted,
+            UiPalette.TextMuted,
             black,
             1,
             ts);
@@ -217,7 +202,7 @@ internal sealed class CharacterSheetModalWidget
             uiFont,
             GameText.Get("character.attributes"),
             new Vector2(rightCard.X + rPad, rightCard.Y + MathF.Round(12f * s)),
-            CarbonUiPalette.TextWarm,
+            UiPalette.TextWarm,
             black,
             1,
             layout.TitleScale);
@@ -228,7 +213,7 @@ internal sealed class CharacterSheetModalWidget
             numericFont,
             pointsText,
             new Vector2(rightCard.Right - rPad - pointsW, rightCard.Y + MathF.Round(15f * s)),
-            unspentAp > 0 ? s_previewText : CarbonUiPalette.TextMuted,
+            unspentAp > 0 ? s_previewText : UiPalette.TextMuted,
             black,
             1,
             ts);
@@ -239,38 +224,32 @@ internal sealed class CharacterSheetModalWidget
             RectangleF rowRect = GetStatRowRect(in layout, i);
             RectangleF plusRect = GetStatPlusRect(in layout, i);
             float textPadX = MathF.Round(10f * s);
-            float textW = plusRect.X - rowRect.X - MathF.Round(16f * s);
+            float textW = plusRect.X - rowRect.X - MathF.Round(12f * s);
             bool previewing = _preview.PreviewAttribute == attr;
             spriteBatch.DrawOutlinedString(
                 numericFont,
                 $"{CharacterStatsPreview.NameOf(attr)}  {world.GetAttributePoints(attr)}{(previewing ? " > " + (world.GetAttributePoints(attr) + 1).ToString(CultureInfo.InvariantCulture) : string.Empty)}",
                 new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(9f * s)),
-                previewing ? s_previewText : CarbonUiPalette.TextPrimary,
+                previewing ? s_previewText : UiPalette.TextPrimary,
                 black,
                 1,
                 ts);
+            TextLayoutOptions descWrap = new(textW, wordWrap: true);
             spriteBatch.DrawOutlinedString(
-                uiFont,
-                CarbonUiSkin.TruncateToWidth(uiFont, _preview.DescribePerPoint(attr), textW, ts),
-                new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(36f * s)),
-                CarbonUiPalette.TextMuted,
+                numericFont,
+                _preview.DescribePerPoint(attr),
+                new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(32f * s)),
+                in descWrap,
+                UiPalette.TextMuted,
                 black,
                 1,
-                ts);
-            CarbonUiSkin.DrawCenteredText(spriteBatch, numericFont, "+", in plusRect, unspentAp > 0 ? CarbonUiPalette.TextPrimary : CarbonUiPalette.TextMuted, black, layout.TitleScale);
+                0.76f * ts);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, "+", in plusRect, unspentAp > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, black, layout.TitleScale);
         }
     }
 
     internal static RectangleF GetBackToInventoryButtonRectForTesting(in PlayerModalLayout layout) =>
-        GetBackToInventoryButtonRect(in layout);
-
-    private static RectangleF GetBackToInventoryButtonRect(in PlayerModalLayout layout)
-    {
-        float s = layout.Scale;
-        float w = MathF.Round(104f * s);
-        float h = MathF.Round(26f * s);
-        return new RectangleF(layout.ContentX + layout.ContentW - w, layout.Oy + MathF.Round(6f * s), w, h);
-    }
+        PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
 
     private static RectangleF GetLeftCardRect(in PlayerModalLayout layout)
     {
@@ -359,7 +338,7 @@ internal sealed class CharacterSheetModalWidget
     {
         float s = layout.Scale;
         float ts = layout.TextScale;
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         RectangleF statsBox = GetStatsRect(in layout);
 
         if (_preview.Config is null)
@@ -368,7 +347,7 @@ internal sealed class CharacterSheetModalWidget
                 uiFont,
                 GameText.Get("character.syncing"),
                 new Vector2(statsBox.X + MathF.Round(10f * s), statsBox.Y + MathF.Round(12f * s)),
-                CarbonUiPalette.TextMuted,
+                UiPalette.TextMuted,
                 black,
                 1,
                 ts);
@@ -393,9 +372,9 @@ internal sealed class CharacterSheetModalWidget
 
             spriteBatch.DrawOutlinedString(
                 uiFont,
-                CarbonUiSkin.TruncateToWidth(uiFont, CharacterStatsPreview.StatLabel(statIdx), labelW, ts),
+                NineSliceUiSkin.TruncateToWidth(uiFont, CharacterStatsPreview.StatLabel(statIdx), labelW, ts),
                 new Vector2(labelX, textY),
-                CarbonUiPalette.TextMuted,
+                UiPalette.TextMuted,
                 black,
                 1,
                 ts);
@@ -403,7 +382,7 @@ internal sealed class CharacterSheetModalWidget
                 numericFont,
                 value,
                 new Vector2(valueRight - valueW, textY),
-                changes ? s_previewText : CarbonUiPalette.TextPrimary,
+                changes ? s_previewText : UiPalette.TextPrimary,
                 black,
                 1,
                 ts);

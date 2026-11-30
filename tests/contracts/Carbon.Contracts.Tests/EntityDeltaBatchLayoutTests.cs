@@ -43,7 +43,7 @@ public sealed class EntityDeltaBatchLayoutTests
 
     [Fact]
     public void Version_IsAtLeastSixSinceTheDirtyMasksLeftTheLayout() =>
-        Assert.True(CarbonProtocol.Version >= 6, $"protocol {CarbonProtocol.Version} still expects EntityDeltaBatch.DirtyMasks");
+        Assert.True(WireProtocol.Version >= 6, $"protocol {WireProtocol.Version} still expects EntityDeltaBatch.DirtyMasks");
 
     private static EntityDeltaBatch Batch(int count)
     {

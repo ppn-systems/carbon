@@ -47,9 +47,7 @@ public sealed class PropRegrowthTests
                 continue;
             }
 
-            bool starterForage = SpawnClearingStage.IsStarterForage(type);
-            Assert.Equal(0UL, rules.DelayTicks(type, inSpawnClearing: false, tickRate: 30));
-            Assert.Equal(starterForage ? (ulong)(rules.SpawnForageRespawnSeconds * 30f) : 0UL, rules.DelayTicks(type, inSpawnClearing: true, tickRate: 30));
+            Assert.Equal(0UL, rules.DelayTicks(type, tickRate: 30));
         }
     }
 
@@ -73,28 +71,20 @@ public sealed class PropRegrowthTests
         Assert.Throws<InvalidDataException>(() => PropRegrowthRules.LoadFromJson(json));
 
     [Fact]
-    public void DelaySeconds_StarterForage_IsFastOnlyInsideTheSpawnClearing()
+    public void DelaySeconds_MatchesConfiguredRegrowthAndNeverRegrowsMinerals()
     {
         PropRegrowthRules rules = PropRegrowthRules.LoadFromJson(
             """{ "spawnForage": { "respawnSeconds": 40 }, "blockedRetrySeconds": 10, "regrowSeconds": { "dryBush": 600, "deadTree": 2700 }, """ + TreesJson + "}");
 
-        Assert.Equal(40f, rules.DelaySeconds(MapPropType.DryBush, inSpawnClearing: true));
-        Assert.Equal(600f, rules.DelaySeconds(MapPropType.DryBush, inSpawnClearing: false));
-        Assert.Equal(40f, rules.DelaySeconds(MapPropType.LooseStones, inSpawnClearing: true));
-        Assert.Equal(0f, rules.DelaySeconds(MapPropType.LooseStones, inSpawnClearing: false));
-        Assert.Equal(2700f, rules.DelaySeconds(MapPropType.DeadTree, inSpawnClearing: true));
-        Assert.Equal(1200UL, rules.DelayTicks(MapPropType.LooseStones, inSpawnClearing: true, tickRate: 30));
+        Assert.Equal(600f, rules.DelaySeconds(MapPropType.DryBush));
+        Assert.Equal(0f, rules.DelaySeconds(MapPropType.LooseStones));
+        Assert.Equal(2700f, rules.DelaySeconds(MapPropType.DeadTree));
+        Assert.Equal(18000UL, rules.DelayTicks(MapPropType.DryBush, tickRate: 30));
     }
 
     [Fact]
-    public void IsStarterForage_ClassifiesLooseForageTypes_AndClearingHasNoProps()
+    public void SpawnClearing_HasNoProps()
     {
-        Assert.True(SpawnClearingStage.IsStarterForage(MapPropType.LooseStones));
-        Assert.True(SpawnClearingStage.IsStarterForage(MapPropType.FallenBranch));
-        Assert.True(SpawnClearingStage.IsStarterForage(MapPropType.DryBush));
-        Assert.False(SpawnClearingStage.IsStarterForage(MapPropType.OakTree));
-        Assert.False(SpawnClearingStage.IsStarterForage(MapPropType.Boulder));
-
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int sx, int sy) = world.SpawnTile;
         int found = 0;
@@ -281,7 +271,7 @@ public sealed class PropRegrowthTests
                     {
                         tree ??= tile;
                     }
-                    else if (prop.Category == PropCategory.Mineral && prop.Destructibility.IsDestructible && !SpawnClearingStage.IsStarterForage(prop.Type))
+                    else if (prop.Category == PropCategory.Mineral && prop.Destructibility.IsDestructible && prop.Type != MapPropType.LooseStones)
                     {
                         stone ??= tile;
                     }

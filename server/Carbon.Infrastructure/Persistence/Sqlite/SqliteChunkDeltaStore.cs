@@ -37,6 +37,19 @@ public sealed class SqliteChunkDeltaStore : IChunkDeltaStore
     }
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<PersistedChunkDelta>> LoadAllForWorldAsync(string worldId, CancellationToken ct = default)
+    {
+        SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        SqliteCommand cmd = new(PersistenceStoreSql.ChunkDeltaLoadForWorldSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        _ = cmd.Parameters.AddWithValue("@world_id", worldId);
+
+        return await PersistenceStoreSql.ReadChunkDeltasAsync(cmd, isSqlite: true, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
     public async Task SaveBatchAsync(IReadOnlyList<PersistedChunkDelta> deltas, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(deltas);
@@ -54,6 +67,7 @@ public sealed class SqliteChunkDeltaStore : IChunkDeltaStore
         SqliteCommand cmd = new(PersistenceStoreSql.ChunkDeltaUpsertSql, conn, tx);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
 
+        SqliteParameter pWorld = cmd.Parameters.Add("@world_id", SqliteType.Text);
         SqliteParameter pCx = cmd.Parameters.Add("@cx", SqliteType.Integer);
         SqliteParameter pCy = cmd.Parameters.Add("@cy", SqliteType.Integer);
         SqliteParameter pRev = cmd.Parameters.Add("@rev", SqliteType.Integer);
@@ -65,6 +79,7 @@ public sealed class SqliteChunkDeltaStore : IChunkDeltaStore
         for (int i = 0; i < deltas.Count; i++)
         {
             PersistedChunkDelta d = deltas[i];
+            pWorld.Value = d.WorldId;
             pCx.Value = d.ChunkX;
             pCy.Value = d.ChunkY;
             pRev.Value = (long)d.Revision;

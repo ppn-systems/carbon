@@ -55,7 +55,10 @@ public readonly record struct BiomeProperties(
         new(BiomeType.Savanna, IsSolid: false, MoveSpeedMultiplier: 1.05f, ColorRgba: 0xC4A35AFF),
 
         // BlossomWoods: Vibrant emerald jade with blossom radiance (0x488C64FF)
-        new(BiomeType.BlossomWoods, IsSolid: false, MoveSpeedMultiplier: 1.0f, ColorRgba: 0x488C64FF)
+        new(BiomeType.BlossomWoods, IsSolid: false, MoveSpeedMultiplier: 1.0f, ColorRgba: 0x488C64FF),
+
+        // SkyAbyss: Deep azure sky-void surrounding floating sky citadels (0x2563EBFF)
+        new(BiomeType.SkyAbyss, IsSolid: true, MoveSpeedMultiplier: 0.0f, ColorRgba: 0x2563EBFF)
     ];
 
     /// <summary>

@@ -11,6 +11,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Progression;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
@@ -121,13 +122,16 @@ internal sealed class PropHarvestService
         ItemRules rules = _itemRules();
         bool isTree = MapProp.IsTree(existing.Type);
         TreeGrowthRules trees = _treeRules();
+        ToolTargetKind targetKind = ToToolTargetKind(existing.Category);
         PropStrikeEvaluation eval = isTree && existing.GrowthStage == TreeGrowthStage.Stump
             ? ToolUsagePolicy.EvaluateStumpDig(rules, in activeSlot, trees.DigBareHandDamage, trees.DigAxeEfficiency)
             : ToolUsagePolicy.EvaluatePropStrike(
                 rules,
                 in activeSlot,
-                ToToolTargetKind(existing.Category),
+                targetKind,
                 existing.Destructibility.HarvestTier);
+
+        float harvestDmg = eval.Damage * SkillMasteryPolicy.EvaluateHarvestMultiplier(rules, in activeSlot, state.Progression, targetKind);
 
         toolWear = null;
         if (eval.DurabilityLoss > 0f && _wearTool(state, in activeSlot, eval.DurabilityLoss, out ItemSlot degradedSlot))
@@ -142,7 +146,7 @@ internal sealed class PropHarvestService
         // Trees do not respawn whole: a felled one becomes a stump below (ADR-040 D1).
         ulong regrowDelay = isTree ? 0UL : _regrowDelayTicks(existing.Type, tileX, tileY);
         ulong respawnAt = regrowDelay > 0UL ? _currentTick() + regrowDelay : 0UL;
-        if (!_chunkWorld.TryDamagePropAt(tileX, tileY, eval.Damage, eval.EffectiveTier, respawnAt, out MapProp updated))
+        if (!_chunkWorld.TryDamagePropAt(tileX, tileY, harvestDmg, eval.EffectiveTier, respawnAt, out MapProp updated))
         {
             return new PropStrikeOutcome(false, existing, this.ChunkRevision(tileX, tileY), eval);
         }
@@ -282,25 +286,12 @@ internal sealed class PropHarvestService
             _chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile targetStruct) &&
             targetStruct.Type != StructureType.None)
         {
-            float dmg = 20f;
-            byte toolTier = 1;
-            if (!activeSlot.IsEmpty && _itemRules().Items.TryGet(activeSlot.ItemId, out ItemArchetype? toolDef))
-            {
-                toolTier = Math.Max((byte)1, toolDef.HarvestTier);
-                bool isWoodStruct = targetStruct.Material == StructureMaterial.Wood;
-                if (isWoodStruct && (toolDef.Capabilities & ToolCapabilities.ChopFlora) != 0)
-                {
-                    dmg = MathF.Max(40f, toolDef.FloraHarvestDamage);
-                }
-                else if (!isWoodStruct && (toolDef.Capabilities & ToolCapabilities.MineMineral) != 0)
-                {
-                    dmg = MathF.Max(45f, toolDef.MineralHarvestDamage);
-                }
-                else
-                {
-                    dmg = MathF.Max(15f, toolDef.BaseDamage * 0.7f);
-                }
-            }
+            float dmg = SkillMasteryPolicy.EvaluateStructureDamage(
+                _itemRules(),
+                in activeSlot,
+                state.Progression,
+                targetStruct.Material == StructureMaterial.Wood,
+                out byte toolTier);
 
             if (toolTier >= targetStruct.Destructibility.HarvestTier)
             {

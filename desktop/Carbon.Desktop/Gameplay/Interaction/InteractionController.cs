@@ -96,9 +96,19 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.Trade => _session.Trading.TryOpen(target.NetworkId),
             InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge => openForge(),
+            InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
             InteractionKind.None => false,
             _ => false,
         };
+    }
+
+    private bool TriggerPortalInteract(int tileX, int tileY)
+    {
+        string targetWorldId = string.Equals(_session.WorldId, "skyhaven", StringComparison.OrdinalIgnoreCase)
+            ? "overworld"
+            : "skyhaven";
+        _ = _session.RequestPortalInteractAsync(targetWorldId, tileX, tileY);
+        return true;
     }
 
     /// <summary>The door key: opens or closes the nearest door in reach, whatever else is nearer.</summary>
@@ -160,6 +170,10 @@ internal sealed class InteractionController(IWorldSession session)
                 else if (!doorsOnly && st.Type == StructureType.ForgeAnvil)
                 {
                     output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Forge, centre, 0UL, x, y), ForgeRadius);
+                }
+                else if (!doorsOnly && st.Type == StructureType.AirshipBalloon)
+                {
+                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Portal, centre, 0UL, x, y), ForgeRadius);
                 }
             }
         }

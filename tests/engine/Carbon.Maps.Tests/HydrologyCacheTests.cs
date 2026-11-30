@@ -136,7 +136,7 @@ public sealed class HydrologyCacheTests
     {
         // ADR-045 D9: a background build never takes the world's locks, so it finishes while the tick holds them.
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed), tileSize: 32f);
-        RiverNetwork rivers = world.Generator.Rivers;
+        RiverNetwork rivers = ((ProceduralWorldGenerator)world.Generator).Rivers;
         bool started;
         bool finished;
         lock (world.Gate)

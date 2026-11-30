@@ -26,6 +26,7 @@ namespace Carbon.Desktop.Tests;
 /// flash and message, and the server's exhaustion and refusal reconciliation. Pinned before the prediction moved out of
 /// the session (audit round 3, SRP-12); the session members it drives stay as the session's thin wrappers.
 /// </summary>
+[Collection("GameText")]
 public sealed class StaminaPredictionTests : IDisposable
 {
     // Round numbers so every expectation is exact: regen waits 1 s after a spend, 10/s still, 5/s moving, x2 resting.

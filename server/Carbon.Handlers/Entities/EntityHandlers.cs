@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
@@ -49,7 +48,8 @@ public sealed partial class EntityHandlers
             connectionId,
             req.ClientTick,
             new Vector2(req.DirectionX, req.DirectionY),
-            req.Sprint);
+            req.Sprint,
+            req.Jump);
 
         return ValueTask.CompletedTask;
     }
@@ -91,67 +91,31 @@ public sealed partial class EntityHandlers
     [PacketOpcode(EntityOpCode.AllocateCharacterPoint)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleAllocatePointAsync(IPacketContext<EntityAllocatePoint> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitAllocateCharacterPointAsync(
-            connectionId,
-            context.Packet.Kind,
-            context.Packet.TargetId,
-            context.Packet.Amount).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.AllocateCharacterPoint, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleAllocatePointAsync(IPacketContext<EntityAllocatePoint> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.AllocateCharacterPoint, (connId, req) =>
+            _world.SubmitAllocateCharacterPointAsync(connId, req.Kind, req.TargetId, req.Amount));
 
     /// <summary>Opcode <c>0x1205</c>. Starts resting (bed sleep or sitting) or stands the player up (ADR-018).</summary>
     [PacketOpcode(EntityOpCode.RestRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleRestRequestAsync(IPacketContext<EntityRestRequest> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        bool rest = context.Packet.Rest;
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitSetRestingAsync(connectionId, rest).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.RestRequest, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleRestRequestAsync(IPacketContext<EntityRestRequest> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.RestRequest, (connId, req) =>
+            _world.SubmitSetRestingAsync(connId, req.Rest));
 
     /// <summary>Opcode <c>0x1206</c>. Assigns or clears one of the 9 active HUD skill slots (ADR-048).</summary>
     [PacketOpcode(EntityOpCode.EquipSkill)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleEquipSkillAsync(IPacketContext<EntityEquipSkill> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitEquipSkillAsync(
-            connectionId,
-            context.Packet.SlotIndex,
-            context.Packet.SkillId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.EquipSkill, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleEquipSkillAsync(IPacketContext<EntityEquipSkill> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.EquipSkill, (connId, req) =>
+            _world.SubmitEquipSkillAsync(connId, req.SlotIndex, req.SkillId));
 
     /// <summary>Opcode <c>0x4079</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
     [PacketOpcode(ItemOpCode.RespawnRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleRespawnRequestAsync(IPacketContext<RespawnRequest> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitRespawnAsync(connectionId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.RespawnRequest, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleRespawnRequestAsync(IPacketContext<RespawnRequest> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.RespawnRequest, (connId, req) =>
+            _world.SubmitRespawnAsync(connId, req.Mode));
 }

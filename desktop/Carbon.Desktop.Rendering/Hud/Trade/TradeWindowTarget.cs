@@ -49,4 +49,10 @@ public enum TradeWindowTarget : byte
 
     /// <summary>The blacksmith's Enhance button (hands off to the forge window, ADR-024).</summary>
     Enhance,
+
+    /// <summary>The trader stock list scroll-up button.</summary>
+    StockScrollUp,
+
+    /// <summary>The trader stock list scroll-down button.</summary>
+    StockScrollDown,
 }

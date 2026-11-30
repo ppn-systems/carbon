@@ -9,7 +9,8 @@ namespace Carbon.Abstractions.World;
 public interface IWorldOutboundSink :
     IEntityReplicationSink,
     IWorldMutationSink,
-    ICombatAndStatusSink,
+    ICombatEventSink,
+    IStatusEffectSink,
     IPlayerStateSink,
     ICommerceOutboundSink
 {

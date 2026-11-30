@@ -21,9 +21,9 @@ internal static class DurabilityBarStyle
     public static ColorRgba GetFill(RepairTable repair, float durability, float maxDurability) =>
         repair.GetDurabilityBand(durability, maxDurability) switch
         {
-            DurabilityBand.Critical => CarbonUiPalette.HpFill,
-            DurabilityBand.Low => CarbonUiPalette.DurabilityLowFill,
-            DurabilityBand.Healthy or _ => CarbonUiPalette.StaminaFill,
+            DurabilityBand.Critical => UiPalette.HpFill,
+            DurabilityBand.Low => UiPalette.DurabilityLowFill,
+            DurabilityBand.Healthy or _ => UiPalette.StaminaFill,
         };
 
     /// <summary>Returns whether an item is at or below the critical share (the hotbar outlines it red).</summary>

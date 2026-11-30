@@ -157,7 +157,7 @@ internal sealed class WorldCollision
                         continue;
                     }
 
-                    Vector2 propPos = prop.WorldPosition;
+                    Vector2 propPos = prop.CollisionCenter;
                     Vector2 diff = position - propPos;
                     float minDist = prop.CollisionRadius + radius;
                     float distSq = diff.LengthSquared();
@@ -275,7 +275,7 @@ internal sealed class WorldCollision
                     if (EntitySeparation.ResolveStaticAabbVsCircle(
                         ref position,
                         in localBox,
-                        prop.WorldPosition,
+                        prop.CollisionCenter,
                         prop.CollisionRadius,
                         ref pushNormal))
                     {
@@ -420,7 +420,7 @@ internal sealed class WorldCollision
                         continue;
                     }
 
-                    Circle2D propCircle = new(prop.WorldPosition, prop.CollisionRadius);
+                    Circle2D propCircle = new(prop.CollisionCenter, prop.CollisionRadius);
                     if (Raycaster2D.IntersectCircle(in boundedRay, in propCircle, out RaycastHit2D propHit) && propHit.Distance < bestDist)
                     {
                         bestHit = propHit;

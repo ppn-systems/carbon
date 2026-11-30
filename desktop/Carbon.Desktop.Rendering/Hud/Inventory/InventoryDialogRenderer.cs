@@ -67,15 +67,15 @@ internal sealed class InventoryDialogRenderer
         float s = layout.Scale;
         batch.FillRectangle(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), new ColorRgba(4, 6, 12, 160));
         RectangleF box = GetDialogRect(in layout);
-        ColorRgba frame = CarbonUiPalette.BorderActive;
-        batch.FillRectangle(box, CarbonUiPalette.WindowFill);
+        ColorRgba frame = UiPalette.BorderActive;
+        batch.FillRectangle(box, UiPalette.WindowFill);
         batch.FillRectangle(new RectangleF(box.X, box.Y, box.Width, MathF.Max(2f, MathF.Round(3f * s))), frame);
         batch.DrawRectangle(box, frame, 2f);
 
         RectangleF iconRect = GetDialogIconRect(in layout);
         ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, this.State.Item.ItemId);
-        batch.FillRectangle(iconRect, CarbonUiPalette.SlotFill);
-        batch.DrawRectangle(iconRect, rarity == ItemRarity.Common ? CarbonUiPalette.BorderSubtle : ItemRarityColors.GetBorder(rarity), 1.5f);
+        batch.FillRectangle(iconRect, UiPalette.SlotFill);
+        batch.DrawRectangle(iconRect, rarity == ItemRarity.Common ? UiPalette.BorderSubtle : ItemRarityColors.GetBorder(rarity), 1.5f);
         if (art is not null && art.TryGetItem(this.State.Item.ItemId, out CompiledItemVectorArt? itemArt))
         {
             VectorRigRenderer.DrawItemIcon(batch, itemArt, new Vector2(iconRect.X + (iconRect.Width * 0.5f), iconRect.Y + (iconRect.Height * 0.5f)), MathF.Round(42f * s));
@@ -86,18 +86,18 @@ internal sealed class InventoryDialogRenderer
             RectangleF bar = GetSplitBarRect(in layout);
             float frac = this.State.Item.Quantity > 0 ? this.State.Quantity / (float)this.State.Item.Quantity : 0f;
             batch.FillRectangle(bar, new ColorRgba(8, 10, 14, 240));
-            batch.FillRectangle(new RectangleF(bar.X, bar.Y, MathF.Max(2f, bar.Width * frac), bar.Height), CarbonUiPalette.XpFill);
-            DrawDialogButton(batch, GetButtonRect(in layout, InventoryDialogButton.Minus), mouse, CarbonUiPalette.CardFill, CarbonUiPalette.BorderOuter);
-            DrawDialogButton(batch, GetButtonRect(in layout, InventoryDialogButton.Plus), mouse, CarbonUiPalette.CardFill, CarbonUiPalette.BorderOuter);
+            batch.FillRectangle(new RectangleF(bar.X, bar.Y, MathF.Max(2f, bar.Width * frac), bar.Height), UiPalette.XpFill);
+            DrawDialogButton(batch, GetButtonRect(in layout, InventoryDialogButton.Minus), mouse, UiPalette.CardFill, UiPalette.BorderOuter);
+            DrawDialogButton(batch, GetButtonRect(in layout, InventoryDialogButton.Plus), mouse, UiPalette.CardFill, UiPalette.BorderOuter);
         }
 
         DrawDialogButton(
             batch,
             GetButtonRect(in layout, InventoryDialogButton.Confirm),
             mouse,
-            CarbonUiPalette.ConfirmFill,
-            CarbonUiPalette.ConfirmBorder);
-        DrawDialogButton(batch, GetButtonRect(in layout, InventoryDialogButton.Cancel), mouse, CarbonUiPalette.CardFill, CarbonUiPalette.BorderOuter);
+            UiPalette.ConfirmFill,
+            UiPalette.ConfirmBorder);
+        DrawDialogButton(batch, GetButtonRect(in layout, InventoryDialogButton.Cancel), mouse, UiPalette.CardFill, UiPalette.BorderOuter);
     }
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView world, in PlayerModalLayout layout)
@@ -111,11 +111,11 @@ internal sealed class InventoryDialogRenderer
         ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, item.ItemId);
         float textX = iconRect.Right + MathF.Round(12f * s);
         float textW = box.Right - textX - MathF.Round(14f * s);
-        ColorRgba black = CarbonUiPalette.TextOutline;
-        spriteBatch.DrawOutlinedString(font, title, new Vector2(textX, box.Y + MathF.Round(14f * s)), CarbonUiPalette.TextWarm, black, 1, layout.TitleScale);
+        ColorRgba black = UiPalette.TextOutline;
+        spriteBatch.DrawOutlinedString(font, title, new Vector2(textX, box.Y + MathF.Round(14f * s)), UiPalette.TextWarm, black, 1, layout.TitleScale);
         spriteBatch.DrawOutlinedString(
             font,
-            CarbonUiSkin.TruncateToWidth(font, name, textW, layout.TextScale),
+            NineSliceUiSkin.TruncateToWidth(font, name, textW, layout.TextScale),
             new Vector2(textX, box.Y + MathF.Round(44f * s)),
             ItemRarityColors.GetTitle(rarity),
             black,
@@ -123,30 +123,21 @@ internal sealed class InventoryDialogRenderer
             layout.TextScale);
         spriteBatch.DrawOutlinedString(
             font,
-            CarbonUiSkin.TruncateToWidth(font, body, textW, layout.TextScale),
+            NineSliceUiSkin.TruncateToWidth(font, body, textW, layout.TextScale),
             new Vector2(textX, box.Y + MathF.Round(68f * s)),
-            CarbonUiPalette.TextPrimary,
+            UiPalette.TextPrimary,
             black,
             1,
             layout.TextScale);
 
         if (this.State.Kind == InventoryDialogKind.Split)
         {
-            RectangleF bar = GetSplitBarRect(in layout);
-            spriteBatch.DrawOutlinedString(
-                font,
-                GameText.Get("inventory.split.hint"),
-                new Vector2(bar.X, bar.Bottom + MathF.Round(12f * s)),
-                CarbonUiPalette.BorderOuter,
-                black,
-                1,
-                layout.TextScale);
-            DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Minus), "-", CarbonUiPalette.TextPrimary, layout.TitleScale);
-            DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Plus), "+", CarbonUiPalette.TextPrimary, layout.TitleScale);
+            DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Minus), "-", UiPalette.TextPrimary, layout.TitleScale);
+            DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Plus), "+", UiPalette.TextPrimary, layout.TitleScale);
         }
 
-        DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Confirm), confirm, CarbonUiPalette.TextPrimary, layout.TextScale);
-        DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Cancel), GameText.Get("inventory.cancel"), CarbonUiPalette.TextMuted, layout.TextScale);
+        DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Confirm), confirm, UiPalette.TextPrimary, layout.TextScale);
+        DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Cancel), GameText.Get("inventory.cancel"), UiPalette.TextMuted, layout.TextScale);
     }
 
     /// <summary>
@@ -193,8 +184,8 @@ internal sealed class InventoryDialogRenderer
     private static void DrawDialogButton(GeometryBatch batch, RectangleF rect, Vector2? mouse, ColorRgba fill, ColorRgba frame)
     {
         bool hover = mouse.HasValue && rect.Contains(mouse.Value);
-        batch.FillRectangle(rect, hover ? CarbonUiPalette.SlotHoverFill : fill);
-        batch.DrawRectangle(rect, hover ? CarbonUiPalette.BorderActive : frame, 1.5f);
+        batch.FillRectangle(rect, hover ? UiPalette.SlotHoverFill : fill);
+        batch.DrawRectangle(rect, hover ? UiPalette.BorderActive : frame, 1.5f);
     }
 
     private static void DrawCentered(SpriteBatch spriteBatch, BitmapFont font, RectangleF rect, string text, ColorRgba color, float scale)
@@ -205,7 +196,7 @@ internal sealed class InventoryDialogRenderer
             text,
             new Vector2(rect.X + MathF.Floor((rect.Width - size.Width) * 0.5f), rect.Y + MathF.Floor((rect.Height - size.Height) * 0.5f)),
             color,
-            CarbonUiPalette.TextOutline,
+            UiPalette.TextOutline,
             1,
             scale);
     }

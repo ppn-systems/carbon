@@ -7,7 +7,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Simulation.ECS;
@@ -156,31 +155,6 @@ public interface IWorldCombatView
     /// <summary>Gets the seconds left on the red damage vignette (&gt; 0 just after the local player took damage).</summary>
     float LocalDamageVignetteTimer => 0f;
 
-    /// <summary>Drains newly buffered floating combat/loot events into <paramref name="destination"/>.</summary>
-    void DrainCombatEvents(List<CombatFeedbackEvent> destination);
-
-    /// <summary>Drains newly buffered prop impact/fracture events into <paramref name="destination"/>.</summary>
-    void DrainPropImpactEvents(List<PropImpactEvent> destination);
-
-    /// <summary>
-    /// Drains confirmed damaging hits since the last call into <paramref name="destination"/>, for the impact
-    /// presentation (hit-stop, shake, target flash). Hits the local player deals leave the target flash to that
-    /// presentation, which shows it when the swing makes contact.
-    /// </summary>
-    void DrainStrikeImpactEvents(List<StrikeImpactEvent> destination)
-    {
-    }
-
-    /// <summary>Drains the local player's items that broke since the last call (ADR-035) into <paramref name="destination"/>.</summary>
-    void DrainItemBreakEvents(List<ItemBreakEvent> destination)
-    {
-    }
-
-    /// <summary>Drains queued spritesheet VFX spawn requests since the last frame (ADR-048).</summary>
-    void DrainVfxEvents(List<WorldVfxEvent> destination)
-    {
-    }
-
     /// <summary>Gets the local character's race ID from <c>races.json</c> (ADR-042 / ADR-048).</summary>
     ushort LocalPlayerRaceId => 1;
 
@@ -188,5 +162,12 @@ public interface IWorldCombatView
     void CopyEquippedSkillSlots(System.Span<ushort> destination) => destination.Clear();
 
     /// <summary>Returns the Skill Point cost to upgrade a skill from <paramref name="currentRank"/> to the next rank.</summary>
-    int GetSkillUpgradeCost(byte currentRank) => 0;
+    int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => 0;
+
+    /// <summary>Evaluates whether <paramref name="skill"/> can be unlocked or upgraded from <paramref name="currentRank"/>.</summary>
+    bool CanUpgradeSkill(Carbon.Items.Progression.SkillDefinition skill, byte currentRank, out int cost)
+    {
+        cost = 0;
+        return false;
+    }
 }

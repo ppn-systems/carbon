@@ -83,12 +83,19 @@ public static class Program
         }
 
         ServerGameConfig gameData = ServerGameConfig.Load(config.Catalog);
+        Carbon.Maps.Worlds.WorldTemplateCatalog worldCatalog = Carbon.Maps.Worlds.WorldTemplateCatalog.LoadFromFileOrEmbedded(
+            System.IO.Path.Combine(config.Directory, "worlds.json"));
+        Carbon.Maps.Building.Structures.StructureCatalog structureCatalog = ServerGameConfig.LoadStructures(config.Catalog);
+        Carbon.Creatures.CreatureContent creatureContent = ServerGameConfig.LoadCreatures(config.Catalog);
 
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        WorldDirectory world = new(worldCatalog, template => new AuthoritativeWorldDependencies
         {
-            WorldSeed = options.WorldSeed,
+            WorldId = template.WorldId,
+            WorldKind = template.WorldKind,
+            GeneratorKind = template.GeneratorKind,
+            WorldSeed = template.WorldId == "overworld" ? options.WorldSeed : template.WorldSeed,
             TileSize = options.TileSize,
-            Frequency = options.Frequency,
+            Frequency = template.WorldId == "overworld" ? options.Frequency : template.Frequency,
             TickRate = options.TickRate,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = stores.Characters,
@@ -96,8 +103,8 @@ public static class Program
             NeedsConfig = gameData.Needs,
             FoodCatalog = gameData.Food,
             Economy = gameData.Economy,
-            StructureCatalog = ServerGameConfig.LoadStructures(config.Catalog),
-            Creatures = ServerGameConfig.LoadCreatures(config.Catalog),
+            StructureCatalog = structureCatalog,
+            Creatures = creatureContent,
             Progression = gameData.Progression,
             TraderStock = stores.TraderStocks,
             Entropy = entropy,
@@ -106,10 +113,14 @@ public static class Program
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
         });
-        world.LoadBuildPermissions(await stores.BuildPermissions.LoadAllAsync().ConfigureAwait(false));
+        foreach (AuthoritativeWorld instance in world.Worlds)
+        {
+            instance.LoadBuildPermissions(await stores.BuildPermissions.LoadAllAsync().ConfigureAwait(false));
+        }
+
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races);
         ServerGameConfig.BindHotReload(config, world);
-        using AuthService authService = new(stores.Accounts, stores.Characters, hasher, time: null, () => world.ItemRules, () => world.Progression, stores.RememberTokens, () => world.Races)
+        using AuthService authService = new(stores.Accounts, stores.Characters, hasher, time: null, () => world.DefaultWorld.ItemRules, () => world.DefaultWorld.Progression, stores.RememberTokens, () => world.DefaultWorld.Races)
         {
             DebugForgeKit = options.DebugOverrides.UseForgeKit,
             DebugStarterItems = options.DebugOverrides.StarterItems,
@@ -119,14 +130,14 @@ public static class Program
 
         if (options.DebugOverrides.IsActive)
         {
-            string applied = world.ApplyDebugOverrides(options.DebugOverrides);
+            string applied = world.DefaultWorld.ApplyDebugOverrides(options.DebugOverrides);
             if (logger.IsEnabled(LogLevel.Warning))
             {
                 logger.LogWarning("DEBUG world overrides active ({Overrides}); never use this host build in production.", applied);
             }
         }
 
-        await world.InitializeFromStoreAsync().ConfigureAwait(false);
+        await world.InitializeAllFromStoreAsync().ConfigureAwait(false);
 
         if (args.Length > 0 && string.Equals(args[0], "--verify-boot", StringComparison.Ordinal))
         {

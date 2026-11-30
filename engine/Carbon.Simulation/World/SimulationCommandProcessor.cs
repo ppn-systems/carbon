@@ -69,6 +69,11 @@ internal sealed class SimulationCommandProcessor
             return;
         }
 
+        if (cmd.Jump)
+        {
+            _ = JumpSystem.TryStartJump(_entities, cmd.Entity);
+        }
+
         ref Velocity2D vel = ref _entities.GetVelocity(cmd.Entity);
         bool hasTransform = _entities.HasTransform(cmd.Entity);
         Vector2 position = hasTransform ? _entities.GetTransform(cmd.Entity).Position : default;

@@ -7,8 +7,8 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Items.C2S;
 
 /// <summary>
-/// A dead player asks to respawn (ADR-031). The server accepts it only while the player is dead, then moves them to the
-/// sanctuary with full vitals. Answered with a <c>MutationResult</c> (<c>Forbidden</c> when the player is alive).
+/// A dead player asks to respawn (ADR-031), either returning free to the spawn sanctuary or spending 1 diamond to
+/// revive in place. Answered with a <c>MutationResult</c>.
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -17,4 +17,8 @@ public sealed partial class RespawnRequest : PacketBase<RespawnRequest>, IPacket
 {
     /// <inheritdoc/>
     public static ushort StaticOpCode => ItemOpCode.RespawnRequest;
+
+    /// <summary>Chosen revival mode (sanctuary return vs in-place diamond revive).</summary>
+    [SerializeOrder(0)]
+    public RespawnMode Mode { get; set; }
 }

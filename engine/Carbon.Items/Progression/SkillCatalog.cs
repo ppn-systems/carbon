@@ -44,6 +44,24 @@ public static class SkillCatalog
     /// <summary>Defensive fortitude &amp; war-haste aura buff.</summary>
     public const ushort IronAegisId = 9;
 
+    /// <summary>Passive mastery boosting bare-hand unarmed damage and stun chance.</summary>
+    public const ushort UnarmedMasteryId = 10;
+
+    /// <summary>Passive mastery boosting melee sword damage and critical chance.</summary>
+    public const ushort BladeMasteryId = 11;
+
+    /// <summary>Passive mastery boosting magic staff spell damage and mana efficiency.</summary>
+    public const ushort ArcaneFocusId = 12;
+
+    /// <summary>Passive mastery boosting bow damage and arrow velocity.</summary>
+    public const ushort BowMasteryId = 13;
+
+    /// <summary>Passive mastery boosting woodcutting axe chop speed and combat damage.</summary>
+    public const ushort AxeMasteryId = 14;
+
+    /// <summary>Passive mastery boosting mining pickaxe harvest speed and combat damage.</summary>
+    public const ushort PickaxeMasteryId = 15;
+
     /// <summary>Registered active skills ordered cleanly for UI &amp; server lookup.</summary>
     public static DefinitionRegistry<ushort, SkillDefinition> Skills { get; } = new(
     [
@@ -76,7 +94,7 @@ public static class SkillCatalog
             StaminaRestorePerRank: 0f,
             KnockbackSpeed: 120f,
             School: SkillSchool.Melee,
-            MinLevel: 1,
+            MinLevel: 3,
             AllowedRaceIds: s_humanAndAllRaces,
             RadiusPerTier: 16f,
             ProcEffectKey: "bleeding",
@@ -119,7 +137,7 @@ public static class SkillCatalog
             StaminaRestorePerRank: 0f,
             KnockbackSpeed: 105f,
             School: SkillSchool.Magic,
-            MinLevel: 1,
+            MinLevel: 5,
             AllowedRaceIds: s_humanAndAllRaces,
             RadiusPerTier: 22f,
             ProcEffectKey: "slowed",
@@ -162,7 +180,7 @@ public static class SkillCatalog
             StaminaRestorePerRank: 0f,
             KnockbackSpeed: 0f,
             School: SkillSchool.Survival,
-            MinLevel: 1,
+            MinLevel: 4,
             AllowedRaceIds: s_humanAndAllRaces,
             Tier1Vfx: VfxClipId.SpellHealSmall,
             Tier2Vfx: VfxClipId.SpellHealLarge,
@@ -202,7 +220,7 @@ public static class SkillCatalog
             StaminaRestorePerRank: 0f,
             KnockbackSpeed: 145f,
             School: SkillSchool.Melee,
-            MinLevel: 3,
+            MinLevel: 20,
             AllowedRaceIds: s_humanAndAllRaces,
             CastRange: 56f,
             RadiusPerTier: 18f,
@@ -246,7 +264,7 @@ public static class SkillCatalog
             StaminaRestorePerRank: 0f,
             KnockbackSpeed: 80f,
             School: SkillSchool.Melee,
-            MinLevel: 4,
+            MinLevel: 16,
             AllowedRaceIds: s_humanAndAllRaces,
             CastRange: 108f,
             RadiusPerTier: 12f,
@@ -290,7 +308,7 @@ public static class SkillCatalog
             StaminaRestorePerRank: 0f,
             KnockbackSpeed: 65f,
             School: SkillSchool.Ranged,
-            MinLevel: 2,
+            MinLevel: 8,
             AllowedRaceIds: s_humanAndAllRaces,
             CastRange: 250f,
             BaseProjectileCount: 3,
@@ -337,7 +355,7 @@ public static class SkillCatalog
             StaminaRestorePerRank: 0f,
             KnockbackSpeed: 110f,
             School: SkillSchool.Magic,
-            MinLevel: 5,
+            MinLevel: 25,
             AllowedRaceIds: s_humanAndAllRaces,
             CastRange: 205f,
             RadiusPerTier: 20f,
@@ -380,7 +398,7 @@ public static class SkillCatalog
             StaminaRestorePerRank: 0f,
             KnockbackSpeed: 90f,
             School: SkillSchool.Magic,
-            MinLevel: 6,
+            MinLevel: 30,
             AllowedRaceIds: s_humanAndAllRaces,
             CastRange: 225f,
             RadiusPerTier: 22f,
@@ -423,7 +441,7 @@ public static class SkillCatalog
             StaminaRestorePerRank: 0f,
             KnockbackSpeed: 0f,
             School: SkillSchool.Survival,
-            MinLevel: 3,
+            MinLevel: 12,
             AllowedRaceIds: s_humanAndAllRaces,
             ProcEffectKey: "iron_aegis",
             ProcChance: 1f,
@@ -437,23 +455,65 @@ public static class SkillCatalog
             StaminaRestoreRatioPerRank: 0.05f,
             UnlockScrollCode: "scroll_iron_aegis",
             CastLockSeconds: 0.50f),
+        CreatePassiveMastery(UnarmedMasteryId, "unarmed_mastery", "Unarmed Mastery", "Bare-Hand Damage & Stun", "#F59E0B", HeroArchetypeClass.Vanguard, SkillScalingMode.PhysicalWeapon, SkillAnimArchetype.UnarmedFist, bonusPerRank: 0.18f, SkillSchool.Melee, minLevel: 1),
+        CreatePassiveMastery(AxeMasteryId, "axe_mastery", "Lumberjack Mastery", "Axe Chopping & Combat", "#22C55E", HeroArchetypeClass.Vanguard, SkillScalingMode.PhysicalWeapon, SkillAnimArchetype.AxeCleaver, bonusPerRank: 0.12f, SkillSchool.Survival, minLevel: 1),
+        CreatePassiveMastery(BladeMasteryId, "blade_mastery", "Blade Mastery", "Sword Damage & Crit", "#EF4444", HeroArchetypeClass.Vanguard, SkillScalingMode.PhysicalWeapon, SkillAnimArchetype.BladeEdge, bonusPerRank: 0.12f, SkillSchool.Melee, minLevel: 2),
+        CreatePassiveMastery(PickaxeMasteryId, "pickaxe_mastery", "Mining Mastery", "Pickaxe Mining & Combat", "#64748B", HeroArchetypeClass.Vanguard, SkillScalingMode.PhysicalWeapon, SkillAnimArchetype.PickaxeStrike, bonusPerRank: 0.12f, SkillSchool.Survival, minLevel: 2),
+        CreatePassiveMastery(ArcaneFocusId, "arcane_focus", "Arcane Focus", "Staff Spell Power & MP", "#A855F7", HeroArchetypeClass.Arcanist, SkillScalingMode.ArcaneSpell, SkillAnimArchetype.StaffFocus, bonusPerRank: 0.14f, SkillSchool.Magic, minLevel: 4),
+        CreatePassiveMastery(BowMasteryId, "bow_mastery", "Bow Mastery", "Bow Damage & Speed", "#84CC16", HeroArchetypeClass.Ranger, SkillScalingMode.PhysicalWeapon, SkillAnimArchetype.BowString, bonusPerRank: 0.12f, SkillSchool.Ranged, minLevel: 4),
     ]);
+
+    private static SkillDefinition CreatePassiveMastery(
+        ushort id,
+        string code,
+        string displayName,
+        string summary,
+        string accentHex,
+        HeroArchetypeClass requiredClass,
+        SkillScalingMode scalingMode,
+        SkillAnimArchetype animArchetype,
+        float bonusPerRank,
+        SkillSchool school,
+        ushort minLevel) =>
+        new(
+            Id: id,
+            Code: code,
+            DisplayName: displayName,
+            DefaultKeyLabel: string.Empty,
+            Summary: summary,
+            AccentHex: accentHex,
+            RequiredClass: requiredClass,
+            EffectKind: SkillEffectKind.PassiveMastery,
+            ScalingMode: scalingMode,
+            AnimArchetype: animArchetype,
+            MaxRank: 5,
+            BaseManaCost: 0f,
+            ManaPerRank: 0f,
+            BaseStaminaCost: 0f,
+            StaminaCostPerRank: 0f,
+            BaseCooldownSeconds: 0f,
+            CooldownReductionPerRank: 0f,
+            MinCooldownSeconds: 0f,
+            Radius: 0f,
+            HalfAngleRad: 0f,
+            BaseDamageMultiplier: 1f + bonusPerRank,
+            DamageBonusRatioPerRank: bonusPerRank,
+            BaseSelfHealRatio: 0f,
+            SelfHealRatioPerRank: 0f,
+            BaseStaminaRestore: 0f,
+            StaminaRestorePerRank: 0f,
+            KnockbackSpeed: 0f,
+            School: school,
+            MinLevel: minLevel,
+            AllowedRaceIds: s_humanAndAllRaces,
+            UnlockScrollCode: string.Empty,
+            CastLockSeconds: 0f);
 
     /// <summary>Total learnable mastery ranks summed across all registered skills.</summary>
     public static int TotalLearnableRanks { get; } = ComputeTotalLearnableRanks();
 
     /// <summary>Total cumulative skill points required to upgrade every registered skill from Rank 1 to MaxRank.</summary>
     public static int TotalUpgradeCost { get; } = ComputeTotalUpgradeCost();
-
-    /// <summary>
-    /// Legacy class-gate helper preserved for compatibility; forwards to race access with default human race (<c>1</c>) at Lv 1.
-    /// </summary>
-    public static bool CanCharacterAccessSkill(
-        SkillDefinition skill,
-        HeroArchetypeClass heroClass,
-        CharacterTraits traits,
-        CharacterSkillMask unlockedMask) =>
-        CanRaceAccessSkill(skill, raceId: 1, level: 99, heroClass, traits, unlockedMask);
 
     /// <summary>
     /// Returns <see langword="true"/> when a character of <paramref name="raceId"/> at <paramref name="level"/>
@@ -531,7 +591,7 @@ public static class SkillCatalog
         ReadOnlySpan<SkillDefinition> all = Skills.All;
         for (int i = 0; i < all.Length; i++)
         {
-            sum += CharacterProgressionPolicy.GetCumulativeUpgradeCost(all[i].MaxRank);
+            sum += CharacterProgressionPolicy.GetCumulativeUpgradeCost(all[i].MaxRank, all[i].IsPassive);
         }
 
         return sum;

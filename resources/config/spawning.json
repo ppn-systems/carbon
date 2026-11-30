@@ -84,6 +84,11 @@
           "weight": 80
         },
         {
+          "monster": "death_knight",
+          "weight": 26,
+          "nightWeight": 36
+        },
+        {
           "monster": "skeleton_archer",
           "weight": 20,
           "nightWeight": 40
@@ -99,6 +104,11 @@
           "nightWeight": 45
         },
         {
+          "monster": "death_knight",
+          "weight": 28,
+          "nightWeight": 38
+        },
+        {
           "monster": "skeleton_archer",
           "weight": 35,
           "nightWeight": 55
@@ -112,6 +122,11 @@
           "monster": "wild_slime",
           "weight": 60,
           "nightWeight": 35
+        },
+        {
+          "monster": "death_knight",
+          "weight": 28,
+          "nightWeight": 38
         },
         {
           "monster": "skeleton_archer",
@@ -130,6 +145,11 @@
         {
           "monster": "wild_slime",
           "weight": 30
+        },
+        {
+          "monster": "death_knight",
+          "weight": 15,
+          "nightWeight": 24
         }
       ]
     },
@@ -139,6 +159,11 @@
         {
           "monster": "wild_slime",
           "weight": 65
+        },
+        {
+          "monster": "death_knight",
+          "weight": 20,
+          "nightWeight": 30
         },
         {
           "monster": "orc_shaman",
@@ -156,6 +181,11 @@
           "nightWeight": 40
         },
         {
+          "monster": "death_knight",
+          "weight": 22,
+          "nightWeight": 34
+        },
+        {
           "monster": "orc_shaman",
           "weight": 35,
           "nightWeight": 60
@@ -168,6 +198,11 @@
         {
           "monster": "wild_slime",
           "weight": 65
+        },
+        {
+          "monster": "death_knight",
+          "weight": 20,
+          "nightWeight": 30
         },
         {
           "monster": "orc_shaman",
@@ -195,6 +230,11 @@
         {
           "monster": "wild_slime",
           "weight": 30
+        },
+        {
+          "monster": "death_knight",
+          "weight": 15,
+          "nightWeight": 25
         }
       ]
     },
@@ -217,6 +257,11 @@
         {
           "monster": "wild_slime",
           "weight": 30
+        },
+        {
+          "monster": "death_knight",
+          "weight": 15,
+          "nightWeight": 25
         }
       ]
     },
@@ -230,6 +275,11 @@
         {
           "monster": "wild_slime",
           "weight": 30
+        },
+        {
+          "monster": "death_knight",
+          "weight": 15,
+          "nightWeight": 25
         }
       ]
     },
@@ -243,6 +293,11 @@
         {
           "monster": "wild_slime",
           "weight": 30
+        },
+        {
+          "monster": "death_knight",
+          "weight": 15,
+          "nightWeight": 25
         }
       ]
     },
@@ -261,6 +316,11 @@
         {
           "monster": "wild_slime",
           "weight": 30
+        },
+        {
+          "monster": "death_knight",
+          "weight": 15,
+          "nightWeight": 25
         }
       ]
     }

@@ -51,8 +51,8 @@ internal static class ForgeOutcomeStyle
         EnhancementOutcome.Success => Success,
         EnhancementOutcome.Downgrade => Downgrade,
         EnhancementOutcome.Destroyed => Destroy,
-        EnhancementOutcome.NoChange or EnhancementOutcome.None => CarbonUiPalette.TextMuted,
-        _ => CarbonUiPalette.TextMuted,
+        EnhancementOutcome.NoChange or EnhancementOutcome.None => UiPalette.TextMuted,
+        _ => UiPalette.TextMuted,
     };
 
     internal static void DrawChance(SpriteBatch spriteBatch, BitmapFont font, string label, int permille, Vector2 pos, ColorRgba color) =>
@@ -60,8 +60,8 @@ internal static class ForgeOutcomeStyle
             font,
             $"{label} {permille / 10}.{permille % 10}%",
             pos,
-            permille > 0 ? color : CarbonUiPalette.TextMuted,
-            CarbonUiPalette.TextOutline,
+            permille > 0 ? color : UiPalette.TextMuted,
+            UiPalette.TextOutline,
             1,
             1f);
 

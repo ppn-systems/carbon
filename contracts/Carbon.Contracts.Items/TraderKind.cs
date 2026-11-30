@@ -22,4 +22,7 @@ public enum TraderKind : byte
 
     /// <summary>Food provisioner (crops, rations, and cooked provisions).</summary>
     Provisioner = 5,
+
+    /// <summary>Arcane scroll merchant (class skill scrolls and enhancement wards).</summary>
+    ScrollMerchant = 6,
 }

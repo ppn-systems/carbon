@@ -13,6 +13,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Progression;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -123,6 +124,38 @@ public sealed class PropHarvestServiceTests
         Harness h = new();
 
         h.Props.IsWithinHarvestRange(new Vector2(x, y), 2, 0).Should().Be(expected);
+    }
+
+    [Fact]
+    public void Strike_WithAxeMastery_SpeedsUpTreeFellingComparedToRankZero()
+    {
+        Harness hBase = new();
+        Harness hMaster = new();
+        (int tx, int ty, MapProp prop) = hBase.FindDestructibleProp(minimumTier: 1, trees: true);
+        ItemSlot axe = hBase.StrongestToolFor(prop);
+        hMaster.Player.Progression.SetSkillRank(SkillCatalog.AxeMasteryId, 5);
+
+        int baseStrikes = 0;
+        PropStrikeOutcome baseOutcome = default;
+        while (baseStrikes < 200 && !baseOutcome.Prop.Destructibility.IsDestroyed)
+        {
+            _ = hBase.Chunks.TryGetPropAt(tx, ty, out MapProp current);
+            baseOutcome = hBase.Props.Strike(hBase.Player, tx, ty, in current, in axe, replicateToolWear: false, out _);
+            baseStrikes++;
+        }
+
+        int masterStrikes = 0;
+        PropStrikeOutcome masterOutcome = default;
+        while (masterStrikes < 200 && !masterOutcome.Prop.Destructibility.IsDestroyed)
+        {
+            _ = hMaster.Chunks.TryGetPropAt(tx, ty, out MapProp current);
+            masterOutcome = hMaster.Props.Strike(hMaster.Player, tx, ty, in current, in axe, replicateToolWear: false, out _);
+            masterStrikes++;
+        }
+
+        baseOutcome.Prop.Destructibility.IsDestroyed.Should().BeTrue();
+        masterOutcome.Prop.Destructibility.IsDestroyed.Should().BeTrue();
+        masterStrikes.Should().BeLessThan(baseStrikes, "AxeMastery rank 5 doubles chopping speed (+100%)");
     }
 
     private sealed class Harness

@@ -169,7 +169,7 @@ public sealed class ChunkRequestReachTests
     // The chunk of a village building at least minChunks away from the spawn chunk, on both axes.
     private static (int ChunkX, int ChunkY) FarVillageChunk(AuthoritativeWorld world, int minChunks)
     {
-        ProceduralWorldGenerator generator = world.Generator;
+        ProceduralWorldGenerator generator = (ProceduralWorldGenerator)world.Generator;
         int spawnCx = Chunk2D.ToChunkCoord((int)MathF.Floor(world.DefaultSpawnWorldPosition.X / world.TileSize));
         int spawnCy = Chunk2D.ToChunkCoord((int)MathF.Floor(world.DefaultSpawnWorldPosition.Y / world.TileSize));
         for (int ring = 1; ring < 12; ring++)

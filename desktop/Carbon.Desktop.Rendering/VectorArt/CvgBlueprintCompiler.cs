@@ -1,0 +1,417 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Numerics;
+using System.Text.Json;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.Rendering.VectorArt.Biomes;
+using Carbon.Desktop.Rendering.VectorArt.Characters;
+using Carbon.Desktop.Rendering.VectorArt.Dtos;
+using Carbon.Graphics.Batching.Common;
+
+namespace Carbon.Desktop.Rendering.VectorArt;
+
+/// <summary>
+/// Compiles individual <c>.cvg.json</c> blueprint files (rigs, items, props, biomes, structures)
+/// into immutable compiled runtime assets.
+/// </summary>
+internal static class CvgBlueprintCompiler
+{
+    public static CompiledVectorRig CompileRig(
+        string filePath,
+        string title,
+        string subtitle,
+        byte level,
+        string fallbackAccentHex,
+        bool isElite = false)
+    {
+        if (!File.Exists(filePath))
+        {
+            throw new FileNotFoundException($"Vector rig blueprint missing: {filePath}", filePath);
+        }
+
+        CvgEntityRigDto dto = JsonSerializer.Deserialize(
+            File.ReadAllText(filePath),
+            CvgJsonContext.Default.CvgEntityRigDto)
+            ?? throw new InvalidDataException($"Rig blueprint null: {filePath}");
+
+        Dictionary<string, CvgAnimDto> animations = ResolveAnimations(dto, filePath);
+        if (dto.Shapes.Count == 0 || animations.Count == 0)
+        {
+            throw new InvalidDataException($"Rig '{dto.Id}' must define non-empty shapes and animations in {filePath}");
+        }
+
+        CompiledVectorShape[] shapes = CvgGeometryParser.CompileShapes(dto.Shapes, dto.Palette, filePath);
+        Dictionary<string, CompiledVectorAnimation> anims = CvgGeometryParser.CompileAnimations(animations);
+        Vector2[] pivots = CvgGeometryParser.CompilePivots(dto.BonePivots, dto.DesignHeight);
+
+        Vector2 southGrip = CvgGeometryParser.ResolveGrip(dto.WeaponGrip, "south", new Vector2(8f, -10f));
+        Vector2 sideGrip = CvgGeometryParser.ResolveGrip(dto.WeaponGrip, "side", southGrip);
+        Vector2 northGrip = CvgGeometryParser.ResolveGrip(dto.WeaponGrip, "north", new Vector2(8f, -14f));
+        ColorRgba accent = CvgGeometryParser.ParseColor(
+            !string.IsNullOrWhiteSpace(dto.AccentColor) ? dto.AccentColor : fallbackAccentHex,
+            dto.Palette);
+
+        return new CompiledVectorRig(
+            dto.Id,
+            title,
+            subtitle,
+            level,
+            accent,
+            dto.DesignHeight,
+            dto.WorldHeight,
+            dto.HeadTopOffset > 0f ? dto.HeadTopOffset : dto.WorldHeight * 0.9f,
+            southGrip,
+            sideGrip,
+            northGrip,
+            pivots,
+            shapes,
+            anims,
+            dto.SupportsModularHuman)
+        {
+            IsElite = isElite,
+            Markers = CompileMarkers(dto, accent),
+            TorsoWidthScale = dto.TorsoWidthScale is > 0.5f and <= 1.5f
+                ? dto.TorsoWidthScale
+                : throw new InvalidDataException($"Rig '{dto.Id}' torsoWidthScale must be in (0.5, 1.5] in {filePath}"),
+        };
+    }
+
+    public static CompiledItemVectorArt CompileItem(string filePath)
+    {
+        if (!File.Exists(filePath))
+        {
+            throw new FileNotFoundException($"Item blueprint missing: {filePath}", filePath);
+        }
+
+        CvgItemBlueprintDto dto = JsonSerializer.Deserialize(
+            File.ReadAllText(filePath),
+            CvgJsonContext.Default.CvgItemBlueprintDto)
+            ?? throw new InvalidDataException($"Item blueprint null: {filePath}");
+
+        if (dto.Shapes.Count == 0)
+        {
+            throw new InvalidDataException($"Item '{dto.Id}' has no shapes in {filePath}");
+        }
+
+        CompiledVectorShape[] shapes = CvgGeometryParser.CompileShapes(dto.Shapes, dto.Palette, filePath);
+        ColorRgba primaryArmor = dto.ArmorVisual is not null ? CvgGeometryParser.ParseColor(dto.ArmorVisual.PrimaryColor, dto.Palette) : default;
+        ColorRgba secondaryArmor = dto.ArmorVisual is not null ? CvgGeometryParser.ParseColor(dto.ArmorVisual.SecondaryColor, dto.Palette) : default;
+        ColorRgba trimArmor = dto.ArmorVisual is not null ? CvgGeometryParser.ParseColor(dto.ArmorVisual.TrimColor, dto.Palette) : default;
+
+        return new CompiledItemVectorArt(
+            dto.ItemId,
+            dto.Id,
+            dto.DisplayName,
+            dto.Tier,
+            dto.CategoryLabel,
+            CvgGeometryParser.ParseColor(dto.AccentColor, dto.Palette),
+            new Vector2(dto.GripX, dto.GripY),
+            dto.RestAngleDeg * (MathF.PI / 180f),
+            dto.WorldScale > 0f ? dto.WorldScale : 1f,
+            shapes,
+            dto.HeldVisible,
+            primaryArmor,
+            secondaryArmor,
+            trimArmor);
+    }
+
+    public static CompiledPropArt CompileProp(string filePath)
+    {
+        if (!File.Exists(filePath))
+        {
+            throw new FileNotFoundException($"Prop blueprint missing: {filePath}", filePath);
+        }
+
+        CvgPropBlueprintDto dto = JsonSerializer.Deserialize(
+            File.ReadAllText(filePath),
+            CvgJsonContext.Default.CvgPropBlueprintDto)
+            ?? throw new InvalidDataException($"Prop blueprint null: {filePath}");
+
+        if (dto.GroundShapes.Count == 0)
+        {
+            throw new InvalidDataException($"Prop '{dto.Id}' must define non-empty groundShapes in {filePath}");
+        }
+
+        if (dto.HasCanopy && dto.CanopyShapes.Count == 0)
+        {
+            throw new InvalidDataException($"Prop '{dto.Id}' declares hasCanopy=true without canopyShapes in {filePath}");
+        }
+
+        int variantCount = Math.Max(1, dto.PaletteVariants.Count);
+        CompiledVectorShape[][] groundVariants = new CompiledVectorShape[variantCount][];
+        CompiledVectorShape[][] canopyVariants = new CompiledVectorShape[variantCount][];
+        CompiledVectorShape[][] remnantVariants = new CompiledVectorShape[variantCount][];
+
+        for (int v = 0; v < variantCount; v++)
+        {
+            Dictionary<string, string>? palette = dto.PaletteVariants.Count > 0 ? dto.PaletteVariants[v] : null;
+            groundVariants[v] = CvgGeometryParser.CompileShapes(dto.GroundShapes, palette, filePath);
+            canopyVariants[v] = dto.CanopyShapes.Count > 0 ? CvgGeometryParser.CompileShapes(dto.CanopyShapes, palette, filePath) : [];
+            remnantVariants[v] = dto.RemnantShapes.Count > 0 ? CvgGeometryParser.CompileShapes(dto.RemnantShapes, palette, filePath) : [];
+        }
+
+        CompiledPropLight? light = dto.Light is not null
+            ? new CompiledPropLight(
+                new Vector2(dto.Light.OffsetX, dto.Light.OffsetY),
+                dto.Light.Radius,
+                CvgGeometryParser.ParseColor(dto.Light.Color, dto.PaletteVariants.Count > 0 ? dto.PaletteVariants[^1] : null),
+                dto.Light.Intensity,
+                dto.Light.RareOnly)
+            : null;
+
+        return new CompiledPropArt(
+            dto.PropType,
+            dto.Id,
+            dto.DisplayName,
+            dto.DesignRadius,
+            dto.HasCanopy,
+            dto.AllowMirror,
+            dto.IsWoody,
+            dto.IsIcy,
+            dto.RareLastVariantChance,
+            light,
+            groundVariants,
+            canopyVariants,
+            remnantVariants);
+    }
+
+    public static CompiledBiomeArt CompileBiome(string filePath)
+    {
+        if (!File.Exists(filePath))
+        {
+            throw new FileNotFoundException($"Biome blueprint missing: {filePath}", filePath);
+        }
+
+        CvgBiomeBlueprintDto dto = JsonSerializer.Deserialize(
+            File.ReadAllText(filePath),
+            CvgJsonContext.Default.CvgBiomeBlueprintDto)
+            ?? throw new InvalidDataException($"Biome blueprint null: {filePath}");
+
+        if (string.IsNullOrWhiteSpace(dto.DisplayName))
+        {
+            throw new InvalidDataException($"Biome '{dto.Id}' must define a non-empty displayName in {filePath}");
+        }
+
+        if (dto.DetailVariants.Count == 0)
+        {
+            throw new InvalidDataException($"Biome '{dto.Id}' must define detailVariants in {filePath}");
+        }
+
+        CompiledVectorShape[][] variants = new CompiledVectorShape[dto.DetailVariants.Count][];
+        for (int v = 0; v < dto.DetailVariants.Count; v++)
+        {
+            CvgBiomeDetailVariantDto dv = dto.DetailVariants[v];
+            if (dv.Shapes.Count == 0)
+            {
+                throw new InvalidDataException($"Biome '{dto.Id}' detailVariant[{v}] has no shapes in {filePath}");
+            }
+
+            variants[v] = CvgGeometryParser.CompileShapes(dv.Shapes, dto.Palette, filePath);
+        }
+
+        return new CompiledBiomeArt(
+            dto.BiomeId,
+            dto.Id,
+            dto.DisplayName,
+            CvgGeometryParser.ParseColor(dto.GroundColor, dto.Palette),
+            CvgGeometryParser.ParseColor(dto.MinimapColor, dto.Palette),
+            CvgGeometryParser.ParseColor(dto.CliffBase, dto.Palette),
+            CvgGeometryParser.ParseColor(dto.CliffStrata, dto.Palette),
+            CvgGeometryParser.ParseColor(dto.CliffHighlight, dto.Palette),
+            CvgGeometryParser.ParseColor(dto.CliffShadow, dto.Palette),
+            dto.DetailChancePercent,
+            variants,
+            CompileSurface(dto, filePath),
+            CompileDecalLayers(dto, filePath));
+    }
+
+    public static CompiledStructureArt CompileStructure(string filePath)
+    {
+        if (!File.Exists(filePath))
+        {
+            throw new FileNotFoundException($"Structure blueprint missing: {filePath}", filePath);
+        }
+
+        CvgStructureBlueprintDto dto = JsonSerializer.Deserialize(
+            File.ReadAllText(filePath),
+            CvgJsonContext.Default.CvgStructureBlueprintDto)
+            ?? throw new InvalidDataException($"Structure blueprint null: {filePath}");
+
+        if (dto.Shapes.Count == 0)
+        {
+            throw new InvalidDataException($"Structure '{dto.Id}' must define non-empty shapes in {filePath}");
+        }
+
+        CompiledVectorShape[] shapes = CvgGeometryParser.CompileShapes(dto.Shapes, dto.Palette, filePath);
+        CompiledVectorShape[] openShapes = dto.OpenShapes.Count > 0
+            ? CvgGeometryParser.CompileShapes(dto.OpenShapes, dto.Palette, filePath)
+            : [];
+
+        int footW = dto.Size.Count == 2 ? dto.Size[0] : 1;
+        int footH = dto.Size.Count == 2 ? dto.Size[1] : 1;
+        if (footW is < 1 or > 4 || footH is < 1 or > 4)
+        {
+            throw new InvalidDataException($"Structure '{dto.Id}' size must be [1..4, 1..4] in {filePath}");
+        }
+
+        return new CompiledStructureArt(
+            dto.StructureType,
+            dto.Id,
+            dto.DisplayName,
+            shapes,
+            openShapes,
+            footW,
+            footH);
+    }
+
+    /// <summary>
+    /// Returns the rig's own clips, or those of the rig its <c>animationsFrom</c> names (ADR-042 D11). The source must
+    /// define its own clips (no chains), and a rig may not do both.
+    /// </summary>
+    private static Dictionary<string, CvgAnimDto> ResolveAnimations(CvgEntityRigDto dto, string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(dto.AnimationsFrom))
+        {
+            return dto.Animations;
+        }
+
+        if (dto.Animations.Count > 0)
+        {
+            throw new InvalidDataException($"Rig '{dto.Id}' declares both 'animations' and 'animationsFrom' in {filePath}");
+        }
+
+        string sourcePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(filePath) ?? string.Empty, dto.AnimationsFrom));
+        if (!File.Exists(sourcePath))
+        {
+            throw new FileNotFoundException($"Rig '{dto.Id}' animationsFrom '{dto.AnimationsFrom}' not found", sourcePath);
+        }
+
+        CvgEntityRigDto source = JsonSerializer.Deserialize(File.ReadAllText(sourcePath), CvgJsonContext.Default.CvgEntityRigDto)
+            ?? throw new InvalidDataException($"Rig blueprint null: {sourcePath}");
+        if (!string.IsNullOrWhiteSpace(source.AnimationsFrom) || source.Animations.Count == 0)
+        {
+            throw new InvalidDataException($"Rig '{dto.Id}' animationsFrom '{dto.AnimationsFrom}' must name a rig with its own clips");
+        }
+
+        return source.Animations;
+    }
+
+    private static RigMarkers CompileMarkers(CvgEntityRigDto dto, ColorRgba accent)
+    {
+        CvgRigMarkersDto? m = dto.Markers;
+        float headTop = dto.HeadTopOffset > 0f ? dto.HeadTopOffset : dto.WorldHeight * 0.9f;
+        if (m is null)
+        {
+            return new RigMarkers([], [], new Vector2(0f, -headTop), accent);
+        }
+
+        Vector2[] eyes = ToVector2Array(m.Eyes);
+        Vector2[] eyesSide = ToVector2Array(m.EyesSide);
+        Vector2 crown = m.Crown is null ? new Vector2(0f, -headTop) : new Vector2(m.Crown.X, m.Crown.Y);
+        ColorRgba glow = string.IsNullOrWhiteSpace(m.EyeGlowColor)
+            ? accent
+            : CvgGeometryParser.ParseColor(m.EyeGlowColor, dto.Palette);
+        return new RigMarkers(eyes, eyesSide, crown, glow);
+    }
+
+    private static Vector2[] ToVector2Array(List<CvgPointDto> points)
+    {
+        if (points.Count == 0)
+        {
+            return [];
+        }
+
+        Vector2[] result = new Vector2[points.Count];
+        for (int i = 0; i < points.Count; i++)
+        {
+            CvgPointDto p = points[i];
+            result[i] = new Vector2(p.X, p.Y);
+        }
+
+        return result;
+    }
+
+    private static BiomeSurfaceStyle? CompileSurface(CvgBiomeBlueprintDto dto, string filePath)
+    {
+        if (dto.Surface is not { } surface)
+        {
+            return null;
+        }
+
+        if (!Enum.TryParse(surface.Pattern, ignoreCase: true, out BiomeSurfacePattern pattern) || !Enum.IsDefined(pattern))
+        {
+            throw new InvalidDataException($"Biome '{dto.Id}' has unknown surface pattern '{surface.Pattern}' in {filePath}");
+        }
+
+        if (surface.Colors.Count == 0)
+        {
+            throw new InvalidDataException($"Biome '{dto.Id}' surface must define at least one colour in {filePath}");
+        }
+
+        Vector3[] colors = new Vector3[surface.Colors.Count];
+        for (int i = 0; i < colors.Length; i++)
+        {
+            colors[i] = ToVector(CvgGeometryParser.ParseColor(surface.Colors[i], dto.Palette));
+        }
+
+        Vector3 accent = surface.Accent is { Length: > 0 } a
+            ? ToVector(CvgGeometryParser.ParseColor(a, dto.Palette))
+            : colors[0] * 0.8f;
+        return new BiomeSurfaceStyle(
+            pattern,
+            colors,
+            accent,
+            surface.Scale > 0f ? surface.Scale : 1f,
+            Math.Clamp(surface.Variation, 0f, 0.5f),
+            Math.Clamp(surface.Grain, 0f, 0.5f));
+
+        static Vector3 ToVector(ColorRgba c) => new(c.R, c.G, c.B);
+    }
+
+    private static BiomeDecalLayer[] CompileDecalLayers(CvgBiomeBlueprintDto dto, string filePath)
+    {
+        if (dto.Decals.Count == 0)
+        {
+            return BiomeDecalLayer.None;
+        }
+
+        BiomeDecalLayer[] layers = new BiomeDecalLayer[dto.Decals.Count];
+        for (int l = 0; l < layers.Length; l++)
+        {
+            CvgBiomeDecalLayerDto layer = dto.Decals[l];
+            if (layer.Variants.Count == 0)
+            {
+                throw new InvalidDataException($"Biome '{dto.Id}' decal layer '{layer.Id}' has no variants in {filePath}");
+            }
+
+            if (!Enum.TryParse(layer.Placement, ignoreCase: true, out BiomeDecalPlacement placement) || !Enum.IsDefined(placement))
+            {
+                throw new InvalidDataException($"Biome '{dto.Id}' decal layer '{layer.Id}' has unknown placement '{layer.Placement}' in {filePath}");
+            }
+
+            BiomeDecalVariant[] variants = new BiomeDecalVariant[layer.Variants.Count];
+            for (int v = 0; v < variants.Length; v++)
+            {
+                if (layer.Variants[v].Shapes.Count == 0)
+                {
+                    throw new InvalidDataException($"Biome '{dto.Id}' decal layer '{layer.Id}' variant {v} has no shapes in {filePath}");
+                }
+
+                variants[v] = BiomeDecalLayer.Measure(CvgGeometryParser.CompileShapes(layer.Variants[v].Shapes, dto.Palette, filePath));
+            }
+
+            layers[l] = new BiomeDecalLayer(
+                layer.Id,
+                Math.Clamp(layer.Chance, 0f, 1f),
+                Math.Clamp(layer.MaxCount, 1, 8),
+                placement,
+                layer.Jitter,
+                variants);
+        }
+
+        return layers;
+    }
+}

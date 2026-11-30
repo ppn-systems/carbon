@@ -38,6 +38,19 @@ public sealed class PostgresChunkDeltaStore : IChunkDeltaStore
     }
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<PersistedChunkDelta>> LoadAllForWorldAsync(string worldId, CancellationToken ct = default)
+    {
+        NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        NpgsqlCommand cmd = new(PersistenceStoreSql.ChunkDeltaLoadForWorldSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        _ = cmd.Parameters.AddWithValue("world_id", worldId);
+
+        return await PersistenceStoreSql.ReadChunkDeltasAsync(cmd, isSqlite: false, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
     public async Task SaveBatchAsync(IReadOnlyList<PersistedChunkDelta> deltas, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(deltas);
@@ -59,6 +72,7 @@ public sealed class PostgresChunkDeltaStore : IChunkDeltaStore
         {
             PersistedChunkDelta d = deltas[i];
             NpgsqlBatchCommand item = new(PersistenceStoreSql.ChunkDeltaUpsertSql);
+            _ = item.Parameters.Add(new NpgsqlParameter("world_id", NpgsqlDbType.Text) { Value = d.WorldId });
             _ = item.Parameters.Add(new NpgsqlParameter("cx", NpgsqlDbType.Integer) { Value = d.ChunkX });
             _ = item.Parameters.Add(new NpgsqlParameter("cy", NpgsqlDbType.Integer) { Value = d.ChunkY });
             _ = item.Parameters.Add(new NpgsqlParameter("rev", NpgsqlDbType.Bigint) { Value = (long)d.Revision });

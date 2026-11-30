@@ -44,7 +44,7 @@ internal sealed class OxygenBarWidget
         RectangleF rect = HudLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
         float fraction = water.OxygenFraction;
         batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y - 1f, rect.Width + 2f, rect.Height + 2f), new ColorRgba(8, 10, 14, 245));
-        batch.FillRectangle(rect, CarbonUiPalette.SlotFill);
+        batch.FillRectangle(rect, UiPalette.SlotFill);
 
         bool low = fraction < LowFraction;
         ColorRgba fill = low ? s_lowFill : s_fill;
@@ -86,13 +86,13 @@ internal sealed class OxygenBarWidget
 
         RectangleF rect = HudLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
         string text = this.Label(in water);
-        CarbonUiSkin.DrawCenteredText(
+        NineSliceUiSkin.DrawCenteredText(
             spriteBatch,
             font,
             text,
             rect,
-            water.OxygenSeconds <= 0f ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextPrimary,
-            CarbonUiPalette.TextOutline,
+            water.OxygenSeconds <= 0f ? UiPalette.TextWarm : UiPalette.TextPrimary,
+            UiPalette.TextOutline,
             0.85f);
     }
 

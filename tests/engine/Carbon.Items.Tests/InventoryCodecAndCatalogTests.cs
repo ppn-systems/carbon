@@ -231,7 +231,8 @@ public sealed class InventoryCodecAndCatalogTests
         s_progression.GetUnspentStatPoints(5, zeroPts).Should().Be(s_progression.GetTotalStatPoints(5));
         CharacterProgressionPolicy.GetUnspentSkillPoints(5, zeroPts).Should().Be(5);
         CharacterProgressionPolicy.GetTotalSkillPointsForLevel(20).Should().Be(20);
-        CharacterProgressionPolicy.GetTotalSkillPointsForLevel(99).Should().Be((ushort)SkillCatalog.TotalUpgradeCost);
+        CharacterProgressionPolicy.GetTotalSkillPointsForLevel(99).Should().Be(99);
+        CharacterProgressionPolicy.GetTotalSkillPointsForLevel((ushort)(SkillCatalog.TotalUpgradeCost + 10)).Should().Be((ushort)SkillCatalog.TotalUpgradeCost);
         CharacterProgressionPolicy.GetUpgradeCost(0).Should().Be(0, "rank 0->1 requires a skill scroll");
         CharacterProgressionPolicy.GetUpgradeCost(1).Should().Be(1);
         CharacterProgressionPolicy.GetUpgradeCost(2).Should().Be(2);

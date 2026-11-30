@@ -87,6 +87,38 @@ public sealed class PlayerDeathStateTests
     }
 
     [Fact]
+    public async Task RespawnInPlaceWithDiamond_SpendsOneDiamondAndKeepsDeathPosition_RefusesWhenZeroDiamonds()
+    {
+        DeathFixture noGemFixture = DeathFixture.KillVictim(diamonds: 0L);
+
+        ValueTask<WorldMutationOutcome> noDiamonds = noGemFixture.World.SubmitRespawnAsync(VictimConn, Carbon.Contracts.Items.RespawnMode.InPlaceWithDiamond);
+        noGemFixture.World.StepFixedTick();
+        (await noDiamonds.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden, "in-place revive costs 1 diamond");
+        noGemFixture.World.IsPlayerDead(VictimConn).Should().BeTrue();
+
+        // Sanctuary respawn still succeeds cleanly when 0 diamonds
+        ValueTask<WorldMutationOutcome> freeSpawn = noGemFixture.World.SubmitRespawnAsync(VictimConn, Carbon.Contracts.Items.RespawnMode.Sanctuary);
+        noGemFixture.World.StepFixedTick();
+        (await freeSpawn.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        noGemFixture.World.IsPlayerDead(VictimConn).Should().BeFalse();
+
+        // With 2 diamonds, in-place revive deducts 1 diamond and restores player right at death position
+        DeathFixture gemFixture = DeathFixture.KillVictim(diamonds: 2L);
+
+        ValueTask<WorldMutationOutcome> gemRevive = gemFixture.World.SubmitRespawnAsync(VictimConn, Carbon.Contracts.Items.RespawnMode.InPlaceWithDiamond);
+        gemFixture.World.StepFixedTick();
+        gemFixture.World.StepFixedTick();
+
+        (await gemRevive.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        gemFixture.World.IsPlayerDead(VictimConn).Should().BeFalse();
+        gemFixture.World.TryGetWalletBalances(VictimConn, out _, out long remainingDiamonds).Should().BeTrue();
+        remainingDiamonds.Should().Be(1L, "one diamond was spent for in-place revival");
+        CharacterRecord revived = gemFixture.Snapshot();
+        Vector2.Distance(new Vector2(revived.PositionX, revived.PositionY), gemFixture.DeathPosition)
+            .Should().BeLessThan(gemFixture.World.TileSize * 1.5f, "in-place revive keeps death location");
+    }
+
+    [Fact]
     public async Task RespawnRequest_WhileAlive_IsRejectedAndChangesNothing()
     {
         RecordingOutboundSink sink = new();
@@ -196,7 +228,7 @@ public sealed class PlayerDeathStateTests
             new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
 
         /// <summary>Puts a 1 HP player next to a wild monster and steps until the monster kills them.</summary>
-        public static DeathFixture KillVictim(GameEconomy? economy = null, ushort level = 1, long gold = 0L)
+        public static DeathFixture KillVictim(GameEconomy? economy = null, ushort level = 1, long gold = 0L, long diamonds = 0L)
         {
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = CreateWorld(sink, economy);
@@ -205,6 +237,7 @@ public sealed class PlayerDeathStateTests
             {
                 Level = level,
                 Gold = gold,
+                Diamonds = diamonds,
                 PositionX = mob.PositionX + 12f,
                 PositionY = mob.PositionY,
                 CurrentHealth = 1f,

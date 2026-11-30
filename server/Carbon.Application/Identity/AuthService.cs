@@ -143,7 +143,7 @@ public sealed class AuthService : IAuthService, IDisposable
     /// <inheritdoc/>
     public async Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default)
     {
-        if (protocolVersion != Carbon.Contracts.Common.CarbonProtocol.Version)
+        if (protocolVersion != WireProtocol.Version)
         {
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
         }
@@ -187,7 +187,7 @@ public sealed class AuthService : IAuthService, IDisposable
     /// <inheritdoc/>
     public async Task<AuthOutcome> LoginAsync(string username, string password, ushort protocolVersion, string? clientAddress, CancellationToken ct = default)
     {
-        if (protocolVersion != Carbon.Contracts.Common.CarbonProtocol.Version)
+        if (protocolVersion != WireProtocol.Version)
         {
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
         }
@@ -268,7 +268,7 @@ public sealed class AuthService : IAuthService, IDisposable
     /// <inheritdoc/>
     public async Task<AuthOutcome> LoginWithRememberTokenAsync(Bytes32 token, ushort protocolVersion, CancellationToken ct = default)
     {
-        if (protocolVersion != Carbon.Contracts.Common.CarbonProtocol.Version)
+        if (protocolVersion != WireProtocol.Version)
         {
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
         }

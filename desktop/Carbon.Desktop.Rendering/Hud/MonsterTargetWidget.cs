@@ -22,11 +22,15 @@ using Carbon.Items.Races;
 namespace Carbon.Desktop.Rendering.Hud;
 
 /// <summary>
-/// Top-center RPG Monster/NPC Target Frame skinned cleanly with <see cref="CarbonUiSkin"/>, showing a live
+/// Top-center RPG Monster/NPC Target Frame skinned cleanly with <see cref="NineSliceUiSkin"/>, showing a live
 /// vector portrait, threat rank, current vs. max HP readout, smooth ghost-damage trail, and attack telegraph glow (SRP).
 /// </summary>
 internal sealed class MonsterTargetWidget
 {
+    private const float CardW = 376f;
+    private const float CardH = 74f;
+    private const float BarW = CardW - 84f;
+
     private readonly CachedText _title = new();
     private RemoteEntityView _activeTarget;
     private RaceCatalog? _races;
@@ -50,22 +54,20 @@ internal sealed class MonsterTargetWidget
         _races = world.Races.Current;
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin, int viewportWidth)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth)
     {
         if (!_hasTarget)
         {
             return;
         }
 
-        const float cardW = 340f;
-        const float cardH = 74f;
-        float x = MathF.Floor((viewportWidth - cardW) * 0.5f);
+        float x = MathF.Floor((viewportWidth - CardW) * 0.5f);
         const float y = 14f;
         ColorRgba frameBorder = _activeTarget.AttackAnimRemaining > 0f
-            ? CarbonUiPalette.HpFill
-            : CarbonUiPalette.BorderOuter;
-        skin.DrawPanel(spriteBatch, UiPanelStyle.OrnateHighlight, new RectangleF(x, y, cardW, cardH), CarbonUiPalette.WindowFill, frameBorder);
-        skin.DrawSlot(spriteBatch, new RectangleF(x + 10f, y + 11f, 52f, 52f), CarbonUiPalette.SlotFill, frameBorder);
+            ? UiPalette.HpFill
+            : UiPalette.BorderOuter;
+        skin.DrawPanel(spriteBatch, UiPanelStyle.OrnateHighlight, new RectangleF(x, y, CardW, CardH), UiPalette.WindowFill, frameBorder);
+        skin.DrawSlot(spriteBatch, new RectangleF(x + 10f, y + 11f, 52f, 52f), UiPalette.SlotFill, frameBorder);
     }
 
     public void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, int viewportWidth, float animTime)
@@ -75,8 +77,7 @@ internal sealed class MonsterTargetWidget
             return;
         }
 
-        const float cardW = 340f;
-        float x = MathF.Floor((viewportWidth - cardW) * 0.5f);
+        float x = MathF.Floor((viewportWidth - CardW) * 0.5f);
         const float y = 14f;
 
         RectangleF pBox = new(x + 10f, y + 11f, 52f, 52f);
@@ -97,31 +98,30 @@ internal sealed class MonsterTargetWidget
 
         float barX = x + 70f;
         float barY = y + 40f;
-        const float barW = 256f;
         const float barH = 20f;
         float maxHp = MathF.Max(1f, _activeTarget.MaxHealth);
         float ratio = Math.Clamp(_activeTarget.CurrentHealth / maxHp, 0f, 1f);
         float ghost = Math.Clamp(_ghostRatio, ratio, 1f);
 
-        batch.FillRectangle(new RectangleF(barX - 1f, barY - 1f, barW + 2f, barH + 2f), new ColorRgba(8, 10, 14, 245));
-        batch.FillRectangle(new RectangleF(barX, barY, barW, barH), CarbonUiPalette.SlotFill);
+        batch.FillRectangle(new RectangleF(barX - 1f, barY - 1f, BarW + 2f, barH + 2f), new ColorRgba(8, 10, 14, 245));
+        batch.FillRectangle(new RectangleF(barX, barY, BarW, barH), UiPalette.SlotFill);
         if (ghost > ratio + 0.004f)
         {
-            batch.FillRectangle(new RectangleF(barX, barY, barW * ghost, barH), CarbonUiPalette.BorderActive);
+            batch.FillRectangle(new RectangleF(barX, barY, BarW * ghost, barH), UiPalette.BorderActive);
         }
 
         if (ratio > 0.004f)
         {
             ColorRgba fill = _activeTarget.Kind == EntityKind.Npc
-                ? CarbonUiPalette.XpFill
-                : CarbonUiPalette.HpFill;
-            batch.FillRectangle(new RectangleF(barX, barY, barW * ratio, barH), fill);
-            batch.FillRectangle(new RectangleF(barX, barY, barW * ratio, 3f), new ColorRgba(255, 255, 255, 55));
+                ? UiPalette.XpFill
+                : UiPalette.HpFill;
+            batch.FillRectangle(new RectangleF(barX, barY, BarW * ratio, barH), fill);
+            batch.FillRectangle(new RectangleF(barX, barY, BarW * ratio, 3f), new ColorRgba(255, 255, 255, 55));
         }
 
         for (int seg = 1; seg <= 3; seg++)
         {
-            float tx = MathF.Floor(barX + (barW * (seg * 0.25f)));
+            float tx = MathF.Floor(barX + (BarW * (seg * 0.25f)));
             batch.FillRectangle(new RectangleF(tx, barY, 1f, barH), new ColorRgba(8, 10, 14, 145));
         }
     }
@@ -139,16 +139,15 @@ internal sealed class MonsterTargetWidget
             : uiFont;
         BitmapFont numericFont = fonts.Numeric;
 
-        const float cardW = 340f;
-        float x = MathF.Floor((viewportWidth - cardW) * 0.5f);
+        float x = MathF.Floor((viewportWidth - CardW) * 0.5f);
         const float y = 14f;
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
 
         CompiledVectorRig? rig = ResolveRig(art, _races, in _activeTarget, out _palette);
         ushort displayLv = _activeTarget.Level > 0 ? _activeTarget.Level : (rig is not null ? rig.Level : (ushort)1);
         (ColorRgba rankAccent, string rankKey) = _activeTarget.Kind == EntityKind.Monster
-            ? CarbonUiPalette.ResolveMonsterRankAppearance(_activeTarget.Rank)
-            : (CarbonUiPalette.TextWarm, string.Empty);
+            ? UiPalette.ResolveMonsterRankAppearance(_activeTarget.Rank)
+            : (UiPalette.TextWarm, string.Empty);
 
         string subtitle = _isLocked
             ? GameText.Get("hud.target.locked")
@@ -159,25 +158,28 @@ internal sealed class MonsterTargetWidget
                     : GameText.Get(_activeTarget.Kind == EntityKind.Npc ? "hud.target.npc" : "hud.target.hostile")));
 
         ColorRgba nameColor = _activeTarget.Kind == EntityKind.Npc
-            ? CarbonUiPalette.TextWarm
-            : (_activeTarget.Rank != MonsterRank.Normal ? rankAccent : CarbonUiPalette.TextPrimary);
+            ? UiPalette.TextWarm
+            : (_activeTarget.Rank != MonsterRank.Normal ? rankAccent : UiPalette.TextPrimary);
 
-        string safeSub = CarbonUiSkin.TruncateToWidth(uiFont, subtitle, 92f, 1f);
-        TextMeasureOutcome subSize = uiFont.MeasureString(safeSub, TextLayoutOptions.Default, 1f);
-        float maxNameWidth = MathF.Max(80f, cardW - 72f - subSize.Width - 20f);
-        string fullTitle = CarbonUiSkin.TruncateToWidth(
+        const float subScale = 0.82f;
+        const float titleScale = 0.92f;
+        string safeSub = NineSliceUiSkin.TruncateToWidth(uiFont, subtitle, 104f, subScale);
+        TextMeasureOutcome subSize = uiFont.MeasureString(safeSub, TextLayoutOptions.Default, subScale);
+        float maxNameWidth = MathF.Max(90f, CardW - 72f - subSize.Width - 20f);
+        string fullTitle = NineSliceUiSkin.TruncateToWidth(
             titleFont,
             displayLv > 0 ? _title.Format("hud.target.title_level", new TextArg("level", displayLv), new TextArg("name", _activeTarget.Name)) : _activeTarget.Name,
             maxNameWidth,
-            1f);
+            titleScale);
 
-        spriteBatch.DrawOutlinedString(titleFont, fullTitle, new Vector2(x + 70f, y + 13f), nameColor, black, 1, 1f);
-        spriteBatch.DrawOutlinedString(uiFont, safeSub, new Vector2(x + cardW - subSize.Width - 14f, y + 13f), CarbonUiPalette.TextMuted, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(titleFont, fullTitle, new Vector2(x + 70f, y + 13f), nameColor, black, 1, titleScale);
+        spriteBatch.DrawOutlinedString(uiFont, safeSub, new Vector2(x + CardW - subSize.Width - 14f, y + 15f), UiPalette.TextMuted, black, 1, subScale);
 
         int curHp = (int)MathF.Ceiling(_activeTarget.CurrentHealth);
         int maxHp = (int)MathF.Ceiling(MathF.Max(1f, _activeTarget.MaxHealth));
-        string hpText = $"{curHp} / {maxHp}";
-        CarbonUiSkin.DrawCenteredText(spriteBatch, numericFont, hpText, new RectangleF(x + 70f, y + 40f, 256f, 20f), CarbonUiPalette.TextPrimary, black, 1f);
+        Span<char> hpBuffer = stackalloc char[24];
+        ReadOnlySpan<char> hpText = Inventory.VitalsClusterWidget.FormatCompactRatio(hpBuffer, curHp, maxHp);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, hpText, new RectangleF(x + 70f, y + 40f, BarW, 20f), UiPalette.TextPrimary, black, 1f);
     }
 
     private static CompiledVectorRig? ResolveRig(IVectorArtStore? art, RaceCatalog? races, in RemoteEntityView target, out CharacterPalette palette)

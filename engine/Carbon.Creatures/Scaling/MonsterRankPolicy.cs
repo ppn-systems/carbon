@@ -57,65 +57,56 @@ public static class MonsterRankPolicy
         return r < veteranChance ? MonsterRank.Veteran : MonsterRank.Normal;
     }
 
+    private readonly record struct RankSpec(
+        float HealthMultiplier,
+        float DamageMultiplier,
+        float ArmorMultiplier,
+        float MoveSpeedMultiplier,
+        float ExperienceMultiplier,
+        int BonusLootRolls,
+        int StatusProcLevelBonus,
+        string TitleKey);
+
+    private static readonly RankSpec s_defaultSpec = new(1f, 1f, 1f, 1f, 1f, 0, 0, string.Empty);
+
+    private static readonly RankSpec[] s_rankSpecs =
+    [
+        s_defaultSpec,                                                    // Normal (0)
+        new(1.35f, 1.15f, 1.10f, 1.03f, 1.45f, 0, 0, "monster.rank.veteran"),  // Veteran (1)
+        new(1.85f, 1.32f, 1.20f, 1.07f, 2.20f, 1, 1, "monster.rank.elite"),    // Elite (2)
+        new(2.60f, 1.52f, 1.32f, 1.11f, 3.40f, 2, 1, "monster.rank.champion"), // Champion (3)
+        new(3.60f, 1.80f, 1.50f, 1.16f, 5.00f, 3, 2, "monster.rank.mythic"),   // Mythic (4)
+        new(1.00f, 1.00f, 1.00f, 1.00f, 2.00f, 0, 1, "monster.rank.boss"),     // Boss (5)
+    ];
+
+    private static ref readonly RankSpec SpecFor(MonsterRank rank)
+    {
+        uint idx = (uint)rank;
+        return ref idx < (uint)s_rankSpecs.Length ? ref s_rankSpecs[idx] : ref s_defaultSpec;
+    }
+
     /// <summary>Applies stat multipliers for <paramref name="rank"/> on top of distance/night scaling.</summary>
     public static ScaledMonsterStats ApplyRank(in ScaledMonsterStats stats, MonsterRank rank)
     {
-        (float hpMul, float dmgMul, float armMul, float spdMul) = rank switch
-        {
-            MonsterRank.Veteran => (1.35f, 1.15f, 1.10f, 1.03f),
-            MonsterRank.Elite => (1.85f, 1.32f, 1.20f, 1.07f),
-            MonsterRank.Champion => (2.60f, 1.52f, 1.32f, 1.11f),
-            MonsterRank.Mythic => (3.60f, 1.80f, 1.50f, 1.16f),
-            MonsterRank.Normal or MonsterRank.Boss or _ => (1f, 1f, 1f, 1f),
-        };
-
+        ref readonly RankSpec spec = ref SpecFor(rank);
         return stats with
         {
-            MaxHealth = stats.MaxHealth * hpMul,
-            Damage = stats.Damage * dmgMul,
-            Armor = stats.Armor * armMul,
-            MoveSpeed = stats.MoveSpeed * spdMul,
+            MaxHealth = stats.MaxHealth * spec.HealthMultiplier,
+            Damage = stats.Damage * spec.DamageMultiplier,
+            Armor = stats.Armor * spec.ArmorMultiplier,
+            MoveSpeed = stats.MoveSpeed * spec.MoveSpeedMultiplier,
         };
     }
 
     /// <summary>XP reward multiplier per monster rank.</summary>
-    public static float GetExperienceMultiplier(MonsterRank rank) => rank switch
-    {
-        MonsterRank.Veteran => 1.45f,
-        MonsterRank.Elite => 2.20f,
-        MonsterRank.Champion => 3.40f,
-        MonsterRank.Mythic => 5.00f,
-        MonsterRank.Boss => 2.00f,
-        MonsterRank.Normal or _ => 1f,
-    };
+    public static float GetExperienceMultiplier(MonsterRank rank) => SpecFor(rank).ExperienceMultiplier;
 
     /// <summary>Bonus loot table rolls granted when slain.</summary>
-    public static int GetBonusLootRolls(MonsterRank rank) => rank switch
-    {
-        MonsterRank.Elite => 1,
-        MonsterRank.Champion => 2,
-        MonsterRank.Mythic => 3,
-        MonsterRank.Normal or MonsterRank.Veteran or MonsterRank.Boss or _ => 0,
-    };
+    public static int GetBonusLootRolls(MonsterRank rank) => SpecFor(rank).BonusLootRolls;
 
     /// <summary>Extra status effect level added to monster procs for higher ranks.</summary>
-    public static int GetStatusProcLevelBonus(MonsterRank rank) => rank switch
-    {
-        MonsterRank.Elite => 1,
-        MonsterRank.Champion => 1,
-        MonsterRank.Mythic => 2,
-        MonsterRank.Boss => 1,
-        MonsterRank.Normal or MonsterRank.Veteran or _ => 0,
-    };
+    public static int GetStatusProcLevelBonus(MonsterRank rank) => SpecFor(rank).StatusProcLevelBonus;
 
     /// <summary>Localization key for the rank title badge (empty for <see cref="MonsterRank.Normal"/>).</summary>
-    public static string GetTitleKey(MonsterRank rank) => rank switch
-    {
-        MonsterRank.Veteran => "monster.rank.veteran",
-        MonsterRank.Elite => "monster.rank.elite",
-        MonsterRank.Champion => "monster.rank.champion",
-        MonsterRank.Mythic => "monster.rank.mythic",
-        MonsterRank.Boss => "monster.rank.boss",
-        MonsterRank.Normal or _ => string.Empty,
-    };
+    public static string GetTitleKey(MonsterRank rank) => SpecFor(rank).TitleKey;
 }

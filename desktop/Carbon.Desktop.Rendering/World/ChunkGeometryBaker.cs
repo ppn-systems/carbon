@@ -86,6 +86,12 @@ internal sealed partial class ChunkGeometryBaker
                 new ColorRgba(210, 180, 195, 230),
                 new ColorRgba(45, 50, 48, 255)
             ),
+            BiomeType.SkyAbyss => (
+                new ColorRgba(203, 213, 225, 255),
+                new ColorRgba(148, 163, 184, 255),
+                new ColorRgba(248, 250, 252, 240),
+                new ColorRgba(100, 116, 139, 255)
+            ),
             BiomeType.AncientForest or BiomeType.LushPlains or BiomeType.MistySwamp or BiomeType.TropicalJungle or
             BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.BeachSand or _ => (
                 new ColorRgba(70, 76, 82, 255),
@@ -95,11 +101,6 @@ internal sealed partial class ChunkGeometryBaker
             )
         };
     }
-
-    private ColorRgba ResolveBiomeColor(BiomeType biome, uint fallbackColorHex, IVectorArtStore? art) =>
-        art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt)
-            ? biomeArt.GroundColor
-            : HexToColor(fallbackColorHex);
 
     private const float CliffFaceHeight = 14f;
 
@@ -200,7 +201,6 @@ internal sealed partial class ChunkGeometryBaker
         float x,
         float y,
         in MapTile tile,
-        ChunkWorld2D world,
         float tileSize,
         IVectorArtStore? art)
     {
@@ -227,15 +227,9 @@ internal sealed partial class ChunkGeometryBaker
 
         const float H = CliffFaceHeight;
         bool isWater = tile.Biome == BiomeType.ShallowWater;
-        bool south = (mask & CliffFaceMask.South) != 0 &&
-            world.NavGrid.GetRamp(wtx, wty) != RampDirection.South &&
-            world.NavGrid.GetRamp(wtx, wty + 1) != RampDirection.South;
-        bool east = (mask & CliffFaceMask.East) != 0 &&
-            world.NavGrid.GetRamp(wtx, wty) != RampDirection.East &&
-            world.NavGrid.GetRamp(wtx + 1, wty) != RampDirection.East;
-        bool west = (mask & CliffFaceMask.West) != 0 &&
-            world.NavGrid.GetRamp(wtx, wty) != RampDirection.West &&
-            world.NavGrid.GetRamp(wtx - 1, wty) != RampDirection.West;
+        bool south = (mask & CliffFaceMask.South) != 0;
+        bool east = (mask & CliffFaceMask.East) != 0;
+        bool west = (mask & CliffFaceMask.West) != 0;
 
         // Outer corners on a diagonal edge are chamfered: one slanted face replaces the south face and the
         // side face, and the lower ground fills the cut-away triangle. Consecutive corner tiles line up,
@@ -284,12 +278,8 @@ internal sealed partial class ChunkGeometryBaker
         // 2. North Face: Top edge drop shadow down onto northern tile
         if ((mask & CliffFaceMask.North) != 0)
         {
-            if (world.NavGrid.GetRamp(wtx, wty) != RampDirection.North &&
-                world.NavGrid.GetRamp(wtx, wty - 1) != RampDirection.North)
-            {
-                builder.AddRectangle(new RectangleF(x, y, s, 2.5f), rockShadow);
-                builder.AddRectangle(new RectangleF(x, y - 6f, s, 6f), dropShadow);
-            }
+            builder.AddRectangle(new RectangleF(x, y, s, 2.5f), rockShadow);
+            builder.AddRectangle(new RectangleF(x, y - 6f, s, 6f), dropShadow);
         }
 
         // 3. East / West faces: seen from above as narrow strips
@@ -326,88 +316,6 @@ internal sealed partial class ChunkGeometryBaker
         }
     }
 
-    private void BakeTileRamps(
-        ChunkMeshBuilder builder,
-        int wtx,
-        int wty,
-        float x,
-        float y,
-        in MapTile tile,
-        ChunkWorld2D world,
-        float tileSize,
-        IVectorArtStore? art)
-    {
-        RampDirection ramp = world.NavGrid.GetRamp(wtx, wty);
-        if (ramp == RampDirection.None)
-        {
-            return;
-        }
-
-        float s = tileSize;
-        ColorRgba slopeBed = this.ResolveBiomeColor(tile.Biome, tile.ColorRgba, art);
-        (ColorRgba rockCheek, _, _, _) = this.GetCliffPalette(tile.Biome, art);
-
-        // Subtle natural foot-worn trail down the center
-        ColorRgba wornDirt = new(
-            (byte)Math.Clamp((slopeBed.R * 0.88f) + 10, 0, 255),
-            (byte)Math.Clamp((slopeBed.G * 0.88f) + 8, 0, 255),
-            (byte)Math.Clamp((slopeBed.B * 0.82f) + 6, 0, 255),
-            slopeBed.A);
-
-        ColorRgba embeddedStone = new(95, 102, 108, 120);
-
-        if (ramp is RampDirection.West or RampDirection.East)
-        {
-            // Horizontal Natural Mountain Pass (West <-> East)
-            const float apronReach = 6f;
-            float trailX = ramp == RampDirection.West ? x - apronReach : x;
-            float trailW = s + apronReach;
-
-            // 1. Natural earthen chute bed connecting the height levels
-            builder.AddRectangle(new RectangleF(trailX, y + 2f, trailW, s - 4f), slopeBed);
-
-            // 2. Foot-worn center dirt trail
-            builder.AddRectangle(new RectangleF(trailX, y + 6f, trailW, s - 12f), wornDirt);
-
-            // 3. Flanking natural rock shoulders framing the pass
-            builder.AddRectangle(new RectangleF(trailX, y, trailW, 2.5f), rockCheek);
-            builder.AddRectangle(new RectangleF(trailX, y + s - 2.5f, trailW, 2.5f), rockCheek);
-
-            // 4. Subtle embedded natural stepping stones
-            builder.AddRectangle(new RectangleF(trailX + (trailW * 0.30f), y + 9f, 3f, s - 18f), embeddedStone);
-            builder.AddRectangle(new RectangleF(trailX + (trailW * 0.70f), y + 8f, 3f, s - 16f), embeddedStone);
-
-            // 5. Soft ground shadow at lower terminus
-            float footX = ramp == RampDirection.West ? trailX - 2f : trailX + trailW;
-            builder.AddRectangle(new RectangleF(footX, y + 2f, 2.5f, s - 4f), new ColorRgba(0, 0, 0, 45));
-        }
-        else
-        {
-            // Vertical Natural Mountain Pass (North <-> South)
-            const float apronReach = 6f;
-            float trailY = ramp == RampDirection.South ? y : y - apronReach;
-            float trailH = s + apronReach;
-
-            // 1. Natural earthen chute bed connecting the height levels
-            builder.AddRectangle(new RectangleF(x + 2f, trailY, s - 4f, trailH), slopeBed);
-
-            // 2. Foot-worn center dirt trail
-            builder.AddRectangle(new RectangleF(x + 6f, trailY, s - 12f, trailH), wornDirt);
-
-            // 3. Flanking natural rock shoulders framing the pass
-            builder.AddRectangle(new RectangleF(x, trailY, 2.5f, trailH), rockCheek);
-            builder.AddRectangle(new RectangleF(x + s - 2.5f, trailY, 2.5f, trailH), rockCheek);
-
-            // 4. Subtle embedded natural stepping stones
-            builder.AddRectangle(new RectangleF(x + 9f, trailY + (trailH * 0.30f), s - 18f, 3f), embeddedStone);
-            builder.AddRectangle(new RectangleF(x + 8f, trailY + (trailH * 0.70f), s - 16f, 3f), embeddedStone);
-
-            // 5. Soft ground shadow at lower terminus
-            float footY = ramp == RampDirection.South ? trailY + trailH : trailY - 2f;
-            builder.AddRectangle(new RectangleF(x + 2f, footY, s - 4f, 2.5f), new ColorRgba(0, 0, 0, 45));
-        }
-    }
-
     private static void BakeTileBuildings(
         ChunkMeshBuilder builder,
         int wtx,
@@ -428,6 +336,14 @@ internal sealed partial class ChunkGeometryBaker
         if (hasRecord && record.FloorBeneath != StructureType.None && structure.Category != StructureCategory.Floor)
         {
             SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, record.FloorBeneath, world, s);
+        }
+
+        if (structure.Type == StructureType.AirshipBalloon)
+        {
+            // AirshipBalloon is drawn dynamically on the top foreground layer by AirshipBalloonRenderer;
+            // keep a continuous PlankDeck beneath it so the platform has no cutout hole.
+            SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, StructureType.PlankDeck, world, s);
+            return;
         }
 
         switch (structure.Category)
@@ -492,14 +408,5 @@ internal sealed partial class ChunkGeometryBaker
         {
             builder.AddRectangle(new RectangleF(x, y, s, s), new ColorRgba(20, 30, 45, 35));
         }
-    }
-
-    private static ColorRgba HexToColor(uint hex)
-    {
-        byte r = (byte)((hex >> 24) & 0xFF);
-        byte g = (byte)((hex >> 16) & 0xFF);
-        byte b = (byte)((hex >> 8) & 0xFF);
-        byte a = (byte)(hex & 0xFF);
-        return new ColorRgba(r, g, b, a);
     }
 }

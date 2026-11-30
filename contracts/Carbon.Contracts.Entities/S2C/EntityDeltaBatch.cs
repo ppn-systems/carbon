@@ -58,4 +58,8 @@ public sealed partial class EntityDeltaBatch : PacketBase<EntityDeltaBatch>, IPa
     /// <summary>Updated health values per entity.</summary>
     [SerializeOrder(9)]
     public ReadOnlyMemory<float> CurrentHealths { get; set; }
+
+    /// <summary>Current visual airborne height offsets per entity, in world units.</summary>
+    [SerializeOrder(10)]
+    public ReadOnlyMemory<float> JumpHeights { get; set; }
 }

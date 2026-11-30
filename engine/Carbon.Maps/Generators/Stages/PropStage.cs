@@ -18,14 +18,17 @@ public sealed class PropStage : IChunkStage
     private readonly FractalNoise2D _foliage;
     private readonly FractalNoise2D _minerals;
     private readonly PointOfInterestResolver _landmarks;
+    private readonly ElevationStage? _terrain;
 
     /// <summary>Initializes a new instance of the <see cref="PropStage"/> class.</summary>
     /// <param name="seed">World seed.</param>
     /// <param name="landmarks">Landmark resolver, whose footprints stay clear of props.</param>
-    public PropStage(ulong seed, PointOfInterestResolver landmarks)
+    /// <param name="terrain">Optional terrain elevation stage for cross-chunk cliff edge checks.</param>
+    public PropStage(ulong seed, PointOfInterestResolver landmarks, ElevationStage? terrain = null)
     {
         _seed = seed;
         _landmarks = landmarks ?? throw new ArgumentNullException(nameof(landmarks));
+        _terrain = terrain;
         _foliage = new FractalNoise2D(seed ^ 0xFEEDFACECAFEBEEFUL);
         _minerals = new FractalNoise2D(seed ^ 0xDEADBEEF1337CAFEUL);
     }
@@ -47,14 +50,8 @@ public sealed class PropStage : IChunkStage
                 continue;
             }
 
-            // 1-tile clearance buffer along cliff edges so props never block navigation.
-            bool keepClear =
-                (lx > 0 && tiles[i - 1].Tile.HeightLevel != s.Tile.HeightLevel) ||
-                (lx + 1 < Chunk2D.Size && tiles[i + 1].Tile.HeightLevel != s.Tile.HeightLevel) ||
-                (ly > 0 && tiles[i - Chunk2D.Size].Tile.HeightLevel != s.Tile.HeightLevel) ||
-                (ly + 1 < Chunk2D.Size && tiles[i + Chunk2D.Size].Tile.HeightLevel != s.Tile.HeightLevel);
-
-            if (keepClear)
+            // 1-tile 8-neighbor clearance buffer along cliff transitions (spanning chunk borders cleanly).
+            if (this.HasAdjacentCliffTransition(tiles, lx, ly, s.WorldX, s.WorldY, s.Tile.HeightLevel))
             {
                 continue;
             }
@@ -81,5 +78,48 @@ public sealed class PropStage : IChunkStage
                 chunk.AddProp(prop);
             }
         }
+    }
+
+    private bool HasAdjacentCliffTransition(
+        ReadOnlySpan<TileSample> tiles,
+        int lx,
+        int ly,
+        int worldX,
+        int worldY,
+        byte centerHeight)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            int ny = ly + dy;
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0)
+                {
+                    continue;
+                }
+
+                int nx = lx + dx;
+                byte neighborHeight;
+                if ((uint)nx < Chunk2D.Size && (uint)ny < Chunk2D.Size)
+                {
+                    neighborHeight = tiles[(ny * Chunk2D.Size) + nx].Tile.HeightLevel;
+                }
+                else if (_terrain is not null)
+                {
+                    neighborHeight = _terrain.SampleTerrainHeightLevel(worldX + dx, worldY + dy);
+                }
+                else
+                {
+                    continue;
+                }
+
+                if (neighborHeight != centerHeight)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

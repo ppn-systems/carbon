@@ -97,15 +97,6 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ShowPlayerModal.Should().BeFalse();
     }
 
-    [Fact]
-    public void SpaceKey_NoWindowOpen_StrikesAheadOfThePlayer()
-    {
-        this.Press(Key.Space);
-
-        Vector2 expected = _player + (Vector2.UnitX * (32f * 1.25f));
-        _session.Received(1).TryTriggerPrimaryAction(expected, out Arg.Any<(int, int)>());
-    }
-
     [Theory]
     [InlineData(Key.C, PlayerModalTab.Crafting)]
     public void TabKeys_OpenTheirTab(Key key, PlayerModalTab tab)
@@ -125,16 +116,15 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
-    public void SkillsKey_WithoutClassSkills_OpensNothing()
+    public void SkillsKey_K_DoesNothing()
     {
-        _session.LocalPlayerRaceId.Returns((ushort)99);
         this.Press(Key.K);
 
-        this.Hud.ShowPlayerModal.Should().BeFalse("the Skills tab needs a class skill");
+        this.Hud.ShowPlayerModal.Should().BeFalse("Skills is opened from Inventory [I], not standalone K");
     }
 
     [Fact]
-    public void SkillsKey_WithoutClassSkillsWhileCarryingItem_PreservesCarriedItem()
+    public void Inventory_SkillsButton_WithoutClassSkillsWhileCarryingItem_PreservesCarriedItem()
     {
         _session.LocalPlayerRaceId.Returns((ushort)99);
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
@@ -147,11 +137,12 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Frame();
         this.Hud.CarriedInventorySlot.Should().Be(0);
 
-        this.Press(Key.K);
+        RectangleF skillsBtn = InventoryModalWidget.GetSkillsButtonRectForTesting(in layout);
+        this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue("the failed Skills switch must leave Inventory open");
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
-        this.Hud.CarriedInventorySlot.Should().Be(0, "pressing Skills while classless must not drop the carried item");
+        this.Hud.CarriedInventorySlot.Should().Be(0, "clicking Skills while classless must not drop the carried item");
 
         this.Click(MouseButton.Left, new Vector2(slot1.X + (slot1.Width * 0.5f), slot1.Y + (slot1.Height * 0.5f)));
         _session.Received(1).TryMoveInventorySlot(0, 1);
@@ -273,29 +264,6 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 
         _session.DidNotReceive().TryToggleRest();
         _session.DidNotReceive().CycleNearestHostileTarget();
-    }
-
-    [Fact]
-    public void SpaceKey_AfterWalkingLeft_StrikesToTheLeft()
-    {
-        this.Hold(Key.A);
-
-        this.Press(Key.Space);
-
-        Vector2 expected = _player - (Vector2.UnitX * (32f * 1.25f));
-        _session.Received(1).TryTriggerPrimaryAction(expected, out Arg.Any<(int, int)>());
-    }
-
-    [Fact]
-    public void SpaceKey_TargetLocked_StrikesAtTheTarget()
-    {
-        Vector2 target = _player + new Vector2(10f, 30f);
-        _session.LockedTargetNetworkId.Returns(42UL);
-        _session.RemoteEntities.Returns(new List<RemoteEntityView> { Monster(42UL, target) });
-
-        this.Press(Key.Space);
-
-        _session.Received(1).TryTriggerPrimaryAction(target, out Arg.Any<(int, int)>());
     }
 
     [Fact]
@@ -541,6 +509,60 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ReturnToInventoryOnClose.Should().BeFalse();
     }
 
+    [Fact]
+    public void Inventory_SkillsButton_OpensSkillsAndEscapeOrBackReturnsToInventory()
+    {
+        this.Press(Key.I);
+        PlayerModalLayout compactLayout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
+        RectangleF skillsBtn = InventoryModalWidget.GetSkillsButtonRectForTesting(in compactLayout);
+        this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));
+
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Skills);
+        this.Hud.ReturnToInventoryOnClose.Should().BeTrue();
+
+        this.Press(Key.Escape);
+
+        this.Hud.ShowPlayerModal.Should().BeTrue("Esc returns from Skills popup back to Inventory");
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
+        this.Hud.ReturnToInventoryOnClose.Should().BeFalse();
+
+        this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Skills);
+
+        PlayerModalLayout skillsLayout = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
+        RectangleF backBtn = ClassSkillsModalWidget.GetBackToInventoryButtonRectForTesting(in skillsLayout);
+        this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
+
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+        this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
+        this.Hud.ReturnToInventoryOnClose.Should().BeFalse();
+    }
+
+    [Fact]
+    public void SpaceKey_TriggersJumpInsteadOfPrimaryAttack()
+    {
+        this.Press(Key.Space);
+
+        _session.Received().Update(Arg.Any<double>(), Arg.Any<Vector2>(), Arg.Any<bool>(), true);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+    }
+
+    [Fact]
+    public void SpaceKey_WhileHoldingLeft_JumpsWithLeftwardDirection()
+    {
+        bool[] down = new bool[512];
+        bool[] prev = new bool[512];
+        down[(int)Key.A] = true;
+        prev[(int)Key.A] = true;
+        down[(int)Key.Space] = true;
+        _keyboard = new KeyboardSnapshot(down, prev);
+        this.Frame();
+
+        _session.Received().Update(Arg.Any<double>(), Arg.Is<Vector2>(v => v.X < 0f), Arg.Any<bool>(), true);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+    }
+
     private static RemoteEntityView Npc(ulong id, ushort archetype, Vector2 position) =>
         new(id, Contracts.Entities.EntityKind.Npc, "Blacksmith", position, Vector2.Zero, 8f, 100f, 100f, ArchetypeId: archetype);
 
@@ -560,15 +582,6 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         down[(int)key] = true;
         _keyboard = new KeyboardSnapshot(down, new bool[512]);
         this.Frame();
-    }
-
-    private void Hold(Key key)
-    {
-        bool[] down = new bool[512];
-        down[(int)key] = true;
-        _keyboard = new KeyboardSnapshot(down, down);
-        _scene.Update(_context, 1.0 / 60.0);
-        _keyboard = new KeyboardSnapshot(new bool[512], new bool[512]);
     }
 
     private void Move(Vector2 at)

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Input;
@@ -67,7 +66,7 @@ internal sealed class GameplayHotkeyRouter
                 _hud.ConfirmWorldMapPinName();
             }
             else if (_state.ShowPlayerModal &&
-                     _state.ActivePlayerTab == PlayerModalTab.Character &&
+                     (_state.ActivePlayerTab is PlayerModalTab.Character or PlayerModalTab.Skills) &&
                      _state.ReturnToInventoryOnClose)
             {
                 _state.ReturnToInventoryOnClose = false;
@@ -150,18 +149,6 @@ internal sealed class GameplayHotkeyRouter
         {
             _inventoryInput.ResetDragState();
             _ = _state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Inventory);
-        }
-
-        if (input.ToggleSkillsPressed)
-        {
-            if (_state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Skills))
-            {
-                _inventoryInput.ResetDragState();
-            }
-            else
-            {
-                _hud.PushNotification(GameText.Get("notice.skills_need_class"));
-            }
         }
 
         if (input.ToggleCraftPressed)

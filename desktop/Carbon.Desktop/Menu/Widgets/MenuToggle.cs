@@ -82,15 +82,15 @@ internal sealed class MenuToggle
         return false;
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         ArgumentNullException.ThrowIfNull(skin);
         for (int side = 0; side < 2; side++)
         {
             RectangleF half = this.Half(side);
             bool chosen = side == this.Selected;
-            ColorRgba fill = chosen ? new ColorRgba(84, 70, 44, 245) : side == this.Hovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill;
-            ColorRgba frame = chosen ? CarbonUiPalette.BorderActive : CarbonUiPalette.BorderSubtle;
+            ColorRgba fill = chosen ? new ColorRgba(84, 70, 44, 245) : side == this.Hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill;
+            ColorRgba frame = chosen ? UiPalette.BorderActive : UiPalette.BorderSubtle;
             skin.DrawButton(spriteBatch, in half, this.IsEnabled ? fill : MenuPalette.DisabledFill, this.IsEnabled ? frame : MenuPalette.DisabledBorder);
         }
     }
@@ -110,10 +110,10 @@ internal sealed class MenuToggle
         for (int side = 0; side < 2; side++)
         {
             RectangleF half = this.Half(side);
-            string label = CarbonUiSkin.TruncateToWidth(font, side == 0 ? this.First : this.Second, half.Width - 12f, 1f);
+            string label = NineSliceUiSkin.TruncateToWidth(font, side == 0 ? this.First : this.Second, half.Width - 12f, 1f);
             TextMeasureOutcome m = font.MeasureString(label, TextLayoutOptions.Default, 1f);
-            ColorRgba color = !this.IsEnabled ? MenuPalette.DisabledText : side == this.Selected ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted;
-            spriteBatch.DrawOutlinedString(font, label, new Vector2(MathF.Floor(half.X + ((half.Width - m.Width) * 0.5f)), MathF.Floor(half.Y + ((half.Height - m.Height) * 0.5f))), color, CarbonUiPalette.TextOutline, 1, 1f);
+            ColorRgba color = !this.IsEnabled ? MenuPalette.DisabledText : side == this.Selected ? UiPalette.TextWarm : UiPalette.TextMuted;
+            spriteBatch.DrawOutlinedString(font, label, new Vector2(MathF.Floor(half.X + ((half.Width - m.Width) * 0.5f)), MathF.Floor(half.Y + ((half.Height - m.Height) * 0.5f))), color, UiPalette.TextOutline, 1, 1f);
         }
     }
 }

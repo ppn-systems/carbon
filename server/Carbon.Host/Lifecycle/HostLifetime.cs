@@ -26,7 +26,16 @@ internal static class HostLifetime
         ArgumentNullException.ThrowIfNull(tickRunner);
         ArgumentNullException.ThrowIfNull(stop);
         Task<WorldTickRunOutcome> ticks = tickRunner.RunAsync(stop.Token);
-        await runApp(stop.Token).ConfigureAwait(false);
+        try
+        {
+            await runApp(stop.Token).ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException) when (stop.IsCancellationRequested)
+        {
+            // Nalix.Hosting's Bootstrap Console.CancelKeyPress handler disposes InstanceManager before
+            // NetworkApplication.DeactivateAsync finishes waiting on TaskManager during Ctrl+C shutdown.
+        }
+
         await stop.CancelAsync().ConfigureAwait(false);
         return (int)await ticks.ConfigureAwait(false);
     }

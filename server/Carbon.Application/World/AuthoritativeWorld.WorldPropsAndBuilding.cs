@@ -726,10 +726,11 @@ public sealed partial class AuthoritativeWorld
             Math.Clamp(pos.Y, tileY * this.TileSize, (tileY + 1) * this.TileSize));
         if (_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision)
         {
+            Vector2 propCenter = prop.CollisionCenter;
             float clearRadius = prop.CollisionRadius + 1f;
-            if (Vector2.DistanceSquared(nearest, prop.WorldPosition) < clearRadius * clearRadius)
+            if (Vector2.DistanceSquared(nearest, propCenter) < clearRadius * clearRadius)
             {
-                Vector2 fromProp = pos - prop.WorldPosition;
+                Vector2 fromProp = pos - propCenter;
                 float distFromProp = fromProp.Length();
                 if (distFromProp <= clearRadius)
                 {

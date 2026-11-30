@@ -5,6 +5,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Common;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Items.Progression;
@@ -22,6 +23,15 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed record AuthoritativeWorldDependencies
 {
+    /// <summary>Gets the world zone identifier (e.g. <c>"skyhaven"</c>, <c>"overworld"</c>) (ADR-050).</summary>
+    public string WorldId { get; init; } = "overworld";
+
+    /// <summary>Gets the ruleset classification of this world zone (ADR-050).</summary>
+    public WorldKind WorldKind { get; init; } = WorldKind.Overworld;
+
+    /// <summary>Gets the terrain generator key (<c>"skyhaven"</c> or <c>"procedural"</c>) (ADR-050).</summary>
+    public string GeneratorKind { get; init; } = "procedural";
+
     /// <summary>Gets the procedural world seed (terrain only, never a gameplay roll).</summary>
     public ulong WorldSeed { get; init; }
 

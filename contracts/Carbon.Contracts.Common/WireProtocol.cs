@@ -5,7 +5,7 @@ namespace Carbon.Contracts.Common;
 /// <summary>
 /// Global Carbon wire protocol metadata shared across all modules.
 /// </summary>
-public static class CarbonProtocol
+public static class WireProtocol
 {
     /// <summary>
     /// Current wire protocol version negotiated during authentication. 2: <c>CharacterCreate</c> no longer carries a
@@ -19,7 +19,11 @@ public static class CarbonProtocol
     /// type, option choices), which <c>EntitySpawn</c> also carries for players (ADR-042). 9: active skill bar slot
     /// assignment (<c>EntityEquipSkill</c>, <c>PlayerStatsSync.EquippedSkillIds</c>), skill rank visual evolution
     /// (<c>SkillCastBroadcast.SkillRank</c>), per-attack monster VFX (<c>EntityAttackPhase.VisualVfxId</c>), and monster
-    /// elite ranks (<c>EntitySpawn.MonsterRank</c>) (ADR-048).
+    /// elite ranks (<c>EntitySpawn.MonsterRank</c>) (ADR-048). 10: entity jump input (<c>EntityMoveInput.Jump</c>)
+    /// and airborne heights (<c>EntityDeltaBatch.JumpHeights</c>) (ADR-049). 11: <c>RespawnRequest.Mode</c> adds
+    /// in-place diamond revival alongside sanctuary respawn. 12: multi-world zone metadata on
+    /// <c>CharacterEnterWorld</c>, <c>PortalInteract</c> (<c>0x110C</c>), and <c>WorldZoneTransfer</c>
+    /// (<c>0x1134</c>) (ADR-050).
     /// </summary>
-    public const ushort Version = 9;
+    public const ushort Version = 12;
 }

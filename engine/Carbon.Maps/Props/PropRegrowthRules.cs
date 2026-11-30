@@ -5,7 +5,6 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using Carbon.Maps.Generators.Stages;
 
 namespace Carbon.Maps.Props;
 
@@ -57,30 +56,20 @@ public sealed class PropRegrowthRules
     public IReadOnlyDictionary<MapPropType, float> RegrowSeconds => _regrowSeconds;
 
     /// <summary>
-    /// Gets the seconds until a prop of <paramref name="type"/> destroyed on a tile comes back: the spawn forage delay
-    /// for starter forage inside the clearing, else the type's regrowth delay, else 0 (never).
+    /// Gets the seconds until a prop of <paramref name="type"/> destroyed on a tile comes back, or 0 (never).
     /// </summary>
     /// <param name="type">The destroyed prop's type.</param>
-    /// <param name="inSpawnClearing">Whether the tile lies in the spawn clearing (<see cref="SpawnClearingStage.IsInClearing"/>).</param>
     /// <returns>Seconds until it comes back; 0 when it never does.</returns>
-    public float DelaySeconds(MapPropType type, bool inSpawnClearing)
-    {
-        if (inSpawnClearing && SpawnClearingStage.IsStarterForage(type))
-        {
-            return this.SpawnForageRespawnSeconds;
-        }
-
-        return _regrowSeconds.TryGetValue(type, out float seconds) ? seconds : 0f;
-    }
+    public float DelaySeconds(MapPropType type) =>
+        _regrowSeconds.TryGetValue(type, out float seconds) ? seconds : 0f;
 
     /// <summary>Converts <see cref="DelaySeconds"/> into world ticks (at least 1 when the prop comes back; 0 = never).</summary>
     /// <param name="type">The destroyed prop's type.</param>
-    /// <param name="inSpawnClearing">Whether the tile lies in the spawn clearing.</param>
     /// <param name="tickRate">World ticks per second.</param>
     /// <returns>Ticks until it comes back; 0 when it never does.</returns>
-    public ulong DelayTicks(MapPropType type, bool inSpawnClearing, int tickRate)
+    public ulong DelayTicks(MapPropType type, int tickRate)
     {
-        float seconds = this.DelaySeconds(type, inSpawnClearing);
+        float seconds = this.DelaySeconds(type);
         return seconds > 0f ? Math.Max(1UL, (ulong)MathF.Round(seconds * Math.Max(1, tickRate))) : 0UL;
     }
 

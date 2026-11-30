@@ -6,6 +6,7 @@ using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Input;
+using Silk.NET.Core;
 using Silk.NET.Input;
 using Silk.NET.Maths;
 using Silk.NET.OpenGL;
@@ -20,6 +21,9 @@ namespace Carbon.Graphics.Windowing.Window;
 public sealed class GameWindow : IGameWindow
 {
     private readonly IWindow _silkWindow;
+    private readonly byte[]? _iconRgba;
+    private readonly int _iconWidth;
+    private readonly int _iconHeight;
     private GraphicsDevice? _device;
     private InputState? _inputState;
     private bool _faultedInRunLoop;
@@ -117,6 +121,9 @@ public sealed class GameWindow : IGameWindow
             : (config.IsResizable ? WindowBorder.Resizable : WindowBorder.Fixed);
 
         _silkWindow = Silk.NET.Windowing.Window.Create(options);
+        _iconRgba = config.IconRgba;
+        _iconWidth = config.IconWidth;
+        _iconHeight = config.IconHeight;
 
         _silkWindow.Load += this.OnLoad;
         _silkWindow.Update += this.OnUpdate;
@@ -150,6 +157,12 @@ public sealed class GameWindow : IGameWindow
 
     private void OnLoad()
     {
+        if (_iconRgba is { Length: > 0 } && _iconWidth > 0 && _iconHeight > 0)
+        {
+            RawImage icon = new(_iconWidth, _iconHeight, new Memory<byte>(_iconRgba));
+            _silkWindow.SetWindowIcon(ref icon);
+        }
+
         GL gl = GL.GetApi(_silkWindow);
         _device = new GraphicsDevice(gl);
 

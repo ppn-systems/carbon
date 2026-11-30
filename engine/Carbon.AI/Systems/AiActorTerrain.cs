@@ -17,7 +17,8 @@ internal readonly record struct AiActorTerrain(
     public static AiActorTerrain Resolve(EntityRegistry entities, Entity aiEntity, ITileWalkabilityGrid? baseGrid)
     {
         uint mask = entities.HasCollider(aiEntity) ? entities.GetCollider(aiEntity).Mask : uint.MaxValue;
-        return new AiActorTerrain(mask, baseGrid?.ForTerrainMask(mask), baseGrid);
+        uint navMask = TerrainMask.IsWaterBound(mask) ? mask : (mask & ~TerrainMask.Grounded);
+        return new AiActorTerrain(mask, baseGrid?.ForTerrainMask(navMask), baseGrid);
     }
 
     public bool IsWaterBound => TerrainMask.IsWaterBound(this.Mask);

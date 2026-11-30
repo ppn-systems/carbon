@@ -47,5 +47,8 @@ public enum BiomeType : byte
     Savanna = 12,
 
     /// <summary>Enchanted temperate forest with blooming cherry blossoms and mystical springs.</summary>
-    BlossomWoods = 13
+    BlossomWoods = 13,
+
+    /// <summary>Open sky-cloud abyss surrounding floating islands such as Skyhaven (ADR-050).</summary>
+    SkyAbyss = 14
 }

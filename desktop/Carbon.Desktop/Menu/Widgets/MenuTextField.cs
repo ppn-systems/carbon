@@ -193,14 +193,14 @@ internal sealed class MenuTextField
         _cursorVisible = true;
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        ColorRgba fill = this.IsFocused ? CarbonUiPalette.SlotSelectedFill : this.IsHovered ? CarbonUiPalette.SlotHoverFill : CarbonUiPalette.SlotFill;
+        ColorRgba fill = this.IsFocused ? UiPalette.SlotSelectedFill : this.IsHovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill;
         ColorRgba border = this.Feedback == FieldFeedback.Error ? MenuPalette.ErrorText
-            : this.IsFocused ? CarbonUiPalette.BorderActive
+            : this.IsFocused ? UiPalette.BorderActive
             : this.IsHovered ? MenuPalette.HoverBorder
-            : CarbonUiPalette.BorderSubtle;
+            : UiPalette.BorderSubtle;
         skin.DrawInset(spriteBatch, this.Bounds, fill, border);
     }
 
@@ -223,13 +223,13 @@ internal sealed class MenuTextField
 
         if (this.Icon != MenuFieldIcon.None)
         {
-            MenuIcons.DrawField(batch, this.Icon, new Vector2(b.X + 16f, midY), this.IsFocused ? CarbonUiPalette.BorderActive : MenuPalette.Icon);
+            MenuIcons.DrawField(batch, this.Icon, new Vector2(b.X + 16f, midY), this.IsFocused ? UiPalette.BorderActive : MenuPalette.Icon);
         }
 
         if (this.IsPassword)
         {
             RectangleF eye = this.RevealBounds;
-            MenuIcons.DrawEye(batch, new Vector2(eye.X + (eye.Width * 0.5f), midY), this.IsRevealed, this.IsRevealed ? CarbonUiPalette.BorderActive : MenuPalette.Icon);
+            MenuIcons.DrawEye(batch, new Vector2(eye.X + (eye.Width * 0.5f), midY), this.IsRevealed, this.IsRevealed ? UiPalette.BorderActive : MenuPalette.Icon);
         }
 
         if (this.Feedback == FieldFeedback.Success)
@@ -243,7 +243,7 @@ internal sealed class MenuTextField
             string display = this.ClippedDisplay(font);
             TextMeasureOutcome size = font.MeasureString(display, TextLayoutOptions.Default, 1f);
             float cursorX = MathF.Min(this.TextRight() + 2f, this.TextLeft() + size.Width + 2f);
-            batch.FillRectangle(new RectangleF(cursorX, b.Y + 9f, 2f, b.Height - 18f), CarbonUiPalette.BorderActive);
+            batch.FillRectangle(new RectangleF(cursorX, b.Y + 9f, 2f, b.Height - 18f), UiPalette.BorderActive);
         }
 
         Vector2 badge = new(b.X + 6f, b.Bottom + 4f + (FeedbackHeight * 0.5f) - 2f);
@@ -260,13 +260,13 @@ internal sealed class MenuTextField
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font)
     {
         ArgumentNullException.ThrowIfNull(font);
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         RectangleF b = this.Bounds;
-        spriteBatch.DrawOutlinedString(font, this.Label, new Vector2(b.X, b.Y - 23f), this.IsFocused ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, this.Label, new Vector2(b.X, b.Y - 23f), this.IsFocused ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1, 1f);
 
         bool empty = _buffer.Length == 0;
-        string display = empty ? CarbonUiSkin.TruncateToWidth(font, this.Placeholder, this.TextRight() - this.TextLeft(), 1f) : this.ClippedDisplay(font);
-        ColorRgba textColor = empty ? MenuPalette.Placeholder : CarbonUiPalette.TextPrimary;
+        string display = empty ? NineSliceUiSkin.TruncateToWidth(font, this.Placeholder, this.TextRight() - this.TextLeft(), 1f) : this.ClippedDisplay(font);
+        ColorRgba textColor = empty ? MenuPalette.Placeholder : UiPalette.TextPrimary;
         float ty = b.Y + MathF.Floor((b.Height - font.LineHeight) * 0.5f);
         spriteBatch.DrawOutlinedString(font, display, new Vector2(this.TextLeft(), ty), textColor, black, 1, 1f);
 
@@ -276,14 +276,14 @@ internal sealed class MenuTextField
             {
                 FieldFeedback.Error => MenuPalette.ErrorText,
                 FieldFeedback.Success => MenuPalette.SuccessText,
-                FieldFeedback.None or FieldFeedback.Hint => CarbonUiPalette.TextMuted,
-                _ => CarbonUiPalette.TextMuted,
+                FieldFeedback.None or FieldFeedback.Hint => UiPalette.TextMuted,
+                _ => UiPalette.TextMuted,
             });
         if (line.Length > 0)
         {
             bool badged = this.ShowsCapsLockWarning || this.Feedback == FieldFeedback.Error;
             float lx = b.X + (badged ? 18f : 0f);
-            string fitted = CarbonUiSkin.TruncateToWidth(font, line, b.Right - lx, 1f);
+            string fitted = NineSliceUiSkin.TruncateToWidth(font, line, b.Right - lx, 1f);
             spriteBatch.DrawOutlinedString(font, fitted, new Vector2(lx, b.Bottom + 4f), color, black, 1, 1f);
         }
     }
@@ -343,6 +343,6 @@ internal sealed class MenuTextField
             return raw[^1..];
         }
 
-        return CarbonUiSkin.TruncateToWidth(font, raw, maxWidth, 1f);
+        return NineSliceUiSkin.TruncateToWidth(font, raw, maxWidth, 1f);
     }
 }

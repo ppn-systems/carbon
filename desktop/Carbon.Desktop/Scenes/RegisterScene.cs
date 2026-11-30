@@ -186,7 +186,7 @@ internal sealed class RegisterScene : MenuScene
     }
 
     /// <inheritdoc/>
-    protected override void DrawSkins(SpriteBatch spriteBatch, CarbonUiSkin skin)
+    protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         _usernameField.DrawSkin(spriteBatch, skin);
         _passwordField.DrawSkin(spriteBatch, skin);

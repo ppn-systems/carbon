@@ -32,4 +32,8 @@ public sealed partial class EntityMoveInput : PacketBase<EntityMoveInput>, IPack
     /// <summary>True when sprint modifier is held.</summary>
     [SerializeOrder(3)]
     public bool Sprint { get; set; }
+
+    /// <summary>True when the player triggered a jump on this input tick.</summary>
+    [SerializeOrder(4)]
+    public bool Jump { get; set; }
 }

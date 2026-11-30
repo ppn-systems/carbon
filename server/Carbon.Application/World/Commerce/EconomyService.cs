@@ -69,6 +69,7 @@ internal sealed class EconomyService
         WorldActorCatalog.RockGolem => "golem",
         WorldActorCatalog.FrostWolf => "wolf",
         WorldActorCatalog.AshWraith => "wraith",
+        WorldActorCatalog.DeathKnight => "death_knight",
         _ => null,
     };
 
@@ -112,6 +113,21 @@ internal sealed class EconomyService
         _groundLoot.SpawnCurrency(position + new Vector2(-6f, -10f), CurrencyKind.Gold, result.Gold, in claim);
         _groundLoot.SpawnCurrency(position + new Vector2(6f, -10f), CurrencyKind.Diamond, result.Diamonds, in claim);
         return true;
+    }
+
+    /// <summary>
+    /// Evaluates whether a fallback monster catalog drop is kept after applying the configured over-level item penalty.
+    /// </summary>
+    public bool ShouldDropFallbackLoot(int playerLevel, int monsterLevel, bool isBoss, ref DeterministicRandom random)
+    {
+        GameEconomy? economy = _economy();
+        if (economy is null)
+        {
+            return true;
+        }
+
+        int keepPercent = LootTable.ComputeItemDropKeepPercent(economy.Config.ItemDropLevelPenalty, monsterLevel, playerLevel, isBoss);
+        return keepPercent >= 100 || (keepPercent > 0 && random.NextInt(0, 100) < keepPercent);
     }
 
     /// <summary>

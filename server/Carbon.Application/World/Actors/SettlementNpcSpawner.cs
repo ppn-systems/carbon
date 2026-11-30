@@ -44,6 +44,7 @@ internal sealed class SettlementNpcSpawner
     private readonly HashSet<long> _builtSites = new();
     private readonly VillageMaterializer? _villages;
     private readonly ISet<long>? _dirtyChunks;
+    private bool _skyhavenHubSpawned;
 
     /// <summary>Initializes a new instance of the <see cref="SettlementNpcSpawner"/> class.</summary>
     public SettlementNpcSpawner(
@@ -99,6 +100,76 @@ internal sealed class SettlementNpcSpawner
         {
             _ = _villages.Materialize(sx, sy, _dirtyChunks);
         }
+    }
+
+    /// <summary>Spawns Skyhaven's permanent hub NPCs from <c>skyhaven.json</c> (ADR-050).</summary>
+    public void SpawnSkyhavenHub()
+    {
+        if (_skyhavenHubSpawned)
+        {
+            return;
+        }
+
+        _skyhavenHubSpawned = true;
+        PointOfInterest anchor = new(PointOfInterestType.RiverVillage, 0, 0, 0, 0, 0);
+        IReadOnlyList<Carbon.Maps.Worlds.HandCraftedNpcPlacement> npcs = Carbon.Maps.Worlds.HandCraftedMapCatalog.Skyhaven.Npcs;
+
+        for (int i = 0; i < npcs.Count; i++)
+        {
+            Carbon.Maps.Worlds.HandCraftedNpcPlacement npc = npcs[i];
+            if (!string.IsNullOrEmpty(npc.TraderProfileId))
+            {
+                this.SpawnSkyhavenTrader(npc.ArchetypeId, npc.TraderProfileId, npc.TileX, npc.TileY, anchor, (VillageBuildingRole)npc.RoleIndex);
+            }
+            else
+            {
+                NpcArchetypeSpec spec = WorldActorCatalog.GetNpcSpec(npc.ArchetypeId);
+                this.SpawnActor(new NpcActorMeta(
+                    EntityKind.Npc,
+                    spec.ArchetypeId,
+                    spec.Name,
+                    spec.Level,
+                    this.TileCenter(npc.TileX, npc.TileY),
+                    200f,
+                    70f,
+                    spec.Radius,
+                    0f,
+                    0U,
+                    StarterGameCatalog.BerryHerb,
+                    1,
+                    0U,
+                    PatrolRadius: 8f));
+            }
+        }
+    }
+
+    private void SpawnSkyhavenTrader(
+        ushort archetype,
+        string profile,
+        int tileX,
+        int tileY,
+        in PointOfInterest anchor,
+        VillageBuildingRole role)
+    {
+        NpcArchetypeSpec spec = WorldActorCatalog.GetNpcSpec(archetype);
+        this.SpawnActor(new NpcActorMeta(
+            EntityKind.Npc,
+            spec.ArchetypeId,
+            spec.Name,
+            spec.Level,
+            this.TileCenter(tileX, tileY),
+            200f,
+            40f,
+            spec.Radius,
+            0f,
+            0U,
+            StarterGameCatalog.BerryHerb,
+            1,
+            0U,
+            PatrolRadius: 6f,
+            TraderProfileId: profile,
+            TraderKey: TraderKeyOf(in anchor, role),
+            TraderStyle: (byte)VillageStyle.Temperate));
     }
 
     public void PopulateAround(Vector2 worldCenter, int radius)
@@ -199,6 +270,7 @@ internal sealed class SettlementNpcSpawner
         this.SpawnTrader(in poi, VillageBuildingRole.Store, WorldActorCatalog.GeneralTrader, "general");
         this.SpawnTrader(in poi, VillageBuildingRole.OreExchange, WorldActorCatalog.OreBroker, TradeService.OreBrokerProfile);
         this.SpawnTrader(in poi, VillageBuildingRole.FoodMarket, WorldActorCatalog.Provisioner, TradeService.ProvisionerProfile);
+        this.SpawnPlazaScrollMerchant(in poi, npcTx, npcTy);
 
         if (this.IsStandable(smithTx, smithTy))
         {
@@ -276,6 +348,80 @@ internal sealed class SettlementNpcSpawner
             TraderProfileId: profile,
             TraderKey: TraderKeyOf(in poi, role),
             TraderStyle: StyleOf(poi.Type)));
+    }
+
+    private void SpawnPlazaScrollMerchant(in PointOfInterest poi, int guardTx, int guardTy)
+    {
+        if (!this.TryFindAdjacentStandableTile(guardTx, guardTy, out int sx, out int sy))
+        {
+            return;
+        }
+
+        NpcArchetypeSpec spec = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.ScrollMerchant);
+        this.SpawnActor(new NpcActorMeta(
+            EntityKind.Npc,
+            spec.ArchetypeId,
+            spec.Name,
+            spec.Level,
+            this.TileCenter(sx, sy),
+            200f,
+            40f,
+            spec.Radius,
+            0f,
+            0U,
+            StarterGameCatalog.ManaCrystal,
+            1,
+            0U,
+            PatrolRadius: 6f,
+            TraderProfileId: TradeService.ScrollMerchantProfile,
+            TraderKey: TraderKeyOf(in poi, (VillageBuildingRole)8),
+            TraderStyle: StyleOf(poi.Type)));
+    }
+
+    private bool TryFindAdjacentStandableTile(int centerTx, int centerTy, out int tx, out int ty)
+    {
+        for (int radius = 2; radius <= 5; radius++)
+        {
+            for (int dy = -radius; dy <= radius; dy++)
+            {
+                for (int dx = -radius; dx <= radius; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius)
+                    {
+                        continue;
+                    }
+
+                    int cx = centerTx + dx;
+                    int cy = centerTy + dy;
+                    if (!this.IsStandable(cx, cy))
+                    {
+                        continue;
+                    }
+
+                    Vector2 center = this.TileCenter(cx, cy);
+                    bool occupied = false;
+                    foreach (NpcActorMeta existing in _actors.Values)
+                    {
+                        if (Vector2.DistanceSquared(existing.HomePos, center) < (_tileSize * _tileSize * 0.8f))
+                        {
+                            occupied = true;
+                            break;
+                        }
+                    }
+
+                    if (!occupied)
+                    {
+                        tx = cx;
+                        ty = cy;
+                        return true;
+                    }
+                }
+            }
+        }
+
+        tx = 0;
+        ty = 0;
+        return false;
     }
 
     /// <summary>Finds the NPC spot of the first plot with <paramref name="role"/> in the village of <paramref name="poi"/>.</summary>

@@ -13,10 +13,12 @@ namespace Carbon.Abstractions.Persistence;
 /// <param name="GeneratorVersion">World generator version the payload belongs to.</param>
 /// <param name="Payload">Little-endian serialized <c>ChunkDelta</c> bytes.</param>
 /// <param name="UpdatedAtUtc">Last save timestamp.</param>
+/// <param name="WorldId">Owning world identifier (e.g. <c>"overworld"</c>, <c>"skyhaven"</c>).</param>
 public sealed record PersistedChunkDelta(
     int ChunkX,
     int ChunkY,
     uint Revision,
     ushort GeneratorVersion,
     byte[] Payload,
-    DateTimeOffset UpdatedAtUtc);
+    DateTimeOffset UpdatedAtUtc,
+    string WorldId = "overworld");

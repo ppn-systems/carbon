@@ -215,6 +215,28 @@
       ]
     },
     {
+      "id": "death_knight",
+      "minLevel": 5,
+      "maxLevel": 45,
+      "archetypeId": 117,
+      "displayName": "Death Knight",
+      "visualArchetype": "death_knight",
+      "lootTableId": "death_knight",
+      "radius": 9,
+      "stats": { "hp": 185, "damage": 18, "armor": 10, "speed": 138 },
+      "aggroRange": 216,
+      "leashRange": 460,
+      "engageRange": 110,
+      "retreatRange": 0,
+      "patrolRadius": 72,
+      "behavior": { "role": "Melee", "surroundRadius": 22, "pack": "slime", "assistRadius": 220, "giveUpTicks": 280, "threatSwitchMargin": 1.2, "nightAggroMultiplier": 1.35, "nightLeashMultiplier": 1.25 },
+      "preferredBiomes": [ "BeachSand", "LushPlains", "AncientForest", "MistySwamp", "TropicalJungle", "Savanna", "BlossomWoods", "DuneDesert", "RedMesa", "FrozenTundra", "AlpinePeaks", "VolcanicAshland" ],
+      "attacks": [
+        { "kind": "Spell", "maxHpFraction": 0.85, "minRange": 0, "maxRange": 96, "windupTicks": 20, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 240, "damageMultiplier": 1.35, "areaRadius": 54, "shape": "Circle", "visualVfxId": 22, "selfHealFraction": 0.06, "procEffectKey": "frostbite" },
+        { "kind": "Melee", "minRange": 0, "maxRange": 28, "windupTicks": 12, "travelTicks": 3, "activeTicks": 4, "recoveryTicks": 14, "cooldownTicks": 36, "areaRadius": 30, "halfAngleDegrees": 70, "lungeDistance": 12, "visualVfxId": 3 }
+      ]
+    },
+    {
       "id": "shore_crab",
       "minLevel": 1,
       "maxLevel": 100,

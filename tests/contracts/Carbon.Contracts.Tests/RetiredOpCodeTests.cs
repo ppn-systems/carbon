@@ -60,5 +60,5 @@ public sealed class RetiredOpCodeTests
 
     [Fact]
     public void Version_IsAtLeastFourSinceTheDeadOpCodesWereRetired() =>
-        Assert.True(CarbonProtocol.Version >= 4, $"protocol {CarbonProtocol.Version} still accepts the opcodes ADR-038 retired");
+        Assert.True(WireProtocol.Version >= 4, $"protocol {WireProtocol.Version} still accepts the opcodes ADR-038 retired");
 }

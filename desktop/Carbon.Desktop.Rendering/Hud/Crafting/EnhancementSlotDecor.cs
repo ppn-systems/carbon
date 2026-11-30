@@ -92,7 +92,7 @@ internal static class EnhancementSlotDecor
             badge,
             new System.Numerics.Vector2(plate.X + MathF.Floor((plate.Width - size.Width) * 0.5f), plate.Y + MathF.Floor((plate.Height - size.Height) * 0.5f)),
             EnhancementTierStyles.Get(level).Accent,
-            CarbonUiPalette.TextOutline,
+            UiPalette.TextOutline,
             1,
             textScale);
     }

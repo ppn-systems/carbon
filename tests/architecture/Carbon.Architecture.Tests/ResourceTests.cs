@@ -57,10 +57,10 @@ public sealed class ResourceTests
     public void VectorArtCatalog_ShouldLoadThroughTheRealLoader()
     {
         // LoadFromDirectory deserializes and compiles every blueprint the catalog references, and throws on schema errors.
-        Action load = () => CarbonVectorArtLibrary.LoadFromDirectory(ArtRoot);
+        Action load = () => VectorArtLibrary.LoadFromDirectory(ArtRoot);
         load.Should().NotThrow();
 
-        CarbonVectorArtLibrary library = CarbonVectorArtLibrary.LoadFromDirectory(ArtRoot);
+        VectorArtLibrary library = VectorArtLibrary.LoadFromDirectory(ArtRoot);
         library.CharacterCount.Should().BePositive();
         library.MonsterCount.Should().BePositive();
         library.ItemCount.Should().BePositive();

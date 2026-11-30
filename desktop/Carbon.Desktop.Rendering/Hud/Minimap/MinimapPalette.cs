@@ -38,6 +38,7 @@ internal static class MinimapPalette
             BiomeType.AlpinePeaks => new ColorRgba(154, 163, 174, 255),
             BiomeType.VolcanicAshland => new ColorRgba(78, 66, 68, 255),
             BiomeType.BlossomWoods => new ColorRgba(180, 139, 164, 255),
+            BiomeType.SkyAbyss => new ColorRgba(59, 130, 246, 255),
             BiomeType.LushPlains => new ColorRgba(95, 160, 78, 255),
             _ => new ColorRgba(95, 160, 78, 255),
         };
@@ -47,7 +48,8 @@ internal static class MinimapPalette
     /// <param name="tile">The tile.</param>
     /// <param name="northHeightLevel">Height level of the tile to the north (same as the tile when unknown).</param>
     /// <param name="art">Art library for biome colours.</param>
-    internal static ColorRgba GetTileColor(in MapTile tile, byte northHeightLevel, IVectorArtStore? art)
+    /// <param name="westHeightLevel">Optional height level of the tile to the west for east-west contour shading.</param>
+    internal static ColorRgba GetTileColor(in MapTile tile, byte northHeightLevel, IVectorArtStore? art, byte? westHeightLevel = null)
     {
         ColorRgba baseColor = GetBiomeColor(tile.Biome, art);
         float shade = 0.92f + (0.05f * Math.Min((int)tile.HeightLevel, 3));
@@ -58,6 +60,10 @@ internal static class MinimapPalette
         else if (northHeightLevel > tile.HeightLevel)
         {
             shade *= 0.72f; // shadow under a cliff
+        }
+        else if (westHeightLevel is byte wH && wH != tile.HeightLevel)
+        {
+            shade *= wH > tile.HeightLevel ? 0.80f : 1.08f; // crisp east-west cliff contour
         }
 
         return Scale(baseColor, shade);
@@ -74,7 +80,8 @@ internal static class MinimapPalette
             {
                 ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
                 byte north = ly > 0 ? chunk.GetTile(lx, ly - 1).HeightLevel : tile.HeightLevel;
-                ColorRgba c = GetTileColor(in tile, north, art);
+                byte west = lx > 0 ? chunk.GetTile(lx - 1, ly).HeightLevel : tile.HeightLevel;
+                ColorRgba c = GetTileColor(in tile, north, art, west);
                 int idx = (ly * Chunk2D.Size) + lx;
                 if (!biomeDest.IsEmpty)
                 {

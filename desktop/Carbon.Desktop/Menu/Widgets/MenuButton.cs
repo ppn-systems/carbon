@@ -80,7 +80,7 @@ internal sealed class MenuButton
         return this.IsHovered && leftPressed;
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, CarbonUiSkin skin)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         ArgumentNullException.ThrowIfNull(skin);
         (ColorRgba fill, ColorRgba border) = this.ResolveColors();
@@ -121,12 +121,12 @@ internal sealed class MenuButton
         ArgumentNullException.ThrowIfNull(font);
         ColorRgba textColor = !this.IsEnabled || this.IsBusy
             ? MenuPalette.DisabledText
-            : MenuPalette.Lerp(CarbonUiPalette.TextPrimary, ColorRgba.White, this.HotAmount);
+            : MenuPalette.Lerp(UiPalette.TextPrimary, ColorRgba.White, this.HotAmount);
         RectangleF b = this.ContentBounds();
         TextMeasureOutcome measure = font.MeasureString(this.Text, TextLayoutOptions.Default, 1f);
         float tx = MathF.Floor(b.X + ((b.Width - measure.Width) * 0.5f));
         float ty = MathF.Floor(b.Y + ((b.Height - measure.Height) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, this.Text, new Vector2(tx, ty), textColor, CarbonUiPalette.TextOutline, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, this.Text, new Vector2(tx, ty), textColor, UiPalette.TextOutline, 1, 1f);
     }
 
     /// <summary>Draws the shared 2 px keyboard focus ring 3 px outside <paramref name="bounds"/>, with a slow, subtle pulse.</summary>
@@ -166,16 +166,16 @@ internal sealed class MenuButton
 
         (ColorRgba rest, ColorRgba hot, ColorRgba down, ColorRgba border) = this.Style switch
         {
-            MenuButtonStyle.PrimaryGold => (new ColorRgba(70, 58, 36, 240), new ColorRgba(104, 86, 52, 248), new ColorRgba(56, 46, 30, 248), CarbonUiPalette.BorderActive),
-            MenuButtonStyle.SecondaryEmerald => (CarbonUiPalette.ConfirmFill, CarbonUiPalette.ConfirmHoverFill, new ColorRgba(26, 72, 50, 248), CarbonUiPalette.ConfirmBorder),
-            MenuButtonStyle.DangerRed => (CarbonUiPalette.DangerFill, new ColorRgba(156, 46, 52, 248), new ColorRgba(100, 28, 34, 248), CarbonUiPalette.DangerBorder),
-            MenuButtonStyle.NeutralSlate => (CarbonUiPalette.CardFill, CarbonUiPalette.SlotHoverFill, CarbonUiPalette.SlotSelectedFill, CarbonUiPalette.BorderSubtle),
+            MenuButtonStyle.PrimaryGold => (new ColorRgba(70, 58, 36, 240), new ColorRgba(104, 86, 52, 248), new ColorRgba(56, 46, 30, 248), UiPalette.BorderActive),
+            MenuButtonStyle.SecondaryEmerald => (UiPalette.ConfirmFill, UiPalette.ConfirmHoverFill, new ColorRgba(26, 72, 50, 248), UiPalette.ConfirmBorder),
+            MenuButtonStyle.DangerRed => (UiPalette.DangerFill, new ColorRgba(156, 46, 52, 248), new ColorRgba(100, 28, 34, 248), UiPalette.DangerBorder),
+            MenuButtonStyle.NeutralSlate => (UiPalette.CardFill, UiPalette.SlotHoverFill, UiPalette.SlotSelectedFill, UiPalette.BorderSubtle),
             _ => throw new InvalidOperationException($"Unknown button style {this.Style}."),
         };
 
         ColorRgba fill = MenuPalette.Lerp(MenuPalette.Lerp(rest, hot, this.HotAmount), down, this.PressAmount);
         ColorRgba frame = this.Style == MenuButtonStyle.NeutralSlate
-            ? MenuPalette.Lerp(border, CarbonUiPalette.BorderOuter, this.HotAmount)
+            ? MenuPalette.Lerp(border, UiPalette.BorderOuter, this.HotAmount)
             : border;
         return (fill, frame);
     }

@@ -40,22 +40,37 @@ internal static class PlayerModalTabs
     private const float CraftingHeaderBandH = 36f;
     private const float CraftingBottomPad = 14f;
 
-    /// <summary>
-    /// Computes the dedicated compact Crafting Workshop window layout (~25% smaller than <see cref="ComputeLayout"/>).
-    /// </summary>
-    public static PlayerModalLayout ComputeCraftingLayout(int viewportWidth, int viewportHeight)
+    private const float SkillsPanelW = 676f;
+    private const float SkillsPanelH = 500f;
+
+    /// <summary>Computes the compact Crafting Workshop window layout (~25% smaller than <see cref="ComputeLayout"/>).</summary>
+    public static PlayerModalLayout ComputeCraftingLayout(int viewportWidth, int viewportHeight) =>
+        ComputeFixedPanelLayout(viewportWidth, viewportHeight, CraftingPanelW, CraftingPanelH, CraftingSidePad, CraftingHeaderBandH, CraftingBottomPad);
+
+    /// <summary>Computes the compact Class Skills window layout harmonized with Inventory and Crafting.</summary>
+    public static PlayerModalLayout ComputeSkillsLayout(int viewportWidth, int viewportHeight) =>
+        ComputeFixedPanelLayout(viewportWidth, viewportHeight, SkillsPanelW, SkillsPanelH, CraftingSidePad, CraftingHeaderBandH, CraftingBottomPad);
+
+    private static PlayerModalLayout ComputeFixedPanelLayout(
+        int viewportWidth,
+        int viewportHeight,
+        float basePanelW,
+        float basePanelH,
+        float baseSidePad,
+        float baseHeaderH,
+        float baseBottomPad)
     {
-        float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / CraftingPanelW) : 1f;
-        float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / CraftingPanelH) : 1f;
+        float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / basePanelW) : 1f;
+        float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / basePanelH) : 1f;
         float scale = Math.Clamp(MathF.Min(fitW, fitH), 0.72f, 1.0f);
         const float textScale = 1.0f;
         const float titleScale = 1.15f;
 
-        float panelW = MathF.Round(CraftingPanelW * scale);
-        float panelH = MathF.Round(CraftingPanelH * scale);
-        float sidePad = MathF.Round(CraftingSidePad * scale);
-        float headerBandH = MathF.Round(CraftingHeaderBandH * scale);
-        float bottomPad = MathF.Round(CraftingBottomPad * scale);
+        float panelW = MathF.Round(basePanelW * scale);
+        float panelH = MathF.Round(basePanelH * scale);
+        float sidePad = MathF.Round(baseSidePad * scale);
+        float headerBandH = MathF.Round(baseHeaderH * scale);
+        float bottomPad = MathF.Round(baseBottomPad * scale);
         float contentW = panelW - (sidePad * 2f);
         float contentH = panelH - headerBandH - bottomPad;
 
@@ -187,12 +202,12 @@ internal static class PlayerModalTabs
 
     public static void DrawWindowChromeSkin(
         SpriteBatch spriteBatch,
-        CarbonUiSkin skin,
+        NineSliceUiSkin skin,
         in PlayerModalLayout layout) =>
         skin.DrawWindow(
             spriteBatch,
             new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH),
-            CarbonUiPalette.BorderOuter,
+            UiPalette.BorderOuter,
             bodyAlpha: 248);
 
     public static void DrawWindowChromeText(
@@ -201,14 +216,15 @@ internal static class PlayerModalTabs
         in PlayerModalLayout layout,
         string headerTitle,
         string? rightBadge = null,
-        bool highlightBadge = false)
+        bool highlightBadge = false,
+        float rightReservedWidth = 0f)
     {
-        ColorRgba black = CarbonUiPalette.TextOutline;
+        ColorRgba black = UiPalette.TextOutline;
         spriteBatch.DrawOutlinedString(
             font,
             headerTitle,
             new Vector2(layout.ContentX, layout.Oy + MathF.Round(10f * layout.Scale)),
-            CarbonUiPalette.TextWarm,
+            UiPalette.TextWarm,
             black,
             1,
             layout.TitleScale);
@@ -216,16 +232,55 @@ internal static class PlayerModalTabs
         if (!string.IsNullOrEmpty(rightBadge))
         {
             TextMeasureOutcome badgeSize = font.MeasureString(rightBadge, TextLayoutOptions.Default, layout.TextScale);
-            float bx = layout.ContentX + layout.ContentW - badgeSize.Width;
+            float bx = layout.ContentX + layout.ContentW - rightReservedWidth - badgeSize.Width;
             float by = layout.Oy + MathF.Round(13f * layout.Scale);
             spriteBatch.DrawOutlinedString(
                 font,
                 rightBadge,
                 new Vector2(bx, by),
-                highlightBadge ? CarbonUiPalette.TextWarm : CarbonUiPalette.TextMuted,
+                highlightBadge ? UiPalette.TextWarm : UiPalette.TextMuted,
                 black,
                 1,
                 layout.TextScale);
         }
+    }
+
+    public static RectangleF GetBackToInventoryButtonRect(in PlayerModalLayout layout)
+    {
+        float s = layout.Scale;
+        float w = MathF.Round(104f * s);
+        float h = MathF.Round(26f * s);
+        return new RectangleF(layout.ContentX + layout.ContentW - w, layout.Oy + MathF.Round(6f * s), w, h);
+    }
+
+    public static void DrawBackToInventorySkin(
+        SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
+        in PlayerModalLayout layout,
+        Vector2? mouseScreenPos)
+    {
+        RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
+        bool backHover = mouseScreenPos.HasValue && backBtn.Contains(mouseScreenPos.Value);
+        skin.DrawButton(
+            spriteBatch,
+            in backBtn,
+            backHover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
+            backHover ? UiPalette.BorderActive : UiPalette.BorderOuter);
+    }
+
+    public static void DrawBackToInventoryText(
+        SpriteBatch spriteBatch,
+        BitmapFont uiFont,
+        in PlayerModalLayout layout)
+    {
+        RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
+        NineSliceUiSkin.DrawCenteredText(
+            spriteBatch,
+            uiFont,
+            NineSliceUiSkin.TruncateToWidth(uiFont, Abstractions.Localization.GameText.Get("character.back_to_inventory"), backBtn.Width - MathF.Round(8f * layout.Scale), layout.TextScale),
+            in backBtn,
+            UiPalette.TextPrimary,
+            UiPalette.TextOutline,
+            layout.TextScale);
     }
 }

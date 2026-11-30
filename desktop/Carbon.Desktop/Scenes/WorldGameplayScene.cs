@@ -145,7 +145,7 @@ public sealed class WorldGameplayScene : GameScene
         {
             ChunkWorld2D world = _session.ChunkWorld;
             (int sx, int sy) = world.SpawnTile;
-            if (BiomeLocator.TryFind(world.Generator, focusBiome, sx, sy, 4000, out int bx, out int by))
+            if (world.Generator is ProceduralWorldGenerator procGen && BiomeLocator.TryFind(procGen, focusBiome, sx, sy, 4000, out int bx, out int by))
             {
                 focusPos = new Vector2((bx + 0.5f) * world.TileSize, (by + 0.5f) * world.TileSize);
                 Console.WriteLine($"[Focus] {focusBiome} at tile {bx},{by}");
@@ -309,7 +309,10 @@ public sealed class WorldGameplayScene : GameScene
         Vector2 move = _hudState.IsWorldMapInputCapturingText
             ? Vector2.Zero
             : (_options.AutoWalk is (float awx, float awy) ? new Vector2(awx, awy) : input.MoveDirection);
-        _session.Update(dt, move, !_hudState.IsWorldMapInputCapturingText && input.Sprint);
+        bool sprint = !_hudState.IsWorldMapInputCapturingText && input.Sprint;
+        bool jump = !_hudState.IsWorldMapInputCapturingText &&
+            (input.JumpPressed || string.Equals(_options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase));
+        _session.Update(dt, move, sprint, jump);
 
         this.FlushSessionFeeds();
 
@@ -332,7 +335,7 @@ public sealed class WorldGameplayScene : GameScene
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(spriteBatch);
 
-        if (_cameraRig is null || _worldRenderer is null || _hudRenderer is null || !_session.IsReady)
+        if (_pendingLogoutTask is not null || _cameraRig is null || _worldRenderer is null || _hudRenderer is null || !_session.IsReady)
         {
             return;
         }
@@ -368,7 +371,10 @@ public sealed class WorldGameplayScene : GameScene
             _mouseScreenPosition,
             _worldRenderer.FeedbackTracker,
             _mouseWorldPosition,
-            playerScreen);
+            playerScreen,
+            _worldRenderer.TimeOfDayHour,
+            _worldRenderer.NightFactor,
+            _worldRenderer.RainIntensity);
 
         base.Render(context, spriteBatch, dt);
 

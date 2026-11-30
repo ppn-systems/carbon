@@ -86,53 +86,25 @@ public sealed partial class ItemHandlers
     /// <summary>Opcode <c>0x4002</c>. Updates the active hotbar tool slot (adjusting tool harvest tier).</summary>
     [PacketOpcode(ItemOpCode.SelectHotbarSlot)]
     [PacketPermission(PermissionLevel.USER)]
-    public async ValueTask HandleSelectHotbarSlotAsync(IPacketContext<SelectHotbarSlot> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitSelectHotbarSlotAsync(connectionId, context.Packet.SlotIndex).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SelectHotbarSlot, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleSelectHotbarSlotAsync(IPacketContext<SelectHotbarSlot> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SelectHotbarSlot, (connId, req) =>
+            _world.SubmitSelectHotbarSlotAsync(connId, req.SlotIndex));
 
     /// <summary>Opcode <c>0x4003</c>. Validates and executes a crafting recipe request.</summary>
     [PacketOpcode(ItemOpCode.CraftItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleCraftItemAsync(IPacketContext<CraftItem> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitCraftRecipeAsync(
-            connectionId,
-            context.Packet.RecipeId,
-            context.Packet.Quantity).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.CraftItem, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleCraftItemAsync(IPacketContext<CraftItem> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CraftItem, (connId, req) =>
+            _world.SubmitCraftRecipeAsync(connId, req.RecipeId, req.Quantity));
 
     /// <summary>Opcode <c>0x4004</c>. Moves, swaps, merges, or equips items between slots (<c>0..39</c>).</summary>
     [PacketOpcode(ItemOpCode.MoveInventorySlot)]
     [PacketPermission(PermissionLevel.USER)]
-    public async ValueTask HandleMoveInventorySlotAsync(IPacketContext<MoveInventorySlot> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitMoveInventorySlotAsync(
-            connectionId,
-            context.Packet.FromSlot,
-            context.Packet.ToSlot,
-            context.Packet.ExpectedItemId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.MoveInventorySlot, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleMoveInventorySlotAsync(IPacketContext<MoveInventorySlot> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.MoveInventorySlot, (connId, req) =>
+            _world.SubmitMoveInventorySlotAsync(connId, req.FromSlot, req.ToSlot, req.ExpectedItemId));
 
     /// <summary>Opcode <c>0x4005</c>. Queues a forge enhancement attempt and answers with <see cref="EnhancementResult"/> (ADR-024).</summary>
     [PacketOpcode(ItemOpCode.UpgradeInventoryItem)]
@@ -170,75 +142,32 @@ public sealed partial class ItemHandlers
     [PacketOpcode(ItemOpCode.DropInventoryItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleDropInventoryItemAsync(IPacketContext<DropInventoryItem> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitDropInventoryItemAsync(
-            connectionId,
-            context.Packet.SlotIndex,
-            context.Packet.Quantity,
-            context.Packet.ExpectedItemId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.DropInventoryItem, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleDropInventoryItemAsync(IPacketContext<DropInventoryItem> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.DropInventoryItem, (connId, req) =>
+            _world.SubmitDropInventoryItemAsync(connId, req.SlotIndex, req.Quantity, req.ExpectedItemId));
 
     /// <summary>Opcode <c>0x400A</c>. Moves part of a bag stack into another bag slot (ADR-020).</summary>
     [PacketOpcode(ItemOpCode.SplitInventorySlot)]
     [PacketPermission(PermissionLevel.USER)]
-    public async ValueTask HandleSplitInventorySlotAsync(IPacketContext<SplitInventorySlot> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        SplitInventorySlot packet = context.Packet;
-        WorldMutationOutcome outcome = await _world.SubmitSplitInventorySlotAsync(
-            connectionId,
-            packet.FromSlot,
-            packet.ToSlot,
-            packet.Quantity,
-            packet.ExpectedItemId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SplitInventorySlot, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleSplitInventorySlotAsync(IPacketContext<SplitInventorySlot> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SplitInventorySlot, (connId, req) =>
+            _world.SubmitSplitInventorySlotAsync(connId, req.FromSlot, req.ToSlot, req.Quantity, req.ExpectedItemId));
 
     /// <summary>Opcode <c>0x400B</c>. Merges and sorts the backpack on the server (ADR-020).</summary>
     [PacketOpcode(ItemOpCode.SortInventory)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleSortInventoryAsync(IPacketContext<SortInventory> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WorldMutationOutcome outcome = await _world.SubmitSortInventoryAsync(connectionId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SortInventory, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleSortInventoryAsync(IPacketContext<SortInventory> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SortInventory, (connId, _) =>
+            _world.SubmitSortInventoryAsync(connId));
 
     /// <summary>Opcode <c>0x400C</c>. Destroys items in a slot permanently (ADR-020).</summary>
     [PacketOpcode(ItemOpCode.DestroyInventoryItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleDestroyInventoryItemAsync(IPacketContext<DestroyInventoryItem> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        DestroyInventoryItem packet = context.Packet;
-        WorldMutationOutcome outcome = await _world.SubmitDestroyInventoryItemAsync(
-            connectionId,
-            packet.SlotIndex,
-            packet.Quantity,
-            packet.ExpectedItemId).ConfigureAwait(false);
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.DestroyInventoryItem, ct).ConfigureAwait(false);
-    }
+    public ValueTask HandleDestroyInventoryItemAsync(IPacketContext<DestroyInventoryItem> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.DestroyInventoryItem, (connId, req) =>
+            _world.SubmitDestroyInventoryItemAsync(connId, req.SlotIndex, req.Quantity, req.ExpectedItemId));
 
     /// <summary>Opcode <c>0x4050</c>. Queues repairing one item for materials and answers with <see cref="RepairItemResult"/> (ADR-028).</summary>
     [PacketOpcode(ItemOpCode.RepairItemRequest)]

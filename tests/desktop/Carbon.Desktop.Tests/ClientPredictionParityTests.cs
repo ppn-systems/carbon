@@ -14,6 +14,11 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Progression;
+using Carbon.Physics.Obstacles;
+using Carbon.Prediction.Reconciliation;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -96,5 +101,36 @@ public sealed class ClientPredictionParityTests
         }
 
         session.GetLocalStatusMoveScale().Should().Be(0f, "stun stops client predicted movement just like the server");
+    }
+
+    [Fact]
+    public async Task MultiplayerSession_UpdateAt60Hz_PreservesPendingJumpAcrossZeroTickFrames()
+    {
+        MultiplayerSession session = new(new DesktopOptions());
+        await using ConfiguredAsyncDisposable sessionScope = session.ConfigureAwait(false);
+
+        WorldSimulation sim = new(tickRate: 30);
+        Entity player = sim.SpawnEntity(new System.Numerics.Vector2(57f, 48f), radius: 7f);
+        sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f));
+
+        typeof(MultiplayerSession).GetField("_simulation", Private)!.SetValue(session, sim);
+        typeof(MultiplayerSession).GetField("_localPlayer", Private)!.SetValue(session, player);
+        typeof(MultiplayerSession).GetField("_chunkWorld", Private)!.SetValue(
+            session,
+            new Carbon.Maps.Streaming.ChunkWorld2D(
+                new Carbon.Maps.Generators.ProceduralWorldGenerator(1337UL),
+                tileSize: 32f));
+
+        // Frame 1 (60 Hz = 16.67ms): accumulator hasn't reached 33.3ms (0 ticks), so jump must stay latched.
+        session.Update(1.0 / 60.0, System.Numerics.Vector2.UnitX, sprint: false, jump: true);
+        PredictionReconciler reconciler = (PredictionReconciler)typeof(MultiplayerSession).GetField("_reconciler", Private)!.GetValue(session)!;
+        reconciler.BufferedTickCount.Should().Be(0);
+        TerrainMask.IsJumping(sim.Entities.GetCollider(player).Mask).Should().BeFalse();
+
+        // Frame 2 (60 Hz = 16.67ms): tick executes -> latched jump starts, moves player, and records predicted jump tick.
+        session.Update(1.0 / 60.0, System.Numerics.Vector2.UnitX, sprint: false, jump: false);
+        reconciler.BufferedTickCount.Should().Be(1);
+        TerrainMask.IsJumping(sim.Entities.GetCollider(player).Mask).Should().BeTrue();
+        sim.Entities.GetComponent<JumpComponent>(player).IsAirborne.Should().BeTrue();
     }
 }

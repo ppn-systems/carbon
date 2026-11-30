@@ -277,8 +277,8 @@ public sealed class MenuVisualLanguageTests
     [Fact]
     public void MenuPalette_TextColoursMeetWcagAaOnTheFieldAndPanelFills()
     {
-        ColorRgba[] texts = [MenuPalette.Placeholder, MenuPalette.ErrorText, MenuPalette.SuccessText, MenuPalette.WarningText, CarbonUiPalette.TextMuted, CarbonUiPalette.TextPrimary];
-        ColorRgba[] fills = [MenuPalette.FieldFill, CarbonUiPalette.SlotSelectedFill, Opaque(CarbonUiPalette.WindowFill)];
+        ColorRgba[] texts = [MenuPalette.Placeholder, MenuPalette.ErrorText, MenuPalette.SuccessText, MenuPalette.WarningText, UiPalette.TextMuted, UiPalette.TextPrimary];
+        ColorRgba[] fills = [MenuPalette.FieldFill, UiPalette.SlotSelectedFill, Opaque(UiPalette.WindowFill)];
         foreach (ColorRgba text in texts)
         {
             foreach (ColorRgba fill in fills)
@@ -287,8 +287,8 @@ public sealed class MenuVisualLanguageTests
             }
         }
 
-        MenuPalette.ContrastRatio(MenuPalette.FocusRing, Opaque(CarbonUiPalette.WindowFill)).Should().BeGreaterThanOrEqualTo(3.0, "the focus ring is a UI component (1.4.11)");
-        MenuPalette.ContrastRatio(MenuPalette.ErrorText, Opaque(CarbonUiPalette.BorderSubtle)).Should().BeGreaterThanOrEqualTo(1.5, "an error border must stand apart from the normal border");
+        MenuPalette.ContrastRatio(MenuPalette.FocusRing, Opaque(UiPalette.WindowFill)).Should().BeGreaterThanOrEqualTo(3.0, "the focus ring is a UI component (1.4.11)");
+        MenuPalette.ContrastRatio(MenuPalette.ErrorText, Opaque(UiPalette.BorderSubtle)).Should().BeGreaterThanOrEqualTo(1.5, "an error border must stand apart from the normal border");
     }
 
     [Fact]
