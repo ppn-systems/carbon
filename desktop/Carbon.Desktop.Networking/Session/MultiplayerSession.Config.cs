@@ -38,6 +38,9 @@ public sealed partial class MultiplayerSession
     public SyncedProgressionConfig Progression => _progression;
 
     /// <inheritdoc/>
+    public SyncedSkillCatalog Skills => _skills;
+
+    /// <inheritdoc/>
     public SyncedRaceCatalog Races => _races;
 
     /// <summary>Waits until the config of the current server connection is verified.</summary>
@@ -52,6 +55,8 @@ public sealed partial class MultiplayerSession
         _ = _entityNames.Apply(catalog);
         _ = _foods.Apply(catalog);
         _ = _progression.Apply(catalog);
+        _ = _skills.Apply(catalog);
+        _ = _npcs.Apply(catalog);
         if (SyncedStatusEffectCatalog.TryParse(catalog, out StatusEffectCatalog statusEffects))
         {
             _statusEffectDefinitions = statusEffects;

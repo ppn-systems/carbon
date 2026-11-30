@@ -7,6 +7,7 @@ using NSubstitute;
 using Xunit;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Capture;
@@ -33,7 +34,11 @@ public sealed class HudUiStateRulesTests : IDisposable
     private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
 
     // The rules live on HudUiState; OpenSettings and the minimap wheel stay on the renderer, which reads the same state.
-    public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), _state, uiSettings: new UiSettings());
+    public HudUiStateRulesTests()
+    {
+        _world.Skills.Returns(new SyncedSkillCatalog());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), _state, uiSettings: new UiSettings());
+    }
 
     [Fact]
     public void NewHud_StartsVisibleWithNoWindowOpen()

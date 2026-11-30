@@ -57,6 +57,8 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly SyncedItemCatalog _items = new();
     private readonly SyncedFoodCatalog _foods = new();
     private readonly SyncedProgressionConfig _progression = new();
+    private readonly SyncedSkillCatalog _skills = new();
+    private readonly SyncedNpcCatalog _npcs = new();
     private readonly SyncedRaceCatalog _races = new();
     private readonly EntityNameKeys _entityNames;
     private CompositeSubscription? _tcpSubscriptions;
@@ -646,7 +648,7 @@ public sealed partial class MultiplayerSession : IWorldSession
         this.AuthoritativeTimeHour is float hour ? Carbon.Maps.Generators.WorldProgression.IsNightHour(hour) : null;
 
     /// <inheritdoc/>
-    public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => WorldActorCatalog.GetNpcSpec(archetypeId).Capabilities;
+    public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _npcs.Current.GetSpec(archetypeId).Capabilities;
 
     /// <summary>
     /// Counts perishable stacks down locally between server updates (ADR-016). The server stays authoritative: it

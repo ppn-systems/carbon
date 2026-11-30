@@ -26,6 +26,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
     /// <summary>Gets the equipped skill slots <c>CopyEquippedSkillSlots</c> serves.</summary>
     public ushort[] EquippedSkills { get; } = new ushort[CharacterProgressionState.MaxEquippedSkillSlots];
 
+    private readonly global::Carbon.Desktop.Abstractions.Configuration.SyncedSkillCatalog _defaultSkills = new();
+
     global::System.Boolean global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.IsAuthenticated => this.Inner.IsAuthenticated;
 
     global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.AuthOutcome> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.LoginAsync(global::System.String host, global::System.UInt16 tcpPort, global::System.String username, global::System.String password, global::System.Threading.CancellationToken ct) => this.Inner.LoginAsync(host, tcpPort, username, password, ct);
@@ -64,6 +66,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::Carbon.Desktop.Abstractions.Configuration.SyncedFoodCatalog global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.Foods => this.Inner.Foods;
 
     global::Carbon.Desktop.Abstractions.Configuration.SyncedProgressionConfig global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Progression => this.Inner.Progression;
+
+    global::Carbon.Desktop.Abstractions.Configuration.SyncedSkillCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Skills => this.Inner.Skills ?? _defaultSkills;
 
     global::Carbon.Maps.Streaming.ChunkWorld2D global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.ChunkWorld => this.Inner.ChunkWorld;
 

@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "npcs": [
+    {
+      "archetypeId": 201,
+      "name": "Village Guard",
+      "level": 10,
+      "radius": 8,
+      "capabilities": "TownGuard"
+    },
+    {
+      "archetypeId": 203,
+      "name": "Shrine Keeper",
+      "level": 12,
+      "radius": 8,
+      "capabilities": "Shrine"
+    },
+    {
+      "archetypeId": 204,
+      "name": "Master Blacksmith",
+      "level": 15,
+      "radius": 8.5,
+      "capabilities": "ForgeArtisan, Trader"
+    },
+    {
+      "archetypeId": 205,
+      "name": "Village Merchant",
+      "level": 8,
+      "radius": 8,
+      "capabilities": "Trader"
+    },
+    {
+      "archetypeId": 206,
+      "name": "General Trader",
+      "level": 8,
+      "radius": 8,
+      "capabilities": "Trader"
+    },
+    {
+      "archetypeId": 207,
+      "name": "Ore Broker",
+      "level": 10,
+      "radius": 8,
+      "capabilities": "Trader"
+    },
+    {
+      "archetypeId": 208,
+      "name": "Food Provisioner",
+      "level": 8,
+      "radius": 8,
+      "capabilities": "Trader"
+    },
+    {
+      "archetypeId": 209,
+      "name": "Scroll Merchant",
+      "level": 12,
+      "radius": 8,
+      "capabilities": "Trader"
+    }
+  ]
+}

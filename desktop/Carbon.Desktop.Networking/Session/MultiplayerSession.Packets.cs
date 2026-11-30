@@ -461,7 +461,7 @@ public sealed partial class MultiplayerSession
             enter,
             (level, prog) => (
                 progression?.GetUnspentStatPoints(level, prog) ?? 0,
-                CharacterProgressionPolicy.GetUnspentSkillPoints(level, prog)),
+                _skills.Current.GetUnspentSkillPoints(level, prog)),
             resetNeedsAndWallet);
         _remoteViewsDirty = true;
         _cachedRemoteViews = [];
@@ -474,11 +474,11 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc />
-    public int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => CharacterProgressionPolicy.GetUpgradeCost(currentRank, isPassive);
+    public int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => SkillRules.GetUpgradeCost(currentRank, isPassive);
 
     /// <inheritdoc/>
     public bool CanUpgradeSkill(SkillDefinition skill, byte currentRank, out int cost) =>
-        CharacterProgressionPolicy.CanUpgradeSkill(skill, currentRank, this.LocalPlayerLevel, this.LocalUnspentSkillPoints, out cost);
+        SkillRules.CanUpgradeSkill(skill, currentRank, this.LocalPlayerLevel, this.LocalUnspentSkillPoints, out cost);
 
     private void ApplyReconnectedWorldState(CharacterEnterWorld enter)
     {
@@ -877,7 +877,7 @@ public sealed partial class MultiplayerSession
 
         RemoteEntityState state = RemoteEntityState.FromSpawn(
             pkt,
-            _entityNames.Resolve(pkt.Kind, pkt.ArchetypeId, pkt.LootCurrency, pkt.Kind == EntityKind.Npc ? WorldActorCatalog.GetNpcSpec(pkt.ArchetypeId).Name : null));
+            _entityNames.Resolve(pkt.Kind, pkt.ArchetypeId, pkt.LootCurrency, pkt.Kind == EntityKind.Npc ? _npcs.Current.GetSpec(pkt.ArchetypeId).Name : null));
 
         lock (_worldGate)
         {
@@ -1016,11 +1016,11 @@ public sealed partial class MultiplayerSession
                 }
                 else if (AbilityInputEncoding.TryDecodeMonsterMeleeCast(pkt.AbilitySlot, out _))
                 {
-                    caster.ActiveActionKind = caster.ArchetypeId is WorldActorCatalog.RockGolem or WorldActorCatalog.CrimsonDemon
+                    caster.ActiveActionKind = caster.ArchetypeId is 102 or 107
                         ? ActionAnimationKind.MonsterHeavySlam
                         : ActionAnimationKind.MonsterStrike;
                 }
-                else if (SkillCatalog.Skills.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef))
+                else if (_skills.Current.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef))
                 {
                     caster.ActiveActionKind = MapSkillAnimKind(skillDef.AnimArchetype);
                     Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : caster.FacingDir;

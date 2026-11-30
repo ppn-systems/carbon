@@ -51,6 +51,8 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public SyncedProgressionConfig Progression { get; } = new();
 
+    public SyncedSkillCatalog Skills { get; } = new();
+
     public ItemSlot this[int slot]
     {
         get => _slots[slot];

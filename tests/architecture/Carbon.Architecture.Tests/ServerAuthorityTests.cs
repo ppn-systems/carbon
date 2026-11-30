@@ -57,22 +57,14 @@ public sealed partial class ServerAuthorityTests
         // Remove entries as config sync replaces each usage.
         "desktop/Carbon.Desktop.Networking/World/MapMutationApplier.cs|ToolUsagePolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Actions.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Actions.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Auth.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|CharacterProgressionPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|WorldActorCatalog",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldActorCatalog",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldProgression",
         "desktop/Carbon.Desktop.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop.Rendering/Hud/Crafting/ForgeAnvilModalWidget.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Rendering/Hud/Inventory/HotbarWidget.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Rendering/Hud/Inventory/InventoryModalWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/Character/PlayerModalTabs.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.Rendering/Hud/Character/SkillBarWidget.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Rendering/VectorArt/Characters/ModularCharacterOverlays.cs|StarterGameCatalog",
-        "desktop/Carbon.Desktop/Capture/ArtShowcaseRunner.cs|WorldActorCatalog",
         // MOVED, not new: extracted from CharacterSelectScene.cs into HeroStagePreview.cs during Wave 1 SRP refactor.
         "desktop/Carbon.Desktop/Menu/Forms/HeroStagePreview.cs|StarterGameCatalog",
 

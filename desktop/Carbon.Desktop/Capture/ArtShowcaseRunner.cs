@@ -37,44 +37,44 @@ internal static class ArtShowcaseRunner
     // ADR-032 D14 water creatures, from the shore to the abyss: (archetype, attack clip, name, habitat).
     private static readonly (ushort ArchetypeId, string AttackClip, string Name, string Habitat)[] s_waterLineup =
     [
-        (WorldActorCatalog.ShoreCrab, "attack", "Shore Crab", "Shore - Medium"),
-        (WorldActorCatalog.PiranhaSlime, "attack_leap", "Piranha Slime", "Shallow - Deep"),
-        (WorldActorCatalog.DriftJelly, "attack_spell", "Drift Jelly", "Medium - Deep"),
-        (WorldActorCatalog.AbyssEel, "attack_leap", "Abyss Eel", "Deep - Abyss"),
-        (WorldActorCatalog.AbyssLeviathan, "attack_spell", "Abyss Leviathan", "Boss - Abyss lair"),
+        (110, "attack", "Shore Crab", "Shore - Medium"),
+        (111, "attack_leap", "Piranha Slime", "Shallow - Deep"),
+        (112, "attack_spell", "Drift Jelly", "Medium - Deep"),
+        (113, "attack_leap", "Abyss Eel", "Deep - Abyss"),
+        (114, "attack_spell", "Abyss Leviathan", "Boss - Abyss lair"),
     ];
 
     private static readonly (ushort ArchetypeId, string AttackClip, ActionAnimationKind VfxKind)[] s_monsterLineup =
     [
-        (WorldActorCatalog.WildSlime, "attack_leap", ActionAnimationKind.MonsterStrike),
-        (WorldActorCatalog.FrostWolf, "attack_leap", ActionAnimationKind.MonsterStrike),
-        (WorldActorCatalog.SkeletonArcher, "attack_bow", ActionAnimationKind.MonsterBowShot),
-        (WorldActorCatalog.RockGolem, "attack_slam", ActionAnimationKind.MonsterHeavySlam),
-        (WorldActorCatalog.AshWraith, "attack_spell", ActionAnimationKind.MonsterSpellCast),
-        (WorldActorCatalog.OrcShaman, "attack_cast", ActionAnimationKind.MonsterSpellCast),
-        (WorldActorCatalog.CrimsonDemon, "attack_slam", ActionAnimationKind.MonsterHeavySlam),
+        (101, "attack_leap", ActionAnimationKind.MonsterStrike),
+        (103, "attack_leap", ActionAnimationKind.MonsterStrike),
+        (105, "attack_bow", ActionAnimationKind.MonsterBowShot),
+        (102, "attack_slam", ActionAnimationKind.MonsterHeavySlam),
+        (104, "attack_spell", ActionAnimationKind.MonsterSpellCast),
+        (106, "attack_cast", ActionAnimationKind.MonsterSpellCast),
+        (107, "attack_slam", ActionAnimationKind.MonsterHeavySlam),
     ];
 
     // (archetype, attack kind, shape, area radius, half-angle degrees, label): one filmstrip row per monster attack.
     private static readonly (ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, string Label)[] s_attackLineup =
     [
-        (WorldActorCatalog.WildSlime, AttackKind.Leap, AttackAreaShape.Circle, 26f, 0f, "Wild Slime - Leap"),
-        (WorldActorCatalog.WildSlime, AttackKind.Melee, AttackAreaShape.Cone, 22f, 50f, "Wild Slime - Bite"),
-        (WorldActorCatalog.FrostWolf, AttackKind.Leap, AttackAreaShape.Circle, 22f, 0f, "Frost Wolf - Pounce"),
-        (WorldActorCatalog.SkeletonArcher, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Skeleton - Bow Shot"),
-        (WorldActorCatalog.RockGolem, AttackKind.Melee, AttackAreaShape.Cone, 34f, 80f, "Rock Golem - Slam"),
-        (WorldActorCatalog.AshWraith, AttackKind.Spell, AttackAreaShape.Circle, 40f, 0f, "Ash Wraith - Eruption"),
-        (WorldActorCatalog.OrcShaman, AttackKind.Spell, AttackAreaShape.Cone, 60f, 30f, "Orc Shaman - Hex Cone"),
-        (WorldActorCatalog.OrcShaman, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Orc Shaman - Bolt"),
-        (WorldActorCatalog.CrimsonDemon, AttackKind.Leap, AttackAreaShape.Circle, 36f, 0f, "Crimson Demon - Leap"),
+        (101, AttackKind.Leap, AttackAreaShape.Circle, 26f, 0f, "Wild Slime - Leap"),
+        (101, AttackKind.Melee, AttackAreaShape.Cone, 22f, 50f, "Wild Slime - Bite"),
+        (103, AttackKind.Leap, AttackAreaShape.Circle, 22f, 0f, "Frost Wolf - Pounce"),
+        (105, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Skeleton - Bow Shot"),
+        (102, AttackKind.Melee, AttackAreaShape.Cone, 34f, 80f, "Rock Golem - Slam"),
+        (104, AttackKind.Spell, AttackAreaShape.Circle, 40f, 0f, "Ash Wraith - Eruption"),
+        (106, AttackKind.Spell, AttackAreaShape.Cone, 60f, 30f, "Orc Shaman - Hex Cone"),
+        (106, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Orc Shaman - Bolt"),
+        (107, AttackKind.Leap, AttackAreaShape.Circle, 36f, 0f, "Crimson Demon - Leap"),
     ];
 
     // ADR-032 D15: the abyss boss's three telegraphed patterns.
     private static readonly (ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, string Label)[] s_bossAttackLineup =
     [
-        (WorldActorCatalog.AbyssLeviathan, AttackKind.Spell, AttackAreaShape.Circle, 72f, 0f, "Leviathan - Tidal Crush"),
-        (WorldActorCatalog.AbyssLeviathan, AttackKind.Leap, AttackAreaShape.Circle, 46f, 0f, "Leviathan - Abyssal Lunge"),
-        (WorldActorCatalog.AbyssLeviathan, AttackKind.Melee, AttackAreaShape.Cone, 58f, 120f, "Leviathan - Tail Sweep"),
+        (114, AttackKind.Spell, AttackAreaShape.Circle, 72f, 0f, "Leviathan - Tidal Crush"),
+        (114, AttackKind.Leap, AttackAreaShape.Circle, 46f, 0f, "Leviathan - Abyssal Lunge"),
+        (114, AttackKind.Melee, AttackAreaShape.Cone, 58f, 120f, "Leviathan - Tail Sweep"),
     ];
 
     // (phase, progress) samples rendered left to right in each filmstrip row.
@@ -198,10 +198,10 @@ internal static class ArtShowcaseRunner
             for (int i = 0; i < s_monsterLineup.Length; i++)
             {
                 (ushort archId, string atkClip, _) = s_monsterLineup[i];
-                MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(archId);
+                _ = art.TryGetMonster(archId, out CompiledVectorRig? rig);
                 float cx = 96f + (i * 176f);
-                sprites.DrawOutlinedString(font, spec.Name, new Vector2(cx - 52f, 294f), white, black, 1, 1.0f);
-                sprites.DrawOutlinedString(font, $"Drop: {itemRules.GetDisplayName(spec.DropItemId)}", new Vector2(cx - 56f, 316f), gold, black, 1, 0.85f);
+                sprites.DrawOutlinedString(font, rig?.Title ?? $"#{archId}", new Vector2(cx - 52f, 294f), white, black, 1, 1.0f);
+                sprites.DrawOutlinedString(font, rig?.Subtitle ?? string.Empty, new Vector2(cx - 56f, 316f), gold, black, 1, 0.85f);
                 sprites.DrawOutlinedString(font, $"Clip: {atkClip}", new Vector2(cx - 48f, 580f), new ColorRgba(125, 211, 252, 255), black, 1, 0.9f);
             }
 
@@ -262,15 +262,15 @@ internal static class ArtShowcaseRunner
 
     private static readonly ushort[] s_dayNightLineup =
     [
-        WorldActorCatalog.WildSlime,
-        WorldActorCatalog.SlimeKing,
-        WorldActorCatalog.OrcShaman,
-        WorldActorCatalog.OrcWarlord,
-        WorldActorCatalog.FrostWolf,
-        WorldActorCatalog.SkeletonArcher,
-        WorldActorCatalog.RockGolem,
-        WorldActorCatalog.AshWraith,
-        WorldActorCatalog.CrimsonDemon,
+        101,
+        109,
+        106,
+        108,
+        103,
+        105,
+        102,
+        104,
+        107,
     ];
 
     private static void RenderDayNightEliteSheet(

@@ -185,7 +185,7 @@ internal static class PlayerModalTabs
 
     public static bool HasClassSkills(IWorldCombatView world, List<SkillDefinition> scratch)
     {
-        SkillCatalog.CollectCharacterSkills(
+        world.Skills.Current.CollectCharacterSkills(
             world.LocalPlayerClass,
             world.LocalCharacterTraits,
             world.LocalUnlockedSkillMask,

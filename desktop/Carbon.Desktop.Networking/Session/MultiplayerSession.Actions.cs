@@ -118,7 +118,7 @@ public sealed partial class MultiplayerSession
                     return false;
                 }
 
-                if (!SkillCatalog.Skills.TryGet(archetype.UnlocksSkillId, out SkillDefinition? scrollSkill) ||
+                if (!_skills.Current.TryGet(archetype.UnlocksSkillId, out SkillDefinition? scrollSkill) ||
                     scrollSkill is null ||
                     !scrollSkill.IsAllowedForRace(this.LocalPlayerRaceId) ||
                     playerLevel < scrollSkill.MinLevel)
@@ -238,7 +238,7 @@ public sealed partial class MultiplayerSession
     {
         if (!this.IsReady ||
             _tcpSession is not { IsConnected: true } ||
-            !SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef))
+            !_skills.Current.TryGet(skillId, out SkillDefinition? skillDef))
         {
             return false;
         }
@@ -252,7 +252,7 @@ public sealed partial class MultiplayerSession
         float actionLock;
         lock (_worldGate)
         {
-            raceAllowed = SkillCatalog.CanRaceAccessSkill(skillDef, this.LocalPlayerRaceId, _local.Level, _local.Class, _local.Traits, _local.Progression.UnlockedSkillMask);
+            raceAllowed = SkillRules.CanRaceAccessSkill(skillDef, this.LocalPlayerRaceId, _local.Level, _local.Class, _local.Traits, _local.Progression.UnlockedSkillMask);
             rank = _local.Progression.GetSkillRank(skillId);
             currentMana = _local.Mana;
             maxMana = _local.MaxMana;
@@ -369,7 +369,7 @@ public sealed partial class MultiplayerSession
         float rotation = skillDef.EffectKind is SkillEffectKind.ArcStrike or SkillEffectKind.ProjectileVolley or SkillEffectKind.DashStrike
             ? MathF.Atan2(aimDir.Y, aimDir.X)
             : 0f;
-        if (skillDef.Id == SkillCatalog.WhirlwindId)
+        if (skillDef.Id == SkillRules.WhirlwindId)
         {
             rotation = 0f;
         }
@@ -402,7 +402,7 @@ public sealed partial class MultiplayerSession
             FollowEntityId: follow && !followLocal ? followEntityId : 0UL,
             FollowLocalPlayer: follow && followLocal));
 
-        if (tier >= 2 && skillDef.EffectKind is SkillEffectKind.GroundNova or SkillEffectKind.ArcStrike && skillDef.Id != SkillCatalog.WhirlwindId)
+        if (tier >= 2 && skillDef.EffectKind is SkillEffectKind.GroundNova or SkillEffectKind.ArcStrike && skillDef.Id != SkillRules.WhirlwindId)
         {
             _vfxEvents.Add(new WorldVfxEvent(
                 VfxClipId.ChargeUpSmall,

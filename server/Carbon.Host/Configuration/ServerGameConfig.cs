@@ -13,6 +13,7 @@ using Carbon.Configuration.Catalog;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Economy;
+using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Items.Races;
@@ -82,6 +83,8 @@ internal sealed record ServerGameConfig(
 
             PropRegrowthRules props = PropRegrowthRules.LoadFromJson(Read(catalog, PropRegrowthRules.DocumentName + ".json"));
             RaceCatalog races = RaceCatalog.LoadFromJson(Read(catalog, RaceCatalog.DocumentName + ".json"));
+            _ = SkillRules.LoadFromJson(Read(catalog, SkillRules.DocumentName + ".json"));
+            _ = NpcRules.LoadFromJson(Read(catalog, NpcRules.DocumentName + ".json"));
             return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or ArgumentException or FormatException)
