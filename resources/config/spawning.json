@@ -119,7 +119,7 @@
       "biome": "AncientForest",
       "entries": [
         {
-          "monster": "moss_treant",
+          "monster": "moss_warden",
           "weight": 70,
           "nightWeight": 70
         },
@@ -154,7 +154,7 @@
           "nightWeight": 90
         },
         {
-          "monster": "moss_treant",
+          "monster": "moss_warden",
           "weight": 45,
           "nightWeight": 45
         },
@@ -279,11 +279,11 @@
       "entries": [
         {
           "monster": "rock_golem",
-          "weight": 50
+          "weight": 25
         },
         {
           "monster": "dune_scorpion",
-          "weight": 35,
+          "weight": 45,
           "nightWeight": 30
         },
         {
@@ -297,7 +297,7 @@
         },
         {
           "monster": "cinder_salamander",
-          "weight": 20,
+          "weight": 30,
           "nightWeight": 30
         },
         {
@@ -317,6 +317,10 @@
         {
           "monster": "frost_wolf",
           "weight": 100
+        },
+        {
+          "monster": "storm_harpy",
+          "weight": 40
         },
         {
           "monster": "wild_slime",
@@ -377,15 +381,6 @@
           "monster": "death_knight",
           "weight": 15,
           "nightWeight": 25
-        }
-      ]
-    },
-    {
-      "biome": "SkyAbyss",
-      "entries": [
-        {
-          "monster": "storm_harpy",
-          "weight": 100
         }
       ]
     }
