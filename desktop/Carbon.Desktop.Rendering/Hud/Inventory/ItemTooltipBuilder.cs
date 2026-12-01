@@ -78,7 +78,7 @@ internal sealed class ItemTooltipBuilder
 
         ItemRules rules = items.Rules;
         byte upg = ItemEnhancementPolicy.GetUpgradeLevel(in slot);
-        float mult = ItemEnhancementPolicy.GetStatMultiplier(upg);
+        float mult = ItemEnhancementPolicy.GetStatMultiplier(rules, upg);
         _ = rules.ItemCatalog.TryGet(slot.ItemId, out ItemCatalogEntry? entry);
         ItemRarity rarity = entry?.Rarity ?? ItemRarity.Common;
         string name = entry is null ? rules.GetDisplayName(slot.ItemId) : GameText.ItemName(entry.Code, rules.GetDisplayName(slot.ItemId));
@@ -148,7 +148,7 @@ internal sealed class ItemTooltipBuilder
 
             if (def.MaxDurability > 0f)
             {
-                float max = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(def, upg));
+                float max = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, upg));
                 string text = GameText.Format("tooltip.durability", Num("value", slot.Durability), Num("max", max));
                 DurabilityBand band = rules.Repair.GetDurabilityBand(slot.Durability, max);
                 output.Add(new ItemTooltipLine(text, band == DurabilityBand.Healthy ? UiPalette.TextMuted : DurabilityBarStyle.GetFill(rules.Repair, slot.Durability, max), GameFontRole.Numeric));

@@ -42,7 +42,7 @@ public static class ToolUsagePolicy
     public static CombatStrikeEvaluation EvaluateCombatStrike(ItemRules rules, in ItemSlot slot)
     {
         ArgumentNullException.ThrowIfNull(rules);
-        float upgradeMult = ItemEnhancementPolicy.GetStatMultiplier(ItemEnhancementPolicy.GetUpgradeLevel(in slot));
+        float upgradeMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
         float enchantMult = 1f + (rules.Enchantments.SumEffect(in slot, EnchantEffect.WeaponDamagePercent) * 0.01f);
         float baseDamage = rules.GetWeaponBaseDamage(slot.ItemId) * upgradeMult * enchantMult;
         if (slot.IsEmpty || !rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) || def.MaxDurability <= 0f)
@@ -73,7 +73,7 @@ public static class ToolUsagePolicy
         ItemArchetype? def = null;
         bool hasDef = !slot.IsEmpty && rules.Items.TryGet(slot.ItemId, out def);
         bool isDurabilityTool = hasDef && def is not null && def.MaxDurability > 0f;
-        float upgradeMult = ItemEnhancementPolicy.GetStatMultiplier(ItemEnhancementPolicy.GetUpgradeLevel(in slot));
+        float upgradeMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
 
         // Bare hands: anything up to tier 1 flora comes down, trees only slowly (a fresh character starts with nothing).
         if (slot.IsEmpty && targetKind == ToolTargetKind.Flora && propRequiredTier > 0 && propRequiredTier <= BareHandFloraTier)
@@ -139,7 +139,7 @@ public static class ToolUsagePolicy
             return new PropStrikeEvaluation(bareHandDamage, 0, 0f, ToolStrikeOutcome.Optimal);
         }
 
-        float upgradeMult = ItemEnhancementPolicy.GetStatMultiplier(ItemEnhancementPolicy.GetUpgradeLevel(in slot));
+        float upgradeMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
         float wear = def.MaxDurability > 0f ? 1.0f : 0f;
         if (def.Category == ItemCategory.Weapon)
         {

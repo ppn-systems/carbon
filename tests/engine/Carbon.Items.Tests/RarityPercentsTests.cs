@@ -6,7 +6,6 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Enhancement;
 using Carbon.Items.Repair;
 using FluentAssertions;
 using Xunit;
@@ -14,49 +13,14 @@ using Xunit;
 namespace Carbon.Items.Tests;
 
 /// <summary>
-/// Per-rarity fee percents in <c>enhancement.json</c> (<c>goldRarityPercent</c>) and <c>repair.json</c>
-/// (<c>blacksmithFee.rarityPercent</c>): which rarity reads which value, the 100 % default for a missing block or an
-/// unknown rarity, and the rejection of negative values. Pinned against the tables before both moved onto the shared
-/// <c>RarityPercents</c> record (audit round 3, DUP-14). Fees are worked out by hand from the shipped numbers.
+/// Per-rarity fee percents in <c>repair.json</c> (<c>blacksmithFee.rarityPercent</c>): which rarity reads which value and
+/// the rejection of negative values, on the shared <c>RarityPercents</c> record (audit round 3, DUP-14). Forge fees scale
+/// by item tier instead (ADR-024, prompt #19). Fees are worked out by hand from the shipped numbers.
 /// </summary>
 public sealed class RarityPercentsTests
 {
     private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
-    private static readonly string s_enhancementJson = ItemRules.ReadShippedDocument("enhancement.json");
     private static readonly string s_repairJson = ItemRules.ReadShippedDocument("repair.json");
-
-    [Theory]
-    [InlineData(ItemRarity.Common, 20L)] // level 0 costs 20 gold; common 100 %
-    [InlineData(ItemRarity.Uncommon, 30L)] // 150 %
-    [InlineData(ItemRarity.Rare, 50L)] // 250 %
-    [InlineData(ItemRarity.Epic, 80L)] // 400 %
-    [InlineData(ItemRarity.Legendary, 140L)] // 700 %
-    [InlineData((ItemRarity)99, 20L)] // unknown rarity: 100 %
-    public void GetGoldFee_ShippedTableLevelZero_ScalesByTheRaritysOwnPercent(ItemRarity rarity, long expected)
-    {
-        s_rules.Enhancement.TryGetStep(0, out EnhancementStep? step).Should().BeTrue();
-
-        s_rules.Enhancement.GetGoldFee(step!, rarity).Should().Be(expected);
-    }
-
-    [Fact]
-    public void GetGoldFee_NoGoldRarityPercentBlock_ChargesTheBaseGoldForEveryRarity()
-    {
-        string json = Replace(s_enhancementJson, "\"goldRarityPercent\": {\n    \"common\": 100,\n    \"uncommon\": 150,\n    \"rare\": 250,\n    \"epic\": 400,\n    \"legendary\": 700\n  },\n", string.Empty);
-        EnhancementTable table = EnhancementTable.LoadFromJson(json, s_rules.ItemCatalog);
-        table.TryGetStep(0, out EnhancementStep? step).Should().BeTrue();
-
-        table.GetGoldFee(step!, ItemRarity.Legendary).Should().Be(20L, "a missing block means 100 % for every rarity");
-    }
-
-    [Fact]
-    public void LoadFromJson_NegativeGoldRarityPercent_IsRejectedWithTheFieldName()
-    {
-        string json = Replace(s_enhancementJson, "\"epic\": 400", "\"epic\": -1");
-
-        FluentActions.Invoking(() => EnhancementTable.LoadFromJson(json, s_rules.ItemCatalog))
-            .Should().Throw<InvalidDataException>().WithMessage("enhancement.json goldRarityPercent values must not be negative.");
-    }
 
     [Theory]
     [InlineData("\"uncommon\": 100", "\"uncommon\": 200", "iron_sword", 33L)] // iron sword is uncommon: its fee follows uncommon
@@ -68,7 +32,7 @@ public sealed class RarityPercentsTests
         ArgumentNullException.ThrowIfNull(find);
         ArgumentNullException.ThrowIfNull(replace);
         ArgumentNullException.ThrowIfNull(code);
-        RepairTable table = RepairTable.LoadFromJson(Replace(s_repairJson, find, replace), s_rules.ItemCatalog);
+        RepairTable table = RepairTable.LoadFromJson(Replace(s_repairJson, find, replace), s_rules.ItemCatalog, s_rules.Enhancement);
 
         Quote(table, code).GoldFee.Should().Be(expectedFee);
     }
@@ -85,7 +49,7 @@ public sealed class RarityPercentsTests
     {
         string json = Replace(s_repairJson, "\"legendary\": 400", "\"legendary\": -5");
 
-        FluentActions.Invoking(() => RepairTable.LoadFromJson(json, s_rules.ItemCatalog))
+        FluentActions.Invoking(() => RepairTable.LoadFromJson(json, s_rules.ItemCatalog, s_rules.Enhancement))
             .Should().Throw<InvalidDataException>().WithMessage("repair.json blacksmithFee values must not be negative.");
     }
 

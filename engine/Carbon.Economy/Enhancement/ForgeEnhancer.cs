@@ -92,7 +92,7 @@ public static class ForgeEnhancer
             return ForgeAttempt.Rejected(OpStatus.Conflict);
         }
 
-        long fee = ItemEnhancementPolicy.GetGoldFee(rules, in target, step);
+        long fee = step.Gold;
         if (!wallet.CanAfford(CurrencyKind.Gold, fee))
         {
             return ForgeAttempt.Rejected(OpStatus.Conflict);
@@ -138,7 +138,7 @@ public static class ForgeEnhancer
             case EnhancementOutcome.Success:
             case EnhancementOutcome.Downgrade:
                 float maxDurability = rules.Items.TryGet(target.ItemId, out ItemArchetype? def)
-                    ? ItemEnhancementPolicy.GetEffectiveMaxDurability(def, next)
+                    ? ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, next)
                     : target.Durability;
 
                 // A success restores the item to its new, higher maximum; a downgrade only caps it at the lower one.

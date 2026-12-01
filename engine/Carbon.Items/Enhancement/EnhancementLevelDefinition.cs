@@ -23,9 +23,15 @@ public sealed record EnhancementLevelDefinition
     /// <summary>Gets or sets the destroy weight, per mille.</summary>
     public int Destroy { get; set; }
 
-    /// <summary>Gets or sets the base gold fee (scaled by rarity).</summary>
+    /// <summary>Gets or sets the gold fee of a tier-1 item (times the tier's <c>goldMultiplier</c>).</summary>
     public long Gold { get; set; }
 
-    /// <summary>Gets or sets the materials spent on every attempt.</summary>
+    /// <summary>Gets or sets how many of the item tier's ingots every attempt spends.</summary>
+    public int Ingots { get; set; }
+
+    /// <summary>Gets or sets how many of the item tier's catalysts every attempt spends (0 below the top levels).</summary>
+    public int Catalysts { get; set; }
+
+    /// <summary>Gets or sets the tier-independent materials spent on every attempt.</summary>
     public IReadOnlyList<RecipeItemAmount> Materials { get; set; } = [];
 }

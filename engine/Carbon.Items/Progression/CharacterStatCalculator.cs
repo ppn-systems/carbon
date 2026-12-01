@@ -70,7 +70,7 @@ public static class CharacterStatCalculator
                 continue;
             }
 
-            float upgMult = ItemEnhancementPolicy.GetStatMultiplier(ItemEnhancementPolicy.GetUpgradeLevel(in armor));
+            float upgMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in armor));
             hp += rules.GetArmorBonusHealth(armor.ItemId) * upgMult;
             mp += rules.GetArmorBonusMana(armor.ItemId) * upgMult;
             def += rules.GetArmorDefense(armor.ItemId) * upgMult * (1f + (enchants.SumEffect(in armor, EnchantEffect.ArmorPercent) * 0.01f));
@@ -85,7 +85,7 @@ public static class CharacterStatCalculator
                 heldDef.Category == ItemCategory.Weapon &&
                 level >= heldDef.RequiredLevel)
             {
-                float upgMult = ItemEnhancementPolicy.GetStatMultiplier(ItemEnhancementPolicy.GetUpgradeLevel(in held));
+                float upgMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in held));
                 hp += MathF.Max(0f, heldDef.BonusHealth) * upgMult;
                 mp += MathF.Max(0f, heldDef.BonusMana) * upgMult;
                 def += MathF.Max(0f, heldDef.ArmorDefense) * upgMult;

@@ -66,7 +66,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(def, slot.UpgradeLevel);
+        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_itemRules, def, slot.UpgradeLevel);
         if (slot.Durability >= max)
         {
             return;

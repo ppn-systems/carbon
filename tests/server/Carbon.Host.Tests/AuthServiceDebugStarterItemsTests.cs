@@ -45,7 +45,7 @@ public sealed class AuthServiceDebugStarterItemsTests
             if (slot.ItemId == StarterGameCatalog.IronSword && slot.UpgradeLevel == 9)
             {
                 found = true;
-                slot.Durability.Should().Be(ItemEnhancementPolicy.GetEffectiveMaxDurability(sword!, 9));
+                slot.Durability.Should().Be(ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, sword!, 9));
             }
         }
 

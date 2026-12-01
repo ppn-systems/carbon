@@ -104,12 +104,12 @@ public sealed class RepairTableTests
     [Fact]
     public void TryQuoteFull_EnhancedSword_RepairsToTheEnhancedMaximum()
     {
-        // +5 iron sword: 200 × 1.5 = 300 max; at 200 it is a third worn (4 steps).
-        Table.TryQuoteFull(Item("iron_sword", 200f, level: 5), RepairVenue.Station, out RepairQuote quote).Should().Be(RepairError.None);
+        // +5 iron sword: 200 × 1.25 = 250 max (enhancement.json durability curve); at 150 it is 40 % worn (4 steps).
+        Table.TryQuoteFull(Item("iron_sword", 150f, level: 5), RepairVenue.Station, out RepairQuote quote).Should().Be(RepairError.None);
 
-        quote.MaxDurability.Should().Be(300f);
+        quote.MaxDurability.Should().Be(250f);
         quote.StepsNeeded.Should().Be(4);
-        quote.NewDurability.Should().Be(300f);
+        quote.NewDurability.Should().Be(250f);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public sealed class RepairTableTests
         int at = s_shippedJson.IndexOf(find, StringComparison.Ordinal);
         string broken = string.Concat(s_shippedJson.AsSpan(0, at), replace, s_shippedJson.AsSpan(at + find.Length));
 
-        Action load = () => RepairTable.LoadFromJson(broken, s_rules.ItemCatalog);
+        Action load = () => RepairTable.LoadFromJson(broken, s_rules.ItemCatalog, s_rules.Enhancement);
 
         load.Should().Throw<InvalidDataException>(because);
     }

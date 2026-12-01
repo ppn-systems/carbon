@@ -122,7 +122,7 @@ public sealed class GameEconomy
         EconomyConfig config = EconomyConfig.LoadFromJson(economyJson);
         LootCatalog loot = LootCatalog.LoadFromJson(lootJson, items, config);
         EnhancementTable enhancement = EnhancementTable.LoadFromJson(enhancementJson, items);
-        RepairTable repair = RepairTable.LoadFromJson(repairJson, items);
+        RepairTable repair = RepairTable.LoadFromJson(repairJson, items, enhancement);
         TraderCatalog? traders = tradersJson is null ? null : TraderCatalog.LoadFromJson(tradersJson, items, config);
         EnchantmentCatalog enchantments = EnchantmentCatalog.LoadFromJson(enchantmentsJson ?? ItemRules.ReadShippedDocument(EnchantmentsFile), items);
         return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments);

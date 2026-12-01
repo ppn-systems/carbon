@@ -75,7 +75,7 @@ internal sealed class HotbarWidget
                 DurabilityBarStyle.IsCritical(
                     world.Items.Rules.Repair,
                     item.Durability,
-                    ItemEnhancementPolicy.GetEffectiveMaxDurability(borderDef, ItemEnhancementPolicy.GetUpgradeLevel(in item)));
+                    ItemEnhancementPolicy.GetEffectiveMaxDurability(world.Items.Rules, borderDef, ItemEnhancementPolicy.GetUpgradeLevel(in item)));
             ColorRgba border = active
                 ? UiPalette.BorderActive
                 : (aboutToBreak ? UiPalette.DangerBorder : UiPalette.BorderSubtle);
@@ -176,7 +176,7 @@ internal sealed class HotbarWidget
 
                 if (inventory.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? archetype) && archetype.MaxDurability > 0f)
                 {
-                    float effMaxDur = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(archetype, tierLevel));
+                    float effMaxDur = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(inventory.Items.Rules, archetype, tierLevel));
                     float frac = Math.Clamp(item.Durability / effMaxDur, 0f, 1f);
                     ColorRgba durColor = DurabilityBarStyle.GetFill(inventory.Items.Rules.Repair, item.Durability, effMaxDur);
                     batch.FillRectangle(new RectangleF(sx + 6f, sy + SlotSize - 7f, SlotSize - 12f, 3f), new ColorRgba(8, 10, 14, 240));
@@ -193,7 +193,7 @@ internal sealed class HotbarWidget
                 float slotX = startX + (hoveredSlot * (SlotSize + Gap));
                 float tipTopY = HotbarItemTooltip.ComputeTopY(combat, viewportWidth, viewportHeight, barsY - 10f, slotX, SlotSize);
                 float effMaxDur = inventory.Items.Rules.Items.TryGet(hItem.ItemId, out ItemArchetype? archetype) && archetype.MaxDurability > 0f
-                    ? MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(archetype, ItemEnhancementPolicy.GetUpgradeLevel(in hItem)))
+                    ? MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(inventory.Items.Rules, archetype, ItemEnhancementPolicy.GetUpgradeLevel(in hItem)))
                     : 0f;
                 HotbarItemTooltip.DrawGeometry(batch, inventory, art, slotX, SlotSize, tipTopY, viewportWidth, in hItem, effMaxDur);
             }
@@ -259,7 +259,7 @@ internal sealed class HotbarWidget
                 float slotX = startX + (hoveredSlot * (SlotSize + Gap));
                 float tipTopY = HotbarItemTooltip.ComputeTopY(combat, viewportWidth, viewportHeight, barsY - 10f, slotX, SlotSize);
                 byte upg = ItemEnhancementPolicy.GetUpgradeLevel(in hItem);
-                float upgMult = ItemEnhancementPolicy.GetStatMultiplier(upg);
+                float upgMult = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, upg);
                 _tooltip.DrawText(spriteBatch, uiFont, inventory, slotX, SlotSize, tipTopY, viewportWidth, in hItem, upg, upgMult);
             }
         }

@@ -304,7 +304,7 @@ internal sealed class ForgeAnvilModalWidget
         bool canForge = !this.Vfx.IsActive &&
             step is not null &&
             HasMaterials(slots, step) &&
-            economy.LocalPlayerGold >= ItemEnhancementPolicy.GetGoldFee(inventory.Items.Rules, in target, step) &&
+            economy.LocalPlayerGold >= step.Gold &&
             economy.IsNearForgeStation();
 
         if (step is not null && step.IsRisky)
@@ -555,8 +555,8 @@ internal sealed class ForgeAnvilModalWidget
 
         if (ItemEnhancementPolicy.TryGetStep(inventory.Items.Rules, in target, out EnhancementStep? step))
         {
-            float multNow = ItemEnhancementPolicy.GetStatMultiplier(curLv);
-            float multNext = ItemEnhancementPolicy.GetStatMultiplier((byte)(curLv + 1));
+            float multNow = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, curLv);
+            float multNext = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, (byte)(curLv + 1));
             spriteBatch.DrawOutlinedString(
                 font,
                 $"+{curLv} -> +{curLv + 1}  ({(int)(multNow * 100)}% -> {(int)(multNext * 100)}%)",
@@ -593,7 +593,7 @@ internal sealed class ForgeAnvilModalWidget
                     1f);
             }
 
-            long fee = ItemEnhancementPolicy.GetGoldFee(inventory.Items.Rules, in target, step);
+            long fee = step.Gold;
             spriteBatch.DrawOutlinedString(
                 font,
                 GameText.Format("forge.fee", new TextArg("gold", fee)),

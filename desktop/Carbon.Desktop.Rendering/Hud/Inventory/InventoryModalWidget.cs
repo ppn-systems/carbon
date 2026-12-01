@@ -259,7 +259,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
                 if (world.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? def) && def.MaxDurability > 0f)
                 {
                     byte upg = ItemEnhancementPolicy.GetUpgradeLevel(in item);
-                    float effMax = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(def, upg));
+                    float effMax = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(world.Items.Rules, def, upg));
                     float frac = Math.Clamp(item.Durability / effMax, 0f, 1f);
                     ColorRgba dCol = DurabilityBarStyle.GetFill(world.Items.Rules.Repair, item.Durability, effMax);
                     float barW = rect.Width - (barInset * 2f);
