@@ -40,6 +40,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="Rank">Replicated monster elite/boss rank (ADR-048).</param>
 /// <param name="JumpHeight">Replicated vertical airborne height offset above ground (ADR-049).</param>
 /// <param name="SpawnAgeSeconds">Seconds since this entity first appeared in the Area of Interest; drives the spawn fade-in. Infinity means fully settled.</param>
+/// <param name="ArmorFx">Forge level and packed enchant glow of each worn armour piece of a player (ADR-055).</param>
 /// <param name="WeaponEnchantLines">Packed <c>EnchantGlow</c> (line count and dominant category) of the equipped weapon or loot drop, for its enchant aura.</param>
 public readonly record struct RemoteEntityView(
     ulong NetworkId,
@@ -72,4 +73,5 @@ public readonly record struct RemoteEntityView(
     MonsterRank Rank = MonsterRank.Normal,
     float JumpHeight = 0f,
     float SpawnAgeSeconds = float.PositiveInfinity,
-    byte WeaponEnchantLines = 0);
+    byte WeaponEnchantLines = 0,
+    RemoteArmorFx ArmorFx = default);

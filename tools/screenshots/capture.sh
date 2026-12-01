@@ -96,8 +96,24 @@ run_client() { # $1 = scenario name, $2 = client env words
         >"$WORK/$name.client.log" 2>&1
 }
 
+# A scenario whose client env holds CARBON_COMPANION=1 also logs a second client into the same world (ADR-055: other
+# players' armour effects); it walks off and stays until the observer's capture is done.
+run_companion() { # $1 = scenario name, $2 = client env words (without CARBON_COMPANION)
+    local name="$1" env_words="$2"
+    # shellcheck disable=SC2086
+    (cd "$(dirname "$CLIENT_DLL")" && env LIBGL_ALWAYS_SOFTWARE=1 \
+        CARBON_SERVER_HOST=127.0.0.1 CARBON_TCP_PORT="$BASE_PORT" CARBON_SEED="$SEED" \
+        CARBON_LANG="$CLIENT_LANG" CARBON_AUTO_LOGIN=1 CARBON_USERNAME="shots_${name}_b" CARBON_PASSWORD=carbon123 \
+        CARBON_ACCOUNT_FILE="$WORK/${name}_b.account.ini" CARBON_WINDOW_SIZE=640x360 \
+        $env_words \
+        timeout "$CLIENT_TIMEOUT" xvfb-run -a -s "-screen 0 640x360x24" dotnet "$CLIENT_DLL") \
+        >"$WORK/${name}_b.client.log" 2>&1 &
+    COMPANION_PID=$!
+}
+
 captured=0
 failed=()
+COMPANION_PID=""
 while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%%#*}"
     [[ -z "${line//[[:space:]]/}" ]] && continue
@@ -114,6 +130,12 @@ while IFS= read -r line || [[ -n "$line" ]]; do
         continue
     fi
 
+    if [[ "$client_env" == *CARBON_COMPANION=1* ]]; then
+        client_env="${client_env//CARBON_COMPANION=1/}"
+        run_companion "$name" "${COMPANION_ENV:-CARBON_AUTO_WALK=1,0}"
+        sleep "${COMPANION_HEAD_START:-6}"
+    fi
+
     if ! run_client "$name" "$client_env" || [[ ! -f "$OUT_DIR/$name.bmp" ]]; then
         echo "[capture] $name: client produced no capture, last log lines:" >&2
         tail -n 15 "$WORK/$name.client.log" >&2
@@ -121,6 +143,12 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     else
         grep -E "^\[(Focus|Terrain|Biome|FrameStats)\]" "$WORK/$name.client.log" | sed "s/^/    /" || true
         captured=$((captured + 1))
+    fi
+
+    if [[ -n "$COMPANION_PID" ]]; then
+        kill "$COMPANION_PID" 2>/dev/null || true
+        wait "$COMPANION_PID" 2>/dev/null || true
+        COMPANION_PID=""
     fi
 
     stop_server

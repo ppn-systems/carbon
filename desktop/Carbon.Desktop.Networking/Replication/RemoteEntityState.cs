@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Prediction.Remote;
 
@@ -47,6 +48,9 @@ internal sealed class RemoteEntityState
 
     /// <summary>Gets or sets the enchant line count of the equipped weapon or loot drop (ADR-052).</summary>
     public byte WeaponEnchantLines { get; set; }
+
+    /// <summary>Gets or sets the forge level and enchant glow of each worn armour piece (ADR-055).</summary>
+    public RemoteArmorFx ArmorFx { get; set; }
     public LootCurrency LootCurrency { get; init; }
     public ulong LootOwnerNetworkId { get; init; }
     public float LootProtectionRemaining { get; set; }
@@ -79,6 +83,9 @@ internal sealed class RemoteEntityState
         this.AttackAnimTimer = this.AttackAnimDuration;
     }
 
+    private static RemoteArmorFx ArmorFxOf(byte headLevel, byte headGlow, byte chestLevel, byte chestGlow, byte legsLevel, byte legsGlow, byte feetLevel, byte feetGlow) =>
+        new(headLevel, headGlow, chestLevel, chestGlow, legsLevel, legsGlow, feetLevel, feetGlow);
+
     public static RemoteEntityState FromSpawn(EntitySpawn pkt, string? nameKey) => new()
     {
         NetworkId = pkt.NetworkId,
@@ -102,6 +109,7 @@ internal sealed class RemoteEntityState
         LootCount = pkt.LootCount,
         WeaponUpgradeLevel = pkt.WeaponUpgradeLevel,
         WeaponEnchantLines = pkt.WeaponEnchantLines,
+        ArmorFx = ArmorFxOf(pkt.HeadUpgradeLevel, pkt.HeadEnchantGlow, pkt.ChestUpgradeLevel, pkt.ChestEnchantGlow, pkt.LegsUpgradeLevel, pkt.LegsEnchantGlow, pkt.FeetUpgradeLevel, pkt.FeetEnchantGlow),
         LootCurrency = pkt.LootCurrency,
         LootOwnerNetworkId = pkt.LootOwnerNetworkId,
         LootProtectionRemaining = pkt.LootProtectionMs / 1000f,
@@ -118,6 +126,7 @@ internal sealed class RemoteEntityState
         this.EquippedWeaponId = pkt.EquippedWeaponId;
         this.WeaponUpgradeLevel = pkt.WeaponUpgradeLevel;
         this.WeaponEnchantLines = pkt.WeaponEnchantLines;
+        this.ArmorFx = ArmorFxOf(pkt.HeadUpgradeLevel, pkt.HeadEnchantGlow, pkt.ChestUpgradeLevel, pkt.ChestEnchantGlow, pkt.LegsUpgradeLevel, pkt.LegsEnchantGlow, pkt.FeetUpgradeLevel, pkt.FeetEnchantGlow);
         this.Level = Math.Max((ushort)1, pkt.Level);
         if (pkt.MaxHealth > 0f)
         {

@@ -37,9 +37,8 @@ change to the wire protocol.
 - Remote held weapons and loot drops show the same aura colour as the owner's inventory, at no extra bytes.
 - An ADR-052 (v14) client would read the new byte as a count (`0x14` as 20). The v15 bump makes the login check refuse
   such a client, so the two meanings never meet on one connection.
-- Worn armour is not covered. Neither packet carries per-armour level or enchant data, so other players' armour shows no
-  forge or enchant effect. The local player's own armour does show both, from its inventory. Adding per-armour fields
-  would be a real layout change and needs its own ADR.
+- Worn armour was not covered by this ADR: neither packet carried per-armour level or enchant data. This limitation is
+  resolved by [ADR-055](ADR-055-armour-fx-replication.md), which appends eight per-armour bytes (wire version 16).
 
 ## Alternatives rejected
 

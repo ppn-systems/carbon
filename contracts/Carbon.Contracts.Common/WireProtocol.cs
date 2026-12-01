@@ -29,7 +29,8 @@ public static class WireProtocol
     /// the weapon's line count, and <c>EnchantItemRequest</c> (<c>0x40B8</c>) / <c>EnchantItemResult</c> (<c>0x40B9</c>) run the
     /// Enchanting panel. 15: <c>EntitySpawn.WeaponEnchantLines</c> and <c>EntityEquipmentChanged.WeaponEnchantLines</c> carry a
     /// packed enchant glow (line count in bits 0-2, dominant category in bits 4-6) instead of the bare line count; same byte,
-    /// same order, new meaning (ADR-054).
+    /// same order, new meaning (ADR-054). 16: <c>EntitySpawn</c> and <c>EntityEquipmentChanged</c> append the forge level and packed
+    /// enchant glow of each worn armour piece (head, chest, legs, feet; 8 bytes) so other players see the armour effects (ADR-055).
     /// </summary>
-    public const ushort Version = 15;
+    public const ushort Version = 16;
 }

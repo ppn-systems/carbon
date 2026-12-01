@@ -56,4 +56,36 @@ public sealed partial class EntityEquipmentChanged : PacketBase<EntityEquipmentC
     /// <summary>Packed <c>EnchantGlow</c> of the held weapon (lines <c>0..4</c> in bits 0-2, dominant category in bits 4-6) for its enchant aura (ADR-052, ADR-054).</summary>
     [SerializeOrder(9)]
     public byte WeaponEnchantLines { get; set; }
+
+    /// <summary>Forge level (<c>0..10</c>) of the worn head armour piece, for its forge sheen on other players (ADR-055).</summary>
+    [SerializeOrder(10)]
+    public byte HeadUpgradeLevel { get; set; }
+
+    /// <summary>Forge level (<c>0..10</c>) of the worn chest armour piece, for its forge sheen on other players (ADR-055).</summary>
+    [SerializeOrder(11)]
+    public byte ChestUpgradeLevel { get; set; }
+
+    /// <summary>Forge level (<c>0..10</c>) of the worn legs armour piece, for its forge sheen on other players (ADR-055).</summary>
+    [SerializeOrder(12)]
+    public byte LegsUpgradeLevel { get; set; }
+
+    /// <summary>Forge level (<c>0..10</c>) of the worn feet armour piece, for its forge sheen on other players (ADR-055).</summary>
+    [SerializeOrder(13)]
+    public byte FeetUpgradeLevel { get; set; }
+
+    /// <summary>Packed <c>EnchantGlow</c> of the worn head armour piece, for its enchant aura on other players (ADR-055).</summary>
+    [SerializeOrder(14)]
+    public byte HeadEnchantGlow { get; set; }
+
+    /// <summary>Packed <c>EnchantGlow</c> of the worn chest armour piece, for its enchant aura on other players (ADR-055).</summary>
+    [SerializeOrder(15)]
+    public byte ChestEnchantGlow { get; set; }
+
+    /// <summary>Packed <c>EnchantGlow</c> of the worn legs armour piece, for its enchant aura on other players (ADR-055).</summary>
+    [SerializeOrder(16)]
+    public byte LegsEnchantGlow { get; set; }
+
+    /// <summary>Packed <c>EnchantGlow</c> of the worn feet armour piece, for its enchant aura on other players (ADR-055).</summary>
+    [SerializeOrder(17)]
+    public byte FeetEnchantGlow { get; set; }
 }

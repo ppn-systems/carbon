@@ -16,6 +16,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Progression;
 using Carbon.Items.Races;
 using Carbon.Items.Serialization;
@@ -338,6 +339,12 @@ public sealed class AuthService : IAuthService, IDisposable
     /// </summary>
     public IReadOnlyList<int> DebugWornGearPercents { get; init; } = [];
 
+    /// <summary>Gets the forge level of the worn iron armour new characters start in (Debug host only, <c>CARBON_DEBUG_ARMOR_FX</c>, ADR-055).</summary>
+    public byte DebugArmorFxLevel { get; init; }
+
+    /// <summary>Gets the defense enchant lines on each worn armour piece new characters start with (see <see cref="DebugArmorFxLevel"/>).</summary>
+    public byte DebugArmorFxLines { get; init; }
+
     /// <inheritdoc/>
     public async Task<CharacterCreateOutcome> CreateCharacterAsync(
         Guid accountId,
@@ -381,6 +388,11 @@ public sealed class AuthService : IAuthService, IDisposable
         else if (this.DebugWornGearPercents.Count > 0)
         {
             WearGearTo(inv, this.DebugWornGearPercents);
+        }
+
+        if (this.DebugArmorFxLevel > 0 || this.DebugArmorFxLines > 0)
+        {
+            this.WearForgedArmor(inv);
         }
 
         DerivedCharacterStats stats = CharacterStatCalculator.Compute(
@@ -502,6 +514,49 @@ public sealed class AuthService : IAuthService, IDisposable
                     _ = failures.TryRemove(entry);
                 }
             }
+        }
+    }
+
+    private void WearForgedArmor(InventoryContainer inv)
+    {
+        ItemRules rules = _itemRules();
+        (int Slot, uint ItemId)[] pieces =
+        [
+            (PlayerInventoryLayout.HeadSlot, StarterGameCatalog.IronHelmet),
+            (PlayerInventoryLayout.ChestSlot, StarterGameCatalog.IronChestplate),
+            (PlayerInventoryLayout.LegsSlot, StarterGameCatalog.IronLeggings),
+            (PlayerInventoryLayout.FeetSlot, StarterGameCatalog.IronBoots),
+        ];
+        foreach ((int slotIndex, uint itemId) in pieces)
+        {
+            if (!rules.Items.TryGet(itemId, out ItemArchetype? def))
+            {
+                continue;
+            }
+
+            ItemSlot slot = new(itemId, 1, 0UL, def.MaxDurability);
+            if (this.DebugArmorFxLevel > 0)
+            {
+                slot = ItemEnhancementPolicy.WithUpgradeLevel(in slot, this.DebugArmorFxLevel);
+            }
+
+            ItemEnchantments lines = default;
+            int added = 0;
+            foreach (EnchantDefinition enchant in rules.Enchantments.All)
+            {
+                if (added >= this.DebugArmorFxLines)
+                {
+                    break;
+                }
+
+                if (enchant.Category == EnchantCategory.Defense && lines.TryAppend(new EnchantLine(enchant.Id, 1), out ItemEnchantments next))
+                {
+                    lines = next;
+                    added++;
+                }
+            }
+
+            inv.SetSlot(slotIndex, slot with { Enchantments = lines });
         }
     }
 

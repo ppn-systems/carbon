@@ -126,6 +126,8 @@ public static class Program
             DebugStarterItems = options.DebugOverrides.StarterItems,
             DebugWornGear = options.DebugOverrides.UseWornGear,
             DebugWornGearPercents = options.DebugOverrides.WornGearPercents,
+            DebugArmorFxLevel = options.DebugOverrides.ArmorFxLevel,
+            DebugArmorFxLines = options.DebugOverrides.ArmorFxLines,
         };
 
         if (options.DebugOverrides.IsActive)

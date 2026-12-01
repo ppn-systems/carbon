@@ -525,6 +525,124 @@ public sealed class AuthoritativeWorldMultiplayerTests
     }
 
     [Fact]
+    public async Task ForgingWornArmour_BroadcastsItsForgeLevelToNearbyPlayers()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-armourfx-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            SqliteSchemaMigrator migrator = new(factory);
+            await migrator.MigrateAsync().ConfigureAwait(true);
+
+            SqliteCharacterStore characters = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
+            await world.InitializeFromStoreAsync().ConfigureAwait(true);
+
+            InventoryContainer seeded = new(PlayerInventoryLayout.TotalCapacity);
+            seeded.SetSlot(PlayerInventoryLayout.ChestSlot, new ItemSlot(StarterGameCatalog.IronChestplate, 1, 0UL, 200f, UpgradeLevel: 3));
+            seeded.SetSlot(9, new ItemSlot(StarterGameCatalog.IronOre, 50));
+            seeded.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 50));
+            seeded.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 50));
+            seeded.SetSlot(12, new ItemSlot(StarterGameCatalog.WoodLog, 50));
+            seeded.SetSlot(13, new ItemSlot(StarterGameCatalog.IronIngot, 50));
+            byte[] bytes = InventoryBinaryCodec.Serialize(seeded);
+
+            CharacterRecord Make(string name) => new(
+                Guid.NewGuid(), Guid.NewGuid(), name, 1, default,
+                world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y, 100f, 100f, 0,
+                bytes, DateTimeOffset.UtcNow, Gold: 5_000);
+
+            EnterWorldOutcome smith = world.TryEnterWorld(connectionId: 801UL, Make("Smith"));
+            world.TryEnterWorld(connectionId: 802UL, Make("Watcher")).Status.Should().Be(OpStatus.Ok);
+            world.StepFixedTick();
+
+            int tx = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f) + 1;
+            int ty = (int)MathF.Floor(world.DefaultSpawnWorldPosition.Y / 32f);
+            world.Chunks.Buildings.ForcePlaceStructure(tx, ty, StructureType.ForgeAnvil);
+
+            int before = sink.ArmorFxChanges.Count;
+            OpStatus attempt = OpStatus.EnhancementFailed;
+            for (uint seed = 1U; seed < 64U && attempt == OpStatus.EnhancementFailed; seed++)
+            {
+                attempt = world.TryUpgradeInventoryItem(801UL, PlayerInventoryLayout.ChestSlot, deterministicRollSeed: seed);
+            }
+
+            attempt.Should().Be(OpStatus.Ok);
+            world.StepFixedTick();
+            sink.ArmorFxChanges.Skip(before).Should().Contain(c => c.EntityNetworkId == smith.PlayerNetworkId && c.ArmorFx.ChestLevel == 4,
+                "worn armour forged to +4 re-broadcasts the equipment look carrying its level");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task EnchantingWornArmour_BroadcastsItsGlowToNearbyPlayers()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-armourglow-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            SqliteSchemaMigrator migrator = new(factory);
+            await migrator.MigrateAsync().ConfigureAwait(true);
+
+            SqliteCharacterStore characters = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
+            await world.InitializeFromStoreAsync().ConfigureAwait(true);
+
+            InventoryContainer seeded = new(PlayerInventoryLayout.TotalCapacity);
+            seeded.SetSlot(PlayerInventoryLayout.ChestSlot, new ItemSlot(StarterGameCatalog.IronChestplate, 1, 0UL, 200f, UpgradeLevel: 3));
+            seeded.SetSlot(9, new ItemSlot(StarterGameCatalog.IronOre, 50));
+            seeded.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 50));
+            seeded.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 50));
+            seeded.SetSlot(12, new ItemSlot(StarterGameCatalog.WoodLog, 50));
+            seeded.SetSlot(13, new ItemSlot(StarterGameCatalog.IronIngot, 50));
+            ushort scroll = (ushort)world.ItemRules.ItemCatalog.ResolveId("enchant_scroll_minor");
+            seeded.SetSlot(14, new ItemSlot(scroll, 5));
+            byte[] bytes = InventoryBinaryCodec.Serialize(seeded);
+
+            CharacterRecord Make(string name) => new(
+                Guid.NewGuid(), Guid.NewGuid(), name, 1, default,
+                world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y, 100f, 100f, 0,
+                bytes, DateTimeOffset.UtcNow, Gold: 5_000);
+
+            EnterWorldOutcome smith = world.TryEnterWorld(connectionId: 801UL, Make("Smith"));
+            world.TryEnterWorld(connectionId: 802UL, Make("Watcher")).Status.Should().Be(OpStatus.Ok);
+            world.StepFixedTick();
+
+            int tx = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f) + 1;
+            int ty = (int)MathF.Floor(world.DefaultSpawnWorldPosition.Y / 32f);
+            world.Chunks.Buildings.ForcePlaceStructure(tx, ty, StructureType.ForgeAnvil);
+
+            int before = sink.ArmorFxChanges.Count;
+            WorldMutationOutcome outcome = world.TryEnchantItem(801UL, PlayerInventoryLayout.ChestSlot, (ushort)StarterGameCatalog.IronChestplate, EnchantAction.Enchant, scroll, 0);
+            outcome.Status.Should().Be(OpStatus.Ok);
+
+            // Asserted before any tick: outside a tick drain the enchant sends the look straight away (non-tick-drain branch).
+            sink.ArmorFxChanges.Skip(before).Should().Contain(c => c.EntityNetworkId == smith.PlayerNetworkId && c.ArmorFx.ChestGlow != 0,
+                "enchanting worn armour re-broadcasts the equipment look carrying its packed glow");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
+
+    [Fact]
     public async Task RangedBowAndStaffCombat_And_StationBoundForging_ShouldWorkEndToEnd()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-ranged-test-{Guid.NewGuid():N}.db");
@@ -1876,6 +1994,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public List<(ulong AttackerNetworkId, ulong DefenderNetworkId, float Damage, bool IsKilled)> CombatHits { get; } = [];
         public List<(ulong ConnectionId, ushort SlotIndex, uint ItemId, int Quantity)> SlotChanges { get; } = [];
         public List<(ulong EntityNetworkId, ushort ChestId, ushort WeaponId, ushort Level)> EquipmentChanges { get; } = [];
+
+        public List<(ulong EntityNetworkId, ArmorFxSnapshot ArmorFx)> ArmorFxChanges { get; } = [];
         public List<(ulong ConnectionId, ushort Level, uint Experience, float Defense, ushort VitPoints, byte Skill1Rank)> StatsSyncs { get; } = [];
         public List<(ulong CasterNetworkId, byte AbilitySlot)> SkillCasts { get; } = [];
         public List<(ulong ConnectionId, AttackPhaseSnapshot Snapshot)> AttackPhases { get; } = [];
@@ -1985,8 +2105,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
             this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));
         }
 
-        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f, byte weaponEnchantLines = 0) =>
+        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorFxSnapshot armorFx = default)
+        {
             this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, level));
+            this.ArmorFxChanges.Add((entityNetworkId, armorFx));
+        }
 
         public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
         {
