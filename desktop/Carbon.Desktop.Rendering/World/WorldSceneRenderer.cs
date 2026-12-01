@@ -494,6 +494,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         if (spriteBatch is not null && overlayFont is not null)
         {
             Matrix4x4 screenProj = Matrix4x4.CreateOrthographicOffCenter(0f, viewportWidth, viewportHeight, 0f, -1f, 1f);
+            // Screen-space overlays are not world geometry: the pixel-art stroke minimum (world units) does not apply.
+            _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(screenProj);
             _overlays.DrawGeometry(
                 _geometryBatch,
