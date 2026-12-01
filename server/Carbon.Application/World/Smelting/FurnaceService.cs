@@ -56,6 +56,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private readonly HashSet<long> _stocked = new(64);
     private readonly Dictionary<ulong, long> _viewers = new(16);
     private readonly List<long> _sweepScratch = new(16);
+    private readonly List<long> _litScratch = new(8);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modified = new(8);
 
     /// <summary>Initializes a new instance of the <see cref="FurnaceService"/> class.</summary>
@@ -157,6 +158,29 @@ internal sealed class FurnaceService : IWorldSmeltingService
                 }
             }
         }
+
+        // A furnace saved lit that can no longer smelt goes out (the tick only puts out active furnaces).
+        for (int d = 0; d < deltas.Length; d++)
+        {
+            ChunkDelta delta = deltas[d];
+            foreach (KeyValuePair<int, StructureTile> kvp in delta.Structures)
+            {
+                int tileX = (delta.ChunkX * Chunk2D.Size) + (kvp.Key % Chunk2D.Size);
+                int tileY = (delta.ChunkY * Chunk2D.Size) + (kvp.Key / Chunk2D.Size);
+                if (kvp.Value.Type == StructureType.Furnace && kvp.Value.DoorState == DoorState.Open && !_activeSet.Contains(Pack(tileX, tileY)))
+                {
+                    _litScratch.Add(Pack(tileX, tileY));
+                }
+            }
+        }
+
+        for (int i = 0; i < _litScratch.Count; i++)
+        {
+            Unpack(_litScratch[i], out int tileX, out int tileY);
+            this.SetLit(tileX, tileY, lit: false);
+        }
+
+        _litScratch.Clear();
     }
 
     /// <summary>

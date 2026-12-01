@@ -44,10 +44,12 @@ using Carbon.Economy.Loot;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Items.Races;
 using Carbon.Items.Serialization;
 using Carbon.Items.Systems;
+using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -1446,10 +1448,46 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             int staged = (overrides.UseTreeStages ? this.StageTreesAroundLocked(spawnX, spawnY) : 0) +
                 (overrides.UsePlantedGrove ? this.PlantGroveLocked(spawnX, spawnY) : 0);
+            if (overrides.UseFurnace)
+            {
+                this.PlaceDebugFurnaceLocked(spawnX, spawnY);
+            }
+
             string spawnText = movesSpawn ? $"{spawnX},{spawnY}" : "default";
             string hourText = overrides.StartHour?.ToString("0.##", CultureInfo.InvariantCulture) ?? "default";
             return $"spawn={spawnText}, startHour={hourText}, startLevel={overrides.StartLevel?.ToString(CultureInfo.InvariantCulture) ?? "default"}, treeStages={staged}";
         }
+    }
+
+    /// <summary>
+    /// Debug screenshots (<c>CARBON_DEBUG_FURNACE</c>, ADR-053): a furnace two tiles east of the spawn with copper ore, coal
+    /// and two finished ingots, burning from the first tick.
+    /// </summary>
+    private void PlaceDebugFurnaceLocked(int spawnX, int spawnY)
+    {
+        int x = spawnX + 2;
+        int y = spawnY;
+        _chunkWorld.Buildings.ForcePlaceStructure(x, y, StructureType.Furnace);
+        ItemCatalog items = _itemRules.ItemCatalog;
+        if (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta) || delta is null ||
+            !items.TryGetByCode("copper_ore", out ItemCatalogEntry? ore) ||
+            !items.TryGetByCode("coal", out ItemCatalogEntry? coal) ||
+            !items.TryGetByCode("copper_ingot", out ItemCatalogEntry? ingot))
+        {
+            return;
+        }
+
+        FurnaceState loaded = new()
+        {
+            InputItemId = (ushort)ore.Id,
+            InputCount = 12,
+            FuelItemId = (ushort)coal.Id,
+            FuelCount = 3,
+            OutputItemId = (ushort)ingot.Id,
+            OutputCount = 2,
+        };
+        delta.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
+        _furnaces.RebuildLocked();
     }
 
     private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(StructureCatalog structures)

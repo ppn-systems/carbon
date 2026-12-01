@@ -18,7 +18,7 @@ public static class FurnaceLayout
     public const float PanelW = 520f;
 
     /// <summary>Window height.</summary>
-    public const float PanelH = 452f;
+    public const float PanelH = 500f;
 
     /// <summary>Bag slot edge.</summary>
     public const float BagSlot = 44f;
@@ -42,7 +42,7 @@ public static class FurnaceLayout
     public static RectangleF FurnaceCard(float ox, float oy) => new(ox + 16f, oy + 44f, PanelW - 32f, 190f);
 
     /// <summary>Gets the bag card.</summary>
-    public static RectangleF BagCard(float ox, float oy) => new(ox + 16f, oy + 242f, PanelW - 32f, 196f);
+    public static RectangleF BagCard(float ox, float oy) => new(ox + 16f, oy + 242f, PanelW - 32f, 222f);
 
     /// <summary>Gets the ore (input) slot.</summary>
     public static RectangleF InputRect(float ox, float oy) => new(ox + 112f, oy + 58f, 56f, 56f);

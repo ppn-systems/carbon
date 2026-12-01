@@ -54,6 +54,22 @@ Instant server-side craft on world tick (`InventoryService.Craft` → `CraftingC
 - **Stations**: `none` (hand), `workbench`, `forge` (or blacksmith), `stove` (or campfire), `alchemy` (Shrine Keeper NPC). Reach: 5 tiles.
 - **Gates**: `unlockLevel` (and `skillLevel`).
 - **Multi-output**: `outputs[0]` primary + byproducts; never consumes forge-upgraded gear.
+- **Furnace** ([ADR-053](adr/ADR-053-smelting-furnace.md)): `furnace` recipes are never instant crafts. A placed furnace smelts them over time and burns fuel instead of gold (no crafting fee). The `forge` is the anvil only: it forges gear from ingots. See [smelting.md](smelting.md).
+
+### 6.1 Smelting value (base prices, `items.json`)
+
+Traders buy at `basePrice × buyRatio` (ore broker: ores and charcoal; blacksmith: ingots), so the tier-scaled base prices below set the sell prices. One smelt of fuel costs at most 2g (a plank, 2g, burns 1 smelt; a log, 2g, burns 2; coal, 3g, burns 8). An ingot is always worth more than the ore and fuel it takes.
+
+| Tier | Ore (base) | Ingot (base) | Ore per ingot | Fuel per ingot (smelts) | Inputs (ore + fuel) | Ingot − inputs |
+| :---: | :--- | :--- | :---: | :---: | ---: | ---: |
+| 1 | copper ore (4) | copper ingot (14) | 2 | 1 | 8 + ≤2 | ≥ +4 |
+| 2 | iron ore (6) | iron ingot (18) | 2 | 1 | 12 + ≤2 | ≥ +4 |
+| 3 | iron ingot (18) + coal flux (3) | steel ingot (28) | 1 | 2 | 21 + ≤4 | ≥ +3 |
+| 4 | silverthorn ore (14) | silverthorn ingot (32) | 2 | 1 | 28 + ≤2 | ≥ +2 |
+| 5 | emberite ore (24) | emberite ingot (66) | 2 | 1 | 48 + ≤2 | ≥ +16 |
+| 6 | starfall ore (45) | starfall ingot (120) | 2 | 1 | 90 + ≤2 | ≥ +28 |
+| — | gold ore (20) | gold ingot (55) | 2 | 1 | 40 + ≤2 | ≥ +13 |
+| fuel | wood log (2) | charcoal (5) | 1 | 1 | 2 + ≤2 | ≥ +1 |
 
 ## 7. Gold Sinks & Balance Simulation
 

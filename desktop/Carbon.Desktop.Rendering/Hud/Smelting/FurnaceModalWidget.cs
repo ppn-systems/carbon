@@ -89,6 +89,7 @@ public static class FurnaceModalWidget
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
         ArgumentNullException.ThrowIfNull(skin);
+        ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(furnace);
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -312,7 +313,7 @@ public static class FurnaceModalWidget
         RectangleF output = FurnaceLayout.OutputRect(ox, oy);
         DrawLabel(spriteBatch, font, GameText.Get("furnace.slot.ore"), input, black);
         DrawLabel(spriteBatch, font, GameText.Get("furnace.slot.fuel"), fuel, black);
-        DrawLabel(spriteBatch, font, GameText.Get("furnace.slot.ingot"), output, black);
+        DrawLabelAbove(spriteBatch, font, GameText.Get("furnace.slot.ingot"), output, black);
         DrawCount(spriteBatch, font, furnace.InputCount, input, black);
         DrawCount(spriteBatch, font, furnace.FuelCount, fuel, black);
         DrawCount(spriteBatch, font, furnace.OutputCount, output, black);
@@ -344,10 +345,12 @@ public static class FurnaceModalWidget
                 new TextArg("count", recipe.InputQty),
                 new TextArg("seconds", seconds.ToString("0", CultureInfo.InvariantCulture)),
                 new TextArg("fuel", recipe.FuelSmelts));
-            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, per, 290f, 1f), new Vector2(arrow.X - 6f, oy + 70f), UiPalette.TextMuted, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, per, 290f, 1f), new Vector2(arrow.X - 6f, oy + 210f), UiPalette.TextMuted, black, 1, 1f);
         }
 
-        spriteBatch.DrawOutlinedString(font, GameText.Get("furnace.help"), new Vector2(ox + 26f, oy + FurnaceLayout.PanelH - 26f), UiPalette.TextMuted, black, 1, 1f);
+        string help = NineSliceUiSkin.TruncateToWidth(font, GameText.Get("furnace.help"), FurnaceLayout.PanelW - 40f, 1f);
+        TextMeasureOutcome helpSize = font.MeasureString(help, TextLayoutOptions.Default);
+        spriteBatch.DrawOutlinedString(font, help, new Vector2(ox + MathF.Floor((FurnaceLayout.PanelW - helpSize.Width) * 0.5f), oy + FurnaceLayout.PanelH - 28f), UiPalette.TextMuted, black, 1, 1f);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             if (i != dragSlot && bag[i].Quantity > 1)
@@ -361,6 +364,12 @@ public static class FurnaceModalWidget
     {
         TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
         spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.X - size.Width - 8f, slot.Y + ((slot.Height - size.Height) * 0.5f)), UiPalette.TextMuted, black, 1, 1f);
+    }
+
+    private static void DrawLabelAbove(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF slot, ColorRgba black)
+    {
+        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
+        spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.X + ((slot.Width - size.Width) * 0.5f), slot.Y - size.Height - 6f), UiPalette.TextMuted, black, 1, 1f);
     }
 
     private static void DrawCount(SpriteBatch spriteBatch, BitmapFont font, int count, RectangleF slot, ColorRgba black)
