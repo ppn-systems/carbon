@@ -31,6 +31,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     private readonly IChatOutboundSink _sink;
     private readonly INearbyPlayerQuery _nearby;
     private readonly IChatModerationStore? _store;
+    private readonly IDiamondFeeCollector? _fees;
     private readonly Func<ulong> _currentTick;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
@@ -47,6 +48,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     /// <param name="currentTick">Current world tick, stamped on every line.</param>
     /// <param name="time">Clock (tests pass a fake).</param>
     /// <param name="logger">Store failures.</param>
+    /// <param name="fees">Charges the World line's diamond fee (the world); <see langword="null"/> makes World free.</param>
     public ChatService(
         ChatRules rules,
         IChatOutboundSink sink,
@@ -54,17 +56,22 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         IChatModerationStore? store,
         Func<ulong> currentTick,
         TimeProvider? time = null,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        IDiamondFeeCollector? fees = null)
     {
         _rules = rules ?? throw new ArgumentNullException(nameof(rules));
         _sink = sink ?? throw new ArgumentNullException(nameof(sink));
         _nearby = nearby ?? throw new ArgumentNullException(nameof(nearby));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _store = store;
+        _fees = fees;
         _time = time ?? TimeProvider.System;
         _logger = logger ?? NullLogger.Instance;
         _mask = new ChatProfanityMask(rules.MaskedWords);
     }
+
+    /// <summary>Gets the diamonds one World line costs (0 when there is no fee collector).</summary>
+    public int WorldFee => _fees is null ? 0 : _rules.WorldFeeDiamonds;
 
     /// <summary>Gets the number of players in the chat roster.</summary>
     public int OnlineCount => _byConnection.Count;
@@ -83,6 +90,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         ChatMember member = new(connectionId, characterId, characterName, networkId);
         _byConnection[connectionId] = member;
         _byName[characterName] = member;
+        _sink.SendChatSettings(connectionId, (ushort)this.WorldFee);
         _ = this.LoadModerationAsync(member);
     }
 
@@ -143,6 +151,14 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         ulong tick = _currentTick();
         if (channel == ChatChannel.World)
         {
+            // ADR-058 D11: the fee is charged last, after every check that can refuse the line, and only then is it sent.
+            int fee = this.WorldFee;
+            if (fee > 0 && !await _fees!.TryChargeDiamondsAsync(sender.ConnectionId, fee).ConfigureAwait(false))
+            {
+                this.NotifyMember(sender, SystemNoticeKind.InsufficientDiamonds, fee.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                return;
+            }
+
             this.SendToAll(sender, line, tick);
         }
         else if (channel == ChatChannel.Whisper)

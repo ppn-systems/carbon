@@ -71,5 +71,14 @@ public sealed class ChatPacketTests
     }
 
     [Fact]
+    public void ChatSettings_RoundTrip_KeepsTheWorldFee()
+    {
+        using ChatSettings settings = new() { WorldFeeDiamonds = 3 };
+        using ChatSettings copy = ChatSettings.Deserialize(settings.Serialize());
+
+        Assert.Equal((ushort)3, copy.WorldFeeDiamonds);
+    }
+
+    [Fact]
     public void WireProtocol_Version_Is17() => Assert.Equal((ushort)17, WireProtocol.Version); // ADR-058: chat and system notices
 }

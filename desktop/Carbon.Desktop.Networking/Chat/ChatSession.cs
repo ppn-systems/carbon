@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Networking.Chat;
 
 /// <summary>
 /// Chat (ADR-058): sends <see cref="ChatSend"/>, <see cref="ChatBlockRequest"/> and <see cref="SystemNoticeAnswer"/>,
-/// and queues <see cref="ChatMessage"/> and <see cref="SystemNotice"/> pushes (network thread) until the UI drains them.
+/// and queues <see cref="ChatMessage"/> and <see cref="SystemNotice"/> pushes (and keeps the <see cref="ChatSettings"/> fee) (network thread) until the UI drains them.
 /// </summary>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
 public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
@@ -29,6 +29,10 @@ public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
 
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly ConcurrentQueue<ChatLine> _incoming = new();
+    private int _worldFee;
+
+    /// <inheritdoc/>
+    public int WorldFeeDiamonds => Volatile.Read(ref _worldFee);
 
     /// <inheritdoc/>
     public bool TrySend(ChatChannel channel, string targetName, string text)
@@ -88,6 +92,14 @@ public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
         {
             output.Add(line);
         }
+    }
+
+    /// <summary>Takes the pushed chat settings (network thread).</summary>
+    /// <param name="pkt">The packet.</param>
+    public void OnChatSettings(ChatSettings pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        Volatile.Write(ref _worldFee, pkt.WorldFeeDiamonds);
     }
 
     /// <summary>Takes a pushed chat line (network thread).</summary>

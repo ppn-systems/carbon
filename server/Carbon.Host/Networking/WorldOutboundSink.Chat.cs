@@ -40,6 +40,29 @@ internal sealed partial class WorldOutboundSink
         }
     }
 
+    /// <inheritdoc/>
+    public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchChatSettingsAsync(conn, worldFeeDiamonds, _logger);
+        }
+    }
+
+    private static async Task DispatchChatSettingsAsync(IConnection connection, ushort worldFeeDiamonds, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<ChatSettings> lease = PacketFactory<ChatSettings>.Acquire();
+            lease.Value.WorldFeeDiamonds = worldFeeDiamonds;
+            await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(ChatSettings), ex);
+        }
+    }
+
     private static async Task DispatchChatMessageAsync(
         List<IConnection> targets,
         ChatChannel channel,

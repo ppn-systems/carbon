@@ -1,6 +1,7 @@
 {
   "maxTextLength": 160,
   "nearbyRadius": 640,
+  "worldFeeDiamonds": 1,
   "allChannels": { "messages": 5, "seconds": 10 },
   "world": { "messages": 1, "seconds": 5 },
   "violationsBeforeMute": 3,

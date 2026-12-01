@@ -130,6 +130,7 @@ public sealed partial class MultiplayerSession
         tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
         tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));
         tcpSubs.Add(tcp.On<SystemNotice>(_chat.OnSystemNotice));
+        tcpSubs.Add(tcp.On<ChatSettings>(_chat.OnChatSettings));
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));

@@ -57,6 +57,18 @@ public sealed class ChatPanelState
     /// <summary>Gets a counter that changes whenever the drawn rows must be rebuilt for a reason other than a new line.</summary>
     public int LayoutRevision { get; private set; }
 
+    /// <summary>Seconds the fee badge flashes red after a World line could not be paid.</summary>
+    public const float FeeRefusalFlashSeconds = 1.6f;
+
+    /// <summary>Gets or sets the diamonds one World line costs (from the server).</summary>
+    public int WorldFee { get; set; }
+
+    /// <summary>Gets the seconds left of the fee badge's red flash (a World line could not be paid).</summary>
+    public float FeeRefusalSeconds { get; private set; }
+
+    /// <summary>Gets whether the fee badge shows: the World fee is not zero and the World channel is in use.</summary>
+    public bool ShowsWorldFee => this.WorldFee > 0 && (this.IsTyping ? this.InputChannel == ChatChannel.World : this.ActiveTab == ChatTab.World);
+
     /// <summary>Gets whether the name context menu is open.</summary>
     public bool IsMenuOpen => this.MenuName.Length > 0;
 
@@ -78,6 +90,7 @@ public sealed class ChatPanelState
     /// <param name="hovered">Whether the mouse is over the panel.</param>
     public void Step(float dt, bool hovered)
     {
+        this.FeeRefusalSeconds = Math.Max(0f, this.FeeRefusalSeconds - Math.Max(0f, dt));
         if (this.IsTyping || hovered || this.IsMenuOpen)
         {
             this.Wake();
@@ -112,8 +125,33 @@ public sealed class ChatPanelState
     /// <param name="line">The line.</param>
     public void Add(ChatLine line)
     {
+        ArgumentNullException.ThrowIfNull(line);
+
+        // ADR-058 D11: an unpaid World line is a visual cue on the fee badge, not a sentence in the log.
+        if (line.NoticeKind == SystemNoticeKind.InsufficientDiamonds)
+        {
+            this.FlashFeeRefusal();
+            return;
+        }
+
         this.Log.Add(line, this.ActiveTab);
         this.Wake();
+    }
+
+    /// <summary>Flashes the fee badge red (a World line could not be paid).</summary>
+    public void FlashFeeRefusal()
+    {
+        this.FeeRefusalSeconds = FeeRefusalFlashSeconds;
+        this.Wake();
+    }
+
+    /// <summary>Reopens the input line with <paramref name="text"/> (a line that was not sent).</summary>
+    /// <param name="text">The text to put back.</param>
+    public void RestoreInput(string text)
+    {
+        this.BeginTyping();
+        _ = _input.Clear().Append(text);
+        _inputText = _input.ToString();
     }
 
     /// <summary>Starts typing.</summary>

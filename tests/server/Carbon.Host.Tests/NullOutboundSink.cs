@@ -90,6 +90,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+    {
+    }
+
     public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death)
     {
     }

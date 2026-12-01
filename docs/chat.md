@@ -33,7 +33,7 @@ combined into the precomposed letter.
 | :--- | :--- |
 | `/w name text` | Whisper `text` to `name`. `/w name` alone switches the input line to whisper that player. |
 | `/n text` | Nearby: players around you (about 20 tiles). |
-| `/world text` | World: every player online. At most one line every 5 seconds. |
+| `/world text` | World: every player online. Costs **1 diamond** per line (shown next to the input). At most one line every 5 seconds. |
 | `/g text` | Guild (not available until guilds exist). |
 | `/block name`, `/unblock name` | Stop or allow that player's lines reaching you. Saved with your character. |
 
@@ -45,6 +45,9 @@ A command without text switches the channel and keeps the input line open; plain
 - At most **5 lines per 10 seconds** on all channels, and **1 per 5 seconds** on World. Lines over the limit are not
   sent. Going over the limit three times within 30 seconds mutes you: 30 s, then 2 min, 10 min and 1 h for repeat
   offences. The steps start over after an hour without a mute.
+- A World line costs diamonds (`worldFeeDiamonds`, default 1), charged only when the line is actually sent: a line
+  refused for any other reason costs nothing. Without enough diamonds the line is not sent, it stays in the input
+  line and the diamond badge flashes red. Nearby, Whisper and Guild are free.
 - Words on the server's list are masked with `*`.
 - A whisper to a player who is not online tells you so. A player who blocked you does not get your lines.
 

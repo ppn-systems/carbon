@@ -31,8 +31,8 @@ public static class WireProtocol
     /// packed enchant glow (line count in bits 0-2, dominant category in bits 4-6) instead of the bare line count; same byte,
     /// same order, new meaning (ADR-054). 16: <c>EntitySpawn</c> and <c>EntityEquipmentChanged</c> append the forge level and packed
     /// enchant glow of each worn armour piece (head, chest, legs, feet; 8 bytes) so other players see the armour effects (ADR-055). 17: chat and system notices, <c>ChatSend</c> (<c>0x5001</c>),
-    /// <c>ChatBlockRequest</c> (<c>0x5002</c>), <c>SystemNoticeAnswer</c> (<c>0x5003</c>), <c>ChatMessage</c> (<c>0x5010</c>) and
-    /// <c>SystemNotice</c> (<c>0x5011</c>) (ADR-058).
+    /// <c>ChatBlockRequest</c> (<c>0x5002</c>), <c>SystemNoticeAnswer</c> (<c>0x5003</c>), <c>ChatMessage</c> (<c>0x5010</c>),
+    /// <c>SystemNotice</c> (<c>0x5011</c>) and <c>ChatSettings</c> (<c>0x5012</c>) (ADR-058).
     /// </summary>
     public const ushort Version = 17;
 }

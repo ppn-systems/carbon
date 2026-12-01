@@ -2025,6 +2025,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
             this.SystemNotices.Add((recipientConnectionIds.ToArray(), kind, args));
 
+        public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+        {
+        }
+
         public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) =>
             this.TraderStocks.Add((connectionId, stock with
             {

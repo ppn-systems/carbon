@@ -112,8 +112,9 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.TradeInvite, Args = ["Ann"], NoticeId = 1U });
             if (typing)
             {
+                chat.SelectTab(ChatTab.World);
                 chat.BeginTyping();
-                foreach (char c in "/w Cid đi thôi")
+                foreach (char c in "Bán quặng sắt, ai mua không?")
                 {
                     _ = chat.AppendChar(c);
                 }

@@ -11,6 +11,9 @@ namespace Carbon.Desktop.Abstractions.Chat;
 /// </summary>
 public interface IChatSession
 {
+    /// <summary>Gets the diamonds one World line costs, as the server announced it (0 = free or not yet known).</summary>
+    int WorldFeeDiamonds { get; }
+
     /// <summary>Sends a line.</summary>
     /// <param name="channel">Channel.</param>
     /// <param name="targetName">Whisper target (empty otherwise).</param>

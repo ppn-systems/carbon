@@ -118,6 +118,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+    {
+    }
+
     public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level)
     {
     }

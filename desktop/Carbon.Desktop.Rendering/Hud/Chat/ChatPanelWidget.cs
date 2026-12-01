@@ -7,7 +7,9 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
@@ -31,9 +33,14 @@ internal sealed class ChatPanelWidget
     private const float OfferButtonWidth = 76f;
     private const float OfferButtonGap = 6f;
     private const int WheelRows = 3;
+    private const float FeeIconSize = 14f;
+    private const float IdleBackingAlpha = 0.3f;
+    private const float FeeBadgeWidth = 34f;
 
     private static readonly ColorRgba s_panelFill = new(10, 12, 18, 150);
     private static readonly ColorRgba s_panelBorder = new(114, 126, 144, 170);
+    private static readonly ColorRgba s_feeColor = new(103, 232, 249, 255);
+    private static readonly ColorRgba s_feeShort = new(240, 82, 82, 255);
 
     private readonly ChatPanelState _state;
     private readonly List<ChatRow> _rows = new(256);
@@ -70,6 +77,7 @@ internal sealed class ChatPanelWidget
     internal void Update(IChatSession session, float dt, Vector2? mouse, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(session);
+        _state.WorldFee = session.WorldFeeDiamonds;
         _incoming.Clear();
         session.DrainIncoming(_incoming);
         for (int i = 0; i < _incoming.Count; i++)
@@ -85,10 +93,21 @@ internal sealed class ChatPanelWidget
 
     /// <summary>Sends or runs the typed line and stops typing (a channel switch keeps the input open).</summary>
     /// <param name="session">Chat session.</param>
-    internal void Submit(IChatSession session)
+    /// <param name="diamonds">The player's diamond balance (a World line they cannot pay stays in the input and flashes the fee).</param>
+    internal void Submit(IChatSession session, long diamonds = long.MaxValue)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ChatCommand command = ChatCommand.Parse(_state.TakeInput(), _state.InputChannel, _state.WhisperTarget);
+        string typed = _state.TakeInput();
+        ChatCommand command = ChatCommand.Parse(typed, _state.InputChannel, _state.WhisperTarget);
+        if (command.Kind == ChatCommandKind.Send && command.Channel == ChatChannel.World && _state.WorldFee > 0 && diamonds < _state.WorldFee)
+        {
+            // The server checks again; this keeps the text so nothing typed is lost.
+            this.UseChannel(command);
+            _state.RestoreInput(typed);
+            _state.FlashFeeRefusal();
+            return;
+        }
+
         _state.ScrollRows = 0;
         switch (command.Kind)
         {
@@ -214,9 +233,11 @@ internal sealed class ChatPanelWidget
 
         this.EnsureRows(font, ChatPanelLayout.GetLogRect(in panel).Width);
         float act = _state.Activity;
+
+        // Idle, a faint backing stays behind the text so it reads on bright ground; the frame and tabs fade out.
+        skin.DrawInset(spriteBatch, panel, Fade(s_panelFill, MathF.Max(act, IdleBackingAlpha)), Fade(s_panelBorder, act));
         if (act > 0.01f)
         {
-            skin.DrawInset(spriteBatch, panel, Fade(s_panelFill, act), Fade(s_panelBorder, act));
             for (int t = 0; t < ChatTabs.Count; t++)
             {
                 ChatTab tab = (ChatTab)t;
@@ -253,8 +274,20 @@ internal sealed class ChatPanelWidget
         }
     }
 
+    /// <summary>Draws the diamond icon of the World fee badge.</summary>
+    internal void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, int viewportWidth, int viewportHeight)
+    {
+        if (!_state.ShowsWorldFee || art is null || !art.TryGetUiIcon("diamond", out CompiledItemVectorArt? diamond))
+        {
+            return;
+        }
+
+        RectangleF badge = GetFeeBadgeRect(ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight));
+        VectorRigRenderer.DrawItemIcon(batch, diamond, new Vector2(badge.X + (FeeIconSize * 0.5f), badge.Y + (badge.Height * 0.5f)), FeeIconSize);
+    }
+
     /// <summary>Draws the tab labels, the log, the input line and the menu.</summary>
-    internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, int viewportHeight)
+    internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, int viewportHeight, long diamonds = long.MaxValue)
     {
         RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
         if (panel.Width <= 0f || panel.Height <= 0f)
@@ -288,6 +321,11 @@ internal sealed class ChatPanelWidget
         if (_state.IsTyping)
         {
             this.DrawInput(spriteBatch, font, ChatPanelLayout.GetInputRect(in panel));
+        }
+
+        if (_state.ShowsWorldFee)
+        {
+            this.DrawFeeNumber(spriteBatch, font, GetFeeBadgeRect(in panel), diamonds);
         }
 
         if (_state.IsMenuOpen)
@@ -367,6 +405,28 @@ internal sealed class ChatPanelWidget
     /// <summary>Gets the offer button rectangle of a row at <paramref name="rowY"/>.</summary>
     internal static RectangleF GetOfferButtonRect(in RectangleF log, float rowY, bool accept, float rowHeight = 14f) =>
         new(log.X + 4f + (accept ? 0f : OfferButtonWidth + OfferButtonGap), rowY, OfferButtonWidth, MathF.Max(12f, rowHeight));
+
+    /// <summary>Gets the fee badge (diamond icon and number) at the right end of the input row.</summary>
+    internal static RectangleF GetFeeBadgeRect(in RectangleF panel)
+    {
+        RectangleF input = ChatPanelLayout.GetInputRect(in panel);
+        return new RectangleF(input.Right - FeeBadgeWidth - 3f, input.Y, FeeBadgeWidth, input.Height);
+    }
+
+    private void DrawFeeNumber(SpriteBatch spriteBatch, BitmapFont font, in RectangleF badge, long diamonds)
+    {
+        Span<char> digits = stackalloc char[6];
+        if (!_state.WorldFee.TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))
+        {
+            return;
+        }
+
+        // Red while the refusal flashes (blinking) or while the balance cannot pay; diamond cyan otherwise.
+        bool flashing = _state.FeeRefusalSeconds > 0f && ((int)(_state.FeeRefusalSeconds * 6f) & 1) == 0;
+        ColorRgba color = flashing || diamonds < _state.WorldFee ? s_feeShort : s_feeColor;
+        float y = badge.Y + MathF.Floor((badge.Height - (font.LineHeight * TextScale)) * 0.5f);
+        spriteBatch.DrawOutlinedString(font, digits[..written], new Vector2(badge.X + FeeIconSize + 2f, y), color, UiPalette.TextOutline, 1, TextScale);
+    }
 
     private static float RowY(in RectangleF log, int visible, int j, float rowHeight) => log.Bottom - ((visible - j) * rowHeight);
 
@@ -505,15 +565,20 @@ internal sealed class ChatPanelWidget
 
     private void DrawInput(SpriteBatch spriteBatch, BitmapFont font, in RectangleF input)
     {
-        string label = ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
-        ColorRgba labelColor = ChatLineFormatter.ColorOf(_state.InputChannel == ChatChannel.None ? ChatChannel.Nearby : _state.InputChannel);
         float y = input.Y + MathF.Floor((input.Height - (font.LineHeight * TextScale)) * 0.5f);
         float x = input.X + 5f;
-        spriteBatch.DrawOutlinedString(font, label, new Vector2(x, y), labelColor, UiPalette.TextOutline, 1, TextScale);
-        x += this.Measure(label) + 6f;
+
+        // A typed command names its own channel: the current channel's label would contradict it.
+        if (!_state.Input.StartsWith('/'))
+        {
+            string label = ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
+            ColorRgba labelColor = ChatLineFormatter.ColorOf(_state.InputChannel == ChatChannel.None ? ChatChannel.Nearby : _state.InputChannel);
+            spriteBatch.DrawOutlinedString(font, label, new Vector2(x, y), labelColor, UiPalette.TextOutline, 1, TextScale);
+            x += this.Measure(label) + 6f;
+        }
 
         // Show the end of a line longer than the box, so the caret stays visible.
-        float available = input.Right - x - 10f;
+        float available = input.Right - x - 10f - (_state.ShowsWorldFee ? FeeBadgeWidth : 0f);
         ReadOnlySpan<char> text = _state.Input.AsSpan();
         int start = 0;
         if (this.Measure(text) > available)

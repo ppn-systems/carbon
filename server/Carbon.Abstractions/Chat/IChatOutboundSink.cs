@@ -32,4 +32,9 @@ public interface IChatOutboundSink
     /// <param name="noticeId">Offer id, or 0.</param>
     /// <param name="serverTick">World tick.</param>
     void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick);
+
+    /// <summary>Sends a <c>ChatSettings</c> (the World line's diamond fee) to a player entering the world.</summary>
+    /// <param name="connectionId">The player's connection.</param>
+    /// <param name="worldFeeDiamonds">Diamonds per World line.</param>
+    void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds);
 }

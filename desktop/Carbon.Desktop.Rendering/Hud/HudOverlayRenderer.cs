@@ -225,7 +225,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Sends or runs the typed chat line (ADR-058).</summary>
     /// <param name="session">Chat session.</param>
-    public void SubmitChat(IChatSession session) => _chat.Submit(session);
+    /// <param name="diamonds">The player's diamond balance (for the World fee).</param>
+    public void SubmitChat(IChatSession session, long diamonds) => _chat.Submit(session, diamonds);
 
     /// <summary>Handles clicking the active HUD navigation banner: <c>[X]</c> stops navigation; the banner body centers the World Map on the target.</summary>
     public bool TryHandleMinimapNavigationBannerClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth)
@@ -915,10 +916,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 WaterView breath = f.World.LocalWater;
                 OxygenBarWidget.DrawGeometry(_resources.GeometryBatch, in breath, f.ViewportWidth, f.ViewportHeight, _animTime);
                 break;
+            case HudElement.Chat:
+                _chat.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, f.ViewportHeight);
+                break;
             case HudElement.Toasts:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
-            case HudElement.Chat:
             default:
                 break;
         }
@@ -977,7 +980,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _oxygenBar.DrawText(spriteBatch, f.Fonts.Ui, in breath, f.ViewportWidth, f.ViewportHeight);
                 break;
             case HudElement.Chat:
-                _chat.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
+                _chat.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
                 break;
             case HudElement.DeathVeil:
             case HudElement.DeathScreen:

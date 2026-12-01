@@ -33,4 +33,7 @@ public static class SocialOpCode
 
     /// <summary>One system line, localized on the client from its kind and arguments.</summary>
     public const ushort SystemNotice = 0x5011;
+
+    /// <summary>Chat settings the client shows before sending (the World line's diamond fee).</summary>
+    public const ushort ChatSettings = 0x5012;
 }

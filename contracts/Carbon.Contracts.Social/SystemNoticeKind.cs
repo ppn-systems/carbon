@@ -52,4 +52,7 @@ public enum SystemNoticeKind : byte
 
     /// <summary>An offer expired or was already answered. Args: none.</summary>
     OfferExpired = 14,
+
+    /// <summary>A World line was not sent: the player cannot pay its diamond fee. Args: the fee. Shown as a visual cue, not a sentence.</summary>
+    InsufficientDiamonds = 15,
 }

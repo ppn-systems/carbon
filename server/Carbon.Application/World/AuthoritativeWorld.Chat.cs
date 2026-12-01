@@ -1,20 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Concurrent;
-using System.Globalization;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social;
+using Carbon.Economy.Currency;
 
 namespace Carbon.Application.World;
 
-// Chat (ADR-058): the world answers Nearby lookups on the tick and stages the system lines the tick itself produces
+// Chat (ADR-058): the world answers Nearby lookups and charges World-line diamond fees on the tick and stages the system lines the tick itself produces
 // (level up, boss spawned nearby). Chat routing lives in ChatService, outside the world lock.
-public sealed partial class AuthoritativeWorld : INearbyPlayerQuery
+public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFeeCollector
 {
     /// <summary>Radius (world units) around a spawned boss whose players get a <see cref="SystemNoticeKind.BossSpawned"/> line.</summary>
     public const float BossNoticeRadius = 1600f;
@@ -26,6 +27,7 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery
     private static readonly string[][] s_levelArgs = BuildLevelArgs();
 
     private readonly ConcurrentQueue<NearbyLookup> _nearbyLookups = new();
+    private readonly ConcurrentQueue<FeeCharge> _feeCharges = new();
     private readonly Dictionary<string, string[]> _bossNoticeArgs = new(System.StringComparer.Ordinal);
 
     /// <inheritdoc/>
@@ -35,6 +37,32 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery
         NearbyLookup lookup = new(connectionId, radius * radius, output);
         _nearbyLookups.Enqueue(lookup);
         return new ValueTask<bool>(lookup.Completion.Task);
+    }
+
+    /// <inheritdoc/>
+    public ValueTask<bool> TryChargeDiamondsAsync(ulong connectionId, long diamonds)
+    {
+        System.ArgumentOutOfRangeException.ThrowIfNegativeOrZero(diamonds);
+        FeeCharge charge = new(connectionId, diamonds);
+        _feeCharges.Enqueue(charge);
+        return new ValueTask<bool>(charge.Completion.Task);
+    }
+
+    /// <summary>Applies the queued diamond fees, all or nothing each. Call on the tick, under the world lock.</summary>
+    private void DrainFeeChargesLocked()
+    {
+        while (_feeCharges.TryDequeue(out FeeCharge? charge))
+        {
+            bool paid = _players.TryGetByConnection(charge.ConnectionId, out PlayerState? state) &&
+                state.Wallet.TrySpend(CurrencyKind.Diamond, charge.Diamonds, CurrencyReason.ChatFee, _currentTick).IsOk;
+            if (paid)
+            {
+                state!.IsPersistenceDirty = true;
+                _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+            }
+
+            _ = charge.Completion.TrySetResult(paid);
+        }
     }
 
     /// <summary>Answers the queued Nearby lookups. Call on the tick, under the world lock.</summary>
@@ -60,6 +88,11 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery
         while (_nearbyLookups.TryDequeue(out NearbyLookup? lookup))
         {
             _ = lookup.Completion.TrySetResult(false);
+        }
+
+        while (_feeCharges.TryDequeue(out FeeCharge? charge))
+        {
+            _ = charge.Completion.TrySetResult(false);
         }
     }
 
@@ -114,6 +147,15 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery
         }
 
         return args;
+    }
+
+    private sealed class FeeCharge(ulong connectionId, long diamonds)
+    {
+        public ulong ConnectionId { get; } = connectionId;
+
+        public long Diamonds { get; } = diamonds;
+
+        public TaskCompletionSource<bool> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     private sealed class NearbyLookup(ulong connectionId, float radiusSquared, List<ulong> output)

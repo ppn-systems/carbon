@@ -21,7 +21,7 @@ visible, scrolls continuously, switches channels with tabs, fades when idle and 
   channel, target name, text), `ChatBlockRequest` (`0x5002`: name, block/unblock), `SystemNoticeAnswer` (`0x5003`:
   notice id, accept). S2C `ChatMessage` (`0x5010`: channel, sender entity id, sender name, text, server tick, and
   `IsOutgoing` for the sender's copy of a whisper) and `SystemNotice` (`0x5011`: `SystemNoticeKind`, string args,
-  notice id, server tick). Outbound packets are pooled and shared by every recipient of one send (ADR-043).
+  notice id, server tick), and `ChatSettings` (`0x5012`: the World line's diamond fee, sent on world entry). Outbound packets are pooled and shared by every recipient of one send (ADR-043).
   `WireProtocol.Version` becomes **17**. Prompts #28 (audio) and #30 (P2P trade) run concurrently: whichever merges
   later takes the next free version in its own ADR.
 - **D3 — Server text stays language-neutral (amends ADR-023 D4).** System lines are a `SystemNoticeKind` plus
@@ -68,6 +68,18 @@ visible, scrolls continuously, switches channels with tabs, fades when idle and 
   rebuilt only when the log, tab, width, font or language change; scrollback is a 200-line ring buffer (`ChatLog`).
   While the input line is open the keyboard types: movement, hotkeys and skills are off. IME commits arrive as
   characters and are normalized to NFC as they are typed. No explanatory text in the chrome.
+
+- **D11 — World lines cost diamonds (owner decision; a diamond sink).** Each World line costs `worldFeeDiamonds`
+  (`chat.json`, default 1; 0 makes World free). Nearby, Whisper and Guild are free. `ChatService` charges the fee
+  last, after cleaning, the whisper/channel checks, the rate limit and the mute, so a refused line never costs
+  anything, and sends the line only once the charge succeeded: one charge per line that goes out. The charge goes
+  through `IDiamondFeeCollector.TryChargeDiamondsAsync`, which the world applies on its next tick under the world lock
+  (all or nothing, `CurrencyReason.ChatFee`, wallet synced to the client and saved with the character). A short balance
+  answers `SystemNoticeKind.InsufficientDiamonds` with the fee and sends nothing; it is not a rate-limit violation. The
+  client learns the fee from `ChatSettings` and shows a diamond icon and the number at the right of the input line
+  while it sends on World (or the World tab is open). The number turns red when the balance cannot pay; a line the
+  client knows it cannot pay stays in the input, and a server refusal flashes the badge red. No sentence is shown.
+  The World rate limit (D5) still applies.
 
 ## Consequences
 

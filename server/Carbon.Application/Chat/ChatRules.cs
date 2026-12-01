@@ -20,6 +20,9 @@ public sealed record ChatRules
     /// <summary>Gets the Nearby channel radius in world units.</summary>
     public float NearbyRadius { get; init; } = 640f;
 
+    /// <summary>Gets the diamonds one World line costs (0 = free), charged only when the line goes out.</summary>
+    public int WorldFeeDiamonds { get; init; } = 1;
+
     /// <summary>Gets the rate limit shared by every channel.</summary>
     public ChatRateLimit AllChannels { get; init; } = new(5, 10f);
 
@@ -64,6 +67,7 @@ public sealed record ChatRules
         {
             MaxTextLength = Math.Min(ChatLimits.MaxTextLength, ReadInt(root, "maxTextLength", defaults.MaxTextLength)),
             NearbyRadius = ReadFloat(root, "nearbyRadius", defaults.NearbyRadius),
+            WorldFeeDiamonds = ReadInt(root, "worldFeeDiamonds", defaults.WorldFeeDiamonds),
             AllChannels = ReadLimit(root, "allChannels", defaults.AllChannels),
             World = ReadLimit(root, "world", defaults.World),
             ViolationsBeforeMute = ReadInt(root, "violationsBeforeMute", defaults.ViolationsBeforeMute),
@@ -74,9 +78,10 @@ public sealed record ChatRules
         };
 
         if (rules.MaxTextLength <= 0 || rules.NearbyRadius <= 0f || rules.ViolationsBeforeMute <= 0 ||
-            rules.ViolationWindowSeconds <= 0f || rules.MuteStepsSeconds.Count == 0 || rules.MuteResetSeconds < 0f)
+            rules.ViolationWindowSeconds <= 0f || rules.MuteStepsSeconds.Count == 0 || rules.MuteResetSeconds < 0f ||
+            rules.WorldFeeDiamonds is < 0 or > ushort.MaxValue)
         {
-            throw new InvalidDataException("chat.json: lengths, radius, violation counts and mute steps must be positive.");
+            throw new InvalidDataException("chat.json: lengths, radius, violation counts and mute steps must be positive; worldFeeDiamonds 0 to 65535.");
         }
 
         return rules;

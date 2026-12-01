@@ -237,6 +237,82 @@ public sealed class ChatServiceTests
         notice.Recipients.Should().BeEquivalentTo([Ann, Bob, Cid]);
     }
 
+    [Fact]
+    public async Task SubmitAsync_World_WithEnoughDiamonds_ChargesTheFeeExactlyOnce_AndSends()
+    {
+        Harness h = Harness.WithFees(worldFee: 2, annDiamonds: 5);
+
+        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "paid shout").ConfigureAwait(true);
+
+        h.Wallet.Charges.Should().Equal((Ann, 2L));
+        h.Wallet[Ann].Should().Be(3);
+        h.Sink.Lines.Should().ContainSingle().Which.Channel.Should().Be(ChatChannel.World);
+        h.Sink.Notices.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task SubmitAsync_World_WithTooFewDiamonds_SendsNothing_ChargesNothing_AndIsNotAViolation()
+    {
+        Harness h = Harness.WithFees(worldFee: 2, annDiamonds: 1);
+
+        for (int i = 0; i < 4; i++)
+        {
+            h.Time.Advance(6);
+            await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "can't pay").ConfigureAwait(true);
+        }
+
+        h.Sink.Lines.Should().BeEmpty();
+        h.Wallet.Charges.Should().BeEmpty();
+        h.Wallet[Ann].Should().Be(1);
+        h.Sink.Notices.Should().HaveCount(4).And.OnlyContain(n => n.Kind == SystemNoticeKind.InsufficientDiamonds && n.Args.SequenceEqual(new[] { "2" }));
+        (await h.Store.LoadAsync(s_annId).ConfigureAwait(true)).Should().BeNull("an unpaid line never counts towards a mute");
+    }
+
+    [Fact]
+    public async Task SubmitAsync_World_RefusedByValidationRateLimitOrMute_ChargesNothing()
+    {
+        Harness h = Harness.WithFees(worldFee: 1, annDiamonds: 100);
+
+        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "\r\n").ConfigureAwait(true);
+        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, new string('x', ChatLimits.MaxTextLength + 1)).ConfigureAwait(true);
+        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "first").ConfigureAwait(true);
+        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "too fast").ConfigureAwait(true);
+        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "too fast").ConfigureAwait(true);
+        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "muted now").ConfigureAwait(true);
+        h.Time.Advance(10);
+        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "still muted").ConfigureAwait(true);
+
+        h.Wallet.Charges.Should().Equal((Ann, 1L));
+        h.Sink.Lines.Should().ContainSingle().Which.Text.Should().Be("first");
+        h.Sink.Notices.Select(static n => n.Kind).Should().Equal(
+            SystemNoticeKind.MessageRejected,
+            SystemNoticeKind.MessageRejected,
+            SystemNoticeKind.RateLimited,
+            SystemNoticeKind.RateLimited,
+            SystemNoticeKind.Muted,
+            SystemNoticeKind.Muted);
+    }
+
+    [Fact]
+    public async Task SubmitAsync_NearbyAndWhisper_AreFree()
+    {
+        Harness h = Harness.WithFees(worldFee: 3, annDiamonds: 0);
+        h.Nearby.Result = [Ann, Bob];
+
+        await h.Chat.SubmitAsync(Ann, ChatChannel.Nearby, null, "near").ConfigureAwait(true);
+        await h.Chat.SubmitAsync(Ann, ChatChannel.Whisper, "Bob", "psst").ConfigureAwait(true);
+
+        h.Wallet.Charges.Should().BeEmpty();
+        h.Sink.Lines.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public void OnPlayerEntered_SendsTheWorldFee_OrZeroWithoutACollector()
+    {
+        Harness.WithFees(worldFee: 2, annDiamonds: 0).Sink.Settings.Should().Equal((Ann, 2), (Bob, 2), (Cid, 2));
+        Harness.Create().Sink.Settings.Should().OnlyContain(s => s.Fee == 0);
+    }
+
     private static async Task WaitForAsync(Func<bool> condition)
     {
         for (int i = 0; i < 100 && !condition(); i++)
@@ -260,6 +336,10 @@ public sealed class ChatServiceTests
 
         public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
             this.Notices.Add(new SentNotice(recipientConnectionIds.ToArray(), kind, args, noticeId));
+
+        public List<(ulong ConnectionId, ushort Fee)> Settings { get; } = [];
+
+        public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds) => this.Settings.Add((connectionId, worldFeeDiamonds));
     }
 
     private sealed class FakeNearby : INearbyPlayerQuery
@@ -276,6 +356,31 @@ public sealed class ChatServiceTests
         }
     }
 
+    private sealed class FakeWallet : IDiamondFeeCollector
+    {
+        private readonly Dictionary<ulong, long> _diamonds = [];
+
+        public List<(ulong ConnectionId, long Diamonds)> Charges { get; } = [];
+
+        public long this[ulong connectionId]
+        {
+            get => _diamonds.GetValueOrDefault(connectionId);
+            set => _diamonds[connectionId] = value;
+        }
+
+        public ValueTask<bool> TryChargeDiamondsAsync(ulong connectionId, long diamonds)
+        {
+            if (this[connectionId] < diamonds)
+            {
+                return ValueTask.FromResult(false);
+            }
+
+            this[connectionId] -= diamonds;
+            this.Charges.Add((connectionId, diamonds));
+            return ValueTask.FromResult(true);
+        }
+    }
+
     private sealed class ManualTime : TimeProvider
     {
         public DateTimeOffset Now { get; private set; } = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
@@ -287,9 +392,9 @@ public sealed class ChatServiceTests
 
     private sealed class Harness
     {
-        private Harness(ChatRules rules)
+        private Harness(ChatRules rules, bool withFees)
         {
-            this.Chat = new ChatService(rules, this.Sink, this.Nearby, this.Store, () => 42UL, this.Time);
+            this.Chat = new ChatService(rules, this.Sink, this.Nearby, this.Store, () => 42UL, this.Time, fees: withFees ? this.Wallet : null);
             this.Chat.OnPlayerEntered(Ann, s_annId, "Ann", 101UL);
             this.Chat.OnPlayerEntered(Bob, s_bobId, "Bob", 102UL);
             this.Chat.OnPlayerEntered(Cid, s_cidId, "Cid", 103UL);
@@ -303,8 +408,17 @@ public sealed class ChatServiceTests
 
         public ManualTime Time { get; } = new();
 
+        public FakeWallet Wallet { get; } = new();
+
         public ChatService Chat { get; }
 
-        public static Harness Create(ChatRules? rules = null) => new(rules ?? new ChatRules());
+        public static Harness Create(ChatRules? rules = null) => new(rules ?? new ChatRules(), withFees: false);
+
+        public static Harness WithFees(int worldFee, long annDiamonds)
+        {
+            Harness h = new(new ChatRules { WorldFeeDiamonds = worldFee }, withFees: true);
+            h.Wallet[Ann] = annDiamonds;
+            return h;
+        }
     }
 }

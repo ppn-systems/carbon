@@ -32,7 +32,7 @@ namespace Carbon.Application.World;
 /// Multi-world coordinator hosting concurrent <see cref="AuthoritativeWorld"/> instances (e.g. Skyhaven and Overworld),
 /// routing per-connection commands and executing atomic cross-world portal transfers (ADR-050).
 /// </summary>
-public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery
+public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, IDiamondFeeCollector
 {
     private readonly Dictionary<string, AuthoritativeWorld> _worlds;
     private readonly List<AuthoritativeWorld> _worldList;
@@ -265,6 +265,10 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery
     /// <inheritdoc/>
     public ValueTask<bool> CollectNearbyPlayersAsync(ulong connectionId, float radius, List<ulong> output) =>
         this.ResolveForConnection(connectionId).CollectNearbyPlayersAsync(connectionId, radius, output);
+
+    /// <inheritdoc/>
+    public ValueTask<bool> TryChargeDiamondsAsync(ulong connectionId, long diamonds) =>
+        this.ResolveForConnection(connectionId).TryChargeDiamondsAsync(connectionId, diamonds);
 
     /// <inheritdoc/>
     public void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false) =>

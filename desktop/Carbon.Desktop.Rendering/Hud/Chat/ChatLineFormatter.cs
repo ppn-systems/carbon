@@ -97,6 +97,7 @@ internal static class ChatLineFormatter
             SystemNoticeKind.GuildInvite => GameText.Format("chat.notice.guild_invite", new TextArg("name", a0), new TextArg("guild", a1)),
             SystemNoticeKind.MessageRejected => GameText.Get("chat.notice.message_rejected"),
             SystemNoticeKind.OfferExpired => GameText.Get("chat.notice.offer_expired"),
+            SystemNoticeKind.InsufficientDiamonds => string.Empty,
             SystemNoticeKind.None => string.Empty,
             _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
         };

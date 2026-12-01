@@ -97,6 +97,51 @@ public sealed class ChatPanelWidgetTests
         state.IsTyping.Should().BeFalse();
     }
 
+    [Fact]
+    public void Submit_WorldLineThePlayerCannotPay_IsNotSent_KeepsTheText_AndFlashesTheFee()
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        RecordingChatSession session = new() { WorldFeeDiamonds = 2 };
+        widget.Update(session, 0f, null, 1280, 720);
+
+        Type(state, "/world selling ore");
+        widget.Submit(session, diamonds: 1);
+
+        session.Sent.Should().BeEmpty();
+        state.IsTyping.Should().BeTrue();
+        state.Input.Should().Be("/world selling ore");
+        state.FeeRefusalSeconds.Should().BeGreaterThan(0f);
+        state.ShowsWorldFee.Should().BeTrue("the badge shows while typing on World");
+
+        widget.Submit(session, diamonds: 2);
+        session.Sent.Should().Equal((ChatChannel.World, string.Empty, "selling ore"));
+    }
+
+    [Fact]
+    public void InsufficientDiamondsNotice_FlashesTheFee_InsteadOfAddingALine()
+    {
+        ChatPanelState state = new();
+
+        state.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.InsufficientDiamonds, Args = ["1"] });
+
+        state.Log.Count.Should().Be(0);
+        state.FeeRefusalSeconds.Should().Be(ChatPanelState.FeeRefusalFlashSeconds);
+        state.Step(ChatPanelState.FeeRefusalFlashSeconds, hovered: false);
+        state.FeeRefusalSeconds.Should().Be(0f);
+    }
+
+    [Fact]
+    public void ShowsWorldFee_OnlyForTheWorldChannelWithAFee()
+    {
+        ChatPanelState state = new() { WorldFee = 1 };
+        state.ShowsWorldFee.Should().BeFalse("Nearby is the default channel");
+        state.SelectTab(ChatTab.World);
+        state.ShowsWorldFee.Should().BeTrue();
+        state.WorldFee = 0;
+        state.ShowsWorldFee.Should().BeFalse();
+    }
+
     private static void Type(ChatPanelState state, string text)
     {
         state.BeginTyping();
@@ -108,6 +153,8 @@ public sealed class ChatPanelWidgetTests
 
     private sealed class RecordingChatSession : IChatSession
     {
+        public int WorldFeeDiamonds { get; set; }
+
         public List<(ChatChannel Channel, string Target, string Text)> Sent { get; } = [];
 
         public List<(string Name, bool Block)> Blocks { get; } = [];
