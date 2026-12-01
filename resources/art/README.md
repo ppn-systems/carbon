@@ -21,3 +21,26 @@ Thư mục này chứa toàn bộ bản vẽ vector 2D khai báo bằng JSON (`.
 1. Mọi `polygon` phải **lồi (convex)** và có từ **3 đến 12 đỉnh**.
 2. Toàn bộ DTO JSON được sinh mã nguồn Native-AOT thông qua `CvgJsonContext`.
 3. Chạy `dotnet test tests/desktop/Carbon.Desktop.Tests/Carbon.Desktop.Tests.csproj` để xác thực đủ 100% file và đảm bảo `RasterImagesFound == 0`.
+
+## Phong cách icon vật phẩm (`items/`)
+Icon được vẽ trong hộp thiết kế `[-10..10]` (20 đơn vị, `VectorRigRenderer.DrawItemIcon`) theo phong cách pixel-art sắc nét: silhouette đậm, tương phản sáng/tối rõ, mỗi vật liệu một bảng màu hẹp, khối highlight/shadow phẳng (không gradient).
+
+1. **Viền:** mỗi phần chính có `outlineColor` `#0F172A`, `outlineThickness` `1.0`. Khối highlight, shadow và chi tiết nhỏ không có viền.
+2. **Ánh sáng từ trên-trái:** mỗi phần chính = 1 polygon nền + 1 khối **highlight** (nền sáng thêm 25 điểm lightness HSL, đặt phía trên-trái, thụt vào ~0.75 để viền vẫn lộ) + 1 khối **shadow** (nền tối đi 25 điểm, không thấp hơn 55% lightness của nền, đặt phía dưới-phải). Phần nằm ngang lấy sáng từ trên, phần đứng lấy sáng từ trái.
+3. **Kim loại:** lưỡi kim loại có một `line` trắng `#FFFFFF` dày `0.7` dọc theo cạnh sắc.
+4. **Đá quý/tinh thể:** thêm một chấm specular trắng nhỏ (`ellipse` bán kính ~0.4–0.6, không viền) ở góc trên-trái.
+5. **Kích thước:** cạnh dài của bounding box chiếm ≥ 65% hộp thiết kế (≥ 13 đơn vị); icon không cầm tay đặt tâm ở `(0, 0)`. Vũ khí/công cụ/giáp ≥ 6 shape, vật liệu/thức ăn ≥ 4 shape.
+6. **Không đổi khi vẽ lại:** `itemId`, `id`, `gripX/gripY`, `restAngleDeg`, `worldScale`, `heldVisible` (vũ khí cầm tay: tay nắm tại điểm grip).
+
+| Vật liệu | Nền | Highlight | Shadow |
+| :--- | :--- | :--- | :--- |
+| wood | `#9A6232` | `#D3A278` | `#55361C` |
+| iron | `#94A3B8` | `#E1E5EB` | `#52637B` |
+| copper | `#D97236` | `#EDBDA1` | `#7D3D18` |
+| crystal | `#22D3EE` | `#98EBF7` | `#0B7A8B` |
+| demon | `#B91C1C` | `#E96C6C` | `#660F0F` |
+| bone | `#E6DCC2` | `#FFFFFF` | `#C1A868` |
+| leather | `#8B5A34` | `#CB9A74` | `#4C321D` |
+| cloth | `#D9CBB0` | `#FFFFFF` | `#B0925A` |
+
+Ô inventory/hotbar vẽ thêm nền radial theo `accentColor` cho vật phẩm `tier ≥ 2` (`Hud/Inventory/ItemTierBackdrop.cs`). `tests/desktop/Carbon.Desktop.Tests/ItemArtQualityTests.cs` kiểm tra số shape, độ phủ bounding box và grip/scale so với baseline.

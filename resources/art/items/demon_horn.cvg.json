@@ -19,20 +19,24 @@
       "facing": "any",
       "points": [
         [
-          -6,
-          6
+          -6.32,
+          5.47
         ],
         [
-          -1,
-          6
+          -4.22,
+          0.28
         ],
         [
-          5.5,
-          -7.5
+          0.74,
+          1.87
+        ],
+        [
+          -0.68,
+          7.53
         ]
       ],
       "color": "#7F1D1D",
-      "outlineColor": "#140B10",
+      "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
     {
@@ -41,21 +45,219 @@
       "facing": "any",
       "points": [
         [
-          -1,
-          6
+          -0.14,
+          3.32
         ],
         [
-          3,
-          6
+          -1.03,
+          6.87
         ],
         [
-          5.5,
-          -7.5
+          -2.98,
+          6.16
+        ]
+      ],
+      "color": "#461010"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.33,
+          5.04
+        ],
+        [
+          -3.78,
+          1.21
+        ],
+        [
+          -1.63,
+          1.9
+        ],
+        [
+          -4.92,
+          5.19
+        ]
+      ],
+      "color": "#D54747"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.35,
+          0.66
+        ],
+        [
+          -1.58,
+          -3.44
+        ],
+        [
+          2.12,
+          -2.52
+        ],
+        [
+          0.6,
+          2.25
+        ]
+      ],
+      "color": "#991B1B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.14,
+          -1.09
+        ],
+        [
+          0.28,
+          1.62
+        ],
+        [
+          -1.11,
+          1.17
+        ]
+      ],
+      "color": "#540F0F"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.17,
+          0.25
+        ],
+        [
+          -1.26,
+          -2.59
+        ],
+        [
+          0.26,
+          -2.21
+        ],
+        [
+          -2.43,
+          0.48
+        ]
+      ],
+      "color": "#E15353"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.72,
+          -3.07
+        ],
+        [
+          1.51,
+          -5.51
+        ],
+        [
+          6.31,
+          -7.59
+        ],
+        [
+          1.99,
+          -2.14
         ]
       ],
       "color": "#B91C1C",
-      "outlineColor": "#140B10",
+      "outlineColor": "#0F172A",
       "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.85,
+          -6.58
+        ],
+        [
+          5.17,
+          -6.72
+        ],
+        [
+          1.85,
+          -2.54
+        ],
+        [
+          1.02,
+          -2.75
+        ]
+      ],
+      "color": "#660F0F"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.81,
+          -3.25
+        ],
+        [
+          1.71,
+          -5.16
+        ],
+        [
+          2.96,
+          -5.7
+        ],
+        [
+          0.25,
+          -2.99
+        ]
+      ],
+      "color": "#E96C6C"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.8,
+      "y": 3.05,
+      "x2": -0.29,
+      "y2": 4.69,
+      "thickness": 0.5,
+      "color": "#450A0A"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.78,
+      "y": -1.33,
+      "x2": 0.98,
+      "y2": 0.04,
+      "thickness": 0.5,
+      "color": "#450A0A"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.47,
+      "y": -4.4,
+      "rx": 0.4,
+      "ry": 0.4,
+      "color": "#FFFFFF"
     }
   ]
 }

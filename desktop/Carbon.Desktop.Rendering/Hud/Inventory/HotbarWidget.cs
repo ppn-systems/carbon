@@ -152,9 +152,15 @@ internal sealed class HotbarWidget
             {
                 RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);
                 byte tierLevel = ItemEnhancementPolicy.GetUpgradeLevel(in item);
+                CompiledItemVectorArt? itemArt = null;
+                if (art is not null && art.TryGetItem(item.ItemId, out itemArt))
+                {
+                    ItemTierBackdrop.Draw(batch, itemArt, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.5f)), SlotSize);
+                }
+
                 EnhancementSlotDecor.DrawFill(batch, in slotRect, tierLevel, 3f);
                 Vector2 iconCenter = new(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.46f));
-                if (art is not null && art.TryGetItem(item.ItemId, out CompiledItemVectorArt? itemArt))
+                if (itemArt is not null)
                 {
                     VectorRigRenderer.DrawItemIcon(batch, itemArt, iconCenter, targetSize: 34f);
                 }

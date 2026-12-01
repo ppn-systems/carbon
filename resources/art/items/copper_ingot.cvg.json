@@ -19,36 +19,142 @@
       "facing": "any",
       "points": [
         [
-          -7.5,
-          4.5
+          -5.4,
+          -4.6
         ],
         [
-          -5,
-          -2.5
+          5.4,
+          -4.6
         ],
         [
-          5,
-          -2.5
+          7.2,
+          -1
         ],
         [
-          7.5,
-          4.5
+          -7.2,
+          -1
         ]
       ],
-      "color": "#EA580C",
+      "color": "#E8A883",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.2,
+          -1
+        ],
+        [
+          7.2,
+          -1
+        ],
+        [
+          8.6,
+          4.6
+        ],
+        [
+          -8.6,
+          4.6
+        ]
+      ],
+      "color": "#D97236",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          7.57,
+          2.54
+        ],
+        [
+          7.96,
+          4.1
+        ],
+        [
+          -7.96,
+          4.1
+        ],
+        [
+          -7.57,
+          2.54
+        ]
+      ],
+      "color": "#7D3D18"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.6,
+          -3.6
+        ],
+        [
+          1.6,
+          -3.6
+        ],
+        [
+          2,
+          -2
+        ],
+        [
+          -2,
+          -2
+        ]
+      ],
+      "color": "#B05621"
     },
     {
       "kind": "line",
       "bone": "root",
       "facing": "any",
-      "x": -4,
-      "y": -0.8,
-      "x2": 4,
-      "y2": -0.8,
-      "thickness": 1.0,
-      "color": "#FDBA74"
+      "x": -6.4,
+      "y": -1,
+      "x2": 6.4,
+      "y2": -1,
+      "thickness": 0.7,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.4,
+      "y": -3.8,
+      "x2": -1.6,
+      "y2": -3.8,
+      "thickness": 0.5,
+      "color": "#F5DBCC"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.2,
+      "y": 3.4,
+      "x2": 6,
+      "y2": 3.4,
+      "thickness": 0.5,
+      "color": "#7D3D18"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 5.4,
+      "y": 0.7,
+      "rx": 0.45,
+      "ry": 0.45,
+      "color": "#FFFFFF"
     }
   ]
 }

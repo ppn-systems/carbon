@@ -233,8 +233,14 @@ internal sealed class InventoryModalWidget(HudUiState state)
             if (!item.IsEmpty && idx != this.CarriedSlot)
             {
                 byte tierLevel = ItemEnhancementPolicy.GetUpgradeLevel(in item);
+                CompiledItemVectorArt? itemArt = null;
+                if (art is not null && art.TryGetItem(item.ItemId, out itemArt))
+                {
+                    ItemTierBackdrop.Draw(batch, itemArt, new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f)), rect.Width);
+                }
+
                 EnhancementSlotDecor.DrawFill(batch, in rect, tierLevel, MathF.Round(3f * s));
-                if (art is not null && art.TryGetItem(item.ItemId, out CompiledItemVectorArt? itemArt))
+                if (itemArt is not null)
                 {
                     float iconSize = idx >= PlayerInventoryLayout.BagLimit ? equipIconSize : bagIconSize;
                     VectorRigRenderer.DrawItemIcon(batch, itemArt, new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.46f)), iconSize);

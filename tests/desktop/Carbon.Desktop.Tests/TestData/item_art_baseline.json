@@ -1,0 +1,860 @@
+{
+  "source": "resources/art/items/*.cvg.json on master before the item icon art pass (prompt #9)",
+  "items": [
+    {
+      "id": "abyssal_crown",
+      "itemId": 187,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "arcane_pie",
+      "itemId": 30,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.78,
+      "heldVisible": false
+    },
+    {
+      "id": "arcane_staff",
+      "itemId": 25,
+      "gripX": -2.5,
+      "gripY": 2.5,
+      "restAngleDeg": -68.0,
+      "worldScale": 1.05,
+      "heldVisible": true
+    },
+    {
+      "id": "ash_essence",
+      "itemId": 153,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "beast_pelt",
+      "itemId": 37,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.75,
+      "heldVisible": false
+    },
+    {
+      "id": "berries",
+      "itemId": 120,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "berry_herb",
+      "itemId": 8,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "blessed_forge_scroll",
+      "itemId": 206,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "blood_amulet",
+      "itemId": 184,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "blood_vial",
+      "itemId": 146,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "bone",
+      "itemId": 147,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "bone_bow",
+      "itemId": 182,
+      "gripX": -1.5,
+      "gripY": 1.5,
+      "restAngleDeg": -18.0,
+      "worldScale": 1.05,
+      "heldVisible": true
+    },
+    {
+      "id": "bone_dust",
+      "itemId": 148,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "bone_shard",
+      "itemId": 38,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.75,
+      "heldVisible": false
+    },
+    {
+      "id": "bread",
+      "itemId": 123,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "cactus_fiber",
+      "itemId": 112,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "cloth",
+      "itemId": 107,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "coal",
+      "itemId": 105,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "cooked_meat",
+      "itemId": 122,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "copper_ingot",
+      "itemId": 103,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "copper_ore",
+      "itemId": 102,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "copper_sword",
+      "itemId": 180,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -82.0,
+      "worldScale": 1.05,
+      "heldVisible": true
+    },
+    {
+      "id": "crude_iron",
+      "itemId": 143,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "crystal_bow",
+      "itemId": 26,
+      "gripX": -1.5,
+      "gripY": 1.5,
+      "restAngleDeg": -18.0,
+      "worldScale": 1.08,
+      "heldVisible": true
+    },
+    {
+      "id": "crystal_crown",
+      "itemId": 21,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.75,
+      "heldVisible": false
+    },
+    {
+      "id": "crystal_hammer",
+      "itemId": 221,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -76.0,
+      "worldScale": 0.98,
+      "heldVisible": true
+    },
+    {
+      "id": "crystal_pickaxe",
+      "itemId": 12,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -82.0,
+      "worldScale": 1.06,
+      "heldVisible": true
+    },
+    {
+      "id": "crystal_robe",
+      "itemId": 22,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.75,
+      "heldVisible": false
+    },
+    {
+      "id": "crystal_staff",
+      "itemId": 27,
+      "gripX": -2.5,
+      "gripY": 2.5,
+      "restAngleDeg": -68.0,
+      "worldScale": 1.08,
+      "heldVisible": true
+    },
+    {
+      "id": "demon_cleaver",
+      "itemId": 31,
+      "gripX": -4.8,
+      "gripY": 4.8,
+      "restAngleDeg": -80.0,
+      "worldScale": 1.12,
+      "heldVisible": true
+    },
+    {
+      "id": "demon_ember",
+      "itemId": 39,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.75,
+      "heldVisible": false
+    },
+    {
+      "id": "demon_horn",
+      "itemId": 144,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "ectoplasm",
+      "itemId": 152,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "ember_blade",
+      "itemId": 183,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -82.0,
+      "worldScale": 1.1,
+      "heldVisible": true
+    },
+    {
+      "id": "ember_shard",
+      "itemId": 145,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "forge_ward_scroll",
+      "itemId": 205,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "greater_health_potion",
+      "itemId": 161,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "hunting_bow",
+      "itemId": 24,
+      "gripX": -1.5,
+      "gripY": 1.5,
+      "restAngleDeg": -18.0,
+      "worldScale": 1.05,
+      "heldVisible": true
+    },
+    {
+      "id": "iron_axe",
+      "itemId": 181,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -78.0,
+      "worldScale": 0.94,
+      "heldVisible": true
+    },
+    {
+      "id": "iron_boots",
+      "itemId": 20,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "iron_chestplate",
+      "itemId": 18,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "iron_hammer",
+      "itemId": 220,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -76.0,
+      "worldScale": 0.96,
+      "heldVisible": true
+    },
+    {
+      "id": "iron_helmet",
+      "itemId": 17,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "iron_ingot",
+      "itemId": 104,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "iron_leggings",
+      "itemId": 19,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "iron_nails",
+      "itemId": 111,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "iron_ore",
+      "itemId": 6,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "iron_sword",
+      "itemId": 3,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -82.0,
+      "worldScale": 1.05,
+      "heldVisible": true
+    },
+    {
+      "id": "leather",
+      "itemId": 106,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "leather_boots",
+      "itemId": 16,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "leather_cap",
+      "itemId": 13,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "leather_greaves",
+      "itemId": 15,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "leather_tunic",
+      "itemId": 14,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "mana_crystal",
+      "itemId": 7,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.78,
+      "heldVisible": false
+    },
+    {
+      "id": "mana_tonic",
+      "itemId": 23,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "orc_tusk",
+      "itemId": 142,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "orc_war_helm",
+      "itemId": 186,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "plant_fiber",
+      "itemId": 100,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "raw_meat",
+      "itemId": 121,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "roast_meat",
+      "itemId": 29,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.78,
+      "heldVisible": false
+    },
+    {
+      "id": "rope",
+      "itemId": 110,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "rotten_food",
+      "itemId": 203,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "rough_gem",
+      "itemId": 109,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "sapling",
+      "itemId": 214,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.7,
+      "heldVisible": false
+    },
+    {
+      "id": "scroll_arcane_nova",
+      "itemId": 223,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "scroll_earthshatter",
+      "itemId": 225,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "scroll_flame_burst",
+      "itemId": 228,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "scroll_iron_aegis",
+      "itemId": 230,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "scroll_shadow_dash",
+      "itemId": 226,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "scroll_thunderstrike",
+      "itemId": 229,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "scroll_venom_volley",
+      "itemId": 227,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "scroll_vital_surge",
+      "itemId": 224,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "scroll_whirlwind",
+      "itemId": 222,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "shaman_staff",
+      "itemId": 32,
+      "gripX": -3.8,
+      "gripY": 3.8,
+      "restAngleDeg": -76.0,
+      "worldScale": 1.1,
+      "heldVisible": true
+    },
+    {
+      "id": "slime_core",
+      "itemId": 141,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "slime_gel",
+      "itemId": 140,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "slime_jelly",
+      "itemId": 125,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "slime_jelly_preserve",
+      "itemId": 204,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "slime_ring",
+      "itemId": 185,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "small_health_potion",
+      "itemId": 160,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "stew",
+      "itemId": 124,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "stone_axe",
+      "itemId": 190,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -78.0,
+      "worldScale": 0.94,
+      "heldVisible": true
+    },
+    {
+      "id": "stone_brick",
+      "itemId": 108,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "stone_chunk",
+      "itemId": 5,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.7,
+      "heldVisible": false
+    },
+    {
+      "id": "stone_core",
+      "itemId": 149,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "stone_pickaxe",
+      "itemId": 2,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -82.0,
+      "worldScale": 0.96,
+      "heldVisible": true
+    },
+    {
+      "id": "wheat",
+      "itemId": 126,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "wolf_fang",
+      "itemId": 151,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "wolf_pelt",
+      "itemId": 150,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "wood_axe",
+      "itemId": 1,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -78.0,
+      "worldScale": 0.94,
+      "heldVisible": true
+    },
+    {
+      "id": "wood_hammer",
+      "itemId": 219,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -76.0,
+      "worldScale": 0.94,
+      "heldVisible": true
+    },
+    {
+      "id": "wood_log",
+      "itemId": 4,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.7,
+      "heldVisible": false
+    },
+    {
+      "id": "wood_pickaxe",
+      "itemId": 188,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -82.0,
+      "worldScale": 0.96,
+      "heldVisible": true
+    },
+    {
+      "id": "wood_plank",
+      "itemId": 101,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "wood_sword",
+      "itemId": 189,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -82.0,
+      "worldScale": 1.05,
+      "heldVisible": true
+    }
+  ]
+}
