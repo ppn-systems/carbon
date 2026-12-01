@@ -45,6 +45,20 @@ public sealed class RepairWindowState
     /// <summary>Closes the window.</summary>
     public void Close() => this.Venue = RepairVenue.None;
 
+    /// <summary>
+    /// Copies the fields the widget draws from, so a closing window can keep drawing its last view. Copies only fixed-size
+    /// fields and a fixed array, so it does not allocate.
+    /// </summary>
+    /// <param name="source">The live window state to copy from.</param>
+    internal void CopyDisplayFrom(RepairWindowState source)
+    {
+        this.Venue = source.Venue;
+        _selectedSlot = source._selectedSlot;
+        _scrollOffset = source._scrollOffset;
+        _heldPlan = source._heldPlan;
+        Array.Copy(source._heldRows, _heldRows, _heldRows.Length);
+    }
+
     /// <summary>Advances the animation and picks up the server's answer.</summary>
     /// <param name="dt">Frame seconds.</param>
     /// <param name="repair">The repair session.</param>

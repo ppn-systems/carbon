@@ -62,7 +62,6 @@ public static class TradeModalWidget
     private static readonly ColorRgba s_soldOut = new(148, 64, 64, 255);
     private static readonly ColorRgba s_reserved = new(251, 146, 60, 255);
     private static readonly ColorRgba s_warning = new(251, 146, 60, 255);
-    private static readonly ColorRgba s_backdrop = new(4, 6, 12, 120);
     private static readonly ColorRgba s_closeHover = new(158, 46, 52, 245);
     private static readonly ColorRgba s_gaugeTrack = new(10, 14, 22, 230);
     private static readonly ColorRgba s_gaugeFill = new(16, 185, 129, 230);
@@ -177,7 +176,8 @@ public static class TradeModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,
-        int stockScrollOffset = 0)
+        int stockScrollOffset = 0,
+        float backdropFade = 1f)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
@@ -193,7 +193,7 @@ public static class TradeModalWidget
         inventory.CopyInventorySlots(slots);
 
         geometryBatch.Begin(screenProj);
-        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), s_backdrop);
+        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, ModalTransition.ScaleAlpha(120, backdropFade)));
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);

@@ -624,6 +624,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _resources.ReloadFontIfLanguageChanged();
         _targetWidget.UpdateTarget(world, feedback, aimedWorldPos);
 
+        _state.StepModalTransition(frameDt);
         Matrix4x4 screenProj = Matrix4x4.CreateOrthographicOffCenter(0f, windowWidth / _resources.UiScale.Scale, windowHeight / _resources.UiScale.Scale, 0f, -1f, 1f);
         _resources.UiSkin.PixelScale = _resources.UiScale.Scale;
         GameFontSet hudFonts = _resources.ActiveHudFontSet;
@@ -640,13 +641,18 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _resources.GeometryBatch.End();
 
         HudFrame frame = new(world, hudFonts, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos);
-        if (!_state.HasActiveModal)
+        if (!_state.HasActiveModal && !_state.ModalTransition.IsVisible)
         {
-            // Hide the main HUD overlay whenever a modal is open so the workspace fills the screen without clutter.
+            // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
             this.DrawElements(HudComposition.MainHud, spriteBatch, screenProj, in frame);
         }
 
-        // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer
+        // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer.
+        // The panel scales about the canvas centre during open/close; the scrim stays full-screen and its alpha follows the transition.
+        ModalTransition transition = _state.ModalTransition;
+        float canvasWidth = windowWidth / _resources.UiScale.Scale;
+        float canvasHeight = windowHeight / _resources.UiScale.Scale;
+        Matrix4x4 panelProj = Matrix4x4.CreateScale(transition.Scale, transition.Scale, 1f, new Vector3(canvasWidth * 0.5f, canvasHeight * 0.5f, 0f)) * screenProj;
         _modalDispatch.RenderActiveModal(
             _state,
             this.Settings,
@@ -658,6 +664,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _resources.UiSkin,
             hudFonts,
             in screenProj,
+            in panelProj,
             viewportWidth,
             viewportHeight,
             mouseScreenPos,
