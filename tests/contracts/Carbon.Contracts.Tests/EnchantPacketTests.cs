@@ -16,7 +16,7 @@ namespace Carbon.Contracts.Tests;
 public sealed class EnchantPacketTests
 {
     [Fact]
-    public void WireProtocol_Version_Is14() => Assert.Equal((ushort)14, WireProtocol.Version);
+    public void WireProtocol_Version_Is15() => Assert.Equal((ushort)15, WireProtocol.Version); // ADR-054: WeaponEnchantLines carries the packed glow
 
     [Fact]
     public void EnchantItemRequest_CarriesNoPriceOrOutcome_AndRoundTrips()

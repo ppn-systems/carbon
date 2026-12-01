@@ -479,11 +479,11 @@ internal static class ModularCharacterOverlays
     }
 
     // Prompt #19: forge recolours a worn piece like its icon (the band's metal tint).
-    private static ItemArtTint PieceTint(byte forgeLevel) =>
+    internal static ItemArtTint PieceTint(byte forgeLevel) =>
         forgeLevel == 0 ? ItemArtTint.None : EnhancementTierStyles.Get(forgeLevel).Tint;
 
     // Prompt #19: an enchanted piece is outlined in its pulsing aura colour; a forged one gets the band's bright edge.
-    private static ColorRgba PieceOutline(byte forgeLevel, byte glow, float fxTime, float hitFlash)
+    internal static ColorRgba PieceOutline(byte forgeLevel, byte glow, float fxTime, float hitFlash)
     {
         EnchantGlow aura = EnchantGlow.Unpack(glow);
         if (aura.Lines > 0)

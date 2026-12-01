@@ -3,6 +3,7 @@
 using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Hud.Crafting;
+using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
@@ -172,5 +173,28 @@ public sealed class GearEffectsTests
 
         window.Bytes.Should().Be(0, $"icons and held weapons run this every frame ({window})");
         sink.Should().BeGreaterThan(0f);
+    }
+
+    [Fact]
+    public void GearEffects_WornArmourPerFrameMath_AllocatesNothing()
+    {
+        // The rig's armour path: per-piece forge tint and aura outline, and the strongest glow for the body motes.
+        byte glow = new EnchantGlow(3, EnchantAuraKind.Defense).Pack();
+        VisualArmorFx fx = new(10, glow, 7, 0, 4, glow, 0, 0);
+        float sink = 0f;
+        AllocationResult window = AllocationProbe.Measure(2000, warmupIterations: 2000, i =>
+        {
+            float t = i * 0.016f;
+            byte level = (byte)(i % 11);
+            ColorRgba body = ModularCharacterOverlays.PieceTint(level).ApplyFill(new ColorRgba(180, 190, 200, 255));
+            ColorRgba outline = ModularCharacterOverlays.PieceOutline(level, (i & 1) == 0 ? glow : (byte)0, t, 0f);
+            EnchantGlow strongest = fx.Strongest;
+            sink += body.R + outline.B + strongest.Lines + EnchantAuraStyles.GetColour(strongest.Kind, t).B;
+        });
+
+        window.Bytes.Should().Be(0, $"worn armour runs this every frame for each piece ({window})");
+        sink.Should().BeGreaterThan(0f);
+        fx.Strongest.Should().Be(new EnchantGlow(3, EnchantAuraKind.Defense));
+        ModularCharacterOverlays.PieceOutline(0, glow, 0f, 0f).Should().NotBe(ModularCharacterOverlays.PieceOutline(0, 0, 0f, 0f), "an enchanted piece is outlined in its aura colour");
     }
 }

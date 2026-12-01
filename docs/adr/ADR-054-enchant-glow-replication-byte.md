@@ -1,7 +1,7 @@
 # ADR-054: Enchant Glow in the Replicated `WeaponEnchantLines` Byte
 
 - **Date**: 2026-12-01
-- **Status**: Proposed
+- **Status**: Accepted (PR #275 review)
 - **Amends**: [ADR-052](ADR-052-enchanting.md) (meaning of `WeaponEnchantLines`)
 - **Scope**: `contracts/Carbon.Contracts.Entities/S2C/EntitySpawn.cs`, `contracts/Carbon.Contracts.Entities/S2C/EntityEquipmentChanged.cs`, `engine/Carbon.Items/Enchanting/` (`EnchantGlow`, `EnchantAuraKind`), `server/` (equipment look, ground loot), `desktop/` (rig and loot rendering), `tests/`
 
@@ -23,8 +23,9 @@ change to the wire protocol.
 
   `0` still means not enchanted. The server writes `EnchantmentCatalog.GetGlow(lines).Pack()`, and clients read it with
   `EnchantGlow.Unpack`.
-- **D2 — Same layout, no version bump.** Both fields stay `byte` at the same `SerializeOrder`. No opcode, size or
-  `WireProtocol` change.
+- **D2 — Same layout, new protocol version.** Both fields stay `byte` at the same `SerializeOrder`, with no opcode or
+  size change. The meaning changes, so `WireProtocol.Version` goes from 14 to 15: a v14 peer read the byte as a bare
+  count and would see `0x14` as 20 lines. The login version check (`AuthService`) refuses any client that is not on 15.
 - **D3 — Old values stay valid.** A bare count `1..4` (the ADR-052 meaning, kind bits 0) unpacks to that many lines
   with a mixed aura. An unknown kind also reads as mixed, and a count above 4 clamps to 4. An ADR-052 sender and a new
   reader therefore always agree on whether an item is enchanted and on its line count.
@@ -34,8 +35,8 @@ change to the wire protocol.
 ## Consequences
 
 - Remote held weapons and loot drops show the same aura colour as the owner's inventory, at no extra bytes.
-- An ADR-052 client that reads the new byte as a count would see values like `0x14` (20). Clients and the server ship
-  together behind the protocol version check, so no such mix is supported.
+- An ADR-052 (v14) client would read the new byte as a count (`0x14` as 20). The v15 bump makes the login check refuse
+  such a client, so the two meanings never meet on one connection.
 - Worn armour is not covered. Neither packet carries per-armour level or enchant data, so other players' armour shows no
   forge or enchant effect. The local player's own armour does show both, from its inventory. Adding per-armour fields
   would be a real layout change and needs its own ADR.
