@@ -118,7 +118,7 @@
       "y": -9.4,
       "x2": -5.8,
       "y2": -6.2,
-      "thickness": 1.1,
+      "thickness": 1.4,
       "color": "$outline"
     },
     {
@@ -129,7 +129,7 @@
       "y": -11.0,
       "x2": 5.4,
       "y2": -8.0,
-      "thickness": 1.1,
+      "thickness": 1.4,
       "color": "$outline"
     },
     {
