@@ -112,7 +112,7 @@ public sealed class InventoryUiModelTests
         List<ItemTooltipLine> lines = [];
         ItemSlot sword = new(StarterGameCatalog.IronSword, 1, 0, 150f, UpgradeLevel: 3);
 
-        ItemTooltipBuilder.Build(s_items, in sword, 2, lines);
+        ItemTooltipBuilder.Build(s_items, in sword, 2, 99, lines);
 
         lines[0].Text.Should().Be("Iron Sword +3");
         lines[0].Color.Should().Be(ItemRarityColors.Uncommon, "the title takes the rarity colour");
@@ -130,7 +130,7 @@ public sealed class InventoryUiModelTests
         List<ItemTooltipLine> lines = [];
         ItemSlot logs = new(StarterGameCatalog.WoodLog, 10);
 
-        ItemTooltipBuilder.Build(s_items, in logs, 9, lines);
+        ItemTooltipBuilder.Build(s_items, in logs, 9, 99, lines);
 
         lines.Select(l => l.Text).Should().NotContain(t => t.Contains("Empty Hand", System.StringComparison.OrdinalIgnoreCase));
     }
@@ -139,10 +139,10 @@ public sealed class InventoryUiModelTests
     public void ItemTooltip_StackAndEquippedArmor_ShowStackValueAndEquippedTag()
     {
         List<ItemTooltipLine> lines = [];
-        ItemTooltipBuilder.Build(s_items, new ItemSlot(StarterGameCatalog.WoodLog, 12), 9, lines);
+        ItemTooltipBuilder.Build(s_items, new ItemSlot(StarterGameCatalog.WoodLog, 12), 9, 99, lines);
         lines.Select(l => l.Text).Should().Contain(t => t.Contains("for 12", System.StringComparison.Ordinal), "a stack shows its total value");
 
-        ItemTooltipBuilder.Build(s_items, new ItemSlot(StarterGameCatalog.LeatherTunic, 1, 0, 120f), PlayerInventoryLayout.ChestSlot, lines);
+        ItemTooltipBuilder.Build(s_items, new ItemSlot(StarterGameCatalog.LeatherTunic, 1, 0, 120f), PlayerInventoryLayout.ChestSlot, 99, lines);
         lines[1].Text.Should().EndWith("(equipped)");
     }
 
@@ -154,7 +154,7 @@ public sealed class InventoryUiModelTests
     {
         // Leather tunic: 150 max; repair.json → durabilityWarning: low 25 % (37.5), critical 10 % (15) (ADR-035).
         List<ItemTooltipLine> lines = [];
-        ItemTooltipBuilder.Build(s_items, new ItemSlot(StarterGameCatalog.LeatherTunic, 1, 0, durability), 9, lines);
+        ItemTooltipBuilder.Build(s_items, new ItemSlot(StarterGameCatalog.LeatherTunic, 1, 0, durability), 9, 99, lines);
 
         ItemTooltipLine line = lines.Single(l => l.Text.StartsWith("Durability", System.StringComparison.Ordinal));
         (line.Color == UiPalette.DurabilityLowFill).Should().Be(yellow);
@@ -167,9 +167,20 @@ public sealed class InventoryUiModelTests
         ItemTooltipBuilder builder = new();
         ItemSlot logs = new(StarterGameCatalog.WoodLog, 12);
 
-        builder.Update(s_items, 9, in logs).Should().BeTrue();
-        builder.Update(s_items, 9, in logs).Should().BeFalse("hovering the same stack reuses the cached lines");
-        builder.Update(s_items, 9, logs with { Quantity = 13 }).Should().BeTrue();
+        builder.Update(s_items, 9, in logs, 99).Should().BeTrue();
+        builder.Update(s_items, 9, in logs, 99).Should().BeFalse("hovering the same stack reuses the cached lines");
+        builder.Update(s_items, 9, logs with { Quantity = 13 }, 99).Should().BeTrue();
+    }
+
+    [Fact]
+    public void ItemTooltipBuilder_UnderLevelGear_ShowsRequiresLevelInDanger()
+    {
+        List<ItemTooltipLine> lines = [];
+        ItemSlot helmet = new(s_items.Rules.ItemCatalog.ResolveId("iron_helmet"), 1, 0UL, 220f);
+
+        ItemTooltipBuilder.Build(s_items, in helmet, 9, 1, lines);
+
+        lines.Should().Contain(l => l.Text == "Requires Level 8" && l.Color == UiPalette.DangerBorder);
     }
 
     [Fact]

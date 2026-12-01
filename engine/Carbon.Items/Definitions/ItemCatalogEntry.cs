@@ -111,6 +111,9 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
     /// <summary>Gets the optional active skill ID unlocked once when consuming a Skill Scroll (<c>0</c> = none).</summary>
     public ushort UnlocksSkillId { get; set; }
 
+    /// <summary>Gets the minimum player level (<c>1..99</c>) needed to equip the item and receive its stats.</summary>
+    public int RequiredLevel { get; set; } = 1;
+
     /// <summary>Gets the theme tags (monster family such as <c>slime</c>, or <c>generic</c>) used by loot validation.</summary>
     public IReadOnlyList<string> Tags { get; set; } = [];
 }

@@ -221,8 +221,20 @@ public sealed class InventoryServiceTests
 
         h.Player.Inventory.SetSlot(1, new ItemSlot(bestTool!.Id, 1));
 
-        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 1).Should().Be(bestTool.HarvestTier);
-        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 0).Should().Be(0);
+        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 1, 99).Should().Be(bestTool.HarvestTier);
+        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 0, 99).Should().Be(0);
+    }
+
+    [Fact]
+    public void ResolveHarvestTier_UnderLevelTool_GivesNoTierUntilTheLevelIsMet()
+    {
+        InventoryServiceTests.Harness h = new();
+        ItemRules rules = h.Rules;
+        _ = rules.ItemCatalog.TryGetByCode("crystal_pickaxe", out ItemCatalogEntry? pick);
+        h.Player.Inventory.SetSlot(1, new ItemSlot(pick!.Id, 1));
+
+        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 1, 1).Should().Be(0, "a level-1 player cannot use a level-20 pickaxe");
+        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 1, (ushort)pick.RequiredLevel).Should().Be(pick.HarvestTier);
     }
 
     [Fact]

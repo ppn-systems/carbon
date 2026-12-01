@@ -27,6 +27,7 @@ internal sealed class ItemTooltipBuilder
     private int _slotIndex = -1;
     private ItemSlot _slot;
     private int _languageVersion = -1;
+    private ushort _playerLevel;
     private FoodCatalog? _foodCatalog;
 
     /// <summary>Gets the lines of the last built tooltip.</summary>
@@ -34,13 +35,14 @@ internal sealed class ItemTooltipBuilder
 
     /// <summary>Rebuilds the lines when <paramref name="slotIndex"/> or <paramref name="slot"/> changed.</summary>
     /// <returns><see langword="true"/> when the lines were rebuilt.</returns>
-    public bool Update(SyncedItemCatalog items, int slotIndex, in ItemSlot slot, SyncedFoodCatalog? foods = null)
+    public bool Update(SyncedItemCatalog items, int slotIndex, in ItemSlot slot, ushort playerLevel, SyncedFoodCatalog? foods = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         int languageVersion = GameText.Current.Version;
         FoodCatalog? foodCatalog = foods?.Current;
         if (slotIndex == _slotIndex &&
             slot == _slot &&
+            playerLevel == _playerLevel &&
             languageVersion == _languageVersion &&
             ReferenceEquals(foodCatalog, _foodCatalog) &&
             _lines.Count > 0)
@@ -52,7 +54,8 @@ internal sealed class ItemTooltipBuilder
         _foodCatalog = foodCatalog;
         _slotIndex = slotIndex;
         _slot = slot;
-        Build(items, in slot, slotIndex, _lines, foods);
+        _playerLevel = playerLevel;
+        Build(items, in slot, slotIndex, playerLevel, _lines, foods);
         return true;
     }
 
@@ -61,6 +64,7 @@ internal sealed class ItemTooltipBuilder
         SyncedItemCatalog items,
         in ItemSlot slot,
         int slotIndex,
+        ushort playerLevel,
         List<ItemTooltipLine> output,
         SyncedFoodCatalog? foods = null)
     {
@@ -96,6 +100,14 @@ internal sealed class ItemTooltipBuilder
                 new TextArg("tier", tier),
                 new TextArg("equipped", equipped)),
             UiPalette.TextMuted));
+
+        if (def is not null && def.EquipSlot != EquipmentSlotKind.None)
+        {
+            bool met = playerLevel >= def.RequiredLevel;
+            output.Add(new ItemTooltipLine(
+                GameText.Format("tooltip.requires_level", new TextArg("level", def.RequiredLevel)),
+                met ? UiPalette.TextMuted : UiPalette.DangerBorder));
+        }
 
         if (def is not null)
         {

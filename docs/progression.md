@@ -62,3 +62,18 @@ xp   = base × levelDifference(monsterLevel − playerLevel)
 
 - **Respec**: Retired from UI/wire ([ADR-034](adr/ADR-034-retire-gold-attribute-reset.md)) pending respec-scroll item; `CharacterProgressionService.TryResetAttributes` retains the `50 + 20 × level` gold logic (free ≤ L10). Over-budget saves refund on load.
 - **Wiring**: `progression.json` hot-reloads on server (`CharacterProgressionService`, ADR-017 tick queue) and syncs to desktop `CharacterSheetModalWidget` (`[Y]`) + `CharacterStatsPreview` (`CharacterStatCalculator`).
+
+## 7. Equipment level requirements
+
+Every equippable item (any `equipSlot` other than `None`: weapons, armour, tools, accessories) has a `requiredLevel` (`1..99`, default `1`) in `items.json`. The data follows one tier→level table; the loader fails fast outside `1..99`.
+
+| Tier | 1 | 2 | 3 | 4 | 5 | 6 |
+| :--- | :-: | :-: | :-: | :-: | :-: | :-: |
+| `requiredLevel` | 1 | 8 | 20 | 35 | 55 | 75 |
+
+One-offs: `iron_sword` and `arcane_staff` are tier 2 but stay level 1 because the starter loadout grants them.
+
+- **Equip**: moving or quick-equipping into an equipment slot (`36..41`) is rejected (`OpStatus.Invalid`) when `player.Level < requiredLevel`. `PlayerInventoryLayout.TryMoveOrEquipSlot` takes the level, so the engine rule stays pure; the client runs the same check before sending, so it never flickers.
+- **Already equipped**: gear above the player's level is not unequipped, but `CharacterStatCalculator.SumGear` gives it **no stats** (armour, accessories and the held weapon) until the level is met.
+- **Hotbar tools/weapons** are held, not equipped, so the held slot is the hand-slot equip point: an under-levelled weapon or tool is treated as bare hands (`ToolUsagePolicy.GetWieldable`). It deals no weapon damage, gives no harvest tier and no stat bonuses until the level is met. Equipped armour keeps wearing down while under-levelled (wear is intentionally unchanged).
+- **Client**: tooltip line "Requires Level N" (red when unmet) and a red slot tint.

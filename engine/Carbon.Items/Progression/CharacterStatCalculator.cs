@@ -36,7 +36,7 @@ public static class CharacterStatCalculator
         StatBlock? raceModifiers = null)
     {
         ArgumentNullException.ThrowIfNull(config);
-        GearStatBonus gear = SumGear(rules, inventory, selectedHotbarSlot);
+        GearStatBonus gear = SumGear(rules, inventory, selectedHotbarSlot, level);
         return config.ComputeStats(level, progression, in gear, raceModifiers);
     }
 
@@ -46,8 +46,9 @@ public static class CharacterStatCalculator
     /// <param name="rules">Item rules.</param>
     /// <param name="inventory">Inventory with equipment slots.</param>
     /// <param name="selectedHotbarSlot">Held hotbar slot (<see cref="byte.MaxValue"/> = none).</param>
+    /// <param name="level">Character level; items whose required level exceeds it contribute no stats.</param>
     /// <returns>The summed gear bonuses.</returns>
-    public static GearStatBonus SumGear(ItemRules rules, InventoryContainer inventory, byte selectedHotbarSlot)
+    public static GearStatBonus SumGear(ItemRules rules, InventoryContainer inventory, byte selectedHotbarSlot, ushort level)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(inventory);
@@ -60,7 +61,7 @@ public static class CharacterStatCalculator
         for (int slotIdx = PlayerInventoryLayout.HeadSlot; slotIdx <= PlayerInventoryLayout.Accessory2Slot && slotIdx < inventory.Capacity; slotIdx++)
         {
             ItemSlot armor = inventory.GetSlot(slotIdx);
-            if (armor.IsEmpty)
+            if (armor.IsEmpty || !MeetsRequiredLevel(rules, in armor, level))
             {
                 continue;
             }
@@ -76,7 +77,8 @@ public static class CharacterStatCalculator
             ItemSlot held = inventory.GetSlot(selectedHotbarSlot);
             if (!held.IsEmpty &&
                 rules.Items.TryGet(held.ItemId, out ItemArchetype? heldDef) &&
-                heldDef.Category == ItemCategory.Weapon)
+                heldDef.Category == ItemCategory.Weapon &&
+                level >= heldDef.RequiredLevel)
             {
                 float upgMult = ItemEnhancementPolicy.GetStatMultiplier(ItemEnhancementPolicy.GetUpgradeLevel(in held));
                 hp += MathF.Max(0f, heldDef.BonusHealth) * upgMult;
@@ -89,4 +91,7 @@ public static class CharacterStatCalculator
 
         return new GearStatBonus(hp, mp, def, crit, attackSpeed);
     }
+
+    private static bool MeetsRequiredLevel(ItemRules rules, in ItemSlot slot, ushort level) =>
+        !rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) || level >= def.RequiredLevel;
 }

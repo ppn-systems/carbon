@@ -17,7 +17,7 @@ public sealed class MonsterAttackAnimationTests
 {
     // Biome signature monsters (prompt #12) are data-only archetypes in monsters.json.
     private const ushort ThornbackBoar = 118;
-    private const ushort MossTreant = 119;
+    private const ushort MossWarden = 119;
     private const ushort BogLurker = 120;
     private const ushort DuneScorpion = 121;
     private const ushort ShadePanther = 122;
@@ -37,7 +37,7 @@ public sealed class MonsterAttackAnimationTests
         WorldActorCatalog.OrcWarlord,
         WorldActorCatalog.SlimeKing,
         ThornbackBoar,
-        MossTreant,
+        MossWarden,
         BogLurker,
         DuneScorpion,
         ShadePanther,
@@ -63,7 +63,7 @@ public sealed class MonsterAttackAnimationTests
     [InlineData(WorldActorCatalog.SlimeKing, AttackKind.Leap, "attack_leap")]
     [InlineData(ThornbackBoar, AttackKind.Leap, "attack_leap")]
     [InlineData(ThornbackBoar, AttackKind.Melee, "attack")]
-    [InlineData(MossTreant, AttackKind.Spell, "attack_spell")]
+    [InlineData(MossWarden, AttackKind.Spell, "attack_spell")]
     [InlineData(BogLurker, AttackKind.Leap, "attack_leap")]
     [InlineData(DuneScorpion, AttackKind.Projectile, "attack_cast")]
     [InlineData(ShadePanther, AttackKind.Leap, "attack_leap")]

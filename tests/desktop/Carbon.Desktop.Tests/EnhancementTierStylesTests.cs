@@ -78,7 +78,7 @@ public sealed class EnhancementTierStylesTests
         System.Collections.Generic.List<ItemTooltipLine> lines = [];
         Carbon.Items.Containers.ItemSlot sword = new(Carbon.Items.Catalog.StarterGameCatalog.IronSword, 1, 0, 200f, UpgradeLevel: level);
 
-        ItemTooltipBuilder.Build(new Carbon.Desktop.Abstractions.Configuration.SyncedItemCatalog(), in sword, 15, lines);
+        ItemTooltipBuilder.Build(new Carbon.Desktop.Abstractions.Configuration.SyncedItemCatalog(), in sword, 15, 99, lines);
 
         EnhancementTierStyle style = EnhancementTierStyles.Get(level);
         lines.Should().Contain(l => l.Text.Contains(Carbon.Desktop.Abstractions.Localization.GameText.Get(style.NameKey), System.StringComparison.Ordinal) && l.Color == style.Accent);

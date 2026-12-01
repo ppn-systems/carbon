@@ -45,7 +45,7 @@ public sealed class MonsterProcLevelWorldTests
             { "monster": "crimson_demon", "effect": "marked", "chance": 1 },
             { "monster": "death_knight", "effect": "marked", "chance": 1 },
             { "monster": "thornback_boar", "effect": "marked", "chance": 1 },
-            { "monster": "moss_treant", "effect": "marked", "chance": 1 },
+            { "monster": "moss_warden", "effect": "marked", "chance": 1 },
             { "monster": "bog_lurker", "effect": "marked", "chance": 1 },
             { "monster": "dune_scorpion", "effect": "marked", "chance": 1 },
             { "monster": "shade_panther", "effect": "marked", "chance": 1 },
