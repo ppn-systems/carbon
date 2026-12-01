@@ -49,8 +49,8 @@ made.
   take a slot into the bag) and `FurnaceStatus` (`0x40B4`, S2C). `FurnaceStatus` is pushed to the players watching that
   furnace when it opens, after a transfer, and when a smelt starts, completes or stops. Between pushes the client
   advances the progress on its own clock. Outbound packets are pooled (`PacketFactory<FurnaceStatus>.Acquire()`,
-  ADR-043). Requests answer with a `MutationResult` only on failure. `WireProtocol.Version` becomes **13**. Prompt #16
-  (enchanting) also plans a bump: whichever merges second takes the next free number and notes it in its own ADR.
+  ADR-043). Requests answer with a `MutationResult` only on failure. `WireProtocol.Version` becomes **13**. This change
+  merges before prompt #16 (enchanting) and keeps 13; enchanting takes the next free number in its own ADR.
 - **D8 — Metal ore ladder.** One metal per gear tier: copper (1), iron (2), steel (3, smelted from an iron ingot,
   fuel only, 2 units and 14 s), silverthorn (4), emberite (5), starfall (6), and gold beside the ladder for jewellery. The silver
   vein drops silverthorn ore (tier 3 vein). The gold vein drops gold ore, with a 15 % rough gem bonus (`GameplayDomain.VeinBonus`).
