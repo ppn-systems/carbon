@@ -23,7 +23,13 @@ public static class WireProtocol
     /// and airborne heights (<c>EntityDeltaBatch.JumpHeights</c>) (ADR-049). 11: <c>RespawnRequest.Mode</c> adds
     /// in-place diamond revival alongside sanctuary respawn. 12: multi-world zone metadata on
     /// <c>CharacterEnterWorld</c>, <c>PortalInteract</c> (<c>0x110C</c>), and <c>WorldZoneTransfer</c>
-    /// (<c>0x1134</c>) (ADR-050).
+    /// (<c>0x1134</c>) (ADR-050). 13: furnace smelting, <c>FurnaceOpen</c> (<c>0x40B0</c>), <c>FurnaceTransfer</c>
+    /// (<c>0x40B1</c>) and <c>FurnaceStatus</c> (<c>0x40B4</c>) (ADR-053). 14: item enchantments (ADR-052): <c>InventorySlotItem</c> and
+    /// <c>InventorySlotChanged</c> carry the enchant lines and count, <c>EntitySpawn</c> and <c>EntityEquipmentChanged</c>
+    /// the weapon's line count, and <c>EnchantItemRequest</c> (<c>0x40B8</c>) / <c>EnchantItemResult</c> (<c>0x40B9</c>) run the
+    /// Enchanting panel. 15: <c>EntitySpawn.WeaponEnchantLines</c> and <c>EntityEquipmentChanged.WeaponEnchantLines</c> carry a
+    /// packed enchant glow (line count in bits 0-2, dominant category in bits 4-6) instead of the bare line count; same byte,
+    /// same order, new meaning (ADR-054).
     /// </summary>
-    public const ushort Version = 12;
+    public const ushort Version = 15;
 }

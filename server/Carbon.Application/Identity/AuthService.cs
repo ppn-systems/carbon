@@ -525,7 +525,7 @@ public sealed class AuthService : IAuthService, IDisposable
             {
                 slot = ItemEnhancementPolicy.WithUpgradeLevel(in slot, extra.UpgradeLevel) with
                 {
-                    Durability = ItemEnhancementPolicy.GetEffectiveMaxDurability(def, extra.UpgradeLevel),
+                    Durability = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, extra.UpgradeLevel),
                 };
             }
 
@@ -619,9 +619,9 @@ public sealed class AuthService : IAuthService, IDisposable
     {
         ItemCatalog items = rules.ItemCatalog;
         uint sword = items.ResolveId("iron_sword");
-        float durability = rules.Items.TryGet(sword, out ItemArchetype? def) ? ItemEnhancementPolicy.GetEffectiveMaxDurability(def, 8) : 0f;
+        float durability = rules.Items.TryGet(sword, out ItemArchetype? def) ? ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, 8) : 0f;
         inv.SetSlot(selectedSlot, new ItemSlot(sword, 1, Durability: durability, UpgradeLevel: 8));
-        foreach ((string code, int quantity) in (ReadOnlySpan<(string, int)>)[("iron_ingot", 40), ("mana_crystal", 60), ("rough_gem", 10), ("forge_ward_scroll", 5), ("blessed_forge_scroll", 3)])
+        foreach ((string code, int quantity) in (ReadOnlySpan<(string, int)>)[("iron_ingot", 40), ("mana_crystal", 60), ("stone_core", 10), ("forge_ward_scroll", 5), ("blessed_forge_scroll", 3)])
         {
             _ = PlayerInventoryLayout.TryAddBagItem(inv, new ItemSlot(items.ResolveId(code), quantity), items.GetMaxStack(items.ResolveId(code)));
         }

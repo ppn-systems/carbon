@@ -12,7 +12,8 @@
       "acceptTags": [
         "ore",
         "stone",
-        "crystal"
+        "crystal",
+        "fuel"
       ],
       "entries": [
         {
@@ -68,6 +69,24 @@
           "weight": 1,
           "min": 1,
           "max": 1
+        },
+        {
+          "item": "charcoal",
+          "weight": 3,
+          "min": 6,
+          "max": 20
+        },
+        {
+          "item": "gold_ore",
+          "weight": 1,
+          "min": 1,
+          "max": 4
+        },
+        {
+          "item": "silverthorn_ore",
+          "weight": 1,
+          "min": 1,
+          "max": 4
         }
       ]
     },
@@ -250,6 +269,12 @@
           "weight": 2,
           "min": 1,
           "max": 2
+        },
+        {
+          "item": "steel_ingot",
+          "weight": 2,
+          "min": 1,
+          "max": 4
         }
       ]
     },
@@ -402,6 +427,46 @@
           "styles": [
             "desert"
           ]
+        },
+        {
+          "item": "resin_salve",
+          "weight": 2,
+          "min": 1,
+          "max": 4,
+          "styles": [
+            "temperate",
+            "swamp"
+          ]
+        },
+        {
+          "item": "venom_draught",
+          "weight": 2,
+          "min": 1,
+          "max": 4,
+          "styles": [
+            "desert",
+            "swamp"
+          ]
+        },
+        {
+          "item": "silk_bandage",
+          "weight": 3,
+          "min": 2,
+          "max": 6,
+          "styles": [
+            "temperate",
+            "snow"
+          ]
+        },
+        {
+          "item": "ember_tonic",
+          "weight": 1,
+          "min": 1,
+          "max": 2,
+          "styles": [
+            "desert",
+            "snow"
+          ]
         }
       ]
     },
@@ -413,7 +478,8 @@
       "restockMinutes": 30,
       "restockJitterMinutes": 10,
       "acceptTags": [
-        "scroll"
+        "scroll",
+        "enchanting"
       ],
       "excludeTags": [
         "ore",
@@ -477,6 +543,18 @@
         {
           "item": "scroll_thunderstrike",
           "weight": 2,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item": "enchant_scroll_minor",
+          "weight": 1,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item": "cleansing_scroll",
+          "weight": 1,
           "min": 1,
           "max": 1
         }

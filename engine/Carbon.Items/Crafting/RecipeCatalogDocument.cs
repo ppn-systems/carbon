@@ -14,4 +14,7 @@ public sealed record RecipeCatalogDocument
 
     /// <summary>Gets every recipe definition.</summary>
     public IReadOnlyList<RecipeDefinition> Recipes { get; set; } = [];
+
+    /// <summary>Gets the furnace fuels and how many smelts one unit of each burns for (ADR-053).</summary>
+    public IReadOnlyList<FuelDefinition> Fuels { get; set; } = [];
 }

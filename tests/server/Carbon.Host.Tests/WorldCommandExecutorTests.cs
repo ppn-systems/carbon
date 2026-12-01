@@ -82,6 +82,21 @@ public sealed class WorldCommandExecutorTests
     }
 
     [Fact]
+    public async Task Drain_EnchantCommand_DecodesSlotItemActionScrollAndLine()
+    {
+        RecordingHandlers handlers = new();
+        WorldCommandExecutor executor = new(handlers);
+        WorldCommandQueue queue = new();
+
+        // ADR-052: Arg2 packs the action (low byte) and the line (high byte); Arg3 is the scroll.
+        Task<WorldMutationOutcome> enchant = queue.SubmitAsync(WorldCommandKind.EnchantItem, Connection, 38, 17, (int)EnchantAction.Reroll | (2 << 8), 252).AsTask();
+        executor.Drain(queue);
+
+        handlers.Calls.Should().Equal("EnchantItem 42 38 17 Reroll 252 2");
+        (await enchant.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
     public void Drain_EveryTickWithNothingQueued_AllocatesNothing()
     {
         WorldCommandExecutor executor = new(new RecordingHandlers());
@@ -171,6 +186,9 @@ public sealed class WorldCommandExecutorTests
 
         public WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
             new(this.Slot($"RepairItem {connectionId} {slotIndex} {expectedItemId} {steps} {venue}"), 0x0000_0304U);
+
+        public WorldMutationOutcome TryEnchantItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
+            new(this.Slot($"EnchantItem {connectionId} {slotIndex} {expectedItemId} {action} {scrollItemId} {lineIndex}"), 0U);
 
         public OpStatus TryRespawn(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) => this.Slot($"Respawn {connectionId}");
 

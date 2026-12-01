@@ -4,9 +4,12 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Items.Enchanting;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -49,6 +52,14 @@ internal static class LootDropRenderer
                 : new ColorRgba(lootArt.AccentColor.R, lootArt.AccentColor.G, lootArt.AccentColor.B, 140);
         batch.DrawCircle(new Vector2(remote.Position.X, remote.Position.Y + 2f), 10.5f, ringCol, 14, 1.2f);
         float size = remote.LootCurrency == LootCurrency.None ? 18f : 14f;
-        VectorRigRenderer.DrawItemIcon(batch, lootArt, new Vector2(remote.Position.X, remote.Position.Y + bob), size, alpha: alpha);
+        // Prompt #19: a forged drop shows its sheen and an enchanted one its aura (packed EnchantGlow), as in the bag.
+        Vector2 at = new(remote.Position.X, remote.Position.Y + bob);
+        float px = batch.MinLineThickness > 0f ? batch.MinLineThickness : 1f;
+        GraphicsQuality fx = batch.MinLineThickness > 0f ? GraphicsQuality.Medium : GraphicsQuality.Low;
+        EnchantGlow glow = remote.IsLootLocked ? EnchantGlow.None : EnchantGlow.Unpack(remote.WeaponEnchantLines);
+        Vector2 orbit = new(size * 0.55f, size * 0.4f);
+        EnchantAura.DrawBehind(batch, lootArt, at, size / 20f, 0f, glow, px, orbit, animTime, fx);
+        ForgeSheen.Draw(batch, lootArt, at, size / 20f, 0f, remote.WeaponUpgradeLevel, px, animTime, fx, alpha);
+        EnchantAura.DrawInFront(batch, at, glow, px, orbit, animTime, fx);
     }
 }

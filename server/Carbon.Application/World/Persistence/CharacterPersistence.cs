@@ -92,7 +92,7 @@ internal sealed class CharacterPersistence
                 continue;
             }
 
-            float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(def, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
+            float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
             if (slot.Durability > max)
             {
                 inventory.SetSlot(i, slot with { Durability = max });

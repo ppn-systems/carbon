@@ -2,7 +2,7 @@
   "version": 1,
   "stepPercent": 10,
   "durabilityWarning": { "lowPercent": 25, "criticalPercent": 10 },
-  "tierPercent": [100, 100, 150, 200, 300, 400],
+  "tierPercent": [100, 100, 150, 200, 300, 400, 500],
   "stations": {
     "workbench": 1,
     "forgeAnvil": 2,
@@ -62,13 +62,55 @@
       "id": "crystal",
       "stationTier": 3,
       "materials": [ { "item": "mana_crystal", "qty": 2 } ],
-      "items": [ "crystal_pickaxe", "crystal_hammer", "crystal_crown", "crystal_robe", "crystal_bow", "crystal_staff" ]
+      "items": [ "crystal_pickaxe", "crystal_hammer", "crystal_crown", "crystal_robe", "crystal_bow", "crystal_staff", "crystal_leggings", "crystal_treads" ]
+    },
+    {
+      "id": "wildhide",
+      "stationTier": 3,
+      "materials": [ { "item": "lurker_hide", "qty": 2 }, { "item": "shade_pelt", "qty": 1 } ],
+      "items": [ "wildhide_hood", "wildhide_jerkin", "wildhide_leggings", "wildhide_boots" ]
+    },
+    {
+      "id": "chitin",
+      "stationTier": 3,
+      "materials": [ { "item": "chitin_plate", "qty": 2 }, { "item": "emberite_ingot", "qty": 1 } ],
+      "items": [ "chitin_warhelm", "chitin_cuirass", "chitin_greaves", "chitin_sabatons", "chitin_war_axe" ]
+    },
+    {
+      "id": "amberwood",
+      "stationTier": 3,
+      "materials": [ { "item": "heartwood", "qty": 2 }, { "item": "amber_sap", "qty": 1 } ],
+      "items": [ "heartwood_longbow", "amberroot_staff" ]
+    },
+    {
+      "id": "stormscale",
+      "stationTier": 3,
+      "materials": [ { "item": "storm_feather", "qty": 2 }, { "item": "salamander_scale", "qty": 1 } ],
+      "items": [ "stormscale_circlet", "stormscale_mantle", "stormscale_legguards", "stormscale_striders", "stormcaller_bow", "stormscale_scepter" ]
+    },
+    {
+      "id": "starfall",
+      "stationTier": 3,
+      "materials": [ { "item": "starfall_ingot", "qty": 1 } ],
+      "items": [ "starfall_greatsword", "tempest_cleaver" ]
     },
     {
       "id": "demon",
       "stationTier": 3,
       "materials": [ { "item": "iron_ingot", "qty": 2 }, { "item": "demon_ember", "qty": 1 } ],
       "items": [ "demon_cleaver", "ember_blade", "abyssal_crown" ]
+    },
+    {
+      "id": "silverthorn",
+      "stationTier": 3,
+      "materials": [ { "item": "silverthorn_ingot", "qty": 2 } ],
+      "items": [ "silverthorn_pickaxe" ]
+    },
+    {
+      "id": "emberite",
+      "stationTier": 3,
+      "materials": [ { "item": "emberite_ingot", "qty": 2 } ],
+      "items": [ "emberite_pickaxe", "emberite_saber" ]
     }
   ]
 }

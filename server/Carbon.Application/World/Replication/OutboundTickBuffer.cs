@@ -89,7 +89,9 @@ internal sealed class OutboundTickBuffer
                 slotCopy.Quantity,
                 slotCopy.Durability,
                 ItemEnhancementPolicy.GetUpgradeLevel(in slotCopy),
-                slotCopy.FreshnessSeconds);
+                slotCopy.FreshnessSeconds,
+                slotCopy.Enchantments.PackedLines,
+                slotCopy.Enchantments.AppliedCount);
         }
 
         // After the slot changes, so the client already holds the emptied slot when it shows the break (ADR-035).
@@ -135,7 +137,8 @@ internal sealed class OutboundTickBuffer
                 eq.WeaponId,
                 eq.WeaponUpgrade,
                 eq.Level,
-                eq.MaxHealth);
+                eq.MaxHealth,
+                eq.WeaponEnchantLines);
         }
 
         Span<CooldownEntry> cooldownSpan = CollectionsMarshal.AsSpan(batch.CooldownEntries);
@@ -170,6 +173,14 @@ internal sealed class OutboundTickBuffer
             OutboundOxygenSync oxygen = batch.OxygenSyncs[i];
             PlayerOxygenSnapshot snapshot = oxygen.Oxygen;
             sink.SendPlayerOxygen(oxygen.ConnectionId, in snapshot);
+        }
+
+        // After the slot changes, so a window that just took ingots already holds them in the bag (ADR-053).
+        for (int i = 0; i < batch.FurnaceStatuses.Count; i++)
+        {
+            OutboundFurnaceStatus furnace = batch.FurnaceStatuses[i];
+            FurnaceStatusSnapshot snapshot = furnace.Status;
+            sink.SendFurnaceStatus(furnace.ConnectionId, in snapshot);
         }
 
         for (int i = 0; i < batch.TraderStocks.Count; i++)

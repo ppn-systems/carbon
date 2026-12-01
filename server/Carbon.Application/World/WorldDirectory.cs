@@ -38,6 +38,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld
     private readonly List<AuthoritativeWorld> _worldList;
     private readonly ConcurrentDictionary<ulong, string> _connectionWorld = new();
     private readonly WorldDirectoryTradeRouter _tradeRouter;
+    private readonly WorldDirectorySmeltingRouter _smeltingRouter;
     private readonly string _defaultWorldId;
 
     /// <summary>Initializes a new <see cref="WorldDirectory"/> from a catalog and per-template dependency builder.</summary>
@@ -70,6 +71,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld
 
         _defaultWorldId = catalog.StarterDefault.WorldId;
         _tradeRouter = new WorldDirectoryTradeRouter(this);
+        _smeltingRouter = new WorldDirectorySmeltingRouter(this);
     }
 
     /// <summary>Gets the starter default world instance (typically <c>"skyhaven"</c>).</summary>
@@ -111,6 +113,9 @@ public sealed class WorldDirectory : IAuthoritativeWorld
 
     /// <inheritdoc/>
     public IWorldTradeService Trade => _tradeRouter;
+
+    /// <inheritdoc/>
+    public IWorldSmeltingService Smelting => _smeltingRouter;
 
     /// <summary>Initializes chunk deltas and build permissions across all worlds.</summary>
     public async Task InitializeAllFromStoreAsync(CancellationToken ct = default)
@@ -320,6 +325,10 @@ public sealed class WorldDirectory : IAuthoritativeWorld
         this.ResolveForConnection(connectionId).SubmitRepairItemAsync(connectionId, slotIndex, expectedItemId, steps, venue);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
+        this.ResolveForConnection(connectionId).SubmitEnchantItemAsync(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
+
+    /// <inheritdoc/>
     public bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet) =>
         this.ResolveForConnection(connectionId).TryCreateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, out packet);
 
@@ -458,5 +467,22 @@ public sealed class WorldDirectory : IAuthoritativeWorld
 
         public ValueTask<WorldMutationOutcome> SubmitTraderBuyBatchAsync(ulong connectionId, ulong traderNetworkId, long epoch, byte[] stockSlots, ushort[] itemIds, ushort[] quantities, long expectedGold) =>
             directory.ResolveForConnection(connectionId).Trade.SubmitTraderBuyBatchAsync(connectionId, traderNetworkId, epoch, stockSlots, itemIds, quantities, expectedGold);
+    }
+
+    private sealed class WorldDirectorySmeltingRouter(WorldDirectory directory) : IWorldSmeltingService
+    {
+        public ValueTask<WorldMutationOutcome> SubmitFurnaceOpenAsync(ulong connectionId, int tileX, int tileY, bool open) =>
+            directory.ResolveForConnection(connectionId).Smelting.SubmitFurnaceOpenAsync(connectionId, tileX, tileY, open);
+
+        public ValueTask<WorldMutationOutcome> SubmitFurnaceTransferAsync(
+            ulong connectionId,
+            int tileX,
+            int tileY,
+            FurnaceSlot slot,
+            bool take,
+            ushort bagSlot,
+            ushort quantity,
+            ushort expectedItemId) =>
+            directory.ResolveForConnection(connectionId).Smelting.SubmitFurnaceTransferAsync(connectionId, tileX, tileY, slot, take, bagSlot, quantity, expectedItemId);
     }
 }

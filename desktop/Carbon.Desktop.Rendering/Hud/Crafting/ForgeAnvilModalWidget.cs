@@ -7,9 +7,11 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -17,6 +19,8 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
 using Carbon.Maps.Building.Structures;
 
@@ -25,6 +29,7 @@ namespace Carbon.Desktop.Rendering.Hud.Crafting;
 /// <summary>
 /// Dedicated Blacksmith Forge Anvil enhancement window (<c>[U]</c>) skinned with <see cref="NineSliceUiSkin"/>,
 /// decoupled cleanly from personal backpack storage and gated by server proximity to a Blacksmith NPC or Forge Anvil (SRP).
+/// Its Enchant tab hosts the <see cref="EnchantingPanel"/> (ADR-052), so enchanting needs no extra station.
 /// </summary>
 internal sealed class ForgeAnvilModalWidget
 {
@@ -33,15 +38,72 @@ internal sealed class ForgeAnvilModalWidget
     private int _scrollOffset;
     private int _protectionChoice = -1;
     private uint _lastTargetItemId;
+    private bool _enchantMode;
+    private float _animTime;
 
     /// <summary>Gets the hammer-on-anvil animation shown in the enhance stage (ADR-024).</summary>
     public ForgeEnhancementVfx Vfx { get; } = new();
+
+    /// <summary>Gets the Enchant tab (ADR-052).</summary>
+    public EnchantingPanel Enchanting { get; } = new();
+
+    /// <summary>Gets or sets a value indicating whether the Enchant tab is shown instead of Enhance.</summary>
+    public bool EnchantMode
+    {
+        get => _enchantMode;
+        set
+        {
+            if (_enchantMode != value)
+            {
+                _enchantMode = value;
+                _selectedSlot = -1;
+                _scrollOffset = 0;
+            }
+        }
+    }
 
     /// <summary>Advances the forge animation and picks up new server results.</summary>
     public void Update(float dt, IWorldEconomyView world)
     {
         ArgumentNullException.ThrowIfNull(world);
+        _animTime += dt;
         this.Vfx.Update(dt, world.ForgeResultSerial, world.LastForgeOutcome);
+        this.Enchanting.Update(dt, world);
+    }
+
+    /// <summary>
+    /// Handles a click on the Enchant tab's card (ADR-052). Returns whether it was consumed; <paramref name="submit"/>
+    /// names the request to send when the action button was pressed on a valid action.
+    /// </summary>
+    public bool TryHandleEnchantClick(Vector2 mousePos, IWorldReadModel world, int viewportWidth, int viewportHeight, out EnchantRequest submit)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        submit = default;
+        if (!_enchantMode)
+        {
+            return false;
+        }
+
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
+        int slot = this.ResolveTargetSlot(world);
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        world.CopyInventorySlots(slots);
+        ItemSlot target = slot >= 0 && slot < slots.Length ? slots[slot] : ItemSlot.Empty;
+        if (!this.Enchanting.HandleClick(mousePos, ox, oy, world, in target, out bool send))
+        {
+            return false;
+        }
+
+        if (send && slot >= 0)
+        {
+            submit = new EnchantRequest(
+                (ushort)slot,
+                this.Enchanting.Action,
+                (ushort)this.Enchanting.ResolveScroll(world.Items.Rules),
+                (byte)Math.Max(0, this.Enchanting.SelectedLine));
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -83,12 +145,21 @@ internal sealed class ForgeAnvilModalWidget
     public bool TryHitTestForgeButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
-        return ForgeAnvilLayout.GetForgeButtonRect(ox, oy).Contains(mousePos);
+        return !_enchantMode && ForgeAnvilLayout.GetForgeButtonRect(ox, oy).Contains(mousePos);
     }
 
     public bool TrySelectGearAt(Vector2 mousePos, IWorldInventoryView world, int viewportWidth, int viewportHeight)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
+        for (int tab = 0; tab < 2; tab++)
+        {
+            if (ForgeAnvilLayout.GetTabRect(ox, oy, tab).Contains(mousePos))
+            {
+                this.EnchantMode = tab == 1;
+                return true;
+            }
+        }
+
         if (ForgeAnvilLayout.GetScrollUpRect(ox, oy).Contains(mousePos))
         {
             this.Scroll(-1);
@@ -101,7 +172,7 @@ internal sealed class ForgeAnvilModalWidget
             return true;
         }
 
-        int protections = world.Items.Rules.Enhancement.Protections.Length;
+        int protections = _enchantMode ? -1 : world.Items.Rules.Enhancement.Protections.Length;
         for (int i = -1; i < protections; i++)
         {
             if (ForgeAnvilLayout.GetProtectionRect(ox, oy, i, protections).Contains(mousePos))
@@ -208,6 +279,24 @@ internal sealed class ForgeAnvilModalWidget
                 sel ? UiPalette.BorderActive : UiPalette.BorderSubtle);
         }
 
+        for (int tab = 0; tab < 2; tab++)
+        {
+            RectangleF tabRect = ForgeAnvilLayout.GetTabRect(ox, oy, tab);
+            bool on = tab == 1 == _enchantMode;
+            skin.DrawButton(
+                spriteBatch,
+                in tabRect,
+                on ? (tab == 1 ? new ColorRgba(52, 36, 92, 245) : new ColorRgba(62, 54, 38, 240)) : UiPalette.SlotFill,
+                on ? (tab == 1 ? new ColorRgba(167, 139, 250, 255) : UiPalette.BorderActive) : UiPalette.BorderSubtle);
+        }
+
+        if (_enchantMode)
+        {
+            ItemSlot enchantTarget = activeSlot >= 0 && activeSlot < slots.Length ? slots[activeSlot] : ItemSlot.Empty;
+            this.Enchanting.DrawSkin(spriteBatch, skin, inventory, economy, in enchantTarget, ox, oy, mouseScreenPos);
+            return;
+        }
+
         RectangleF anvilBox = ForgeAnvilLayout.GetStageRect(ox, oy);
         skin.DrawSlot(spriteBatch, in anvilBox, UiPalette.SlotFill, UiPalette.BorderOuter);
 
@@ -216,7 +305,7 @@ internal sealed class ForgeAnvilModalWidget
         bool canForge = !this.Vfx.IsActive &&
             step is not null &&
             HasMaterials(slots, step) &&
-            economy.LocalPlayerGold >= ItemEnhancementPolicy.GetGoldFee(inventory.Items.Rules, in target, step) &&
+            economy.LocalPlayerGold >= step.Gold &&
             economy.IsNearForgeStation();
 
         if (step is not null && step.IsRisky)
@@ -249,7 +338,9 @@ internal sealed class ForgeAnvilModalWidget
         IWorldInventoryView world,
         IVectorArtStore? art,
         int viewportWidth,
-        int viewportHeight)
+        int viewportHeight,
+        float animTime = 0f,
+        GraphicsQuality quality = GraphicsQuality.Medium)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -262,12 +353,19 @@ internal sealed class ForgeAnvilModalWidget
             ushort sIdx = _eligibleScratch[_scrollOffset + i];
             if (art is not null && art.TryGetItem(slots[sIdx].ItemId, out CompiledItemVectorArt? gearArt))
             {
-                VectorRigRenderer.DrawItemIcon(batch, gearArt, new Vector2(ox + 48f, oy + 100f + (i * (ForgeAnvilLayout.RowH + 4f))), 28f);
+                EnchantGlow rowGlow = world.Items.Rules.Enchantments.GetGlow(slots[sIdx].Enchantments);
+                GearIcon.Draw(batch, gearArt, new Vector2(ox + 48f, oy + 100f + (i * (ForgeAnvilLayout.RowH + 4f))), 28f, ItemEnhancementPolicy.GetUpgradeLevel(in slots[sIdx]), rowGlow, animTime, quality);
             }
         }
 
         int activeSlot = this.ResolveTargetSlot(world);
         ItemSlot target = activeSlot >= 0 && activeSlot < slots.Length ? slots[activeSlot] : ItemSlot.Empty;
+        if (_enchantMode)
+        {
+            this.Enchanting.DrawGeometry(batch, world, art, in target, ox, oy, quality);
+            return;
+        }
+
         RectangleF stage = ForgeAnvilLayout.GetStageRect(ox, oy);
         Vector2 itemCenter = new(stage.X + (stage.Width * 0.5f), stage.Y + 40f);
         if (!this.Vfx.IsActive && !target.IsEmpty)
@@ -296,7 +394,8 @@ internal sealed class ForgeAnvilModalWidget
         this.Vfx.DrawBehind(batch, itemCenter, stage);
         if (targetArt is not null && !this.Vfx.HidesItem)
         {
-            VectorRigRenderer.DrawItemIcon(batch, targetArt, itemCenter + this.Vfx.GetItemOffset(), 40f);
+            EnchantGlow targetGlow = world.Items.Rules.Enchantments.GetGlow(target.Enchantments);
+            GearIcon.Draw(batch, targetArt, itemCenter + this.Vfx.GetItemOffset(), 40f, ItemEnhancementPolicy.GetUpgradeLevel(in target), targetGlow, animTime, quality);
         }
 
         this.Vfx.DrawFront(batch, itemCenter, targetArt?.AccentColor ?? new ColorRgba(148, 163, 184, 255));
@@ -348,6 +447,14 @@ internal sealed class ForgeAnvilModalWidget
 
         int activeSlot = this.ResolveTargetSlot(inventory);
         ItemSlot target = activeSlot >= 0 && activeSlot < slots.Length ? slots[activeSlot] : ItemSlot.Empty;
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("enchanting.tab.enhance"), ForgeAnvilLayout.GetTabRect(ox, oy, 0), _enchantMode ? UiPalette.TextMuted : UiPalette.TextWarm, black, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("enchanting.tab.enchant"), ForgeAnvilLayout.GetTabRect(ox, oy, 1), _enchantMode ? new ColorRgba(196, 181, 253, 255) : UiPalette.TextMuted, black, 1f);
+        if (_enchantMode)
+        {
+            this.Enchanting.DrawText(spriteBatch, font, inventory, economy, in target, ox, oy);
+            return;
+        }
+
         spriteBatch.DrawOutlinedString(font, GameText.Get("forge.enhance"), new Vector2(ox + 310f, oy + 52f), UiPalette.TextWarm, black, 1, 1f);
         this.DrawOutcomeText(spriteBatch, font, inventory, economy, slots, ox, oy, black);
         this.DrawTargetText(spriteBatch, font, inventory, economy, slots, in target, ox, oy, black);
@@ -448,8 +555,8 @@ internal sealed class ForgeAnvilModalWidget
 
         if (ItemEnhancementPolicy.TryGetStep(inventory.Items.Rules, in target, out EnhancementStep? step))
         {
-            float multNow = ItemEnhancementPolicy.GetStatMultiplier(curLv);
-            float multNext = ItemEnhancementPolicy.GetStatMultiplier((byte)(curLv + 1));
+            float multNow = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, curLv);
+            float multNext = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, (byte)(curLv + 1));
             spriteBatch.DrawOutlinedString(
                 font,
                 $"+{curLv} -> +{curLv + 1}  ({(int)(multNow * 100)}% -> {(int)(multNext * 100)}%)",
@@ -486,7 +593,7 @@ internal sealed class ForgeAnvilModalWidget
                     1f);
             }
 
-            long fee = ItemEnhancementPolicy.GetGoldFee(inventory.Items.Rules, in target, step);
+            long fee = step.Gold;
             spriteBatch.DrawOutlinedString(
                 font,
                 GameText.Format("forge.fee", new TextArg("gold", fee)),
@@ -555,10 +662,11 @@ internal sealed class ForgeAnvilModalWidget
     private void CollectEligibleSlots(ItemRules rules, ReadOnlySpan<ItemSlot> slots)
     {
         _eligibleScratch.Clear();
-        // Order: Equipped Armor (36..39), Hotbar (0..8), Backpack (9..35)
-        for (int s = PlayerInventoryLayout.HeadSlot; s <= PlayerInventoryLayout.FeetSlot && s < slots.Length; s++)
+        // Order: Equipped Armor (36..39; accessories 40..41 too when enchanting), Hotbar (0..8), Backpack (9..35)
+        int lastEquip = _enchantMode ? PlayerInventoryLayout.Accessory2Slot : PlayerInventoryLayout.FeetSlot;
+        for (int s = PlayerInventoryLayout.HeadSlot; s <= lastEquip && s < slots.Length; s++)
         {
-            if (IsEligibleGear(rules, in slots[s]))
+            if (this.IsEligibleGear(rules, in slots[s]))
             {
                 _eligibleScratch.Add((ushort)s);
             }
@@ -566,15 +674,17 @@ internal sealed class ForgeAnvilModalWidget
 
         for (int s = 0; s < PlayerInventoryLayout.BagLimit && s < slots.Length; s++)
         {
-            if (IsEligibleGear(rules, in slots[s]))
+            if (this.IsEligibleGear(rules, in slots[s]))
             {
                 _eligibleScratch.Add((ushort)s);
             }
         }
     }
 
-    private static bool IsEligibleGear(ItemRules rules, in ItemSlot slot) =>
-        !slot.IsEmpty && ItemEnhancementPolicy.IsEnhanceable(rules, slot.ItemId);
+    private bool IsEligibleGear(ItemRules rules, in ItemSlot slot) =>
+        !slot.IsEmpty && (_enchantMode
+            ? rules.Items.TryGet(slot.ItemId, out ItemArchetype? item) && EnchantmentCatalog.GetTargetKind(item) != EnchantTargets.None
+            : ItemEnhancementPolicy.IsEnhanceable(rules, slot.ItemId));
 
     private static int CountItemInSpan(ReadOnlySpan<ItemSlot> slots, uint itemId)
     {

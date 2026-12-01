@@ -11,7 +11,8 @@ namespace Carbon.Abstractions.World;
 /// <remarks>
 /// For ground loot, <c>LootCurrency</c> says whether it is an item stack or a gold/diamond pile, and <c>LootOwnerNetworkId</c> / <c>LootProtectionMs</c> name the only player who may pick it up and for how much longer
 /// (both 0 when anyone may). For a player, <c>Look</c> is the character's race, body type and option choices (ADR-042);
-/// it is <see langword="default"/> for every other kind.
+/// it is <see langword="default"/> for every other kind. <c>WeaponEnchantLines</c> is the packed <c>EnchantGlow</c> (line count and
+/// dominant category) of the held weapon or the dropped item (ADR-052), for its enchant aura.
 /// </remarks>
 public readonly record struct EntitySpawnSnapshot(
     ulong NetworkId,
@@ -37,4 +38,5 @@ public readonly record struct EntitySpawnSnapshot(
     ulong LootOwnerNetworkId = 0UL,
     uint LootProtectionMs = 0U,
     CharacterLook Look = default,
-    byte MonsterRank = 0);
+    byte MonsterRank = 0,
+    byte WeaponEnchantLines = 0);

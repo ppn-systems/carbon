@@ -26,20 +26,30 @@ public static class ItemEnhancementPolicy
     public static ItemSlot WithUpgradeLevel(in ItemSlot slot, byte upgradeLevel) =>
         slot with { UpgradeLevel = Math.Clamp(upgradeLevel, (byte)0, MaxUpgradeLevel) };
 
-    /// <summary>Returns the weapon/harvest/defense multiplier for <paramref name="upgradeLevel"/> (<c>+12%</c> per level).</summary>
-    public static float GetStatMultiplier(byte upgradeLevel) =>
-        1f + (Math.Clamp(upgradeLevel, (byte)0, MaxUpgradeLevel) * 0.12f);
-
-    /// <summary>Returns effective maximum durability for <paramref name="archetype"/> scaled by <paramref name="upgradeLevel"/>.</summary>
-    public static float GetEffectiveMaxDurability(ItemArchetype archetype, byte upgradeLevel)
+    /// <summary>
+    /// Returns the weapon/harvest/defense multiplier for <paramref name="upgradeLevel"/> from the data-driven curve
+    /// (<c>enhancement.json</c> <c>statBonusPercentByLevel</c>, ADR-024).
+    /// </summary>
+    /// <param name="rules">Item rules holding the enhancement table.</param>
+    /// <param name="upgradeLevel">Enhancement level.</param>
+    /// <returns>The multiplier (<c>1</c> at +0).</returns>
+    public static float GetStatMultiplier(ItemRules rules, byte upgradeLevel)
     {
-        ArgumentNullException.ThrowIfNull(archetype);
-        return GetEffectiveMaxDurability(archetype.MaxDurability, upgradeLevel);
+        ArgumentNullException.ThrowIfNull(rules);
+        return rules.Enhancement.GetStatMultiplier(Math.Min(upgradeLevel, MaxUpgradeLevel));
     }
 
-    /// <summary>Returns <paramref name="baseMaxDurability"/> scaled by <paramref name="upgradeLevel"/> (<c>+10%</c> per level).</summary>
-    public static float GetEffectiveMaxDurability(float baseMaxDurability, byte upgradeLevel) =>
-        baseMaxDurability <= 0f ? 0f : baseMaxDurability * (1f + (Math.Clamp(upgradeLevel, (byte)0, MaxUpgradeLevel) * 0.10f));
+    /// <summary>Returns effective maximum durability for <paramref name="archetype"/> scaled by <paramref name="upgradeLevel"/>.</summary>
+    /// <param name="rules">Item rules holding the enhancement table.</param>
+    /// <param name="archetype">Item archetype.</param>
+    /// <param name="upgradeLevel">Enhancement level.</param>
+    /// <returns>The effective max durability (<c>durabilityBonusPercentByLevel</c>).</returns>
+    public static float GetEffectiveMaxDurability(ItemRules rules, ItemArchetype archetype, byte upgradeLevel)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(archetype);
+        return rules.Enhancement.GetEffectiveMaxDurability(archetype.MaxDurability, Math.Min(upgradeLevel, MaxUpgradeLevel));
+    }
 
     /// <summary>Returns whether <paramref name="itemId"/> is gear the forge can enhance (it has durability).</summary>
     /// <param name="rules">Item rules.</param>
@@ -53,7 +63,7 @@ public static class ItemEnhancementPolicy
 
     /// <summary>
     /// Gets the next forge attempt for <paramref name="slot"/> from the data-driven table (<c>enhancement.json</c>,
-    /// ADR-024): outcome weights, materials and base gold fee.
+    /// ADR-024) for the item's tier: outcome weights, materials (the tier's ingot and catalyst) and gold fee.
     /// </summary>
     /// <param name="rules">Item rules holding the enhancement table.</param>
     /// <param name="slot">Item to enhance.</param>
@@ -65,18 +75,16 @@ public static class ItemEnhancementPolicy
         step = null;
         return !slot.IsEmpty
             && IsEnhanceable(rules, slot.ItemId)
-            && rules.Enhancement.TryGetStep(GetUpgradeLevel(in slot), out step);
+            && rules.Enhancement.TryGetStep(GetUpgradeLevel(in slot), GetItemTier(rules, slot.ItemId), out step);
     }
 
-    /// <summary>Returns the gold fee of <paramref name="step"/> for the item in <paramref name="slot"/> (scaled by its rarity).</summary>
+    /// <summary>Returns the catalog tier of <paramref name="itemId"/> (<c>1</c> when unknown), which prices its forging.</summary>
     /// <param name="rules">Item rules.</param>
-    /// <param name="slot">Item to enhance.</param>
-    /// <param name="step">Attempt row.</param>
-    /// <returns>The fee in gold.</returns>
-    public static long GetGoldFee(ItemRules rules, in ItemSlot slot, EnhancementStep step)
+    /// <param name="itemId">Item id.</param>
+    /// <returns>The item tier.</returns>
+    public static int GetItemTier(ItemRules rules, uint itemId)
     {
         ArgumentNullException.ThrowIfNull(rules);
-        ItemRarity rarity = rules.ItemCatalog.TryGet(slot.ItemId, out ItemCatalogEntry? entry) ? entry.Rarity : ItemRarity.Common;
-        return rules.Enhancement.GetGoldFee(step, rarity);
+        return rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) ? Math.Max(1, entry.Tier) : 1;
     }
 }

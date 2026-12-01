@@ -186,6 +186,7 @@ public sealed class PriceBook
             CraftingStation.Forge => fees.Forge,
             CraftingStation.Stove => fees.Stove,
             CraftingStation.Alchemy => fees.Alchemy,
+            CraftingStation.Furnace => 0, // a furnace burns fuel instead of gold (ADR-053)
             _ => 0
         };
 

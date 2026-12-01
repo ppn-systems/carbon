@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Items.Definitions;
 
 namespace Carbon.Items.Enhancement;
 
@@ -20,8 +19,17 @@ public sealed record EnhancementDocument
     /// <summary>Gets or sets the lowest current level from which a failed attempt may destroy the item.</summary>
     public int DestroyMinLevel { get; set; }
 
-    /// <summary>Gets or sets the gold fee multiplier per item rarity, in percent.</summary>
-    public RarityPercents GoldRarityPercent { get; set; } = new();
+    /// <summary>
+    /// Gets or sets the stat bonus in percent at each level <c>0..maxLevel</c> (weapon damage, harvest power, armor and
+    /// the other forged stats). Starts at 0 and never falls.
+    /// </summary>
+    public IReadOnlyList<int> StatBonusPercentByLevel { get; set; } = [];
+
+    /// <summary>Gets or sets the max-durability bonus in percent at each level <c>0..maxLevel</c>. Starts at 0 and never falls.</summary>
+    public IReadOnlyList<int> DurabilityBonusPercentByLevel { get; set; } = [];
+
+    /// <summary>Gets or sets the per item tier gold multiplier, ingot and catalyst, one entry per tier from 1.</summary>
+    public IReadOnlyList<EnhancementTierDefinition> Tiers { get; set; } = [];
 
     /// <summary>Gets or sets when an attempt is announced to the whole world.</summary>
     public EnhancementAnnounceRules Announce { get; set; } = new();

@@ -77,8 +77,14 @@ public sealed record WorldDebugOverrides
     /// </summary>
     public bool UsePlantedGrove { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether a burning furnace loaded with copper ore and coal starts beside the spawn (ADR-053),
+    /// for screenshot review of the furnace and its window.
+    /// </summary>
+    public bool UseFurnace { get; init; }
+
     /// <summary>Gets a value indicating whether any override is set.</summary>
     public bool IsActive => this.SpawnTile.HasValue || this.SpawnBiome is not null || this.SpawnPoi is not null || this.StartHour.HasValue ||
         this.SpawnOffset != default || this.StartLevel.HasValue || this.UseForgeKit || this.StarterItems.Count > 0 || this.UseWornGear || this.WornGearPercents.Count > 0 ||
-        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove;
+        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace;
 }

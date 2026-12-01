@@ -18,6 +18,8 @@
         <None Include="..\..\..\resources\config\traders.json" Link="config\traders.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\enhancement.json" Link="config\enhancement.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\repair.json" Link="config\repair.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\..\resources\config\enchantments.json" Link="config\enchantments.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\monsters.json" Link="config\monsters.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\..\resources\config\spawning.json" Link="config\spawning.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

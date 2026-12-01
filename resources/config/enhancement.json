@@ -1,219 +1,33 @@
 {
-  "version": 1,
+  "version": 2,
   "maxLevel": 10,
   "downgradeMinLevel": 5,
   "destroyMinLevel": 8,
-  "goldRarityPercent": {
-    "common": 100,
-    "uncommon": 150,
-    "rare": 250,
-    "epic": 400,
-    "legendary": 700
-  },
-  "announce": {
-    "successMinLevel": 7,
-    "destroyed": true
-  },
+  "statBonusPercentByLevel": [0, 4, 8, 12, 15, 18, 21, 24, 27, 31, 35],
+  "durabilityBonusPercentByLevel": [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50],
+  "announce": {"successMinLevel": 7, "destroyed": true},
+  "tiers": [
+    {"tier": 1, "goldMultiplier": 1, "ingot": "copper_ingot", "catalyst": "wolf_fang"},
+    {"tier": 2, "goldMultiplier": 14, "ingot": "iron_ingot", "catalyst": "stone_core"},
+    {"tier": 3, "goldMultiplier": 160, "ingot": "steel_ingot", "catalyst": "rough_gem"},
+    {"tier": 4, "goldMultiplier": 320, "ingot": "silverthorn_ingot", "catalyst": "matriarch_gland"},
+    {"tier": 5, "goldMultiplier": 1100, "ingot": "emberite_ingot", "catalyst": "rootwarden_heart"},
+    {"tier": 6, "goldMultiplier": 2200, "ingot": "starfall_ingot", "catalyst": "tempest_plume"}
+  ],
   "levels": [
-    {
-      "from": 0,
-      "success": 1000,
-      "noChange": 0,
-      "downgrade": 0,
-      "destroy": 0,
-      "gold": 20,
-      "materials": [
-        {
-          "item": "stone_chunk",
-          "qty": 2
-        },
-        {
-          "item": "iron_ore",
-          "qty": 1
-        }
-      ]
-    },
-    {
-      "from": 1,
-      "success": 950,
-      "noChange": 50,
-      "downgrade": 0,
-      "destroy": 0,
-      "gold": 40,
-      "materials": [
-        {
-          "item": "stone_chunk",
-          "qty": 3
-        },
-        {
-          "item": "iron_ore",
-          "qty": 2
-        }
-      ]
-    },
-    {
-      "from": 2,
-      "success": 900,
-      "noChange": 100,
-      "downgrade": 0,
-      "destroy": 0,
-      "gold": 70,
-      "materials": [
-        {
-          "item": "stone_chunk",
-          "qty": 4
-        },
-        {
-          "item": "iron_ore",
-          "qty": 3
-        }
-      ]
-    },
-    {
-      "from": 3,
-      "success": 800,
-      "noChange": 200,
-      "downgrade": 0,
-      "destroy": 0,
-      "gold": 120,
-      "materials": [
-        {
-          "item": "iron_ore",
-          "qty": 3
-        },
-        {
-          "item": "mana_crystal",
-          "qty": 1
-        }
-      ]
-    },
-    {
-      "from": 4,
-      "success": 700,
-      "noChange": 300,
-      "downgrade": 0,
-      "destroy": 0,
-      "gold": 200,
-      "materials": [
-        {
-          "item": "iron_ore",
-          "qty": 4
-        },
-        {
-          "item": "mana_crystal",
-          "qty": 2
-        }
-      ]
-    },
-    {
-      "from": 5,
-      "success": 600,
-      "noChange": 250,
-      "downgrade": 150,
-      "destroy": 0,
-      "gold": 320,
-      "materials": [
-        {
-          "item": "iron_ore",
-          "qty": 5
-        },
-        {
-          "item": "mana_crystal",
-          "qty": 3
-        }
-      ]
-    },
-    {
-      "from": 6,
-      "success": 500,
-      "noChange": 280,
-      "downgrade": 220,
-      "destroy": 0,
-      "gold": 500,
-      "materials": [
-        {
-          "item": "iron_ingot",
-          "qty": 2
-        },
-        {
-          "item": "mana_crystal",
-          "qty": 4
-        }
-      ]
-    },
-    {
-      "from": 7,
-      "success": 400,
-      "noChange": 300,
-      "downgrade": 300,
-      "destroy": 0,
-      "gold": 800,
-      "materials": [
-        {
-          "item": "iron_ingot",
-          "qty": 3
-        },
-        {
-          "item": "mana_crystal",
-          "qty": 5
-        }
-      ]
-    },
-    {
-      "from": 8,
-      "success": 300,
-      "noChange": 300,
-      "downgrade": 300,
-      "destroy": 100,
-      "gold": 1200,
-      "materials": [
-        {
-          "item": "iron_ingot",
-          "qty": 4
-        },
-        {
-          "item": "mana_crystal",
-          "qty": 6
-        },
-        {
-          "item": "rough_gem",
-          "qty": 1
-        }
-      ]
-    },
-    {
-      "from": 9,
-      "success": 200,
-      "noChange": 300,
-      "downgrade": 350,
-      "destroy": 150,
-      "gold": 2000,
-      "materials": [
-        {
-          "item": "iron_ingot",
-          "qty": 5
-        },
-        {
-          "item": "mana_crystal",
-          "qty": 8
-        },
-        {
-          "item": "rough_gem",
-          "qty": 2
-        }
-      ]
-    }
+    {"from": 0, "success": 1000, "noChange": 0, "downgrade": 0, "destroy": 0, "gold": 1, "ingots": 1, "catalysts": 0, "materials": []},
+    {"from": 1, "success": 950, "noChange": 50, "downgrade": 0, "destroy": 0, "gold": 2, "ingots": 1, "catalysts": 0, "materials": []},
+    {"from": 2, "success": 900, "noChange": 100, "downgrade": 0, "destroy": 0, "gold": 3, "ingots": 1, "catalysts": 0, "materials": []},
+    {"from": 3, "success": 800, "noChange": 200, "downgrade": 0, "destroy": 0, "gold": 4, "ingots": 1, "catalysts": 0, "materials": []},
+    {"from": 4, "success": 700, "noChange": 300, "downgrade": 0, "destroy": 0, "gold": 6, "ingots": 1, "catalysts": 0, "materials": []},
+    {"from": 5, "success": 600, "noChange": 250, "downgrade": 150, "destroy": 0, "gold": 8, "ingots": 1, "catalysts": 0, "materials": []},
+    {"from": 6, "success": 500, "noChange": 280, "downgrade": 220, "destroy": 0, "gold": 11, "ingots": 1, "catalysts": 1, "materials": []},
+    {"from": 7, "success": 400, "noChange": 300, "downgrade": 300, "destroy": 0, "gold": 15, "ingots": 1, "catalysts": 1, "materials": []},
+    {"from": 8, "success": 300, "noChange": 300, "downgrade": 300, "destroy": 100, "gold": 20, "ingots": 1, "catalysts": 1, "materials": []},
+    {"from": 9, "success": 200, "noChange": 300, "downgrade": 350, "destroy": 150, "gold": 26, "ingots": 1, "catalysts": 1, "materials": []}
   ],
   "protections": [
-    {
-      "item": "forge_ward_scroll",
-      "preventsDowngrade": true,
-      "preventsDestroy": false
-    },
-    {
-      "item": "blessed_forge_scroll",
-      "preventsDowngrade": true,
-      "preventsDestroy": true
-    }
+    {"item": "forge_ward_scroll", "preventsDowngrade": true, "preventsDestroy": false},
+    {"item": "blessed_forge_scroll", "preventsDowngrade": true, "preventsDestroy": true}
   ]
 }

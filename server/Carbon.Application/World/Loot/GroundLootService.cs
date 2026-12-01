@@ -240,6 +240,7 @@ internal sealed class GroundLootService
             Archetype = entry.IsCurrency ? (ushort)0 : (ushort)item.ItemId,
             LootCount = entry.IsCurrency ? (int)Math.Min(int.MaxValue, entry.CurrencyAmount) : item.Quantity,
             WeaponUpgrade = entry.IsCurrency ? (byte)0 : ItemEnhancementPolicy.GetUpgradeLevel(in item),
+            WeaponEnchantLines = entry.IsCurrency ? (byte)0 : _itemRules().Enchantments.GetGlow(item.Enchantments).Pack(),
             LootCurrency = (LootCurrency)entry.Currency,
             LootOwnerNetworkId = isProtected ? this.ResolveOwnerNetworkId(in entry) : 0UL,
             LootProtectionMs = protectionMs,

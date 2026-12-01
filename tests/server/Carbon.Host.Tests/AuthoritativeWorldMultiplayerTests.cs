@@ -249,6 +249,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(StarterGameCatalog.WoodLog, 8), 99);
             _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(StarterGameCatalog.StoneChunk, 6), 99);
             _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(StarterGameCatalog.IronOre, 4), 99);
+            _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(StarterGameCatalog.IronIngot, 4), 99); // the iron sword forges with iron ingots
             byte[] bagBytes = InventoryBinaryCodec.Serialize(seededBag);
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -456,6 +457,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             seeded.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 50));
             seeded.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 50));
             seeded.SetSlot(12, new ItemSlot(StarterGameCatalog.WoodLog, 50));
+            seeded.SetSlot(13, new ItemSlot(StarterGameCatalog.IronIngot, 50)); // tier-2 forge ingot
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
             CharacterRecord hero = new(
@@ -548,6 +550,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
             scoutInv.SetSlot(9, new ItemSlot(StarterGameCatalog.IronOre, 30));
             scoutInv.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 30));
             scoutInv.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 30));
+            scoutInv.SetSlot(12, new ItemSlot(StarterGameCatalog.IronIngot, 10)); // the anvil takes smelted ingots (ADR-053)
+            scoutInv.SetSlot(13, new ItemSlot(ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId("copper_ingot"), 10)); // tier-1 forge ingot
             byte[] rangerBytes = InventoryBinaryCodec.Serialize(scoutInv);
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -600,7 +604,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 }
             }
 
-            // The anvil is only a blueprint (10 stone + 6 iron ore delivered, 300 work = 150 ticks) until it is built.
+            // The anvil is only a blueprint (10 stone + 3 iron ingots delivered, 300 work = 150 ticks) until it is built.
             world.TryUpgradeInventoryItem(hunterConn, slotIndex: 2).Should().Be(OpStatus.OutOfRange);
 
             // 3. Fire HuntingBow projectile from ~120px away towards discovered monster and step ticks until swept projectile hits.
@@ -1765,12 +1769,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             (int fx, int fy) = FindNearestVillageSmithyFrontTile(1337UL);
-            economy.Recipes.TryGetByCode("copper_ingot", out CraftingRecipe? copper).Should().BeTrue();
-            economy.Recipes.TryGetByCode("iron_ingot", out CraftingRecipe? iron).Should().BeTrue();
+            economy.Recipes.TryGetByCode("copper_sword", out CraftingRecipe? copper).Should().BeTrue();
+            economy.Recipes.TryGetByCode("iron_sword", out CraftingRecipe? iron).Should().BeTrue();
+            economy.Recipes.TryGetByCode("copper_ingot", out CraftingRecipe? smelt).Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
-            bag.SetSlot(0, new ItemSlot(economy.Items.ResolveId("copper_ore"), 2));
-            bag.SetSlot(1, new ItemSlot(economy.Items.ResolveId("coal"), 2));
-            bag.SetSlot(2, new ItemSlot(economy.Items.ResolveId("iron_ore"), 2));
+            bag.SetSlot(0, new ItemSlot(economy.Items.ResolveId("copper_ingot"), 3));
+            bag.SetSlot(1, new ItemSlot(economy.Items.ResolveId("wood_plank"), 1));
+            bag.SetSlot(2, new ItemSlot(economy.Items.ResolveId("iron_ingot"), 4));
+            bag.SetSlot(3, new ItemSlot(economy.Items.ResolveId("copper_ore"), 2));
             CharacterRecord smith = new(
                 Guid.NewGuid(), Guid.NewGuid(), "Smith", (ushort)copper!.UnlockLevel, default,
                 (fx + 0.5f) * 32f, (fy + 0.5f) * 32f,
@@ -1778,7 +1784,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.TryEnterWorld(990UL, smith).Status.Should().Be(OpStatus.Ok);
             StepTicks(world, 12); // builds village and spawns the smithy blacksmith beside the forge
 
-            world.TryCraftRecipe(990UL, (ushort)iron!.Id, 1).Should().Be(OpStatus.Forbidden, $"iron ingots unlock at level {iron.UnlockLevel}");
+            world.TryCraftRecipe(990UL, (ushort)smelt!.Id, 1).Should().Be(OpStatus.OutOfRange, "ore smelts only in a furnace, never at the anvil (ADR-053)");
+            world.TryCraftRecipe(990UL, (ushort)iron!.Id, 1).Should().Be(OpStatus.Forbidden, $"iron swords unlock at level {iron.UnlockLevel}");
             world.TryCraftRecipe(990UL, (ushort)copper.Id, 1).Should().Be(OpStatus.Ok, "the village smithy blacksmith is a forge station");
 
             long fee = economy.Prices.GetCraftingFee(copper);
@@ -1789,9 +1796,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
             List<(ushort SlotIndex, ItemSlot Slot)> inventory = [];
             world.TryGetInventorySnapshot(990UL, inventory).Should().BeTrue();
             inventory.Should().Contain(x => x.Slot.ItemId == copper.Output.ItemId && x.Slot.Quantity == 1);
-            inventory.Should().NotContain(x => x.Slot.ItemId == economy.Items.ResolveId("copper_ore"));
+            inventory.Should().NotContain(x => x.Slot.ItemId == economy.Items.ResolveId("copper_ingot"));
 
-            world.TryCraftRecipe(990UL, (ushort)copper.Id, 1).Should().Be(OpStatus.Conflict, "the ore is used up and nothing else changes");
+            world.TryCraftRecipe(990UL, (ushort)copper.Id, 1).Should().Be(OpStatus.Conflict, "the ingots are used up and nothing else changes");
         }
         finally
         {
@@ -1884,6 +1891,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, TraderStockSnapshot Stock)> TraderStocks { get; } = [];
 
+        public List<(ulong ConnectionId, FurnaceStatusSnapshot Status)> FurnaceStatuses { get; } = [];
+
+        public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) => this.FurnaceStatuses.Add((connectionId, status));
+
         public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) =>
             this.TraderStocks.Add((connectionId, stock with
             {
@@ -1968,13 +1979,13 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel) =>
             this.DurabilityAlerts.Add((connectionId, kind, itemId, upgradeLevel));
 
-        public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f)
+        public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0)
         {
             this.SlotChanges.Add((connectionId, slotIndex, itemId, quantity));
             this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));
         }
 
-        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f) =>
+        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f, byte weaponEnchantLines = 0) =>
             this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, level));
 
         public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)

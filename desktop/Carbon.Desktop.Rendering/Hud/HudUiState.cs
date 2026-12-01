@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Minimap;
@@ -21,6 +22,7 @@ public sealed class HudUiState
 {
     private readonly List<SkillDefinition> _skillScratch = new(8);
     private TraderView? _lastTrader;
+    private FurnaceView? _lastFurnace;
     private readonly RepairWindowState _repairSnapshot = new();
 
     /// <summary>Gets or sets whether the HUD overlay is visible.</summary>
@@ -62,6 +64,15 @@ public sealed class HudUiState
     /// <summary>Gets the repair window (ADR-028); open while <see cref="RepairWindowState.IsOpen"/>.</summary>
     public RepairWindowState Repair { get; } = new();
 
+    /// <summary>Gets or sets the open furnace window's furnace (ADR-053), or <see langword="null"/>.</summary>
+    public FurnaceView? Furnace { get; set; }
+
+    /// <summary>Gets or sets the bag slot being dragged in the furnace window, or -1.</summary>
+    public int FurnaceDragSlot { get; set; } = -1;
+
+    /// <summary>Gets the furnace to draw: the open one, or the last one while the window fades out.</summary>
+    public FurnaceView? DisplayedFurnace => this.Furnace ?? (this.ModalTransition.IsVisible ? _lastFurnace : null);
+
     /// <summary>Gets or sets the inventory slot index currently held/carried by the cursor, or <c>-1</c>.</summary>
     public int CarriedInventorySlot { get; set; } = -1;
 
@@ -79,7 +90,8 @@ public sealed class HudUiState
 
     /// <summary>Gets whether any full-screen modal (Player Window, Forge, Settings, Trader, Repair or World Map) is open.</summary>
     public bool HasActiveModal =>
-        this.ShowPlayerModal || this.ShowForgeModal || this.ShowSettingsModal || this.ShowWorldMapModal || this.Trader is not null || this.Repair.IsOpen;
+        this.ShowPlayerModal || this.ShowForgeModal || this.ShowSettingsModal || this.ShowWorldMapModal || this.Trader is not null || this.Repair.IsOpen ||
+        this.Furnace is not null;
 
     /// <summary>Gets the open/close animation of the full-screen modals (drawn only; input uses <see cref="HasActiveModal"/>).</summary>
     public ModalTransition ModalTransition { get; } = new();
@@ -102,6 +114,7 @@ public sealed class HudUiState
         : this.ShowPlayerModal ? HudModalKind.Player
         : this.Trader is not null ? HudModalKind.Trade
         : this.Repair.IsOpen ? HudModalKind.Repair
+        : this.Furnace is not null ? HudModalKind.Furnace
         : this.ShowForgeModal ? HudModalKind.Forge
         : this.ShowWorldMapModal ? HudModalKind.WorldMap
         : HudModalKind.None;
@@ -117,6 +130,11 @@ public sealed class HudUiState
             if (this.Trader is not null)
             {
                 _lastTrader = this.Trader;
+            }
+
+            if (this.Furnace is not null)
+            {
+                _lastFurnace = this.Furnace;
             }
 
             // The live repair state changes every frame it is drawn (BuildPlan), so copy its display fields each open frame.
@@ -164,6 +182,8 @@ public sealed class HudUiState
         this.ShowWorldMapModal = false;
         this.WorldMap.OnClosed();
         this.Trader = null;
+        this.Furnace = null;
+        this.FurnaceDragSlot = -1;
         this.Repair.Close();
         this.ShowPlayerModal = true;
         this.ActivePlayerTab = tab;

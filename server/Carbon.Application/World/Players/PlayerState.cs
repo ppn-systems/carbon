@@ -9,6 +9,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Progression;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS;
@@ -51,8 +52,19 @@ internal sealed class PlayerState(
     public StatBlock? RaceModifiers { get; set; }
     public uint CombatRollNonce { get; set; }
     public DerivedCharacterStats Stats { get; set; } = new(100f, 80f, 100f, 2f, 1f, 1f);
+
+    /// <summary>Gets the summed enchant lines of what the player wields and wears (ADR-052), recomputed with <see cref="Stats"/>.</summary>
+    public ref readonly EnchantProfile Enchants => ref _enchants;
+
+    /// <summary>Replaces <see cref="Enchants"/> (derived-stat recompute only).</summary>
+    /// <param name="profile">New profile.</param>
+    public void SetEnchants(in EnchantProfile profile) => _enchants = profile;
+
+    /// <summary>Gets or sets the seconds since the last Renewal Weave repair (ADR-052).</summary>
+    public float MendSeconds { get; set; }
     public float CurrentMana { get; set; } = 80f;
     private StaminaMeter _stamina = new(100f);
+    private EnchantProfile _enchants;
 
     /// <summary>Gets the stamina meter (ADR-033); mutate through the reference.</summary>
     public ref StaminaMeter Stamina => ref _stamina;

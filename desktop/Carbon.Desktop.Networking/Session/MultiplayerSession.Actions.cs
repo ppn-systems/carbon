@@ -513,7 +513,7 @@ public sealed partial class MultiplayerSession
                 }
             }
 
-            if (missing is null && _local.Gold < ItemEnhancementPolicy.GetGoldFee(rules, in target, step))
+            if (missing is null && _local.Gold < step.Gold)
             {
                 missing = GameText.Get("forge.not_enough_gold");
             }

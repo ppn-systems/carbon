@@ -22,6 +22,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Races;
 
 namespace Carbon.Desktop.Networking.Session;
@@ -575,7 +576,13 @@ public sealed partial class MultiplayerSession
                     continue;
                 }
 
-                ItemSlot rawSlot = new(item.ItemId, item.Count, 0UL, item.Durability, FreshnessSeconds: item.FreshnessSeconds);
+                ItemSlot rawSlot = new(
+                    item.ItemId,
+                    item.Count,
+                    0UL,
+                    item.Durability,
+                    FreshnessSeconds: item.FreshnessSeconds,
+                    Enchantments: new ItemEnchantments(item.EnchantLines, item.EnchantCount));
                 ItemSlot hydrated = ItemEnhancementPolicy.WithUpgradeLevel(in rawSlot, item.UpgradeLevel);
                 lock (_worldGate)
                 {

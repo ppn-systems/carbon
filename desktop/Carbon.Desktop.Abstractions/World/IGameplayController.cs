@@ -2,9 +2,11 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Maps.Building.Structures;
 
@@ -29,6 +31,9 @@ public interface IGameplayController
 
     /// <summary>Gets repairing one item at a station or blacksmith (ADR-028).</summary>
     IRepairSession Repair { get; }
+
+    /// <summary>Gets furnace smelting (ADR-053).</summary>
+    IFurnaceSession Smelting { get; }
 
     /// <summary>Gets trading with village traders (ADR-025).</summary>
     ITraderSession Trading { get; }
@@ -81,6 +86,13 @@ public interface IGameplayController
     /// scroll <paramref name="protectionItemId"/> when non-zero. The server rolls the outcome (ADR-024).
     /// </summary>
     bool TryUpgradeInventoryItem(ushort slotIndex, ushort protectionItemId = 0);
+
+    /// <summary>
+    /// Requests one Enchanting panel action at a forge (ADR-052): <paramref name="action"/> on the item in
+    /// <paramref name="slotIndex"/> with the scroll <paramref name="scrollItemId"/> (and line <paramref name="lineIndex"/>
+    /// for a cleanse or reroll). The server rolls the line and its rank.
+    /// </summary>
+    bool TryEnchantItem(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
 
     /// <summary>Drops <paramref name="quantity"/> units from <paramref name="slotIndex"/> onto the ground.</summary>
     bool TryDropInventoryItem(ushort slotIndex, int quantity);

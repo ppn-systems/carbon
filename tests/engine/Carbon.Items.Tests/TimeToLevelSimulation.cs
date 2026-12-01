@@ -73,7 +73,7 @@ internal static class TimeToLevelSimulation
         InventoryContainer inventory = Gear(level, out byte weaponSlot);
         DerivedCharacterStats stats = CharacterStatCalculator.Compute(data.Rules, config, (ushort)level, inventory, weaponSlot, allocations);
         ItemSlot weapon = inventory.GetSlot(weaponSlot);
-        float weaponDamage = data.Rules.GetWeaponBaseDamage(weapon.ItemId) * ItemEnhancementPolicy.GetStatMultiplier(weapon.UpgradeLevel);
+        float weaponDamage = data.Rules.GetWeaponBaseDamage(weapon.ItemId) * ItemEnhancementPolicy.GetStatMultiplier(data.Rules, weapon.UpgradeLevel);
         float swingsPerSecond = stats.AttackSpeedMultiplier / BaseAttackIntervalSeconds;
         float critFactor = 1f + (stats.CritChance * (stats.CritDamage - 1f));
         float evasion = config.GetEvasionChance(in stats, level);

@@ -11,28 +11,17 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Rendering.Hud.Crafting;
 
 /// <summary>
-/// Draws the enhancement treatment of a slot (fill, glow, shimmer, corner <c>+N</c> badge) the same way in every widget.
-/// The slot's own border stays the rarity colour.
+/// Draws the slot part of the forge treatment the same way in every widget (prompt #19): a thin corner frame in the band
+/// colour and the corner <c>+N</c> badge. The item icon itself carries the forge sheen (<c>ForgeSheen</c>); the slot's
+/// own border stays the rarity colour.
 /// </summary>
 internal static class EnhancementSlotDecor
 {
-    /// <summary>Fills the slot background with the tier colour (geometry pass, under the item icon).</summary>
-    public static void DrawFill(GeometryBatch batch, in RectangleF rect, byte level, float inset)
-    {
-        if (level == 0)
-        {
-            return;
-        }
-
-        ref readonly EnhancementTierStyle style = ref EnhancementTierStyles.Get(level);
-        batch.FillRectangle(new RectangleF(rect.X + inset, rect.Y + inset, rect.Width - (inset * 2f), rect.Height - (inset * 2f)), style.Fill);
-    }
-
     /// <summary>
-    /// Draws the glow rings, the shimmer sweep and the badge plate (geometry pass, over the slot frame).
-    /// <paramref name="scale"/> is the UI scale and <paramref name="animTime"/> the HUD clock in seconds.
+    /// Draws the corner frame and the badge plate (geometry pass, over the slot frame). Corner arms grow with the band; +10
+    /// also gets a faint full frame. <paramref name="scale"/> is the UI scale.
     /// </summary>
-    public static void DrawOverlay(GeometryBatch batch, in RectangleF rect, byte level, float scale, float animTime)
+    public static void DrawFrame(GeometryBatch batch, in RectangleF rect, byte level, float scale)
     {
         if (level == 0)
         {
@@ -40,36 +29,27 @@ internal static class EnhancementSlotDecor
         }
 
         ref readonly EnhancementTierStyle style = ref EnhancementTierStyles.Get(level);
-        if (style.HasGlow)
+        float px = MathF.Max(1f, MathF.Round(scale));
+        float inset = MathF.Round(2f * scale);
+        float arm = MathF.Round((4f + style.Tier) * scale);
+        float l = MathF.Floor(rect.X + inset);
+        float t = MathF.Floor(rect.Y + inset);
+        float r = MathF.Floor(rect.Right - inset - px);
+        float b = MathF.Floor(rect.Bottom - inset - px);
+        if (style.Tier >= 5)
         {
-            float pulse = 0.8f + (0.2f * MathF.Sin(animTime * 2.4f));
-            for (int ring = 1; ring <= 3; ring++)
-            {
-                float grow = ring * MathF.Max(1.5f, 1.6f * scale);
-                RectangleF r = new(rect.X - grow, rect.Y - grow, rect.Width + (grow * 2f), rect.Height + (grow * 2f));
-                batch.DrawRectangle(r, style.Glow.WithAlphaFactor(pulse / ring), MathF.Max(1.5f, 1.6f * scale));
-            }
+            batch.DrawRectangle(new RectangleF(l, t, r - l + px, b - t + px), style.Accent.WithAlphaFactor(0.35f), px);
         }
 
-        if (style.Shimmer)
-        {
-            // A soft highlight sweeps left to right every 1.6 s, clipped to the slot.
-            float phase = animTime / 1.6f % 1f;
-            float bandW = rect.Width * 0.22f;
-            float x = rect.X - bandW + (phase * (rect.Width + bandW));
-            float left = MathF.Max(rect.X + 2f, x);
-            float right = MathF.Min(rect.Right - 2f, x + bandW);
-            if (right > left)
-            {
-                batch.FillRectangle(new RectangleF(left, rect.Y + 2f, right - left, rect.Height - 4f), style.Accent.WithAlphaFactor(0.16f));
-                float coreL = MathF.Max(left, x + (bandW * 0.4f));
-                float coreR = MathF.Min(right, x + (bandW * 0.6f));
-                if (coreR > coreL)
-                {
-                    batch.FillRectangle(new RectangleF(coreL, rect.Y + 2f, coreR - coreL, rect.Height - 4f), style.Accent.WithAlphaFactor(0.22f));
-                }
-            }
-        }
+        ColorRgba c = style.Accent.WithAlphaFactor(0.9f);
+        batch.FillRectangle(new RectangleF(l, t, arm, px), c);
+        batch.FillRectangle(new RectangleF(l, t, px, arm), c);
+        batch.FillRectangle(new RectangleF(r - arm + px, t, arm, px), c);
+        batch.FillRectangle(new RectangleF(r, t, px, arm), c);
+        batch.FillRectangle(new RectangleF(l, b, arm, px), c);
+        batch.FillRectangle(new RectangleF(l, b - arm + px, px, arm), c);
+        batch.FillRectangle(new RectangleF(r - arm + px, b, arm, px), c);
+        batch.FillRectangle(new RectangleF(r, b - arm + px, px, arm), c);
 
         RectangleF plate = GetBadgeRect(in rect, level, scale);
         batch.FillRectangle(plate, new ColorRgba(8, 10, 14, 230));

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Globalization;
 using System.IO;
 using System.Numerics;
 using Silk.NET.OpenGL;
@@ -19,6 +20,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.OpenGL.States;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Configuration;
@@ -83,12 +85,33 @@ internal static class ArtShowcaseRunner
         (WorldActorCatalog.CrimsonDemon, AttackKind.Leap, AttackAreaShape.Circle, 36f, 0f, "Crimson Demon - Leap"),
     ];
 
-    // ADR-032 D15: the abyss boss's three telegraphed patterns.
+    // Prompt #14 land world bosses (archetypes 126-128 are data-only, like the biome signature monsters).
+    internal const ushort ElderRootwarden = 126;
+    internal const ushort MireMatriarch = 127;
+    internal const ushort TempestRoc = 128;
+
+    // Every world boss attack with its telegraph and the impact VFX its monsters.json visualVfxId plays on Active.
     private static readonly (ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, string Label)[] s_bossAttackLineup =
     [
-        (WorldActorCatalog.AbyssLeviathan, AttackKind.Spell, AttackAreaShape.Circle, 72f, 0f, "Leviathan - Tidal Crush"),
-        (WorldActorCatalog.AbyssLeviathan, AttackKind.Leap, AttackAreaShape.Circle, 46f, 0f, "Leviathan - Abyssal Lunge"),
-        (WorldActorCatalog.AbyssLeviathan, AttackKind.Melee, AttackAreaShape.Cone, 58f, 120f, "Leviathan - Tail Sweep"),
+        (ElderRootwarden, AttackKind.Spell, AttackAreaShape.Circle, 86f, 0f, "Rootwarden - Root Eruption"),
+        (ElderRootwarden, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Rootwarden - Thorn Volley"),
+        (ElderRootwarden, AttackKind.Leap, AttackAreaShape.Circle, 56f, 0f, "Rootwarden - Stomp"),
+        (ElderRootwarden, AttackKind.Melee, AttackAreaShape.Cone, 62f, 120f, "Rootwarden - Bough Sweep"),
+        (MireMatriarch, AttackKind.Spell, AttackAreaShape.Circle, 90f, 0f, "Matriarch - Bile Geyser"),
+        (MireMatriarch, AttackKind.Spell, AttackAreaShape.Cone, 140f, 34f, "Matriarch - Toxic Breath"),
+        (MireMatriarch, AttackKind.Leap, AttackAreaShape.Circle, 78f, 0f, "Matriarch - Belly Flop"),
+        (MireMatriarch, AttackKind.Melee, AttackAreaShape.Cone, 96f, 18f, "Matriarch - Tongue Lash"),
+        (TempestRoc, AttackKind.Spell, AttackAreaShape.Circle, 96f, 0f, "Roc - Storm Call"),
+        (TempestRoc, AttackKind.Spell, AttackAreaShape.Circle, 56f, 0f, "Roc - Lightning Strike"),
+        (TempestRoc, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Roc - Feather Barrage"),
+        (TempestRoc, AttackKind.Leap, AttackAreaShape.Circle, 60f, 0f, "Roc - Thunder Dive"),
+    ];
+
+    private static readonly VfxClipId[] s_bossAttackVfx =
+    [
+        VfxClipId.SmokeSlamLarge, VfxClipId.SpellPoisonLarge, VfxClipId.ShockwaveCircle, VfxClipId.ImpactHeavyLarge,
+        VfxClipId.PoisonGasRing, VfxClipId.PoisonGasBurst, VfxClipId.AcidPool, VfxClipId.SplatterAcidLarge,
+        VfxClipId.TwoColorStorm, VfxClipId.LightningStrikeLarge, VfxClipId.BlueLightningArc, VfxClipId.LightningBurstLarge,
     ];
 
     // (phase, progress) samples rendered left to right in each filmstrip row.
@@ -237,11 +260,37 @@ internal static class ArtShowcaseRunner
             }
 
             RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_attackLineup, "MONSTER ATTACK PHASE TIMELINES", Path.Combine(outputDir, "monsters_attack_phases.bmp"));
-            RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_bossAttackLineup, "ABYSS LEVIATHAN ATTACK PATTERNS AND TELEGRAPHS", Path.Combine(outputDir, "boss_attack_phases.bmp"));
+            using (SpriteVfxLibrary vfx = SpriteVfxLibrary.Load(window.Device))
+            {
+                RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_bossAttackLineup, "WORLD BOSS ATTACK PATTERNS, TELEGRAPHS AND IMPACT VFX", Path.Combine(outputDir, "boss_attack_phases.bmp"), rowHeight: 52f, rigHeight: 42f, vfx, s_bossAttackVfx);
+                BossShowcaseSheet.Render(window, geom, sprites, font, art, vfx, ortho, Path.Combine(outputDir, "bosses_showcase.bmp"));
+            }
+
             RenderDayNightEliteSheet(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "monsters_day_night_elite.bmp"));
             HeroAttackFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_attacks.bmp"));
             HeroImpactFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_impact.bmp"));
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
+
+            // Prompt #19: forge sheen and enchant aura review (icons, then held weapons at one world unit per pixel).
+            window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
+            window.Device.Clear(ClearBufferMask.ColorBufferBit);
+            geom.Begin(ortho);
+            GearEffectsSheet.DrawIconGeometry(geom, art, itemRules);
+            geom.End();
+            sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+            GearEffectsSheet.DrawIconBadges(sprites, font);
+            DrawGearSheetLabels(sprites, font);
+            sprites.End();
+            ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "gear_effects_icons.bmp"));
+
+            for (int frame = 0; frame < 3; frame++)
+            {
+                window.Device.Clear(ClearBufferMask.ColorBufferBit);
+                geom.Begin(ortho);
+                GearEffectsSheet.DrawHeldGeometry(geom, art, itemRules, GearEffectsSheet.StillTime + (frame * 0.45f));
+                geom.End();
+                ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, $"gear_effects_held_{frame}.bmp"));
+            }
         }
         finally
         {
@@ -344,13 +393,15 @@ internal static class ArtShowcaseRunner
         Matrix4x4 ortho,
         (ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, string Label)[] lineup,
         string title,
-        string path)
+        string path,
+        float rowHeight = 68f,
+        float rigHeight = 58f,
+        SpriteVfxLibrary? vfx = null,
+        VfxClipId[]? impactVfx = null)
     {
-        const float RowHeight = 68f;
-        const float FirstRowY = 84f;
         const float FirstColX = 250f;
         const float ColWidth = 146f;
-        const float RigHeight = 58f;
+        float firstRowY = rowHeight < 68f ? 86f : 84f;
 
         window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
         window.Device.Clear(ClearBufferMask.ColorBufferBit);
@@ -361,8 +412,8 @@ internal static class ArtShowcaseRunner
             for (int col = 0; col < s_phaseSamples.Length; col++)
             {
                 float bx = FirstColX + (col * ColWidth);
-                float by = FirstRowY + (row * RowHeight) + 48f;
-                geom.FillRectangle(new RectangleF(bx - 70f, by - 56f, 140f, 64f), new ColorRgba(20, 26, 38, 255));
+                float by = firstRowY + (row * rowHeight) + rowHeight - 20f;
+                geom.FillRectangle(new RectangleF(bx - 70f, by - rowHeight + 12f, 140f, rowHeight - 4f), new ColorRgba(20, 26, 38, 255));
             }
         }
 
@@ -376,9 +427,9 @@ internal static class ArtShowcaseRunner
 
             string clip = MonsterAttackAnimator.ResolveClip(rig, archId, kind);
             AttackPhaseMarks marks = rig.TryGetAnimation(clip, out CompiledVectorAnimation? anim) ? anim.PhaseMarks : AttackPhaseMarks.Default;
-            float footY = FirstRowY + (row * RowHeight) + 48f;
-            float worldToSheet = RigHeight / MathF.Max(1f, rig.WorldHeight);
-            float radius = MathF.Min(40f, worldRadius * worldToSheet); // clamped so neighbouring cells stay readable
+            float footY = firstRowY + (row * rowHeight) + rowHeight - 20f;
+            float worldToSheet = rigHeight / MathF.Max(1f, rig.WorldHeight);
+            float radius = MathF.Min(40f * rowHeight / 68f, worldRadius * worldToSheet); // clamped so neighbouring cells stay readable
             for (int col = 0; col < s_phaseSamples.Length; col++)
             {
                 (AttackPhase phase, float progress, _) = s_phaseSamples[col];
@@ -395,11 +446,17 @@ internal static class ArtShowcaseRunner
                     clip,
                     MonsterAttackAnimator.ToClipTime(phase, progress, in marks),
                     isNormalized: true,
-                    targetHeightOverride: RigHeight);
+                    targetHeightOverride: rigHeight);
             }
         }
 
         geom.End();
+
+        if (vfx is not null && impactVfx is not null)
+        {
+            DrawPhaseImpactVfx(sprites, art, ortho, lineup, impactVfx, vfx, firstRowY, rowHeight, rigHeight, additivePass: false);
+            DrawPhaseImpactVfx(sprites, art, ortho, lineup, impactVfx, vfx, firstRowY, rowHeight, rigHeight, additivePass: true);
+        }
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
         ColorRgba black = new(0, 0, 0, 255);
@@ -416,13 +473,67 @@ internal static class ArtShowcaseRunner
         {
             (ushort archId, AttackKind kind, _, _, _, string label) = lineup[row];
             string clip = art.TryGetMonster(archId, out CompiledVectorRig? rig) ? MonsterAttackAnimator.ResolveClip(rig, archId, kind) : "-";
-            float y = FirstRowY + (row * RowHeight) + 10f;
+            float y = firstRowY + (row * rowHeight) + 10f;
             sprites.DrawOutlinedString(font, label, new Vector2(16f, y), white, black, 1, 0.9f);
             sprites.DrawOutlinedString(font, $"clip: {clip}", new Vector2(16f, y + 20f), gold, black, 1, 0.8f);
         }
 
         sprites.End();
         ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+    }
+
+    // The shipped impact sprite (visualVfxId) on the Active and Recovery columns, placed where the client spawns it:
+    // at the locked target for Spell/Leap, just ahead of the attacker otherwise.
+    private static void DrawPhaseImpactVfx(
+        SpriteBatch sprites,
+        VectorArtLibrary art,
+        Matrix4x4 ortho,
+        (ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, string Label)[] lineup,
+        VfxClipId[] impactVfx,
+        SpriteVfxLibrary vfx,
+        float firstRowY,
+        float rowHeight,
+        float rigHeight,
+        bool additivePass)
+    {
+        const float FirstColX = 250f;
+        const float ColWidth = 146f;
+        sprites.Begin(DepthSortMode.Immediate, additivePass ? BlendState.Additive : BlendState.NonPremultiplied, transformMatrix: ortho);
+        for (int row = 0; row < lineup.Length && row < impactVfx.Length; row++)
+        {
+            (ushort archId, AttackKind kind, _, float worldRadius, _, _) = lineup[row];
+            if (!vfx.TryGet(impactVfx[row], out SpriteVfxLibrary.LoadedClip clip) || clip.DefaultAdditive != additivePass ||
+                !art.TryGetMonster(archId, out CompiledVectorRig? rig))
+            {
+                continue;
+            }
+
+            float footY = firstRowY + (row * rowHeight) + rowHeight - 20f;
+            float radius = MathF.Min(40f * rowHeight / 68f, worldRadius * (rigHeight / MathF.Max(1f, rig.WorldHeight)));
+            for (int col = 0; col < s_phaseSamples.Length; col++)
+            {
+                (AttackPhase phase, float progress, _) = s_phaseSamples[col];
+                if (phase is not (AttackPhase.Active or AttackPhase.Recovery))
+                {
+                    continue;
+                }
+
+                Vector2 foot = new(FirstColX + (col * ColWidth), footY);
+                Vector2 at = kind switch
+                {
+                    AttackKind.Spell or AttackKind.Leap => foot + new Vector2(MathF.Min(46f, radius + 10f), 0f),
+                    AttackKind.Projectile => foot + new Vector2(22f, -rigHeight * 0.5f),
+                    AttackKind.Melee or _ => foot + new Vector2(26f, -rigHeight * 0.35f),
+                };
+                float life = phase == AttackPhase.Recovery ? 0.75f : 0.15f + (progress * 0.35f);
+                RectangleF src = clip.Frames[Math.Clamp((int)(life * clip.Frames.Length), 0, clip.Frames.Length - 1)];
+                float size = Math.Clamp(radius * 2.2f, 36f, 74f);
+                float scale = size / MathF.Max(1f, src.Width);
+                sprites.Draw(clip.Texture, at, src, ColorRgba.White, 0f, clip.Origin, new Vector2(scale, scale), SpriteEffects.None, 0f, 0f, 0);
+            }
+        }
+
+        sprites.End();
     }
 
     private const float ShowcaseWidth = 1280f;
@@ -474,6 +585,37 @@ internal static class ArtShowcaseRunner
             DrawCentered(sprites, font, name, cx, idleFootY + 12f, white, black, 1.0f);
             DrawCentered(sprites, font, $"Drop: {drop}", cx, idleFootY + 32f, gold, black, 0.8f);
             DrawCentered(sprites, font, $"Clip: {atkClip}", cx, attackFootY + 6f, cyan, black, 0.85f);
+        }
+    }
+
+    private static void DrawGearSheetLabels(SpriteBatch sprites, BitmapFont font)
+    {
+        ColorRgba black = new(0, 0, 0, 255);
+        ColorRgba gold = new(250, 204, 21, 255);
+        ColorRgba white = new(226, 232, 240, 255);
+        sprites.DrawOutlinedString(font, "FORGE (ITEM SHEEN) AND ENCHANT (AURA)", new Vector2(24f, 14f), gold, black, 1, 1.2f);
+        sprites.DrawOutlinedString(font, "Weapon +0..+10", new Vector2(24f, 70f), white, black, 1, 0.85f);
+        sprites.DrawOutlinedString(font, "Armour +0..+10", new Vector2(24f, 140f), white, black, 1, 0.85f);
+        sprites.DrawOutlinedString(font, "Enchant 1-4 lines", new Vector2(24f, 230f), white, black, 1, 0.85f);
+        sprites.DrawOutlinedString(font, "Combined", new Vector2(24f, 450f), white, black, 1, 0.85f);
+        sprites.DrawOutlinedString(font, "Motion (+10, 4 mixed)", new Vector2(24f, 576f), white, black, 1, 0.85f);
+        string[] kinds = ["Offense", "Defense", "Utility", "Mixed"];
+        for (int k = 0; k < kinds.Length; k++)
+        {
+            sprites.DrawOutlinedString(font, kinds[k], GearEffectsSheet.AuraHeaderAnchor(k), white, black, 1, 0.75f);
+        }
+
+        string[] combined = ["+10 / 4 offense", "+10 / 4 defense", "+9 / 3 mixed", "+7 / 2 utility", "+5 / 1 offense", "+10 / 4 mixed"];
+        for (int i = 0; i < combined.Length && i < GearEffectsSheet.CombinedCount; i++)
+        {
+            sprites.DrawOutlinedString(font, combined[i], GearEffectsSheet.CombinedLabelAnchor(i), white, black, 1, 0.7f);
+        }
+
+        ReadOnlySpan<float> times = GearEffectsSheet.MotionTimes;
+        for (int i = 0; i < times.Length; i++)
+        {
+            string t = string.Create(CultureInfo.InvariantCulture, $"t={times[i]:0.0}");
+            sprites.DrawOutlinedString(font, t, GearEffectsSheet.MotionLabelAnchor(i), white, black, 1, 0.7f);
         }
     }
 

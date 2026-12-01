@@ -16,9 +16,9 @@ pixel look without leaving the vector pipeline and without adding PNG assets.
 
 ## Decision
 
-- **D1 — Pixel scale.** A `PixelArtMode` setting (on by default) renders the world at an integer down-scale of the
+- **D1 — Pixel scale.** Pixel mode renders the world at an integer down-scale of the
   window. `PixelArtPolicy.AutoScale(windowHeight) = max(2, round(windowHeight / 360))`, so 720p gives 2, 1080p gives 3,
-  and 2160p gives 6. A saved `pixel_scale` of `2`, `3` or `4` overrides Auto.
+  and 2160p gives 6.
 - **D2 — Low-resolution scene and light map.** `WorldPostPipeline` allocates the scene target at
   `viewport / pixelScale`, and the light map at `LightMapSize` of that low-resolution size. Both are sampled with
   `TextureFilter.Nearest` when the scale is above 1. The composite pass dithers per low-resolution cell, so grain
@@ -31,10 +31,11 @@ pixel look without leaving the vector pipeline and without adding PNG assets.
   world batch to one low-resolution pixel in world units (`scale / zoom`) in pixel mode, and to zero otherwise.
   `DrawLine` widens thinner strokes to it, and rectangles and circles are built from lines, so rig strokes, roof,
   construction and wading outlines all keep at least one low-res pixel. No static state is used.
-- **D4 — Off means unchanged.** With `PixelArtMode = false`, or with the Low preset (which has no offscreen target), the
+- **D4 — Low preset.** With the Low preset (which has no offscreen target), the
   scale is 1. The targets, filters, dither and camera are then exactly the ADR-041 behaviour.
-- **D5 — Settings.** `settings.ini` gains `[display] pixel_art = true|false` and `pixel_scale = auto|2|3|4`. The Options
-  page gets a Pixel art toggle tile.
+- **D5 — Settings (amended 2026-12-01).** Pixel mode is always on; the user toggle and the pixel scale option were
+  removed per owner request. `settings.ini` no longer has `pixel_art` or `pixel_scale`; old files that contain them still
+  load, and the keys are ignored. The scale is always Auto (D1).
 
 ## Consequences
 

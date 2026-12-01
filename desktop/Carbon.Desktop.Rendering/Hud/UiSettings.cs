@@ -19,8 +19,6 @@ namespace Carbon.Desktop.Rendering.Hud;
 /// show_minimap = true
 /// camera_zoom = 1
 /// graphics_quality = auto
-/// pixel_art = true
-/// pixel_scale = auto
 /// ui_scale = auto
 /// </code>
 /// <c>CARBON_LANG</c> overrides <c>[general] language</c> at startup.
@@ -47,15 +45,6 @@ public sealed class UiSettings
     /// Cosmetic only; nothing gameplay-relevant reads it.
     /// </summary>
     public GraphicsQuality? GraphicsQuality { get; set; }
-
-    /// <summary>Gets or sets whether the world renders as pixel art: a low-resolution target with nearest upscale (on by default, ADR-051).</summary>
-    public bool PixelArtMode { get; set; } = true;
-
-    /// <summary>
-    /// Gets or sets the pixel scale (<see langword="null"/> = auto: from the window height, <see cref="PixelArtPolicy.AutoScale"/>;
-    /// otherwise 2, 3 or 4).
-    /// </summary>
-    public int? PixelScaleChoice { get; set; }
 
     /// <summary>
     /// Gets or sets the preset the world renderer is actually using (the auto choice resolved, or an override), so the
@@ -101,8 +90,6 @@ public sealed class UiSettings
         $"reduce_flashes = {Bool(this.ReduceFlashes)}",
         $"camera_zoom = {this.CameraZoomPreset.ToString(CultureInfo.InvariantCulture)}",
         $"graphics_quality = {(this.GraphicsQuality is { } quality ? GraphicsQualityPolicy.ToSettingValue(quality) : "auto")}",
-        $"pixel_art = {Bool(this.PixelArtMode)}",
-        $"pixel_scale = {PixelArtPolicy.ToSettingValue(this.PixelScaleChoice)}",
         $"ui_scale = {UiScale.ToSettingValue(this.UiScaleChoice)}",
         string.Empty,
         "[keybinds]",
@@ -165,12 +152,6 @@ public sealed class UiSettings
                 break;
             case "graphics_quality":
                 this.GraphicsQuality = GraphicsQualityPolicy.TryParse(value, out GraphicsQuality quality) ? quality : null;
-                break;
-            case "pixel_art" when isBool:
-                this.PixelArtMode = flag;
-                break;
-            case "pixel_scale":
-                this.PixelScaleChoice = PixelArtPolicy.TryParseScale(value, out int? pixelScale) ? pixelScale : null;
                 break;
             default:
                 break;

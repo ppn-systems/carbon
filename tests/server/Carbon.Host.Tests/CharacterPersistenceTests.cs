@@ -15,6 +15,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building;
 using Carbon.Simulation.ECS.Components;
@@ -82,6 +83,30 @@ public sealed class CharacterPersistenceTests
     }
 
     [Fact]
+    public void ItemSlot_EnchantRoundTrip_CodecAndPersistence()
+    {
+        // ADR-052: the enchant lines and the enchant counter survive the inventory blob and the character load.
+        _ = new ItemEnchantments(0UL, 0).TryAppend(new EnchantLine(1, 3), out ItemEnchantments one);
+        _ = one.TryAppend(new EnchantLine(27, 5), out ItemEnchantments two);
+        _ = two.RemoveAt(0).WithRank(0, 4).TryAppend(new EnchantLine(12, 2), out ItemEnchantments lines);
+        lines.Count.Should().Be(2);
+        lines.AppliedCount.Should().Be(3, "a cleanse keeps the counter");
+        ItemSlot sword = new(3U, 1, InstanceId: 77UL, Durability: 180f, UpgradeLevel: 4, Enchantments: lines);
+        InventoryContainer saved = new(PlayerInventoryLayout.TotalCapacity);
+        saved.SetSlot(PlayerInventoryLayout.HeadSlot, sword);
+        CharacterRecord record = Character() with { InventoryBlob = InventoryBinaryCodec.Serialize(saved), Flags = CharacterTraits.None };
+        InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
+
+        _ = CharacterPersistence.LoadInventory(record, inventory);
+
+        ItemSlot loaded = inventory.GetSlot(PlayerInventoryLayout.HeadSlot);
+        loaded.Should().Be(sword);
+        loaded.Enchantments[0].Should().Be(new EnchantLine(27, 4));
+        loaded.Enchantments[1].Should().Be(new EnchantLine(12, 2));
+        loaded.IsStackable.Should().BeFalse();
+    }
+
+    [Fact]
     public void ClampDurability_ItemsAboveTheirMax_AreCappedAndEverythingElseIsLeftAlone()
     {
         ItemRules rules = ItemRules.LoadShippedDefaults();
@@ -90,7 +115,7 @@ public sealed class CharacterPersistenceTests
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
         inventory.SetSlot(0, new ItemSlot(StarterGameCatalog.WoodAxe, 1, 0, axeMax + 40f));
         inventory.SetSlot(1, new ItemSlot(StarterGameCatalog.StonePickaxe, 1, 0, pickMax - 10f));
-        inventory.SetSlot(2, ItemEnhancementPolicy.WithUpgradeLevel(new ItemSlot(StarterGameCatalog.WoodAxe, 1, 0, axeMax), 5) with { Durability = axeMax * 1.5f });
+        inventory.SetSlot(2, ItemEnhancementPolicy.WithUpgradeLevel(new ItemSlot(StarterGameCatalog.WoodAxe, 1, 0, axeMax), 5) with { Durability = axeMax * 1.25f });
         inventory.SetSlot(3, new ItemSlot(StarterGameCatalog.WoodLog, 12));
 
         int clamped = CharacterPersistence.ClampDurability(rules, inventory);
@@ -98,7 +123,7 @@ public sealed class CharacterPersistenceTests
         clamped.Should().Be(1);
         inventory.GetSlot(0).Durability.Should().Be(axeMax, "an axe saved under a higher max loads as full, not above 100 %");
         inventory.GetSlot(1).Durability.Should().Be(pickMax - 10f, "worn gear keeps its wear");
-        inventory.GetSlot(2).Durability.Should().Be(axeMax * 1.5f, "a +5 axe may hold 150 % of the base max");
+        inventory.GetSlot(2).Durability.Should().Be(axeMax * 1.25f, "a +5 axe may hold 125 % of the base max (enhancement.json)");
         inventory.GetSlot(3).Should().Be(new ItemSlot(StarterGameCatalog.WoodLog, 12));
     }
 

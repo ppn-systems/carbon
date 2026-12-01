@@ -126,7 +126,7 @@
         "maxLevel": 9,
         "weapon": "copper_sword",
         "strikesPerKill": 3,
-        "recipes": ["leather", "cooked_meat", "leather_cap", "copper_ingot"],
+        "recipes": ["leather", "cooked_meat", "leather_cap", "copper_sword"],
         "consumables": [
           { "item": "berries", "perHour": 4 }
         ]
@@ -136,7 +136,7 @@
         "maxLevel": 24,
         "weapon": "iron_sword",
         "strikesPerKill": 3,
-        "recipes": ["iron_ingot", "iron_sword", "roast_meat", "small_health_potion"],
+        "recipes": ["iron_helmet", "iron_sword", "roast_meat", "small_health_potion"],
         "consumables": [
           { "item": "small_health_potion", "perHour": 8 },
           { "item": "cooked_meat", "perHour": 12 }
@@ -147,7 +147,7 @@
         "maxLevel": 49,
         "weapon": "crystal_bow",
         "strikesPerKill": 2,
-        "recipes": ["iron_ingot", "iron_chestplate", "stew", "greater_health_potion"],
+        "recipes": ["iron_boots", "iron_chestplate", "stew", "greater_health_potion"],
         "consumables": [
           { "item": "small_health_potion", "perHour": 8 },
           { "item": "stew", "perHour": 5 },
@@ -159,7 +159,7 @@
         "maxLevel": 74,
         "weapon": "ember_blade",
         "strikesPerKill": 2,
-        "recipes": ["ember_blade", "crystal_robe", "arcane_pie", "greater_health_potion"],
+        "recipes": ["ember_blade", "ember_tonic", "arcane_pie", "greater_health_potion"],
         "consumables": [
           { "item": "arcane_pie", "perHour": 3 },
           { "item": "stew", "perHour": 2 }

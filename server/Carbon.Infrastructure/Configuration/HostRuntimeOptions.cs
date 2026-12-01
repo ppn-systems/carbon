@@ -336,6 +336,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             StatusEffects = readEnv("CARBON_DEBUG_STATUS_EFFECTS")?.Trim() ?? string.Empty,
             UseTreeStages = string.Equals(readEnv("CARBON_DEBUG_TREE_STAGES"), "1", StringComparison.Ordinal),
             UsePlantedGrove = string.Equals(readEnv("CARBON_DEBUG_PLANTED_GROVE"), "1", StringComparison.Ordinal),
+            UseFurnace = string.Equals(readEnv("CARBON_DEBUG_FURNACE"), "1", StringComparison.Ordinal),
         };
 #else
         return new WorldDebugOverrides();

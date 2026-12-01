@@ -180,7 +180,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendEntityDeltaBatch(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>
             this.ProbeWorldLockReleased();
 
-        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f) =>
+        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f, byte weaponEnchantLines = 0) =>
             this.ProbeWorldLockReleased();
 
         public void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage) =>
@@ -203,7 +203,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot) =>
             this.ProbeWorldLockReleased();
 
-        public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f) =>
+        public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0) =>
             this.ProbeWorldLockReleased();
 
         public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel) =>
@@ -221,6 +221,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence) => this.ProbeWorldLockReleased();
 
         public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) => this.ProbeWorldLockReleased();
+
+        public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) => this.ProbeWorldLockReleased();
 
         public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level) =>
             this.ProbeWorldLockReleased();

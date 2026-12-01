@@ -1,22 +1,83 @@
 # Forge Enhancement (+0..+10)
 
-Server-authoritative gear enhancement at a Forge Anvil or Master Blacksmith ([ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)). Each level adds **+12% stats** and **+10% max durability** (`ItemEnhancementPolicy`). Rules live in [`resources/config/enhancement.json`](../resources/config/enhancement.json) (synced per ADR-014).
+Server-authoritative gear enhancement at a Forge Anvil or Master Blacksmith ([ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)). Forging is a long, bounded grind: +10 adds **+35% stats** in total and **+50% max durability**, and never lifts an item past the tier ladder. All numbers live in [`resources/config/enhancement.json`](../resources/config/enhancement.json) (synced per ADR-014) and are read by `ItemEnhancementPolicy` / `EnhancementTable`.
 
-## 1. Outcomes & Protection Scrolls
+## 1. Bonus by Level
 
-| Attempt | Success | No change | Drop −1 | Destroyed | Gold (common) |
+`statBonusPercentByLevel` scales weapon damage, harvest power, armor and the other forged stats; `durabilityBonusPercentByLevel` scales max durability. Both are diminishing or flat, never steep.
+
+| Level | +0 | +1 | +2 | +3 | +4 | +5 | +6 | +7 | +8 | +9 | +10 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stats | 0% | +4% | +8% | +12% | +15% | +18% | +21% | +24% | +27% | +31% | **+35%** |
+| Max durability | 0% | +5% | +10% | +15% | +20% | +25% | +30% | +35% | +40% | +45% | **+50%** |
+
+**Ladder rule** (`ForgeBalanceTests`): for every weapon and armour slot, a +10 tier-N item is weaker than the weakest +0 tier-N+2 item, and +10 plus its best budget-legal enchant set ([ADR-052](adr/ADR-052-enchanting.md): flat damage and every bane/executioner line counted as active, or the armor line) stays below +0 tier N+2 + 10%. Example: a +10 copper sword deals 26 × 1.35 = 35.1, below the 38 of the weakest tier-3 weapon (was 57 under the old flat +12% per level).
+
+## 2. Outcomes, Costs & Protection Scrolls
+
+The outcome odds are unchanged from ADR-024 and the same for every tier:
+
+| Attempt | Success | No change | Drop −1 | Destroyed | Level gold |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| +0 → +4 | 100% → 70% | 0% → 30% | 0% | 0% | 20 → 200 |
-| +5 → +7 | 60% → 40% | 25% → 30% | 15% → 30% | 0% | 320 → 800 |
-| +8 → +10 | 30% → 20% | 30% | 30% → 35% | 10% → 15% | 1,200 → 2,000 |
+| +0 → +4 | 100% → 70% | 0% → 30% | 0% | 0% | 1 → 6 |
+| +5 → +7 | 60% → 40% | 25% → 30% | 15% → 30% | 0% | 8 → 15 |
+| +8 → +10 | 30% → 20% | 30% | 30% → 35% | 10% → 15% | 20 → 26 |
 
-- **Gold fee** = row gold × rarity% (`100 / 150 / 250 / 400 / 700`), charged on every attempt.
+**Cost of one attempt** = level gold × the item tier's `goldMultiplier`, plus one of the tier's ingot (smelting, [ADR-053](adr/ADR-053-smelting-furnace.md)) and, for the attempts toward +7..+10, one of the tier's rare catalyst drop:
+
+| Item tier | Gold × | Gold per attempt (+0 → +10) | Ingot | Catalyst (+7..+10) |
+| :--- | ---: | ---: | :--- | :--- |
+| 1 | 1 | 1 → 26 | copper_ingot | wolf_fang |
+| 2 | 14 | 14 → 364 | iron_ingot | stone_core |
+| 3 | 160 | 160 → 4,160 | steel_ingot | rough_gem |
+| 4 | 320 | 320 → 8,320 | silverthorn_ingot | matriarch_gland (boss) |
+| 5 | 1,100 | 1,100 → 28,600 | emberite_ingot | rootwarden_heart (boss) |
+| 6 | 2,200 | 2,200 → 57,200 | starfall_ingot | tempest_plume (boss) |
+
 - **Protection scrolls**: `forge_ward_scroll` (205, vendor 90g) turns Drop −1 → No change; `blessed_forge_scroll` (206, alchemy 420g) turns Drop −1 or Destroyed → No change. Refused on levels where they have no effect.
-- **Expected cost (+0→+10, common)**: ~78.4 attempts / 50,358g / 1.93 destroyed unblessed; ~20.3 attempts / 18,049g / 14.5 scrolls blessed (`ForgeEnhancerTests` Monte Carlo within 6%).
+- **Expected gold fees (+0→+10, tier 3)**: ~77.9 attempts / 148,650g / 1.91 destroyed unprotected; ~20.3 attempts / 46,317g / 14.5 blessed scrolls with a blessed scroll on every risky attempt (`ForgeEnhancerTests` Monte Carlo within 6%).
 
-## 2. Server & Desktop Flow
+## 3. Hours to +10
+
+Expected value of taking a fresh item from +0 to +10 (`ForgeCost_HoursToPlusTen_MeetsGrindTargets`): every attempt pays the fee, the ingot, the catalyst and the chosen scroll at base price; a destroyed item costs the dearest item of its tier and restarts at +0; each level uses whichever of no scroll / ward / blessed is cheapest in expectation. Income is the expected gold per normal kill at the tier's level (1 / 8 / 20 / 35 / 55 / 75), at `economy.json` `designTargets.killsPerHour` (120), as for enchanting.
+
+| Item tier | Expected cost | Income (g/h) | Hours | Target | Scrolls used (+0 … +9) |
+| :--- | ---: | ---: | ---: | :--- | :--- |
+| 1 | 2,327 | 126 | 18.5 | 10–20 h | ward at +9 only |
+| 2 | 8,670 | 540 | 16.1 | 10–20 h | ward +7..+8, blessed +9 |
+| 3 | 52,871 | 1,080 | 49.0 | 40–80 h | ward +5..+7, blessed +8..+9 |
+| 4 | 102,482 | 1,620 | 63.3 | 40–80 h | ward +5..+7, blessed +8..+9 |
+| 5 | 328,992 | 2,495 | 131.9 | 120+ h | ward +5..+7, blessed +8..+9 |
+| 6 | 648,808 | 3,204 | 202.5 | 120+ h | ward +5..+7, blessed +8..+9 |
+
+## 4. Visuals: Forge Sheen vs Enchant Aura
+
+Forge changes the item itself; Enchant surrounds it. Both are drawn by the same code on inventory, hotbar, tooltip, forge and enchant icons, ground loot and the held weapon (`GearIcon`, `ForgeSheen`, `EnchantAura`), animate without allocating, and respect the graphics quality (Low: colours only).
+
+| Forge level | The item | Slot |
+| :--- | :--- | :--- |
+| +1..+3 | bright edge highlight on its outlines | thin silver corner frame, `+N` badge |
+| +4..+6 | cool steel-blue metal | blue corners |
+| +7..+8 | violet metal, a slow light sweep crosses it | violet corners |
+| +9 | amber metal, light sweep | amber corners |
+| +10 | radiant gold, quicker shine sweep, 3 sparkle pixels | gold corners and a faint full frame |
+
+The **enchant aura** is a one-pixel outline that hugs the item's silhouette, lit by a bright spot that orbits it, plus rune motes circling the item (2 / 3 / 4 / 6 for 1–4 lines; the outline also strengthens). Its colour is the dominant category: offense crimson, defense azure, utility emerald; a tie is mixed and shifts through all three. A successful enchant bursts in the aura colour. Other players see the same aura on a held weapon or a dropped item: the server packs the line count and the category into `WeaponEnchantLines` (`EnchantGlow`, no layout change, [ADR-054](adr/ADR-054-enchant-glow-replication-byte.md)). Worn armour shows both effects on your own character; other players' armour does not (the packets carry no per-armour data).
+
+![Forge and enchant icons](screenshots/forge_enchant_icons.png)
+![Held weapons](screenshots/forge_enchant_held.png)
+![Held +8 sword in the world](screenshots/forge_held_world.png)
+
+Review with `Carbon.Desktop --showcase <dir>` (`gear_effects_icons.bmp`, `gear_effects_held_*.bmp`) and the `gear_held_world` capture scenario.
+
+## 5. Server & Desktop Flow
 
 1. Client sends `0x4005` (`SlotIndex`, `ProtectionItemId`), queued via ADR-017.
 2. `ForgeEnhancer.TryEnhance` validates forge reach, materials, scroll, and gold atomically, then rolls via `ForgeEnhancer.CreateRandom` using the ADR-026 secret key.
 3. Writes slot + wallet (`CurrencyReason.Enhancement`), sends `EnhancementResult` (`0x4031`), and broadcasts `EnhancementAnnouncement` (`0x4032`) on +7+ success or destruction.
 4. Client (`ForgeAnvilModalWidget`, `[U]`, + `ForgeEnhancementVfx`) plays charge-up and outcome VFX from `LastForgeOutcome` only.
+
+## 6. Enchanting
+
+The forge window's **Enchant** tab adds random utility lines with scrolls and gold, a separate axis from +N: see
+[Enchanting](enchanting.md) ([ADR-052](adr/ADR-052-enchanting.md)).

@@ -252,8 +252,8 @@ public sealed class TraderTests
         uint ironOre = ShippedConfig.Items.ResolveId("iron_ore");
         uint ironSword = ShippedConfig.Items.ResolveId("iron_sword");
 
-        Prices.GetSellPrice(ironOre).Should().Be(1);
-        Prices.GetSellPrice(ironOre, oreBroker).Should().Be(2);
+        Prices.GetSellPrice(ironOre).Should().Be(3);
+        Prices.GetSellPrice(ironOre, oreBroker).Should().Be(5);
         Prices.GetSellPrice(ironOre, blacksmith).Should().Be(0);
         Prices.GetSellPrice(ironSword, blacksmith).Should().Be(33);
         Prices.GetSellPrice(ironSword, oreBroker).Should().Be(0);
@@ -264,15 +264,15 @@ public sealed class TraderTests
         bag.SetSlot(0, new ItemSlot(ironOre, 5));
         bag.SetSlot(1, new ItemSlot(ironSword, 1));
 
-        TradeBatchOutcome rejected = vendor.TrySellBatch(wallet, bag, [new(0, ironOre, 5), new(1, ironSword, 1)], PlayerInventoryLayout.BagLimit, 10, trader: oreBroker);
+        TradeBatchOutcome rejected = vendor.TrySellBatch(wallet, bag, [new(0, ironOre, 5), new(1, ironSword, 1)], PlayerInventoryLayout.BagLimit, 25, trader: oreBroker);
         rejected.Error.Should().Be(TradeBatchError.NotSellable);
         rejected.Line.Should().Be(1);
         wallet.Gold.Should().Be(0);
         bag.GetSlot(0).Quantity.Should().Be(5);
 
-        TradeBatchOutcome accepted = vendor.TrySellBatch(wallet, bag, [new(0, ironOre, 5)], PlayerInventoryLayout.BagLimit, 10, trader: oreBroker);
+        TradeBatchOutcome accepted = vendor.TrySellBatch(wallet, bag, [new(0, ironOre, 5)], PlayerInventoryLayout.BagLimit, 25, trader: oreBroker);
         accepted.IsOk.Should().BeTrue();
-        wallet.Gold.Should().Be(10);
+        wallet.Gold.Should().Be(25);
         bag.GetSlot(0).IsEmpty.Should().BeTrue();
     }
 

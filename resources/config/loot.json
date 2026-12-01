@@ -404,6 +404,20 @@
           "min": 1,
           "max": 1,
           "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_minor",
+          "weight": 5,
+          "min": 1,
+          "max": 1,
+          "minLevel": 5
+        },
+        {
+          "item": "arcane_dust",
+          "weight": 8,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
         }
       ]
     },
@@ -495,6 +509,20 @@
           "min": 1,
           "max": 1,
           "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_minor",
+          "weight": 5,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "cleansing_scroll",
+          "weight": 2,
+          "min": 1,
+          "max": 1,
+          "minLevel": 15
         }
       ]
     },
@@ -646,6 +674,13 @@
           "min": 1,
           "max": 1,
           "minLevel": 35
+        },
+        {
+          "item": "arcane_dust",
+          "weight": 8,
+          "min": 1,
+          "max": 2,
+          "minLevel": 20
         }
       ]
     },
@@ -914,6 +949,13 @@
           "min": 1,
           "max": 1,
           "minLevel": 60
+        },
+        {
+          "item": "arcane_dust",
+          "weight": 8,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
         }
       ]
     },
@@ -1040,6 +1082,20 @@
           "min": 1,
           "max": 2,
           "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_greater",
+          "weight": 4,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_ancient",
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "minLevel": 40
         }
       ]
     },
@@ -1117,6 +1173,20 @@
           "min": 1,
           "max": 1,
           "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_greater",
+          "weight": 4,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_ancient",
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "minLevel": 40
         }
       ]
     },
@@ -1191,6 +1261,233 @@
         {
           "item": "scroll_arcane_nova",
           "weight": 10,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_greater",
+          "weight": 4,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_ancient",
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "minLevel": 40
+        }
+      ]
+    },
+    {
+      "id": "elder_rootwarden",
+      "theme": "treant",
+      "boss": true,
+      "kind": "monster",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "goldBase": 10,
+      "diamondBasePpm": 55,
+      "rolls": 3,
+      "nothingWeight": 5,
+      "guaranteed": [
+        {
+          "item": "heartwood",
+          "min": 4,
+          "max": 7,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "heartwood",
+          "weight": 30,
+          "min": 3,
+          "max": 6,
+          "minLevel": 1
+        },
+        {
+          "item": "amber_sap",
+          "weight": 24,
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
+        },
+        {
+          "item": "rootwarden_heart",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 16,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "forge_ward_scroll",
+          "weight": 14,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 18,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_earthshatter",
+          "weight": 12,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        }
+      ]
+    },
+    {
+      "id": "mire_matriarch",
+      "theme": "lurker",
+      "boss": true,
+      "kind": "monster",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "goldBase": 10,
+      "diamondBasePpm": 55,
+      "rolls": 3,
+      "nothingWeight": 5,
+      "guaranteed": [
+        {
+          "item": "swamp_toxin",
+          "min": 3,
+          "max": 6,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "swamp_toxin",
+          "weight": 30,
+          "min": 2,
+          "max": 5,
+          "minLevel": 1
+        },
+        {
+          "item": "lurker_hide",
+          "weight": 24,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        },
+        {
+          "item": "matriarch_gland",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 16,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        },
+        {
+          "item": "forge_ward_scroll",
+          "weight": 14,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 18,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_venom_volley",
+          "weight": 12,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        }
+      ]
+    },
+    {
+      "id": "tempest_roc",
+      "theme": "harpy",
+      "boss": true,
+      "kind": "monster",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "goldBase": 10,
+      "diamondBasePpm": 55,
+      "rolls": 3,
+      "nothingWeight": 5,
+      "guaranteed": [
+        {
+          "item": "storm_feather",
+          "min": 4,
+          "max": 7,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "storm_feather",
+          "weight": 30,
+          "min": 3,
+          "max": 6,
+          "minLevel": 1
+        },
+        {
+          "item": "harpy_talon",
+          "weight": 22,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "tempest_plume",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 16,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        },
+        {
+          "item": "forge_ward_scroll",
+          "weight": 14,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 18,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "scroll_thunderstrike",
+          "weight": 12,
           "min": 1,
           "max": 1,
           "minLevel": 1
@@ -1488,6 +1785,13 @@
           "min": 1,
           "max": 1,
           "minLevel": 20
+        },
+        {
+          "item": "arcane_dust",
+          "weight": 10,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
         }
       ]
     },
@@ -1600,6 +1904,13 @@
           "min": 1,
           "max": 1,
           "minLevel": 45
+        },
+        {
+          "item": "arcane_dust",
+          "weight": 8,
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
         }
       ]
     }

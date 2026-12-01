@@ -2,10 +2,13 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Catalog;
+using Carbon.Items.Enchanting;
 
 namespace Carbon.Desktop.Rendering.VectorArt.Characters;
 
@@ -45,7 +48,10 @@ internal static class ModularCharacterOverlays
         bool isNorth,
         ushort chestId,
         IVectorArtStore? art,
-        float hitFlash)
+        float hitFlash,
+        byte forgeLevel = 0,
+        byte glow = 0,
+        float fxTime = 0f)
     {
         if (chestId == 0)
         {
@@ -78,7 +84,8 @@ internal static class ModularCharacterOverlays
         bool isSide,
         VisualEquipmentLoadout eq,
         IVectorArtStore? art,
-        float hitFlash)
+        float hitFlash,
+        float fxTime = 0f)
     {
         if (eq.LegsId != 0)
         {
@@ -86,17 +93,19 @@ internal static class ModularCharacterOverlays
                 eq.LegsId,
                 art,
                 defaultPrimary: new ColorRgba(146, 64, 14, 255),
-                defaultTrim: new ColorRgba(217, 119, 6, 255));
+                defaultTrim: new ColorRgba(217, 119, 6, 255),
+                eq.ArmorFx.LegsLevel);
+            ColorRgba legOutline = PieceOutline(eq.ArmorFx.LegsLevel, eq.ArmorFx.LegsGlow, fxTime, hitFlash);
 
             if (isSide)
             {
-                DrawLegPlate(batch, rig.GetBonePivot(VectorBoneId.LegLeft), bones[(int)VectorBoneId.LegLeft], origin, sx, sy, -1.6f, legMain, kneePlate, hitFlash);
-                DrawLegPlate(batch, rig.GetBonePivot(VectorBoneId.LegRight), bones[(int)VectorBoneId.LegRight], origin, sx, sy, 2.0f, legMain, kneePlate, hitFlash);
+                DrawLegPlate(batch, rig.GetBonePivot(VectorBoneId.LegLeft), bones[(int)VectorBoneId.LegLeft], origin, sx, sy, -1.6f, legMain, kneePlate, legOutline, hitFlash);
+                DrawLegPlate(batch, rig.GetBonePivot(VectorBoneId.LegRight), bones[(int)VectorBoneId.LegRight], origin, sx, sy, 2.0f, legMain, kneePlate, legOutline, hitFlash);
             }
             else
             {
-                DrawLegPlate(batch, rig.GetBonePivot(VectorBoneId.LegLeft), bones[(int)VectorBoneId.LegLeft], origin, sx, sy, -3.2f, legMain, kneePlate, hitFlash);
-                DrawLegPlate(batch, rig.GetBonePivot(VectorBoneId.LegRight), bones[(int)VectorBoneId.LegRight], origin, sx, sy, 3.2f, legMain, kneePlate, hitFlash);
+                DrawLegPlate(batch, rig.GetBonePivot(VectorBoneId.LegLeft), bones[(int)VectorBoneId.LegLeft], origin, sx, sy, -3.2f, legMain, kneePlate, legOutline, hitFlash);
+                DrawLegPlate(batch, rig.GetBonePivot(VectorBoneId.LegRight), bones[(int)VectorBoneId.LegRight], origin, sx, sy, 3.2f, legMain, kneePlate, legOutline, hitFlash);
             }
         }
 
@@ -106,12 +115,14 @@ internal static class ModularCharacterOverlays
                 eq.FeetId,
                 art,
                 defaultPrimary: new ColorRgba(180, 83, 9, 255),
-                defaultTrim: new ColorRgba(250, 204, 21, 255));
+                defaultTrim: new ColorRgba(250, 204, 21, 255),
+                eq.ArmorFx.FeetLevel);
+            ColorRgba bootOutline = PieceOutline(eq.ArmorFx.FeetLevel, eq.ArmorFx.FeetGlow, fxTime, hitFlash);
 
             float lx = isSide ? -1.8f : -3.4f;
             float rx = isSide ? 2.6f : 3.4f;
-            DrawBootPlate(batch, rig.GetBonePivot(VectorBoneId.LegLeft), bones[(int)VectorBoneId.LegLeft], origin, sx, sy, lx, bootCol, trimCol, isNorth, hitFlash);
-            DrawBootPlate(batch, rig.GetBonePivot(VectorBoneId.LegRight), bones[(int)VectorBoneId.LegRight], origin, sx, sy, rx, bootCol, trimCol, isNorth, hitFlash);
+            DrawBootPlate(batch, rig.GetBonePivot(VectorBoneId.LegLeft), bones[(int)VectorBoneId.LegLeft], origin, sx, sy, lx, bootCol, trimCol, bootOutline, isNorth, hitFlash);
+            DrawBootPlate(batch, rig.GetBonePivot(VectorBoneId.LegRight), bones[(int)VectorBoneId.LegRight], origin, sx, sy, rx, bootCol, trimCol, bootOutline, isNorth, hitFlash);
         }
     }
 
@@ -126,7 +137,10 @@ internal static class ModularCharacterOverlays
         bool isSide,
         ushort chestId,
         IVectorArtStore? art,
-        float hitFlash)
+        float hitFlash,
+        byte forgeLevel = 0,
+        byte glow = 0,
+        float fxTime = 0f)
     {
         if (chestId == 0)
         {
@@ -146,6 +160,11 @@ internal static class ModularCharacterOverlays
             gemCol = chestArt.AccentColor;
         }
 
+        ItemArtTint forge = PieceTint(forgeLevel);
+        bodyCol = forge.ApplyFill(bodyCol);
+        highCol = forge.ApplyFill(highCol);
+        trimCol = forge.ApplyFill(trimCol);
+
         Vector2 bodyPivot = rig.GetBonePivot(VectorBoneId.Body);
         ref readonly BonePose bodyPose = ref bones[(int)VectorBoneId.Body];
         bool isRobe = chestId == StarterGameCatalog.CrystalRobe;
@@ -156,7 +175,7 @@ internal static class ModularCharacterOverlays
         float bottomY = isRobe ? -7.2f : -10.8f;
         float bottomW = isRobe ? 6.6f : 5.5f;
         FillQuad(plate, bodyPivot, bodyPose, origin, tsx, sy, (-6.7f, -21.3f), (6.7f, -21.3f), (bottomW, bottomY), (-bottomW, bottomY));
-        ColorRgba outlineCol = ApplyFlash(s_outline, hitFlash * 0.45f);
+        ColorRgba outlineCol = PieceOutline(forgeLevel, glow, fxTime, hitFlash);
         DrawOutlinedPoly(batch, plate, bodyCol, outlineCol, 1.1f * MathF.Abs(tsx), hitFlash);
 
         if (!isNorth)
@@ -346,7 +365,10 @@ internal static class ModularCharacterOverlays
         bool isNorth,
         ushort headId,
         IVectorArtStore? art,
-        float hitFlash)
+        float hitFlash,
+        byte forgeLevel = 0,
+        byte glow = 0,
+        float fxTime = 0f)
     {
         if (headId == 0)
         {
@@ -356,7 +378,7 @@ internal static class ModularCharacterOverlays
         Vector2 pivot = rig.GetBonePivot(VectorBoneId.Headgear);
         float absS = MathF.Abs(sx);
         Span<Vector2> poly = stackalloc Vector2[4];
-        ColorRgba outlineCol = ApplyFlash(s_outline, hitFlash * 0.45f);
+        ColorRgba outlineCol = PieceOutline(forgeLevel, glow, fxTime, hitFlash);
 
         if (headId == StarterGameCatalog.LeatherCap)
         {
@@ -364,7 +386,8 @@ internal static class ModularCharacterOverlays
                 headId,
                 art,
                 defaultPrimary: new ColorRgba(180, 83, 9, 255),
-                defaultTrim: new ColorRgba(250, 204, 21, 255));
+                defaultTrim: new ColorRgba(250, 204, 21, 255),
+                forgeLevel);
             FillQuad(poly, pivot, headgearPose, origin, sx, sy, (-7.6f, -28.6f), (7.6f, -28.6f), (2.2f, -37.2f), (-4.0f, -35.8f));
             DrawOutlinedPoly(batch, poly, capMain, outlineCol, 1.1f * absS, hitFlash);
             FillQuad(poly, pivot, headgearPose, origin, sx, sy, (2.6f, -32.6f), (7.8f, -37.8f), (8.4f, -35.2f), (4.0f, -31.2f));
@@ -376,7 +399,8 @@ internal static class ModularCharacterOverlays
                 headId,
                 art,
                 defaultPrimary: new ColorRgba(203, 213, 225, 255),
-                defaultTrim: new ColorRgba(220, 38, 38, 255));
+                defaultTrim: new ColorRgba(220, 38, 38, 255),
+                forgeLevel);
             FillQuad(poly, pivot, headgearPose, origin, sx, sy, (-7.5f, -28.2f), (7.5f, -28.2f), (6.4f, -34.8f), (-6.4f, -34.8f));
             DrawOutlinedPoly(batch, poly, helmMain, outlineCol, 1.2f * absS, hitFlash);
             if (isNorth)
@@ -410,7 +434,8 @@ internal static class ModularCharacterOverlays
                 headId,
                 art,
                 defaultPrimary: new ColorRgba(250, 204, 21, 255),
-                defaultTrim: new ColorRgba(34, 211, 238, 255));
+                defaultTrim: new ColorRgba(34, 211, 238, 255),
+                forgeLevel);
             FillQuad(poly, pivot, headgearPose, origin, sx, sy, (-6.8f, -29.6f), (6.8f, -29.6f), (6.6f, -31.8f), (-6.6f, -31.8f));
             DrawOutlinedPoly(batch, poly, crownBand, outlineCol, 0.9f * absS, hitFlash);
 
@@ -426,7 +451,8 @@ internal static class ModularCharacterOverlays
                 headId,
                 art,
                 defaultPrimary: new ColorRgba(71, 85, 105, 255),
-                defaultTrim: new ColorRgba(203, 213, 225, 255));
+                defaultTrim: new ColorRgba(203, 213, 225, 255),
+                forgeLevel);
             FillQuad(poly, pivot, headgearPose, origin, sx, sy, (-7.2f, -28.6f), (7.2f, -28.6f), (5.2f, -35.6f), (-5.2f, -35.6f));
             DrawOutlinedPoly(batch, poly, hoodMain, outlineCol, 1.0f * absS, hitFlash);
             FillQuad(poly, pivot, headgearPose, origin, sx, sy, (-7.4f, -28.6f), (7.4f, -28.6f), (7.0f, -30.2f), (-7.0f, -30.2f));
@@ -438,16 +464,39 @@ internal static class ModularCharacterOverlays
         ushort itemId,
         IVectorArtStore? art,
         ColorRgba defaultPrimary,
-        ColorRgba defaultTrim)
+        ColorRgba defaultTrim,
+        byte forgeLevel = 0)
     {
+        ItemArtTint forge = PieceTint(forgeLevel);
         if (art is not null && art.TryGetItem(itemId, out CompiledItemVectorArt? itemArt) && itemArt.ArmorPrimaryColor.A > 0)
         {
             return (
-                itemArt.ArmorPrimaryColor,
-                itemArt.ArmorTrimColor.A > 0 ? itemArt.ArmorTrimColor : itemArt.AccentColor);
+                forge.ApplyFill(itemArt.ArmorPrimaryColor),
+                forge.ApplyFill(itemArt.ArmorTrimColor.A > 0 ? itemArt.ArmorTrimColor : itemArt.AccentColor));
         }
 
-        return (defaultPrimary, defaultTrim);
+        return (forge.ApplyFill(defaultPrimary), forge.ApplyFill(defaultTrim));
+    }
+
+    // Prompt #19: forge recolours a worn piece like its icon (the band's metal tint).
+    internal static ItemArtTint PieceTint(byte forgeLevel) =>
+        forgeLevel == 0 ? ItemArtTint.None : EnhancementTierStyles.Get(forgeLevel).Tint;
+
+    // Prompt #19: an enchanted piece is outlined in its pulsing aura colour; a forged one gets the band's bright edge.
+    internal static ColorRgba PieceOutline(byte forgeLevel, byte glow, float fxTime, float hitFlash)
+    {
+        EnchantGlow aura = EnchantGlow.Unpack(glow);
+        if (aura.Lines > 0)
+        {
+            ColorRgba c = EnchantAuraStyles.GetColour(aura.Kind, fxTime);
+            float pulse = 0.5f + (0.5f * MathF.Sin(fxTime * 3f));
+            ColorRgba core = EnchantAuraStyles.Core(c);
+            return ApplyFlash(
+                new ColorRgba((byte)(c.R + ((core.R - c.R) * pulse)), (byte)(c.G + ((core.G - c.G) * pulse)), (byte)(c.B + ((core.B - c.B) * pulse)), 255),
+                hitFlash * 0.45f);
+        }
+
+        return ApplyFlash(forgeLevel == 0 ? s_outline : EnhancementTierStyles.Get(forgeLevel).Tint.ApplyOutline(s_outline), hitFlash * 0.45f);
     }
 
     private static (ColorRgba Main, ColorRgba Light, ColorRgba Dark) ResolveCapePalette(ushort chestId, IVectorArtStore? art)
@@ -482,12 +531,13 @@ internal static class ModularCharacterOverlays
         float legX,
         ColorRgba main,
         ColorRgba knee,
+        ColorRgba outline,
         float hitFlash)
     {
         float absS = MathF.Abs(sx);
         Span<Vector2> poly = stackalloc Vector2[4];
         FillQuad(poly, pivot, pose, origin, sx, sy, (legX - 2.0f, -9.8f), (legX + 2.0f, -9.8f), (legX + 2.1f, -3.8f), (legX - 2.1f, -3.8f));
-        DrawOutlinedPoly(batch, poly, main, ApplyFlash(s_outline, hitFlash * 0.45f), 0.9f * absS, hitFlash);
+        DrawOutlinedPoly(batch, poly, main, outline, 0.9f * absS, hitFlash);
         Vector2 kp = Transform(new Vector2(legX, -5.8f), pivot, pose, origin, sx, sy);
         batch.FillCircle(kp, 1.6f * absS, ApplyFlash(knee, hitFlash), 8);
     }
@@ -502,12 +552,13 @@ internal static class ModularCharacterOverlays
         float legX,
         ColorRgba bootCol,
         ColorRgba trimCol,
+        ColorRgba outline,
         bool isNorth,
         float hitFlash)
     {
         float absS = MathF.Abs(sx);
         Vector2 footPos = Transform(new Vector2(legX, -1.2f), pivot, pose, origin, sx, sy);
-        batch.FillCircle(footPos, 2.5f * absS, ApplyFlash(s_outline, hitFlash * 0.45f), 10);
+        batch.FillCircle(footPos, 2.5f * absS, outline, 10);
         batch.FillCircle(footPos, 1.9f * absS, ApplyFlash(bootCol, hitFlash), 10);
         if (!isNorth)
         {

@@ -15,6 +15,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Economy;
 using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Races;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
@@ -71,7 +72,13 @@ internal sealed record ServerGameConfig(
             FoodCatalog food = FoodCatalog.LoadFromJson(Read(catalog, "food.json"), needs.FoodMax);
             ProgressionConfig progression = ProgressionConfig.LoadFromJson(Read(catalog, "progression.json"));
             StatusEffectCatalog statusEffects = StatusEffectCatalog.LoadFromJson(Read(catalog, "status_effects.json"));
-            RequireKnownProcMonsters(statusEffects, LoadCreatures(catalog).Catalog);
+            MonsterCatalog monsters = LoadCreatures(catalog).Catalog;
+            RequireKnownProcMonsters(statusEffects, monsters);
+            RequireKnownEnchantFamilies(economy.ItemRules.Enchantments, monsters);
+            if (!statusEffects.TryGetByKey("bleeding", out _))
+            {
+                throw new InvalidDataException("status_effects.json must define 'bleeding' (the bleed rune enchant applies it, ADR-052).");
+            }
             StaminaConfig stamina = StaminaConfig.LoadFromJson(Read(catalog, "stamina.json"));
             RequireKnownItemCodes(stamina, economy);
             WaterRules water = WaterRules.LoadFromJson(Read(catalog, WaterRules.DocumentName + ".json"));
@@ -169,6 +176,23 @@ internal sealed record ServerGameConfig(
             if (!monsters.TryGetIndex(proc.Monster, out _))
             {
                 throw new InvalidDataException($"status_effects.json monster proc names unknown monster '{proc.Monster}'.");
+            }
+        }
+    }
+
+    /// <summary>Rejects an <c>enchantments.json</c> family that names a monster <c>monsters.json</c> does not define (ADR-052).</summary>
+    internal static void RequireKnownEnchantFamilies(EnchantmentCatalog enchantments, MonsterCatalog monsters)
+    {
+        ArgumentNullException.ThrowIfNull(enchantments);
+        ArgumentNullException.ThrowIfNull(monsters);
+        foreach (string family in (string[])["beast", "undead", "elemental"])
+        {
+            foreach (string monster in enchantments.GetFamilyMonsters(family))
+            {
+                if (!monsters.TryGetIndex(monster, out _))
+                {
+                    throw new InvalidDataException($"enchantments.json family '{family}' names unknown monster '{monster}'.");
+                }
             }
         }
     }

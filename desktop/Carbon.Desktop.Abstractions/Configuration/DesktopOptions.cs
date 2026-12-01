@@ -98,6 +98,12 @@ public sealed class DesktopOptions
     public bool TradePreview { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the nearest furnace's window opens once the world is ready (<c>CARBON_OPEN_FURNACE=1</c>;
+    /// screenshot tool, ADR-053). The capture waits for the furnace state to arrive.
+    /// </summary>
+    public bool OpenFurnace { get; init; }
+
+    /// <summary>
     /// Gets or sets the venue at which the scene opens the repair window once in the world (ADR-028;
     /// <c>CARBON_OPEN_REPAIR=blacksmith|station</c>; screenshot tool), or <see cref="RepairVenue.None"/>.
     /// </summary>
@@ -117,6 +123,13 @@ public sealed class DesktopOptions
     /// server, which alone rolls real outcomes (ADR-024).
     /// </summary>
     public string? ForgePreview { get; init; }
+
+    /// <summary>
+    /// Gets or sets the Enchanting panel screenshot driver (<c>CARBON_ENCHANT_PREVIEW=&lt;count&gt;[:tooltip]</c>, ADR-052):
+    /// opens the forge on its Enchant tab and sends <c>count</c> real Minor-scroll enchants for the selected item (the
+    /// server validates and rolls each), then with <c>:tooltip</c> hovers the item in the inventory.
+    /// </summary>
+    public string? EnchantPreview { get; init; }
 
     /// <summary>
     /// Gets or sets an optional constant walk direction applied instead of keyboard movement
@@ -303,6 +316,7 @@ public sealed class DesktopOptions
             AutoExit = string.Equals(get("CARBON_AUTO_EXIT"), "1", StringComparison.Ordinal),
             OpenTrader = string.Equals(get("CARBON_OPEN_TRADER"), "1", StringComparison.Ordinal),
             TradePreview = string.Equals(get("CARBON_TRADE_PREVIEW"), "basket", StringComparison.Ordinal),
+            OpenFurnace = string.Equals(get("CARBON_OPEN_FURNACE"), "1", StringComparison.Ordinal),
             OpenRepair = get("CARBON_OPEN_REPAIR") switch
             {
                 "blacksmith" => RepairVenue.Blacksmith,
@@ -319,6 +333,7 @@ public sealed class DesktopOptions
             CaptureModal = get("CARBON_CAPTURE_MODAL") is { Length: > 0 } modal ? modal.Trim().ToLowerInvariant() : string.Empty,
             CaptureScene = get("CARBON_CAPTURE_SCENE") is { Length: > 0 } captureScene ? captureScene.Trim().ToLowerInvariant() : string.Empty,
             ForgePreview = get("CARBON_FORGE_PREVIEW") is { Length: > 0 } forgePreview ? forgePreview.Trim() : null,
+            EnchantPreview = get("CARBON_ENCHANT_PREVIEW") is { Length: > 0 } enchantPreview ? enchantPreview.Trim() : null,
             UiPreview = get("CARBON_UI_PREVIEW") is { Length: > 0 } preview ? preview.Trim() : null,
             ServerHost = serverHost,
             ServerTcpPort = serverTcpPort,

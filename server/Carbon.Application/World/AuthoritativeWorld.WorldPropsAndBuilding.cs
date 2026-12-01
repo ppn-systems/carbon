@@ -80,6 +80,7 @@ public sealed partial class AuthoritativeWorld
     {
         _commands.FailAll(OpStatus.Conflict);
         _trade.FailPendingCommands();
+        _furnaces.FailPendingCommands();
     }
 
     /// <summary>
@@ -146,7 +147,7 @@ public sealed partial class AuthoritativeWorld
                     state.Level);
 
                 // ADR-033: the harvest key swings the held tool, so it pays the same stamina as a tick-path swing.
-                if (!_stamina.TrySpend(state, _stamina.GetSwingCost(_itemRules, in activeSlot)))
+                if (!_stamina.TrySpend(state, _stamina.GetSwingCost(state, _itemRules, in activeSlot)))
                 {
                     return new WorldMutationOutcome(OpStatus.RateLimited, 0);
                 }
@@ -713,6 +714,17 @@ public sealed partial class AuthoritativeWorld
         if (this.IsWithinInteractRangeLocked(state.Entity, aimTx, aimTy))
         {
             _ = this.PlaceBlueprintLocked(state, aimTx, aimTy, structureType, StructureRotation.North);
+        }
+    }
+
+    /// <summary>Sends a furnace whose lit state changed to the players near it (ADR-053). Call under the world lock.</summary>
+    private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated)
+    {
+        _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+        (int offset, int count) = this.AppendTileRecipientsLocked(tileX, tileY);
+        if (count > 0)
+        {
+            _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(offset, count, tileX, tileY, (byte)updated.Type, (byte)updated.DoorState));
         }
     }
 

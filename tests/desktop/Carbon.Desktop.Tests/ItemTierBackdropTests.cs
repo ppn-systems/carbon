@@ -40,17 +40,18 @@ public sealed class ItemTierBackdropTests
     [Theory]
     [InlineData("HotbarWidget.cs")]
     [InlineData("InventoryModalWidget.cs")]
-    public void SlotRender_DrawsBackdropBeforeEnhancementFillAndIcon(string widgetFile)
+    public void SlotRender_DrawsBackdropBeforeGearIconAndFrame(string widgetFile)
     {
         string repoRoot = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
         string source = File.ReadAllText(Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Rendering", "Hud", "Inventory", widgetFile));
 
         int backdrop = source.IndexOf("ItemTierBackdrop.Draw(", StringComparison.Ordinal);
-        int fill = source.IndexOf("EnhancementSlotDecor.DrawFill(", StringComparison.Ordinal);
-        int icon = source.IndexOf("VectorRigRenderer.DrawItemIcon(batch, itemArt", StringComparison.Ordinal);
+        int icon = source.IndexOf("GearIcon.Draw(batch, itemArt", StringComparison.Ordinal);
+        int frame = source.IndexOf("EnhancementSlotDecor.DrawFrame(", StringComparison.Ordinal);
 
         backdrop.Should().BeGreaterThan(0, "the slot render path draws the tier backdrop");
-        fill.Should().BeGreaterThan(backdrop, "the backdrop goes under the enhancement fill");
-        icon.Should().BeGreaterThan(fill, "the icon is drawn on top of both");
+        icon.Should().BeGreaterThan(backdrop, "the icon (with its forge sheen and enchant aura) goes over the backdrop");
+        frame.Should().BeGreaterThan(icon, "the forge corner frame and badge go on top");
+        source.Should().NotContain("EnhancementSlotDecor.DrawFill(", "prompt #19: the item carries the forge effect, not a slot fill");
     }
 }

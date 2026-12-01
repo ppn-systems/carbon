@@ -52,4 +52,7 @@ public enum CurrencyReason : byte
 
     /// <summary>Sink: diamond spent to revive immediately at the death location.</summary>
     InPlaceRevive = 14,
+
+    /// <summary>Sink: gold fee of an enchant, cleanse or reroll at the Enchanting panel (ADR-052).</summary>
+    Enchanting = 15,
 }

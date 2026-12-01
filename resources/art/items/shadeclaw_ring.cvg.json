@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "itemId": 308,
+  "id": "shadeclaw_ring",
+  "displayName": "Shadeclaw Ring",
+  "tier": 4,
+  "categoryLabel": "Accessory",
+  "accentColor": "#A78BFA",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.82,
+      "rx": 6.9,
+      "ry": 6.9,
+      "thickness": 3.6,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.82,
+      "rx": 6.9,
+      "ry": 6.9,
+      "thickness": 2.4,
+      "color": "#3F3F46"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.82,
+      "rx": 6.9,
+      "ry": 6.9,
+      "thickness": 0.7,
+      "color": "#848490"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 3.6,
+      "y": 6.22,
+      "x2": 6.2,
+      "y2": 3.22,
+      "thickness": 0.8,
+      "color": "#18181B"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.8,
+          -6.58
+        ],
+        [
+          3.8,
+          -6.58
+        ],
+        [
+          3.0,
+          -3.18
+        ],
+        [
+          -3.0,
+          -3.18
+        ]
+      ],
+      "color": "#E6DCC2",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.91,
+          -4.34
+        ],
+        [
+          2.72,
+          -3.53
+        ],
+        [
+          -2.72,
+          -3.53
+        ],
+        [
+          -2.91,
+          -4.34
+        ]
+      ],
+      "color": "#C1A868"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.36,
+          -6.23
+        ],
+        [
+          3.36,
+          -6.23
+        ],
+        [
+          3.13,
+          -5.26
+        ],
+        [
+          -3.13,
+          -5.26
+        ]
+      ],
+      "color": "#F9F7F1"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.6,
+          -5.28
+        ],
+        [
+          -0.62,
+          -3.85
+        ],
+        [
+          -2.98,
+          -6.47
+        ],
+        [
+          -1.22,
+          -9.52
+        ],
+        [
+          2.23,
+          -8.79
+        ]
+      ],
+      "color": "#7C3AED",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.12,
+          -5.56
+        ],
+        [
+          -0.51,
+          -4.39
+        ],
+        [
+          -1.01,
+          -4.95
+        ],
+        [
+          1.95,
+          -7.17
+        ]
+      ],
+      "color": "#410E99"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.88,
+          -5.92
+        ],
+        [
+          -2.43,
+          -6.52
+        ],
+        [
+          -0.99,
+          -9.01
+        ],
+        [
+          1.53,
+          -8.48
+        ]
+      ],
+      "color": "#CAAFF8"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.14,
+      "y": -7.92,
+      "rx": 0.54,
+      "ry": 0.54,
+      "color": "#FFFFFF"
+    }
+  ]
+}

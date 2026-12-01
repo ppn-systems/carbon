@@ -34,6 +34,7 @@ using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Maps.Data;
@@ -125,6 +126,7 @@ public sealed partial class MultiplayerSession
         tcpSubs.Add(tcp.On<ItemDurabilityAlert>(this.OnItemDurabilityAlert));
         tcpSubs.Add(tcp.On<WalletSync>(this.OnWalletSync));
         tcpSubs.Add(tcp.On<TraderStock>(_trading.OnStock));
+        tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
@@ -1325,7 +1327,13 @@ public sealed partial class MultiplayerSession
             ItemSlot previous = _inventory.GetSlot(pkt.SlotIndex);
             ItemSlot rawNext = pkt.ItemId == 0 || pkt.Count <= 0
                 ? ItemSlot.Empty
-                : new ItemSlot(pkt.ItemId, pkt.Count, 0UL, pkt.Durability, FreshnessSeconds: pkt.FreshnessSeconds);
+                : new ItemSlot(
+                    pkt.ItemId,
+                    pkt.Count,
+                    0UL,
+                    pkt.Durability,
+                    FreshnessSeconds: pkt.FreshnessSeconds,
+                    Enchantments: new ItemEnchantments(pkt.EnchantLines, pkt.EnchantCount));
             ItemSlot next = rawNext.IsEmpty
                 ? ItemSlot.Empty
                 : ItemEnhancementPolicy.WithUpgradeLevel(in rawNext, pkt.UpgradeLevel);

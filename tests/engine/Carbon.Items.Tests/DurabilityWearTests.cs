@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Carbon.Items.Tests;
 
-/// <summary>ADR-035: the one wear rule. Iron sword: 200 max (300 at +5), so 10 % is 20 (30 enhanced).</summary>
+/// <summary>ADR-035: the one wear rule. Iron sword: 200 max (250 at +5), so 10 % is 20 (25 enhanced).</summary>
 public sealed class DurabilityWearTests
 {
     private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
@@ -35,7 +35,7 @@ public sealed class DurabilityWearTests
     [Fact]
     public void Apply_EnhancedItem_BreaksAndWarnsAgainstItsEnhancedMaximum()
     {
-        DurabilityWear.Apply(s_rules, Sword(31f, level: 5), 1.5f).ReachedCritical.Should().BeTrue("31 → 29.5 crosses 10 % of 300");
+        DurabilityWear.Apply(s_rules, Sword(26f, level: 5), 1.5f).ReachedCritical.Should().BeTrue("26 → 24.5 crosses 10 % of 250");
         DurabilityWear.Apply(s_rules, Sword(21f, level: 5), 1.5f).ReachedCritical.Should().BeFalse("21 is already below the enhanced 10 %");
         DurabilityWear.Apply(s_rules, Sword(1f, level: 10), 1.5f).Broke.Should().BeTrue("enhancement does not protect from breaking");
     }

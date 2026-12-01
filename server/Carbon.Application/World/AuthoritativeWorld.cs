@@ -28,6 +28,7 @@ using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
@@ -43,11 +44,14 @@ using Carbon.Economy.Loot;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Items.Races;
 using Carbon.Items.Serialization;
 using Carbon.Items.Systems;
+using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
@@ -93,6 +97,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldCommandQueue _commands = new();
     private readonly WorldCommandExecutor _commandExecutor;
     private readonly TradeService _trade;
+    private readonly FurnaceService _furnaces;
     private readonly IWorldGenerator _generator;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
@@ -120,6 +125,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly GroundLootService _groundLoot;
     private readonly ProjectileService _projectiles;
     private readonly MonsterCatalog _creatureCatalog;
+    private readonly EnchantStrikeHooks _enchantHooks;
+    private readonly Entity[] _thornsScratch = new Entity[1];
     private readonly CharacterProgressionService _progressionService;
     private readonly CreatureSystems _creatures;
     private readonly HashSet<long> _dirtyChunks = new();
@@ -241,7 +248,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
             () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
-        _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick);
+        _enchantHooks = new EnchantStrikeHooks(_simulation, () => _statusEffects!, _entropy, () => _currentTick, this.ResolveMonsterArchetypeLocked);
+        _enchantHooks.Configure(_itemRules, BuildArchetypeByMonsterId(_creatureCatalog));
+        _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick, _enchantHooks);
         _isPropTileBlocked = this.IsPropTileBlockedLocked;
         _isPropTileWatched = this.IsPropTileWatchedLocked;
         _isDoorBlocked = this.IsDoorTileBlockedLocked;
@@ -305,6 +314,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _persistence = new CharacterPersistence(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);
         _trade = new TradeService(_gate, _entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock);
+        _furnaces = new FurnaceService(
+            _players,
+            _simulation,
+            _chunkWorld,
+            this.TileSize,
+            this.TickRate,
+            () => _itemRules,
+            _outbound,
+            _groundLoot,
+            (x, y) => _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y))),
+            this.ReplicateFurnaceLitLocked,
+            s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true));
         _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, this.ResolveSpawnIdentityLocked);
     }
 
@@ -433,6 +454,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             _economy = economy;
             _itemRules = economy?.ItemRules ?? _itemRules;
+            _enchantHooks.Configure(_itemRules, BuildArchetypeByMonsterId(_creatureCatalog));
             _needs.Reconfigure(needsConfig, foodCatalog);
             if (races is not null)
             {
@@ -494,6 +516,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Gets trading with village traders (ADR-025).</summary>
     public IWorldTradeService Trade => _trade;
+
+    /// <inheritdoc/>
+    public IWorldSmeltingService Smelting => _furnaces;
 
     /// <summary>Gets the status effect definitions the simulation currently runs on (ADR-029; immutable, swapped atomically).</summary>
     public StatusEffectCatalog StatusEffects => _statusEffects.Catalog;
@@ -576,6 +601,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Gets the streamed chunk world (tests read chunk deltas through it).</summary>
     internal ChunkWorld2D Chunks => _chunkWorld;
 
+    /// <summary>Test seam: the furnaces (ADR-053).</summary>
+    internal FurnaceService Furnaces => _furnaces;
+
     /// <inheritdoc/>
     public float TileSize { get; }
 
@@ -652,6 +680,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Vector2 originSpawn = _chunkWorld.SpawnWorldPosition;
             _chunkWorld.UpdateAroundPosition(originSpawn, chunkRadius: StreamChunkRadius, evictionRadius: 8);
             _settlements.PopulateAround(originSpawn, radius: 2);
+
+            // ADR-053: furnaces that were smelting when the world was saved carry on.
+            _furnaces.RebuildLocked();
         }
     }
 
@@ -1083,6 +1114,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _persistence.SnapshotOnLeave(state);
+        _furnaces.RemoveViewerLocked(connectionId);
         _replication.Untrack(connectionId);
         _chunkWorld.ReleaseStream(connectionId);
         _simulation.DespawnEntity(state.Entity);
@@ -1162,7 +1194,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         if (_players.TryGetByNetworkId(networkId, out PlayerState? state))
         {
-            EquipmentLook look = EquipmentLook.Of(state);
+            EquipmentLook look = EquipmentLook.Of(state, _itemRules.Enchantments);
             return new SpawnIdentity(
                 EntityKind.Player,
                 state.Session.CharacterName,
@@ -1175,7 +1207,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 look.Level,
                 0,
                 look.WeaponUpgrade,
-                Look: state.SourceCharacter.Look);
+                Look: state.SourceCharacter.Look,
+                WeaponEnchantLines: look.WeaponEnchantLines);
         }
 
         if (_actorsByNetworkId.TryGetValue(networkId, out NpcActorMeta meta))
@@ -1208,6 +1241,21 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private void RecomputeDerivedStatsLocked(PlayerState state) => _progressionService.RecomputeDerivedStats(state);
 
+    /// <summary>Gets the monster archetype of <paramref name="networkId"/> (0 when it is not a monster or NPC).</summary>
+    private ushort ResolveMonsterArchetypeLocked(ulong networkId) =>
+        _actorsByNetworkId.TryGetValue(networkId, out NpcActorMeta meta) ? meta.ArchetypeId : (ushort)0;
+
+    private static Dictionary<string, ushort> BuildArchetypeByMonsterId(MonsterCatalog catalog)
+    {
+        Dictionary<string, ushort> map = new(StringComparer.Ordinal);
+        foreach (MonsterDefinition def in catalog.Definitions)
+        {
+            map[def.Id] = def.ArchetypeId;
+        }
+
+        return map;
+    }
+
     private void EnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 worldPos)
     {
         this.CollectNearbyConnectionsAroundWorldLocked(worldPos, _aoiRecipientsScratch);
@@ -1222,7 +1270,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound.Pending.Recipients.Add(_aoiRecipientsScratch[i]);
         }
 
-        EquipmentLook look = EquipmentLook.Of(state);
+        EquipmentLook look = EquipmentLook.Of(state, _itemRules.Enchantments);
         _outbound.Pending.EquipmentChanges.Add(new OutboundEquipmentChange(
             offset,
             _aoiRecipientsScratch.Count,
@@ -1234,7 +1282,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             look.WeaponId,
             look.WeaponUpgrade,
             look.Level,
-            look.MaxHealth));
+            look.MaxHealth,
+            look.WeaponEnchantLines));
     }
 
     private PlayerStatsSnapshot BuildPlayerStatsSnapshotLocked(PlayerState state, bool clearLevelUpPending)
@@ -1408,6 +1457,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     _debugSpawnPosition = new Vector2((spawnX + 0.5f) * this.TileSize, (spawnY + 0.5f) * this.TileSize);
                 }
             }
+            else if (overrides.SpawnTile is (int tileX, int tileY))
+            {
+                // A hand-crafted hub (Skyhaven, ADR-050) has no biomes or villages to search, but an exact tile still works.
+                (spawnX, spawnY) = (tileX, tileY);
+                movesSpawn = true;
+                _debugSpawnPosition = new Vector2((spawnX + 0.5f) * this.TileSize, (spawnY + 0.5f) * this.TileSize);
+            }
 
             _debugStartLevel = overrides.StartLevel ?? 0;
             _debugStatusEffects = overrides.StatusEffects;
@@ -1421,10 +1477,46 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             int staged = (overrides.UseTreeStages ? this.StageTreesAroundLocked(spawnX, spawnY) : 0) +
                 (overrides.UsePlantedGrove ? this.PlantGroveLocked(spawnX, spawnY) : 0);
+            if (overrides.UseFurnace)
+            {
+                this.PlaceDebugFurnaceLocked(spawnX, spawnY);
+            }
+
             string spawnText = movesSpawn ? $"{spawnX},{spawnY}" : "default";
             string hourText = overrides.StartHour?.ToString("0.##", CultureInfo.InvariantCulture) ?? "default";
             return $"spawn={spawnText}, startHour={hourText}, startLevel={overrides.StartLevel?.ToString(CultureInfo.InvariantCulture) ?? "default"}, treeStages={staged}";
         }
+    }
+
+    /// <summary>
+    /// Debug screenshots (<c>CARBON_DEBUG_FURNACE</c>, ADR-053): a furnace two tiles east of the spawn with copper ore, coal
+    /// and two finished ingots, burning from the first tick.
+    /// </summary>
+    private void PlaceDebugFurnaceLocked(int spawnX, int spawnY)
+    {
+        int x = spawnX + 2;
+        int y = spawnY;
+        _chunkWorld.Buildings.ForcePlaceStructure(x, y, StructureType.Furnace);
+        ItemCatalog items = _itemRules.ItemCatalog;
+        if (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta) || delta is null ||
+            !items.TryGetByCode("copper_ore", out ItemCatalogEntry? ore) ||
+            !items.TryGetByCode("coal", out ItemCatalogEntry? coal) ||
+            !items.TryGetByCode("copper_ingot", out ItemCatalogEntry? ingot))
+        {
+            return;
+        }
+
+        FurnaceState loaded = new()
+        {
+            InputItemId = (ushort)ore.Id,
+            InputCount = 12,
+            FuelItemId = (ushort)coal.Id,
+            FuelCount = 3,
+            OutputItemId = (ushort)ingot.Id,
+            OutputCount = 2,
+        };
+        delta.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
+        _furnaces.RebuildLocked();
     }
 
     private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(StructureCatalog structures)

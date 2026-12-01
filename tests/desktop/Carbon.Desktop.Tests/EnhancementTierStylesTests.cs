@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Owner request: enhanced items get a tiered slot treatment that is distinct from the rarity border.</summary>
+/// <summary>Owner request: enhanced items get a banded treatment (prompt #19: on the item itself) distinct from the rarity border.</summary>
 public sealed class EnhancementTierStylesTests
 {
     [Theory]
@@ -32,7 +32,7 @@ public sealed class EnhancementTierStylesTests
     }
 
     [Fact]
-    public void Tiers_CoverOneToTenContiguouslyWithGlowFromPlusSevenAndShimmerOnlyAtPlusTen()
+    public void Tiers_CoverOneToTenContiguously()
     {
         EnhancementTierStyle[] tiers = EnhancementTierStyles.All.ToArray();
 
@@ -42,21 +42,17 @@ public sealed class EnhancementTierStylesTests
         {
             tiers[i].MinLevel.Should().Be((byte)(tiers[i - 1].MaxLevel + 1), "tiers must not overlap or leave gaps");
         }
-
-        tiers.Where(t => t.HasGlow).Select(t => (int)t.MinLevel).Should().Equal(7, 9, 10);
-        tiers.Where(t => t.Shimmer).Select(t => (int)t.MinLevel).Should().Equal(10);
     }
 
     [Fact]
-    public void Tiers_FillsAndAccentsAreDistinctFromEachOtherAndFromRarityBorders()
+    public void Tiers_AccentsAreDistinctFromEachOtherAndFromRarityBorders()
     {
         EnhancementTierStyle[] tiers = EnhancementTierStyles.All.ToArray();
 
-        tiers.Select(t => t.Fill).Distinct().Should().HaveCount(tiers.Length);
         tiers.Select(t => t.Accent).Distinct().Should().HaveCount(tiers.Length);
         foreach (ItemRarity rarity in System.Enum.GetValues<ItemRarity>())
         {
-            tiers.Select(t => t.Fill).Should().NotContain(ItemRarityColors.GetBorder(rarity), "enhancement is the fill, rarity is the border");
+            tiers.Select(t => t.Accent).Should().NotContain(ItemRarityColors.GetBorder(rarity), "the band frame must not read as a rarity border");
         }
     }
 

@@ -65,6 +65,12 @@ internal enum WorldCommandKind : byte
     /// <summary>Repair one item (ADR-028): <c>Arg0</c> = slot, <c>Arg1</c> = expected item, <c>Arg2</c> = steps, <c>Arg3</c> = venue.</summary>
     RepairItem = 22,
 
+    /// <summary>
+    /// Enchanting panel action (ADR-052): <c>Arg0</c> = slot, <c>Arg1</c> = expected item, <c>Arg2</c> = action | line &lt;&lt; 8,
+    /// <c>Arg3</c> = scroll item.
+    /// </summary>
+    EnchantItem = 23,
+
     /// <summary>Open a trader's window (ADR-025; trader network id packed in TileX/TileY).</summary>
     TraderOpen = 40,
 
@@ -75,6 +81,15 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Buy a whole cart from a trader, all or nothing (ADR-025 D18; lines in <see cref="WorldCommand.Payload"/>).</summary>
     TraderBuyBatch = 44,
+
+    /// <summary>Open or close a furnace window: TileX/TileY the furnace, Arg0 1 = open (ADR-053; FurnaceService queue).</summary>
+    FurnaceOpen = 50,
+
+    /// <summary>
+    /// Move items between the bag and a furnace slot: TileX/TileY the furnace, Arg0 the slot (bit 8 = take), Arg1 the bag
+    /// slot, Arg2 the quantity (low 16 bits) and the expected item id (high 16 bits) (ADR-053; FurnaceService queue).
+    /// </summary>
+    FurnaceTransfer = 51,
 
     /// <summary>Allocate character points (<c>Arg0</c> = <c>PointAllocationKind</c>, <c>Arg1</c> = target id, <c>Arg2</c> = amount).</summary>
     AllocateCharacterPoint = 30,

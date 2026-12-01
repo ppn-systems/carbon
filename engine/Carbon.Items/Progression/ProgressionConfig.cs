@@ -225,6 +225,7 @@ public sealed class ProgressionConfig
         acc.MagicResist += gear.Defense * this.ArmorMagicResistFraction;
         acc.CritChance += gear.CritChance;
         acc.AttackSpeed += gear.AttackSpeed;
+        acc.MoveSpeed += gear.MoveSpeed;
 
         return new DerivedCharacterStats(
             acc.MaxHealth,

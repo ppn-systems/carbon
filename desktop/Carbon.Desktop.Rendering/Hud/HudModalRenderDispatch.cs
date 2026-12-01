@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.Hud.Character;
@@ -9,6 +11,7 @@ using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.Hud.Minimap;
 using Carbon.Desktop.Rendering.Hud.Repair;
+using Carbon.Desktop.Rendering.Hud.Smelting;
 using Carbon.Desktop.Rendering.Hud.Trade;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
@@ -17,6 +20,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Desktop.Rendering.PostProcessing;
 
 namespace Carbon.Desktop.Rendering.Hud;
 
@@ -50,6 +54,12 @@ internal sealed class HudModalRenderDispatch(
         {
             (float ox, float oy) = RepairLayout.Origin(viewportWidth, viewportHeight);
             return RepairLayout.CloseRect(ox, oy).Contains(mousePos);
+        }
+
+        if (state.Furnace is not null)
+        {
+            (float ox, float oy) = FurnaceLayout.Origin(viewportWidth, viewportHeight);
+            return FurnaceLayout.CloseRect(ox, oy).Contains(mousePos);
         }
 
         if (state.ShowWorldMapModal)
@@ -97,6 +107,11 @@ internal sealed class HudModalRenderDispatch(
         if (state.Repair.IsOpen)
         {
             return RepairModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight);
+        }
+
+        if (state.Furnace is not null)
+        {
+            return FurnaceLayout.Contains(mousePos, viewportWidth, viewportHeight);
         }
 
         return false;
@@ -158,13 +173,19 @@ internal sealed class HudModalRenderDispatch(
         if (kind == HudModalKind.Player)
         {
             DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
-            this.RenderPlayerModalTab(state.ActivePlayerTab, world, art, spriteBatch, geometryBatch, uiSkin, hudFonts, in screenProj, viewportWidth, viewportHeight, mouseScreenPos, animTime);
+            this.RenderPlayerModalTab(state.ActivePlayerTab, world, art, spriteBatch, geometryBatch, uiSkin, hudFonts, in screenProj, viewportWidth, viewportHeight, mouseScreenPos, animTime, settings.EffectiveGraphicsQuality);
             return;
         }
 
         if (kind == HudModalKind.Trade && state.DisplayedTrader is TraderView trader)
         {
             TradeModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, trader, state.TradeBasket, state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos, state.TradeStockScrollOffset, state.ModalTransition.Alpha);
+            return;
+        }
+
+        if (kind == HudModalKind.Furnace && state.DisplayedFurnace is FurnaceView furnace)
+        {
+            FurnaceModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, furnace, state.FurnaceDragSlot, viewportWidth, viewportHeight, mouseScreenPos, DateTimeOffset.UtcNow, state.ModalTransition.Alpha);
             return;
         }
 
@@ -184,7 +205,7 @@ internal sealed class HudModalRenderDispatch(
             spriteBatch.End();
 
             geometryBatch.Begin(screenProj);
-            forgeModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight);
+            forgeModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, animTime, settings.EffectiveGraphicsQuality);
             geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
@@ -223,7 +244,8 @@ internal sealed class HudModalRenderDispatch(
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
-        float animTime)
+        float animTime,
+        GraphicsQuality quality)
     {
         BitmapFont hudFont = hudFonts.Ui;
         switch (activeTab)
@@ -234,7 +256,7 @@ internal sealed class HudModalRenderDispatch(
                 spriteBatch.End();
 
                 geometryBatch.Begin(screenProj);
-                int hoveredModalSlot = bagModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, mouseScreenPos, animTime);
+                int hoveredModalSlot = bagModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, mouseScreenPos, animTime, quality);
                 geometryBatch.End();
 
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);

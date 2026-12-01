@@ -9,6 +9,7 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Config;
+using Carbon.Economy.Enchanting;
 using Carbon.Economy.Enhancement;
 using Carbon.Economy.Repair;
 using Carbon.Economy;
@@ -48,6 +49,7 @@ internal sealed class InventoryService
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly List<ulong> _pickupScratch = new(32);
     private ulong _enhancementAttempts;
+    private ulong _enchantAttempts;
 
     /// <summary>Initializes a new instance of the <see cref="InventoryService"/> class.</summary>
     public InventoryService(
@@ -128,7 +130,7 @@ internal sealed class InventoryService
     /// <summary>
     /// Checks whether <paramref name="station"/> can be used at <paramref name="worldPos"/>: hand recipes anywhere; forge at
     /// an anvil or forge-artisan NPC; workbench at a built workbench; stove at a built stove or campfire; alchemy at a
-    /// shrine keeper.
+    /// shrine keeper; furnace recipes never (a placed furnace smelts them, ADR-053).
     /// </summary>
     public bool IsCraftingStationAvailable(CraftingStation station, Vector2 worldPos) => station switch
     {
@@ -137,6 +139,7 @@ internal sealed class InventoryService
         CraftingStation.Workbench => this.IsNearStructure(worldPos, StructureType.Workbench, StructureType.Workbench),
         CraftingStation.Stove => this.IsNearStructure(worldPos, StructureType.Stove, StructureType.Campfire),
         CraftingStation.Alchemy => _hasNearbyNpc(worldPos, StationReach.NpcPx * StationReach.NpcPx, NpcCapabilities.Shrine),
+        CraftingStation.Furnace => false, // furnace recipes are never instant crafts: the furnace smelts them over time (ADR-053)
         _ => false,
     };
 
@@ -439,6 +442,50 @@ internal sealed class InventoryService
     }
 
     /// <summary>
+    /// Runs one Enchanting panel action on the item in <paramref name="slotIndex"/> (ADR-052): requires a forge in reach,
+    /// then <see cref="Enchanter"/> checks the scroll, the line cap, the pool and the gold, spends the gold and the scroll
+    /// exactly once and rolls on the server's deterministic stream (ADR-026). A refusal spends nothing.
+    /// </summary>
+    public EnchantAttempt Enchant(
+        PlayerState state,
+        ushort slotIndex,
+        ushort expectedItemId,
+        EnchantAction action,
+        ushort scrollItemId,
+        byte lineIndex,
+        Vector2 playerPos,
+        List<(ushort SlotIndex, ItemSlot Slot)> modified)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(modified);
+        if (!this.IsNearForgeStation(playerPos))
+        {
+            return EnchantAttempt.Refused(EnchantError.OutOfRange, action);
+        }
+
+        if (slotIndex >= state.Inventory.Capacity)
+        {
+            return EnchantAttempt.Refused(EnchantError.InvalidRequest, action);
+        }
+
+        modified.Clear();
+        ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
+        Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
+        before.CopyTo(beforeSnap);
+
+        ulong tick = _currentTick();
+        DeterministicRandom random = Enchanter.CreateRandom(_entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_enchantAttempts);
+        EnchantAttempt attempt = Enchanter.TryApply(
+            _itemRules(), state.Wallet, state.Inventory, slotIndex, expectedItemId, action, scrollItemId, lineIndex, ref random, tick);
+        if (attempt.IsOk)
+        {
+            CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
+        }
+
+        return attempt;
+    }
+
+    /// <summary>
     /// Drops all of a slot (or <paramref name="quantity"/> of it) as ground loot just beside the player; the player's own
     /// auto-collect ignores it until they walk away (they can still pick it up with the interact key).
     /// </summary>
@@ -585,7 +632,7 @@ internal sealed class InventoryService
                 continue;
             }
 
-            float effectiveMaxDur = ItemEnhancementPolicy.GetEffectiveMaxDurability(itemDef, curSlot.UpgradeLevel);
+            float effectiveMaxDur = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, itemDef, curSlot.UpgradeLevel);
             if (effectiveMaxDur <= 0f || curSlot.Durability >= effectiveMaxDur)
             {
                 continue;

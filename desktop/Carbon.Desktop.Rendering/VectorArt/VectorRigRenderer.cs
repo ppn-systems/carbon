@@ -4,11 +4,14 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
+using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Items.Enchanting;
 
 namespace Carbon.Desktop.Rendering.VectorArt;
 
@@ -90,12 +93,17 @@ public static class VectorRigRenderer
         // If North-facing, draw item behind torso first; render non-cape shapes, then promote Cape back shapes on top of torso.
         if (isNorth && equippedItem is not null)
         {
-            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y);
+            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime);
         }
 
         if ((isModularHuman || hasEquippedArmor) && !isNorth && equipment.ChestId != 0)
         {
             ModularCharacterOverlays.DrawEquippedBackCape(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: false, equipment.ChestId, art, hitFlash);
+        }
+
+        if ((overlays & RigOverlay.EnrageAura) != 0)
+        {
+            DrawEnrageAura(batch, rig, in bones[(int)VectorBoneId.Body], footPosition, sx, sy, overlayTime, alpha);
         }
 
         if ((overlays & RigOverlay.NightGlow) != 0)
@@ -111,8 +119,8 @@ public static class VectorRigRenderer
 
         if (isModularHuman || hasEquippedArmor)
         {
-            ModularCharacterOverlays.DrawLegAndFootArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment, art, hitFlash);
-            ModularCharacterOverlays.DrawChestAndArmArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment.ChestId, art, hitFlash);
+            ModularCharacterOverlays.DrawLegAndFootArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment, art, hitFlash, overlayTime);
+            ModularCharacterOverlays.DrawChestAndArmArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment.ChestId, art, hitFlash, equipment.ArmorFx.ChestLevel, equipment.ArmorFx.ChestGlow, overlayTime);
             if (isNorth && equipment.ChestId != 0)
             {
                 ModularCharacterOverlays.DrawEquippedBackCape(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: true, equipment.ChestId, art, hitFlash);
@@ -123,12 +131,21 @@ public static class VectorRigRenderer
                 ModularCharacterOverlays.DrawFaceAndHair(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, isSouth, isSide, isNorth, in look, equipment.HeadId, hitFlash);
             }
 
-            ModularCharacterOverlays.DrawHeadArmor(batch, rig, in bones[(int)VectorBoneId.Headgear], footPosition, sx, sy, isSouth, isNorth, equipment.HeadId, art, hitFlash);
+            ModularCharacterOverlays.DrawHeadArmor(batch, rig, in bones[(int)VectorBoneId.Headgear], footPosition, sx, sy, isSouth, isNorth, equipment.HeadId, art, hitFlash, equipment.ArmorFx.HeadLevel, equipment.ArmorFx.HeadGlow, overlayTime);
+            EnchantGlow armorGlow = equipment.ArmorFx.Strongest;
+            if (armorGlow.Lines > 0)
+            {
+                // Prompt #19: enchanted worn armour sends its rune motes around the body (outlines are drawn per piece).
+                float px = batch.MinLineThickness > 0f ? batch.MinLineThickness : MathF.Max(0.5f, uniformScale);
+                GraphicsQuality fx = batch.MinLineThickness > 0f ? GraphicsQuality.Medium : GraphicsQuality.Low;
+                Vector2 bodyCenter = footPosition + new Vector2(0f, -15f * uniformScale * stretch.Y);
+                EnchantAura.DrawInFront(batch, bodyCenter, armorGlow, px, new Vector2(10f * uniformScale, 5f * uniformScale), overlayTime, fx);
+            }
         }
 
         if (!isNorth && equippedItem is not null)
         {
-            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y);
+            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime);
         }
 
         if ((overlays & RigOverlay.NightGlow) != 0)
@@ -139,6 +156,65 @@ public static class VectorRigRenderer
         if ((overlays & RigOverlay.EliteCrown) != 0)
         {
             DrawEliteCrown(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, overlayTime, alpha);
+        }
+
+        if ((overlays & RigOverlay.EnrageAura) != 0)
+        {
+            DrawEnrageEmbers(batch, rig, in bones[(int)VectorBoneId.Body], footPosition, sx, sy, overlayTime, alpha);
+        }
+    }
+
+    // Enrage is painted behind the rig (scorch, aura, flame tongues) and in front of it (embers); never a scene light.
+    private static void DrawEnrageAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha)
+    {
+        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body);
+        Vector2 center = Transform(pivot, pivot, in body, origin, sx, sy, 1f, 0f);
+        float unit = MathF.Abs(sy);
+        float pulse = 0.92f + (0.08f * MathF.Sin(time * 9f));
+        float radius = rig.DesignHeight * 0.6f * unit * pulse;
+
+        Span<Vector2> scorch = stackalloc Vector2[16];
+        for (int i = 0; i < scorch.Length; i++)
+        {
+            float a = MathF.Tau * i / scorch.Length;
+            scorch[i] = origin + new Vector2(MathF.Cos(a) * radius * 1.05f, MathF.Sin(a) * radius * 0.3f);
+        }
+
+        batch.FillConvexPolygon(scorch, Fade(new ColorRgba(127, 29, 29, 90), alpha));
+        batch.FillCircle(center, radius, Fade(new ColorRgba(220, 38, 38, 30), alpha), 28);
+        batch.FillCircle(center, radius * 0.72f, Fade(new ColorRgba(249, 115, 22, 22), alpha), 24);
+
+        const int Tongues = 12;
+        for (int i = 0; i < Tongues; i++)
+        {
+            float angle = (MathF.Tau * i / Tongues) + (time * 0.6f);
+            Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle));
+            float flicker = 0.65f + (0.35f * MathF.Sin((time * 11f) + (i * 2.3f)));
+            Vector2 baseCenter = center + (dir * radius * 0.92f);
+            Vector2 side = new Vector2(-dir.Y, dir.X) * (radius * 0.13f);
+            Vector2 tip = baseCenter + (dir * radius * 0.22f * flicker) + new Vector2(0f, -radius * 0.42f * flicker);
+            batch.FillTriangle(baseCenter - side, baseCenter + side, tip, Fade(new ColorRgba(239, 68, 68, 150), alpha));
+            batch.FillTriangle(baseCenter - (side * 0.45f), baseCenter + (side * 0.45f), Vector2.Lerp(baseCenter, tip, 0.7f), Fade(new ColorRgba(253, 186, 116, 170), alpha));
+        }
+
+        batch.DrawCircle(center, radius, Fade(new ColorRgba(248, 113, 113, 150), alpha), 28, MathF.Max(1f, unit * 0.45f));
+    }
+
+    private static void DrawEnrageEmbers(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha)
+    {
+        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body);
+        Vector2 center = Transform(pivot, pivot, in body, origin, sx, sy, 1f, 0f);
+        float unit = MathF.Abs(sy);
+        float span = rig.DesignHeight * unit;
+        const int Embers = 16;
+        for (int i = 0; i < Embers; i++)
+        {
+            float phase = ((time * 0.7f) + (i * 0.6180339f)) % 1f;
+            float x = center.X + (MathF.Sin((i * 12.9898f) + (time * 2f)) * span * 0.42f);
+            float y = origin.Y - (phase * span * 1.1f);
+            byte a = (byte)(220 * (1f - phase));
+            batch.FillCircle(new Vector2(x, y), MathF.Max(1.2f, unit * (1.3f - (phase * 0.7f))), Fade(new ColorRgba(253, 186, 116, a), alpha), 6);
+            batch.FillCircle(new Vector2(x, y), MathF.Max(0.6f, unit * (0.6f - (phase * 0.3f))), Fade(new ColorRgba(254, 249, 195, a), alpha), 6);
         }
     }
 
@@ -295,6 +371,55 @@ public static class VectorRigRenderer
         }
     }
 
+    /// <summary>
+    /// Draws <paramref name="item"/>'s shapes centred on <paramref name="center"/> (design units times
+    /// <paramref name="scale"/>, rotated by <paramref name="rotationRad"/>) recoloured by <paramref name="tint"/>. When
+    /// <paramref name="sweep"/> is active, each shape is lifted toward white by how close its anchor lies to the moving
+    /// light band, so a sheen visibly travels across the item itself (prompt #19). Allocates nothing.
+    /// </summary>
+    internal static void DrawItemShapes(
+        GeometryBatch batch,
+        CompiledItemVectorArt item,
+        Vector2 center,
+        float scale,
+        float rotationRad,
+        in ItemArtTint tint,
+        in ItemLightSweep sweep = default,
+        byte alpha = 255)
+    {
+        BonePose rootPose = new() { RotRad = rotationRad, ScaleX = 1f, ScaleY = 1f };
+        for (int i = 0; i < item.Shapes.Length; i++)
+        {
+            ref readonly CompiledVectorShape shape = ref item.Shapes[i];
+            if (sweep.IsActive)
+            {
+                ItemArtTint lit = tint.WithBrighten(MathF.Max(tint.Brighten, sweep.LiftAt(ShapeAnchor(in shape))));
+                DrawSingleShape(batch, in shape, Vector2.Zero, in rootPose, center, scale, scale, hitFlash: 0f, alpha: alpha, tint: in lit);
+            }
+            else
+            {
+                DrawSingleShape(batch, in shape, Vector2.Zero, in rootPose, center, scale, scale, hitFlash: 0f, alpha: alpha, tint: in tint);
+            }
+        }
+    }
+
+    /// <summary>Gets a representative point of <paramref name="shape"/> in design units (its centre, or its vertex mean).</summary>
+    internal static Vector2 ShapeAnchor(in CompiledVectorShape shape)
+    {
+        if (shape.Kind == VectorShapeKind.Polygon && shape.PolygonPoints is { Length: > 0 } points)
+        {
+            Vector2 sum = Vector2.Zero;
+            for (int i = 0; i < points.Length; i++)
+            {
+                sum += points[i];
+            }
+
+            return sum / points.Length;
+        }
+
+        return shape.Kind is VectorShapeKind.Capsule or VectorShapeKind.Line ? (shape.P0 + shape.P1) * 0.5f : shape.P0;
+    }
+
     private static void DrawEquippedItemOnRig(
         GeometryBatch batch,
         CompiledVectorRig rig,
@@ -308,7 +433,9 @@ public static class VectorRigRenderer
         float swingTimer,
         byte weaponUpgradeLevel = 0,
         float stretchX = 1f,
-        float stretchY = 1f)
+        float stretchY = 1f,
+        byte weaponEnchantLines = 0,
+        float fxTime = 0f)
     {
         if (!item.IsHeldVisible && !action.IsActive)
         {
@@ -319,21 +446,16 @@ public static class VectorRigRenderer
         float totalRot = held.Rotation;
         float itemScale = held.Scale;
         Vector2 itemCenter = held.Center;
-        BonePose pose = new() { RotRad = totalRot, ScaleX = 1f, ScaleY = 1f };
-
-        if (weaponUpgradeLevel > 0)
-        {
-            ColorRgba sheen = weaponUpgradeLevel >= 6
-                ? new ColorRgba(34, 211, 238, 125)
-                : new ColorRgba(250, 204, 21, 115);
-            Vector2 auraTip = itemCenter + Rotate(new Vector2(3.5f * itemScale, -3.5f * itemScale), totalRot);
-            batch.FillCircle(auraTip, (5.5f + (weaponUpgradeLevel * 0.45f)) * itemScale, sheen, 12);
-        }
-
-        for (int i = 0; i < item.Shapes.Length; i++)
-        {
-            DrawSingleShape(batch, in item.Shapes[i], Vector2.Zero, in pose, itemCenter, itemScale, itemScale, hitFlash: 0f);
-        }
+        // Prompt #19: the forge sheen recolours the weapon itself; the enchant aura (line count and category packed by the
+        // server, EnchantGlow) outlines it and sends rune motes around it. One low-resolution pixel is the batch's minimum
+        // stroke in pixel mode; without the pixel target (Low preset) the effects stay still and motes are skipped.
+        float px = batch.MinLineThickness > 0f ? batch.MinLineThickness : MathF.Max(0.5f, itemScale * 0.75f);
+        GraphicsQuality fx = batch.MinLineThickness > 0f ? GraphicsQuality.Medium : GraphicsQuality.Low;
+        EnchantGlow glow = EnchantGlow.Unpack(weaponEnchantLines);
+        Vector2 orbit = new(10f * itemScale, 6f * itemScale);
+        EnchantAura.DrawBehind(batch, item, itemCenter, itemScale, totalRot, glow, px, orbit, fxTime, fx);
+        ForgeSheen.Draw(batch, item, itemCenter, itemScale, totalRot, weaponUpgradeLevel, px, fxTime, fx);
+        EnchantAura.DrawInFront(batch, itemCenter, glow, px, orbit, fxTime, fx);
 
         HeroAttackTiming bowTiming = HeroAttackTiming.For(HeroAttackStyle.BowShot);
         if (action.IsActive && action.Kind == ActionAnimationKind.BowShot && action.Progress < bowTiming.ContactFraction)
@@ -580,16 +702,27 @@ public static class VectorRigRenderer
         float hitFlash,
         CharacterPalette palette = default,
         bool isBaseHero = false,
-        byte alpha = 255)
+        byte alpha = 255,
+        in ItemArtTint tint = default)
     {
         ColorRgba baseCol = ModularCharacterOverlays.ResolveModularColor(in s, in palette, isBaseHero);
         ColorRgba fill = ApplyHitFlash(baseCol, hitFlash);
+        if (!tint.IsNone)
+        {
+            fill = tint.ApplyFill(fill);
+        }
+
         if (alpha < 255)
         {
             fill = new ColorRgba(fill.R, fill.G, fill.B, (byte)(fill.A * alpha / 255));
         }
 
         ColorRgba outline = s.HasOutline ? ApplyHitFlash(s.OutlineColor, hitFlash * 0.45f) : default;
+        if (s.HasOutline && !tint.IsNone)
+        {
+            outline = tint.ApplyOutline(outline);
+        }
+
         if (s.HasOutline && alpha < 255)
         {
             outline = new ColorRgba(outline.R, outline.G, outline.B, (byte)(outline.A * alpha / 255));
