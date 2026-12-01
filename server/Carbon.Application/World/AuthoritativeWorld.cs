@@ -23,6 +23,7 @@ using Carbon.Application.World.Loot;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
@@ -98,6 +99,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldCommandExecutor _commandExecutor;
     private readonly TradeService _trade;
     private readonly FurnaceService _furnaces;
+    private readonly PlayerTradeService _playerTrade;
     private readonly IWorldGenerator _generator;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
@@ -313,7 +315,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound);
         _persistence = new CharacterPersistence(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);
-        _trade = new TradeService(_gate, _entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock);
+        _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger);
+        _trade = new TradeService(_gate, _entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, _playerTrade.IsBagFrozen);
         _furnaces = new FurnaceService(
             _players,
             _simulation,
@@ -325,7 +328,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _groundLoot,
             (x, y) => _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y))),
             this.ReplicateFurnaceLitLocked,
-            s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true));
+            s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
+            _playerTrade.IsBagFrozen);
         _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, this.ResolveSpawnIdentityLocked);
     }
 
@@ -520,6 +524,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <inheritdoc/>
     public IWorldSmeltingService Smelting => _furnaces;
 
+    /// <inheritdoc/>
+    public IWorldPlayerTradeService PlayerTrade => _playerTrade;
+
     /// <summary>Gets the status effect definitions the simulation currently runs on (ADR-029; immutable, swapped atomically).</summary>
     public StatusEffectCatalog StatusEffects => _statusEffects.Catalog;
 
@@ -603,6 +610,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Test seam: the furnaces (ADR-053).</summary>
     internal FurnaceService Furnaces => _furnaces;
+
+    /// <summary>Test seam: player-to-player trade (ADR-059).</summary>
+    internal PlayerTradeService PlayerTrades => _playerTrade;
+
+    /// <summary>Gets or sets the chat system-line API that mirrors trade requests in chat (ADR-058 D9, ADR-059 D10).</summary>
+    public Carbon.Abstractions.Chat.ISystemNoticeService? Notices { get; set; }
+
+    /// <summary>Test seam: the players in this world.</summary>
+    internal PlayerRegistry Players => _players;
 
     /// <inheritdoc/>
     public float TileSize { get; }
@@ -1108,6 +1124,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private bool RemovePlayerLocked(ulong connectionId)
     {
+        // ADR-059: a trade in progress is cancelled while the player is still listed; nothing has moved yet.
+        _playerTrade.RemovePlayerLocked(connectionId);
         if (!_players.TryRemove(connectionId, out PlayerState? state))
         {
             return false;
@@ -1256,6 +1274,21 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         return map;
     }
+
+    /// <summary>After a player-to-player swap (ADR-059): the held item may have changed, so stats and look follow, and the character is saved.</summary>
+    private void OnPlayerTradedLocked(PlayerState state)
+    {
+        this.RecomputeDerivedStatsLocked(state);
+        this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+        this.EnqueueStatsSyncLocked(state, leveledUp: false);
+        if (_simulation.Entities.HasTransform(state.Entity))
+        {
+            this.EnqueueEquipmentBroadcastLocked(state, _simulation.Entities.GetTransform(state.Entity).Position);
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool IsBagFrozen(ulong connectionId) => _playerTrade.IsBagFrozen(connectionId);
 
     private void EnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 worldPos)
     {

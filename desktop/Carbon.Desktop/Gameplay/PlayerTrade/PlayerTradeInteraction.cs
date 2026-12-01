@@ -1,0 +1,474 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Input;
+using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.PlayerTrade;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+
+namespace Carbon.Desktop.Gameplay.PlayerTrade;
+
+/// <summary>
+/// The scene's side of player-to-player trade (ADR-059): mirrors the server's trade and the waiting request into the HUD,
+/// turns clicks on the request notice and the player target frame into requests and answers, and clicks in the trade
+/// window into offers and button presses. Closing the window cancels the trade. Every request is checked again by the
+/// server; the window always shows the server's state.
+/// </summary>
+/// <param name="session">World session.</param>
+/// <param name="hud">HUD that draws the trade UI.</param>
+/// <param name="options">Desktop options (the screenshot tool's <c>CARBON_PLAYER_TRADE</c>).</param>
+internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options)
+{
+    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+    private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly RemoteEntityView[] _targets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
+    private DateTimeOffset _lastEndSeen;
+    private ulong _lastInviteFrom;
+    private bool _shown;
+    private uint _autoOfferedSession;
+    private int _nextAutoFrame;
+
+    /// <summary>Raised for the trade moments the scene voices (ADR-059 D10; wired to the audio when it is on).</summary>
+    public event Action<PlayerTradeSfxCue>? SfxCue;
+
+    /// <summary>Gets whether a screenshot should wait for the trade UI the <c>CARBON_PLAYER_TRADE</c> mode drives.</summary>
+    /// <param name="frame">Frame counter.</param>
+    /// <returns><see langword="true"/> while the capture should wait (up to frame 1500).</returns>
+    public bool IsCaptureWaiting(int frame) => frame < 1500 && _options.PlayerTradeAuto switch
+    {
+        "target" => _hud.State.TradeInvite is null || _hud.State.PlayerTargets.Count == 0,
+        "accept" => _session.PlayerTrade.Active is not { Phase: PlayerTradePhase.Locked } || _session.PlayerTrade.Active.TheirLines.Count == 0,
+        _ => false,
+    };
+
+    /// <summary>Mirrors the trade and the waiting request into the HUD once a frame.</summary>
+    /// <param name="frame">Frame counter (the screenshot automation).</param>
+    public void Sync(int frame)
+    {
+        IPlayerTradeSession trade = _session.PlayerTrade;
+        HudUiState state = _hud.State;
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+
+        // A window the HUD closed (Esc, another window) cancels the trade.
+        PlayerTradeView? active = trade.Active;
+        if (_shown && state.PlayerTrade is null && active is { IsWindowOpen: true })
+        {
+            _ = trade.TrySend(PlayerTradeAction.Cancel);
+            active = null;
+        }
+
+        if (active is { IsWindowOpen: true })
+        {
+            if (state.PlayerTrade is null && state.HasActiveModal)
+            {
+                state.CloseAllModals();
+            }
+
+            state.PlayerTrade = active;
+        }
+        else
+        {
+            state.PlayerTrade = null;
+        }
+
+        _shown = state.PlayerTrade is not null;
+        state.TradeInvite = FirstLive(trade.Invites, now);
+        ulong inviteFrom = state.TradeInvite?.RequesterNetworkId ?? 0UL;
+        if (inviteFrom != 0UL && inviteFrom != _lastInviteFrom)
+        {
+            this.SfxCue?.Invoke(PlayerTradeSfxCue.Invite);
+        }
+
+        _lastInviteFrom = inviteFrom;
+
+        (PlayerTradeResult result, DateTimeOffset at) = trade.LastEnd;
+        if (at != _lastEndSeen && at != default)
+        {
+            _lastEndSeen = at;
+            if (result != PlayerTradeResult.None)
+            {
+                _hud.PushNotification(GameText.Get(ResultKey(result)));
+                this.SfxCue?.Invoke(result == PlayerTradeResult.Completed ? PlayerTradeSfxCue.Completed : PlayerTradeSfxCue.Ended);
+            }
+        }
+
+        this.PruneTargets();
+        this.Automate(frame, active);
+    }
+
+    /// <summary>Handles a click on the request notice or the player target frame (no window open).</summary>
+    /// <param name="input">This frame's input.</param>
+    /// <param name="width">Window width.</param>
+    /// <param name="height">Window height.</param>
+    /// <returns><see langword="true"/> when the click was used here.</returns>
+    public bool HandleHudClick(in DesktopInputFrame input, int width, int height)
+    {
+        if (!input.LeftClickPressed)
+        {
+            return false;
+        }
+
+        (Vector2 mouse, int canvasWidth, _) = this.ToCanvas(input.MouseScreenPosition, width, height);
+        HudUiState state = _hud.State;
+        if (state.TradeInvite is PlayerTradeInviteView invite)
+        {
+            if (TradeInviteWidget.AcceptRect(canvasWidth).Contains(mouse))
+            {
+                _ = _session.PlayerTrade.TryRespond(invite.RequesterNetworkId, accept: true);
+                return true;
+            }
+
+            if (TradeInviteWidget.DeclineRect(canvasWidth).Contains(mouse))
+            {
+                _ = _session.PlayerTrade.TryRespond(invite.RequesterNetworkId, accept: false);
+                return true;
+            }
+
+            if (TradeInviteWidget.Rect(canvasWidth).Contains(mouse))
+            {
+                return true;
+            }
+        }
+
+        int count = PlayerTargetWidget.Resolve(_session, state.PlayerTargets, _targets);
+        if (count == 0)
+        {
+            return false;
+        }
+
+        if (PlayerTargetWidget.IconRect(0).Contains(mouse))
+        {
+            if (_session.PlayerTrade.TryRequest(_targets[0].NetworkId))
+            {
+                _hud.PushNotification(GameText.Get("player_trade.request_sent"));
+            }
+
+            return true;
+        }
+
+        for (int i = 1; i < PlayerTargetWidget.Icons.Length; i++)
+        {
+            if (PlayerTargetWidget.IconRect(i).Contains(mouse))
+            {
+                return true; // Whisper, Friend and Guild arrive with their own systems.
+            }
+        }
+
+        for (int i = 1; i < count; i++)
+        {
+            if (PlayerTargetWidget.RowRect(i - 1).Contains(mouse))
+            {
+                state.FocusPlayerTarget(_targets[i].NetworkId);
+                return true;
+            }
+        }
+
+        if (PlayerTargetWidget.CardRect().Contains(mouse))
+        {
+            state.CyclePlayerTarget();
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Handles the mouse in the open trade window, once a frame.</summary>
+    /// <param name="input">This frame's input.</param>
+    /// <param name="width">Window width.</param>
+    /// <param name="height">Window height.</param>
+    public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
+    {
+        if (_hud.State.PlayerTrade is not PlayerTradeView trade || !(input.LeftClickPressed || input.RightClickPressed))
+        {
+            return;
+        }
+
+        bool right = input.RightClickPressed && !input.LeftClickPressed;
+        (Vector2 mouse, int canvasWidth, int canvasHeight) = this.ToCanvas(input.MouseScreenPosition, width, height);
+        PlayerTradeTarget target = PlayerTradeLayout.HitTest(mouse, canvasWidth, canvasHeight, out int index);
+        IPlayerTradeSession session = _session.PlayerTrade;
+        switch (target)
+        {
+            case PlayerTradeTarget.Cancel when !right:
+                _ = session.TrySend(PlayerTradeAction.Cancel);
+                _hud.State.PlayerTrade = null;
+                _shown = false;
+                return;
+            case PlayerTradeTarget.Lock when !right:
+                _ = session.TrySend(trade.MyLocked ? PlayerTradeAction.Unlock : PlayerTradeAction.Lock);
+                this.SfxCue?.Invoke(PlayerTradeSfxCue.Button);
+                return;
+            case PlayerTradeTarget.Confirm when !right && trade.CanConfirm(DateTimeOffset.UtcNow):
+                _ = session.TrySend(PlayerTradeAction.Confirm);
+                this.SfxCue?.Invoke(PlayerTradeSfxCue.Button);
+                return;
+            case PlayerTradeTarget.Bag when !trade.MyLocked:
+                this.OfferFromBag(trade, index, right ? 1 : int.MaxValue);
+                return;
+            case PlayerTradeTarget.MyOffer when !trade.MyLocked && index < trade.MyLines.Count:
+                this.TakeBack(trade, index, right ? 1 : int.MaxValue);
+                return;
+            case PlayerTradeTarget.GoldChip when !trade.MyLocked:
+                this.ChangeGold(trade, index, right);
+                return;
+            case PlayerTradeTarget.None:
+            case PlayerTradeTarget.TheirOffer:
+            case PlayerTradeTarget.Cancel:
+            case PlayerTradeTarget.Lock:
+            case PlayerTradeTarget.Confirm:
+            case PlayerTradeTarget.Bag:
+            case PlayerTradeTarget.MyOffer:
+            case PlayerTradeTarget.GoldChip:
+            default:
+                return;
+        }
+    }
+
+    /// <summary>Puts <paramref name="units"/> more of bag slot <paramref name="bagSlot"/> into the offer (capped at the stack).</summary>
+    private void OfferFromBag(PlayerTradeView trade, int bagSlot, int units)
+    {
+        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        _session.CopyInventorySlots(bag);
+        if ((uint)bagSlot >= PlayerInventoryLayout.BagLimit || bag[bagSlot].IsEmpty)
+        {
+            return;
+        }
+
+        Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[9];
+        int count = CopyLines(trade, lines);
+        int at = IndexOf(lines[..count], bagSlot);
+        if (at < 0)
+        {
+            if (count >= lines.Length)
+            {
+                return;
+            }
+
+            at = count++;
+            lines[at] = ((ushort)bagSlot, (ushort)bag[bagSlot].ItemId, 0);
+        }
+
+        int quantity = (int)Math.Min((long)lines[at].Quantity + units, bag[bagSlot].Quantity);
+        if (quantity == lines[at].Quantity)
+        {
+            return;
+        }
+
+        lines[at].Quantity = (ushort)Math.Min(quantity, ushort.MaxValue);
+        _ = _session.PlayerTrade.TrySetOffer(trade.MyGold, lines[..count]);
+    }
+
+    /// <summary>Takes <paramref name="units"/> of offer line <paramref name="line"/> back (the whole line when it empties).</summary>
+    private void TakeBack(PlayerTradeView trade, int line, int units)
+    {
+        Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[9];
+        int count = CopyLines(trade, lines);
+        int left = lines[line].Quantity - Math.Min(units, lines[line].Quantity);
+        if (left > 0)
+        {
+            lines[line].Quantity = (ushort)left;
+        }
+        else
+        {
+            for (int i = line; i < count - 1; i++)
+            {
+                lines[i] = lines[i + 1];
+            }
+
+            count--;
+        }
+
+        _ = _session.PlayerTrade.TrySetOffer(trade.MyGold, lines[..count]);
+    }
+
+    private void ChangeGold(PlayerTradeView trade, int chip, bool subtract)
+    {
+        ReadOnlySpan<long> steps = PlayerTradeLayout.GoldSteps;
+        long gold = chip >= steps.Length ? 0L : trade.MyGold + (subtract ? -steps[chip] : steps[chip]);
+        gold = Math.Clamp(gold, 0L, Math.Max(0L, _session.LocalPlayerGold));
+        if (gold == trade.MyGold)
+        {
+            return;
+        }
+
+        Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[9];
+        int count = CopyLines(trade, lines);
+        _ = _session.PlayerTrade.TrySetOffer(gold, lines[..count]);
+    }
+
+    private static int CopyLines(PlayerTradeView trade, Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines)
+    {
+        int count = Math.Min(trade.MyLines.Count, lines.Length);
+        for (int i = 0; i < count; i++)
+        {
+            ItemSlot item = trade.MyLines[i].Item;
+            lines[i] = (trade.MyLines[i].BagSlot, (ushort)item.ItemId, (ushort)Math.Clamp(item.Quantity, 0, ushort.MaxValue));
+        }
+
+        return count;
+    }
+
+    private static int IndexOf(ReadOnlySpan<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines, int bagSlot)
+    {
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].BagSlot == bagSlot)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static PlayerTradeInviteView? FirstLive(IReadOnlyList<PlayerTradeInviteView> invites, DateTimeOffset now)
+    {
+        for (int i = 0; i < invites.Count; i++)
+        {
+            if (invites[i].ExpiresAt > now)
+            {
+                return invites[i];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Gets the localization key of a trade's end.</summary>
+    /// <param name="result">How it ended.</param>
+    /// <returns>The key.</returns>
+    internal static string ResultKey(PlayerTradeResult result) => result switch
+    {
+        PlayerTradeResult.Completed => "player_trade.result.completed",
+        PlayerTradeResult.Cancelled => "player_trade.result.cancelled",
+        PlayerTradeResult.Declined => "player_trade.result.declined",
+        PlayerTradeResult.TimedOut => "player_trade.result.timed_out",
+        PlayerTradeResult.TooFar => "player_trade.result.too_far",
+        PlayerTradeResult.Busy => "player_trade.result.busy",
+        PlayerTradeResult.InCombat => "player_trade.result.in_combat",
+        PlayerTradeResult.RateLimited => "player_trade.result.rate_limited",
+        PlayerTradeResult.Cooldown => "player_trade.result.cooldown",
+        PlayerTradeResult.NoSpace => "player_trade.result.no_space",
+        PlayerTradeResult.OfferChanged => "player_trade.result.offer_changed",
+        PlayerTradeResult.GoldLimit => "player_trade.result.gold_limit",
+        PlayerTradeResult.Disconnected => "player_trade.result.disconnected",
+        PlayerTradeResult.NotFound => "player_trade.result.not_found",
+        PlayerTradeResult.Invalid => "player_trade.result.invalid",
+        PlayerTradeResult.None or _ => "player_trade.result.invalid",
+    };
+
+    // Drops targets that left view (they are listed again when clicked).
+    private void PruneTargets()
+    {
+        List<ulong> targets = _hud.State.PlayerTargets;
+        if (targets.Count == 0)
+        {
+            return;
+        }
+
+        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+        for (int t = targets.Count - 1; t >= 0; t--)
+        {
+            bool seen = false;
+            for (int i = 0; i < remotes.Count && !seen; i++)
+            {
+                seen = remotes[i].NetworkId == targets[t] && remotes[i].Kind == EntityKind.Player;
+            }
+
+            if (!seen)
+            {
+                targets.RemoveAt(t);
+            }
+        }
+    }
+
+    // Screenshot automation (CARBON_PLAYER_TRADE): real requests only, at most one every 30 frames (10 in an open trade).
+    private void Automate(int frame, PlayerTradeView? active)
+    {
+        string? mode = _options.PlayerTradeAuto;
+        if (mode is null || frame < 30 || frame < _nextAutoFrame || !_session.IsReady)
+        {
+            return;
+        }
+
+        _nextAutoFrame = frame + (active is { IsWindowOpen: true } ? 10 : 30);
+        if (this.TryFindNearestPlayer(out ulong nearest) && !_hud.State.PlayerTargets.Contains(nearest))
+        {
+            _hud.State.FocusPlayerTarget(nearest);
+        }
+
+        if (active is { IsWindowOpen: true } open && mode is "request" or "accept")
+        {
+            if (open.SessionId != _autoOfferedSession)
+            {
+                _autoOfferedSession = open.SessionId;
+                Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+                _session.CopyInventorySlots(bag);
+                Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[3];
+                int count = 0;
+                for (int i = 0; i < PlayerInventoryLayout.BagLimit && count < lines.Length; i++)
+                {
+                    if (!bag[i].IsEmpty)
+                    {
+                        lines[count++] = ((ushort)i, (ushort)bag[i].ItemId, (ushort)Math.Min(bag[i].Quantity, ushort.MaxValue));
+                    }
+                }
+
+                _ = _session.PlayerTrade.TrySetOffer(Math.Min(250L, _session.LocalPlayerGold), lines[..count]);
+            }
+            else if (!open.MyLocked && (open.MyLines.Count > 0 || open.MyGold > 0))
+            {
+                _ = _session.PlayerTrade.TrySend(PlayerTradeAction.Lock);
+            }
+
+            return;
+        }
+
+        if (mode == "accept" && _hud.State.TradeInvite is PlayerTradeInviteView invite)
+        {
+            _ = _session.PlayerTrade.TryRespond(invite.RequesterNetworkId, accept: true);
+        }
+        else if (mode == "request" && active is null && nearest != 0UL && frame % 180 < 30)
+        {
+            _ = _session.PlayerTrade.TryRequest(nearest);
+        }
+    }
+
+    private bool TryFindNearestPlayer(out ulong networkId)
+    {
+        networkId = 0UL;
+        float best = float.MaxValue;
+        Vector2 me = _session.LocalPlayerInterpolatedPosition;
+        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+        for (int i = 0; i < remotes.Count; i++)
+        {
+            float d = Vector2.DistanceSquared(me, remotes[i].Position);
+            if (remotes[i].Kind == EntityKind.Player && d < best)
+            {
+                best = d;
+                networkId = remotes[i].NetworkId;
+            }
+        }
+
+        return networkId != 0UL;
+    }
+
+    private (Vector2 Mouse, int Width, int Height) ToCanvas(Vector2 mouse, int width, int height)
+    {
+        // The HUD is laid out on the UI-scale canvas (docs/art/menu-ui.md rule 21): hit-test there.
+        Carbon.Desktop.Rendering.UiSkin.UiScaleState ui = _hud.UiScale;
+        ui.Resize(width, height);
+        return (ui.ToCanvas(mouse), ui.CanvasWidth, ui.CanvasHeight);
+    }
+}

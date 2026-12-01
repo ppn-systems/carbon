@@ -89,6 +89,9 @@ internal sealed class StatusEffectStripWidget
     /// </summary>
     public bool ShowMinimap { get; set; } = true;
 
+    /// <summary>Gets or sets how far the column is pushed down for a notice above the minimap (ADR-059).</summary>
+    public float ColumnInset { get; set; }
+
     /// <summary>Gets how many rows the icons prepared this frame fill (0 while none is shown).</summary>
     public int Rows { get; private set; }
 
@@ -113,7 +116,7 @@ internal sealed class StatusEffectStripWidget
             return false;
         }
 
-        int hit = StatusEffectStripLayout.HitTest(mouse, Math.Min(effects.Count, Math.Min(MaxIcons, StatusEffectStripLayout.Capacity(viewportWidth))), viewportWidth, this.ShowMinimap);
+        int hit = StatusEffectStripLayout.HitTest(mouse, Math.Min(effects.Count, Math.Min(MaxIcons, StatusEffectStripLayout.Capacity(viewportWidth))), viewportWidth, this.ShowMinimap, this.ColumnInset);
         if (hit >= 0)
         {
             ushort id = effects[hit].EffectId;
@@ -139,7 +142,7 @@ internal sealed class StatusEffectStripWidget
     public bool IsOver(Vector2 mouse, IReadOnlyList<LocalStatusEffect> effects, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(effects);
-        return !_suppressed && (StatusEffectStripLayout.HitTest(mouse, Math.Min(effects.Count, Math.Min(MaxIcons, StatusEffectStripLayout.Capacity(viewportWidth))), viewportWidth, this.ShowMinimap) >= 0 ||
+        return !_suppressed && (StatusEffectStripLayout.HitTest(mouse, Math.Min(effects.Count, Math.Min(MaxIcons, StatusEffectStripLayout.Capacity(viewportWidth))), viewportWidth, this.ShowMinimap, this.ColumnInset) >= 0 ||
             (this.IsPanelOpen && _panel.Contains(mouse)));
     }
 
@@ -167,7 +170,7 @@ internal sealed class StatusEffectStripWidget
         IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
         _count = Math.Min(effects.Count, Math.Min(MaxIcons, StatusEffectStripLayout.Capacity(viewportWidth)));
         this.Rows = StatusEffectStripLayout.Rows(_count, viewportWidth);
-        _hovered = mouse is Vector2 m ? StatusEffectStripLayout.HitTest(m, _count, viewportWidth, this.ShowMinimap) : -1;
+        _hovered = mouse is Vector2 m ? StatusEffectStripLayout.HitTest(m, _count, viewportWidth, this.ShowMinimap, this.ColumnInset) : -1;
         _panelLines.Clear();
         this.PrepareTooltip(world, font, effects, viewportWidth);
         if (!this.IsPanelOpen)
@@ -207,7 +210,7 @@ internal sealed class StatusEffectStripWidget
         float textWidth = StatusEffectStripLayout.PanelWidth - (PanelPadding * 2f);
         _descriptionHeight = font.MeasureString(description, new TextLayoutOptions(textWidth, wordWrap: true), 1f).Height;
         float height = (PanelPadding * 2f) + 24f + _descriptionHeight + 8f + ((_panelLines.Count + 1) * LineHeight) + 6f;
-        _panel = StatusEffectStripLayout.Panel(height, viewportWidth, this.ShowMinimap);
+        _panel = StatusEffectStripLayout.Panel(height, viewportWidth, this.ShowMinimap, this.ColumnInset);
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldCombatView world, int viewportWidth)
@@ -219,7 +222,7 @@ internal sealed class StatusEffectStripWidget
         int count = Math.Min(_count, effects.Count);
         for (int i = 0; i < count; i++)
         {
-            RectangleF rect = StatusEffectStripLayout.Icon(i, viewportWidth, this.ShowMinimap);
+            RectangleF rect = StatusEffectStripLayout.Icon(i, viewportWidth, this.ShowMinimap, this.ColumnInset);
             bool buff = catalog.TryGet(effects[i].EffectId, out StatusEffectDefinition def) && def.Category == StatusCategory.Buff;
             skin.DrawInset(spriteBatch, rect, UiPalette.WindowFill, buff ? s_buffFrame : s_debuffFrame);
         }
@@ -243,7 +246,7 @@ internal sealed class StatusEffectStripWidget
         int count = Math.Min(_count, effects.Count);
         for (int i = 0; i < count; i++)
         {
-            RectangleF rect = StatusEffectStripLayout.Icon(i, viewportWidth, this.ShowMinimap);
+            RectangleF rect = StatusEffectStripLayout.Icon(i, viewportWidth, this.ShowMinimap, this.ColumnInset);
             Vector2 center = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
             if (art is not null && catalog.TryGet(effects[i].EffectId, out StatusEffectDefinition def) &&
                 art.TryGetUiIcon(def.Icon, out CompiledItemVectorArt? icon))
@@ -276,7 +279,7 @@ internal sealed class StatusEffectStripWidget
         Span<char> stack = stackalloc char[4];
         for (int i = 0; i < count; i++)
         {
-            RectangleF rect = StatusEffectStripLayout.Icon(i, viewportWidth, this.ShowMinimap);
+            RectangleF rect = StatusEffectStripLayout.Icon(i, viewportWidth, this.ShowMinimap, this.ColumnInset);
             LocalStatusEffect effect = effects[i];
             if (effect.Stacks > 1)
             {
@@ -439,7 +442,7 @@ internal sealed class StatusEffectStripWidget
             ? _tooltip.Format("status_effects.tooltip", new TextArg("name", name), new TextArg("time", DurationTextFormatter.Format(_tooltipTime, effect.RemainingSeconds)))
             : _tooltip.Format("status_effects.tooltip_untimed", new TextArg("name", name));
         float width = font.MeasureString(_tooltipText, TextLayoutOptions.Default, 1f).Width + 16f;
-        _tooltipBox = StatusEffectStripLayout.Tooltip(width, _hovered, viewportWidth, this.ShowMinimap);
+        _tooltipBox = StatusEffectStripLayout.Tooltip(width, _hovered, viewportWidth, this.ShowMinimap, this.ColumnInset);
     }
 
     private void DrawPanelText(SpriteBatch spriteBatch, BitmapFont uiFont, BitmapFont numericFont, StatusEffectDefinition def)

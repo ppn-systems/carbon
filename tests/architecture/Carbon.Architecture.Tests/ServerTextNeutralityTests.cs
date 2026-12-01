@@ -30,6 +30,8 @@ public sealed class ServerTextNeutralityTests
         // Names players chose.
         "CharacterSummary.Name",
         "EnhancementAnnouncement.PlayerName",
+        "PlayerTradeInvite.RequesterName",
+        "PlayerTradeStatus.PartnerName",
 
         // Player names; for monsters, NPCs and loot only the English fallback, since the client localizes those from ArchetypeId.
         "EntitySpawn.Name",

@@ -138,6 +138,26 @@ public static class ItemOpCode
     /// <summary>S2C: the outcome of <see cref="EnchantItemRequest"/>.</summary>
     public const ushort EnchantItemResult = 0x40B9;
 
+    // ── Player-to-player trade (0x40C0–0x40CF, ADR-059) ─────────────────
+
+    /// <summary>C2S: ask a nearby player to trade (answered with <see cref="PlayerTradeStatus"/>).</summary>
+    public const ushort PlayerTradeRequest = 0x40C0;
+
+    /// <summary>C2S: accept or decline a trade request (<see cref="PlayerTradeInvite"/>).</summary>
+    public const ushort PlayerTradeRespond = 0x40C1;
+
+    /// <summary>C2S: replace the own offer in an open trade.</summary>
+    public const ushort PlayerTradeOffer = 0x40C2;
+
+    /// <summary>C2S: lock, unlock, confirm or cancel a trade.</summary>
+    public const ushort PlayerTradeCommand = 0x40C3;
+
+    /// <summary>S2C: a nearby player asks to trade.</summary>
+    public const ushort PlayerTradeInvite = 0x40C8;
+
+    /// <summary>S2C: the whole state of a trade, sent to both players on every change.</summary>
+    public const ushort PlayerTradeStatus = 0x40C9;
+
     // ── Furnace smelting (0x40B0–0x40B7, ADR-053) ──────────────────────────
 
     /// <summary>C2S: open (watch) or close a furnace window; answered with <see cref="FurnaceStatus"/> or a <c>MutationResult</c> failure.</summary>

@@ -44,6 +44,12 @@ internal enum HudElement : byte
     /// <summary>RimWorld-style Architect Build Palette bar above the hotbar (<c>[B]</c>, ADR-046).</summary>
     BuildPalette,
 
+    /// <summary>The player target frame at the top left (ADR-059).</summary>
+    PlayerTargetFrame,
+
+    /// <summary>The trade request notice on the minimap column (ADR-059).</summary>
+    TradeInvite,
+
     /// <summary>The chat panel at the bottom-left (ADR-058).</summary>
     Chat,
 }

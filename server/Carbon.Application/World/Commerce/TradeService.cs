@@ -44,6 +44,7 @@ internal sealed class TradeService : IWorldTradeService
     private readonly Func<GameEconomy?> _economy;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
+    private readonly Func<ulong, bool> _isBagFrozen;
     private readonly Func<ulong> _tick;
     private readonly Action<PlayerState> _markDirty;
     private readonly ITraderStockStore _store;
@@ -64,7 +65,8 @@ internal sealed class TradeService : IWorldTradeService
         TimeProvider time,
         Func<ulong> tick,
         Action<PlayerState> markDirty,
-        ITraderStockStore? store)
+        ITraderStockStore? store,
+        Func<ulong, bool>? isBagFrozen = null)
     {
         _gate = gate ?? throw new ArgumentNullException(nameof(gate));
         _book = new TraderBook(stockKey);
@@ -77,6 +79,7 @@ internal sealed class TradeService : IWorldTradeService
         _tick = tick ?? throw new ArgumentNullException(nameof(tick));
         _markDirty = markDirty ?? throw new ArgumentNullException(nameof(markDirty));
         _store = store ?? NullTraderStockStore.Instance;
+        _isBagFrozen = isBagFrozen ?? (static _ => false);
         _execute = this.Execute;
     }
 
@@ -322,7 +325,10 @@ internal sealed class TradeService : IWorldTradeService
         ulong trader = (uint)command.TileX | ((ulong)(uint)command.TileY << 32);
         if (command.Kind is WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch)
         {
-            return this.ExecuteBatch(command, trader);
+            // A bag frozen by an open player-to-player trade sells and buys nothing (ADR-059).
+            return _isBagFrozen(command.ConnectionId)
+                ? Refused(OpStatus.Forbidden, TradeBatchError.InvalidRequest)
+                : this.ExecuteBatch(command, trader);
         }
 
         OpStatus status = command.Kind switch
@@ -337,7 +343,9 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
             WorldCommandKind.DestroyInventoryItem or
             WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or WorldCommandKind.AllocateCharacterPoint or WorldCommandKind.EquipSkillSlot or
-            WorldCommandKind.Respawn or WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer => OpStatus.Invalid,
+            WorldCommandKind.Respawn or WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer or
+            WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or
+            WorldCommandKind.PlayerTradeCommand => OpStatus.Invalid,
             _ => OpStatus.Invalid,
         };
         return new WorldMutationOutcome(status, 0);

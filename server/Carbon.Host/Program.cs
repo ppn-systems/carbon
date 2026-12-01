@@ -129,6 +129,7 @@ public static class Program
             logger: logger,
             fees: world);
         world.Presence = chat;
+        world.Notices = chat;
 
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races);
         ServerGameConfig.BindHotReload(config, world);

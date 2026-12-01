@@ -32,7 +32,9 @@ public static class WireProtocol
     /// same order, new meaning (ADR-054). 16: <c>EntitySpawn</c> and <c>EntityEquipmentChanged</c> append the forge level and packed
     /// enchant glow of each worn armour piece (head, chest, legs, feet; 8 bytes) so other players see the armour effects (ADR-055). 17: chat and system notices, <c>ChatSend</c> (<c>0x5001</c>),
     /// <c>ChatBlockRequest</c> (<c>0x5002</c>), <c>SystemNoticeAnswer</c> (<c>0x5003</c>), <c>ChatMessage</c> (<c>0x5010</c>),
-    /// <c>SystemNotice</c> (<c>0x5011</c>) and <c>ChatSettings</c> (<c>0x5012</c>) (ADR-058).
+    /// <c>SystemNotice</c> (<c>0x5011</c>) and <c>ChatSettings</c> (<c>0x5012</c>) (ADR-058). 18: player-to-player trade, <c>PlayerTradeRequest</c> (<c>0x40C0</c>),
+    /// <c>PlayerTradeRespond</c> (<c>0x40C1</c>), <c>PlayerTradeOffer</c> (<c>0x40C2</c>), <c>PlayerTradeCommand</c> (<c>0x40C3</c>),
+    /// <c>PlayerTradeInvite</c> (<c>0x40C8</c>) and <c>PlayerTradeStatus</c> (<c>0x40C9</c>) (ADR-059).
     /// </summary>
-    public const ushort Version = 17;
+    public const ushort Version = 18;
 }

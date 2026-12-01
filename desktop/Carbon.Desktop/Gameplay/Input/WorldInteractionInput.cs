@@ -164,6 +164,7 @@ internal sealed class WorldInteractionInput
             {
                 Vector2 aimWorld = _camera.ScreenToWorld(in mouseScreen);
                 bool openedForgeNpc = _trade.TryClick(aimWorld);
+                bool targetedPlayer = false;
                 IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
                 for (int i = 0; !openedForgeNpc && i < remotes.Count; i++)
                 {
@@ -174,6 +175,14 @@ internal sealed class WorldInteractionInput
                         _session.IsNearForgeStation())
                     {
                         openedForgeNpc = _openForge();
+                        break;
+                    }
+
+                    // ADR-059: clicking another player targets them (the player target frame), and does not swing.
+                    if (entity.Kind == EntityKind.Player && Vector2.DistanceSquared(aimWorld, entity.Position) <= MathF.Max(22f, entity.Radius + 12f) * MathF.Max(22f, entity.Radius + 12f))
+                    {
+                        _hud.State.FocusPlayerTarget(entity.NetworkId);
+                        targetedPlayer = true;
                         break;
                     }
 
@@ -190,7 +199,7 @@ internal sealed class WorldInteractionInput
                     }
                 }
 
-                if (!openedForgeNpc)
+                if (!openedForgeNpc && !targetedPlayer)
                 {
                     if (IsHoldingBuildHammer(_session) && !palette.IsOpen)
                     {

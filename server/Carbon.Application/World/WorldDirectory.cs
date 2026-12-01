@@ -39,6 +39,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
     private readonly ConcurrentDictionary<ulong, string> _connectionWorld = new();
     private readonly WorldDirectoryTradeRouter _tradeRouter;
     private readonly WorldDirectorySmeltingRouter _smeltingRouter;
+    private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
     private readonly string _defaultWorldId;
 
     /// <summary>Initializes a new <see cref="WorldDirectory"/> from a catalog and per-template dependency builder.</summary>
@@ -72,6 +73,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
         _defaultWorldId = catalog.StarterDefault.WorldId;
         _tradeRouter = new WorldDirectoryTradeRouter(this);
         _smeltingRouter = new WorldDirectorySmeltingRouter(this);
+        _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
     }
 
     /// <summary>Gets the starter default world instance (typically <c>"skyhaven"</c>).</summary>
@@ -79,6 +81,21 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
 
     /// <summary>Gets or sets who hears players entering and leaving the world (the chat roster, ADR-058).</summary>
     public IPlayerPresenceObserver? Presence { get; set; }
+
+    /// <summary>
+    /// Gets or sets the chat system-line API (ADR-058 D9); every world uses it to mirror trade requests in chat (ADR-059).
+    /// </summary>
+    public Carbon.Abstractions.Chat.ISystemNoticeService? Notices
+    {
+        get => _worldList.Count > 0 ? _worldList[0].Notices : null;
+        set
+        {
+            for (int i = 0; i < _worldList.Count; i++)
+            {
+                _worldList[i].Notices = value;
+            }
+        }
+    }
 
     /// <summary>All active world instances.</summary>
     public IReadOnlyList<AuthoritativeWorld> Worlds => _worldList;
@@ -119,6 +136,9 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
 
     /// <inheritdoc/>
     public IWorldSmeltingService Smelting => _smeltingRouter;
+
+    /// <inheritdoc/>
+    public IWorldPlayerTradeService PlayerTrade => _playerTradeRouter;
 
     /// <summary>Initializes chunk deltas and build permissions across all worlds.</summary>
     public async Task InitializeAllFromStoreAsync(CancellationToken ct = default)
@@ -498,5 +518,22 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
             ushort quantity,
             ushort expectedItemId) =>
             directory.ResolveForConnection(connectionId).Smelting.SubmitFurnaceTransferAsync(connectionId, tileX, tileY, slot, take, bagSlot, quantity, expectedItemId);
+    }
+
+    // A trade is between two players of one world: each request goes to the requester's world, which only finds the
+    // other player there (ADR-059).
+    private sealed class WorldDirectoryPlayerTradeRouter(WorldDirectory directory) : IWorldPlayerTradeService
+    {
+        public ValueTask<WorldMutationOutcome> SubmitTradeRequestAsync(ulong connectionId, ulong targetNetworkId) =>
+            directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeRequestAsync(connectionId, targetNetworkId);
+
+        public ValueTask<WorldMutationOutcome> SubmitTradeRespondAsync(ulong connectionId, ulong requesterNetworkId, bool accept) =>
+            directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeRespondAsync(connectionId, requesterNetworkId, accept);
+
+        public ValueTask<WorldMutationOutcome> SubmitTradeOfferAsync(ulong connectionId, uint sessionId, long gold, ushort[] bagSlots, ushort[] itemIds, ushort[] quantities) =>
+            directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeOfferAsync(connectionId, sessionId, gold, bagSlots, itemIds, quantities);
+
+        public ValueTask<WorldMutationOutcome> SubmitTradeCommandAsync(ulong connectionId, uint sessionId, PlayerTradeAction action, uint revision) =>
+            directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeCommandAsync(connectionId, sessionId, action, revision);
     }
 }

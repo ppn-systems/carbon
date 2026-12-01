@@ -16,6 +16,8 @@ internal static class HudComposition
         HudElement.TargetFrame,
         HudElement.Clock,
         HudElement.Minimap,
+        HudElement.PlayerTargetFrame,
+        HudElement.TradeInvite,
         HudElement.Hotbar,
         HudElement.BuildPalette,
         HudElement.OxygenBar,
