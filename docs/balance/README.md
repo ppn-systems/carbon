@@ -100,7 +100,8 @@ fail on them; a test pins that list to exactly these five rules.
 | `items.json` | `maxDurability` ×8 on the eight tier 5–6 weapons (tier 5 2,720–3,040, tier 6 3,200–3,520; tier 6 stays above tier 5) | Finding 4; repair fees and rarity are unchanged | Repairs / income at L55+ 78 % → 72 % |
 | `monsters.json`, `loot.json` | `rock_golem` and the `golem` table: levels 10–40 → 10–70 | Finding 5 | stone_core obtained 7 → 18 |
 
-The XP curve and `repair.json` are back to their `master` values. The ~320 h curve and the lower epic and legendary
+`RarityPercentsTests` guards two orderings: the blacksmith fee never falls with rarity, and weapon and armour
+durability never fall with tier. The XP curve and `repair.json` are back to their `master` values. The ~320 h curve and the lower epic and legendary
 repair fees from round 1 of review are withdrawn: the first changed an owner target, and the second broke the
 rarity ladder.
 
