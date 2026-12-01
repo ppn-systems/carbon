@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Carbon.Graphics.Audio</RootNamespace>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Graphics.Audio.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Silk.NET.OpenAL" />
+        <PackageReference Include="Silk.NET.OpenAL.Extensions.Enumeration" />
+        <PackageReference Include="Silk.NET.OpenAL.Soft.Native" />
+        <PackageReference Include="NVorbis" />
+    </ItemGroup>
+</Project>

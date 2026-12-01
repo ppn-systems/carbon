@@ -34,9 +34,13 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly RemoteEntityView[] _targets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
     private DateTimeOffset _lastEndSeen;
+    private ulong _lastInviteFrom;
     private bool _shown;
     private uint _autoOfferedSession;
     private int _nextAutoFrame;
+
+    /// <summary>Raised for the trade moments the scene voices (ADR-059 D10; wired to the audio when it is on).</summary>
+    public event Action<PlayerTradeSfxCue>? SfxCue;
 
     /// <summary>Gets whether a screenshot should wait for the trade UI the <c>CARBON_PLAYER_TRADE</c> mode drives.</summary>
     /// <param name="frame">Frame counter.</param>
@@ -80,6 +84,13 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
 
         _shown = state.PlayerTrade is not null;
         state.TradeInvite = FirstLive(trade.Invites, now);
+        ulong inviteFrom = state.TradeInvite?.RequesterNetworkId ?? 0UL;
+        if (inviteFrom != 0UL && inviteFrom != _lastInviteFrom)
+        {
+            this.SfxCue?.Invoke(PlayerTradeSfxCue.Invite);
+        }
+
+        _lastInviteFrom = inviteFrom;
 
         (PlayerTradeResult result, DateTimeOffset at) = trade.LastEnd;
         if (at != _lastEndSeen && at != default)
@@ -88,6 +99,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             if (result != PlayerTradeResult.None)
             {
                 _hud.PushNotification(GameText.Get(ResultKey(result)));
+                this.SfxCue?.Invoke(result == PlayerTradeResult.Completed ? PlayerTradeSfxCue.Completed : PlayerTradeSfxCue.Ended);
             }
         }
 
@@ -195,9 +207,11 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
                 return;
             case PlayerTradeTarget.Lock when !right:
                 _ = session.TrySend(trade.MyLocked ? PlayerTradeAction.Unlock : PlayerTradeAction.Lock);
+                this.SfxCue?.Invoke(PlayerTradeSfxCue.Button);
                 return;
             case PlayerTradeTarget.Confirm when !right && trade.CanConfirm(DateTimeOffset.UtcNow):
                 _ = session.TrySend(PlayerTradeAction.Confirm);
+                this.SfxCue?.Invoke(PlayerTradeSfxCue.Button);
                 return;
             case PlayerTradeTarget.Bag when !trade.MyLocked:
                 this.OfferFromBag(trade, index, right ? 1 : int.MaxValue);

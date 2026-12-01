@@ -1,0 +1,134 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Globalization;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Graphics.Batching.Common;
+
+namespace Carbon.Desktop.Rendering.Hud.Chat;
+
+/// <summary>
+/// Turns a <see cref="ChatLine"/> into the text the panel draws (ADR-058): player lines as <c>name: text</c> (whispers
+/// with From/To), system lines localized from <c>chat.notice.*</c>, plus the channel colours.
+/// </summary>
+internal static class ChatLineFormatter
+{
+    /// <summary>World channel colour.</summary>
+    internal static readonly ColorRgba WorldColor = new(238, 214, 150, 255);
+
+    /// <summary>Nearby channel colour.</summary>
+    internal static readonly ColorRgba NearbyColor = new(236, 240, 245, 255);
+
+    /// <summary>Whisper colour.</summary>
+    internal static readonly ColorRgba WhisperColor = new(226, 156, 236, 255);
+
+    /// <summary>Guild colour.</summary>
+    internal static readonly ColorRgba GuildColor = new(124, 216, 146, 255);
+
+    /// <summary>System colour.</summary>
+    internal static readonly ColorRgba SystemColor = new(255, 196, 96, 255);
+
+    /// <summary>Clickable name colour.</summary>
+    internal static readonly ColorRgba NameColor = new(140, 200, 255, 255);
+
+    /// <summary>Gets the colour of a channel.</summary>
+    /// <param name="channel">The channel.</param>
+    /// <returns>The colour.</returns>
+    internal static ColorRgba ColorOf(ChatChannel channel) => channel switch
+    {
+        ChatChannel.World => WorldColor,
+        ChatChannel.Whisper => WhisperColor,
+        ChatChannel.Guild => GuildColor,
+        ChatChannel.System => SystemColor,
+        ChatChannel.None => NearbyColor,
+        ChatChannel.Nearby => NearbyColor,
+        _ => NearbyColor,
+    };
+
+    /// <summary>Formats <paramref name="line"/> and finds the clickable sender name in it.</summary>
+    /// <param name="line">The line.</param>
+    /// <param name="nameStart">Index of the sender name, or -1.</param>
+    /// <param name="nameLength">Length of the sender name.</param>
+    /// <returns>The display text.</returns>
+    internal static string Format(ChatLine line, out int nameStart, out int nameLength)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        nameStart = -1;
+        nameLength = 0;
+        if (line.Channel == ChatChannel.System)
+        {
+            return FormatNotice(line);
+        }
+
+        string key = line.Channel != ChatChannel.Whisper ? "chat.line.say" : line.IsOutgoing ? "chat.line.whisper_to" : "chat.line.whisper_from";
+        string text = GameText.Format(key, new TextArg("name", line.SenderName), new TextArg("text", line.Text));
+        if (line.SenderName.Length > 0)
+        {
+            nameStart = text.IndexOf(line.SenderName, StringComparison.Ordinal);
+            nameLength = nameStart >= 0 ? line.SenderName.Length : 0;
+        }
+
+        return text;
+    }
+
+    /// <summary>Localizes a system line.</summary>
+    /// <param name="line">The line.</param>
+    /// <returns>The display text.</returns>
+    internal static string FormatNotice(ChatLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        string a0 = line.Args.Length > 0 ? line.Args[0] : string.Empty;
+        string a1 = line.Args.Length > 1 ? line.Args[1] : string.Empty;
+        return line.NoticeKind switch
+        {
+            SystemNoticeKind.LevelUp => GameText.Format("chat.notice.level_up", new TextArg("level", a0)),
+            SystemNoticeKind.BossSpawned => GameText.Format("chat.notice.boss_spawned", new TextArg("monster", GameText.MonsterName(a0, a0))),
+            SystemNoticeKind.Announcement => GameText.Format("chat.notice.announcement", new TextArg("text", a0)),
+            SystemNoticeKind.PlayerNotFound => GameText.Format("chat.notice.player_not_found", new TextArg("name", a0)),
+            SystemNoticeKind.Muted => GameText.Format("chat.notice.muted", new TextArg("seconds", a0)),
+            SystemNoticeKind.RateLimited => GameText.Get("chat.notice.rate_limited"),
+            SystemNoticeKind.Blocked => GameText.Format("chat.notice.blocked", new TextArg("name", a0)),
+            SystemNoticeKind.Unblocked => GameText.Format("chat.notice.unblocked", new TextArg("name", a0)),
+            SystemNoticeKind.GuildUnavailable => GameText.Get("chat.notice.guild_unavailable"),
+            SystemNoticeKind.TradeInvite => GameText.Format("chat.notice.trade_invite", new TextArg("name", a0)),
+            SystemNoticeKind.FriendInvite => GameText.Format("chat.notice.friend_invite", new TextArg("name", a0)),
+            SystemNoticeKind.GuildInvite => GameText.Format("chat.notice.guild_invite", new TextArg("name", a0), new TextArg("guild", a1)),
+            SystemNoticeKind.MessageRejected => GameText.Get("chat.notice.message_rejected"),
+            SystemNoticeKind.OfferExpired => GameText.Get("chat.notice.offer_expired"),
+            SystemNoticeKind.InsufficientDiamonds => string.Empty,
+            SystemNoticeKind.None => string.Empty,
+            _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
+        };
+    }
+
+    /// <summary>Gets the label of the input row's channel.</summary>
+    /// <param name="channel">The input channel.</param>
+    /// <param name="whisperTarget">The whisper target.</param>
+    /// <returns>The label.</returns>
+    internal static string InputLabel(ChatChannel channel, string whisperTarget) => channel switch
+    {
+        ChatChannel.World => GameText.Get("chat.channel.world"),
+        ChatChannel.Whisper => GameText.Format("chat.channel.whisper", new TextArg("name", whisperTarget)),
+        ChatChannel.Guild => GameText.Get("chat.channel.guild"),
+        ChatChannel.None => GameText.Get("chat.channel.nearby"),
+        ChatChannel.Nearby => GameText.Get("chat.channel.nearby"),
+        ChatChannel.System => GameText.Get("chat.channel.nearby"),
+        _ => GameText.Get("chat.channel.nearby"),
+    };
+
+    /// <summary>Gets a tab's label.</summary>
+    /// <param name="tab">The tab.</param>
+    /// <returns>The label.</returns>
+    internal static string TabLabel(ChatTab tab) => tab switch
+    {
+        ChatTab.World => GameText.Get("chat.tab.world"),
+        ChatTab.Nearby => GameText.Get("chat.tab.nearby"),
+        ChatTab.Whisper => GameText.Get("chat.tab.whisper"),
+        ChatTab.Guild => GameText.Get("chat.tab.guild"),
+        ChatTab.System => GameText.Get("chat.tab.system"),
+        ChatTab.All => GameText.Get("chat.tab.all"),
+        _ => GameText.Get("chat.tab.all"),
+    };
+}

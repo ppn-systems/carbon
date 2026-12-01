@@ -33,6 +33,7 @@
         <Content Include="..\..\resources\art\**\*" Link="resources\art\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\..\resources\fonts\**\*" Link="resources\fonts\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\..\resources\ui\**\*" Link="resources\ui\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\..\resources\audio\**\*.ogg;..\..\resources\audio\audio.json;..\..\resources\audio\ATTRIBUTION.txt" Link="resources\audio\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\..\resources\vfx\**\*" Link="resources\vfx\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\..\resources\localization\**\*.ini" Link="resources\localization\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\..\resources\client\**\*.ini" Link="resources\client\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

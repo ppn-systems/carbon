@@ -23,6 +23,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Social.S2C;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Events;
@@ -129,6 +130,9 @@ public sealed partial class MultiplayerSession
         tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
         tcpSubs.Add(tcp.On<PlayerTradeInvite>(_playerTrade.OnInvite));
         tcpSubs.Add(tcp.On<PlayerTradeStatus>(_playerTrade.OnStatus));
+        tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));
+        tcpSubs.Add(tcp.On<SystemNotice>(_chat.OnSystemNotice));
+        tcpSubs.Add(tcp.On<ChatSettings>(_chat.OnChatSettings));
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));

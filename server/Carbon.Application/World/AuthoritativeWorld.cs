@@ -614,6 +614,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Test seam: player-to-player trade (ADR-059).</summary>
     internal PlayerTradeService PlayerTrades => _playerTrade;
 
+    /// <summary>Gets or sets the chat system-line API that mirrors trade requests in chat (ADR-058 D9, ADR-059 D10).</summary>
+    public Carbon.Abstractions.Chat.ISystemNoticeService? Notices { get; set; }
+
     /// <summary>Test seam: the players in this world.</summary>
     internal PlayerRegistry Players => _players;
 
@@ -1414,6 +1417,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         if (leveledUp)
         {
             snap = snap with { LeveledUp = true };
+            this.QueueLevelUpNoticeLocked(state);
         }
 
         int cooldownOffset = _outbound.Pending.CooldownEntries.Count;

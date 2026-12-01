@@ -62,8 +62,9 @@ game to duplicate either: the design must make a dupe impossible, not unlikely.
   `PlayerTradeStatus` (`0x40C9`, S2C: the whole trade as one player sees it, the item lines as parallel columns with
   forge level, durability and enchant lines). The trade's own queue answers every command `Ok`; the outcome reaches both
   players as a `PlayerTradeStatus`, and a refused request comes back as `Closed` with the reason. Outbound packets are
-  pooled (`PacketFactory<T>.Acquire()`, ADR-043). `WireProtocol.Version` takes the next free number on master when this
-  merges: **17** today; chat (#290) also claims 17 and merges first, after which this change becomes **18**.
+  pooled (`PacketFactory<T>.Acquire()`, ADR-043). `WireProtocol.Version` becomes **18**: chat (ADR-058, #290) merged
+  first with 17, and this change takes the next number. The trade band `0x40C0–0x40CF` (Items) does not overlap chat's
+  Social band `0x5000–0x50FF`.
 - **D10 — Client.** Clicking another player targets them: a player target frame at the top left shows the focused
   player and small icons (Trade; Whisper, Friend and Guild as disabled placeholders until those systems land), with the
   other recent player targets (up to 3) as compact rows; clicking the frame cycles the focus, Esc clears the list. An
@@ -72,15 +73,17 @@ game to duplicate either: the design must make a dupe impossible, not unlikely.
   name (a marquee when too long), Accept and Decline, and a bar that runs down to the expiry. The trade window shows both
   offers, the gold, lock and confirm badges, and Lock / Confirm (with the countdown) / Cancel. It is visual only: the
   words are the partner's name, numbers and the hovered item's tooltip (enchant lines included). Closing the window
-  cancels the trade. There is no chat or audio system on master yet; when they land, the request can be mirrored as a
-  clickable chat line and the window can play cues from `PlayerTradeInteraction`.
+  cancels the trade. The request is also mirrored in the invited player's chat as a `SystemNoticeKind.TradeInvite`
+  line with Accept and Decline (ADR-058 D9, `ISystemNoticeService.Offer`, same 20 s lifetime). The world queues the offer
+  under its lock and sends it after the tick's dispatch, outside the lock; an answer from chat is queued exactly like a
+  click on the notice above the minimap, so both paths meet in the same `PlayerTradeRespond` command.
 
 ## Consequences
 
 - Players can trade items and gold safely face to face. The economy gains a player market alongside traders.
 - While trading, a player cannot rearrange the bag; to make room for what they will receive, they cancel, sort and ask
   again.
-- Clients on protocol 16 cannot connect to a protocol 17 server.
+- Clients on protocol 17 cannot connect to a protocol 18 server.
 
 ## Alternatives considered
 

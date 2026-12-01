@@ -108,6 +108,30 @@ public sealed class PlayerTradeWorldTests
     }
 
     [Fact]
+    public async Task Request_IsMirroredInChat_AndAcceptingThereOpensTheTrade()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        RecordingNotices notices = new() { World = f.World };
+        f.World.Notices = notices;
+        await f.EnterAsync(ConnA, "Alice", 0).ConfigureAwait(true);
+        await f.EnterAsync(ConnB, "Bob", 0).ConfigureAwait(true);
+
+        (await f.RequestAsync(ConnA).ConfigureAwait(true)).Should().Be(PlayerTradeResult.None);
+        RecordingNotices.Entry offer = notices.Offers.Should().ContainSingle().Which;
+        offer.ConnectionId.Should().Be(ConnB, "the invited player gets the line");
+        offer.Kind.Should().Be(Carbon.Contracts.Social.SystemNoticeKind.TradeInvite);
+        offer.Args.Should().Equal(["Alice"]);
+        offer.Lifetime.Should().Be(TimeSpan.FromSeconds(PlayerTradeService.RequestTimeoutSeconds));
+        notices.OfferedUnderWorldLock.Should().BeFalse("chat lines leave the world after the tick releases its lock");
+
+        // Clicking Accept on the chat line answers the request like the notice above the minimap.
+        offer.OnAnswer(true);
+        f.Step(1);
+        f.LastStatus(ConnB).Phase.Should().Be(PlayerTradePhase.Open);
+        f.LastStatus(ConnA).Phase.Should().Be(PlayerTradePhase.Open);
+    }
+
+    [Fact]
     public async Task Request_RefusedInCombatAndWhileBusy()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
@@ -428,6 +452,32 @@ public sealed class PlayerTradeWorldTests
         }
 
         completed.Should().BeGreaterThan(0, "some rounds have no interference, so the swap itself is exercised");
+    }
+
+    private sealed class RecordingNotices : Carbon.Abstractions.Chat.ISystemNoticeService
+    {
+        public List<Entry> Offers { get; } = [];
+
+        public AuthoritativeWorld? World { get; init; }
+
+        public bool OfferedUnderWorldLock { get; private set; }
+
+        public void Notify(ulong connectionId, Carbon.Contracts.Social.SystemNoticeKind kind, params string[] args)
+        {
+        }
+
+        public void Announce(string text)
+        {
+        }
+
+        public uint Offer(ulong connectionId, Carbon.Contracts.Social.SystemNoticeKind kind, TimeSpan lifetime, Action<bool> onAnswer, params string[] args)
+        {
+            this.OfferedUnderWorldLock |= this.World?.IsLockHeldByCurrentThread == true;
+            this.Offers.Add(new Entry(connectionId, kind, lifetime, onAnswer, args));
+            return (uint)this.Offers.Count;
+        }
+
+        public sealed record Entry(ulong ConnectionId, Carbon.Contracts.Social.SystemNoticeKind Kind, TimeSpan Lifetime, Action<bool> OnAnswer, string[] Args);
     }
 
     private sealed class Fixture : IDisposable

@@ -3,6 +3,7 @@
 using System;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Social;
 
 namespace Carbon.Host.Tests;
 
@@ -86,6 +87,18 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     }
 
     public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status)
+    {
+    }
+
+    public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
+    {
+    }
+
+    public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+    {
+    }
+
+    public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
     {
     }
 

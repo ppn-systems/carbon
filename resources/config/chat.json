@@ -1,0 +1,15 @@
+{
+  "maxTextLength": 160,
+  "nearbyRadius": 640,
+  "worldFeeDiamonds": 1,
+  "allChannels": { "messages": 5, "seconds": 10 },
+  "world": { "messages": 1, "seconds": 5 },
+  "violationsBeforeMute": 3,
+  "violationWindowSeconds": 30,
+  "muteStepsSeconds": [30, 120, 600, 3600],
+  "muteResetSeconds": 3600,
+  "maskedWords": [
+    "fuck", "fucking", "motherfucker", "shit", "bitch", "bastard", "asshole", "cunt", "dickhead", "whore", "slut",
+    "đụ", "địt", "đéo", "lồn", "cặc", "buồi", "đĩ", "vãi lồn", "vcl", "vkl", "dm", "đm", "dmm", "đmm", "clm", "cmm", "đcm"
+  ]
+}

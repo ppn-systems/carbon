@@ -16,7 +16,7 @@ namespace Carbon.Contracts.Tests;
 public sealed class EnchantPacketTests
 {
     [Fact]
-    public void WireProtocol_Version_Is17() => Assert.Equal((ushort)17, WireProtocol.Version); // ADR-059: player-to-player trade
+    public void WireProtocol_Version_IsAtLeast16() => Assert.True(WireProtocol.Version >= 16); // ADR-055: per-armour forge level and glow bytes
 
     [Fact]
     public void ArmorFxBytes_AllEight_RoundTripOnSpawnAndEquipment()

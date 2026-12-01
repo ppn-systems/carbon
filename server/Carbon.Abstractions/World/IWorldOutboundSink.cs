@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Chat;
+
 namespace Carbon.Abstractions.World;
 
 /// <summary>
 /// Decoupled composed transport sink used by <c>Carbon.Application</c> to dispatch AoI entity updates, map edits,
-/// combat events, owning-player state, and commerce syncs to active connections without referencing Nalix sockets directly.
+/// combat events, owning-player state, commerce syncs, and chat lines and system notices to active connections without referencing Nalix sockets directly.
 /// </summary>
 public interface IWorldOutboundSink :
     IEntityReplicationSink,
@@ -14,6 +16,7 @@ public interface IWorldOutboundSink :
     IPlayerStateSink,
     ICommerceOutboundSink,
     IFurnaceOutboundSink,
-    IPlayerTradeOutboundSink
+    IPlayerTradeOutboundSink,
+    IChatOutboundSink
 {
 }

@@ -2,6 +2,7 @@
 
 using System.Linq;
 using System.Reflection;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
@@ -13,6 +14,9 @@ namespace Carbon.Contracts.Tests;
 /// <summary>Wire contracts of player-to-player trade (ADR-059).</summary>
 public sealed class PlayerTradePacketTests
 {
+    [Fact]
+    public void WireProtocol_Version_Is18() => Assert.Equal((ushort)18, WireProtocol.Version); // ADR-059: player-to-player trade, after chat's 17
+
     [Fact]
     public void Opcodes_SitInTheTradeBand_AndAreDistinct()
     {

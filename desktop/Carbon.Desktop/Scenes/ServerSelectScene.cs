@@ -93,6 +93,12 @@ internal sealed class ServerSelectScene : MenuScene
     public override void Enter(SceneContext context)
     {
         base.Enter(context);
+        this.AttachSounds(_backButton, _useCustomButton);
+        foreach (MenuButton card in _cards)
+        {
+            this.AttachSounds(card);
+        }
+
         this.StartProbes();
     }
 

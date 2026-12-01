@@ -82,6 +82,7 @@ public sealed partial class AuthoritativeWorld
         _trade.FailPendingCommands();
         _furnaces.FailPendingCommands();
         _playerTrade.FailPendingCommands();
+        this.FailNearbyLookups();
     }
 
     /// <summary>

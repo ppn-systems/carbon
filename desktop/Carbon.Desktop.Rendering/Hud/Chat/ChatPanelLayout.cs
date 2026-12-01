@@ -1,0 +1,98 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Graphics.Batching.Common;
+
+namespace Carbon.Desktop.Rendering.Hud.Chat;
+
+/// <summary>
+/// Screen rectangles of the chat panel (ADR-058), in UI canvas units. The panel sits at the bottom-left corner, left of
+/// the centred hotbar / vitals cluster, and never overlaps it: when the gap beside the hotbar is narrower than
+/// <see cref="MinWidth"/> (narrow canvases), the panel moves up above the oxygen bar, the highest part of that cluster.
+/// </summary>
+internal static class ChatPanelLayout
+{
+    /// <summary>Widest panel.</summary>
+    internal const float MaxWidth = 380f;
+
+    /// <summary>Narrowest panel beside the hotbar before it moves above the cluster.</summary>
+    internal const float MinWidth = 220f;
+
+    /// <summary>Panel height.</summary>
+    internal const float Height = 196f;
+
+    /// <summary>Height of the tab row.</summary>
+    internal const float TabHeight = 18f;
+
+    /// <summary>Height of the input row.</summary>
+    internal const float InputHeight = 20f;
+
+    /// <summary>Inner padding.</summary>
+    internal const float Pad = 6f;
+
+    /// <summary>Gap kept between the panel and the hotbar frame.</summary>
+    internal const float HotbarGap = 8f;
+
+    /// <summary>The hotbar frame's margin around its slots (<see cref="HotbarWidget"/> draws its frame 7 units outside the slots).</summary>
+    private const float HotbarFrameMargin = 7f;
+
+    /// <summary>Gets the rectangle of the centred hotbar / vitals / skill bar / oxygen cluster the panel must avoid.</summary>
+    /// <param name="viewportWidth">Canvas width.</param>
+    /// <param name="viewportHeight">Canvas height.</param>
+    /// <returns>The cluster bounds.</returns>
+    internal static RectangleF GetBottomClusterRect(int viewportWidth, int viewportHeight)
+    {
+        float left = HudLayout.GetVitalsStartX(viewportWidth) - HotbarFrameMargin;
+        float top = HudLayout.GetOxygenBarRect(viewportWidth, viewportHeight).Y;
+        return new RectangleF(left, top, HudLayout.VitalsClusterWidth + (HotbarFrameMargin * 2f), viewportHeight - top);
+    }
+
+    /// <summary>Gets the panel rectangle.</summary>
+    /// <param name="viewportWidth">Canvas width.</param>
+    /// <param name="viewportHeight">Canvas height.</param>
+    /// <returns>The panel bounds.</returns>
+    internal static RectangleF GetPanelRect(int viewportWidth, int viewportHeight)
+    {
+        RectangleF cluster = GetBottomClusterRect(viewportWidth, viewportHeight);
+        float besideWidth = cluster.X - HotbarGap - HudLayout.EdgeMargin;
+        if (besideWidth >= MinWidth)
+        {
+            float width = MathF.Min(MaxWidth, besideWidth);
+            return new RectangleF(HudLayout.EdgeMargin, viewportHeight - HudLayout.EdgeMargin - Height, width, Height);
+        }
+
+        // Narrow canvas: stack above the cluster instead of beside it.
+        float stackedWidth = MathF.Max(0f, MathF.Min(MaxWidth, viewportWidth - (HudLayout.EdgeMargin * 2f)));
+        float bottom = cluster.Y - HotbarGap;
+        float height = MathF.Min(Height, MathF.Max(0f, bottom - HudLayout.TopMargin));
+        return new RectangleF(HudLayout.EdgeMargin, bottom - height, stackedWidth, height);
+    }
+
+    /// <summary>Gets a tab's rectangle.</summary>
+    /// <param name="panel">The panel.</param>
+    /// <param name="tab">The tab.</param>
+    /// <returns>The tab bounds.</returns>
+    internal static RectangleF GetTabRect(in RectangleF panel, ChatTab tab)
+    {
+        float width = (panel.Width - (Pad * 2f)) / ChatTabs.Count;
+        return new RectangleF(panel.X + Pad + ((int)tab * width), panel.Y + 3f, width - 2f, TabHeight);
+    }
+
+    /// <summary>Gets the scrollback area.</summary>
+    /// <param name="panel">The panel.</param>
+    /// <returns>The log bounds.</returns>
+    internal static RectangleF GetLogRect(in RectangleF panel)
+    {
+        float top = panel.Y + 3f + TabHeight + 3f;
+        float bottom = panel.Bottom - InputHeight - 4f;
+        return new RectangleF(panel.X + Pad, top, panel.Width - (Pad * 2f), MathF.Max(0f, bottom - top));
+    }
+
+    /// <summary>Gets the input row.</summary>
+    /// <param name="panel">The panel.</param>
+    /// <returns>The input bounds.</returns>
+    internal static RectangleF GetInputRect(in RectangleF panel) =>
+        new(panel.X + 3f, panel.Bottom - InputHeight - 3f, panel.Width - 6f, InputHeight);
+}

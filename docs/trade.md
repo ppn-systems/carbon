@@ -12,7 +12,8 @@ traders, see [villages-and-traders.md](villages-and-traders.md).
 2. **Press the Trade icon.** The other player sees a small notice directly above the minimap (the minimap moves down to
    make room): a trade icon, your name
    (it scrolls when it is too long), **Accept** and **Decline**, and a bar that runs down. The request expires after
-   **20 s**.
+   **20 s**. The same request also appears in their chat (System) as a line with Accept and Decline; either one
+   answers it.
 3. **Accept** opens the trade window for both players. **Decline** stops you from asking that player again for **30 s**.
 
 A request is refused when:

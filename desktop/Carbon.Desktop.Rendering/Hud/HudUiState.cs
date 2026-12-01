@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Chat;
 using Carbon.Desktop.Rendering.Hud.Minimap;
 using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Items.Progression;
@@ -190,6 +191,12 @@ public sealed class HudUiState
 
         this.ModalTransition.Step(open, frameDt);
     }
+
+    /// <summary>Gets the chat panel's state (ADR-058).</summary>
+    public ChatPanelState Chat { get; } = new();
+
+    /// <summary>Gets whether the keyboard types text (a map pin name or a chat line): movement and hotkeys are off.</summary>
+    public bool IsCapturingText => this.IsWorldMapInputCapturingText || this.Chat.IsTyping;
 
     /// <summary>Gets whether the World Map modal currently captures text input for naming a pin.</summary>
     public bool IsWorldMapInputCapturingText => this.ShowWorldMapModal && this.WorldMap.IsEditingPinName;

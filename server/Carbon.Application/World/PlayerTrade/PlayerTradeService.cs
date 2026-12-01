@@ -65,6 +65,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _onTraded;
     private readonly ILogger _logger;
+    private readonly System.Collections.Concurrent.ConcurrentQueue<ChatOffer> _chatOffers = new();
     private readonly Dictionary<ulong, PlayerTradeSession> _byConnection = new(8);
     private readonly Dictionary<ulong, PlayerTradeSession> _pendingByTarget = new(8);
     private readonly List<PlayerTradeSession> _sessions = new(8);
@@ -132,6 +133,11 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitTradeCommandAsync(ulong connectionId, uint sessionId, PlayerTradeAction action, uint revision) =>
         _commands.SubmitTargetedAsync(WorldCommandKind.PlayerTradeCommand, connectionId, sessionId, (byte)action, 0, unchecked((int)revision));
+
+    /// <summary>Takes the next trade request to mirror in chat (call outside the world lock, after the tick's dispatch).</summary>
+    /// <param name="offer">The request.</param>
+    /// <returns><see langword="true"/> when one was waiting.</returns>
+    public bool TakeChatOffer(out ChatOffer offer) => _chatOffers.TryDequeue(out offer);
 
     /// <summary>Fails every queued request (world shutting down).</summary>
     public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
@@ -242,6 +248,9 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         _sessions.Add(session);
         _byConnection[connectionId] = session;
         _pendingByTarget[target.Session.ConnectionId] = session;
+        // The request is mirrored in the target's chat as an Accept/Decline system line (ADR-058 D9); sent after the tick,
+        // outside the world lock (TakeChatOffer).
+        _chatOffers.Enqueue(new ChatOffer(target.Session.ConnectionId, requester.Session.PlayerNetworkId, requester.Session.CharacterName));
         _outbound.Pending.PlayerTradeInvites.Add(new OutboundPlayerTradeInvite(
             target.Session.ConnectionId,
             new PlayerTradeInviteSnapshot(requester.Session.PlayerNetworkId, requester.Session.CharacterName, RequestTimeoutSeconds)));
@@ -955,4 +964,10 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
             _count = Math.Min(_count + 1, MaxRequestsPerWindow);
         }
     }
+
+    /// <summary>A trade request to mirror in the invited player's chat (ADR-059 D10).</summary>
+    /// <param name="TargetConnectionId">The invited player's connection.</param>
+    /// <param name="RequesterNetworkId">The requesting player's network id.</param>
+    /// <param name="RequesterName">The requesting player's name (the line's argument).</param>
+    internal readonly record struct ChatOffer(ulong TargetConnectionId, ulong RequesterNetworkId, string RequesterName);
 }

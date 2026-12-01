@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Capture;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Rendering.Audio;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
@@ -71,6 +72,7 @@ public static class Program
         using GameWindow window = new(settings);
         SpriteBatch? spriteBatch = null;
         SceneDirector? sceneDirector = null;
+        GameAudio? audio = null;
 
         try
         {
@@ -79,7 +81,10 @@ public static class Program
                 Camera2D camera = new(w.Width, w.Height);
                 spriteBatch = new SpriteBatch(w.Device);
                 sceneDirector = new SceneDirector(w, camera);
-                sceneDirector.ChangeScene(new StartScene(MenuFlow.Create(session, options, camera)));
+                audio = GameAudio.Create(Path.Combine(AppContext.BaseDirectory, "resources", "audio"), UiSettings.LoadOrDefault());
+                MenuFlow flow = MenuFlow.Create(session, options, camera);
+                flow.Audio = audio;
+                sceneDirector.ChangeScene(new StartScene(flow));
 
                 Console.WriteLine("=== CARBON ONLINE DESKTOP CLIENT ===");
                 Console.WriteLine($"Target Server: {options.ServerHost}:{options.ServerTcpPort} (TCP + Authenticated UDP)");
@@ -93,7 +98,9 @@ public static class Program
             {
                 frameStats?.BeginFrame();
                 sceneDirector?.Update(dt);
+                audio?.Update((float)dt);
             };
+            window.FocusChanged += (_, focused) => audio?.SetWindowFocused(focused);
             window.Render += (_, dt) =>
             {
                 if (sceneDirector is not null && spriteBatch is not null)
@@ -110,6 +117,8 @@ public static class Program
                 sceneDirector = null;
                 spriteBatch?.Dispose();
                 spriteBatch = null;
+                audio?.Dispose();
+                audio = null;
             };
 
             window.Run();
@@ -118,6 +127,7 @@ public static class Program
         {
             sceneDirector?.Dispose();
             spriteBatch?.Dispose();
+            audio?.Dispose();
         }
     }
 

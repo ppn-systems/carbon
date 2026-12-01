@@ -46,7 +46,16 @@ internal sealed class GameplayHotkeyRouter
     {
         if (input.EscapePressed)
         {
-            if (_hud.InventoryDialog.IsOpen)
+            if (_state.Chat.IsTyping)
+            {
+                // ADR-058: Esc cancels the chat line first.
+                _state.Chat.CancelTyping();
+            }
+            else if (_state.Chat.IsMenuOpen)
+            {
+                _state.Chat.CloseMenu();
+            }
+            else if (_hud.InventoryDialog.IsOpen)
             {
                 _hud.InventoryDialog.Close();
             }
@@ -108,7 +117,7 @@ internal sealed class GameplayHotkeyRouter
     /// <param name="input">This frame's input.</param>
     public void RouteToggles(in DesktopInputFrame input)
     {
-        if (_state.IsWorldMapInputCapturingText)
+        if (_state.IsCapturingText)
         {
             return;
         }

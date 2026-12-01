@@ -6,6 +6,7 @@
     <Project Path="contracts/Carbon.Contracts.Identity/Carbon.Contracts.Identity.csproj" />
     <Project Path="contracts/Carbon.Contracts.Items/Carbon.Contracts.Items.csproj" />
     <Project Path="contracts/Carbon.Contracts.Maps/Carbon.Contracts.Maps.csproj" />
+    <Project Path="contracts/Carbon.Contracts.Social/Carbon.Contracts.Social.csproj" />
   </Folder>
   <Folder Name="/desktop/">
     <Project Path="desktop/Carbon.Desktop.Abstractions/Carbon.Desktop.Abstractions.csproj" />
@@ -30,6 +31,7 @@
   </Folder>
   <Folder Name="/graphics/">
     <Project Path="graphics/Carbon.Graphics.Animation/Carbon.Graphics.Animation.csproj" />
+    <Project Path="graphics/Carbon.Graphics.Audio/Carbon.Graphics.Audio.csproj" />
     <Project Path="graphics/Carbon.Graphics.Assets/Carbon.Graphics.Assets.csproj" />
     <Project Path="graphics/Carbon.Graphics.Batching/Carbon.Graphics.Batching.csproj" />
     <Project Path="graphics/Carbon.Graphics.Fonts/Carbon.Graphics.Fonts.csproj" />
@@ -73,6 +75,7 @@
   </Folder>
   <Folder Name="/tests/graphics/">
     <Project Path="tests/graphics/Carbon.Graphics.Animation.Tests/Carbon.Graphics.Animation.Tests.csproj" />
+    <Project Path="tests/graphics/Carbon.Graphics.Audio.Tests/Carbon.Graphics.Audio.Tests.csproj" />
     <Project Path="tests/graphics/Carbon.Graphics.Assets.Tests/Carbon.Graphics.Assets.Tests.csproj" />
     <Project Path="tests/graphics/Carbon.Graphics.Batching.Tests/Carbon.Graphics.Batching.Tests.csproj" />
     <Project Path="tests/graphics/Carbon.Graphics.Fonts.Tests/Carbon.Graphics.Fonts.Tests.csproj" />

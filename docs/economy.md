@@ -48,6 +48,12 @@ trivial    = 0 (no pity)
 - **Soft pity (`LootPityState`)**: +1 ppm per eligible kill after 10,000 dry kills; guaranteed at 30,000; resets on drop.
 - Normal targets: ~0.011–0.035 diamonds/h (L1–100). Tested via 1,000,000-kill Monte Carlo in `EconomySimulationTests`.
 
+**Diamond sinks**: the in-place revive (ADR-031, `InPlaceRevive`) and the **World chat fee** (ADR-058 D11, `ChatFee`):
+each World line costs `worldFeeDiamonds` (`chat.json`, default 1), charged on the world tick only when the line is
+sent. A line refused for any other reason (empty, too long, rate limit, mute) costs nothing; Nearby, Whisper and Guild
+lines are free. With diamonds as rare as above, World stays for occasional announcements (trades, groups) rather than
+conversation.
+
 ## 6. Crafting (`Carbon.Items.Crafting`)
 
 Instant server-side craft on world tick (`InventoryService.Craft` → `CraftingCheckout.TryCraft`), staged atomically on `InventoryDraft`:

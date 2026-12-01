@@ -10,6 +10,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
+using Carbon.Contracts.Social;
 using Carbon.Handlers.Maps;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -39,6 +40,7 @@ public sealed class OpcodeWiringTests
         typeof(MapOpCode).Assembly,
         typeof(EntityOpCode).Assembly,
         typeof(ItemOpCode).Assembly,
+        typeof(SocialOpCode).Assembly,
     ];
 
     private static readonly string[] s_clientReceiveMethods = ["On", "RequestAsync", "StreamAsync"];

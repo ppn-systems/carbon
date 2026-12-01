@@ -235,6 +235,17 @@ internal sealed class OutboundTickBuffer
                 notice.Level);
         }
 
+        for (int i = 0; i < batch.SystemNotices.Count; i++)
+        {
+            OutboundSystemNotice notice = batch.SystemNotices[i];
+            sink.SendSystemNotice(
+                recipientsSpan.Slice(notice.RecipientsOffset, notice.RecipientsCount),
+                notice.Kind,
+                notice.Args,
+                0U,
+                notice.ServerTick);
+        }
+
         for (int i = 0; i < batch.SkillCasts.Count; i++)
         {
             OutboundSkillCast cast = batch.SkillCasts[i];

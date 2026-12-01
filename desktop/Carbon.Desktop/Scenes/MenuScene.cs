@@ -121,6 +121,17 @@ internal abstract class MenuScene : GameScene
         _boundInput.CharacterReceived += this.ReceiveCharacter;
         _transition.Restart();
         this.Flow.Backdrop.Resume();
+        this.Flow.PlayMenuMusic();
+    }
+
+    /// <summary>Gives <paramref name="buttons"/> the hover/click sounds (ADR-057).</summary>
+    /// <param name="buttons">Buttons of this screen.</param>
+    protected void AttachSounds(params ReadOnlySpan<MenuButton?> buttons)
+    {
+        foreach (MenuButton? button in buttons)
+        {
+            button?.Sounds = this.Flow.Audio;
+        }
     }
 
     /// <inheritdoc/>

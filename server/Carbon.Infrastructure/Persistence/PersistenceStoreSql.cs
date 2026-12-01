@@ -6,6 +6,7 @@ using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Nalix.Abstractions.Primitives;
 
@@ -54,6 +55,23 @@ internal static class PersistenceStoreSql
         SET revision = excluded.revision,
             generator_version = excluded.generator_version,
             payload = excluded.payload,
+            updated_at_utc = excluded.updated_at_utc;
+        """;
+
+    internal const string ChatModerationLoadSql = """
+        SELECT blocked_names, muted_until_utc, mute_level
+        FROM chat_moderation
+        WHERE character_id = @id
+        LIMIT 1;
+        """;
+
+    internal const string ChatModerationUpsertSql = """
+        INSERT INTO chat_moderation (character_id, blocked_names, muted_until_utc, mute_level, updated_at_utc)
+        VALUES (@id, @blocked, @muted, @level, @updated)
+        ON CONFLICT (character_id) DO UPDATE
+        SET blocked_names = excluded.blocked_names,
+            muted_until_utc = excluded.muted_until_utc,
+            mute_level = excluded.mute_level,
             updated_at_utc = excluded.updated_at_utc;
         """;
 
@@ -228,4 +246,28 @@ internal static class PersistenceStoreSql
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return secret;
     }
+
+    /// <summary>Joins block-list names into the <c>chat_moderation.blocked_names</c> column (one name per line).</summary>
+    internal static string JoinBlockedNames(IReadOnlyList<string> names) => string.Join('\n', names);
+
+    /// <summary>Reads one <c>chat_moderation</c> row, or <see langword="null"/>.</summary>
+    internal static async Task<ChatModerationRecord?> ReadChatModerationAsync(DbCommand cmd, Guid characterId, CancellationToken ct)
+    {
+        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
+        if (!await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        string blocked = reader.GetString(0);
+        string[] names = blocked.Length == 0 ? [] : blocked.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        long mutedMs = reader.GetInt64(1);
+        DateTimeOffset muted = mutedMs <= 0 ? DateTimeOffset.MinValue : DateTimeOffset.FromUnixTimeMilliseconds(mutedMs);
+        return new ChatModerationRecord(characterId, names, muted, (byte)reader.GetInt32(2));
+    }
+
+    /// <summary>Converts a mute end to the <c>muted_until_utc</c> column (Unix ms; 0 when never muted).</summary>
+    internal static long ToMutedUntilColumn(DateTimeOffset mutedUntil) =>
+        mutedUntil <= DateTimeOffset.UnixEpoch ? 0L : mutedUntil.ToUnixTimeMilliseconds();
 }
