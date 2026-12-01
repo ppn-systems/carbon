@@ -117,7 +117,7 @@ public readonly record struct MapProp(
         new(PropCategory.Mineral, false, PropDestructibility.Create(1250f, 2), FootprintAnchor.CollisionOrRadius, 0f), // 12: IronVein
         new(PropCategory.Mineral, false, PropDestructibility.Create(1800f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 13: GoldVein
         new(PropCategory.Mineral, false, PropDestructibility.Create(820f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 14: CoalDeposit
-        new(PropCategory.Mineral, false, PropDestructibility.Create(1250f, 2), FootprintAnchor.CollisionOrRadius, 0f), // 15: SilverVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(1800f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 15: SilverVein (silverthorn, ADR-053)
         new(PropCategory.Mineral, false, PropDestructibility.Create(1800f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 16: CrystalCluster
         new(PropCategory.Mineral, false, PropDestructibility.Create(820f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 17: Boulder
         new(PropCategory.Mineral, false, PropDestructibility.Create(1800f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 18: BasaltPillar
@@ -129,6 +129,8 @@ public readonly record struct MapProp(
         new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Radius, 0f),             // 24: DuneGrass
         new(PropCategory.Mineral, false, PropDestructibility.Create(10f, 0), FootprintAnchor.Radius, 0f),           // 25: LooseStones
         new(PropCategory.Flora, false, PropDestructibility.Create(10f, 0), FootprintAnchor.Radius, 0f),             // 26: FallenBranch
+        new(PropCategory.Mineral, false, PropDestructibility.Create(2300f, 4), FootprintAnchor.CollisionOrRadius, 0f), // 27: EmberiteVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(2800f, 5), FootprintAnchor.CollisionOrRadius, 0f), // 28: StarfallVein
     ];
 
     private static ref readonly PropSpec SpecFor(MapPropType type)

@@ -56,6 +56,8 @@ public sealed partial class AuthoritativeWorld
             }
 
             _trade.DrainLocked();
+            _furnaces.DrainLocked();
+            _furnaces.TickLocked(_currentTick);
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {

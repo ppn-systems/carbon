@@ -456,6 +456,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _feedback.DrawDebrisParticles(_geometryBatch);
         WorldActorRenderer.DrawActionTrails(_geometryBatch, world, world, playerPos);
         CampfireRenderer.DrawVisibleCampfires(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
+        FurnaceGlowRenderer.DrawVisibleFurnaces(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
         AirshipBalloonRenderer.DrawVisibleBalloons(
             _geometryBatch,
             chunkWorld,

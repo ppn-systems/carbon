@@ -578,6 +578,12 @@ internal sealed class CraftingModalWidget
 
     private bool MatchesFilter(ItemRules rules, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
     {
+        // Furnace recipes are smelted over time in a placed furnace's own window, never crafted here (ADR-053).
+        if (recipe.Station == CraftingStation.Furnace)
+        {
+            return false;
+        }
+
         if (_craftableOnly && !PlayerInventoryLayout.CanCraft(slots, recipe))
         {
             return false;

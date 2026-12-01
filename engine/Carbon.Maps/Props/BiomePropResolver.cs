@@ -13,6 +13,19 @@ namespace Carbon.Maps.Props;
 /// </summary>
 public static class BiomePropResolver
 {
+    /// <summary>Distance in tiles from the world origin where the endgame band, and starfall ore, begins (ADR-053).</summary>
+    public const int StarfallBandTiles = 2500;
+
+    /// <summary>One vein node in this many inside the endgame band becomes a starfall vein (ADR-053).</summary>
+    public const uint StarfallOneIn = 24;
+
+    /// <summary>Gets whether a world tile lies in the endgame band where starfall ore can appear (ADR-053).</summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <returns><see langword="true"/> at <see cref="StarfallBandTiles"/> tiles or more from the origin.</returns>
+    public static bool IsStarfallBand(int worldTileX, int worldTileY) =>
+        ((long)worldTileX * worldTileX) + ((long)worldTileY * worldTileY) >= (long)StarfallBandTiles * StarfallBandTiles;
+
     /// <summary>
     /// Evaluates whether a prop spawns at the given world tile coordinate and resolves its attributes.
     /// Incorporates macro foliage density (producing vast open meadows vs dense ancient copses)
@@ -155,6 +168,14 @@ public static class BiomePropResolver
 
         if (isVeinNode)
         {
+            // Starfall ore (ADR-053): a rare fallen-star rock on any land vein node of the endgame band.
+            if (IsStarfallBand(worldTileX, worldTileY) &&
+                (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x57A2UL) % StarfallOneIn) == 0)
+            {
+                prop = MapProp.Create(MapPropType.StarfallVein, localX, localY, worldX, worldY, radius: 21f * scaleVar, isSolid: true, 0x2E1065FF, 0xC4B5FDFF, scaleVar);
+                return true;
+            }
+
             int ore = BiomePropTable.Pick(table.Ores, roll, foliageDensity);
             if (ore >= 0)
             {

@@ -373,6 +373,34 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         return true;
     }
 
+    /// <summary>
+    /// Lights or puts out a furnace (ADR-053): its lit state travels in <see cref="StructureTile.DoorState"/>
+    /// (<see cref="DoorState.Open"/> = lit), so the existing structure replication and open-shape art carry it.
+    /// </summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <param name="lit">Whether the furnace burns.</param>
+    /// <param name="updatedStructure">The furnace after the change.</param>
+    /// <returns><see langword="true"/> when the tile holds an intact furnace whose lit state changed.</returns>
+    public bool SetFurnaceLit(int worldTileX, int worldTileY, bool lit, out StructureTile updatedStructure)
+    {
+        DoorState nextState = lit ? DoorState.Open : DoorState.Closed;
+        if (!_structures.TryGetValue((worldTileX, worldTileY), out StructureTile current) ||
+            current.Type != StructureType.Furnace ||
+            current.IsDestroyed ||
+            current.DoorState == nextState)
+        {
+            updatedStructure = current;
+            return false;
+        }
+
+        updatedStructure = current.WithDoorState(nextState);
+        _structures[(worldTileX, worldTileY)] = updatedStructure;
+        _ = Interlocked.Increment(ref _revision);
+        _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
+        return true;
+    }
+
     /// <inheritdoc/>
     public bool ResolveCollision(ref Vector2 position, float radius, float tileSize, out Vector2 pushNormal)
     {

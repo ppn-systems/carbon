@@ -172,6 +172,14 @@ internal sealed class OutboundTickBuffer
             sink.SendPlayerOxygen(oxygen.ConnectionId, in snapshot);
         }
 
+        // After the slot changes, so a window that just took ingots already holds them in the bag (ADR-053).
+        for (int i = 0; i < batch.FurnaceStatuses.Count; i++)
+        {
+            OutboundFurnaceStatus furnace = batch.FurnaceStatuses[i];
+            FurnaceStatusSnapshot snapshot = furnace.Status;
+            sink.SendFurnaceStatus(furnace.ConnectionId, in snapshot);
+        }
+
         for (int i = 0; i < batch.TraderStocks.Count; i++)
         {
             OutboundTraderStock trader = batch.TraderStocks[i];

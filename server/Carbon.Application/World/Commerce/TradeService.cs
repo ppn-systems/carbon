@@ -336,7 +336,8 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.CraftRecipe or WorldCommandKind.MoveInventorySlot or WorldCommandKind.UpgradeInventoryItem or
             WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
             WorldCommandKind.DestroyInventoryItem or
-            WorldCommandKind.RepairItem or WorldCommandKind.AllocateCharacterPoint or WorldCommandKind.EquipSkillSlot or WorldCommandKind.Respawn => OpStatus.Invalid,
+            WorldCommandKind.RepairItem or WorldCommandKind.AllocateCharacterPoint or WorldCommandKind.EquipSkillSlot or WorldCommandKind.Respawn or
+            WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer => OpStatus.Invalid,
             _ => OpStatus.Invalid,
         };
         return new WorldMutationOutcome(status, 0);

@@ -77,6 +77,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status)
+    {
+    }
+
     public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death)
     {
     }

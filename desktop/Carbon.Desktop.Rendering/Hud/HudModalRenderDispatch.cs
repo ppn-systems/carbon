@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.Hud.Character;
@@ -9,6 +11,7 @@ using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.Hud.Minimap;
 using Carbon.Desktop.Rendering.Hud.Repair;
+using Carbon.Desktop.Rendering.Hud.Smelting;
 using Carbon.Desktop.Rendering.Hud.Trade;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
@@ -50,6 +53,12 @@ internal sealed class HudModalRenderDispatch(
         {
             (float ox, float oy) = RepairLayout.Origin(viewportWidth, viewportHeight);
             return RepairLayout.CloseRect(ox, oy).Contains(mousePos);
+        }
+
+        if (state.Furnace is not null)
+        {
+            (float ox, float oy) = FurnaceLayout.Origin(viewportWidth, viewportHeight);
+            return FurnaceLayout.CloseRect(ox, oy).Contains(mousePos);
         }
 
         if (state.ShowWorldMapModal)
@@ -97,6 +106,11 @@ internal sealed class HudModalRenderDispatch(
         if (state.Repair.IsOpen)
         {
             return RepairModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight);
+        }
+
+        if (state.Furnace is not null)
+        {
+            return FurnaceLayout.Contains(mousePos, viewportWidth, viewportHeight);
         }
 
         return false;
@@ -165,6 +179,12 @@ internal sealed class HudModalRenderDispatch(
         if (kind == HudModalKind.Trade && state.DisplayedTrader is TraderView trader)
         {
             TradeModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, trader, state.TradeBasket, state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos, state.TradeStockScrollOffset, state.ModalTransition.Alpha);
+            return;
+        }
+
+        if (kind == HudModalKind.Furnace && state.DisplayedFurnace is FurnaceView furnace)
+        {
+            FurnaceModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, furnace, state.FurnaceDragSlot, viewportWidth, viewportHeight, mouseScreenPos, DateTimeOffset.UtcNow, state.ModalTransition.Alpha);
             return;
         }
 

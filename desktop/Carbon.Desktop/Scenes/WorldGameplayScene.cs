@@ -17,6 +17,7 @@ using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Repair;
+using Carbon.Desktop.Gameplay.Smelting;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
@@ -61,6 +62,7 @@ public sealed class WorldGameplayScene : GameScene
     private HudOverlayRenderer? _hudRenderer;
     private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
     private TradeInteraction? _trade;
+    private FurnaceInteraction? _furnace;
     private RepairInteraction? _repair;
     private GameplayHotkeyRouter? _hotkeys;
     private WorldInteractionInput? _worldInput;
@@ -117,6 +119,7 @@ public sealed class WorldGameplayScene : GameScene
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
         _inventoryInput.AttachHud(_hudRenderer);
         _repair = new RepairInteraction(_session, _hudState, _options, _flow.Ui);
+        _furnace = new FurnaceInteraction(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow);
@@ -214,6 +217,7 @@ public sealed class WorldGameplayScene : GameScene
 
         _hotkeys!.RouteEscape(in input);
         _trade?.Sync(_frameCount);
+        _furnace?.Sync(_frameCount);
         _repair?.Update((float)dt, _frameCount);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
@@ -273,6 +277,10 @@ public sealed class WorldGameplayScene : GameScene
         else if (_hudState.Repair.IsOpen)
         {
             _repair?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
+        }
+        else if (_hudState.Furnace is not null)
+        {
+            _furnace?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
         }
         else if (_hudState.ShowWorldMapModal)
         {
@@ -386,7 +394,8 @@ public sealed class WorldGameplayScene : GameScene
             CaptureModalOpener.Open(_hudRenderer, _session, _options.CaptureModal);
         }
 
-        _capture.AfterFrame(context, _frameCount, _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true);
+        _capture.AfterFrame(context, _frameCount, _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
+            _furnace?.IsCaptureWaiting(_frameCount) == true);
 
         GLEnum glError = context.Device.Gl.GetError();
         if (glError != GLEnum.NoError)

@@ -1,0 +1,310 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
+using Carbon.Application.World;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
+using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Serialization;
+using Carbon.Maps.Building.Furnaces;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using Carbon.Maps.Streaming;
+using Carbon.Testing;
+using FluentAssertions;
+using Microsoft.Data.Sqlite;
+using Nalix.Abstractions.Primitives;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>
+/// Furnaces through the authoritative world (ADR-053): players load a furnace through queued transfers, the world tick
+/// smelts it whether or not anyone is near, the lit state replicates as the structure's door state, and the contents are
+/// saved with the chunk. Copper ore smelts 1 → 1 ingot in 5 s (150 ticks at 30 Hz) on 1 fuel unit; one coal burns for 8 units.
+/// </summary>
+public sealed class FurnaceWorldTests
+{
+    private const ulong Conn = 733UL;
+    private const ushort OreSlot = 9;
+    private const ushort CoalSlot = 10;
+    private const int CopperTicks = 5 * 30;
+
+    [Fact]
+    public async Task Furnace_KeepsSmeltingWhilePlayerAway()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(ore: 3, coal: 1).ConfigureAwait(true);
+
+        (await f.RunAsync(f.World.Smelting.SubmitFurnaceOpenAsync(Conn, f.FurnaceX, f.FurnaceY, open: true)).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        (await f.PutAsync(FurnaceSlot.Input, OreSlot, f.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        (await f.PutAsync(FurnaceSlot.Fuel, CoalSlot, f.Coal).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.Sink.FurnaceStatuses.Should().NotBeEmpty("the open window gets the furnace state");
+
+        f.Step(2);
+        f.Structure().DoorState.Should().Be(DoorState.Open, "a smelting furnace is lit for everyone near it");
+
+        f.World.LeaveWorld(Conn).Should().BeTrue("the player logs off with the furnace burning");
+        f.Step(3 * CopperTicks);
+
+        FurnaceState furnace = f.Furnace();
+        furnace.OutputItemId.Should().Be((ushort)f.CopperIngot);
+        furnace.OutputCount.Should().Be(3, "three ore smelt into three ingots with nobody near");
+        furnace.InputCount.Should().Be(0);
+        f.World.Furnaces.ActiveCount.Should().Be(0, "an empty furnace leaves the active set");
+        f.Structure().DoorState.Should().Be(DoorState.Closed, "a furnace with nothing left to smelt goes out");
+    }
+
+    [Fact]
+    public async Task Furnace_TransferRules_OnlyOreInInputOnlyFuelInFuelAndTakeToBag()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(ore: 2, coal: 1).ConfigureAwait(true);
+
+        (await f.PutAsync(FurnaceSlot.Fuel, OreSlot, f.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Conflict, "ore is no fuel");
+        (await f.PutAsync(FurnaceSlot.Output, OreSlot, f.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Conflict, "nothing goes into the output");
+        (await f.PutAsync(FurnaceSlot.Input, CoalSlot, f.Coal).ConfigureAwait(true)).Should().Be(OpStatus.Conflict, "coal is not smeltable");
+        f.Furnace().IsEmpty.Should().BeTrue("refused transfers move nothing");
+
+        (await f.PutAsync(FurnaceSlot.Input, OreSlot, f.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        (await f.PutAsync(FurnaceSlot.Fuel, CoalSlot, f.Coal).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.Count(f.CopperOre).Should().Be(0, "the ore left the bag");
+        f.Step((2 * CopperTicks) + 2);
+        f.Furnace().OutputCount.Should().Be(2);
+
+        (await f.RunAsync(f.World.Smelting.SubmitFurnaceTransferAsync(Conn, f.FurnaceX, f.FurnaceY, FurnaceSlot.Output, take: true, 0, 0, (ushort)f.CopperIngot)).ConfigureAwait(true))
+            .Should().Be(OpStatus.Ok);
+        f.Count(f.CopperIngot).Should().Be(2, "both ingots went into the bag");
+        f.Furnace().OutputCount.Should().Be(0);
+
+        f.World.LeaveWorld(Conn).Should().BeTrue();
+        (await f.RunAsync(f.World.Smelting.SubmitFurnaceOpenAsync(Conn, f.FurnaceX, f.FurnaceY, open: true)).ConfigureAwait(true))
+            .Should().Be(OpStatus.Forbidden, "only a player in the world can open a furnace");
+    }
+
+    [Fact]
+    public async Task Furnace_ContentsSurviveASaveAndRestart()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-furnace-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            (int x, int y, uint ingot) = await RunFirstServerAsync(dbPath).ConfigureAwait(true);
+
+            using Fixture second = await Fixture.CreateAsync(dbPath, placeFurnace: false).ConfigureAwait(true);
+            second.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta).Should().BeTrue();
+            delta!.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState loaded).Should().BeTrue("the furnace contents were saved with the chunk");
+            loaded.OutputItemId.Should().Be((ushort)ingot);
+            loaded.OutputCount.Should().Be(1);
+            loaded.InputCount.Should().Be(1, "the second ingot's ore was still in the furnace");
+            second.World.Furnaces.ActiveCount.Should().Be(1, "a furnace saved mid-smelt carries on after the restart");
+
+            for (int i = 0; i < CopperTicks + 1; i++)
+            {
+                second.World.StepFixedTick();
+            }
+
+            second.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out delta).Should().BeTrue();
+            delta!.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState finished).Should().BeTrue();
+            finished.OutputCount.Should().Be(2);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(dbPath);
+        }
+    }
+
+    [Fact]
+    public async Task Furnace_ActiveTick_AllocatesNothing()
+    {
+        using Fixture f = await Fixture.CreateAsync(placeFurnace: false).ConfigureAwait(true);
+        const int Furnaces = 64;
+        for (int i = 0; i < Furnaces; i++)
+        {
+            int x = f.SpawnX + (i % 8) - 4;
+            int y = f.SpawnY + 6 + (i / 8);
+            f.World.Chunks.Buildings.ForcePlaceStructure(x, y, StructureType.Furnace);
+            f.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta).Should().BeTrue();
+            FurnaceState loaded = new() { InputItemId = (ushort)f.CopperOre, InputCount = 99, FuelItemId = (ushort)f.Coal, FuelCount = 99 };
+            delta!.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
+        }
+
+        f.World.Furnaces.RebuildLocked();
+        f.World.Furnaces.ActiveCount.Should().Be(Furnaces);
+        ulong tick = 1;
+
+        // Warm-up lights every furnace and completes a smelt; the measured window spans more smelts.
+        AllocationResult window = AllocationProbe.Measure(2 * CopperTicks, warmupIterations: CopperTicks + 5, _ => f.World.Furnaces.TickLocked(tick++));
+
+        window.Bytes.Should().Be(0, $"the furnace tick runs on the world tick ({window})");
+        f.World.Furnaces.ActiveCount.Should().Be(Furnaces, "every furnace still has ore and coal");
+    }
+
+    private static async Task<(int X, int Y, uint Ingot)> RunFirstServerAsync(string dbPath)
+    {
+        using Fixture first = await Fixture.CreateAsync(dbPath).ConfigureAwait(true);
+        await first.EnterAsync(ore: 2, coal: 1).ConfigureAwait(true);
+        (await first.PutAsync(FurnaceSlot.Input, OreSlot, first.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        (await first.PutAsync(FurnaceSlot.Fuel, CoalSlot, first.Coal).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        first.Step(CopperTicks + 10);
+        first.Furnace().OutputCount.Should().Be(1);
+        await first.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        return (first.FurnaceX, first.FurnaceY, first.CopperIngot);
+    }
+
+    private sealed class Fixture : IDisposable
+    {
+        private readonly string _dbPath;
+        private readonly bool _ownsDb;
+        private readonly Guid _accountId = Guid.NewGuid();
+
+        private Fixture(string dbPath, bool ownsDb, SqliteConnectionFactory factory, GameEconomy economy)
+        {
+            _dbPath = dbPath;
+            _ownsDb = ownsDb;
+            this.Factory = factory;
+            this.Economy = economy;
+            this.Characters = new SqliteCharacterStore(factory);
+            this.World = new AuthoritativeWorld(
+                1337UL,
+                32f,
+                0.0008f,
+                30,
+                new SqliteChunkDeltaStore(factory),
+                this.Characters,
+                this.Sink,
+                economy: economy,
+                entropy: TestGameplayEntropy.Create(1337UL));
+        }
+
+        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+
+        public SqliteConnectionFactory Factory { get; }
+
+        public GameEconomy Economy { get; }
+
+        public SqliteCharacterStore Characters { get; }
+
+        public AuthoritativeWorld World { get; }
+
+        public int SpawnX => (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / 32f);
+
+        public int SpawnY => (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.Y / 32f);
+
+        public int FurnaceX => this.SpawnX + 2;
+
+        public int FurnaceY => this.SpawnY;
+
+        public uint CopperOre => this.Economy.Items.ResolveId("copper_ore");
+
+        public uint CopperIngot => this.Economy.Items.ResolveId("copper_ingot");
+
+        public uint Coal => this.Economy.Items.ResolveId("coal");
+
+        public static async Task<Fixture> CreateAsync(string? dbPath = null, bool placeFurnace = true)
+        {
+            bool owns = dbPath is null;
+            dbPath ??= Path.Combine(Path.GetTempPath(), $"carbon-furnace-test-{Guid.NewGuid():N}.db");
+            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
+            Fixture fixture = new(dbPath, owns, factory, economy);
+            await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
+            if (placeFurnace)
+            {
+                fixture.World.Chunks.Buildings.ForcePlaceStructure(fixture.FurnaceX, fixture.FurnaceY, StructureType.Furnace);
+            }
+
+            return fixture;
+        }
+
+        public async Task EnterAsync(int ore, int coal)
+        {
+            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(_accountId, "smelter", "SMELTER", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+                .Should().BeTrue();
+            InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+            bag.SetSlot(OreSlot, new ItemSlot(this.CopperOre, ore));
+            bag.SetSlot(CoalSlot, new ItemSlot(this.Coal, coal));
+            CharacterRecord record = new(
+                Guid.NewGuid(),
+                _accountId,
+                "Smelter",
+                1,
+                default,
+                this.World.DefaultSpawnWorldPosition.X,
+                this.World.DefaultSpawnWorldPosition.Y,
+                100f,
+                100f,
+                0,
+                InventoryBinaryCodec.Serialize(bag),
+                DateTimeOffset.UtcNow);
+            (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
+            this.World.TryEnterWorld(Conn, record).Status.Should().Be(OpStatus.Ok);
+            this.Step(4);
+        }
+
+        public Task<OpStatus> PutAsync(FurnaceSlot slot, ushort bagSlot, uint expected) =>
+            this.RunAsync(this.World.Smelting.SubmitFurnaceTransferAsync(Conn, this.FurnaceX, this.FurnaceY, slot, take: false, bagSlot, 0, (ushort)expected));
+
+        public async Task<OpStatus> RunAsync(ValueTask<WorldMutationOutcome> pending)
+        {
+            this.World.StepFixedTick();
+            return (await pending.ConfigureAwait(true)).Status;
+        }
+
+        public void Step(int ticks)
+        {
+            for (int i = 0; i < ticks; i++)
+            {
+                this.World.StepFixedTick();
+            }
+        }
+
+        public FurnaceState Furnace()
+        {
+            this.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(this.FurnaceX), Chunk2D.ToChunkCoord(this.FurnaceY), out ChunkDelta? delta).Should().BeTrue();
+            _ = delta!.TryGetFurnace(Chunk2D.ToLocalCoord(this.FurnaceX), Chunk2D.ToLocalCoord(this.FurnaceY), out FurnaceState furnace);
+            return furnace;
+        }
+
+        public StructureTile Structure()
+        {
+            this.World.Chunks.Buildings.TryGetStructure(this.FurnaceX, this.FurnaceY, out StructureTile tile).Should().BeTrue();
+            return tile;
+        }
+
+        public int Count(uint itemId)
+        {
+            List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
+            this.World.TryGetInventorySnapshot(Conn, slots).Should().BeTrue();
+            int total = 0;
+            foreach ((ushort _, ItemSlot slot) in slots)
+            {
+                if (slot.ItemId == itemId)
+                {
+                    total += slot.Quantity;
+                }
+            }
+
+            return total;
+        }
+
+        public void Dispose()
+        {
+            this.Factory.Dispose();
+            SqliteConnection.ClearAllPools();
+            if (_ownsDb && File.Exists(_dbPath))
+            {
+                File.Delete(_dbPath);
+            }
+        }
+    }
+}

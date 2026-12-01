@@ -36,6 +36,8 @@ public sealed class PropHarvestCatalogTests
         [MapPropType.IronVein] = "ore",
         [MapPropType.SilverVein] = "ore",
         [MapPropType.GoldVein] = "ore",
+        [MapPropType.EmberiteVein] = "ore",
+        [MapPropType.StarfallVein] = "ore",
         [MapPropType.CoalDeposit] = "ore",
         [MapPropType.CrystalCluster] = "crystal",
         [MapPropType.GlacialCrystal] = "crystal",
