@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
@@ -102,7 +103,27 @@ internal sealed class HudModalRenderDispatch(
         return false;
     }
 
-    public void RenderActiveModal(
+    /// <summary>
+    /// Draws the modal being shown: the open one, or the last one while its close animation plays. Returns whether a
+    /// modal was drawn, so the caller fades the backdrop only over a drawn modal.
+    /// </summary>
+    /// <param name="state">The HUD state; supplies the displayed modal kind and its data.</param>
+    /// <param name="settings">The client UI settings shown by the settings window.</param>
+    /// <param name="world">The world read model the modals draw from.</param>
+    /// <param name="art">The vector art store, or null when art is unavailable.</param>
+    /// <param name="mapArchive">The explored-map archive for the world map.</param>
+    /// <param name="spriteBatch">The sprite batch used for modal text and icons.</param>
+    /// <param name="geometryBatch">The geometry batch used for scrims and panel geometry.</param>
+    /// <param name="uiSkin">The nine-slice UI skin.</param>
+    /// <param name="hudFonts">The HUD font set.</param>
+    /// <param name="backdropProj">Unscaled projection for the full-screen scrim, which must cover the viewport at every scale.</param>
+    /// <param name="screenProj">Panel projection; the open/close transition scales it about the viewport centre.</param>
+    /// <param name="viewportWidth">The window width in pixels.</param>
+    /// <param name="viewportHeight">The window height in pixels.</param>
+    /// <param name="mouseScreenPos">The mouse position in canvas coordinates, or null when the modal should not react to it.</param>
+    /// <param name="animTime">Accumulated animation time in seconds.</param>
+    /// <returns>Whether a modal was drawn.</returns>
+    public bool RenderActiveModal(
         HudUiState state,
         UiSettings settings,
         IWorldReadModel world,
@@ -112,45 +133,53 @@ internal sealed class HudModalRenderDispatch(
         GeometryBatch geometryBatch,
         NineSliceUiSkin uiSkin,
         GameFontSet hudFonts,
+        in Matrix4x4 backdropProj,
         in Matrix4x4 screenProj,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
         float animTime)
     {
-        BitmapFont hudFont = hudFonts.Ui;
-        if (state.ShowSettingsModal)
+        if (!state.HasActiveModal && !state.ModalTransition.IsVisible)
         {
-            DrawScrim(geometryBatch, in screenProj, viewportWidth, viewportHeight, alpha: 150);
+            return false;
+        }
+
+        BitmapFont hudFont = hudFonts.Ui;
+        HudModalKind kind = state.DisplayedModalKind;
+        if (kind == HudModalKind.Settings)
+        {
+            DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, alpha: 150);
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
             settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos);
             settingsModal.DrawText(spriteBatch, hudFont, settings, viewportWidth, viewportHeight);
             spriteBatch.End();
-            return;
+            return true;
         }
 
-        if (state.ShowPlayerModal)
+        if (kind == HudModalKind.Player)
         {
-            DrawScrim(geometryBatch, in screenProj, viewportWidth, viewportHeight, alpha: 138);
+            DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, alpha: 138);
             this.RenderPlayerModalTab(state.ActivePlayerTab, world, art, spriteBatch, geometryBatch, uiSkin, hudFonts, in screenProj, viewportWidth, viewportHeight, mouseScreenPos, animTime);
-            return;
+            return true;
         }
 
-        if (state.Trader is TraderView trader)
+        if (kind == HudModalKind.Trade && state.DisplayedTrader is TraderView trader)
         {
             TradeModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, trader, state.TradeBasket, state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos, state.TradeStockScrollOffset);
-            return;
+            return true;
         }
 
-        if (state.Repair.IsOpen)
+        // The repair window's data is cleared on close, so it is not kept through the close animation.
+        if (kind == HudModalKind.Repair && state.Repair.IsOpen)
         {
             repairWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, state.Repair, viewportWidth, viewportHeight, mouseScreenPos);
-            return;
+            return true;
         }
 
-        if (state.ShowForgeModal)
+        if (kind == HudModalKind.Forge)
         {
-            DrawScrim(geometryBatch, in screenProj, viewportWidth, viewportHeight, alpha: 138);
+            DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, alpha: 138);
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
             forgeModal.DrawSkin(spriteBatch, uiSkin, world, world, viewportWidth, viewportHeight, mouseScreenPos);
@@ -163,10 +192,10 @@ internal sealed class HudModalRenderDispatch(
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
             forgeModal.DrawText(spriteBatch, hudFont, world, world, viewportWidth, viewportHeight);
             spriteBatch.End();
-            return;
+            return true;
         }
 
-        if (state.ShowWorldMapModal)
+        if (kind == HudModalKind.WorldMap)
         {
             Vector2 modalMouse = mouseScreenPos ?? new Vector2(-1f, -1f);
             worldMap.DrawSkin(spriteBatch, geometryBatch, screenProj, uiSkin, world, mapArchive, state.WorldMap, viewportWidth, viewportHeight, modalMouse);
@@ -178,7 +207,27 @@ internal sealed class HudModalRenderDispatch(
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
             worldMap.DrawText(spriteBatch, hudFonts, mapArchive, state.WorldMap, art, viewportWidth, viewportHeight);
             spriteBatch.End();
+            return true;
         }
+
+        return false;
+    }
+
+    /// <summary>Fades the whole viewport towards the scrim colour: <paramref name="progressAlpha"/> 0 is the open state.</summary>
+    /// <param name="geometryBatch">The geometry batch the veil is drawn with.</param>
+    /// <param name="backdropProj">Unscaled full-screen projection.</param>
+    /// <param name="viewportWidth">The window width in pixels.</param>
+    /// <param name="viewportHeight">The window height in pixels.</param>
+    /// <param name="progressAlpha">The transition's eased alpha; 1 draws nothing, 0 covers the viewport.</param>
+    public static void DrawFadeVeil(GeometryBatch geometryBatch, in Matrix4x4 backdropProj, int viewportWidth, int viewportHeight, float progressAlpha)
+    {
+        if (progressAlpha >= 1f)
+        {
+            return;
+        }
+
+        byte veil = (byte)Math.Clamp(MathF.Round((1f - progressAlpha) * 255f), 0f, 255f);
+        DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, veil);
     }
 
     private void RenderPlayerModalTab(
