@@ -312,8 +312,8 @@ public sealed class ProgressionConfigTests
 
     [Theory]
     [InlineData("\"maxLevel\": 99", "\"maxLevel\": 1")]
-    [InlineData("{ \"level\": 5, \"xp\": 1700 }", "{ \"level\": 5, \"xp\": 300 }")]
-    [InlineData("{ \"level\": 98, \"xp\": 870000 }", "{ \"level\": 97, \"xp\": 870000 }")]
+    [InlineData("{ \"level\": 5, \"xp\": 82000 }", "{ \"level\": 5, \"xp\": 300 }")]
+    [InlineData("{ \"level\": 98, \"xp\": 5260000 }", "{ \"level\": 97, \"xp\": 870000 }")]
     [InlineData("{ \"fromLevel\": 21, \"toLevel\": 50", "{ \"fromLevel\": 22, \"toLevel\": 50")]
     [InlineData("\"critChance\": 0.5,", "\"critChance\": 1.5,")]
     [InlineData("\"vitality\": { \"maxHealth\": 14,", "\"vitality\": { \"maxHealth\": -14,")]

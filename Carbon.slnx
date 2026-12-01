@@ -68,6 +68,9 @@
     <Project Path="tests/engine/Carbon.Simulation.Tests/Carbon.Simulation.Tests.csproj" />
     <Project Path="tests/engine/Carbon.Survival.Tests/Carbon.Survival.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/tools/">
+    <Project Path="tests/tools/Carbon.BalanceSim.Tests/Carbon.BalanceSim.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/graphics/">
     <Project Path="tests/graphics/Carbon.Graphics.Animation.Tests/Carbon.Graphics.Animation.Tests.csproj" />
     <Project Path="tests/graphics/Carbon.Graphics.Assets.Tests/Carbon.Graphics.Assets.Tests.csproj" />
@@ -81,5 +84,8 @@
   <Folder Name="/tests/server/">
     <Project Path="tests/server/Carbon.Host.Tests/Carbon.Host.Tests.csproj" />
     <Project Path="tests/server/Carbon.Infrastructure.Config.Tests/Carbon.Infrastructure.Config.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/balance-sim/Carbon.BalanceSim/Carbon.BalanceSim.csproj" />
   </Folder>
 </Solution>

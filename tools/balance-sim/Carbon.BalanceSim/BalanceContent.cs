@@ -1,0 +1,89 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Carbon.Configuration;
+using Carbon.Configuration.Catalog;
+using Carbon.Creatures;
+using Carbon.Creatures.Scaling;
+using Carbon.Economy;
+using Carbon.Items.Progression;
+
+namespace Carbon.BalanceSim;
+
+/// <summary>
+/// Every config document the simulator reads, loaded through the same loaders the server uses: the files become a
+/// <see cref="ConfigCatalog"/> (as <c>GameConfigStore</c> builds it), then <see cref="GameEconomy.Load(ConfigCatalog)"/>,
+/// <see cref="CreatureContent.FromJson"/> and <see cref="ProgressionConfig.LoadFromJson"/> compile and validate them.
+/// </summary>
+internal sealed class BalanceContent
+{
+    private BalanceContent(ConfigCatalog catalog, GameEconomy economy, CreatureContent creatures, ProgressionConfig progression)
+    {
+        this.Catalog = catalog;
+        this.Economy = economy;
+        this.Creatures = creatures;
+        this.Progression = progression;
+        this.Scaling = new MonsterScaling(creatures.Spawning);
+    }
+
+    /// <summary>Gets the raw config catalog.</summary>
+    public ConfigCatalog Catalog { get; }
+
+    /// <summary>Gets items, recipes, loot, prices, forge, enchant and repair rules.</summary>
+    public GameEconomy Economy { get; }
+
+    /// <summary>Gets the monster catalog and spawning config.</summary>
+    public CreatureContent Creatures { get; }
+
+    /// <summary>Gets the XP curve, stat and mitigation rules.</summary>
+    public ProgressionConfig Progression { get; }
+
+    /// <summary>Gets the monster level and stat scaling.</summary>
+    public MonsterScaling Scaling { get; }
+
+    /// <summary>Loads every <c>*.json</c> document of <paramref name="configDirectory"/>.</summary>
+    /// <param name="configDirectory">Usually <c>resources/config</c>.</param>
+    /// <returns>The loaded content.</returns>
+    public static BalanceContent LoadFromDirectory(string configDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(configDirectory);
+        List<ConfigCatalogEntry> entries = [];
+        string[] files = Directory.GetFiles(configDirectory, "*.json");
+        Array.Sort(files, StringComparer.Ordinal);
+        foreach (string file in files)
+        {
+            byte[] utf8 = File.ReadAllBytes(file);
+            entries.Add(new ConfigCatalogEntry(Path.GetFileNameWithoutExtension(file), ConfigContentHash.Compute(utf8), 1U, utf8));
+        }
+
+        ConfigCatalog catalog = new(1U, entries);
+        GameEconomy economy = GameEconomy.Load(catalog);
+        CreatureContent creatures = CreatureContent.FromJson(Text(catalog, CreatureContent.MonstersFileName), Text(catalog, CreatureContent.SpawningFileName));
+        ProgressionConfig progression = ProgressionConfig.LoadFromJson(Text(catalog, "progression.json"));
+        return new BalanceContent(catalog, economy, creatures, progression);
+    }
+
+    /// <summary>Finds <c>resources/config</c> by walking up from <paramref name="start"/>.</summary>
+    /// <param name="start">Directory to start from.</param>
+    /// <returns>The config directory.</returns>
+    /// <exception cref="DirectoryNotFoundException">Thrown when no ancestor holds <c>resources/config</c>.</exception>
+    public static string FindConfigDirectory(string start)
+    {
+        for (DirectoryInfo? dir = new(start); dir is not null; dir = dir.Parent)
+        {
+            string candidate = Path.Combine(dir.FullName, "resources", "config");
+            if (File.Exists(Path.Combine(candidate, "progression.json")))
+            {
+                return candidate;
+            }
+        }
+
+        throw new DirectoryNotFoundException($"No resources/config above '{start}'.");
+    }
+
+    private static string Text(ConfigCatalog catalog, string fileName) =>
+        Encoding.UTF8.GetString(catalog.GetUtf8(Path.GetFileNameWithoutExtension(fileName)));
+}

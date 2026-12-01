@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Carbon.BalanceSim.Tests</RootNamespace>
+        <AssemblyName>Carbon.BalanceSim.Tests</AssemblyName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\tools\balance-sim\Carbon.BalanceSim\Carbon.BalanceSim.csproj" />
+    </ItemGroup>
+</Project>

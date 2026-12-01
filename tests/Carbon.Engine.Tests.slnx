@@ -28,4 +28,6 @@
   <Project Path="engine/Carbon.Simulation.Tests/Carbon.Simulation.Tests.csproj" />
   <Project Path="../engine/Carbon.Survival/Carbon.Survival.csproj" />
   <Project Path="engine/Carbon.Survival.Tests/Carbon.Survival.Tests.csproj" />
+  <Project Path="../tools/balance-sim/Carbon.BalanceSim/Carbon.BalanceSim.csproj" />
+  <Project Path="tools/Carbon.BalanceSim.Tests/Carbon.BalanceSim.Tests.csproj" />
 </Solution>

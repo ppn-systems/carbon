@@ -1,0 +1,101 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+
+namespace Carbon.BalanceSim;
+
+/// <summary>
+/// How the simulated "average" character plays. These are behaviour assumptions, not game rules: every rule (XP, loot,
+/// stats, mitigation, forge, enchant, repair, prices) comes from the config through the engine.
+/// </summary>
+internal sealed record BalanceProfile
+{
+    /// <summary>Gets the standard profile: an engaged solo melee/hybrid player.</summary>
+    public static BalanceProfile Standard { get; } = new();
+
+    /// <summary>Gets the CI profile: the standard player with fewer Monte Carlo trials.</summary>
+    public static BalanceProfile Fast { get; } = new() { Name = "fast", UpgradeTrials = 24 };
+
+    /// <summary>Gets the profile name.</summary>
+    public string Name { get; init; } = "standard";
+
+    /// <summary>Gets the run key label: the same label always rolls the same game (the simulator's seed).</summary>
+    public ulong RunKey { get; init; } = 22UL;
+
+    /// <summary>Gets the level the run stops at.</summary>
+    public int TargetLevel { get; init; } = 99;
+
+    /// <summary>Gets the seconds between fights: finding the next target, looting and resting.</summary>
+    public double SecondsBetweenKills { get; init; } = 18d;
+
+    /// <summary>Gets the share of play time spent fighting.</summary>
+    public double CombatShare { get; init; } = 0.75d;
+
+    /// <summary>Gets the share of play time spent mining veins (the rest is town: crafting, selling, repairs).</summary>
+    public double GatherShare { get; init; } = 0.15d;
+
+    /// <summary>Gets the share of kills made at night (night is 19:00–05:00 in <c>spawning.json</c>).</summary>
+    public double NightShare { get; init; } = 10d / 24d;
+
+    /// <summary>
+    /// Gets the deaths per hour of a player whose fights are as dangerous as the reference (time-to-kill half of
+    /// time-to-die); scaled with the actual danger (between a quarter and three times).
+    /// </summary>
+    public double BaseDeathsPerHour { get; init; } = 0.2d;
+
+    /// <summary>Gets the time lost to a death (respawn and walk back).</summary>
+    public double DeathDowntimeSeconds { get; init; } = 90d;
+
+    /// <summary>Gets the boss lair attempts per hour (a lair respawns every 30 minutes; most players do not camp it).</summary>
+    public double BossAttemptsPerHour { get; init; } = 0.25d;
+
+    /// <summary>Gets the longest boss fight the party commits to; a slower kill is abandoned.</summary>
+    public double MaxBossFightSeconds { get; init; } = 600d;
+
+    /// <summary>
+    /// Gets the base seconds per weapon swing before attack speed: <c>max(10, tickRate / 2)</c> ticks at 30 Hz
+    /// (<c>PlayerActionService.GetAttackCooldownTicks</c>, server code the tool may not reference).
+    /// </summary>
+    public double BaseSwingSeconds { get; init; } = 0.5d;
+
+    /// <summary>Gets the attribute split of each level's points (vitality, wisdom, power, agility, dexterity).</summary>
+    public IReadOnlyList<double> AttributeSplit { get; init; } = [0.35d, 0.05d, 0.40d, 0.10d, 0.10d];
+
+    /// <summary>Gets the vein ores mined per gathering hour (2 ore per vein) and the level a player can reach them.</summary>
+    public IReadOnlyList<VeinRate> Veins { get; init; } =
+    [
+        new("copper_ore", 1, 60d),
+        new("iron_ore", 8, 48d),
+        new("gold_ore", 20, 24d),
+        new("silverthorn_ore", 35, 32d),
+        new("emberite_ore", 55, 16d),
+        new("starfall_ore", 75, 4d),
+    ];
+
+    /// <summary>
+    /// Gets the share of kills spent on the monster that drops a missing gear material (at the best level up to the
+    /// character's own), instead of same-level monsters, while such a material is missing.
+    /// </summary>
+    public double FarmShare { get; init; } = 0.85d;
+
+    /// <summary>Gets the party size at boss lairs: the fight splits damage taken and dealt, every member loots.</summary>
+    public int BossPartySize { get; init; } = 4;
+
+    /// <summary>Gets the minutes between upgrade passes (crafting, forging, enchanting, selling, mining, bosses).</summary>
+    public double TickMinutes { get; init; } = 10d;
+
+    /// <summary>Gets the forge level the player pushes the weapon to.</summary>
+    public int ForgeTarget { get; init; } = 10;
+
+    /// <summary>Gets the hours of net income the player keeps in reserve before forging or enchanting.</summary>
+    public double ReserveHours { get; init; } = 1d;
+
+    /// <summary>Gets the Monte Carlo trials per tier for the +10 and full-enchant cost tables.</summary>
+    public int UpgradeTrials { get; init; } = 120;
+}
+
+/// <summary>Ore mined from veins.</summary>
+/// <param name="Ore">Ore item code.</param>
+/// <param name="MinLevel">Level from which the player mines it.</param>
+/// <param name="PerGatherHour">Ore units per hour of mining.</param>
+internal sealed record VeinRate(string Ore, int MinLevel, double PerGatherHour);

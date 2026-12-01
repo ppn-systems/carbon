@@ -53,7 +53,7 @@
     {
       "id": "rock_golem",
       "minLevel": 10,
-      "maxLevel": 40,
+      "maxLevel": 70,
       "archetypeId": 102,
       "displayName": "Rock Golem",
       "visualArchetype": "rock_golem",

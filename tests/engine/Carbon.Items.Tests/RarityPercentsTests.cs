@@ -47,7 +47,7 @@ public sealed class RarityPercentsTests
     [Fact]
     public void LoadFromJson_NegativeRepairRarityPercent_IsRejected()
     {
-        string json = Replace(s_repairJson, "\"legendary\": 400", "\"legendary\": -5");
+        string json = Replace(s_repairJson, "\"legendary\": 60", "\"legendary\": -5");
 
         FluentActions.Invoking(() => RepairTable.LoadFromJson(json, s_rules.ItemCatalog, s_rules.Enhancement))
             .Should().Throw<InvalidDataException>().WithMessage("repair.json blacksmithFee values must not be negative.");

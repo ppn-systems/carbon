@@ -12,16 +12,16 @@ namespace Carbon.Items.Tests;
 public sealed class TimeToLevelSimulationTests
 {
     [Theory]
-    [InlineData(1, 3f)]
-    [InlineData(5, 6f)]
-    [InlineData(9, 9.5f)]
-    [InlineData(19, 17f)]
-    [InlineData(29, 27f)]
-    [InlineData(39, 38f)]
-    [InlineData(49, 49f)]
-    [InlineData(64, 72f)]
-    [InlineData(79, 93f)]
-    [InlineData(98, 147f)]
+    [InlineData(1, 98f)]
+    [InlineData(5, 290f)]
+    [InlineData(9, 268f)]
+    [InlineData(19, 382f)]
+    [InlineData(29, 476f)]
+    [InlineData(39, 717f)]
+    [InlineData(49, 850f)]
+    [InlineData(64, 897f)]
+    [InlineData(79, 869f)]
+    [InlineData(98, 1_025f)]
     public void Simulate_BalancedBuild_LevelTakesTargetMinutes(int level, float targetMinutes)
     {
         SimulatedLevel result = TimeToLevelSimulation.Simulate(level, TimeToLevelSimulation.Balanced);
@@ -32,12 +32,12 @@ public sealed class TimeToLevelSimulationTests
     }
 
     [Theory]
-    [InlineData(1, 10, 60f)]
-    [InlineData(10, 20, 135f)]
-    [InlineData(20, 30, 225f)]
-    [InlineData(30, 50, 780f)]
-    [InlineData(50, 80, 2_200f)]
-    [InlineData(80, 99, 2_300f)]
+    [InlineData(1, 10, 1_990f)]
+    [InlineData(10, 20, 2_530f)]
+    [InlineData(20, 30, 4_520f)]
+    [InlineData(30, 50, 13_900f)]
+    [InlineData(50, 80, 26_900f)]
+    [InlineData(80, 99, 19_000f)]
     public void MinutesBetween_BalancedBuild_BracketTakesTargetTime(int from, int to, float targetMinutes)
     {
         float minutes = TimeToLevelSimulation.MinutesBetween(from, to, TimeToLevelSimulation.Balanced);
@@ -45,10 +45,12 @@ public sealed class TimeToLevelSimulationTests
     }
 
     [Fact]
-    public void MinutesBetween_WholeCurve_TakesAboutOneHundredHours()
+    public void MinutesBetween_WholeCurve_TakesAboutElevenHundredRanklessHours()
     {
+        // This model kills only normal-rank monsters; with the rank XP of ADR-048 the whole-game simulation
+        // (tools/balance-sim, docs/balance) measures ~330 h, long enough for every gear tier inside its band (prompt #22).
         float hours = TimeToLevelSimulation.MinutesBetween(1, TimeToLevelSimulation.Config.MaxLevel, TimeToLevelSimulation.Balanced) / 60f;
-        hours.Should().BeInRange(80f, 120f, "level 1->99 targets ~100 hours of play");
+        hours.Should().BeInRange(920f, 1_380f, "level 1->99 takes ~1,150 rank-less hours of play");
     }
 
     [Fact]
