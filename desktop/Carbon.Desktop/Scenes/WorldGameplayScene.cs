@@ -18,6 +18,7 @@ using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Enchanting;
 using Carbon.Desktop.Gameplay.Repair;
+using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Smelting;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
@@ -64,6 +65,7 @@ public sealed class WorldGameplayScene : GameScene
     private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
     private TradeInteraction? _trade;
     private FurnaceInteraction? _furnace;
+    private PlayerTradeInteraction? _playerTrade;
     private RepairInteraction? _repair;
     private EnchantCaptureDriver? _enchantCapture;
     private GameplayHotkeyRouter? _hotkeys;
@@ -122,6 +124,7 @@ public sealed class WorldGameplayScene : GameScene
         _inventoryInput.AttachHud(_hudRenderer);
         _repair = new RepairInteraction(_session, _hudState, _options, _flow.Ui);
         _furnace = new FurnaceInteraction(_session, _hudRenderer, _options);
+        _playerTrade = new PlayerTradeInteraction(_session, _hudRenderer, _options);
         _enchantCapture = new EnchantCaptureDriver(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
@@ -223,6 +226,7 @@ public sealed class WorldGameplayScene : GameScene
         _hotkeys!.RouteEscape(in input);
         _trade?.Sync(_frameCount);
         _furnace?.Sync(_frameCount);
+        _playerTrade?.Sync(_frameCount);
         _repair?.Update((float)dt, _frameCount);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
@@ -287,11 +291,15 @@ public sealed class WorldGameplayScene : GameScene
         {
             _furnace?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
         }
+        else if (_hudState.PlayerTrade is not null)
+        {
+            _playerTrade?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
+        }
         else if (_hudState.ShowWorldMapModal)
         {
             _modalRouter.HandleWorldMapModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
-        else
+        else if (_playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true)
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
         }
@@ -401,7 +409,7 @@ public sealed class WorldGameplayScene : GameScene
             context,
             _frameCount,
             _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
-            _furnace?.IsCaptureWaiting(_frameCount) == true || _enchantCapture?.IsCaptureWaiting(_frameCount) == true);
+            _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true || _enchantCapture?.IsCaptureWaiting(_frameCount) == true);
 
         GLEnum glError = context.Device.Gl.GetError();
         if (glError != GLEnum.NoError)

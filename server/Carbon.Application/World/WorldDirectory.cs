@@ -39,6 +39,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld
     private readonly ConcurrentDictionary<ulong, string> _connectionWorld = new();
     private readonly WorldDirectoryTradeRouter _tradeRouter;
     private readonly WorldDirectorySmeltingRouter _smeltingRouter;
+    private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
     private readonly string _defaultWorldId;
 
     /// <summary>Initializes a new <see cref="WorldDirectory"/> from a catalog and per-template dependency builder.</summary>
@@ -72,6 +73,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld
         _defaultWorldId = catalog.StarterDefault.WorldId;
         _tradeRouter = new WorldDirectoryTradeRouter(this);
         _smeltingRouter = new WorldDirectorySmeltingRouter(this);
+        _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
     }
 
     /// <summary>Gets the starter default world instance (typically <c>"skyhaven"</c>).</summary>
@@ -116,6 +118,9 @@ public sealed class WorldDirectory : IAuthoritativeWorld
 
     /// <inheritdoc/>
     public IWorldSmeltingService Smelting => _smeltingRouter;
+
+    /// <inheritdoc/>
+    public IWorldPlayerTradeService PlayerTrade => _playerTradeRouter;
 
     /// <summary>Initializes chunk deltas and build permissions across all worlds.</summary>
     public async Task InitializeAllFromStoreAsync(CancellationToken ct = default)
@@ -484,5 +489,22 @@ public sealed class WorldDirectory : IAuthoritativeWorld
             ushort quantity,
             ushort expectedItemId) =>
             directory.ResolveForConnection(connectionId).Smelting.SubmitFurnaceTransferAsync(connectionId, tileX, tileY, slot, take, bagSlot, quantity, expectedItemId);
+    }
+
+    // A trade is between two players of one world: each request goes to the requester's world, which only finds the
+    // other player there (ADR-059).
+    private sealed class WorldDirectoryPlayerTradeRouter(WorldDirectory directory) : IWorldPlayerTradeService
+    {
+        public ValueTask<WorldMutationOutcome> SubmitTradeRequestAsync(ulong connectionId, ulong targetNetworkId) =>
+            directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeRequestAsync(connectionId, targetNetworkId);
+
+        public ValueTask<WorldMutationOutcome> SubmitTradeRespondAsync(ulong connectionId, ulong requesterNetworkId, bool accept) =>
+            directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeRespondAsync(connectionId, requesterNetworkId, accept);
+
+        public ValueTask<WorldMutationOutcome> SubmitTradeOfferAsync(ulong connectionId, uint sessionId, long gold, ushort[] bagSlots, ushort[] itemIds, ushort[] quantities) =>
+            directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeOfferAsync(connectionId, sessionId, gold, bagSlots, itemIds, quantities);
+
+        public ValueTask<WorldMutationOutcome> SubmitTradeCommandAsync(ulong connectionId, uint sessionId, PlayerTradeAction action, uint revision) =>
+            directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeCommandAsync(connectionId, sessionId, action, revision);
     }
 }

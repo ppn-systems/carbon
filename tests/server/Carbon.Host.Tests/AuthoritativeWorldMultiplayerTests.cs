@@ -2015,6 +2015,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) => this.FurnaceStatuses.Add((connectionId, status));
 
+        public List<(ulong ConnectionId, PlayerTradeInviteSnapshot Invite)> PlayerTradeInvites { get; } = [];
+
+        public List<(ulong ConnectionId, PlayerTradeStatusSnapshot Status)> PlayerTradeStatuses { get; } = [];
+
+        public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite) => this.PlayerTradeInvites.Add((connectionId, invite));
+
+        public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status) => this.PlayerTradeStatuses.Add((connectionId, status));
+
         public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) =>
             this.TraderStocks.Add((connectionId, stock with
             {

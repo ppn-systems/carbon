@@ -104,6 +104,14 @@ public sealed class DesktopOptions
     public bool OpenFurnace { get; init; }
 
     /// <summary>
+    /// Gets how the client drives player-to-player trade by itself for screenshots (ADR-059; <c>CARBON_PLAYER_TRADE</c>):
+    /// <c>target</c> targets the nearest player and leaves requests on screen, <c>request</c> also asks them to trade,
+    /// <c>accept</c> accepts requests; once a trade opens, <c>request</c> and <c>accept</c> offer their first bag stacks and
+    /// some gold and lock. Every step is a real request the server checks. <see langword="null"/> when unset.
+    /// </summary>
+    public string? PlayerTradeAuto { get; init; }
+
+    /// <summary>
     /// Gets or sets the venue at which the scene opens the repair window once in the world (ADR-028;
     /// <c>CARBON_OPEN_REPAIR=blacksmith|station</c>; screenshot tool), or <see cref="RepairVenue.None"/>.
     /// </summary>
@@ -317,6 +325,7 @@ public sealed class DesktopOptions
             OpenTrader = string.Equals(get("CARBON_OPEN_TRADER"), "1", StringComparison.Ordinal),
             TradePreview = string.Equals(get("CARBON_TRADE_PREVIEW"), "basket", StringComparison.Ordinal),
             OpenFurnace = string.Equals(get("CARBON_OPEN_FURNACE"), "1", StringComparison.Ordinal),
+            PlayerTradeAuto = get("CARBON_PLAYER_TRADE") is { Length: > 0 } playerTrade ? playerTrade.Trim().ToLowerInvariant() : null,
             OpenRepair = get("CARBON_OPEN_REPAIR") switch
             {
                 "blacksmith" => RepairVenue.Blacksmith,

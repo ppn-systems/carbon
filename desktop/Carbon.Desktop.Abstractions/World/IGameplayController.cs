@@ -6,6 +6,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Maps.Building.Structures;
@@ -34,6 +35,9 @@ public interface IGameplayController
 
     /// <summary>Gets furnace smelting (ADR-053).</summary>
     IFurnaceSession Smelting { get; }
+
+    /// <summary>Gets player-to-player trade (ADR-059).</summary>
+    IPlayerTradeSession PlayerTrade { get; }
 
     /// <summary>Gets trading with village traders (ADR-025).</summary>
     ITraderSession Trading { get; }

@@ -30,7 +30,9 @@ public static class WireProtocol
     /// Enchanting panel. 15: <c>EntitySpawn.WeaponEnchantLines</c> and <c>EntityEquipmentChanged.WeaponEnchantLines</c> carry a
     /// packed enchant glow (line count in bits 0-2, dominant category in bits 4-6) instead of the bare line count; same byte,
     /// same order, new meaning (ADR-054). 16: <c>EntitySpawn</c> and <c>EntityEquipmentChanged</c> append the forge level and packed
-    /// enchant glow of each worn armour piece (head, chest, legs, feet; 8 bytes) so other players see the armour effects (ADR-055).
+    /// enchant glow of each worn armour piece (head, chest, legs, feet; 8 bytes) so other players see the armour effects (ADR-055). 17: player-to-player trade, <c>PlayerTradeRequest</c> (<c>0x40C0</c>),
+    /// <c>PlayerTradeRespond</c> (<c>0x40C1</c>), <c>PlayerTradeOffer</c> (<c>0x40C2</c>), <c>PlayerTradeCommand</c> (<c>0x40C3</c>),
+    /// <c>PlayerTradeInvite</c> (<c>0x40C8</c>) and <c>PlayerTradeStatus</c> (<c>0x40C9</c>) (ADR-059).
     /// </summary>
-    public const ushort Version = 16;
+    public const ushort Version = 17;
 }

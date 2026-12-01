@@ -20,9 +20,11 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.PlayerTrade;
 using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
@@ -82,6 +84,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly DeathSession _death;
     private readonly RepairSession _repair;
     private readonly FurnaceSession _furnace;
+    private readonly PlayerTradeSession _playerTrade;
     private readonly LocalPlayerState _local = new();
     private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
     private readonly PredictionReconciler _reconciler = new(128);
@@ -176,6 +179,9 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public IFurnaceSession Smelting => _furnace;
 
+    /// <inheritdoc/>
+    public IPlayerTradeSession PlayerTrade => _playerTrade;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MultiplayerSession"/> class.
     /// </summary>
@@ -189,6 +195,7 @@ public sealed partial class MultiplayerSession : IWorldSession
         _trading = new TraderSession(() => this.IsReady ? _tcpSession : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
         _death = new DeathSession(this.SendRespawnRequestAsync, id => _entityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
         _repair = new RepairSession(() => this.IsReady ? _tcpSession : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
+        _playerTrade = new PlayerTradeSession(() => this.IsReady ? _tcpSession : null);
         _furnace = new FurnaceSession(() => this.IsReady ? _tcpSession : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
     }
 
@@ -1148,5 +1155,7 @@ public sealed partial class MultiplayerSession : IWorldSession
             _forgeFeedbackTimer = 0f;
             _lastForgeSucceeded = false;
         }
+
+        _playerTrade.Reset();
     }
 }

@@ -184,6 +184,21 @@ internal sealed class OutboundTickBuffer
             sink.SendFurnaceStatus(furnace.ConnectionId, in snapshot);
         }
 
+        // After the slot changes and wallet syncs, so a completed trade window closes over the bag it filled (ADR-059).
+        for (int i = 0; i < batch.PlayerTradeInvites.Count; i++)
+        {
+            OutboundPlayerTradeInvite invite = batch.PlayerTradeInvites[i];
+            PlayerTradeInviteSnapshot snapshot = invite.Invite;
+            sink.SendPlayerTradeInvite(invite.ConnectionId, in snapshot);
+        }
+
+        for (int i = 0; i < batch.PlayerTradeStatuses.Count; i++)
+        {
+            OutboundPlayerTradeStatus trade = batch.PlayerTradeStatuses[i];
+            PlayerTradeStatusSnapshot snapshot = trade.Status;
+            sink.SendPlayerTradeStatus(trade.ConnectionId, in snapshot);
+        }
+
         for (int i = 0; i < batch.TraderStocks.Count; i++)
         {
             OutboundTraderStock trader = batch.TraderStocks[i];

@@ -93,6 +93,10 @@ internal sealed class GameplayHotkeyRouter
             {
                 _session.SetLockedTarget(0UL);
             }
+            else if (_state.PlayerTargets.Count > 0)
+            {
+                _state.PlayerTargets.Clear();
+            }
             else
             {
                 _hud.OpenSettings(SettingsPage.Menu);

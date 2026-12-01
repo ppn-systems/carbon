@@ -36,9 +36,16 @@ internal sealed class WorldCommandExecutor
     /// command is <see cref="OpStatus.Forbidden"/> (ADR-031).
     /// </summary>
     public WorldMutationOutcome Execute(WorldCommand command) =>
-        command.Kind != WorldCommandKind.Respawn && _handlers.IsPlayerDead(command.ConnectionId)
+        (command.Kind != WorldCommandKind.Respawn && _handlers.IsPlayerDead(command.ConnectionId)) ||
+        (IsBagCommand(command.Kind) && _handlers.IsBagFrozen(command.ConnectionId))
             ? new WorldMutationOutcome(OpStatus.Forbidden, 0)
             : this.Run(command);
+
+    /// <summary>Commands that change the bag, refused while the player's bag is frozen by an open trade (ADR-059).</summary>
+    private static bool IsBagCommand(WorldCommandKind kind) => kind is
+        WorldCommandKind.CraftRecipe or WorldCommandKind.MoveInventorySlot or WorldCommandKind.UpgradeInventoryItem or
+        WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
+        WorldCommandKind.DestroyInventoryItem or WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem;
 
     private WorldMutationOutcome Run(WorldCommand command) => command.Kind switch
     {
@@ -80,6 +87,9 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.TraderOpen or WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // Furnaces run on FurnaceService's own queue (ADR-053).
         WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer => new WorldMutationOutcome(OpStatus.Invalid, 0),
+        // Player-to-player trade runs on PlayerTradeService's own queue (ADR-059).
+        WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or
+        WorldCommandKind.PlayerTradeCommand => new WorldMutationOutcome(OpStatus.Invalid, 0),
         _ => new WorldMutationOutcome(OpStatus.Invalid, 0),
     };
 }

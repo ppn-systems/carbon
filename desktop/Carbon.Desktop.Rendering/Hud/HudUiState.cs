@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Hud.Character;
@@ -22,6 +23,7 @@ public sealed class HudUiState
 {
     private readonly List<SkillDefinition> _skillScratch = new(8);
     private TraderView? _lastTrader;
+    private PlayerTradeView? _lastPlayerTrade;
     private FurnaceView? _lastFurnace;
     private readonly RepairWindowState _repairSnapshot = new();
 
@@ -73,6 +75,41 @@ public sealed class HudUiState
     /// <summary>Gets the furnace to draw: the open one, or the last one while the window fades out.</summary>
     public FurnaceView? DisplayedFurnace => this.Furnace ?? (this.ModalTransition.IsVisible ? _lastFurnace : null);
 
+    /// <summary>Gets or sets the open player trade window's trade (ADR-059), or <see langword="null"/>.</summary>
+    public PlayerTradeView? PlayerTrade { get; set; }
+
+    /// <summary>Gets the trade to draw: the open one, or the last one while the window fades out.</summary>
+    public PlayerTradeView? DisplayedPlayerTrade => this.PlayerTrade ?? (this.ModalTransition.IsVisible ? _lastPlayerTrade : null);
+
+    /// <summary>Gets the players targeted recently (ADR-059), the focused one first; at most <see cref="PlayerTargetWidget.MaxTargets"/>.</summary>
+    public List<ulong> PlayerTargets { get; } = new(PlayerTargetWidget.MaxTargets);
+
+    /// <summary>Gets or sets the trade request shown above the minimap, or <see langword="null"/> (ADR-059).</summary>
+    public PlayerTradeInviteView? TradeInvite { get; set; }
+
+    /// <summary>Focuses <paramref name="networkId"/> in <see cref="PlayerTargets"/>, adding it (and dropping the oldest) when new.</summary>
+    /// <param name="networkId">The player's network id.</param>
+    public void FocusPlayerTarget(ulong networkId)
+    {
+        _ = this.PlayerTargets.Remove(networkId);
+        this.PlayerTargets.Insert(0, networkId);
+        if (this.PlayerTargets.Count > PlayerTargetWidget.MaxTargets)
+        {
+            this.PlayerTargets.RemoveAt(this.PlayerTargets.Count - 1);
+        }
+    }
+
+    /// <summary>Moves the focus to the next player in <see cref="PlayerTargets"/> (the focused one goes last).</summary>
+    public void CyclePlayerTarget()
+    {
+        if (this.PlayerTargets.Count > 1)
+        {
+            ulong focused = this.PlayerTargets[0];
+            this.PlayerTargets.RemoveAt(0);
+            this.PlayerTargets.Add(focused);
+        }
+    }
+
     /// <summary>Gets or sets the inventory slot index currently held/carried by the cursor, or <c>-1</c>.</summary>
     public int CarriedInventorySlot { get; set; } = -1;
 
@@ -91,7 +128,7 @@ public sealed class HudUiState
     /// <summary>Gets whether any full-screen modal (Player Window, Forge, Settings, Trader, Repair or World Map) is open.</summary>
     public bool HasActiveModal =>
         this.ShowPlayerModal || this.ShowForgeModal || this.ShowSettingsModal || this.ShowWorldMapModal || this.Trader is not null || this.Repair.IsOpen ||
-        this.Furnace is not null;
+        this.Furnace is not null || this.PlayerTrade is not null;
 
     /// <summary>Gets the open/close animation of the full-screen modals (drawn only; input uses <see cref="HasActiveModal"/>).</summary>
     public ModalTransition ModalTransition { get; } = new();
@@ -115,6 +152,7 @@ public sealed class HudUiState
         : this.Trader is not null ? HudModalKind.Trade
         : this.Repair.IsOpen ? HudModalKind.Repair
         : this.Furnace is not null ? HudModalKind.Furnace
+        : this.PlayerTrade is not null ? HudModalKind.PlayerTrade
         : this.ShowForgeModal ? HudModalKind.Forge
         : this.ShowWorldMapModal ? HudModalKind.WorldMap
         : HudModalKind.None;
@@ -135,6 +173,11 @@ public sealed class HudUiState
             if (this.Furnace is not null)
             {
                 _lastFurnace = this.Furnace;
+            }
+
+            if (this.PlayerTrade is not null)
+            {
+                _lastPlayerTrade = this.PlayerTrade;
             }
 
             // The live repair state changes every frame it is drawn (BuildPlan), so copy its display fields each open frame.
@@ -184,6 +227,7 @@ public sealed class HudUiState
         this.Trader = null;
         this.Furnace = null;
         this.FurnaceDragSlot = -1;
+        this.PlayerTrade = null;
         this.Repair.Close();
         this.ShowPlayerModal = true;
         this.ActivePlayerTab = tab;
@@ -211,6 +255,7 @@ public sealed class HudUiState
         this.ShowWorldMapModal = false;
         this.WorldMap.OnClosed();
         this.Trader = null;
+        this.PlayerTrade = null;
         this.Repair.Close();
         if (!keepSettings)
         {

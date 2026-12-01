@@ -81,6 +81,7 @@ public sealed partial class AuthoritativeWorld
         _commands.FailAll(OpStatus.Conflict);
         _trade.FailPendingCommands();
         _furnaces.FailPendingCommands();
+        _playerTrade.FailPendingCommands();
     }
 
     /// <summary>

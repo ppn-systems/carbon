@@ -91,6 +91,18 @@ internal enum WorldCommandKind : byte
     /// </summary>
     FurnaceTransfer = 51,
 
+    /// <summary>Ask a player to trade: TileX/TileY the target's network id (ADR-059; PlayerTradeService queue).</summary>
+    PlayerTradeRequest = 60,
+
+    /// <summary>Answer a trade request: TileX/TileY the requester's network id, Arg0 1 = accept (ADR-059).</summary>
+    PlayerTradeRespond = 61,
+
+    /// <summary>Replace an offer: TileX/TileY the trade id, the lines in <see cref="WorldCommand.Payload"/> (ADR-059).</summary>
+    PlayerTradeOffer = 62,
+
+    /// <summary>Lock, unlock, confirm or cancel: TileX/TileY the trade id, Arg0 the action, Arg2 the revision (ADR-059).</summary>
+    PlayerTradeCommand = 63,
+
     /// <summary>Allocate character points (<c>Arg0</c> = <c>PointAllocationKind</c>, <c>Arg1</c> = target id, <c>Arg2</c> = amount).</summary>
     AllocateCharacterPoint = 30,
 

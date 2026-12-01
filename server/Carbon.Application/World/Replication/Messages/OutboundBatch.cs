@@ -50,6 +50,12 @@ internal sealed class OutboundBatch
     /// <summary>Gets the furnace windows to update (ADR-053).</summary>
     public List<OutboundFurnaceStatus> FurnaceStatuses { get; } = new(8);
 
+    /// <summary>Gets the trade requests to deliver (ADR-059).</summary>
+    public List<OutboundPlayerTradeInvite> PlayerTradeInvites { get; } = new(4);
+
+    /// <summary>Gets the trade windows to update (ADR-059).</summary>
+    public List<OutboundPlayerTradeStatus> PlayerTradeStatuses { get; } = new(8);
+
     public OutboundColumnBuffer<ushort> TraderItemIds { get; } = new(32);
 
     public OutboundColumnBuffer<int> TraderUnitPrices { get; } = new(32);
@@ -83,6 +89,8 @@ internal sealed class OutboundBatch
         this.CombatHits.Clear();
         this.SlotChanges.Clear();
         this.FurnaceStatuses.Clear();
+        this.PlayerTradeInvites.Clear();
+        this.PlayerTradeStatuses.Clear();
         this.DurabilityAlerts.Clear();
         this.PropChanges.Clear();
         this.StructureChanges.Clear();

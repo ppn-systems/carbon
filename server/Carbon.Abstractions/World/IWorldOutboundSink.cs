@@ -13,6 +13,7 @@ public interface IWorldOutboundSink :
     IStatusEffectSink,
     IPlayerStateSink,
     ICommerceOutboundSink,
-    IFurnaceOutboundSink
+    IFurnaceOutboundSink,
+    IPlayerTradeOutboundSink
 {
 }

@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Fonts;
@@ -11,6 +12,7 @@ using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.Hud.Minimap;
+using Carbon.Desktop.Rendering.Hud.PlayerTrade;
 using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Hud.Trade;
@@ -37,6 +39,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly HudModalRenderDispatch _modalDispatch;
     private readonly IVectorArtStore? _art;
     private readonly MonsterTargetWidget _targetWidget = new();
+    private readonly RemoteEntityView[] _playerTargets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
+    private int _playerTargetCount;
     private readonly MinimapRadarWidget _minimap;
     private readonly WorldMapModalWidget _worldMap;
     private readonly DayNightClockWidget _clock = new();
@@ -652,6 +656,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _resources.EnsureReady();
         _resources.ReloadFontIfLanguageChanged();
         _targetWidget.UpdateTarget(world, feedback, aimedWorldPos);
+        _playerTargetCount = PlayerTargetWidget.Resolve(world, _state.PlayerTargets, _playerTargets);
 
         _state.StepModalTransition(frameDt);
         Matrix4x4 screenProj = Matrix4x4.CreateOrthographicOffCenter(0f, windowWidth / _resources.UiScale.Scale, windowHeight / _resources.UiScale.Scale, 0f, -1f, 1f);
@@ -771,6 +776,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.TargetFrame:
                 _targetWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth);
                 break;
+            case HudElement.PlayerTargetFrame:
+                PlayerTargetWidget.DrawSkin(spriteBatch, _resources.UiSkin, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse);
+                break;
+            case HudElement.TradeInvite:
+                if (_state.TradeInvite is not null)
+                {
+                    TradeInviteWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, f.BackgroundMouse);
+                }
+
+                break;
             case HudElement.Clock:
                 _clock.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
                 break;
@@ -828,6 +843,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.TargetFrame:
                 _targetWidget.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, _animTime);
                 break;
+            case HudElement.PlayerTargetFrame:
+                PlayerTargetWidget.DrawGeometry(_resources.GeometryBatch, _playerTargets.AsSpan(0, _playerTargetCount));
+                break;
+            case HudElement.TradeInvite:
+                if (_state.TradeInvite is PlayerTradeInviteView inviteGeometry)
+                {
+                    TradeInviteWidget.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, inviteGeometry, DateTimeOffset.UtcNow);
+                }
+
+                break;
             case HudElement.Clock:
                 _clock.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
                 break;
@@ -881,6 +906,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         {
             case HudElement.TargetFrame:
                 _targetWidget.DrawText(spriteBatch, f.Fonts, _art, f.ViewportWidth);
+                break;
+            case HudElement.PlayerTargetFrame:
+                PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse);
+                break;
+            case HudElement.TradeInvite:
+                if (_state.TradeInvite is PlayerTradeInviteView inviteText)
+                {
+                    TradeInviteWidget.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, inviteText, DateTimeOffset.UtcNow);
+                }
+
                 break;
             case HudElement.Clock:
                 _clock.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);

@@ -1,0 +1,46 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Threading.Tasks;
+using Carbon.Contracts.Items;
+
+namespace Carbon.Abstractions.World;
+
+/// <summary>
+/// Player-to-player trade (ADR-059): requests, answers, offers and the Lock / Confirm / Cancel buttons. Each request is
+/// queued and runs on the next world tick (ADR-017); the trade state it leaves goes to both players as a
+/// <c>PlayerTradeStatus</c>, so the outcome here only says whether the request was taken (<c>Ok</c>, with the
+/// <c>PlayerTradeResult</c> in <see cref="WorldMutationOutcome.Revision"/>), or refused by the queue itself.
+/// </summary>
+public interface IWorldPlayerTradeService
+{
+    /// <summary>Queues asking the player <paramref name="targetNetworkId"/> to trade.</summary>
+    /// <param name="connectionId">Requesting player connection.</param>
+    /// <param name="targetNetworkId">Network id of the player to trade with.</param>
+    /// <returns>The outcome.</returns>
+    ValueTask<WorldMutationOutcome> SubmitTradeRequestAsync(ulong connectionId, ulong targetNetworkId);
+
+    /// <summary>Queues accepting or declining the request of <paramref name="requesterNetworkId"/>.</summary>
+    /// <param name="connectionId">Answering player connection.</param>
+    /// <param name="requesterNetworkId">Network id of the requesting player.</param>
+    /// <param name="accept">Whether to accept.</param>
+    /// <returns>The outcome.</returns>
+    ValueTask<WorldMutationOutcome> SubmitTradeRespondAsync(ulong connectionId, ulong requesterNetworkId, bool accept);
+
+    /// <summary>Queues replacing the player's whole offer in trade <paramref name="sessionId"/>.</summary>
+    /// <param name="connectionId">Offering player connection.</param>
+    /// <param name="sessionId">The trade.</param>
+    /// <param name="gold">Gold offered.</param>
+    /// <param name="bagSlots">Bag slot per line.</param>
+    /// <param name="itemIds">Expected item per line.</param>
+    /// <param name="quantities">Units per line.</param>
+    /// <returns>The outcome.</returns>
+    ValueTask<WorldMutationOutcome> SubmitTradeOfferAsync(ulong connectionId, uint sessionId, long gold, ushort[] bagSlots, ushort[] itemIds, ushort[] quantities);
+
+    /// <summary>Queues a Lock, Unlock, Confirm or Cancel press in trade <paramref name="sessionId"/>.</summary>
+    /// <param name="connectionId">Player connection.</param>
+    /// <param name="sessionId">The trade.</param>
+    /// <param name="action">The button.</param>
+    /// <param name="revision">The offer revision the window showed.</param>
+    /// <returns>The outcome.</returns>
+    ValueTask<WorldMutationOutcome> SubmitTradeCommandAsync(ulong connectionId, uint sessionId, PlayerTradeAction action, uint revision);
+}

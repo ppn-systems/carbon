@@ -109,6 +109,14 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite)
+    {
+    }
+
+    public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status)
+    {
+    }
+
     public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level)
     {
     }
