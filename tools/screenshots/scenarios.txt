@@ -174,3 +174,7 @@ body_downed_female | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI
 # --- creator with race, body type and option rows (ADR-042): the male and the female human body ---
 creator_male       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=characters CARBON_CHARACTER_BODY=male
 creator_female     | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=characters CARBON_CHARACTER_BODY=female
+
+# --- furnace smelting (ADR-053): the window over a burning furnace with the ore ladder in the bag, and the lit furnace at night ---
+furnace_window     | CARBON_DEBUG_FURNACE=1 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=102x20,6x14,248x6,250x4,252x2,254x5,105x12,256x10,4x15,247x3,249x2,251x2,253x1,255x2 | CARBON_OPEN_FURNACE=1 CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=414,136
+furnace_night      | CARBON_DEBUG_FURNACE=1 CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high

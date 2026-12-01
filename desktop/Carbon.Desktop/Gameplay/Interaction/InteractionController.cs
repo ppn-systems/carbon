@@ -97,6 +97,7 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge => openForge(),
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
+            InteractionKind.Furnace => _session.Smelting.TryOpen(target.TileX, target.TileY),
             InteractionKind.None => false,
             _ => false,
         };
@@ -170,6 +171,10 @@ internal sealed class InteractionController(IWorldSession session)
                 else if (!doorsOnly && st.Type == StructureType.ForgeAnvil)
                 {
                     output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Forge, centre, 0UL, x, y), ForgeRadius);
+                }
+                else if (!doorsOnly && st.Type == StructureType.Furnace)
+                {
+                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Furnace, centre, 0UL, x, y), ForgeRadius);
                 }
                 else if (!doorsOnly && st.Type == StructureType.AirshipBalloon)
                 {

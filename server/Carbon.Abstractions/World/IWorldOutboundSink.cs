@@ -12,6 +12,7 @@ public interface IWorldOutboundSink :
     ICombatEventSink,
     IStatusEffectSink,
     IPlayerStateSink,
-    ICommerceOutboundSink
+    ICommerceOutboundSink,
+    IFurnaceOutboundSink
 {
 }

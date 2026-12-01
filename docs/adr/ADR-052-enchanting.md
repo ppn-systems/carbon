@@ -2,7 +2,7 @@
 
 - **Date**: 2026-12-01
 - **Status**: Accepted
-- **Amends**: [ADR-039](ADR-039-no-save-compatibility-before-release.md) (`WireProtocol.Version = 13`)
+- **Amends**: [ADR-039](ADR-039-no-save-compatibility-before-release.md) (`WireProtocol.Version = 14`)
 - **Related**: [ADR-024](ADR-024-forge-enhancement-outcomes.md) (Forge +N), [ADR-026](ADR-026-server-secret-gameplay-entropy.md) (secret roll keys), [ADR-028](ADR-028-material-repair-per-item.md) (repair)
 - **Scope**: `contracts/`, `engine/Carbon.Items`, `engine/Carbon.Economy`, `server/`, `desktop/`, `resources/`, `tests/`
 
@@ -64,7 +64,7 @@ so an XP-priced table would compete with levelling. The only per-item progressio
 
 - **D8 — Storage.** `ItemSlot.Enchantments` is an unmanaged `ItemEnchantments(ulong PackedLines, byte AppliedCount)`:
   up to 4 × (enchant id, rank) and the enchant counter, 9 bytes, no heap. An enchanted item never stacks.
-- **D9 — Wire (`WireProtocol.Version = 13`).** `InventorySlotItem` and `InventorySlotChanged` add `EnchantLines`
+- **D9 — Wire (`WireProtocol.Version = 14`).** `InventorySlotItem` and `InventorySlotChanged` add `EnchantLines`
   (`ulong`) and `EnchantCount`; `EntitySpawn` and `EntityEquipmentChanged` add `WeaponEnchantLines` (line count of the
   held weapon or dropped item, for the glint). New `EnchantItemRequest` (`0x40B8`, C2S: slot, expected item, action,
   scroll, line) and `EnchantItemResult` (`0x40B9`, S2C: status, `EnchantError`, slot, action, line, enchant id, rank).
@@ -92,10 +92,9 @@ so an XP-priced table would compete with levelling. The only per-item progressio
 
 ## Consequences
 
-- Wire 13: clients and servers before ADR-052 refuse each other at login (ADR-039). The smelting furnace
-  ([ADR-053](ADR-053-smelting-furnace.md), open in parallel) also bumps the wire version; whichever merges second takes
-  the next free number (14) and records it here. Opcodes `0x40B8–0x40BF` and item ids 259–264 were chosen to stay clear
-  of the furnace's `0x40B0–0x40B7` and 247–258.
+- Wire 14: clients and servers before ADR-052 refuse each other at login (ADR-039). The smelting furnace
+  ([ADR-053](ADR-053-smelting-furnace.md)) merged first and took wire 13, so enchanting takes 14. Opcodes
+  `0x40B8–0x40BF`, item ids 259–264 and recipe ids 85–90 sit after the furnace's `0x40B0–0x40B7`, 247–258 and 77–84.
 - New items: `arcane_dust` (259), `enchant_scroll_minor` (260), `enchant_scroll_greater` (261),
   `enchant_scroll_ancient` (262), `cleansing_scroll` (263), `reroll_scroll` (264), with alchemy recipes, elite and boss
   drops and limited Scroll Merchant stock.

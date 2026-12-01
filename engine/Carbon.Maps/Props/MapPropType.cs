@@ -88,7 +88,8 @@ public enum MapPropType : byte
     CoalDeposit = 14,
 
     /// <summary>
-    /// Silver ore outcrop with bright blue-grey metallic sheen (Frozen Tundra, Red Mesa).
+    /// Silverthorn ore outcrop: pale blue-white spines of metal in grey rock (Frozen Tundra, Alpine Peaks). Drops
+    /// <c>silverthorn_ore</c> and needs a tier 3 pickaxe (ADR-053).
     /// </summary>
     SilverVein = 15,
 
@@ -148,4 +149,16 @@ public enum MapPropType : byte
     /// A fallen branch lying on the ground, gathered by hand (spawn clearing starter forage).
     /// </summary>
     FallenBranch = 26,
+
+    /// <summary>
+    /// Emberite ore outcrop: black basalt split by glowing ember-red seams (Volcanic Ashland, Red Mesa). Needs a tier 4
+    /// pickaxe (ADR-053).
+    /// </summary>
+    EmberiteVein = 27,
+
+    /// <summary>
+    /// Starfall ore: a rare fallen-star rock of violet glass and pale light, only in the endgame band (2500+ tiles out)
+    /// of any land biome. Needs a tier 5 pickaxe (ADR-053).
+    /// </summary>
+    StarfallVein = 28,
 }

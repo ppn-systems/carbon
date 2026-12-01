@@ -81,7 +81,7 @@ public static class RoomRoleClassifier
                     {
                         bedCount++;
                     }
-                    else if (structure.Type is StructureType.Workbench or StructureType.ForgeAnvil)
+                    else if (structure.Type is StructureType.Workbench or StructureType.ForgeAnvil or StructureType.Furnace)
                     {
                         stationCount++;
                     }

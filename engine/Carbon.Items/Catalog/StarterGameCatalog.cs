@@ -26,8 +26,11 @@ public static class StarterGameCatalog
     /// <summary>Stone mined from boulders and mountain rock.</summary>
     public const uint StoneChunk = 5;
 
-    /// <summary>Raw iron/copper/silver ore mined from mineral veins.</summary>
+    /// <summary>Raw iron ore mined from iron veins.</summary>
     public const uint IronOre = 6;
+
+    /// <summary>Iron ingot smelted from iron ore in a furnace (ADR-053).</summary>
+    public const uint IronIngot = 104;
 
     /// <summary>Refined mana crystal harvested from crystalline deposits.</summary>
     public const uint ManaCrystal = 7;

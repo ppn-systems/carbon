@@ -55,4 +55,7 @@ public static class GameplayDomain
 
     /// <summary>Enchant harvest yield roll: extra drop or rare find (ADR-052).</summary>
     public const ulong EnchantYield = 0x444C594E455F4B47UL; // "GK_ENYLD"
+
+    /// <summary>Bonus rough gem a mined gold vein may drop (ADR-053).</summary>
+    public const ulong VeinBonus = 0x534E4F42565F4B47UL; // "GK_VBONS"
 }

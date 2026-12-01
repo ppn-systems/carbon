@@ -16,7 +16,7 @@ namespace Carbon.Contracts.Tests;
 public sealed class EnchantPacketTests
 {
     [Fact]
-    public void WireProtocol_Version_Is13() => Assert.Equal((ushort)13, WireProtocol.Version);
+    public void WireProtocol_Version_Is14() => Assert.Equal((ushort)14, WireProtocol.Version);
 
     [Fact]
     public void EnchantItemRequest_CarriesNoPriceOrOutcome_AndRoundTrips()

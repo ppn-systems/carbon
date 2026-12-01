@@ -80,6 +80,7 @@ public sealed partial class AuthoritativeWorld
     {
         _commands.FailAll(OpStatus.Conflict);
         _trade.FailPendingCommands();
+        _furnaces.FailPendingCommands();
     }
 
     /// <summary>
@@ -713,6 +714,17 @@ public sealed partial class AuthoritativeWorld
         if (this.IsWithinInteractRangeLocked(state.Entity, aimTx, aimTy))
         {
             _ = this.PlaceBlueprintLocked(state, aimTx, aimTy, structureType, StructureRotation.North);
+        }
+    }
+
+    /// <summary>Sends a furnace whose lit state changed to the players near it (ADR-053). Call under the world lock.</summary>
+    private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated)
+    {
+        _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+        (int offset, int count) = this.AppendTileRecipientsLocked(tileX, tileY);
+        if (count > 0)
+        {
+            _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(offset, count, tileX, tileY, (byte)updated.Type, (byte)updated.DoorState));
         }
     }
 

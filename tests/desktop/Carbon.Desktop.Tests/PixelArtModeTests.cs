@@ -46,32 +46,31 @@ public sealed class PixelArtModeTests
     [Theory]
     [InlineData(12.37f, -5.02f, 1.95f)]
     [InlineData(-400.6f, 311.9f, 0.75f)]
-    public void CameraSnap_Off_TranslationUnchanged(float x, float y, float zoom)
+    public void CameraSnap_ScaleOne_TranslationUnchanged(float x, float y, float zoom)
     {
         Vector2 position = new(x, y);
 
         PixelCameraSnap.SnapPosition(position, zoom, pixelScale: 1).Should().Be(position);
-        PixelArtPolicy.Resolve(enabled: false, choice: 3, windowHeight: 1080).Should().Be(1, "pixel mode off renders at full resolution");
     }
 
     [Fact]
-    public void UiSettings_PixelArtMode_DefaultsTrue_AndRoundTrips()
+    public void UiSettings_LegacyPixelKeys_AreIgnored_AndPixelModeStaysOn()
     {
-        new UiSettings().PixelArtMode.Should().BeTrue("pixel art is on by default (ADR-051)");
-        new UiSettings().PixelScaleChoice.Should().BeNull("the scale is auto by default");
-
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            new UiSettings { PixelArtMode = false, PixelScaleChoice = 4 }.Save(path);
-
-            string text = File.ReadAllText(path);
-            text.Should().Contain("pixel_art = false");
-            text.Should().Contain("pixel_scale = 4");
+            File.WriteAllText(path, "[display]\nshow_minimap = false\npixel_art = false\npixel_scale = 4\n");
 
             UiSettings loaded = UiSettings.LoadOrDefault(path);
-            loaded.PixelArtMode.Should().BeFalse();
-            loaded.PixelScaleChoice.Should().Be(4);
+            loaded.ShowMinimap.Should().BeFalse("other keys in an old file still load");
+
+            loaded.Save(path);
+            string text = File.ReadAllText(path);
+            text.Should().NotContain("pixel_art");
+            text.Should().NotContain("pixel_scale");
+
+            // Pixel mode has no setting any more: the scale is always the Auto one (ADR-051).
+            PixelArtPolicy.AutoScale(1080).Should().BeGreaterThan(1);
         }
         finally
         {

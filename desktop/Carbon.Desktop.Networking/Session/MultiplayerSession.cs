@@ -20,8 +20,10 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.World;
@@ -79,6 +81,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly TraderSession _trading;
     private readonly DeathSession _death;
     private readonly RepairSession _repair;
+    private readonly FurnaceSession _furnace;
     private readonly LocalPlayerState _local = new();
     private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
     private readonly PredictionReconciler _reconciler = new(128);
@@ -170,6 +173,9 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public IRepairSession Repair => _repair;
 
+    /// <inheritdoc/>
+    public IFurnaceSession Smelting => _furnace;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MultiplayerSession"/> class.
     /// </summary>
@@ -183,6 +189,7 @@ public sealed partial class MultiplayerSession : IWorldSession
         _trading = new TraderSession(() => this.IsReady ? _tcpSession : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
         _death = new DeathSession(this.SendRespawnRequestAsync, id => _entityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
         _repair = new RepairSession(() => this.IsReady ? _tcpSession : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
+        _furnace = new FurnaceSession(() => this.IsReady ? _tcpSession : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
     }
 
     /// <inheritdoc/>

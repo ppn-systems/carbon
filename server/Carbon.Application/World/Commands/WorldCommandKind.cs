@@ -82,6 +82,15 @@ internal enum WorldCommandKind : byte
     /// <summary>Buy a whole cart from a trader, all or nothing (ADR-025 D18; lines in <see cref="WorldCommand.Payload"/>).</summary>
     TraderBuyBatch = 44,
 
+    /// <summary>Open or close a furnace window: TileX/TileY the furnace, Arg0 1 = open (ADR-053; FurnaceService queue).</summary>
+    FurnaceOpen = 50,
+
+    /// <summary>
+    /// Move items between the bag and a furnace slot: TileX/TileY the furnace, Arg0 the slot (bit 8 = take), Arg1 the bag
+    /// slot, Arg2 the quantity (low 16 bits) and the expected item id (high 16 bits) (ADR-053; FurnaceService queue).
+    /// </summary>
+    FurnaceTransfer = 51,
+
     /// <summary>Allocate character points (<c>Arg0</c> = <c>PointAllocationKind</c>, <c>Arg1</c> = target id, <c>Arg2</c> = amount).</summary>
     AllocateCharacterPoint = 30,
 

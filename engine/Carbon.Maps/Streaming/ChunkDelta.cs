@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -29,6 +30,7 @@ public sealed class ChunkDelta
     private readonly Dictionary<int, StructureTile> _structures = new();
     private readonly Dictionary<int, ConstructionSite> _sites = new();
     private readonly Dictionary<int, StructureRecord> _records = new();
+    private readonly Dictionary<int, FurnaceState> _furnaces = new();
     private readonly ReadOnlyDictionary<int, MapTile> _tilesView;
     private readonly ReadOnlyDictionary<int, PropDestructibility> _propStatesView;
     private readonly ReadOnlyDictionary<int, StructureTile> _structuresView;
@@ -86,7 +88,38 @@ public sealed class ChunkDelta
 
     /// <summary>Gets a value indicating whether the delta holds no changes.</summary>
     public bool IsEmpty => _tiles.Count == 0 && _propStates.Count == 0 && _structures.Count == 0 && _sites.Count == 0 && _records.Count == 0 &&
-        _planted.Count == 0 && _noRoof.Count == 0;
+        _planted.Count == 0 && _noRoof.Count == 0 && _furnaces.Count == 0;
+
+    /// <summary>
+    /// Gets the contents of the furnaces standing in this chunk (ADR-053), keyed by local tile index. Server-side state:
+    /// it is persisted with the delta but never replicated in chunk packets, and changing it does not bump
+    /// <see cref="Revision"/>.
+    /// </summary>
+    public IReadOnlyDictionary<int, FurnaceState> Furnaces => _furnaces;
+
+    /// <summary>Gets the furnace contents on a tile.</summary>
+    /// <param name="localX">Local tile X.</param>
+    /// <param name="localY">Local tile Y.</param>
+    /// <param name="state">The contents, when the tile holds any.</param>
+    /// <returns><see langword="true"/> when the furnace on the tile holds anything.</returns>
+    public bool TryGetFurnace(int localX, int localY, out FurnaceState state) => _furnaces.TryGetValue(ToLocalIndex(localX, localY), out state);
+
+    /// <summary>Stores the furnace contents on a tile; an empty furnace is dropped. Does not bump <see cref="Revision"/>.</summary>
+    /// <param name="localX">Local tile X.</param>
+    /// <param name="localY">Local tile Y.</param>
+    /// <param name="state">The contents.</param>
+    public void SetFurnace(int localX, int localY, in FurnaceState state)
+    {
+        int key = ToLocalIndex(localX, localY);
+        if (state.IsEmpty)
+        {
+            _ = _furnaces.Remove(key);
+        }
+        else
+        {
+            _furnaces[key] = state;
+        }
+    }
 
     /// <summary>
     /// Gets the trees players planted on tiles that had no prop (ADR-040 D1), keyed by local tile index. They are added to
@@ -396,6 +429,14 @@ public sealed class ChunkDelta
             _ = migrated._noRoof.Add(key);
         }
 
+        foreach (KeyValuePair<int, FurnaceState> kvp in _furnaces)
+        {
+            if (migrated._structures.ContainsKey(kvp.Key))
+            {
+                migrated._furnaces[kvp.Key] = kvp.Value;
+            }
+        }
+
         migrated.Revision = this.Revision + 1;
         return migrated;
     }
@@ -417,6 +458,8 @@ public sealed class ChunkDelta
     internal Dictionary<int, ConstructionSite> RawSites => _sites;
 
     internal Dictionary<int, StructureRecord> RawRecords => _records;
+
+    internal Dictionary<int, FurnaceState> RawFurnaces => _furnaces;
 
     internal static ChunkDelta CreateDeserialized(int chunkX, int chunkY, ushort generatorVersion) =>
         new(chunkX, chunkY) { GeneratorVersion = generatorVersion };

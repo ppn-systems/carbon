@@ -1,0 +1,439 @@
+{
+  "schemaVersion": 1,
+  "itemId": 252,
+  "id": "starfall_ore",
+  "displayName": "Starfall Ore",
+  "tier": 6,
+  "categoryLabel": "Mythic Ore",
+  "accentColor": "#A78BFA",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -8.01,
+          -1.37
+        ],
+        [
+          -5.04,
+          -6.87
+        ],
+        [
+          0.92,
+          -8.24
+        ],
+        [
+          6.18,
+          -5.72
+        ],
+        [
+          8.7,
+          -0.23
+        ],
+        [
+          7.33,
+          5.72
+        ],
+        [
+          1.83,
+          8.24
+        ],
+        [
+          -4.81,
+          7.78
+        ],
+        [
+          -8.7,
+          4.12
+        ]
+      ],
+      "color": "#3B3358",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          7.23,
+          -2.04
+        ],
+        [
+          8.09,
+          -0.17
+        ],
+        [
+          6.83,
+          5.32
+        ],
+        [
+          1.73,
+          7.66
+        ],
+        [
+          -2.19,
+          7.39
+        ]
+      ],
+      "color": "#1F1A33"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.18,
+          -1.11
+        ],
+        [
+          -4.46,
+          -6.12
+        ],
+        [
+          0.81,
+          -7.34
+        ],
+        [
+          3.19,
+          -6.2
+        ],
+        [
+          -7.28,
+          4.28
+        ],
+        [
+          -7.8,
+          3.79
+        ]
+      ],
+      "color": "#6F6596"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.95,
+          -1.59
+        ],
+        [
+          -2.79,
+          -0.27
+        ],
+        [
+          -5.05,
+          -0.97
+        ],
+        [
+          -5.46,
+          -2.99
+        ],
+        [
+          -3.62,
+          -4.3
+        ],
+        [
+          -1.36,
+          -3.61
+        ]
+      ],
+      "color": "#A78BFA",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.33,
+          -1.74
+        ],
+        [
+          -2.85,
+          -0.65
+        ],
+        [
+          -3.63,
+          -0.89
+        ],
+        [
+          -1.58,
+          -2.94
+        ]
+      ],
+      "color": "#5B21B6"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.5,
+          -1.22
+        ],
+        [
+          -4.7,
+          -1.29
+        ],
+        [
+          -5.01,
+          -2.82
+        ],
+        [
+          -3.55,
+          -3.86
+        ],
+        [
+          -2.27,
+          -3.46
+        ]
+      ],
+      "color": "#EDE9FE"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.95,
+          1.83
+        ],
+        [
+          4.81,
+          3.51
+        ],
+        [
+          2.52,
+          3.51
+        ],
+        [
+          1.37,
+          1.83
+        ],
+        [
+          2.52,
+          0.15
+        ],
+        [
+          4.81,
+          0.15
+        ]
+      ],
+      "color": "#A78BFA",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.54,
+          1.83
+        ],
+        [
+          4.62,
+          3.17
+        ],
+        [
+          3.24,
+          3.17
+        ],
+        [
+          5.15,
+          1.26
+        ]
+      ],
+      "color": "#5B21B6"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.5,
+          2.77
+        ],
+        [
+          1.85,
+          1.83
+        ],
+        [
+          2.74,
+          0.55
+        ],
+        [
+          4.59,
+          0.55
+        ],
+        [
+          4.65,
+          0.63
+        ]
+      ],
+      "color": "#EDE9FE"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.68,
+          5.27
+        ],
+        [
+          -2.06,
+          5.94
+        ],
+        [
+          -3.45,
+          5.27
+        ],
+        [
+          -3.45,
+          3.9
+        ],
+        [
+          -2.06,
+          3.22
+        ],
+        [
+          -0.68,
+          3.9
+        ]
+      ],
+      "color": "#A78BFA",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.02,
+          5.05
+        ],
+        [
+          -2.06,
+          5.56
+        ],
+        [
+          -2.31,
+          5.44
+        ],
+        [
+          -1.02,
+          4.14
+        ]
+      ],
+      "color": "#5B21B6"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.77,
+          5.15
+        ],
+        [
+          -3.04,
+          5.01
+        ],
+        [
+          -3.04,
+          4.14
+        ],
+        [
+          -2.06,
+          3.66
+        ],
+        [
+          -1.55,
+          3.91
+        ]
+      ],
+      "color": "#EDE9FE"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.89,
+      "y": -3.09,
+      "rx": 0.46,
+      "ry": 0.46,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.4,
+          -6.4
+        ],
+        [
+          5.9,
+          -5.2
+        ],
+        [
+          5.4,
+          -4.0
+        ],
+        [
+          4.9,
+          -5.2
+        ]
+      ],
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.2,
+          -5.2
+        ],
+        [
+          5.4,
+          -5.7
+        ],
+        [
+          6.6,
+          -5.2
+        ],
+        [
+          5.4,
+          -4.7
+        ]
+      ],
+      "color": "#FFFFFF"
+    }
+  ]
+}

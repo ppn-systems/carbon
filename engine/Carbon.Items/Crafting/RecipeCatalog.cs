@@ -11,6 +11,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
+using Carbon.Items.Smelting;
 
 namespace Carbon.Items.Crafting;
 
@@ -23,11 +24,15 @@ public sealed class RecipeCatalog
     private readonly DefinitionRegistry<uint, CraftingRecipe> _byId;
     private readonly FrozenDictionary<string, CraftingRecipe> _byCode;
 
-    private RecipeCatalog(DefinitionRegistry<uint, CraftingRecipe> byId, FrozenDictionary<string, CraftingRecipe> byCode)
+    private RecipeCatalog(DefinitionRegistry<uint, CraftingRecipe> byId, FrozenDictionary<string, CraftingRecipe> byCode, SmeltingTable smelting)
     {
         _byId = byId;
         _byCode = byCode;
+        this.Smelting = smelting;
     }
+
+    /// <summary>Gets the furnace recipes and fuels compiled from the same document (ADR-053).</summary>
+    public SmeltingTable Smelting { get; }
 
     /// <summary>Gets every recipe in file order.</summary>
     public ReadOnlySpan<CraftingRecipe> All => _byId.All;
@@ -60,7 +65,7 @@ public sealed class RecipeCatalog
             throw new InvalidDataException($"recipes.json is malformed: {ex.Message}", ex);
         }
 
-        return Compile(document?.Recipes ?? throw new InvalidDataException("recipes.json is empty."), items);
+        return Compile(document?.Recipes ?? throw new InvalidDataException("recipes.json is empty."), items, document.Fuels);
     }
 
     /// <summary>
@@ -68,9 +73,10 @@ public sealed class RecipeCatalog
     /// </summary>
     /// <param name="definitions">Recipe definitions.</param>
     /// <param name="items">Item catalog used to resolve item codes.</param>
+    /// <param name="fuels">Furnace fuels (ADR-053); none when omitted.</param>
     /// <returns>The compiled catalog.</returns>
     /// <exception cref="InvalidDataException">Thrown when a definition is invalid.</exception>
-    public static RecipeCatalog Compile(IReadOnlyList<RecipeDefinition> definitions, ItemCatalog items)
+    public static RecipeCatalog Compile(IReadOnlyList<RecipeDefinition> definitions, ItemCatalog items, IReadOnlyList<FuelDefinition>? fuels = null)
     {
         ArgumentNullException.ThrowIfNull(definitions);
         ArgumentNullException.ThrowIfNull(items);
@@ -148,7 +154,7 @@ public sealed class RecipeCatalog
             throw new InvalidDataException(ex.Message, ex);
         }
 
-        return new RecipeCatalog(registry, byCode.ToFrozenDictionary(StringComparer.Ordinal));
+        return new RecipeCatalog(registry, byCode.ToFrozenDictionary(StringComparer.Ordinal), SmeltingTable.Compile(definitions, fuels ?? [], items));
     }
 
     /// <summary>

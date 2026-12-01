@@ -136,5 +136,11 @@ public enum StructureType : byte
     /// <summary>
     /// Anchored hot-air balloon / airship portal linking Skyhaven and world zones (ADR-050).
     /// </summary>
-    AirshipBalloon = 25
+    AirshipBalloon = 25,
+
+    /// <summary>
+    /// Stone smelting furnace: input, fuel and output slots that smelt ore into ingots over time (ADR-053). Lit while
+    /// smelting; the lit state travels in <see cref="StructureTile.DoorState"/> (<see cref="DoorState.Open"/>).
+    /// </summary>
+    Furnace = 26
 }
