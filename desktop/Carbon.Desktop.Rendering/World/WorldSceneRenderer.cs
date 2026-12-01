@@ -19,6 +19,7 @@ using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
+using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -125,6 +126,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
     /// <summary>Gets the graphics quality preset in effect.</summary>
     public GraphicsQuality Quality { get; private set; }
+
+    /// <summary>
+    /// Gets or sets whether the world renders at a low resolution with nearest upscale and a snapped camera (ADR-051).
+    /// On by default; off restores the full-resolution ADR-041 path. Cosmetic only, and it needs the offscreen passes
+    /// (the Low preset has none).
+    /// </summary>
+    public bool PixelArtMode { get; set; } = true;
+
+    /// <summary>Gets or sets the pixel scale (<see langword="null"/> = auto, from the window height; ADR-051).</summary>
+    public int? PixelScaleChoice { get; set; }
 
     /// <summary>Gets the passes the current <see cref="Quality"/> runs.</summary>
     internal PostPassPlan Plan => _plan;
@@ -251,7 +262,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _device.SetViewport(0, 0, (uint)viewportWidth, (uint)viewportHeight);
         cameraRig.Resize(viewportWidth, viewportHeight);
         Vector4 clearColor = new(0.04f, 0.05f, 0.08f, 1.0f);
-        int pixelScale = _plan.UsesOffscreenScene ? PixelArtPolicy.AutoScale(viewportHeight) : 1;
+        int pixelScale = _plan.UsesOffscreenScene ? PixelArtPolicy.Resolve(this.PixelArtMode, this.PixelScaleChoice, viewportHeight) : 1;
 
         // Pixel-art mode: outlines and strokes in the world pass stay at least one low-res pixel wide (ADR-051).
         // Set every frame on the world batch, which only this renderer uses; scale 1 leaves the minimum at zero.
@@ -502,7 +513,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         BitmapFont? overlayFont = fontSet?.Ui ?? font;
         if (spriteBatch is not null && overlayFont is not null)
         {
-            Matrix4x4 screenProj = Matrix4x4.CreateOrthographicOffCenter(0f, viewportWidth, viewportHeight, 0f, -1f, 1f);
+            Matrix4x4 screenProj = ScreenProjection.TopLeft(viewportWidth, viewportHeight);
             // Screen-space overlays are not world geometry: the pixel-art stroke minimum (world units) does not apply.
             _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(screenProj);

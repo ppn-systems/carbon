@@ -145,6 +145,12 @@ public sealed class SceneDirector : ISceneDirector
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(spriteBatch, nameof(spriteBatch));
 
+        // A minimized or 0x0 window has no framebuffer to draw into: issue no GL work at all (Update keeps ticking).
+        if (!_context.CanRender)
+        {
+            return;
+        }
+
         // Render stack from bottom to top so modal overlays sit properly over underlying scenes
         for (int i = 0; i < _sceneStack.Count; i++)
         {
