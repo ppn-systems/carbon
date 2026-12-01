@@ -429,13 +429,13 @@
       ]
     },
     {
-      "id": "moss_treant",
+      "id": "moss_warden",
       "minLevel": 14,
       "maxLevel": 42,
       "archetypeId": 119,
-      "displayName": "Moss Treant",
-      "visualArchetype": "moss_treant",
-      "lootTableId": "moss_treant",
+      "displayName": "Moss Warden",
+      "visualArchetype": "moss_warden",
+      "lootTableId": "moss_warden",
       "radius": 12,
       "stats": { "hp": 270, "damage": 19, "armor": 22, "speed": 92 },
       "aggroRange": 180,
@@ -576,7 +576,7 @@
       "retreatRange": 100,
       "patrolRadius": 112,
       "behavior": { "role": "Ranged", "preferredRange": 175, "rangeTolerance": 30, "strafeSpeedFactor": 0.6, "strafeSwitchTicks": 36, "pack": "harpy", "assistRadius": 240, "giveUpTicks": 240, "nightAggroMultiplier": 1.25, "nightLeashMultiplier": 1.2 },
-      "preferredBiomes": [ "AlpinePeaks", "SkyAbyss" ],
+      "preferredBiomes": [ "AlpinePeaks", "FrozenTundra" ],
       "attacks": [
         { "kind": "Projectile", "requiredRank": 1, "minRange": 50, "maxRange": 230, "windupTicks": 20, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 100, "damageMultiplier": 0.8, "projectileSpeed": 400, "projectileRadius": 3, "arcHeight": 10, "projectileVisual": 5, "projectileCount": 3, "spreadDegrees": 28, "visualVfxId": 15 },
         { "kind": "Projectile", "minRange": 40, "maxRange": 230, "windupTicks": 16, "activeTicks": 1, "recoveryTicks": 12, "cooldownTicks": 44, "projectileSpeed": 400, "projectileRadius": 3, "arcHeight": 10, "projectileVisual": 5 },
