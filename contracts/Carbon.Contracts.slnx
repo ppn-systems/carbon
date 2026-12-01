@@ -5,4 +5,5 @@
   <Project Path="Carbon.Contracts.Identity/Carbon.Contracts.Identity.csproj" />
   <Project Path="Carbon.Contracts.Items/Carbon.Contracts.Items.csproj" />
   <Project Path="Carbon.Contracts.Maps/Carbon.Contracts.Maps.csproj" />
+  <Project Path="Carbon.Contracts.Social/Carbon.Contracts.Social.csproj" />
 </Solution>

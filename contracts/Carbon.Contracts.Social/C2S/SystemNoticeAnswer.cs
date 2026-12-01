@@ -1,0 +1,29 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Serialization;
+using Nalix.Codec.DataFrames;
+
+namespace Carbon.Contracts.Social.C2S;
+
+/// <summary>
+/// The player clicked Accept or Decline on a <see cref="S2C.SystemNotice"/> that offered a choice (ADR-058). The server
+/// hands the answer to the feature that made the offer; an expired or unknown offer answers
+/// <see cref="SystemNoticeKind.OfferExpired"/>.
+/// </summary>
+[Packet]
+[GenerateFormatter]
+[SerializePackable(SerializeLayout.Explicit)]
+public sealed partial class SystemNoticeAnswer : PacketBase<SystemNoticeAnswer>, IPacketStaticOpcode
+{
+    /// <inheritdoc/>
+    public static ushort StaticOpCode => SocialOpCode.SystemNoticeAnswer;
+
+    /// <summary>The offer's <see cref="S2C.SystemNotice.NoticeId"/>.</summary>
+    [SerializeOrder(0)]
+    public uint NoticeId { get; set; }
+
+    /// <summary><see langword="true"/> for Accept, <see langword="false"/> for Decline.</summary>
+    [SerializeOrder(1)]
+    public bool Accept { get; set; }
+}

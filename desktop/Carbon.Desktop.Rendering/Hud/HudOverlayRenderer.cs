@@ -3,11 +3,13 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Chat;
 using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.Hud.Minimap;
@@ -55,6 +57,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ToastFeedWidget _toasts = new();
     private readonly StatusEffectStripWidget _statusStrip = new();
     private readonly DamageVignetteWidget _vignette = new();
+    private readonly ChatPanelWidget _chat;
 
     private float _animTime;
     private bool _disposed;
@@ -82,6 +85,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         ui.Choice = this.Settings.UiScaleChoice;
         _resources = new HudResourceSet(device, ui, ownsUi);
         _state = state ?? new HudUiState();
+        _chat = new ChatPanelWidget(_state.Chat);
         _bagModal = new InventoryModalWidget(_state);
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
         _minimap = new MinimapRadarWidget(device);
@@ -181,6 +185,47 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         (mousePos, viewportWidth) = this.ToCanvas(mousePos, viewportWidth);
         return _state.IsVisible && this.Settings.ShowMinimap && !_state.HasActiveModal && MinimapRadarWidget.ContainsPoint(mousePos, viewportWidth);
     }
+
+    /// <summary>Drains pushed chat lines and advances the chat panel's idle fade (ADR-058).</summary>
+    /// <param name="session">Chat session.</param>
+    /// <param name="frameDt">Frame seconds.</param>
+    /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>
+    /// <param name="windowWidth">Window width.</param>
+    /// <param name="windowHeight">Window height.</param>
+    public void UpdateChat(IChatSession session, float frameDt, Vector2? mouseWindowPos, int windowWidth, int windowHeight)
+    {
+        (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
+        bool mouseOverHud = mouseWindowPos is not null && _state.IsVisible && !_state.HasActiveModal;
+        _chat.Update(session, frameDt, mouseOverHud ? mouse : null, width, height);
+    }
+
+    /// <summary>Handles a left click on the chat panel; returns whether the panel used it (ADR-058).</summary>
+    public bool HandleChatClick(IChatSession session, Vector2 mouseWindowPos, int windowWidth, int windowHeight)
+    {
+        if (!_state.IsVisible || _state.HasActiveModal)
+        {
+            return false;
+        }
+
+        (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos, windowWidth, windowHeight);
+        return _chat.HandleClick(session, mouse, width, height);
+    }
+
+    /// <summary>Scrolls the chat log when the wheel turns over it; returns whether it did (ADR-058).</summary>
+    public bool HandleChatScroll(int slotDelta, Vector2 mouseWindowPos, int windowWidth, int windowHeight)
+    {
+        if (!_state.IsVisible || _state.HasActiveModal)
+        {
+            return false;
+        }
+
+        (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos, windowWidth, windowHeight);
+        return _chat.HandleScroll(slotDelta, mouse, width, height);
+    }
+
+    /// <summary>Sends or runs the typed chat line (ADR-058).</summary>
+    /// <param name="session">Chat session.</param>
+    public void SubmitChat(IChatSession session) => _chat.Submit(session);
 
     /// <summary>Handles clicking the active HUD navigation banner: <c>[X]</c> stops navigation; the banner body centers the World Map on the target.</summary>
     public bool TryHandleMinimapNavigationBannerClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth)
@@ -813,6 +858,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.Chat:
+                _chat.DrawSkin(spriteBatch, _resources.UiSkin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
+                break;
             case HudElement.DeathVeil:
             case HudElement.UnderwaterVeil:
             case HudElement.OxygenBar:
@@ -870,6 +918,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Toasts:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
+            case HudElement.Chat:
             default:
                 break;
         }
@@ -926,6 +975,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.OxygenBar:
                 WaterView breath = f.World.LocalWater;
                 _oxygenBar.DrawText(spriteBatch, f.Fonts.Ui, in breath, f.ViewportWidth, f.ViewportHeight);
+                break;
+            case HudElement.Chat:
+                _chat.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
                 break;
             case HudElement.DeathVeil:
             case HudElement.DeathScreen:

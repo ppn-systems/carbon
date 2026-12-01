@@ -8,6 +8,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -223,6 +224,12 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) => this.ProbeWorldLockReleased();
 
         public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) => this.ProbeWorldLockReleased();
+
+        public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
+            this.ProbeWorldLockReleased();
+
+        public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
+            this.ProbeWorldLockReleased();
 
         public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level) =>
             this.ProbeWorldLockReleased();

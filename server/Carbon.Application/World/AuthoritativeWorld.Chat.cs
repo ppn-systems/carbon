@@ -1,0 +1,129 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Abstractions.World;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication.Messages;
+using Carbon.Contracts.Social;
+
+namespace Carbon.Application.World;
+
+// Chat (ADR-058): the world answers Nearby lookups on the tick and stages the system lines the tick itself produces
+// (level up, boss spawned nearby). Chat routing lives in ChatService, outside the world lock.
+public sealed partial class AuthoritativeWorld : INearbyPlayerQuery
+{
+    /// <summary>Radius (world units) around a spawned boss whose players get a <see cref="SystemNoticeKind.BossSpawned"/> line.</summary>
+    public const float BossNoticeRadius = 1600f;
+
+    /// <summary>Highest level whose notice argument is prebuilt.</summary>
+    private const int CachedLevelArgs = 256;
+
+    // Notice arguments built once, so a level up or a boss spawn stages its line without allocating on the tick.
+    private static readonly string[][] s_levelArgs = BuildLevelArgs();
+
+    private readonly ConcurrentQueue<NearbyLookup> _nearbyLookups = new();
+    private readonly Dictionary<string, string[]> _bossNoticeArgs = new(System.StringComparer.Ordinal);
+
+    /// <inheritdoc/>
+    public ValueTask<bool> CollectNearbyPlayersAsync(ulong connectionId, float radius, List<ulong> output)
+    {
+        System.ArgumentNullException.ThrowIfNull(output);
+        NearbyLookup lookup = new(connectionId, radius * radius, output);
+        _nearbyLookups.Enqueue(lookup);
+        return new ValueTask<bool>(lookup.Completion.Task);
+    }
+
+    /// <summary>Answers the queued Nearby lookups. Call on the tick, under the world lock.</summary>
+    private void DrainNearbyLookupsLocked()
+    {
+        while (_nearbyLookups.TryDequeue(out NearbyLookup? lookup))
+        {
+            bool found = _players.TryGetByConnection(lookup.ConnectionId, out PlayerState? sender) &&
+                _simulation.Entities.HasTransform(sender.Entity);
+            if (found)
+            {
+                Vector2 center = _simulation.Entities.GetTransform(sender!.Entity).Position;
+                this.CollectPlayersWithinLocked(center, lookup.RadiusSquared, lookup.Output);
+            }
+
+            _ = lookup.Completion.TrySetResult(found);
+        }
+    }
+
+    /// <summary>Fails every queued Nearby lookup (world shutting down).</summary>
+    private void FailNearbyLookups()
+    {
+        while (_nearbyLookups.TryDequeue(out NearbyLookup? lookup))
+        {
+            _ = lookup.Completion.TrySetResult(false);
+        }
+    }
+
+    /// <summary>Adds the connections of the players within <paramref name="radiusSquared"/> of <paramref name="center"/>. Under the world lock.</summary>
+    private void CollectPlayersWithinLocked(Vector2 center, float radiusSquared, List<ulong> output)
+    {
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+        {
+            PlayerState state = kvp.Value;
+            if (_simulation.Entities.IsAlive(state.Entity) && _simulation.Entities.HasTransform(state.Entity) &&
+                Vector2.DistanceSquared(_simulation.Entities.GetTransform(state.Entity).Position, center) <= radiusSquared)
+            {
+                output.Add(kvp.Key);
+            }
+        }
+    }
+
+    /// <summary>Stages a <see cref="SystemNoticeKind.LevelUp"/> line for a player. Under the world lock.</summary>
+    private void QueueLevelUpNoticeLocked(PlayerState state)
+    {
+        int offset = _outbound.Pending.Recipients.Count;
+        _outbound.Pending.Recipients.Add(state.Session.ConnectionId);
+        string[] args = state.Level < CachedLevelArgs ? s_levelArgs[state.Level] : [state.Level.ToString(CultureInfo.InvariantCulture)];
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, SystemNoticeKind.LevelUp, args, _currentTick));
+    }
+
+    /// <summary>Stages a <see cref="SystemNoticeKind.BossSpawned"/> line for the players near a boss. Under the world lock.</summary>
+    private void QueueBossSpawnNoticeLocked(Vector2 position, string monsterId)
+    {
+        List<ulong> recipients = _outbound.Pending.Recipients;
+        int offset = recipients.Count;
+        this.CollectPlayersWithinLocked(position, BossNoticeRadius * BossNoticeRadius, recipients);
+        int count = recipients.Count - offset;
+        if (count > 0)
+        {
+            if (!_bossNoticeArgs.TryGetValue(monsterId, out string[]? args))
+            {
+                args = [monsterId];
+                _bossNoticeArgs[monsterId] = args;
+            }
+
+            _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, SystemNoticeKind.BossSpawned, args, _currentTick));
+        }
+    }
+
+    private static string[][] BuildLevelArgs()
+    {
+        string[][] args = new string[CachedLevelArgs][];
+        for (int i = 0; i < args.Length; i++)
+        {
+            args[i] = [i.ToString(CultureInfo.InvariantCulture)];
+        }
+
+        return args;
+    }
+
+    private sealed class NearbyLookup(ulong connectionId, float radiusSquared, List<ulong> output)
+    {
+        public ulong ConnectionId { get; } = connectionId;
+
+        public float RadiusSquared { get; } = radiusSquared;
+
+        public List<ulong> Output { get; } = output;
+
+        public TaskCompletionSource<bool> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+}

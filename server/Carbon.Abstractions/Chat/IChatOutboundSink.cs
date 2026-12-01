@@ -1,0 +1,35 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Contracts.Social;
+
+namespace Carbon.Abstractions.Chat;
+
+/// <summary>Sends chat lines and system notices (ADR-058), one pooled packet per send shared by its recipients.</summary>
+public interface IChatOutboundSink
+{
+    /// <summary>Sends a <c>ChatMessage</c>.</summary>
+    /// <param name="recipientConnectionIds">Recipients.</param>
+    /// <param name="channel">Channel.</param>
+    /// <param name="senderId">Sender entity network id.</param>
+    /// <param name="senderName">Sender name (the recipient's name on an outgoing whisper).</param>
+    /// <param name="text">Cleaned line.</param>
+    /// <param name="serverTick">World tick.</param>
+    /// <param name="isOutgoing">Whether this is the sender's copy of a whisper.</param>
+    void SendChatMessage(
+        ReadOnlySpan<ulong> recipientConnectionIds,
+        ChatChannel channel,
+        ulong senderId,
+        string senderName,
+        string text,
+        ulong serverTick,
+        bool isOutgoing);
+
+    /// <summary>Sends a <c>SystemNotice</c>.</summary>
+    /// <param name="recipientConnectionIds">Recipients.</param>
+    /// <param name="kind">What the line says.</param>
+    /// <param name="args">Arguments of the localized text.</param>
+    /// <param name="noticeId">Offer id, or 0.</param>
+    /// <param name="serverTick">World tick.</param>
+    void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick);
+}

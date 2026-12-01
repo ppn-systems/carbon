@@ -72,6 +72,9 @@ internal sealed class OutboundBatch
 
     public List<OutboundEnhancementAnnouncement> EnhancementAnnouncements { get; } = new(4);
 
+    /// <summary>Gets the system lines the tick produced (ADR-058).</summary>
+    public List<OutboundSystemNotice> SystemNotices { get; } = new(4);
+
     public List<ulong> Recipients { get; } = new(256);
 
     public void Clear()
@@ -106,6 +109,7 @@ internal sealed class OutboundBatch
         this.SkillCasts.Clear();
         this.AttackPhases.Clear();
         this.EnhancementAnnouncements.Clear();
+        this.SystemNotices.Clear();
         this.Recipients.Clear();
     }
 }

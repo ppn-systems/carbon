@@ -1,0 +1,36 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using Carbon.Contracts.Social;
+
+namespace Carbon.Desktop.Abstractions.Chat;
+
+/// <summary>
+/// Chat as the client sees it (ADR-058): sends lines, block changes and offer answers, and queues the lines the server
+/// pushed until the UI thread drains them. The server cleans, rate-limits and routes everything.
+/// </summary>
+public interface IChatSession
+{
+    /// <summary>Sends a line.</summary>
+    /// <param name="channel">Channel.</param>
+    /// <param name="targetName">Whisper target (empty otherwise).</param>
+    /// <param name="text">The line.</param>
+    /// <returns><see langword="true"/> when the request was sent.</returns>
+    bool TrySend(ChatChannel channel, string targetName, string text);
+
+    /// <summary>Blocks or unblocks a player.</summary>
+    /// <param name="targetName">Player name.</param>
+    /// <param name="block"><see langword="true"/> to block.</param>
+    /// <returns><see langword="true"/> when the request was sent.</returns>
+    bool TrySetBlocked(string targetName, bool block);
+
+    /// <summary>Answers a system notice offer.</summary>
+    /// <param name="noticeId">The offer id.</param>
+    /// <param name="accept"><see langword="true"/> for Accept.</param>
+    /// <returns><see langword="true"/> when the answer was sent.</returns>
+    bool TryAnswer(uint noticeId, bool accept);
+
+    /// <summary>Moves the lines received since the last call into <paramref name="output"/> (UI thread).</summary>
+    /// <param name="output">Receives the lines, oldest first.</param>
+    void DrainIncoming(List<ChatLine> output);
+}

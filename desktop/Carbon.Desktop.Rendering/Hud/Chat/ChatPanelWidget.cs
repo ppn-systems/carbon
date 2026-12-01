@@ -1,0 +1,547 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
+using Carbon.Graphics.Fonts.Rendering;
+
+namespace Carbon.Desktop.Rendering.Hud.Chat;
+
+/// <summary>
+/// The chat panel (ADR-058): bottom-left, always on screen, a translucent background that fades after
+/// <see cref="ChatPanelState.IdleFadeSeconds"/> idle and returns on hover, a new line or Enter; tabs with unread counts;
+/// channel colours; long lines wrapped inside the panel; a clickable sender name opening a context menu; Accept/Decline
+/// on offers. Wrapped rows are rebuilt only when the log, tab, width, font or language change, so a steady frame draws
+/// without allocating.
+/// </summary>
+internal sealed class ChatPanelWidget
+{
+    internal const float TextScale = 0.9f;
+    private const float TabScale = 0.8f;
+    private const float TabSmallScale = 0.66f;
+    private const float MenuWidth = 112f;
+    private const float MenuItemHeight = 20f;
+    private const float OfferButtonWidth = 76f;
+    private const float OfferButtonGap = 6f;
+    private const int WheelRows = 3;
+
+    private static readonly ColorRgba s_panelFill = new(10, 12, 18, 150);
+    private static readonly ColorRgba s_panelBorder = new(114, 126, 144, 170);
+
+    private readonly ChatPanelState _state;
+    private readonly List<ChatRow> _rows = new(256);
+    private readonly List<(int Start, int Length)> _wrap = new(8);
+    private readonly List<ChatLine> _incoming = new(32);
+    private readonly ChatTextMeasure _measure;
+    private BitmapFont? _measureFont;
+    private long _builtVersion = -1;
+    private ChatTab _builtTab;
+    private float _builtWidth;
+    private BitmapFont? _builtFont;
+    private int _builtRevision = -1;
+    private ILocalizer? _builtLocalizer;
+    private float _rowHeight = 14f;
+    private float _blink;
+
+    /// <summary>Initializes a new instance of the <see cref="ChatPanelWidget"/> class.</summary>
+    /// <param name="state">The panel state.</param>
+    internal ChatPanelWidget(ChatPanelState state)
+    {
+        _state = state ?? throw new ArgumentNullException(nameof(state));
+        _measure = this.Measure;
+    }
+
+    /// <summary>Gets the drawn rows (tests).</summary>
+    internal IReadOnlyList<ChatRow> Rows => _rows;
+
+    /// <summary>Drains the lines the server pushed and advances the idle fade.</summary>
+    /// <param name="session">Chat session.</param>
+    /// <param name="dt">Frame seconds.</param>
+    /// <param name="mouse">Mouse on the canvas, if any.</param>
+    /// <param name="viewportWidth">Canvas width.</param>
+    /// <param name="viewportHeight">Canvas height.</param>
+    internal void Update(IChatSession session, float dt, Vector2? mouse, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        _incoming.Clear();
+        session.DrainIncoming(_incoming);
+        for (int i = 0; i < _incoming.Count; i++)
+        {
+            _state.Add(_incoming[i]);
+        }
+
+        _incoming.Clear();
+        bool hovered = mouse is Vector2 m && ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight).Contains(m);
+        _state.Step(dt, hovered);
+        _blink += dt;
+    }
+
+    /// <summary>Sends or runs the typed line and stops typing (a channel switch keeps the input open).</summary>
+    /// <param name="session">Chat session.</param>
+    internal void Submit(IChatSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ChatCommand command = ChatCommand.Parse(_state.TakeInput(), _state.InputChannel, _state.WhisperTarget);
+        _state.ScrollRows = 0;
+        switch (command.Kind)
+        {
+            case ChatCommandKind.Send:
+                this.UseChannel(command);
+                _ = session.TrySend(command.Channel, command.TargetName, command.Text);
+                break;
+            case ChatCommandKind.SwitchChannel:
+                this.UseChannel(command);
+                _state.BeginTyping();
+                break;
+            case ChatCommandKind.Block:
+            case ChatCommandKind.Unblock:
+                _ = session.TrySetBlocked(command.TargetName, command.Kind == ChatCommandKind.Block);
+                break;
+            case ChatCommandKind.Invalid:
+                _state.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.MessageRejected });
+                break;
+            case ChatCommandKind.None:
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>Handles a left click; returns whether the panel used it.</summary>
+    /// <param name="session">Chat session.</param>
+    /// <param name="mouse">Mouse on the canvas.</param>
+    /// <param name="viewportWidth">Canvas width.</param>
+    /// <param name="viewportHeight">Canvas height.</param>
+    /// <returns><see langword="true"/> when the click hit the panel or its menu.</returns>
+    internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        if (_state.IsMenuOpen)
+        {
+            int item = this.HitMenuItem(mouse);
+            string name = _state.MenuName;
+            _state.CloseMenu();
+            if (item == 0)
+            {
+                _state.BeginWhisper(name);
+                return true;
+            }
+
+            if (item == 1)
+            {
+                _ = session.TrySetBlocked(name, block: true);
+                return true;
+            }
+
+            return panel.Contains(mouse);
+        }
+
+        if (!panel.Contains(mouse))
+        {
+            return false;
+        }
+
+        for (int t = 0; t < ChatTabs.Count; t++)
+        {
+            if (ChatPanelLayout.GetTabRect(in panel, (ChatTab)t).Contains(mouse))
+            {
+                _state.SelectTab((ChatTab)t);
+                return true;
+            }
+        }
+
+        RectangleF log = ChatPanelLayout.GetLogRect(in panel);
+        if (this.TryHitRow(in log, mouse, out int rowIndex, out float rowY))
+        {
+            ChatRow row = _rows[rowIndex];
+            if (row.IsOfferButtons)
+            {
+                if (GetOfferButtonRect(in log, rowY, accept: true, _rowHeight).Contains(mouse))
+                {
+                    return this.AnswerOffer(session, row.Line, accept: true);
+                }
+
+                if (GetOfferButtonRect(in log, rowY, accept: false, _rowHeight).Contains(mouse))
+                {
+                    return this.AnswerOffer(session, row.Line, accept: false);
+                }
+            }
+            else if (row.HasName && _measureFont is not null && this.HitName(in row, in log, mouse.X))
+            {
+                _state.OpenMenu(row.Line.SenderName, new Vector2(mouse.X, MathF.Max(panel.Y, mouse.Y - (MenuItemHeight * 2f))));
+                return true;
+            }
+        }
+
+        // Clicks on a faded panel fall through to the world.
+        return _state.Activity > 0.05f || _state.IsTyping;
+    }
+
+    /// <summary>Scrolls the log when the wheel turns over the panel.</summary>
+    /// <param name="slotDelta">Wheel delta in hotbar-slot steps (negative = wheel up).</param>
+    /// <param name="mouse">Mouse on the canvas.</param>
+    /// <param name="viewportWidth">Canvas width.</param>
+    /// <param name="viewportHeight">Canvas height.</param>
+    /// <returns><see langword="true"/> when the panel scrolled.</returns>
+    internal bool HandleScroll(int slotDelta, Vector2 mouse, int viewportWidth, int viewportHeight)
+    {
+        if (slotDelta == 0 || !ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight).Contains(mouse))
+        {
+            return false;
+        }
+
+        _state.ScrollRows = Math.Max(0, _state.ScrollRows - (slotDelta * WheelRows));
+        _state.Wake();
+        return true;
+    }
+
+    /// <summary>Draws the panel, tab, input and button backgrounds.</summary>
+    internal void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, int viewportHeight)
+    {
+        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        if (panel.Width <= 0f || panel.Height <= 0f)
+        {
+            return;
+        }
+
+        this.EnsureRows(font, ChatPanelLayout.GetLogRect(in panel).Width);
+        float act = _state.Activity;
+        if (act > 0.01f)
+        {
+            skin.DrawInset(spriteBatch, panel, Fade(s_panelFill, act), Fade(s_panelBorder, act));
+            for (int t = 0; t < ChatTabs.Count; t++)
+            {
+                ChatTab tab = (ChatTab)t;
+                bool selected = tab == _state.ActiveTab;
+                skin.DrawSlot(
+                    spriteBatch,
+                    ChatPanelLayout.GetTabRect(in panel, tab),
+                    Fade(selected ? UiPalette.SlotSelectedFill : UiPalette.SlotFill, act * 0.85f),
+                    Fade(selected ? UiPalette.BorderActive : UiPalette.BorderSubtle, act));
+            }
+        }
+
+        RectangleF log = ChatPanelLayout.GetLogRect(in panel);
+        int first = this.FirstVisibleRow(in log, out int visible);
+        for (int j = 0; j < visible; j++)
+        {
+            ChatRow row = _rows[first + j];
+            if (row.IsOfferButtons)
+            {
+                float y = RowY(in log, visible, j, _rowHeight);
+                skin.DrawButton(spriteBatch, GetOfferButtonRect(in log, y, accept: true, _rowHeight), UiPalette.ConfirmFill, UiPalette.ConfirmBorder);
+                skin.DrawButton(spriteBatch, GetOfferButtonRect(in log, y, accept: false, _rowHeight), UiPalette.DangerFill, UiPalette.DangerBorder);
+            }
+        }
+
+        if (_state.IsTyping)
+        {
+            skin.DrawInset(spriteBatch, ChatPanelLayout.GetInputRect(in panel), UiPalette.SlotFill, UiPalette.BorderActive);
+        }
+
+        if (_state.IsMenuOpen)
+        {
+            skin.DrawCard(spriteBatch, this.GetMenuRect(viewportWidth, viewportHeight), UiPalette.BorderOuter);
+        }
+    }
+
+    /// <summary>Draws the tab labels, the log, the input line and the menu.</summary>
+    internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, int viewportHeight)
+    {
+        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        if (panel.Width <= 0f || panel.Height <= 0f)
+        {
+            return;
+        }
+
+        float act = _state.Activity;
+        if (act > 0.01f)
+        {
+            this.DrawTabs(spriteBatch, font, in panel, act);
+        }
+
+        RectangleF log = ChatPanelLayout.GetLogRect(in panel);
+        float textAlpha = 0.6f + (0.4f * act);
+        int first = this.FirstVisibleRow(in log, out int visible);
+        for (int j = 0; j < visible; j++)
+        {
+            ChatRow row = _rows[first + j];
+            float y = RowY(in log, visible, j, _rowHeight);
+            if (row.IsOfferButtons)
+            {
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("chat.offer.accept"), GetOfferButtonRect(in log, y, accept: true, _rowHeight), UiPalette.TextPrimary, UiPalette.TextOutline, TabScale);
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("chat.offer.decline"), GetOfferButtonRect(in log, y, accept: false, _rowHeight), UiPalette.TextPrimary, UiPalette.TextOutline, TabScale);
+                continue;
+            }
+
+            this.DrawRow(spriteBatch, font, in row, new Vector2(log.X, y), textAlpha);
+        }
+
+        if (_state.IsTyping)
+        {
+            this.DrawInput(spriteBatch, font, ChatPanelLayout.GetInputRect(in panel));
+        }
+
+        if (_state.IsMenuOpen)
+        {
+            RectangleF menu = this.GetMenuRect(viewportWidth, viewportHeight);
+            for (int i = 0; i < 2; i++)
+            {
+                RectangleF item = new(menu.X, menu.Y + 2f + (i * MenuItemHeight), menu.Width, MenuItemHeight);
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(i == 0 ? "chat.menu.whisper" : "chat.menu.block"), in item, UiPalette.TextPrimary, UiPalette.TextOutline, TabScale);
+            }
+        }
+    }
+
+    /// <summary>Rebuilds the wrapped rows when the log, tab, width, font or language changed.</summary>
+    /// <param name="font">The font the log is drawn with.</param>
+    /// <param name="width">Log width.</param>
+    internal void EnsureRows(BitmapFont font, float width)
+    {
+        ArgumentNullException.ThrowIfNull(font);
+        _measureFont = font;
+        _rowHeight = MathF.Ceiling(font.LineHeight * TextScale) + 1f;
+        this.EnsureRows(_measure, width, font);
+    }
+
+    /// <summary>Rebuilds the wrapped rows with an explicit measure (tests).</summary>
+    internal void EnsureRows(ChatTextMeasure measure, float width, object? fontKey = null)
+    {
+        ArgumentNullException.ThrowIfNull(measure);
+        ChatLog log = _state.Log;
+        bool onlyNewLines = _builtTab == _state.ActiveTab && Math.Abs(_builtWidth - width) < 0.01f && _builtRevision == _state.LayoutRevision &&
+            ReferenceEquals(_builtFont, fontKey) && ReferenceEquals(_builtLocalizer, GameText.Current);
+        if (onlyNewLines && _builtVersion == log.Version)
+        {
+            return;
+        }
+
+        int oldCount = _rows.Count;
+        _rows.Clear();
+        for (int i = 0; i < log.Count; i++)
+        {
+            ChatLine line = log[i];
+            if (!ChatTabs.Shows(_state.ActiveTab, line.Channel))
+            {
+                continue;
+            }
+
+            string display = ChatLineFormatter.Format(line, out int nameStart, out int nameLength);
+            ColorRgba color = ChatLineFormatter.ColorOf(line.Channel);
+            _wrap.Clear();
+            _ = ChatTextWrapper.Wrap(display, width, measure, _wrap);
+            for (int r = 0; r < _wrap.Count; r++)
+            {
+                (int start, int length) = _wrap[r];
+                _rows.Add(new ChatRow(line, display, start, length, nameStart, nameLength, IsOfferButtons: false, color));
+            }
+
+            if (line.HasOpenOffer)
+            {
+                _rows.Add(new ChatRow(line, display, 0, 0, -1, 0, IsOfferButtons: true, color));
+            }
+        }
+
+        // Keep the view still while the player reads older lines.
+        if (onlyNewLines && _state.ScrollRows > 0)
+        {
+            _state.ScrollRows += Math.Max(0, _rows.Count - oldCount);
+        }
+
+        _builtVersion = log.Version;
+        _builtTab = _state.ActiveTab;
+        _builtWidth = width;
+        _builtFont = fontKey as BitmapFont;
+        _builtRevision = _state.LayoutRevision;
+        _builtLocalizer = GameText.Current;
+    }
+
+    /// <summary>Gets the offer button rectangle of a row at <paramref name="rowY"/>.</summary>
+    internal static RectangleF GetOfferButtonRect(in RectangleF log, float rowY, bool accept, float rowHeight = 14f) =>
+        new(log.X + 4f + (accept ? 0f : OfferButtonWidth + OfferButtonGap), rowY, OfferButtonWidth, MathF.Max(12f, rowHeight));
+
+    private static float RowY(in RectangleF log, int visible, int j, float rowHeight) => log.Bottom - ((visible - j) * rowHeight);
+
+    private static ColorRgba Fade(ColorRgba c, float alpha) => new(c.R, c.G, c.B, (byte)Math.Clamp(c.A * alpha, 0f, 255f));
+
+    private float Measure(ReadOnlySpan<char> text) =>
+        _measureFont is null ? text.Length * 7f : _measureFont.MeasureString(text, TextLayoutOptions.Default, TextScale).Width;
+
+    private int FirstVisibleRow(in RectangleF log, out int visible)
+    {
+        int capacity = Math.Max(0, (int)MathF.Floor(log.Height / _rowHeight));
+        int maxScroll = Math.Max(0, _rows.Count - capacity);
+        _state.ScrollRows = Math.Clamp(_state.ScrollRows, 0, maxScroll);
+        int end = _rows.Count - _state.ScrollRows;
+        visible = Math.Min(capacity, end);
+        return end - visible;
+    }
+
+    private bool TryHitRow(in RectangleF log, Vector2 mouse, out int rowIndex, out float rowY)
+    {
+        rowIndex = -1;
+        rowY = 0f;
+        if (!log.Contains(mouse))
+        {
+            return false;
+        }
+
+        int first = this.FirstVisibleRow(in log, out int visible);
+        for (int j = 0; j < visible; j++)
+        {
+            float y = RowY(in log, visible, j, _rowHeight);
+            if (mouse.Y >= y && mouse.Y < y + _rowHeight)
+            {
+                rowIndex = first + j;
+                rowY = y;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool HitName(in ChatRow row, in RectangleF log, float mouseX)
+    {
+        int nameFrom = Math.Max(row.NameStart, row.Start);
+        int nameTo = Math.Min(row.NameStart + row.NameLength, row.Start + row.Length);
+        float x0 = log.X + this.Measure(row.Display.AsSpan(row.Start, nameFrom - row.Start));
+        float x1 = x0 + this.Measure(row.Display.AsSpan(nameFrom, nameTo - nameFrom));
+        return mouseX >= x0 && mouseX <= x1;
+    }
+
+    private bool AnswerOffer(IChatSession session, ChatLine line, bool accept)
+    {
+        line.IsAnswered = true;
+        _ = session.TryAnswer(line.NoticeId, accept);
+        _state.InvalidateRows();
+        return true;
+    }
+
+    private void UseChannel(in ChatCommand command)
+    {
+        _state.InputChannel = command.Channel;
+        if (command.Channel == ChatChannel.Whisper)
+        {
+            _state.WhisperTarget = command.TargetName;
+        }
+    }
+
+    private int HitMenuItem(Vector2 mouse)
+    {
+        RectangleF menu = new(_state.MenuAnchor.X, _state.MenuAnchor.Y, MenuWidth, (MenuItemHeight * 2f) + 4f);
+        if (!menu.Contains(mouse))
+        {
+            return -1;
+        }
+
+        return Math.Clamp((int)((mouse.Y - menu.Y - 2f) / MenuItemHeight), 0, 1);
+    }
+
+    private RectangleF GetMenuRect(int viewportWidth, int viewportHeight)
+    {
+        float x = MathF.Min(_state.MenuAnchor.X, viewportWidth - MenuWidth - 4f);
+        float height = (MenuItemHeight * 2f) + 4f;
+        float y = MathF.Min(_state.MenuAnchor.Y, viewportHeight - height - 4f);
+        return new RectangleF(x, y, MenuWidth, height);
+    }
+
+    private void DrawTabs(SpriteBatch spriteBatch, BitmapFont font, in RectangleF panel, float act)
+    {
+        Span<char> digits = stackalloc char[4];
+        for (int t = 0; t < ChatTabs.Count; t++)
+        {
+            ChatTab tab = (ChatTab)t;
+            RectangleF rect = ChatPanelLayout.GetTabRect(in panel, tab);
+            bool muted = tab == ChatTab.Guild;
+            ColorRgba color = tab == _state.ActiveTab ? UiPalette.TextWarm : muted ? UiPalette.TextMuted : UiPalette.TextPrimary;
+            // A long label (e.g. Vietnamese "Hệ thống") shrinks before it is cut.
+            string full = ChatLineFormatter.TabLabel(tab);
+            float scale = font.MeasureString(full, TextLayoutOptions.Default, TabScale).Width <= rect.Width - 4f ? TabScale : TabSmallScale;
+            string label = NineSliceUiSkin.TruncateToWidth(font, full, rect.Width - 4f, scale);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in rect, Fade(color, act), Fade(UiPalette.TextOutline, act), scale);
+
+            int unread = _state.Log.Unread(tab);
+            if (unread > 0 && Math.Min(unread, 99).TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))
+            {
+                ReadOnlySpan<char> badge = digits[..written];
+                float w = font.MeasureString(badge, TextLayoutOptions.Default, 0.65f).Width;
+                spriteBatch.DrawOutlinedString(font, badge, new Vector2(rect.Right - w - 1f, rect.Y - 4f), ChatLineFormatter.SystemColor, UiPalette.TextOutline, 1, 0.65f);
+            }
+        }
+    }
+
+    private void DrawRow(SpriteBatch spriteBatch, BitmapFont font, in ChatRow row, Vector2 position, float alpha)
+    {
+        ColorRgba color = Fade(row.Color, alpha);
+        ColorRgba outline = Fade(UiPalette.TextOutline, alpha);
+        ReadOnlySpan<char> slice = row.Display.AsSpan(row.Start, row.Length);
+        if (!row.HasName)
+        {
+            spriteBatch.DrawOutlinedString(font, slice, position, color, outline, 1, TextScale);
+            return;
+        }
+
+        int nameFrom = Math.Max(row.NameStart, row.Start) - row.Start;
+        int nameTo = Math.Min(row.NameStart + row.NameLength, row.Start + row.Length) - row.Start;
+        ReadOnlySpan<char> before = slice[..nameFrom];
+        ReadOnlySpan<char> name = slice[nameFrom..nameTo];
+        ReadOnlySpan<char> after = slice[nameTo..];
+        float x = position.X;
+        spriteBatch.DrawOutlinedString(font, before, new Vector2(x, position.Y), color, outline, 1, TextScale);
+        x += this.Measure(before);
+        spriteBatch.DrawOutlinedString(font, name, new Vector2(x, position.Y), Fade(ChatLineFormatter.NameColor, alpha), outline, 1, TextScale);
+        x += this.Measure(name);
+        spriteBatch.DrawOutlinedString(font, after, new Vector2(x, position.Y), color, outline, 1, TextScale);
+    }
+
+    private void DrawInput(SpriteBatch spriteBatch, BitmapFont font, in RectangleF input)
+    {
+        string label = ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
+        ColorRgba labelColor = ChatLineFormatter.ColorOf(_state.InputChannel == ChatChannel.None ? ChatChannel.Nearby : _state.InputChannel);
+        float y = input.Y + MathF.Floor((input.Height - (font.LineHeight * TextScale)) * 0.5f);
+        float x = input.X + 5f;
+        spriteBatch.DrawOutlinedString(font, label, new Vector2(x, y), labelColor, UiPalette.TextOutline, 1, TextScale);
+        x += this.Measure(label) + 6f;
+
+        // Show the end of a line longer than the box, so the caret stays visible.
+        float available = input.Right - x - 10f;
+        ReadOnlySpan<char> text = _state.Input.AsSpan();
+        int start = 0;
+        if (this.Measure(text) > available)
+        {
+            // Smallest start whose tail fits; tail widths only shrink as the start moves right.
+            int lo = 0;
+            int hi = text.Length;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) / 2;
+                if (this.Measure(text[mid..]) <= available)
+                {
+                    hi = mid;
+                }
+                else
+                {
+                    lo = mid + 1;
+                }
+            }
+
+            start = lo < text.Length && char.IsLowSurrogate(text[lo]) ? lo + 1 : lo;
+        }
+
+        ReadOnlySpan<char> shown = text[start..];
+        spriteBatch.DrawOutlinedString(font, shown, new Vector2(x, y), UiPalette.TextPrimary, UiPalette.TextOutline, 1, TextScale);
+        if (((int)(_blink * 2f) & 1) == 0)
+        {
+            spriteBatch.DrawOutlinedString(font, "|", new Vector2(x + this.Measure(shown) + 1f, y), UiPalette.TextWarm, UiPalette.TextOutline, 1, TextScale);
+        }
+    }
+}

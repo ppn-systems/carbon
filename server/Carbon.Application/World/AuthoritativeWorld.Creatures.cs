@@ -77,6 +77,10 @@ public sealed partial class AuthoritativeWorld
             MonsterDefinition def = _creatureCatalog.GetDefinition(evt.MonsterIndex);
             ulong netId = ++_nextNetworkId;
             _simulation.BindNetworkIdentity(evt.Monster, netId);
+            if (evt.Rank == MonsterRank.Boss && _simulation.Entities.HasTransform(evt.Monster))
+            {
+                this.QueueBossSpawnNoticeLocked(_simulation.Entities.GetTransform(evt.Monster).Position, def.Id);
+            }
             _ = _simulation.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(evt.Monster, static () => new ThreatTable());
 
             // Loot is rolled from loot.json (def.LootTableId); the catalog drop only backs worlds without an economy.

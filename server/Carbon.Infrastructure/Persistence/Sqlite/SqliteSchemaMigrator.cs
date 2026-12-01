@@ -211,6 +211,22 @@ public sealed class SqliteSchemaMigrator : IDatabaseMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-058: each character's chat block list and mute (chat lines are never stored).
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0028_chat_moderation",
+            """
+            CREATE TABLE IF NOT EXISTS chat_moderation (
+                character_id    TEXT    NOT NULL PRIMARY KEY,
+                blocked_names   TEXT    NOT NULL,
+                muted_until_utc INTEGER NOT NULL,
+                mute_level      INTEGER NOT NULL,
+                updated_at_utc  INTEGER NOT NULL
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

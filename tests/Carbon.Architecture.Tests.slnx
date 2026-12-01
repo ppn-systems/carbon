@@ -5,6 +5,7 @@
   <Project Path="../contracts/Carbon.Contracts.Identity/Carbon.Contracts.Identity.csproj" />
   <Project Path="../contracts/Carbon.Contracts.Items/Carbon.Contracts.Items.csproj" />
   <Project Path="../contracts/Carbon.Contracts.Maps/Carbon.Contracts.Maps.csproj" />
+  <Project Path="../contracts/Carbon.Contracts.Social/Carbon.Contracts.Social.csproj" />
   <Project Path="../desktop/Carbon.Desktop.Abstractions/Carbon.Desktop.Abstractions.csproj" />
   <Project Path="../desktop/Carbon.Desktop.Networking/Carbon.Desktop.Networking.csproj" />
   <Project Path="../desktop/Carbon.Desktop.Rendering/Carbon.Desktop.Rendering.csproj" />

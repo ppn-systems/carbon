@@ -43,4 +43,7 @@ internal enum HudElement : byte
 
     /// <summary>RimWorld-style Architect Build Palette bar above the hotbar (<c>[B]</c>, ADR-046).</summary>
     BuildPalette,
+
+    /// <summary>The chat panel at the bottom-left (ADR-058).</summary>
+    Chat,
 }

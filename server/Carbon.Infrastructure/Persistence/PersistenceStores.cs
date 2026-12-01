@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Infrastructure.Persistence.Caching;
 using Carbon.Infrastructure.Persistence.Sqlite;
@@ -28,7 +29,8 @@ public sealed class PersistenceStores : IDisposable
         ITraderStockStore traderStocks,
         IBuildPermissionStore buildPermissions,
         IGameplaySecretStore gameplaySecrets,
-        IRememberTokenStore rememberTokens)
+        IRememberTokenStore rememberTokens,
+        IChatModerationStore chatModeration)
     {
         _cache = cache;
         _postgresSource = postgresSource;
@@ -41,6 +43,7 @@ public sealed class PersistenceStores : IDisposable
         this.BuildPermissions = buildPermissions;
         this.GameplaySecrets = gameplaySecrets;
         this.RememberTokens = rememberTokens;
+        this.ChatModeration = chatModeration;
     }
 
     /// <summary>Gets the schema migrator.</summary>
@@ -66,6 +69,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the remember-me token store.</summary>
     public IRememberTokenStore RememberTokens { get; }
+
+    /// <summary>Gets the chat block list and mute store (ADR-058).</summary>
+    public IChatModerationStore ChatModeration { get; }
 
     /// <inheritdoc/>
     public void Dispose()
