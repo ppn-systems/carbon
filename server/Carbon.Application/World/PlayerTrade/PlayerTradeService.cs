@@ -114,6 +114,9 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <summary>Gets the number of running trades and requests.</summary>
     public int SessionCount => _sessions.Count;
 
+    /// <summary>Test seam: runs between the item swap and the gold transfer (to change a balance after the checks).</summary>
+    internal Action<PlayerState, PlayerState>? BeforeGoldTransferForTest { get; set; }
+
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitTradeRequestAsync(ulong connectionId, ulong targetNetworkId) =>
         _commands.SubmitTargetedAsync(WorldCommandKind.PlayerTradeRequest, connectionId, targetNetworkId, 0, 0, 0);
@@ -234,6 +237,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
             return refusal;
         }
 
+        this.RecordRequest(requester, now);
         PlayerTradeSession session = new(++_nextId == 0 ? ++_nextId : _nextId, connectionId, target!.Session.ConnectionId, now);
         _sessions.Add(session);
         _byConnection[connectionId] = session;
@@ -326,6 +330,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
                 return PlayerTradeResult.OfferChanged;
             }
 
+            // TODO(ADR-059 D7): refuse bound and quest items here once the item tables carry such a flag.
             lines[i] = new PlayerTradeLine(slot, live with { Quantity = quantities[i] });
         }
 
@@ -462,24 +467,71 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
             return PlayerTradeResult.NoSpace;
         }
 
-        // Spend both sides first, then credit: the final balances were checked against both caps above.
-        ulong idA = a.Session.PlayerNetworkId;
-        ulong idB = b.Session.PlayerNetworkId;
-        bool goldOk =
-            (offerA.Gold == 0 || a.Wallet.TrySpend(CurrencyKind.Gold, offerA.Gold, CurrencyReason.Trade, now, idB).IsOk) &&
-            (offerB.Gold == 0 || b.Wallet.TrySpend(CurrencyKind.Gold, offerB.Gold, CurrencyReason.Trade, now, idA).IsOk) &&
-            (offerB.Gold == 0 || a.Wallet.TryCredit(CurrencyKind.Gold, offerB.Gold, CurrencyReason.Trade, now, idB).IsOk) &&
-            (offerA.Gold == 0 || b.Wallet.TryCredit(CurrencyKind.Gold, offerA.Gold, CurrencyReason.Trade, now, idA).IsOk);
-        if (!goldOk)
+        // Gold last: if any step fails (a balance changed after the check), every gold step already taken is reversed and
+        // both bags go back exactly as they were, so the trade moves everything or nothing.
+        this.BeforeGoldTransferForTest?.Invoke(a, b);
+        if (!TryTransferGold(a, b, offerA.Gold, offerB.Gold, now))
         {
-            // Unreachable after GoldFits; refuse loudly rather than leave a half-moved trade.
-            throw new InvalidOperationException("Player trade gold transfer failed after validation.");
+            Restore(bagA, beforeA);
+            Restore(bagB, beforeB);
+            return PlayerTradeResult.GoldLimit;
         }
 
         this.Publish(a, beforeA, offerA.Gold != 0 || offerB.Gold != 0);
         this.Publish(b, beforeB, offerA.Gold != 0 || offerB.Gold != 0);
         this.Audit(session, a, b);
         return PlayerTradeResult.Completed;
+    }
+
+    /// <summary>
+    /// Spends both sides, then credits both (<see cref="CurrencyReason.Trade"/>, each with the other character as
+    /// counterparty). On a failed step, the steps already taken are reversed with <see cref="CurrencyReason.Refund"/> (a
+    /// refund of a spend always fits under the cap, and taking back a credit is always affordable) and nothing has moved.
+    /// </summary>
+    private static bool TryTransferGold(PlayerState a, PlayerState b, long goldA, long goldB, ulong now)
+    {
+        ulong idA = a.Session.PlayerNetworkId;
+        ulong idB = b.Session.PlayerNetworkId;
+        int done = 0;
+        (Wallet Wallet, long Delta, ulong Counterparty)[] steps =
+        [
+            (a.Wallet, -goldA, idB),
+            (b.Wallet, -goldB, idA),
+            (a.Wallet, goldB, idB),
+            (b.Wallet, goldA, idA),
+        ];
+        for (; done < steps.Length; done++)
+        {
+            (Wallet wallet, long delta, ulong counterparty) = steps[done];
+            bool ok = delta == 0 ||
+                (delta < 0
+                    ? wallet.TrySpend(CurrencyKind.Gold, -delta, CurrencyReason.Trade, now, counterparty).IsOk
+                    : wallet.TryCredit(CurrencyKind.Gold, delta, CurrencyReason.Trade, now, counterparty).IsOk);
+            if (!ok)
+            {
+                break;
+            }
+        }
+
+        if (done == steps.Length)
+        {
+            return true;
+        }
+
+        for (int i = done - 1; i >= 0; i--)
+        {
+            (Wallet wallet, long delta, ulong counterparty) = steps[i];
+            if (delta < 0)
+            {
+                _ = wallet.TryCredit(CurrencyKind.Gold, -delta, CurrencyReason.Refund, now, counterparty);
+            }
+            else if (delta > 0)
+            {
+                _ = wallet.TrySpend(CurrencyKind.Gold, delta, CurrencyReason.Refund, now, counterparty);
+            }
+        }
+
+        return false;
     }
 
     private static bool StillHolds(InventoryContainer bag, PlayerTradeOfferBook offer)
@@ -660,18 +712,19 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         return Vector2.DistanceSquared(pa, pb) > reach * reach ? PlayerTradeResult.TooFar : PlayerTradeResult.None;
     }
 
+    // Checks the limit without charging it: only a request that is actually sent counts (RecordRequest).
     private PlayerTradeResult CheckRateLimit(PlayerState requester, ulong now)
+    {
+        _ = _requestWindows.TryGetValue(requester.Session.CharacterId, out RequestWindow window);
+        return window.IsFull(now, (ulong)RequestWindowSeconds * _tickRate) ? PlayerTradeResult.RateLimited : PlayerTradeResult.None;
+    }
+
+    private void RecordRequest(PlayerState requester, ulong now)
     {
         Guid key = requester.Session.CharacterId;
         _ = _requestWindows.TryGetValue(key, out RequestWindow window);
-        ulong span = (ulong)RequestWindowSeconds * _tickRate;
-        if (!window.TryRecord(now, span))
-        {
-            return PlayerTradeResult.RateLimited;
-        }
-
+        window.Record(now, (ulong)RequestWindowSeconds * _tickRate);
         _requestWindows[key] = window;
-        return PlayerTradeResult.None;
     }
 
     private void PruneCooldowns(ulong now)
@@ -871,8 +924,18 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         public readonly bool IsStale(ulong now, ulong span) =>
             _count == 0 || now - (_count == 1 ? _t0 : _count == 2 ? _t1 : _t2) >= span;
 
-        /// <summary>Records a request at <paramref name="now"/> unless the window already holds the maximum.</summary>
-        public bool TryRecord(ulong now, ulong span)
+        /// <summary>Gets whether the window already holds <see cref="MaxRequestsPerWindow"/> requests younger than <paramref name="span"/>.</summary>
+        public readonly bool IsFull(ulong now, ulong span)
+        {
+            int live = 0;
+            live += _count > 0 && now - _t0 < span ? 1 : 0;
+            live += _count > 1 && now - _t1 < span ? 1 : 0;
+            live += _count > 2 && now - _t2 < span ? 1 : 0;
+            return live >= MaxRequestsPerWindow;
+        }
+
+        /// <summary>Records a sent request at <paramref name="now"/> (call only when <see cref="IsFull"/> is false).</summary>
+        public void Record(ulong now, ulong span)
         {
             // Drop requests older than the window (oldest first).
             while (_count > 0 && now - _t0 >= span)
@@ -882,11 +945,6 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
                 _count--;
             }
 
-            if (_count >= MaxRequestsPerWindow)
-            {
-                return false;
-            }
-
             switch (_count)
             {
                 case 0: _t0 = now; break;
@@ -894,8 +952,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
                 default: _t2 = now; break;
             }
 
-            _count++;
-            return true;
+            _count = Math.Min(_count + 1, MaxRequestsPerWindow);
         }
     }
 }

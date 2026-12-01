@@ -9,7 +9,8 @@ traders, see [villages-and-traders.md](villages-and-traders.md).
    level and health, with small icons: **Trade**, and Whisper, Friend and Guild (greyed out until those systems land).
    Up to three recent player targets are listed under the frame; click a row to focus that player, click the frame to
    cycle, press **Esc** to clear the list.
-2. **Press the Trade icon.** The other player sees a small notice on the top edge of the minimap: a trade icon, your name
+2. **Press the Trade icon.** The other player sees a small notice directly above the minimap (the minimap moves down to
+   make room): a trade icon, your name
    (it scrolls when it is too long), **Accept** and **Decline**, and a bar that runs down. The request expires after
    **20 s**.
 3. **Accept** opens the trade window for both players. **Decline** stops you from asking that player again for **30 s**.
@@ -21,7 +22,7 @@ A request is refused when:
 | Too far | The players are more than **4 tiles** apart. |
 | In combat | Either player dealt or took a hit in the last **5 s**. |
 | Busy | Either player is dead, in a trade, has sent a request, or already has one waiting. |
-| Too many requests | More than **3 requests in a minute** (refused ones count). |
+| Too many requests | More than **3 sent requests in a minute** (refused ones do not count). |
 | Wait before asking again | The player declined you less than **30 s** ago. |
 
 ## The trade window

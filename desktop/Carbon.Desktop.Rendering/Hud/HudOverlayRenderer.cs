@@ -184,7 +184,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public bool TryHitTestMinimap(Vector2 mousePos, int viewportWidth)
     {
         (mousePos, viewportWidth) = this.ToCanvas(mousePos, viewportWidth);
-        return _state.IsVisible && this.Settings.ShowMinimap && !_state.HasActiveModal && MinimapRadarWidget.ContainsPoint(mousePos, viewportWidth);
+        return _state.IsVisible && this.Settings.ShowMinimap && !_state.HasActiveModal && MinimapRadarWidget.ContainsPoint(mousePos, viewportWidth, _minimap.ColumnInset);
     }
 
     /// <summary>Handles clicking the active HUD navigation banner: <c>[X]</c> stops navigation; the banner body centers the World Map on the target.</summary>
@@ -612,12 +612,21 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public Vector2 GetStatusIconCenter(int index, int viewportWidth)
     {
         (_, viewportWidth) = this.ToCanvas(Vector2.Zero, viewportWidth);
-        RectangleF icon = StatusEffectStripLayout.Icon(index, viewportWidth, this.Settings.ShowMinimap);
+        RectangleF icon = StatusEffectStripLayout.Icon(index, viewportWidth, this.Settings.ShowMinimap, _minimap.ColumnInset);
         return _resources.UiScale.ToWindow(new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)));
     }
 
     /// <summary>Opens the details of <paramref name="effectId"/> (screenshot previews).</summary>
     public void OpenStatusEffectDetails(ushort effectId) => _statusStrip.Open(effectId);
+
+    // ADR-059: while a trade request shows, its notice takes the slot above the minimap and the column moves down.
+    private void ApplyColumnInset()
+    {
+        float inset = _state.TradeInvite is not null ? TradeInviteWidget.ColumnInset : 0f;
+        _minimap.ColumnInset = inset;
+        _clock.ColumnInset = inset;
+        _statusStrip.ColumnInset = inset;
+    }
 
     /// <summary>Renders all screen-space RPG HUD widgets and active modals in strict 3-pass Z order.</summary>
     public void Render(
@@ -658,6 +667,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _resources.ReloadFontIfLanguageChanged();
         _targetWidget.UpdateTarget(world, feedback, aimedWorldPos);
         _playerTargetCount = PlayerTargetWidget.Resolve(world, _state.PlayerTargets, _playerTargets);
+        _state.FrameTime = DateTimeOffset.UtcNow;
+        this.ApplyColumnInset();
 
         _state.StepModalTransition(frameDt);
         Matrix4x4 screenProj = ScreenProjection.TopLeft(windowWidth / _resources.UiScale.Scale, windowHeight / _resources.UiScale.Scale);
@@ -813,7 +824,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _skillBar.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, f.ViewportHeight, hideBar: this.IsBuildPaletteVisible);
                 break;
             case HudElement.Toasts:
-                _toasts.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows));
+                _toasts.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset));
                 break;
             case HudElement.StatusEffects:
                 _statusStrip.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth);
@@ -850,7 +861,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.TradeInvite:
                 if (_state.TradeInvite is PlayerTradeInviteView inviteGeometry)
                 {
-                    TradeInviteWidget.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, inviteGeometry, DateTimeOffset.UtcNow);
+                    TradeInviteWidget.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, inviteGeometry, _state.FrameTime);
                 }
 
                 break;
@@ -914,7 +925,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.TradeInvite:
                 if (_state.TradeInvite is PlayerTradeInviteView inviteText)
                 {
-                    TradeInviteWidget.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, inviteText, DateTimeOffset.UtcNow);
+                    TradeInviteWidget.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, inviteText, _state.FrameTime);
                 }
 
                 break;
@@ -943,7 +954,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _skillBar.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSkill, hideBar: this.IsBuildPaletteVisible);
                 break;
             case HudElement.Toasts:
-                _toasts.DrawText(spriteBatch, f.Fonts.Numeric, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows));
+                _toasts.DrawText(spriteBatch, f.Fonts.Numeric, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset));
                 break;
             case HudElement.InteractPrompt:
                 if (!_state.HasActiveModal && _state.InteractPrompt is InteractionPrompt prompt)
@@ -997,7 +1008,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Keeps the skill bar under the minimap/clock column and the status strip (<see cref="HudLayout"/>); always returns <see langword="true"/>.</summary>
     private bool PrepareSkillBar(int viewportWidth)
     {
-        _skillBar.MinTop = HudLayout.GetSkillBarMinTop(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows);
+        _skillBar.MinTop = HudLayout.GetSkillBarMinTop(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset);
         return true;
     }
 

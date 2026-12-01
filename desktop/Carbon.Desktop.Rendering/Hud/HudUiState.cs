@@ -84,6 +84,9 @@ public sealed class HudUiState
     /// <summary>Gets the players targeted recently (ADR-059), the focused one first; at most <see cref="PlayerTargetWidget.MaxTargets"/>.</summary>
     public List<ulong> PlayerTargets { get; } = new(PlayerTargetWidget.MaxTargets);
 
+    /// <summary>Gets or sets the client time of the frame being drawn (one clock read per frame for the trade UI).</summary>
+    public DateTimeOffset FrameTime { get; set; } = DateTimeOffset.UtcNow;
+
     /// <summary>Gets or sets the trade request shown above the minimap, or <see langword="null"/> (ADR-059).</summary>
     public PlayerTradeInviteView? TradeInvite { get; set; }
 

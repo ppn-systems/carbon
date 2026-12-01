@@ -206,7 +206,7 @@ internal sealed class HudModalRenderDispatch(
 
         if (kind == HudModalKind.PlayerTrade && state.DisplayedPlayerTrade is PlayerTradeView playerTrade)
         {
-            _playerTradeWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFonts, art, screenProj, world, playerTrade, viewportWidth, viewportHeight, mouseScreenPos, DateTimeOffset.UtcNow, state.ModalTransition.Alpha);
+            _playerTradeWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFonts, art, screenProj, world, playerTrade, viewportWidth, viewportHeight, mouseScreenPos, state.FrameTime, state.ModalTransition.Alpha);
             return;
         }
 

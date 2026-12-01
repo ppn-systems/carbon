@@ -136,7 +136,9 @@ public sealed class PlayerTradeWorldTests
         f.Step(30 * TickRate);
         (await f.RequestAsync(ConnA).ConfigureAwait(true)).Should().Be(PlayerTradeResult.None, "the cooldown is over");
         (await f.CommandAsync(ConnA, f.LastStatus(ConnA).SessionId, PlayerTradeAction.Cancel).ConfigureAwait(true)).Should().Be(PlayerTradeResult.None);
-        (await f.RequestAsync(ConnA).ConfigureAwait(true)).Should().Be(PlayerTradeResult.RateLimited, "three requests were already sent this minute (the refused one counts)");
+        (await f.RequestAsync(ConnA).ConfigureAwait(true)).Should().Be(PlayerTradeResult.None, "a refused request (the cooldown) is not charged to the limit");
+        (await f.CommandAsync(ConnA, f.LastStatus(ConnA).SessionId, PlayerTradeAction.Cancel).ConfigureAwait(true)).Should().Be(PlayerTradeResult.None);
+        (await f.RequestAsync(ConnA).ConfigureAwait(true)).Should().Be(PlayerTradeResult.RateLimited, "three requests were already sent this minute");
 
         f.Step(30 * TickRate);
         (await f.RequestAsync(ConnA).ConfigureAwait(true)).Should().Be(PlayerTradeResult.None, "the oldest request left the one-minute window");
@@ -304,6 +306,53 @@ public sealed class PlayerTradeWorldTests
         f.LastStatus(ConnA).Result.Should().Be(PlayerTradeResult.OfferChanged);
         f.Count(ConnA, f.Sword).Should().Be(1);
         f.Count(ConnB, f.Sword).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Swap_WhenAGoldStepFailsAfterTheChecks_RestoresBothBagsAndEveryCoin()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(ConnA, "Alice", 300, (0, new ItemSlot(f.Sword, 1, Durability: 50f, UpgradeLevel: 4))).ConfigureAwait(true);
+        await f.EnterAsync(ConnB, "Bob", 200, (2, new ItemSlot(f.Log, 30))).ConfigureAwait(true);
+        ItemSlot[] bagA = f.Bag(ConnA);
+        ItemSlot[] bagB = f.Bag(ConnB);
+        uint id = await f.OpenTradeAsync().ConfigureAwait(true);
+        await f.OfferAsync(ConnA, id, 100, (0, f.Sword, 1)).ConfigureAwait(true);
+        await f.OfferAsync(ConnB, id, 150, (2, f.Log, 30)).ConfigureAwait(true);
+
+        // B's gold drops after the checks and the item swap: B's spend fails after A's spend already went through.
+        f.World.PlayerTrades.BeforeGoldTransferForTest = (_, b) => b.Wallet.TrySpend(Carbon.Economy.Currency.CurrencyKind.Gold, 100, Carbon.Economy.Currency.CurrencyReason.Admin).IsOk.Should().BeTrue();
+        await f.LockBothAndConfirmAsync(id).ConfigureAwait(true);
+
+        f.LastStatus(ConnA).Result.Should().Be(PlayerTradeResult.GoldLimit);
+        f.Bag(ConnA).Should().Equal(bagA, "the sword went back to A");
+        f.Bag(ConnB).Should().Equal(bagB, "the logs went back to B");
+        f.Player(ConnA).Wallet.Gold.Should().Be(300, "A's spent gold was refunded");
+        f.Player(ConnB).Wallet.Gold.Should().Be(100, "B keeps what the test took, and nothing moved");
+        f.World.PlayerTrades.SessionCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task OfferedFood_EatenBeforeTheSwap_CancelsWithoutLoss()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        uint meat = f.Economy.Items.ResolveId("roast_meat");
+        await f.EnterAsync(ConnA, "Alice", 0, (0, new ItemSlot(meat, 5))).ConfigureAwait(true);
+        await f.EnterAsync(ConnB, "Bob", 0, (1, new ItemSlot(f.Log, 3))).ConfigureAwait(true);
+        uint id = await f.OpenTradeAsync().ConfigureAwait(true);
+        await f.OfferAsync(ConnA, id, 0, (0, meat, 5)).ConfigureAwait(true);
+        await f.OfferAsync(ConnB, id, 0, (1, f.Log, 3)).ConfigureAwait(true);
+        await f.LockBothAsync(id).ConfigureAwait(true);
+        f.Step(CountdownTicks);
+
+        // Eating is not a bag command, so the freeze does not stop it; the swap's re-check is the backstop (ADR-059 D3).
+        f.Player(ConnA).Inventory.TryConsumeOne(0, out _).Should().BeTrue();
+        await f.ConfirmBothAsync(id).ConfigureAwait(true);
+
+        f.LastStatus(ConnB).Result.Should().Be(PlayerTradeResult.OfferChanged);
+        f.Count(ConnA, meat).Should().Be(4, "only the eaten one is gone");
+        f.Count(ConnB, meat).Should().Be(0);
+        f.Count(ConnB, f.Log).Should().Be(3, "B keeps the logs");
     }
 
     [Theory]

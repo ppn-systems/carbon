@@ -40,41 +40,44 @@ internal static class HudLayout
     /// <summary>Vertical gap between stacked panels.</summary>
     internal const float Gap = 6f;
 
-    /// <summary>Gets the minimap frame at the top-right corner.</summary>
-    internal static RectangleF GetMinimapFrameRect(int viewportWidth) =>
-        new(viewportWidth - EdgeMargin - ColumnWidth, TopMargin, ColumnWidth, MapSize + (MapPadding * 2f) + MapFooterHeight);
+    /// <summary>
+    /// Gets the minimap frame at the top-right corner. <paramref name="columnInset"/> pushes the whole minimap/clock column
+    /// down to make room for a notice above it (the trade request notice, ADR-059); every column helper takes it.
+    /// </summary>
+    internal static RectangleF GetMinimapFrameRect(int viewportWidth, float columnInset = 0f) =>
+        new(viewportWidth - EdgeMargin - ColumnWidth, TopMargin + columnInset, ColumnWidth, MapSize + (MapPadding * 2f) + MapFooterHeight);
 
     /// <summary>Gets the square map viewport inside <see cref="GetMinimapFrameRect"/>.</summary>
-    internal static RectangleF GetMinimapMapRect(int viewportWidth)
+    internal static RectangleF GetMinimapMapRect(int viewportWidth, float columnInset = 0f)
     {
-        RectangleF frame = GetMinimapFrameRect(viewportWidth);
+        RectangleF frame = GetMinimapFrameRect(viewportWidth, columnInset);
         return new RectangleF(frame.X + MathF.Floor((frame.Width - MapSize) * 0.5f), frame.Y + MapPadding, MapSize, MapSize);
     }
 
     /// <summary>Gets the day/night clock panel: under the minimap, or at the top-right corner when the minimap is hidden.</summary>
-    internal static RectangleF GetClockRect(int viewportWidth, bool showMinimap)
+    internal static RectangleF GetClockRect(int viewportWidth, bool showMinimap, float columnInset = 0f)
     {
-        float top = showMinimap ? GetMinimapFrameRect(viewportWidth).Bottom + Gap : TopMargin;
+        float top = showMinimap ? GetMinimapFrameRect(viewportWidth, columnInset).Bottom + Gap : TopMargin + columnInset;
         return new RectangleF(viewportWidth - EdgeMargin - ColumnWidth, top, ColumnWidth, ClockHeight);
     }
 
     /// <summary>Gets the bottom of the minimap/clock column.</summary>
-    internal static float GetColumnBottom(int viewportWidth, bool showMinimap) => GetClockRect(viewportWidth, showMinimap).Bottom;
+    internal static float GetColumnBottom(int viewportWidth, bool showMinimap, float columnInset = 0f) => GetClockRect(viewportWidth, showMinimap, columnInset).Bottom;
 
     /// <summary>
     /// Gets the status-effect icon strip under the column: right-aligned, no wider than the column, and
     /// <paramref name="rows"/> rows tall (zero rows when no effect is active).
     /// </summary>
-    internal static RectangleF GetStatusStripRect(int viewportWidth, bool showMinimap, int rows)
+    internal static RectangleF GetStatusStripRect(int viewportWidth, bool showMinimap, int rows, float columnInset = 0f)
     {
         float width = MathF.Min(ColumnWidth, MathF.Max(0f, viewportWidth - (EdgeMargin * 2f)));
-        float top = GetColumnBottom(viewportWidth, showMinimap) + Gap;
+        float top = GetColumnBottom(viewportWidth, showMinimap, columnInset) + Gap;
         return new RectangleF(viewportWidth - EdgeMargin - width, top, width, Math.Max(0, rows) * StatusRowHeight);
     }
 
     /// <summary>Gets the bottom of everything stacked at the top right: the column and, when it has rows, the status strip.</summary>
-    internal static float GetStackBottom(int viewportWidth, bool showMinimap, int statusRows) =>
-        statusRows > 0 ? GetStatusStripRect(viewportWidth, showMinimap, statusRows).Bottom : GetColumnBottom(viewportWidth, showMinimap);
+    internal static float GetStackBottom(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>
+        statusRows > 0 ? GetStatusStripRect(viewportWidth, showMinimap, statusRows, columnInset).Bottom : GetColumnBottom(viewportWidth, showMinimap, columnInset);
 
     /// <summary>Width of the oxygen bar (ADR-032).</summary>
     internal const float OxygenBarWidth = 220f;
@@ -173,10 +176,10 @@ internal static class HudLayout
             OxygenBarHeight);
 
     /// <summary>Gets the top of the first toast, under the column and the last status-strip row.</summary>
-    internal static float GetToastTop(int viewportWidth, bool showMinimap, int statusRows) =>
-        GetStackBottom(viewportWidth, showMinimap, statusRows) + 8f;
+    internal static float GetToastTop(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>
+        GetStackBottom(viewportWidth, showMinimap, statusRows, columnInset) + 8f;
 
     /// <summary>Gets the lowest top the right-edge skill bar may use so it never covers the column or the status strip.</summary>
-    internal static float GetSkillBarMinTop(int viewportWidth, bool showMinimap, int statusRows) =>
-        GetStackBottom(viewportWidth, showMinimap, statusRows) + 10f;
+    internal static float GetSkillBarMinTop(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>
+        GetStackBottom(viewportWidth, showMinimap, statusRows, columnInset) + 10f;
 }

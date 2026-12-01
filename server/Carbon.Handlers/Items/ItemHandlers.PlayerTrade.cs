@@ -59,7 +59,8 @@ public sealed partial class ItemHandlers
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        // Copied before the first await: the pooled packet and its arrays may be recycled while suspended.
+        // Copied before the first await: the pooled packet and its arrays may be recycled while suspended, so the three
+        // line arrays are copied below ([.. x]). Offers are rare player actions (normal path), so the copy is fine.
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);

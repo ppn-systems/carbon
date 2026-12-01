@@ -441,8 +441,6 @@ internal sealed class FurnaceService : IWorldSmeltingService
         // Only the two furnace kinds are ever queued here; a bag frozen by a player-to-player trade moves nothing (ADR-059).
         OpStatus status = command.Kind == WorldCommandKind.FurnaceOpen ? this.OpenLocked(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0)
             : _isBagFrozen(command.ConnectionId) ? OpStatus.Forbidden
-            : command.Kind == WorldCommandKind.FurnaceOpen
-            ? this.OpenLocked(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0)
             : this.TransferLocked(
                 command.ConnectionId,
                 command.TileX,

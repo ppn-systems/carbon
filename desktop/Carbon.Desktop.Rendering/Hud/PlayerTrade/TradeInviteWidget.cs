@@ -13,7 +13,8 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Rendering.Hud.PlayerTrade;
 
 /// <summary>
-/// The small trade request notice (ADR-059), docked on the top edge of the minimap column: a trade icon, the requester's
+/// The small trade request notice (ADR-059), in a slot directly above the minimap: while it shows, the minimap/clock column
+/// moves down by <see cref="ColumnInset"/> (the <c>columnInset</c> of the <see cref="HudLayout"/> column helpers). It holds a trade icon, the requester's
 /// name (a marquee when it is too long), Accept and Decline buttons and a bar that runs down until the request expires.
 /// No sentences: the icon says what it is.
 /// </summary>
@@ -28,7 +29,10 @@ internal static class TradeInviteWidget
     private static readonly ColorRgba s_goldLight = new(254, 240, 138, 255);
     private static readonly ColorRgba s_timer = new(250, 204, 21, 220);
 
-    /// <summary>Gets the notice: the top of the right-hand column, over the minimap's top edge.</summary>
+    /// <summary>Gets how far the column moves down while the notice shows: its height and the column gap.</summary>
+    public const float ColumnInset = Height + HudLayout.Gap;
+
+    /// <summary>Gets the notice: the top of the right-hand column, directly above the minimap.</summary>
     public static RectangleF Rect(int viewportWidth) =>
         new(viewportWidth - HudLayout.EdgeMargin - HudLayout.ColumnWidth, HudLayout.TopMargin, HudLayout.ColumnWidth, Height);
 

@@ -29,6 +29,9 @@ internal sealed class DayNightClockWidget
     private static readonly ColorRgba s_nightWarning = new(252, 129, 129, 255);
     private static readonly ColorRgba s_nightBorder = new(129, 98, 196, 255);
 
+    /// <summary>Gets or sets how far the column is pushed down for a notice above the minimap (ADR-059).</summary>
+    public float ColumnInset { get; set; }
+
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth, bool showMinimap, float? hour, bool? isNight)
     {
         if (hour is null)
@@ -36,7 +39,7 @@ internal sealed class DayNightClockWidget
             return;
         }
 
-        RectangleF rect = HudLayout.GetClockRect(viewportWidth, showMinimap);
+        RectangleF rect = HudLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
         skin.DrawCard(spriteBatch, in rect, isNight == true ? s_nightBorder : UiPalette.BorderOuter, bodyAlpha: 236);
     }
 
@@ -47,7 +50,7 @@ internal sealed class DayNightClockWidget
             return;
         }
 
-        Vector2 c = GetDialCenter(viewportWidth, showMinimap);
+        Vector2 c = this.GetDialCenter(viewportWidth, showMinimap);
         DayPhase phase = WorldClock.GetPhase(h, isNight == true);
         batch.FillCircle(c, DialRadius, GetSkyColor(phase), 24);
 
@@ -86,7 +89,7 @@ internal sealed class DayNightClockWidget
             return;
         }
 
-        RectangleF rect = HudLayout.GetClockRect(viewportWidth, showMinimap);
+        RectangleF rect = HudLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
         ColorRgba outline = UiPalette.TextOutline;
         DayPhase phase = WorldClock.GetPhase(h, isNight == true);
         string? hintKey = HintKey(phase);
@@ -142,9 +145,9 @@ internal sealed class DayNightClockWidget
         _ => "clock.phase.day",
     };
 
-    private static Vector2 GetDialCenter(int viewportWidth, bool showMinimap)
+    private Vector2 GetDialCenter(int viewportWidth, bool showMinimap)
     {
-        RectangleF rect = HudLayout.GetClockRect(viewportWidth, showMinimap);
+        RectangleF rect = HudLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
         return new Vector2(rect.X + 25f, rect.Y + (rect.Height * 0.5f));
     }
 
