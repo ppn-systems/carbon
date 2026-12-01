@@ -584,7 +584,7 @@ internal static class ModularCharacterOverlays
         float ly = (local.Y - bonePivot.Y) * bone.ScaleY;
         float rx = bonePivot.X + (lx * cosB) - (ly * sinB) + bone.Dx;
         float ry = bonePivot.Y + (lx * sinB) + (ly * cosB) + bone.Dy;
-        return new Vector2(origin.X + (rx * sx), origin.Y + (ry * sy));
+        return origin + RigTiltScope.Rotate(new Vector2(rx * sx, ry * sy));
     }
 
     private static ColorRgba ApplyFlash(ColorRgba src, float flash)

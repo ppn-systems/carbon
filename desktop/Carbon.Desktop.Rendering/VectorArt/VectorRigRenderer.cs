@@ -46,85 +46,94 @@ public static class VectorRigRenderer
         float overlayTime = 0f,
         JumpVisualState jumpPose = default,
         float opacity = 1f,
-        float squashY = 1f)
+        float squashY = 1f,
+        float tilt = 0f)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
 
-        float drawHeight = targetHeightOverride > 0f ? targetHeightOverride : rig.WorldHeight;
-        float uniformScale = drawHeight / rig.DesignHeight;
-        bool mirrorX = direction is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
-        Vector2 stretch = jumpPose.IsActive ? JumpPoseCompositor.ComputeStretchScale(in jumpPose) : Vector2.One;
-        float sx = (mirrorX ? -uniformScale : uniformScale) * stretch.X;
-        float sy = uniformScale * stretch.Y * squashY;
-        byte alpha = OpacityToAlpha(opacity);
-
-        bool isNorth = direction == Direction8.North;
-        bool isSide = direction is Direction8.East or Direction8.West or Direction8.SouthEast or Direction8.SouthWest or Direction8.NorthEast or Direction8.NorthWest;
-        bool isSouth = !isNorth && !isSide;
-        bool isModularHuman = rig.SupportsModularHuman || string.Equals(rig.Id, "base_hero", StringComparison.OrdinalIgnoreCase);
-        bool hasEquippedArmor = equipment.HeadId != 0 || equipment.ChestId != 0 || equipment.LegsId != 0 || equipment.FeetId != 0;
-        CharacterPalette look = palette ?? CharacterPalette.Default;
-
-        Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
-        rig.EvaluatePose(clipName, "idle", timeOrNormalizedProgress, isNormalized, bones);
-        if (jumpPose.IsActive)
+        float previousTilt = RigTiltScope.Enter(tilt);
+        try
         {
-            JumpPoseCompositor.ApplyPoseOverlay(bones, in jumpPose, isSide, isNorth);
-        }
+            float drawHeight = targetHeightOverride > 0f ? targetHeightOverride : rig.WorldHeight;
+            float uniformScale = drawHeight / rig.DesignHeight;
+            bool mirrorX = direction is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
+            Vector2 stretch = jumpPose.IsActive ? JumpPoseCompositor.ComputeStretchScale(in jumpPose) : Vector2.One;
+            float sx = (mirrorX ? -uniformScale : uniformScale) * stretch.X;
+            float sy = uniformScale * stretch.Y * squashY;
+            byte alpha = OpacityToAlpha(opacity);
 
-        // If North-facing, draw item behind torso first; render non-cape shapes, then promote Cape back shapes on top of torso.
-        if (isNorth && equippedItem is not null)
-        {
-            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y);
-        }
+            bool isNorth = direction == Direction8.North;
+            bool isSide = direction is Direction8.East or Direction8.West or Direction8.SouthEast or Direction8.SouthWest or Direction8.NorthEast or Direction8.NorthWest;
+            bool isSouth = !isNorth && !isSide;
+            bool isModularHuman = rig.SupportsModularHuman || string.Equals(rig.Id, "base_hero", StringComparison.OrdinalIgnoreCase);
+            bool hasEquippedArmor = equipment.HeadId != 0 || equipment.ChestId != 0 || equipment.LegsId != 0 || equipment.FeetId != 0;
+            CharacterPalette look = palette ?? CharacterPalette.Default;
 
-        if ((isModularHuman || hasEquippedArmor) && !isNorth && equipment.ChestId != 0)
-        {
-            ModularCharacterOverlays.DrawEquippedBackCape(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: false, equipment.ChestId, art, hitFlash);
-        }
-
-        if ((overlays & RigOverlay.NightGlow) != 0)
-        {
-            DrawNightAura(batch, rig, in bones[(int)VectorBoneId.Body], footPosition, sx, sy, overlayTime, alpha);
-        }
-
-        DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha);
-        if (isNorth)
-        {
-            DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha);
-        }
-
-        if (isModularHuman || hasEquippedArmor)
-        {
-            ModularCharacterOverlays.DrawLegAndFootArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment, art, hitFlash);
-            ModularCharacterOverlays.DrawChestAndArmArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment.ChestId, art, hitFlash);
-            if (isNorth && equipment.ChestId != 0)
+            Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
+            rig.EvaluatePose(clipName, "idle", timeOrNormalizedProgress, isNormalized, bones);
+            if (jumpPose.IsActive)
             {
-                ModularCharacterOverlays.DrawEquippedBackCape(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: true, equipment.ChestId, art, hitFlash);
+                JumpPoseCompositor.ApplyPoseOverlay(bones, in jumpPose, isSide, isNorth);
             }
 
-            if (isModularHuman)
+            // If North-facing, draw item behind torso first; render non-cape shapes, then promote Cape back shapes on top of torso.
+            if (isNorth && equippedItem is not null)
             {
-                ModularCharacterOverlays.DrawFaceAndHair(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, isSouth, isSide, isNorth, in look, equipment.HeadId, hitFlash);
+                DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y);
             }
 
-            ModularCharacterOverlays.DrawHeadArmor(batch, rig, in bones[(int)VectorBoneId.Headgear], footPosition, sx, sy, isSouth, isNorth, equipment.HeadId, art, hitFlash);
-        }
+            if ((isModularHuman || hasEquippedArmor) && !isNorth && equipment.ChestId != 0)
+            {
+                ModularCharacterOverlays.DrawEquippedBackCape(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: false, equipment.ChestId, art, hitFlash);
+            }
 
-        if (!isNorth && equippedItem is not null)
-        {
-            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y);
-        }
+            if ((overlays & RigOverlay.NightGlow) != 0)
+            {
+                DrawNightAura(batch, rig, in bones[(int)VectorBoneId.Body], footPosition, sx, sy, overlayTime, alpha);
+            }
 
-        if ((overlays & RigOverlay.NightGlow) != 0)
-        {
-            DrawNightEyes(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, isSide, isNorth, overlayTime, alpha);
-        }
+            DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha);
+            if (isNorth)
+            {
+                DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha);
+            }
 
-        if ((overlays & RigOverlay.EliteCrown) != 0)
+            if (isModularHuman || hasEquippedArmor)
+            {
+                ModularCharacterOverlays.DrawLegAndFootArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment, art, hitFlash);
+                ModularCharacterOverlays.DrawChestAndArmArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment.ChestId, art, hitFlash);
+                if (isNorth && equipment.ChestId != 0)
+                {
+                    ModularCharacterOverlays.DrawEquippedBackCape(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: true, equipment.ChestId, art, hitFlash);
+                }
+
+                if (isModularHuman)
+                {
+                    ModularCharacterOverlays.DrawFaceAndHair(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, isSouth, isSide, isNorth, in look, equipment.HeadId, hitFlash);
+                }
+
+                ModularCharacterOverlays.DrawHeadArmor(batch, rig, in bones[(int)VectorBoneId.Headgear], footPosition, sx, sy, isSouth, isNorth, equipment.HeadId, art, hitFlash);
+            }
+
+            if (!isNorth && equippedItem is not null)
+            {
+                DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y);
+            }
+
+            if ((overlays & RigOverlay.NightGlow) != 0)
+            {
+                DrawNightEyes(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, isSide, isNorth, overlayTime, alpha);
+            }
+
+            if ((overlays & RigOverlay.EliteCrown) != 0)
+            {
+                DrawEliteCrown(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, overlayTime, alpha);
+            }
+        }
+        finally
         {
-            DrawEliteCrown(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, overlayTime, alpha);
+            RigTiltScope.Exit(previousTilt);
         }
     }
 
@@ -796,7 +805,7 @@ public static class VectorRigRenderer
         float ly = (local.Y - bonePivot.Y) * bone.ScaleY;
         float rx = bonePivot.X + (lx * cosB) - (ly * sinB) + bone.Dx;
         float ry = bonePivot.Y + (lx * sinB) + (ly * cosB) + bone.Dy;
-        return new Vector2(origin.X + (rx * sx), origin.Y + (ry * sy));
+        return origin + RigTiltScope.Rotate(new Vector2(rx * sx, ry * sy));
     }
 
     private static Vector2 RotateOffset(Vector2 c, float dx, float dy, float cos, float sin) =>

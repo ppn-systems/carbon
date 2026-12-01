@@ -19,6 +19,7 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 internal sealed class DyingMonsterPresenter
 {
+    // Must match DyingMonsterBuffer.Capacity in the networking assembly, which is internal and not referenceable here.
     private const int MaxTracked = 32;
     private const float DustIntensity = 0.6f;
 
@@ -53,7 +54,7 @@ internal sealed class DyingMonsterPresenter
                 dust.SpawnLanding(foot, radius, DustIntensity, isWater: false);
             }
 
-            (float hitFlash, float scaleY, float _, float opacity) = MonsterDeathPose.Sample(entry.ElapsedSeconds);
+            (float hitFlash, float scaleY, float tiltRadians, float opacity) = MonsterDeathPose.Sample(entry.ElapsedSeconds);
             if (opacity <= 0f || !art.TryGetMonster(monster.ArchetypeId, out CompiledVectorRig? rig))
             {
                 continue;
@@ -73,9 +74,15 @@ internal sealed class DyingMonsterPresenter
                 hitFlash: hitFlash,
                 overlays: (rig.IsElite || monster.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None,
                 opacity: opacity,
-                squashY: scaleY);
+                squashY: scaleY,
+                tilt: SignedDeathTilt(monster.FacingDirection, tiltRadians));
         }
     }
+
+    /// <summary>
+    /// Applies the death tilt toward the monster's facing: it falls forward when it faces east or north-east and backward when it faces west.
+    /// </summary>
+    internal static float SignedDeathTilt(Vector2 facing, float magnitudeRadians) => facing.X < 0f ? -magnitudeRadians : magnitudeRadians;
 
     private void ReleaseSlotsNoLongerDying(int count)
     {
