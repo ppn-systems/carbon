@@ -44,6 +44,7 @@ internal static class CvgBlueprintCompiler
         }
 
         CompiledVectorShape[] shapes = CvgGeometryParser.CompileShapes(dto.Shapes, dto.Palette, filePath);
+        CelBandSelection.FlattenSmallShapes(shapes);
         Dictionary<string, CompiledVectorAnimation> anims = CvgGeometryParser.CompileAnimations(animations);
         Vector2[] pivots = CvgGeometryParser.CompilePivots(dto.BonePivots, dto.DesignHeight);
 
@@ -97,6 +98,7 @@ internal static class CvgBlueprintCompiler
         }
 
         CompiledVectorShape[] shapes = CvgGeometryParser.CompileShapes(dto.Shapes, dto.Palette, filePath);
+        CelBandSelection.FlattenSmallShapes(shapes);
         ColorRgba primaryArmor = dto.ArmorVisual is not null ? CvgGeometryParser.ParseColor(dto.ArmorVisual.PrimaryColor, dto.Palette) : default;
         ColorRgba secondaryArmor = dto.ArmorVisual is not null ? CvgGeometryParser.ParseColor(dto.ArmorVisual.SecondaryColor, dto.Palette) : default;
         ColorRgba trimArmor = dto.ArmorVisual is not null ? CvgGeometryParser.ParseColor(dto.ArmorVisual.TrimColor, dto.Palette) : default;

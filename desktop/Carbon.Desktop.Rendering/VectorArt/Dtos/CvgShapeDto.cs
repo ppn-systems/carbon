@@ -24,4 +24,7 @@ internal sealed class CvgShapeDto
     public string Color { get; set; } = "#FFFFFF";
     public string? OutlineColor { get; set; }
     public float OutlineThickness { get; set; } = 1.1f;
+
+    /// <summary>Cel-shading strength for fills, 0 draws flat, 1 applies the default bands.</summary>
+    public float Shade { get; set; } = 1f;
 }
