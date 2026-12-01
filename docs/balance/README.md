@@ -68,12 +68,12 @@ fail on them; a test pins that list to exactly these five rules.
 
 | Rules | Conflict | Record |
 | --- | --- | --- |
-| `gear-missed`, `gear-late`, `tier-skip` | ~100 h time-to-level (`docs/progression.md` §5) against kit grind targets totalling at least 136 h | [ADR-055](../adr/ADR-055-leveling-vs-gear-grind-targets.md) (Proposed) |
+| `gear-missed`, `gear-late`, `tier-skip` | ~100 h time-to-level (`docs/progression.md` §5) against kit grind targets totalling at least 136 h | [ADR-056](../adr/ADR-056-leveling-vs-gear-grind-targets.md) (Proposed) |
 | `forge-grind`, `enchant-grind` | The targets are priced on the formula kill gold; the character earns 2.5–3.4× that, from rank bonus loot rolls | #285 |
 
 ## Findings on the shipped config (`master` d0e87e7)
 
-1. **Levelling outruns every gear tier** (ADR-055). Level 99 takes 69 h, and no tier's kit is complete inside its
+1. **Levelling outruns every gear tier** (ADR-056). Level 99 takes 69 h, and no tier's kit is complete inside its
    band; tier 5 is skipped in one slot. The time-to-level model leaves out rank XP (#283). A trial curve of ~320 h put
    every kit inside its band, with five of six still more than 30 % late. The full 30 % rule needs ~700 h.
 2. **Forge and enchant hours are off target** (#285). Measured in the kill gold actually earned:
@@ -111,7 +111,7 @@ rarity ladder.
 | --- | ---: | ---: |
 | Hours to level 99 | 69 | 67 |
 | Critical: `op-boss` | 5 | **0** |
-| Critical: `gear-missed` / `tier-skip` (ADR-055) | 6 / 1 | 6 / 1 |
+| Critical: `gear-missed` / `tier-skip` (ADR-056) | 6 / 1 | 6 / 1 |
 | Critical: `forge-grind` / `enchant-grind` (#285) | 2 / 6 | 2 / 6 |
 | Critical outside pending decisions | **5** | **0** |
 | Warnings | 15 | 16 |
@@ -123,5 +123,5 @@ The result holds on run keys 5, 7, 22, 99 and 1234: no critical violation outsid
 - The two time-to-level models differ on purpose. `TimeToLevelSimulation` (unit test) kills normal-rank monsters at
   120 kills/h. This simulation rolls ranks as the spawner does, so it earns more XP per kill (#283).
 - Net gold of about 30–200 g/h between levels 8 and 54 is the character spending everything it has on gear, repairs
-  and consumables, while the kits stay out of reach (ADR-055). It is not hoarding; the wallet never inflates.
+  and consumables, while the kits stay out of reach (ADR-056). It is not hoarding; the wallet never inflates.
 - `tempest_roc` is the fastest-killed boss at most levels because it has the least armour of the land bosses.
