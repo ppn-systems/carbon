@@ -40,7 +40,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="Rank">Replicated monster elite/boss rank (ADR-048).</param>
 /// <param name="JumpHeight">Replicated vertical airborne height offset above ground (ADR-049).</param>
 /// <param name="SpawnAgeSeconds">Seconds since this entity first appeared in the Area of Interest; drives the spawn fade-in. Infinity means fully settled.</param>
-/// <param name="WeaponEnchantLines">Enchant lines (<c>0..4</c>) of the equipped weapon or loot drop, for its glint (ADR-052).</param>
+/// <param name="WeaponEnchantLines">Packed <c>EnchantGlow</c> (line count and dominant category) of the equipped weapon or loot drop, for its enchant aura.</param>
 public readonly record struct RemoteEntityView(
     ulong NetworkId,
     EntityKind Kind,

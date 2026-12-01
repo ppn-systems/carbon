@@ -1194,7 +1194,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         if (_players.TryGetByNetworkId(networkId, out PlayerState? state))
         {
-            EquipmentLook look = EquipmentLook.Of(state);
+            EquipmentLook look = EquipmentLook.Of(state, _itemRules.Enchantments);
             return new SpawnIdentity(
                 EntityKind.Player,
                 state.Session.CharacterName,
@@ -1270,7 +1270,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound.Pending.Recipients.Add(_aoiRecipientsScratch[i]);
         }
 
-        EquipmentLook look = EquipmentLook.Of(state);
+        EquipmentLook look = EquipmentLook.Of(state, _itemRules.Enchantments);
         _outbound.Pending.EquipmentChanges.Add(new OutboundEquipmentChange(
             offset,
             _aoiRecipientsScratch.Count,

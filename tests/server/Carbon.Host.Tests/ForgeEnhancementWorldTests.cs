@@ -12,7 +12,6 @@ using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
@@ -90,7 +89,8 @@ public sealed class ForgeEnhancementWorldTests
         reloaded.GetSlot(0).ItemId.Should().Be(StarterGameCatalog.IronSword);
         ItemEnhancementPolicy.GetUpgradeLevel(reloaded.GetSlot(0)).Should().Be(8);
         reloaded.CountItem(blessed).Should().Be(20 - attempts, "one scroll per attempt");
-        reloaded.CountItem(f.Economy.Items.ResolveId("iron_ingot")).Should().Be(99 - (3 * attempts), "+7 costs 3 iron ingots per attempt");
+        reloaded.CountItem(f.Economy.Items.ResolveId("iron_ingot")).Should().Be(99 - attempts, "+7 costs 1 iron ingot (the tier-2 ingot) per attempt");
+        reloaded.CountItem(f.Economy.Items.ResolveId("stone_core")).Should().Be(99 - attempts, "and 1 stone core (the tier-2 catalyst)");
     }
 
     [Fact]

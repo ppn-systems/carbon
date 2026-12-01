@@ -9,10 +9,12 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Crafting;
+using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
+using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -22,8 +24,8 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Progression;
-using Carbon.Desktop.Rendering.PostProcessing;
 
 namespace Carbon.Desktop.Rendering.Hud.Inventory;
 
@@ -246,15 +248,14 @@ internal sealed class InventoryModalWidget(HudUiState state)
                     ItemTierBackdrop.Draw(batch, itemArt, new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.46f)), rect.Width);
                 }
 
-                EnhancementSlotDecor.DrawFill(batch, in rect, tierLevel, MathF.Round(3f * s));
                 if (itemArt is not null)
                 {
                     float iconSize = idx >= PlayerInventoryLayout.BagLimit ? equipIconSize : bagIconSize;
-                    VectorRigRenderer.DrawItemIcon(batch, itemArt, new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.46f)), iconSize);
+                    EnchantGlow glow = world.Items.Rules.Enchantments.GetGlow(item.Enchantments);
+                    GearIcon.Draw(batch, itemArt, new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.46f)), iconSize, tierLevel, glow, animTime, quality);
                 }
 
-                EnhancementSlotDecor.DrawOverlay(batch, in rect, tierLevel, s, animTime);
-                EnchantGlint.DrawSlot(batch, in rect, item.Enchantments.Count, s, animTime, quality);
+                EnhancementSlotDecor.DrawFrame(batch, in rect, tierLevel, s);
 
                 if (world.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? def) && def.MaxDurability > 0f)
                 {

@@ -4,6 +4,7 @@ using System;
 using Carbon.Abstractions.World;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
+using Carbon.Items.Enchanting;
 
 namespace Carbon.Application.World.Players;
 
@@ -20,9 +21,13 @@ internal readonly record struct EquipmentLook(
     float MaxHealth,
     byte WeaponEnchantLines = 0)
 {
-    /// <summary>Captures the current look of <paramref name="state"/>: armor slots, held hotbar item, level, max health.</summary>
-    public static EquipmentLook Of(PlayerState state)
+    /// <summary>
+    /// Captures the current look of <paramref name="state"/>: armor slots, held hotbar item, level, max health, and the
+    /// held item's enchant aura packed as an <see cref="EnchantGlow"/> (line count and dominant category).
+    /// </summary>
+    public static EquipmentLook Of(PlayerState state, EnchantmentCatalog enchantments)
     {
+        ArgumentNullException.ThrowIfNull(enchantments);
         InventoryContainer inventory = state.Inventory;
         ItemSlot held = state.Session.SelectedHotbarSlot < inventory.Capacity
             ? inventory.GetSlot(state.Session.SelectedHotbarSlot)
@@ -37,7 +42,7 @@ internal readonly record struct EquipmentLook(
             ItemEnhancementPolicy.GetUpgradeLevel(in held),
             state.Level,
             state.Stats.MaxHealth,
-            (byte)held.Enchantments.Count);
+            enchantments.GetGlow(held.Enchantments).Pack());
     }
 
     /// <summary>Sends this look to <paramref name="recipients"/>.</summary>

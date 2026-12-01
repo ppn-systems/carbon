@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -260,13 +261,11 @@ internal sealed class EnchantingPanel
         Vector2 center = new(stage.X + (stage.Width * 0.5f), stage.Y + (stage.Height * 0.5f));
         this.DrawRuneCircle(batch, center, quality);
 
+        EnchantGlow glow = catalog.GetGlow(target.Enchantments);
         if (!target.IsEmpty && art is not null && art.TryGetItem(target.ItemId, out CompiledItemVectorArt? itemArt))
         {
-            VectorRigRenderer.DrawItemIcon(batch, itemArt, center + new Vector2(this.ShakeX, 0f), 52f);
+            GearIcon.Draw(batch, itemArt, center + new Vector2(this.ShakeX, 0f), 52f, target.UpgradeLevel, glow, _time, quality);
         }
-
-        RectangleF iconBox = new(center.X - 34f, center.Y - 34f, 68f, 68f);
-        EnchantGlint.DrawSlot(batch, in iconBox, target.Enchantments.Count, 1.4f, _time, quality);
 
         // Line pips: one diamond per line the item may hold, filled for each line it has.
         int count = target.Enchantments.Count;
@@ -302,17 +301,19 @@ internal sealed class EnchantingPanel
             }
         }
 
-        // The line that just changed flashes violet, and pixel stars burst from the item (red sparks for a refusal).
+        // The line that just changed flashes and a burst flies out of the item, both in the item's aura colour (red sparks
+        // for a refusal).
         if (_resultTimer > 0f)
         {
             float k = _resultTimer / ResultSeconds;
+            ColorRgba aura = glow.Lines > 0 ? EnchantAuraStyles.GetColour(glow.Kind, _time) : EnchantGlint.Violet;
             if (_result.Succeeded && _result.Action != EnchantAction.Cleanse && _result.LineIndex < ItemEnchantments.MaxLines)
             {
                 RectangleF row = LineRect(ox, oy, _result.LineIndex);
-                batch.DrawRectangle(new RectangleF(row.X - 2f, row.Y - 2f, row.Width + 4f, row.Height + 4f), EnchantGlint.Violet.WithAlphaFactor(k), 2f);
+                batch.DrawRectangle(new RectangleF(row.X - 2f, row.Y - 2f, row.Width + 4f, row.Height + 4f), aura.WithAlphaFactor(k), 2f);
             }
 
-            this.DrawResultBurst(batch, center, k);
+            this.DrawResultBurst(batch, center, k, aura);
         }
 
         if (_shakeTimer > 0f)
@@ -698,22 +699,20 @@ internal sealed class EnchantingPanel
     }
 
     // A result bursts pixel stars outwards from the item (red sparks for a refusal).
-    private void DrawResultBurst(GeometryBatch batch, Vector2 center, float k)
+    private void DrawResultBurst(GeometryBatch batch, Vector2 center, float k, ColorRgba aura)
     {
-        float t = 1f - k;
-        float radius = 14f + (t * 46f);
+        if (_result.Succeeded)
+        {
+            EnchantAura.DrawBurst(batch, center, aura, 2f, 60f, 1f - k);
+            return;
+        }
+
+        float radius = 14f + ((1f - k) * 46f);
         for (int i = 0; i < 10; i++)
         {
             float a = (i * MathF.Tau / 10f) + 0.3f;
             Vector2 at = center + new Vector2(MathF.Cos(a) * radius, MathF.Sin(a) * radius * 0.85f);
-            if (_result.Succeeded)
-            {
-                EnchantGlint.DrawStar(batch, at, 2f, k > 0.5f ? 2 : 1, k);
-            }
-            else
-            {
-                batch.FillRectangle(new RectangleF(MathF.Floor(at.X), MathF.Floor(at.Y), 2f, 2f), UiPalette.DangerBorder.WithAlphaFactor(k));
-            }
+            batch.FillRectangle(new RectangleF(MathF.Floor(at.X), MathF.Floor(at.Y), 2f, 2f), UiPalette.DangerBorder.WithAlphaFactor(k));
         }
     }
 

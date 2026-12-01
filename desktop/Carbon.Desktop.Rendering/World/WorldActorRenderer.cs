@@ -167,7 +167,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             ushort chestId = PlayerInventoryLayout.ChestSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.ChestSlot].ItemId : (ushort)0;
             ushort legsId = PlayerInventoryLayout.LegsSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.LegsSlot].ItemId : (ushort)0;
             ushort feetId = PlayerInventoryLayout.FeetSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.FeetSlot].ItemId : (ushort)0;
-            VisualEquipmentLoadout loadout = new(headId, chestId, legsId, feetId, (ushort)shownId, activeItem.UpgradeLevel, (byte)activeItem.Enchantments.Count);
+            VisualEquipmentLoadout loadout = new(headId, chestId, legsId, feetId, (ushort)shownId, activeItem.UpgradeLevel, world.Items.Rules.Enchantments.GetGlow(activeItem.Enchantments).Pack());
 
             VectorRigRenderer.DrawEntityRig(
                 batch,
@@ -185,6 +185,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 palette,
                 loadout,
                 art,
+                overlayTime: animTime,
                 jumpPose: jumpPose);
             if (!downed && restClip is null)
             {

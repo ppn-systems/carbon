@@ -4,8 +4,9 @@ namespace Carbon.Desktop.Rendering.VectorArt.Characters;
 
 /// <summary>
 /// Read-only visual loadout passed to <see cref="VectorRigRenderer"/> to composite equipped armor pieces
-/// and enhanced weapons directly onto an articulated character rig's skeleton bones. <c>WeaponEnchantLines</c> is the held
-/// weapon's enchant line count, which adds a pixel glint at its tip (ADR-052).
+/// and enhanced weapons directly onto an articulated character rig's skeleton bones. <c>WeaponUpgradeLevel</c> drives the
+/// forge sheen on the held weapon and <c>WeaponEnchantLines</c> is its packed <c>EnchantGlow</c> (line count and dominant
+/// category), which draws the enchant aura around it (prompt #19).
 /// </summary>
 public readonly record struct VisualEquipmentLoadout(
     ushort HeadId = 0,

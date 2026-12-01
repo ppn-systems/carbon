@@ -94,7 +94,7 @@ public sealed partial class AuthoritativeWorld
                 {
                     statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
                     cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
-                    look = EquipmentLook.Of(state);
+                    look = EquipmentLook.Of(state, _itemRules.Enchantments);
                     if (equipmentVisible)
                     {
                         recipientCount = this.SnapshotNearbyRecipientsLocked(state, recipientStack, out recipientRented);

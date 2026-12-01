@@ -11,6 +11,7 @@ using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -18,9 +19,9 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using Carbon.Items.Enhancement;
-using Carbon.Items.Enchanting;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
+using Carbon.Items.Enhancement;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Rendering.Hud.Crafting;
@@ -352,11 +353,9 @@ internal sealed class ForgeAnvilModalWidget
             ushort sIdx = _eligibleScratch[_scrollOffset + i];
             if (art is not null && art.TryGetItem(slots[sIdx].ItemId, out CompiledItemVectorArt? gearArt))
             {
-                VectorRigRenderer.DrawItemIcon(batch, gearArt, new Vector2(ox + 48f, oy + 100f + (i * (ForgeAnvilLayout.RowH + 4f))), 28f);
+                EnchantGlow rowGlow = world.Items.Rules.Enchantments.GetGlow(slots[sIdx].Enchantments);
+                GearIcon.Draw(batch, gearArt, new Vector2(ox + 48f, oy + 100f + (i * (ForgeAnvilLayout.RowH + 4f))), 28f, ItemEnhancementPolicy.GetUpgradeLevel(in slots[sIdx]), rowGlow, animTime, quality);
             }
-
-            RectangleF iconRect = new(ox + 30f, oy + 82f + (i * (ForgeAnvilLayout.RowH + 4f)), 36f, 36f);
-            EnchantGlint.DrawSlot(batch, in iconRect, slots[sIdx].Enchantments.Count, 1f, animTime, quality);
         }
 
         int activeSlot = this.ResolveTargetSlot(world);
@@ -395,7 +394,8 @@ internal sealed class ForgeAnvilModalWidget
         this.Vfx.DrawBehind(batch, itemCenter, stage);
         if (targetArt is not null && !this.Vfx.HidesItem)
         {
-            VectorRigRenderer.DrawItemIcon(batch, targetArt, itemCenter + this.Vfx.GetItemOffset(), 40f);
+            EnchantGlow targetGlow = world.Items.Rules.Enchantments.GetGlow(target.Enchantments);
+            GearIcon.Draw(batch, targetArt, itemCenter + this.Vfx.GetItemOffset(), 40f, ItemEnhancementPolicy.GetUpgradeLevel(in target), targetGlow, animTime, quality);
         }
 
         this.Vfx.DrawFront(batch, itemCenter, targetArt?.AccentColor ?? new ColorRgba(148, 163, 184, 255));

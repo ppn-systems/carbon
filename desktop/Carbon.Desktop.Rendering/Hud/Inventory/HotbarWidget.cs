@@ -7,8 +7,10 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.Hud.Crafting;
+using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -17,7 +19,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.Items.Enchanting;
 
 namespace Carbon.Desktop.Rendering.Hud.Inventory;
 
@@ -164,15 +166,14 @@ internal sealed class HotbarWidget
                     ItemTierBackdrop.Draw(batch, itemArt, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.46f)), SlotSize);
                 }
 
-                EnhancementSlotDecor.DrawFill(batch, in slotRect, tierLevel, 3f);
                 Vector2 iconCenter = new(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.46f));
                 if (itemArt is not null)
                 {
-                    VectorRigRenderer.DrawItemIcon(batch, itemArt, iconCenter, targetSize: IconSize);
+                    EnchantGlow glow = inventory.Items.Rules.Enchantments.GetGlow(item.Enchantments);
+                    GearIcon.Draw(batch, itemArt, iconCenter, IconSize, tierLevel, glow, animTime, quality);
                 }
 
-                EnhancementSlotDecor.DrawOverlay(batch, in slotRect, tierLevel, 0.8f, animTime);
-                EnchantGlint.DrawSlot(batch, in slotRect, item.Enchantments.Count, 1f, animTime, quality);
+                EnhancementSlotDecor.DrawFrame(batch, in slotRect, tierLevel, 0.8f);
 
                 if (inventory.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? archetype) && archetype.MaxDurability > 0f)
                 {
@@ -195,7 +196,7 @@ internal sealed class HotbarWidget
                 float effMaxDur = inventory.Items.Rules.Items.TryGet(hItem.ItemId, out ItemArchetype? archetype) && archetype.MaxDurability > 0f
                     ? MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(inventory.Items.Rules, archetype, ItemEnhancementPolicy.GetUpgradeLevel(in hItem)))
                     : 0f;
-                HotbarItemTooltip.DrawGeometry(batch, inventory, art, slotX, SlotSize, tipTopY, viewportWidth, in hItem, effMaxDur);
+                HotbarItemTooltip.DrawGeometry(batch, inventory, art, slotX, SlotSize, tipTopY, viewportWidth, in hItem, effMaxDur, animTime, quality);
             }
         }
 
