@@ -56,6 +56,9 @@ public sealed class GameWindow : IGameWindow
     public int Height => _silkWindow.Size.Y;
 
     /// <inheritdoc/>
+    public bool IsMinimized => _silkWindow.WindowState == WindowState.Minimized;
+
+    /// <inheritdoc/>
     public string Title
     {
         get => _silkWindow.Title;
@@ -102,7 +105,13 @@ public sealed class GameWindow : IGameWindow
         options.Title = config.Title;
         options.Size = new Vector2D<int>(config.Width, config.Height);
         options.VSync = config.IsVSyncEnabled;
-        options.API = new GraphicsAPI(ContextAPI.OpenGL, ContextProfile.Core, ContextFlags.Default, new APIVersion(3, 3));
+#if DEBUG
+        // A debug context so KHR_debug reports every failing GL call with its stack (GlDebugOutput).
+        const ContextFlags contextFlags = ContextFlags.Debug;
+#else
+        const ContextFlags contextFlags = ContextFlags.Default;
+#endif
+        options.API = new GraphicsAPI(ContextAPI.OpenGL, ContextProfile.Core, contextFlags, new APIVersion(3, 3));
         options.Samples = config.Samples;
 
         if (config.TargetFps > 0.0)
@@ -169,6 +178,9 @@ public sealed class GameWindow : IGameWindow
 
         GL gl = GL.GetApi(_silkWindow);
         _device = new GraphicsDevice(gl);
+#if DEBUG
+        _ = GlDebugOutput.TryEnable(gl);
+#endif
 
         Silk.NET.Input.IInputContext silkInput = _silkWindow.CreateInput();
         _inputState = new InputState(silkInput);
