@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Threading;
+using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Infrastructure.Config;
@@ -11,6 +12,7 @@ using Carbon.Handlers.Entities;
 using Carbon.Handlers.Identity;
 using Carbon.Handlers.Items;
 using Carbon.Handlers.Maps;
+using Carbon.Handlers.Social;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
@@ -34,7 +36,8 @@ internal static class Startup
     /// <summary>Builds the configured <see cref="NetworkApplication"/> without starting listeners.</summary>
     /// <remarks>
     /// <paramref name="config"/> is the server-authoritative gameplay config (ADR-014); without one the host serves an
-    /// empty manifest. Every reload that changes it pushes the new manifest to all signed-in clients.
+    /// empty manifest. Every reload that changes it pushes the new manifest to all signed-in clients. Without
+    /// <paramref name="chat"/> the chat handlers are not mapped (ADR-058).
     /// </remarks>
     internal static NetworkApplication Build(
         HostRuntimeOptions options,
@@ -43,7 +46,8 @@ internal static class Startup
         SessionTransportRegistry transportRegistry,
         ILogger logger,
         GameConfigStore? config = null,
-        CancellationToken shutdownToken = default)
+        CancellationToken shutdownToken = default,
+        IChatService? chat = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(authService);
@@ -77,6 +81,11 @@ internal static class Startup
                      .WithErrorHandling((ex, opcode) =>
                          logger.LogError(ex, "Dispatch error on opcode 0x{Opcode:X4}", opcode));
             });
+
+        if (chat is not null)
+        {
+            builder = builder.MapHandlers(() => new ChatHandlers(chat, transportRegistry));
+        }
 
         IProtocolBindingBuilder tcpBinding = builder.MapTcp<DefaultProtocol>();
         if (options.TcpPort is ushort tcpPort)

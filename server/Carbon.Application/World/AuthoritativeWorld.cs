@@ -1384,6 +1384,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         if (leveledUp)
         {
             snap = snap with { LeveledUp = true };
+            this.QueueLevelUpNoticeLocked(state);
         }
 
         int cooldownOffset = _outbound.Pending.CooldownEntries.Count;

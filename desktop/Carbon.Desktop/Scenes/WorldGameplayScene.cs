@@ -28,6 +28,7 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Chat;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -84,6 +85,7 @@ public sealed class WorldGameplayScene : GameScene
     private readonly Func<Vector2, Vector2> _worldToScreen;
     private Carbon.Graphics.Windowing.Abstractions.IInputState? _boundTextInput;
     private bool _forgePreviewStarted;
+    private float _chatBackspaceHeld;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorldGameplayScene"/> class.
@@ -246,6 +248,7 @@ public sealed class WorldGameplayScene : GameScene
             return;
         }
 
+        bool chatUsedClick = this.RouteChatInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         if (input.LeftClickPressed && _hudState.HasActiveModal)
         {
             _flow.Audio?.Click();
@@ -267,7 +270,7 @@ public sealed class WorldGameplayScene : GameScene
 
         _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
-        if (!_hudState.IsWorldMapInputCapturingText &&
+        if (!_hudState.IsCapturingText &&
             input.NumberSlotPressed is byte slotIdx &&
             !_inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
         {
@@ -308,25 +311,25 @@ public sealed class WorldGameplayScene : GameScene
         {
             _modalRouter.HandleWorldMapModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
-        else
+        else if (!_hudState.Chat.IsTyping && !chatUsedClick)
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
         }
 
         _modalRouter.HandleCarriedDrop(in input);
 
-        if (!_hudState.IsWorldMapInputCapturingText && input.ToggleDebugPressed)
+        if (!_hudState.IsCapturingText && input.ToggleDebugPressed)
         {
             _worldRenderer.ShowDebugOverlay = !_worldRenderer.ShowDebugOverlay;
             Console.WriteLine($"[Debug] Solid collision overlay: {(_worldRenderer.ShowDebugOverlay ? "ON" : "OFF")}");
         }
 
-        if (!_hudState.IsWorldMapInputCapturingText && input.ScreenshotPressed)
+        if (!_hudState.IsCapturingText && input.ScreenshotPressed)
         {
             AutoCapture.Capture(context.Window, _options.ScreenshotPath);
         }
 
-        if (!_hudState.IsWorldMapInputCapturingText && input.ZoomMultiplier.HasValue)
+        if (!_hudState.IsCapturingText && input.ZoomMultiplier.HasValue)
         {
             _cameraRig.AdjustZoom(input.ZoomMultiplier.Value);
         }
@@ -336,11 +339,11 @@ public sealed class WorldGameplayScene : GameScene
             _autoAttack.Update((float)dt, _options.AutoAttackSeconds, _session, _session);
         }
 
-        Vector2 move = _hudState.IsWorldMapInputCapturingText
+        Vector2 move = _hudState.IsCapturingText
             ? Vector2.Zero
             : (_options.AutoWalk is (float awx, float awy) ? new Vector2(awx, awy) : input.MoveDirection);
-        bool sprint = !_hudState.IsWorldMapInputCapturingText && input.Sprint;
-        bool jump = !_hudState.IsWorldMapInputCapturingText &&
+        bool sprint = !_hudState.IsCapturingText && input.Sprint;
+        bool jump = !_hudState.IsCapturingText &&
             (input.JumpPressed || string.Equals(_options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase));
         _session.Update(dt, move, sprint, jump);
 
@@ -594,5 +597,48 @@ public sealed class WorldGameplayScene : GameScene
         {
             _ = _hudRenderer?.AppendWorldMapPinChar(ch);
         }
+        else if (_hudState.Chat.IsTyping)
+        {
+            _ = _hudState.Chat.AppendChar(ch);
+        }
+    }
+
+    /// <summary>
+    /// Chat input (ADR-058): drains pushed lines, Enter opens the input line and sends it, Backspace deletes (held: repeats),
+    /// and clicks on the panel (tabs, names, offers) are used before the world sees them.
+    /// </summary>
+    /// <returns><see langword="true"/> when the chat panel used this frame's left click.</returns>
+    private bool RouteChatInput(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
+    {
+        ChatPanelState chat = _hudState.Chat;
+        _hudRenderer!.UpdateChat(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight);
+        bool usedClick = input.LeftClickPressed && _hudRenderer.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight);
+        if (chat.IsTyping)
+        {
+            if (input.ConfirmPressed)
+            {
+                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds);
+            }
+            else if (input.BackspacePressed)
+            {
+                _chatBackspaceHeld = 0f;
+                _ = chat.Backspace();
+            }
+            else if (input.BackspaceDown)
+            {
+                _chatBackspaceHeld += dt;
+                if (_chatBackspaceHeld >= 0.36f)
+                {
+                    _chatBackspaceHeld -= 0.055f;
+                    _ = chat.Backspace();
+                }
+            }
+        }
+        else if (input.ConfirmPressed && !_hudState.HasActiveModal && !_hudState.IsWorldMapInputCapturingText && _session.LocalDeath is null)
+        {
+            chat.BeginTyping();
+        }
+
+        return usedClick;
     }
 }

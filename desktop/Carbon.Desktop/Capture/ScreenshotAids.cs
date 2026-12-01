@@ -4,6 +4,8 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
@@ -13,6 +15,7 @@ using Carbon.Desktop.Input;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Chat;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
@@ -26,6 +29,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
 {
     private bool _openedPanel;
     private bool _breakToastShown;
+    private bool _chatPreviewed;
     private long _nextShatterMs;
 
     /// <summary>Pins the cursor when <c>CARBON_CAPTURE_MOUSE</c> is set, so hover states render deterministically.</summary>
@@ -91,12 +95,50 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
     }
 
+    // CARBON_UI_PREVIEW=chat | chat-idle (ADR-058): sample lines on every channel (a long line, Vietnamese, a whisper, system
+    // lines and an offer) in the panel; "chat" opens the input line, "chat-idle" holds the panel faded. Visual only.
+    private void ApplyChatPreview(ChatPanelState chat, bool typing)
+    {
+        if (!_chatPreviewed)
+        {
+            _chatPreviewed = true;
+            chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.LevelUp, Args = ["12"] });
+            chat.Add(new ChatLine { Channel = ChatChannel.World, SenderId = 11UL, SenderName = "Ann", Text = "Anyone selling iron ingots? Paying 40 gold each, meet me at the Skyhaven market stall" });
+            chat.Add(new ChatLine { Channel = ChatChannel.Nearby, SenderId = 12UL, SenderName = "Bao", Text = "Xin chào mọi người! Ai đi săn boss ở hang phía bắc không?" });
+            chat.Add(new ChatLine { Channel = ChatChannel.Whisper, SenderId = 13UL, SenderName = "Cid", Text = "brb 5 min" });
+            chat.Add(new ChatLine { Channel = ChatChannel.Whisper, SenderId = 13UL, SenderName = "Cid", Text = "ok, see you there", IsOutgoing = true });
+            chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.BossSpawned, Args = ["crimson_overlord"] });
+            chat.Add(new ChatLine { Channel = ChatChannel.World, SenderId = 14UL, SenderName = "Dax", Text = "loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooong" });
+            chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.TradeInvite, Args = ["Ann"], NoticeId = 1U });
+            if (typing)
+            {
+                chat.SelectTab(ChatTab.World);
+                chat.BeginTyping();
+                foreach (char c in "Bán quặng sắt, ai mua không?")
+                {
+                    _ = chat.AppendChar(c);
+                }
+            }
+        }
+
+        if (!typing)
+        {
+            chat.Step(60f, hovered: false);
+        }
+    }
+
     private Vector2? ApplyUiPreview(HudOverlayRenderer? hud, IWorldSession session, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(session);
         if (hud is not null && options.UiPreview is { Length: > 0 } statusPreview && statusPreview.StartsWith("status-", StringComparison.Ordinal))
         {
             return ApplyStatusPreview(hud, session, statusPreview, viewportWidth);
+        }
+
+        if (hud is not null && options.UiPreview is "chat" or "chat-idle")
+        {
+            this.ApplyChatPreview(hud.State.Chat, typing: options.UiPreview == "chat");
+            return null;
         }
 
         if (hud is not null && string.Equals(options.UiPreview, "death", StringComparison.Ordinal))

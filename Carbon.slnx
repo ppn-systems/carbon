@@ -6,6 +6,7 @@
     <Project Path="contracts/Carbon.Contracts.Identity/Carbon.Contracts.Identity.csproj" />
     <Project Path="contracts/Carbon.Contracts.Items/Carbon.Contracts.Items.csproj" />
     <Project Path="contracts/Carbon.Contracts.Maps/Carbon.Contracts.Maps.csproj" />
+    <Project Path="contracts/Carbon.Contracts.Social/Carbon.Contracts.Social.csproj" />
   </Folder>
   <Folder Name="/desktop/">
     <Project Path="desktop/Carbon.Desktop.Abstractions/Carbon.Desktop.Abstractions.csproj" />

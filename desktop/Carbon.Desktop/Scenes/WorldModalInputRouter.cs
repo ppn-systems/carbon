@@ -140,6 +140,10 @@ internal sealed class WorldModalInputRouter(
         {
             _ = hud.HandleWorldMapScroll(-scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
         }
+        else if (hud.HandleChatScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
+        {
+            // The wheel over the chat panel scrolls its history (ADR-058).
+        }
         else if (hud.TryZoomMinimap(mouseScreenPosition, -scrollSlotDelta, windowWidth))
         {
             // The wheel over the minimap zooms it instead of cycling the hotbar.

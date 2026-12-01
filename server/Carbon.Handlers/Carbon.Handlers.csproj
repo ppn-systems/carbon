@@ -12,6 +12,7 @@
         <ProjectReference Include="..\..\contracts\Carbon.Contracts.Entities\Carbon.Contracts.Entities.csproj" />
         <ProjectReference Include="..\..\contracts\Carbon.Contracts.Identity\Carbon.Contracts.Identity.csproj" />
         <ProjectReference Include="..\..\contracts\Carbon.Contracts.Items\Carbon.Contracts.Items.csproj" />
+        <ProjectReference Include="..\..\contracts\Carbon.Contracts.Social\Carbon.Contracts.Social.csproj" />
         <ProjectReference Include="..\..\contracts\Carbon.Contracts.Maps\Carbon.Contracts.Maps.csproj" />
         <ProjectReference Include="..\Carbon.Abstractions\Carbon.Abstractions.csproj" />
     </ItemGroup>
