@@ -234,7 +234,7 @@ internal static class ArtShowcaseRunner
                     if (art.TryGetItem(allItems[first + i].Id, out CompiledItemVectorArt? itemArt))
                     {
                         ItemTierBackdrop.Draw(geom, itemArt, new Vector2(bx, by), 64f);
-                        VectorRigRenderer.DrawItemIcon(geom, itemArt, new Vector2(bx, by), 44f);
+                        VectorRigRenderer.DrawItemIcon(geom, itemArt, new Vector2(bx, by), 50f);
                     }
                 }
 

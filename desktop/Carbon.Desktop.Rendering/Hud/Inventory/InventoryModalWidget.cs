@@ -211,8 +211,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
         float divY = bagStartY + (3f * slotSize) + (2f * slotGap) + MathF.Round(6f * s);
         batch.FillRectangle(new RectangleF(layout.ContentX, divY, layout.ContentW, MathF.Max(2f, MathF.Round(2f * s))), UiPalette.BorderSubtle);
 
-        float bagIconSize = MathF.Round(38f * s);
-        float equipIconSize = MathF.Round(28f * s);
+        float bagIconSize = MathF.Round(InventoryModalLayout.BaseBagIconSize * s);
+        float equipIconSize = MathF.Round(InventoryModalLayout.BaseEquipIconSize * s);
         float barInset = MathF.Round(5f * s);
         float barH = MathF.Max(3f, MathF.Round(3.5f * s));
         int hoveredSlot = -1;
@@ -475,7 +475,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
                 ItemSlot carried = slots[this.CarriedSlot];
                 if (!carried.IsEmpty && art.TryGetItem(carried.ItemId, out CompiledItemVectorArt? dragArt))
                 {
-                    VectorRigRenderer.DrawItemIcon(batch, dragArt, mouseScreenPos.Value, MathF.Round(38f * s));
+                    VectorRigRenderer.DrawItemIcon(batch, dragArt, mouseScreenPos.Value, MathF.Round(InventoryModalLayout.BaseBagIconSize * s));
                 }
             }
 

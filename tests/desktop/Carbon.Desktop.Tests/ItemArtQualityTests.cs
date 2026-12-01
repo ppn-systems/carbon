@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using FluentAssertions;
@@ -52,15 +53,24 @@ public sealed class ItemArtQualityTests
     [Fact]
     public void AllItems_IconBoundingBox_FillsAtLeast65Percent()
     {
+        // What the slot shows: the art's share of the design box, times the icon size the widget draws over the slot size.
+        (string Slot, float IconSize, float SlotSize)[] slots =
+        [
+            ("hotbar", HotbarWidget.IconSize, HotbarWidget.SlotSize),
+            ("backpack", InventoryModalLayout.BaseBagIconSize, InventoryModalLayout.BaseSlotSize),
+            ("equipment", InventoryModalLayout.BaseEquipIconSize, InventoryModalLayout.BaseEquipSlotSize),
+        ];
+
         string[] small =
         [
             .. LoadItemArt()
-                .Select(a => (a.Id, Fill: MathF.Max(a.Bounds.Width, a.Bounds.Height) / DesignBoxSize))
+                .SelectMany(a => slots.Select(slot => (a.Id, slot.Slot,
+                    Fill: MathF.Max(a.Bounds.Width, a.Bounds.Height) / DesignBoxSize * slot.IconSize / slot.SlotSize)))
                 .Where(a => a.Fill < 0.65f)
-                .Select(a => $"{a.Id} ({a.Fill:P0})"),
+                .Select(a => $"{a.Id} in {a.Slot} slot ({a.Fill:P0})"),
         ];
 
-        small.Should().BeEmpty("the icon's longer bounding-box side must cover at least 65% of the 20-unit design box");
+        small.Should().BeEmpty("the icon's longer bounding-box side must cover at least 65% of the slot edge it is drawn in");
     }
 
     [Fact]

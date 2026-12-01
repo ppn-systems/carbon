@@ -27,7 +27,11 @@ namespace Carbon.Desktop.Rendering.Hud.Inventory;
 internal sealed class HotbarWidget
 {
     private const int SlotCount = 9;
-    private const float SlotSize = 54f;
+    internal const float SlotSize = 54f;
+
+    /// <summary>Item icon size in a hotbar slot: icons cover at least 65% of the slot edge.</summary>
+    internal const float IconSize = 42f;
+
     private const float Gap = 5f;
     private const float TotalWidth = (SlotCount * SlotSize) + ((SlotCount - 1) * Gap); // 526px
 
@@ -162,7 +166,7 @@ internal sealed class HotbarWidget
                 Vector2 iconCenter = new(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.46f));
                 if (itemArt is not null)
                 {
-                    VectorRigRenderer.DrawItemIcon(batch, itemArt, iconCenter, targetSize: 34f);
+                    VectorRigRenderer.DrawItemIcon(batch, itemArt, iconCenter, targetSize: IconSize);
                 }
 
                 EnhancementSlotDecor.DrawOverlay(batch, in slotRect, tierLevel, 0.8f, animTime);

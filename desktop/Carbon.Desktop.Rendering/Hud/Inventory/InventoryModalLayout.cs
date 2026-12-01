@@ -18,6 +18,12 @@ internal static class InventoryModalLayout
     internal const float BaseSlotGap = 5f;
     internal const float BaseStageHeight = 192f;
     internal const float BaseEquipSlotSize = 42f;
+
+    /// <summary>Item icon size in a backpack/hotbar slot: icons cover at least 65% of the slot edge.</summary>
+    internal const float BaseBagIconSize = 44f;
+
+    /// <summary>Item icon size in an equipment slot.</summary>
+    internal const float BaseEquipIconSize = 33f;
     internal const float BaseEquipGap = 4f;
     internal const float BaseDollWidth = 104f;
 
