@@ -22,6 +22,49 @@ public static class PixelArtPolicy
     public static int AutoScale(int windowHeight) =>
         Math.Max(MinimumAutoScale, (int)Math.Round(windowHeight / (double)ReferenceHeight, MidpointRounding.AwayFromZero));
 
+    /// <summary>Gets the effective scale: 1 when pixel mode is off, else the saved choice, else Auto.</summary>
+    /// <param name="enabled">Whether pixel-art mode is on.</param>
+    /// <param name="choice">The saved scale (<see langword="null"/> = auto).</param>
+    /// <param name="windowHeight">Window height in pixels.</param>
+    /// <returns>The integer down-scale to render the world at.</returns>
+    public static int Resolve(bool enabled, int? choice, int windowHeight)
+    {
+        if (!enabled)
+        {
+            return 1;
+        }
+
+        return choice is { } scale ? scale : AutoScale(windowHeight);
+    }
+
+    /// <summary>Parses a <c>pixel_scale</c> setting value: <c>auto</c>, <c>2</c>, <c>3</c> or <c>4</c>.</summary>
+    /// <param name="value">The setting text.</param>
+    /// <param name="choice">The parsed scale, or <see langword="null"/> for auto.</param>
+    /// <returns><see langword="true"/> for a recognised value; <see langword="false"/> otherwise.</returns>
+    public static bool TryParseScale(string? value, out int? choice)
+    {
+        string text = value?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (text is "auto")
+        {
+            choice = null;
+            return true;
+        }
+
+        if (text is "2" or "3" or "4")
+        {
+            choice = text[0] - '0';
+            return true;
+        }
+
+        choice = null;
+        return false;
+    }
+
+    /// <summary>Gets the setting text for a scale choice.</summary>
+    /// <param name="choice">The scale (<see langword="null"/> = auto).</param>
+    /// <returns><c>auto</c>, <c>2</c>, <c>3</c> or <c>4</c>.</returns>
+    public static string ToSettingValue(int? choice) => choice is { } scale ? scale.ToString(System.Globalization.CultureInfo.InvariantCulture) : "auto";
+
     /// <summary>Gets the size of the low-resolution scene target for a viewport: each side divided by the scale, at least 1.</summary>
     /// <param name="viewportWidth">Viewport width in pixels.</param>
     /// <param name="viewportHeight">Viewport height in pixels.</param>
