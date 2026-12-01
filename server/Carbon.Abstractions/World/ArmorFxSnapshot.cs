@@ -8,10 +8,10 @@ namespace Carbon.Abstractions.World;
 /// </summary>
 public readonly record struct ArmorFxSnapshot(
     byte HeadLevel = 0,
-    byte ChestLevel = 0,
-    byte LegsLevel = 0,
-    byte FeetLevel = 0,
     byte HeadGlow = 0,
+    byte ChestLevel = 0,
     byte ChestGlow = 0,
+    byte LegsLevel = 0,
     byte LegsGlow = 0,
+    byte FeetLevel = 0,
     byte FeetGlow = 0);

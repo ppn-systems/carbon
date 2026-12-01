@@ -104,6 +104,32 @@ internal sealed partial class WorldOutboundSink
         }
     }
 
+    /// <summary>Copies the worn-armour forge levels and glows onto an equipment broadcast (ADR-055).</summary>
+    internal static void FillArmorFx(EntityEquipmentChanged pkt, in ArmorFxSnapshot fx)
+    {
+        pkt.HeadUpgradeLevel = fx.HeadLevel;
+        pkt.ChestUpgradeLevel = fx.ChestLevel;
+        pkt.LegsUpgradeLevel = fx.LegsLevel;
+        pkt.FeetUpgradeLevel = fx.FeetLevel;
+        pkt.HeadEnchantGlow = fx.HeadGlow;
+        pkt.ChestEnchantGlow = fx.ChestGlow;
+        pkt.LegsEnchantGlow = fx.LegsGlow;
+        pkt.FeetEnchantGlow = fx.FeetGlow;
+    }
+
+    /// <summary>Copies the worn-armour forge levels and glows onto a spawn (ADR-055).</summary>
+    internal static void FillArmorFx(EntitySpawn pkt, in ArmorFxSnapshot fx)
+    {
+        pkt.HeadUpgradeLevel = fx.HeadLevel;
+        pkt.ChestUpgradeLevel = fx.ChestLevel;
+        pkt.LegsUpgradeLevel = fx.LegsLevel;
+        pkt.FeetUpgradeLevel = fx.FeetLevel;
+        pkt.HeadEnchantGlow = fx.HeadGlow;
+        pkt.ChestEnchantGlow = fx.ChestGlow;
+        pkt.LegsEnchantGlow = fx.LegsGlow;
+        pkt.FeetEnchantGlow = fx.FeetGlow;
+    }
+
     private static async Task DispatchEquipmentChangedAsync(
         List<IConnection> targets,
         ulong entityNetworkId,
@@ -133,14 +159,7 @@ internal sealed partial class WorldOutboundSink
             pkt.Level = level;
             pkt.MaxHealth = maxHealth;
             pkt.WeaponEnchantLines = weaponEnchantLines;
-            pkt.HeadUpgradeLevel = armorFx.HeadLevel;
-            pkt.ChestUpgradeLevel = armorFx.ChestLevel;
-            pkt.LegsUpgradeLevel = armorFx.LegsLevel;
-            pkt.FeetUpgradeLevel = armorFx.FeetLevel;
-            pkt.HeadEnchantGlow = armorFx.HeadGlow;
-            pkt.ChestEnchantGlow = armorFx.ChestGlow;
-            pkt.LegsEnchantGlow = armorFx.LegsGlow;
-            pkt.FeetEnchantGlow = armorFx.FeetGlow;
+            FillArmorFx(pkt, in armorFx);
             await BroadcastToTargetsAsync(targets, pkt, nameof(EntityEquipmentChanged), logger).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -189,14 +208,8 @@ internal sealed partial class WorldOutboundSink
             pkt.AppearanceOptions = spawn.Look.ToOptionArray(pkt.AppearanceOptions);
             pkt.MonsterRank = spawn.MonsterRank;
             pkt.WeaponEnchantLines = spawn.WeaponEnchantLines;
-            pkt.HeadUpgradeLevel = spawn.ArmorFx.HeadLevel;
-            pkt.ChestUpgradeLevel = spawn.ArmorFx.ChestLevel;
-            pkt.LegsUpgradeLevel = spawn.ArmorFx.LegsLevel;
-            pkt.FeetUpgradeLevel = spawn.ArmorFx.FeetLevel;
-            pkt.HeadEnchantGlow = spawn.ArmorFx.HeadGlow;
-            pkt.ChestEnchantGlow = spawn.ArmorFx.ChestGlow;
-            pkt.LegsEnchantGlow = spawn.ArmorFx.LegsGlow;
-            pkt.FeetEnchantGlow = spawn.ArmorFx.FeetGlow;
+            ArmorFxSnapshot spawnFx = spawn.ArmorFx;
+            FillArmorFx(pkt, in spawnFx);
 
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }

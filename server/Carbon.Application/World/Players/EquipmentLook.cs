@@ -49,14 +49,14 @@ internal readonly record struct EquipmentLook(
             state.Stats.MaxHealth,
             enchantments.GetGlow(held.Enchantments).Pack(),
             new ArmorFxSnapshot(
-                head.UpgradeLevel,
-                chest.UpgradeLevel,
-                legs.UpgradeLevel,
-                feet.UpgradeLevel,
-                enchantments.GetGlow(head.Enchantments).Pack(),
-                enchantments.GetGlow(chest.Enchantments).Pack(),
-                enchantments.GetGlow(legs.Enchantments).Pack(),
-                enchantments.GetGlow(feet.Enchantments).Pack()));
+                HeadLevel: head.UpgradeLevel,
+                HeadGlow: enchantments.GetGlow(head.Enchantments).Pack(),
+                ChestLevel: chest.UpgradeLevel,
+                ChestGlow: enchantments.GetGlow(chest.Enchantments).Pack(),
+                LegsLevel: legs.UpgradeLevel,
+                LegsGlow: enchantments.GetGlow(legs.Enchantments).Pack(),
+                FeetLevel: feet.UpgradeLevel,
+                FeetGlow: enchantments.GetGlow(feet.Enchantments).Pack()));
     }
 
     /// <summary>Sends this look to <paramref name="recipients"/>.</summary>

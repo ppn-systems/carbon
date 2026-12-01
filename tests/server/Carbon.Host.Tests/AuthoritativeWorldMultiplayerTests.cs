@@ -585,6 +585,63 @@ public sealed class AuthoritativeWorldMultiplayerTests
     }
 
     [Fact]
+    public async Task EnchantingWornArmour_BroadcastsItsGlowToNearbyPlayers()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-armourglow-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            SqliteSchemaMigrator migrator = new(factory);
+            await migrator.MigrateAsync().ConfigureAwait(true);
+
+            SqliteCharacterStore characters = new(factory);
+            SqliteChunkDeltaStore chunks = new(factory);
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
+            await world.InitializeFromStoreAsync().ConfigureAwait(true);
+
+            InventoryContainer seeded = new(PlayerInventoryLayout.TotalCapacity);
+            seeded.SetSlot(PlayerInventoryLayout.ChestSlot, new ItemSlot(StarterGameCatalog.IronChestplate, 1, 0UL, 200f, UpgradeLevel: 3));
+            seeded.SetSlot(9, new ItemSlot(StarterGameCatalog.IronOre, 50));
+            seeded.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 50));
+            seeded.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 50));
+            seeded.SetSlot(12, new ItemSlot(StarterGameCatalog.WoodLog, 50));
+            seeded.SetSlot(13, new ItemSlot(StarterGameCatalog.IronIngot, 50));
+            ushort scroll = (ushort)world.ItemRules.ItemCatalog.ResolveId("enchant_scroll_minor");
+            seeded.SetSlot(14, new ItemSlot(scroll, 5));
+            byte[] bytes = InventoryBinaryCodec.Serialize(seeded);
+
+            CharacterRecord Make(string name) => new(
+                Guid.NewGuid(), Guid.NewGuid(), name, 1, default,
+                world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y, 100f, 100f, 0,
+                bytes, DateTimeOffset.UtcNow, Gold: 5_000);
+
+            EnterWorldOutcome smith = world.TryEnterWorld(connectionId: 801UL, Make("Smith"));
+            world.TryEnterWorld(connectionId: 802UL, Make("Watcher")).Status.Should().Be(OpStatus.Ok);
+            world.StepFixedTick();
+
+            int tx = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f) + 1;
+            int ty = (int)MathF.Floor(world.DefaultSpawnWorldPosition.Y / 32f);
+            world.Chunks.Buildings.ForcePlaceStructure(tx, ty, StructureType.ForgeAnvil);
+
+            int before = sink.ArmorFxChanges.Count;
+            WorldMutationOutcome outcome = world.TryEnchantItem(801UL, PlayerInventoryLayout.ChestSlot, (ushort)StarterGameCatalog.IronChestplate, EnchantAction.Enchant, scroll, 0);
+            outcome.Status.Should().Be(OpStatus.Ok);
+            world.StepFixedTick();
+            sink.ArmorFxChanges.Skip(before).Should().Contain(c => c.EntityNetworkId == smith.PlayerNetworkId && c.ArmorFx.ChestGlow != 0,
+                "enchanting worn armour re-broadcasts the equipment look carrying its packed glow");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
+
+    [Fact]
     public async Task RangedBowAndStaffCombat_And_StationBoundForging_ShouldWorkEndToEnd()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-ranged-test-{Guid.NewGuid():N}.db");
