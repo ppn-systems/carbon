@@ -62,6 +62,7 @@ public sealed partial class ItemHandlers
         // Copied before the first await: the pooled packet and its arrays may be recycled while suspended.
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         PlayerTradeOffer p = context.Packet;
         if (p.BagSlots is not { Length: <= PlayerTradeOffer.MaxLines } bagSlots ||
             p.ItemIds is not { } itemIds || itemIds.Length != bagSlots.Length ||
@@ -72,7 +73,6 @@ public sealed partial class ItemHandlers
             return;
         }
 
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         WorldMutationOutcome outcome = await _world.PlayerTrade.SubmitTradeOfferAsync(
             connectionId,
             p.SessionId,
