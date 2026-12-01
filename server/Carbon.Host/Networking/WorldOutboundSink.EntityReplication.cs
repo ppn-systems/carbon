@@ -94,11 +94,12 @@ internal sealed partial class WorldOutboundSink
         ushort weaponId,
         byte weaponUpgrade,
         ushort level,
-        float maxHealth = 0f)
+        float maxHealth = 0f,
+        byte weaponEnchantLines = 0)
     {
         if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchEquipmentChangedAsync(targets!, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, level, maxHealth, _logger);
+            _ = DispatchEquipmentChangedAsync(targets!, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, level, maxHealth, weaponEnchantLines, _logger);
         }
     }
 
@@ -113,6 +114,7 @@ internal sealed partial class WorldOutboundSink
         byte weaponUpgrade,
         ushort level,
         float maxHealth,
+        byte weaponEnchantLines,
         ILogger logger)
     {
         try
@@ -128,6 +130,7 @@ internal sealed partial class WorldOutboundSink
             pkt.WeaponUpgradeLevel = weaponUpgrade;
             pkt.Level = level;
             pkt.MaxHealth = maxHealth;
+            pkt.WeaponEnchantLines = weaponEnchantLines;
             await BroadcastToTargetsAsync(targets, pkt, nameof(EntityEquipmentChanged), logger).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -175,6 +178,7 @@ internal sealed partial class WorldOutboundSink
             pkt.BodyType = spawn.Look.BodyType;
             pkt.AppearanceOptions = spawn.Look.ToOptionArray(pkt.AppearanceOptions);
             pkt.MonsterRank = spawn.MonsterRank;
+            pkt.WeaponEnchantLines = spawn.WeaponEnchantLines;
 
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }

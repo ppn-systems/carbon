@@ -12,6 +12,7 @@ using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Progression;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
@@ -111,6 +112,7 @@ internal sealed class CharacterProgressionService
             state.Progression,
             state.RaceModifiers);
         state.Stats = stats;
+        state.SetEnchants(EnchantProfile.Sum(_itemRules(), state.Inventory, state.Session.SelectedHotbarSlot, state.Level));
         byte heldTier = ToolUsagePolicy.GetWieldable(
                 _itemRules(),
                 state.Session.SelectedHotbarSlot < state.Inventory.Capacity

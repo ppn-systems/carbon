@@ -85,11 +85,11 @@ Three original land bosses, one per region that had none. All are L1–100 (scal
 
 | Item (id) | Rarity / price | Used by |
 | :--- | :--- | :--- |
-| `rootwarden_heart` (259) | epic, 400 | Forge +6→+7 (×1) and +9→+10 (×2, replaces `rough_gem`); `abyssal_crown` recipe (×1) |
-| `matriarch_gland` (260) | epic, 400 | Forge +7→+8 (×1) |
-| `tempest_plume` (261) | epic, 420 | Forge +8→+9 (×1, replaces `rough_gem`) |
+| `rootwarden_heart` (265) | epic, 400 | Forge +6→+7 (×1) and +9→+10 (×2, replaces `rough_gem`); `abyssal_crown` recipe (×1) |
+| `matriarch_gland` (266) | epic, 400 | Forge +7→+8 (×1); `enchant_scroll_ancient` recipe (×1) |
+| `tempest_plume` (267) | epic, 420 | Forge +8→+9 (×1, replaces `rough_gem`); `enchant_scroll_ancient` recipe (×1) |
 
-Base prices are the highest of any monster material (`rough_gem` 150, `harpy_talon` 85) while keeping `ConfigIntegrityTests.Recipes_NeverDestroyBaseValue`: the legendary `abyssal_crown` (1800) keeps its six ingredients and adds one `rootwarden_heart` (inputs 1660). No other recipe has the value headroom for a 400-price catalyst, so `matriarch_gland` and `tempest_plume` are forge catalysts only. The forge kit for +7 and above needs a catalyst at each step (3 material rows, the anvil's limit).
+Base prices are the highest of any monster material (`rough_gem` 150, `harpy_talon` 85) while keeping `ConfigIntegrityTests.Recipes_NeverDestroyBaseValue`: the legendary `abyssal_crown` (1800) keeps its six ingredients and adds one `rootwarden_heart` (inputs 1660). The Ancient Enchanting Scroll (2,500) takes one `matriarch_gland` and one `tempest_plume` on top of its ingredients (inputs 2,150); the Greater scroll has no value headroom (700 vs 679) and stays boss-free. Scroll base prices, and so the enchanting grind targets ([enchanting.md](enchanting.md) §3), are unchanged. The forge kit for +7 and above needs a catalyst at each step (3 material rows, the anvil's limit).
 
 TODO(#13): the tier-6 recipes from prompt #13 will also consume these catalysts.
 

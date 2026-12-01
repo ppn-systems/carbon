@@ -7,6 +7,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
@@ -52,6 +53,28 @@ internal sealed class StaminaService
             ? def
             : null;
         return this.Config.GetSwingCost(item);
+    }
+
+    /// <summary>
+    /// Gets the stamina cost of one primary swing by <paramref name="state"/> with <paramref name="activeSlot"/>, lowered
+    /// by the player's Lightweight lines and, for a tool, Steady Grip lines (ADR-052; at most half the cost).
+    /// </summary>
+    /// <param name="state">Player.</param>
+    /// <param name="rules">Item rules.</param>
+    /// <param name="activeSlot">Held slot.</param>
+    /// <returns>The swing cost.</returns>
+    public float GetSwingCost(PlayerState state, ItemRules rules, in ItemSlot activeSlot)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        float cost = this.GetSwingCost(rules, in activeSlot);
+        ref readonly EnchantProfile enchants = ref state.Enchants;
+        float reduction = enchants.Fraction(EnchantEffect.StaminaCostPercent);
+        if (!activeSlot.IsEmpty && rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? def) && def.Category == ItemCategory.Tool)
+        {
+            reduction += enchants.Fraction(EnchantEffect.ToolStaminaPercent);
+        }
+
+        return cost * (1f - Math.Clamp(reduction, 0f, 0.5f));
     }
 
     /// <summary>

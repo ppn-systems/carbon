@@ -167,7 +167,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             ushort chestId = PlayerInventoryLayout.ChestSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.ChestSlot].ItemId : (ushort)0;
             ushort legsId = PlayerInventoryLayout.LegsSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.LegsSlot].ItemId : (ushort)0;
             ushort feetId = PlayerInventoryLayout.FeetSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.FeetSlot].ItemId : (ushort)0;
-            VisualEquipmentLoadout loadout = new(headId, chestId, legsId, feetId, (ushort)shownId, activeItem.UpgradeLevel);
+            VisualEquipmentLoadout loadout = new(headId, chestId, legsId, feetId, (ushort)shownId, activeItem.UpgradeLevel, (byte)activeItem.Enchantments.Count);
 
             VectorRigRenderer.DrawEntityRig(
                 batch,
@@ -295,7 +295,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     remote.EquippedLegsId,
                     remote.EquippedFeetId,
                     remote.EquippedWeaponId,
-                    remote.WeaponUpgradeLevel);
+                    remote.WeaponUpgradeLevel,
+                    remote.WeaponEnchantLines);
                 if (remote.EquippedWeaponId != 0)
                 {
                     _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);
@@ -348,7 +349,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                         remote.EquippedLegsId,
                         remote.EquippedFeetId,
                         remote.EquippedWeaponId,
-                        remote.WeaponUpgradeLevel);
+                        remote.WeaponUpgradeLevel,
+                        remote.WeaponEnchantLines);
                     if (remote.EquippedWeaponId != 0)
                     {
                         _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);

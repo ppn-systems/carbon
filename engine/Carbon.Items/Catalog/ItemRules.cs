@@ -6,6 +6,7 @@ using Carbon.Data.Registry;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Repair;
 
@@ -26,7 +27,8 @@ public sealed class ItemRules
     /// <param name="recipes">Recipe catalog compiled against <paramref name="items"/>.</param>
     /// <param name="enhancement">Forge enhancement table compiled against <paramref name="items"/> (<c>enhancement.json</c>).</param>
     /// <param name="repair">Repair table compiled against <paramref name="items"/> (<c>repair.json</c>, ADR-028).</param>
-    public ItemRules(ItemCatalog items, RecipeCatalog recipes, EnhancementTable enhancement, RepairTable repair)
+    /// <param name="enchantments">Enchant pool compiled against <paramref name="items"/> (<c>enchantments.json</c>, ADR-052), or <see langword="null"/> for none.</param>
+    public ItemRules(ItemCatalog items, RecipeCatalog recipes, EnhancementTable enhancement, RepairTable repair, EnchantmentCatalog? enchantments = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(recipes);
@@ -36,6 +38,7 @@ public sealed class ItemRules
         this.RecipeCatalog = recipes;
         this.Enhancement = enhancement;
         this.Repair = repair;
+        this.Enchantments = enchantments ?? EnchantmentCatalog.Empty;
         this.Items = items.BuildArchetypeRegistry();
     }
 
@@ -50,6 +53,9 @@ public sealed class ItemRules
 
     /// <summary>Gets the repair table (material families, station tiers, blacksmith fee; ADR-028).</summary>
     public RepairTable Repair { get; }
+
+    /// <summary>Gets the enchant pool, scroll grades, budgets and cost curve (ADR-052).</summary>
+    public EnchantmentCatalog Enchantments { get; }
 
     /// <summary>Gets the item archetypes (combat, tool, armor and consumable stats).</summary>
     public DefinitionRegistry<uint, ItemArchetype> Items { get; }
@@ -69,8 +75,15 @@ public sealed class ItemRules
             items,
             RecipeCatalog.LoadFromJson(ReadEmbedded("recipes.json"), items),
             EnhancementTable.LoadFromJson(ReadEmbedded("enhancement.json"), items),
-            RepairTable.LoadFromJson(ReadEmbedded("repair.json"), items));
+            RepairTable.LoadFromJson(ReadEmbedded("repair.json"), items),
+            EnchantmentCatalog.LoadFromJson(ReadEmbedded("enchantments.json"), items));
     }
+
+    /// <summary>Gets the tier (<c>items.json</c> <c>tier</c>, at least 1) of <paramref name="itemId"/>.</summary>
+    /// <param name="itemId">Item id.</param>
+    /// <returns>The tier (1 when unknown).</returns>
+    public int GetItemTier(uint itemId) =>
+        this.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) ? Math.Max(1, entry.Tier) : 1;
 
     /// <summary>Returns the human-readable HUD display name for an item ID.</summary>
     /// <param name="itemId">Item id.</param>
@@ -152,7 +165,7 @@ public sealed class ItemRules
     public int GetMaxStackSize(uint itemId) =>
         this.Items.TryGet(itemId, out ItemArchetype? archetype) ? Math.Max(1, archetype.MaxStackSize) : 99;
 
-    /// <summary>Reads the build-time copy of a shipped config document (<c>items.json</c>, <c>recipes.json</c>, <c>enhancement.json</c>, <c>repair.json</c>).</summary>
+    /// <summary>Reads the build-time copy of a shipped config document (<c>items.json</c>, <c>recipes.json</c>, <c>enhancement.json</c>, <c>repair.json</c>, <c>enchantments.json</c>).</summary>
     /// <param name="fileName">Document file name.</param>
     /// <returns>The document text.</returns>
     public static string ReadShippedDocument(string fileName) => ReadEmbedded(fileName);

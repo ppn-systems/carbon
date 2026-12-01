@@ -29,8 +29,9 @@ public sealed partial class AuthoritativeWorld
         int hitCount,
         float damage,
         bool isCritical,
-        float knockbackSpeed) =>
-        _combat.ApplyMonsterHits(attacker, attackerPos, aimDir, _combatHitScratch.AsSpan(0, hitCount), damage, isCritical, knockbackSpeed);
+        float knockbackSpeed,
+        bool weaponStrike = false) =>
+        _combat.ApplyMonsterHits(attacker, attackerPos, aimDir, _combatHitScratch.AsSpan(0, hitCount), damage, isCritical, knockbackSpeed, weaponStrike);
 
     /// <summary>A player killed a monster: drop its loot (economy loot table, else its catalog drops) and grant experience.</summary>
     private void OnMonsterKilledLocked(PlayerState attacker, ulong monsterNetworkId, Vector2 position)
@@ -207,7 +208,8 @@ public sealed partial class AuthoritativeWorld
                     hitCount: 1,
                     projectile.Damage,
                     projectile.IsCritical,
-                    knockbackSpeed: 85f);
+                    knockbackSpeed: 85f,
+                    weaponStrike: projectile.IsWeaponShot);
 
                 if (damaged &&
                     !string.IsNullOrEmpty(projectile.ProcEffectKey) &&

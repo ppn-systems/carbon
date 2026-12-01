@@ -38,6 +38,7 @@ internal sealed class CombatService
     private readonly Action<Vector2, List<ulong>> _collectNearbyConnections;
     private readonly MonsterKilledHandler _onMonsterKilled;
     private readonly Func<ulong> _currentTick;
+    private readonly EnchantStrikeHooks? _enchants;
     private readonly List<ulong> _recipients = new(64);
     private readonly Entity[] _packAggroScratch = new Entity[16];
 
@@ -49,7 +50,8 @@ internal sealed class CombatService
         OutboundTickBuffer outbound,
         Action<Vector2, List<ulong>> collectNearbyConnections,
         MonsterKilledHandler onMonsterKilled,
-        Func<ulong> currentTick)
+        Func<ulong> currentTick,
+        EnchantStrikeHooks? enchants = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _worldPhysics = worldPhysics ?? throw new ArgumentNullException(nameof(worldPhysics));
@@ -58,6 +60,7 @@ internal sealed class CombatService
         _collectNearbyConnections = collectNearbyConnections ?? throw new ArgumentNullException(nameof(collectNearbyConnections));
         _onMonsterKilled = onMonsterKilled ?? throw new ArgumentNullException(nameof(onMonsterKilled));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _enchants = enchants;
     }
 
     /// <summary>
@@ -85,12 +88,15 @@ internal sealed class CombatService
         ReadOnlySpan<Entity> targets,
         float damage,
         bool isCritical,
-        float knockbackSpeed) =>
-        this.ApplyMonsterHits(attacker, attackerPos, aimDir, targets, damage, isCritical, knockbackSpeed, default, out _);
+        float knockbackSpeed,
+        bool weaponStrike = false) =>
+        this.ApplyMonsterHits(attacker, attackerPos, aimDir, targets, damage, isCritical, knockbackSpeed, default, out _, weaponStrike);
 
     /// <summary>
     /// Applies a player's hit of <paramref name="damage"/> to each visible, damageable target in <paramref name="targets"/>,
     /// recording the surviving/hit targets written to <paramref name="damagedDestination"/> (<paramref name="damagedCount"/>).
+    /// A <paramref name="weaponStrike"/> (melee swing or weapon shot, not a skill) also runs the attacker's weapon enchant
+    /// effects (ADR-052).
     /// </summary>
     public bool ApplyMonsterHits(
         PlayerState attacker,
@@ -101,7 +107,8 @@ internal sealed class CombatService
         bool isCritical,
         float knockbackSpeed,
         Span<Entity> damagedDestination,
-        out int damagedCount)
+        out int damagedCount,
+        bool weaponStrike = false)
     {
         EntityAttachmentStore<ThreatTable> threatStore = _simulation.Entities.GetAttachmentStore<ThreatTable>();
         bool anyDamaged = false;
@@ -129,8 +136,11 @@ internal sealed class CombatService
                 continue;
             }
 
+            EnchantStrikeHooks? enchants = weaponStrike ? _enchants : null;
+            float hitDamage = enchants is null ? damage : enchants.ScaleDamage(attacker, target, targetIdentity.NetworkId, damage);
+
             // One damage rule for every path (audit DOM-1): invulnerable targets refuse the hit, monster armor mitigates it.
-            if (!CombatDamage.TryResolve(_simulation, target, damage, default(ArmorDamageMitigation), out float dealt))
+            if (!CombatDamage.TryResolve(_simulation, target, hitDamage, default(ArmorDamageMitigation), out float dealt))
             {
                 continue;
             }
@@ -145,6 +155,7 @@ internal sealed class CombatService
 
             _simulation.Entities.SetHealth(target, new HealthComponent(remaining, hp.Max));
             _simulation.MarkDirty(target, EntityDirtyMask.Health);
+            enchants?.OnHit(attacker, target, targetIdentity.NetworkId, dealt, killed);
 
             if (!killed)
             {

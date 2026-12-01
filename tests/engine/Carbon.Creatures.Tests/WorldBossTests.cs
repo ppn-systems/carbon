@@ -80,11 +80,11 @@ public sealed class WorldBossTests
             item.GetProperty("vendorBuyable").GetBoolean().Should().BeFalse($"{uniqueItem} only comes from {id}");
             item.GetProperty("basePrice").GetInt32().Should().BeGreaterThanOrEqualTo(400, $"{uniqueItem} sells above every regular monster material (rough_gem 150)");
 
+            recipeIngredients.Should().Contain(uniqueItem, $"{uniqueItem} is consumed by at least one recipe");
             forgeLevels.Should().ContainKey(uniqueItem, $"{uniqueItem} is a forge catalyst (upgrade path)");
             forgeLevels[uniqueItem].Should().BeGreaterThanOrEqualTo(6, $"{uniqueItem} gates high forge levels (+7..+10)");
         }
 
-        recipeIngredients.Should().Contain("rootwarden_heart", "the legendary abyssal_crown recipe takes one Rootwarden Heart");
     }
 
     [Fact]

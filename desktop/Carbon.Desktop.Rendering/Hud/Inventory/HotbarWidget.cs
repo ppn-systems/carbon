@@ -17,6 +17,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Desktop.Rendering.PostProcessing;
 
 namespace Carbon.Desktop.Rendering.Hud.Inventory;
 
@@ -120,7 +121,8 @@ internal sealed class HotbarWidget
         int viewportHeight,
         Vector2? mouseScreenPos,
         float animTime = 0f,
-        bool hideHotbarSlots = false)
+        bool hideHotbarSlots = false,
+        GraphicsQuality quality = GraphicsQuality.Medium)
     {
         float startX = MathF.Floor((viewportWidth - TotalWidth) * 0.5f);
         float hotbarY = viewportHeight - SlotSize - 16f;
@@ -170,6 +172,7 @@ internal sealed class HotbarWidget
                 }
 
                 EnhancementSlotDecor.DrawOverlay(batch, in slotRect, tierLevel, 0.8f, animTime);
+                EnchantGlint.DrawSlot(batch, in slotRect, item.Enchantments.Count, 1f, animTime, quality);
 
                 if (inventory.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? archetype) && archetype.MaxDurability > 0f)
                 {

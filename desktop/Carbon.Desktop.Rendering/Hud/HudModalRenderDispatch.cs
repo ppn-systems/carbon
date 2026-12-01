@@ -20,6 +20,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Desktop.Rendering.PostProcessing;
 
 namespace Carbon.Desktop.Rendering.Hud;
 
@@ -172,7 +173,7 @@ internal sealed class HudModalRenderDispatch(
         if (kind == HudModalKind.Player)
         {
             DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
-            this.RenderPlayerModalTab(state.ActivePlayerTab, world, art, spriteBatch, geometryBatch, uiSkin, hudFonts, in screenProj, viewportWidth, viewportHeight, mouseScreenPos, animTime);
+            this.RenderPlayerModalTab(state.ActivePlayerTab, world, art, spriteBatch, geometryBatch, uiSkin, hudFonts, in screenProj, viewportWidth, viewportHeight, mouseScreenPos, animTime, settings.EffectiveGraphicsQuality);
             return;
         }
 
@@ -204,7 +205,7 @@ internal sealed class HudModalRenderDispatch(
             spriteBatch.End();
 
             geometryBatch.Begin(screenProj);
-            forgeModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight);
+            forgeModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, animTime, settings.EffectiveGraphicsQuality);
             geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
@@ -243,7 +244,8 @@ internal sealed class HudModalRenderDispatch(
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
-        float animTime)
+        float animTime,
+        GraphicsQuality quality)
     {
         BitmapFont hudFont = hudFonts.Ui;
         switch (activeTab)
@@ -254,7 +256,7 @@ internal sealed class HudModalRenderDispatch(
                 spriteBatch.End();
 
                 geometryBatch.Begin(screenProj);
-                int hoveredModalSlot = bagModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, mouseScreenPos, animTime);
+                int hoveredModalSlot = bagModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, mouseScreenPos, animTime, quality);
                 geometryBatch.End();
 
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);

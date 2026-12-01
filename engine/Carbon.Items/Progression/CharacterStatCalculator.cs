@@ -4,6 +4,7 @@ using System;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 
 namespace Carbon.Items.Progression;
 
@@ -41,7 +42,8 @@ public static class CharacterStatCalculator
     }
 
     /// <summary>
-    /// Sums the bonuses of equipped armor and accessories (slots <c>36..41</c>) and the held weapon, enhancement included.
+    /// Sums the bonuses of equipped armor and accessories (slots <c>36..41</c>) and the held weapon, enhancement and
+    /// enchant lines (ADR-052) included. Items above the character's level give nothing, enchants included.
     /// </summary>
     /// <param name="rules">Item rules.</param>
     /// <param name="inventory">Inventory with equipment slots.</param>
@@ -58,6 +60,8 @@ public static class CharacterStatCalculator
         float def = 0f;
         float crit = 0f;
         float attackSpeed = 0f;
+        float moveSpeed = 0f;
+        EnchantmentCatalog enchants = rules.Enchantments;
         for (int slotIdx = PlayerInventoryLayout.HeadSlot; slotIdx <= PlayerInventoryLayout.Accessory2Slot && slotIdx < inventory.Capacity; slotIdx++)
         {
             ItemSlot armor = inventory.GetSlot(slotIdx);
@@ -69,7 +73,8 @@ public static class CharacterStatCalculator
             float upgMult = ItemEnhancementPolicy.GetStatMultiplier(ItemEnhancementPolicy.GetUpgradeLevel(in armor));
             hp += rules.GetArmorBonusHealth(armor.ItemId) * upgMult;
             mp += rules.GetArmorBonusMana(armor.ItemId) * upgMult;
-            def += rules.GetArmorDefense(armor.ItemId) * upgMult;
+            def += rules.GetArmorDefense(armor.ItemId) * upgMult * (1f + (enchants.SumEffect(in armor, EnchantEffect.ArmorPercent) * 0.01f));
+            AddEnchantStats(rules, in armor, ref hp, ref mp, ref crit, ref attackSpeed, ref moveSpeed);
         }
 
         if (selectedHotbarSlot < PlayerInventoryLayout.HotbarCount && selectedHotbarSlot < inventory.Capacity)
@@ -86,10 +91,31 @@ public static class CharacterStatCalculator
                 def += MathF.Max(0f, heldDef.ArmorDefense) * upgMult;
                 crit += MathF.Max(0f, heldDef.CritChance);
                 attackSpeed += MathF.Max(0f, heldDef.AttackSpeedBonus);
+                AddEnchantStats(rules, in held, ref hp, ref mp, ref crit, ref attackSpeed, ref moveSpeed);
             }
         }
 
-        return new GearStatBonus(hp, mp, def, crit, attackSpeed);
+        return new GearStatBonus(hp, mp, def, crit, attackSpeed, moveSpeed);
+    }
+
+    /// <summary>
+    /// Adds the stat lines of one usable item (ADR-052): Vitality and Arcane Lining scale with the item's required level
+    /// (<c>value × (requiredLevel + 4)</c>), Crit Focus, Swift Hand and Swift Boots add percent points.
+    /// </summary>
+    private static void AddEnchantStats(ItemRules rules, in ItemSlot slot, ref float hp, ref float mp, ref float crit, ref float attackSpeed, ref float moveSpeed)
+    {
+        if (slot.Enchantments.PackedLines == 0UL)
+        {
+            return;
+        }
+
+        EnchantmentCatalog enchants = rules.Enchantments;
+        float levelScale = (rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) ? def.RequiredLevel : 1) + 4f;
+        hp += enchants.SumEffect(in slot, EnchantEffect.HealthPerItemLevel) * levelScale;
+        mp += enchants.SumEffect(in slot, EnchantEffect.ManaPerItemLevel) * levelScale;
+        crit += enchants.SumEffect(in slot, EnchantEffect.CritChancePercent) * 0.01f;
+        attackSpeed += enchants.SumEffect(in slot, EnchantEffect.AttackSpeedPercent) * 0.01f;
+        moveSpeed += enchants.SumEffect(in slot, EnchantEffect.MoveSpeedPercent) * 0.01f;
     }
 
     private static bool MeetsRequiredLevel(ItemRules rules, in ItemSlot slot, ushort level) =>

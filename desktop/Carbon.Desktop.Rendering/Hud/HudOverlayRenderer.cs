@@ -540,6 +540,35 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _forgeModal.TryHitTestForgeButton(mousePos, viewportWidth, viewportHeight);
     }
 
+    /// <summary>
+    /// Routes a click to the forge window's Enchant tab (ADR-052). Returns whether it was consumed; <paramref name="request"/>
+    /// is the action to send when the player pressed the action button on a valid action.
+    /// </summary>
+    public bool TryHandleForgeEnchantClick(Vector2 mousePos, IWorldReadModel world, int viewportWidth, int viewportHeight, out EnchantRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        request = default;
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
+            _forgeModal.TryHandleEnchantClick(mousePos, world, viewportWidth, viewportHeight, out request);
+    }
+
+    /// <summary>Starts the Enchant tab's weaving effect after a request was sent.</summary>
+    public void BeginEnchantPending() => _forgeModal.Enchanting.BeginPending();
+
+    /// <summary>Gets or sets a value indicating whether the forge window shows its Enchant tab (ADR-052).</summary>
+    public bool ForgeEnchantMode
+    {
+        get => _forgeModal.EnchantMode;
+        set => _forgeModal.EnchantMode = value;
+    }
+
+    /// <summary>Shows an Enchant tab result without a server (screenshot previews).</summary>
+    public void PreviewEnchantResult(EnchantResultView result) => _forgeModal.Enchanting.Preview(result);
+
+    /// <summary>Picks a scroll choice on the Enchant tab (screenshot previews).</summary>
+    public void PickEnchantScroll(int choice) => _forgeModal.Enchanting.Pick(choice);
+
     /// <summary>Resolves the selected upgradable gear slot inside the Forge Anvil modal.</summary>
     public int ResolveForgeTargetSlot(IWorldReadModel world)
     {
@@ -811,7 +840,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 MinimapRadarWidget.DrawNavigationOverlayGeometry(_resources.GeometryBatch, f.World, _exploration.Archive, f.ViewportWidth, this.Settings.ShowMinimap, _animTime, f.PlayerCanvasPos);
                 break;
             case HudElement.Hotbar:
-                hoveredSlot = _hotbar.DrawGeometry(_resources.GeometryBatch, f.World, f.World, _art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, _animTime, hideHotbarSlots: this.IsBuildPaletteVisible);
+                hoveredSlot = _hotbar.DrawGeometry(_resources.GeometryBatch, f.World, f.World, _art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, _animTime, hideHotbarSlots: this.IsBuildPaletteVisible, quality: this.Settings.EffectiveGraphicsQuality);
                 break;
             case HudElement.BuildPalette:
                 if (!_state.HasActiveModal)

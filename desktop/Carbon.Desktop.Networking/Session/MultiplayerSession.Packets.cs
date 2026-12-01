@@ -34,6 +34,7 @@ using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Maps.Data;
@@ -1326,7 +1327,13 @@ public sealed partial class MultiplayerSession
             ItemSlot previous = _inventory.GetSlot(pkt.SlotIndex);
             ItemSlot rawNext = pkt.ItemId == 0 || pkt.Count <= 0
                 ? ItemSlot.Empty
-                : new ItemSlot(pkt.ItemId, pkt.Count, 0UL, pkt.Durability, FreshnessSeconds: pkt.FreshnessSeconds);
+                : new ItemSlot(
+                    pkt.ItemId,
+                    pkt.Count,
+                    0UL,
+                    pkt.Durability,
+                    FreshnessSeconds: pkt.FreshnessSeconds,
+                    Enchantments: new ItemEnchantments(pkt.EnchantLines, pkt.EnchantCount));
             ItemSlot next = rawNext.IsEmpty
                 ? ItemSlot.Empty
                 : ItemEnhancementPolicy.WithUpgradeLevel(in rawNext, pkt.UpgradeLevel);

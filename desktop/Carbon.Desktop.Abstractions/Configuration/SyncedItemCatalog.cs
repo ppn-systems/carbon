@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Repair;
 
@@ -35,6 +36,9 @@ public sealed class SyncedItemCatalog
     /// <summary>Name of the synced repair document (ADR-028).</summary>
     public const string RepairDocumentName = "repair";
 
+    /// <summary>Config document name of the enchant pool (ADR-052).</summary>
+    public const string EnchantmentsDocumentName = "enchantments";
+
     private readonly Lazy<ItemRules> _fallback = new(ItemRules.LoadShippedDefaults);
     private volatile ItemRules? _synced;
 
@@ -49,7 +53,7 @@ public sealed class SyncedItemCatalog
 
     /// <summary>Rebuilds the rules from a verified config sync.</summary>
     /// <param name="config">Verified server config.</param>
-    /// <returns><see langword="true"/> when <c>items.json</c>, <c>recipes.json</c>, <c>enhancement.json</c> and <c>repair.json</c> were present and valid; otherwise the previous rules stay.</returns>
+    /// <returns><see langword="true"/> when <c>items.json</c>, <c>recipes.json</c>, <c>enhancement.json</c>, <c>repair.json</c> were present and valid (and <c>enchantments.json</c>, when sent, is valid); otherwise the previous rules stay.</returns>
     public bool Apply(ConfigCatalog config)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -69,7 +73,12 @@ public sealed class SyncedItemCatalog
             RecipeCatalog recipes = RecipeCatalog.LoadFromJson(Encoding.UTF8.GetString(recipesEntry.Utf8.Span), items);
             EnhancementTable enhancement = EnhancementTable.LoadFromJson(Encoding.UTF8.GetString(enhancementEntry.Utf8.Span), items);
             RepairTable repair = RepairTable.LoadFromJson(Encoding.UTF8.GetString(repairEntry.Utf8.Span), items);
-            _synced = new ItemRules(items, recipes, enhancement, repair);
+            // enchantments.json (ADR-052) is optional in a sync: without it the shipped copy is used.
+            string enchantmentsJson = config.TryGet(EnchantmentsDocumentName, out ConfigCatalogEntry? enchantmentsEntry)
+                ? Encoding.UTF8.GetString(enchantmentsEntry.Utf8.Span)
+                : ItemRules.ReadShippedDocument("enchantments.json");
+            EnchantmentCatalog enchantments = EnchantmentCatalog.LoadFromJson(enchantmentsJson, items);
+            _synced = new ItemRules(items, recipes, enhancement, repair, enchantments);
             return true;
         }
         catch (InvalidDataException)

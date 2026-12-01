@@ -16,11 +16,11 @@ namespace Carbon.Host.Networking;
 internal sealed partial class WorldOutboundSink
 {
     /// <inheritdoc/>
-    public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f)
+    public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0)
     {
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchInventorySlotChangedAsync(conn, slotIndex, itemId, quantity, durability, upgradeLevel, freshnessSeconds, _logger);
+            _ = DispatchInventorySlotChangedAsync(conn, slotIndex, itemId, quantity, durability, upgradeLevel, freshnessSeconds, enchantLines, enchantCount, _logger);
         }
     }
 
@@ -90,6 +90,8 @@ internal sealed partial class WorldOutboundSink
         float durability,
         byte upgradeLevel,
         float freshnessSeconds,
+        ulong enchantLines,
+        byte enchantCount,
         ILogger logger)
     {
         try
@@ -102,6 +104,8 @@ internal sealed partial class WorldOutboundSink
             pkt.Durability = durability;
             pkt.UpgradeLevel = upgradeLevel;
             pkt.FreshnessSeconds = freshnessSeconds;
+            pkt.EnchantLines = enchantLines;
+            pkt.EnchantCount = enchantCount;
 
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }

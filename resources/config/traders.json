@@ -438,7 +438,8 @@
       "restockMinutes": 30,
       "restockJitterMinutes": 10,
       "acceptTags": [
-        "scroll"
+        "scroll",
+        "enchanting"
       ],
       "excludeTags": [
         "ore",
@@ -502,6 +503,18 @@
         {
           "item": "scroll_thunderstrike",
           "weight": 2,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item": "enchant_scroll_minor",
+          "weight": 1,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item": "cleansing_scroll",
+          "weight": 1,
           "min": 1,
           "max": 1
         }

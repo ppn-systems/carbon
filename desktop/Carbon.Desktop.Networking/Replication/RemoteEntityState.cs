@@ -44,6 +44,9 @@ internal sealed class RemoteEntityState
     public ushort Level { get; set; } = 1;
     public int LootCount { get; init; }
     public byte WeaponUpgradeLevel { get; set; }
+
+    /// <summary>Gets or sets the enchant line count of the equipped weapon or loot drop (ADR-052).</summary>
+    public byte WeaponEnchantLines { get; set; }
     public LootCurrency LootCurrency { get; init; }
     public ulong LootOwnerNetworkId { get; init; }
     public float LootProtectionRemaining { get; set; }
@@ -98,6 +101,7 @@ internal sealed class RemoteEntityState
         Level = Math.Max((ushort)1, pkt.Level),
         LootCount = pkt.LootCount,
         WeaponUpgradeLevel = pkt.WeaponUpgradeLevel,
+        WeaponEnchantLines = pkt.WeaponEnchantLines,
         LootCurrency = pkt.LootCurrency,
         LootOwnerNetworkId = pkt.LootOwnerNetworkId,
         LootProtectionRemaining = pkt.LootProtectionMs / 1000f,
@@ -113,6 +117,7 @@ internal sealed class RemoteEntityState
         this.EquippedFeetId = pkt.EquippedFeetId;
         this.EquippedWeaponId = pkt.EquippedWeaponId;
         this.WeaponUpgradeLevel = pkt.WeaponUpgradeLevel;
+        this.WeaponEnchantLines = pkt.WeaponEnchantLines;
         this.Level = Math.Max((ushort)1, pkt.Level);
         if (pkt.MaxHealth > 0f)
         {

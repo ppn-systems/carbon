@@ -67,6 +67,8 @@ public sealed partial class ItemHandlers
                     pkt.Durability = slot.Durability;
                     pkt.UpgradeLevel = slot.UpgradeLevel;
                     pkt.FreshnessSeconds = slot.FreshnessSeconds;
+                    pkt.EnchantLines = slot.Enchantments.PackedLines;
+                    pkt.EnchantCount = slot.Enchantments.AppliedCount;
                     await sender.ReplyAsync(pkt, ct).ConfigureAwait(false);
                 }
             }
@@ -197,6 +199,44 @@ public sealed partial class ItemHandlers
         reply.Error = outcome.Status == OpStatus.Ok ? RepairError.None : receipt.Error;
         reply.SlotIndex = slotIndex;
         reply.Steps = receipt.Steps;
+        await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x40B8</c>. Queues one Enchanting panel action and answers with <see cref="EnchantItemResult"/> (ADR-052).</summary>
+    [PacketOpcode(ItemOpCode.EnchantItemRequest)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public async ValueTask HandleEnchantItemRequestAsync(IPacketContext<EnchantItemRequest> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        EnchantItemRequest request = context.Packet;
+        ushort slotIndex = request.SlotIndex;
+        EnchantAction action = request.Action;
+        WorldMutationOutcome outcome = await _world.SubmitEnchantItemAsync(
+            connectionId,
+            slotIndex,
+            request.ExpectedItemId,
+            action,
+            request.ScrollItemId,
+            request.LineIndex).ConfigureAwait(false);
+
+        // The reply carries the server-rolled line (ADR-052); the request only names the item, the scroll and the line.
+        EnchantReceipt receipt = EnchantReceipt.Unpack(outcome.Revision);
+        bool ok = outcome.Status == OpStatus.Ok;
+        using PacketScope<EnchantItemResult> lease = PacketFactory<EnchantItemResult>.Acquire();
+        EnchantItemResult reply = lease.Value;
+        reply.Status = outcome.Status;
+        reply.Error = ok ? EnchantError.None : receipt.Error == EnchantError.None ? EnchantError.InvalidRequest : receipt.Error;
+        reply.SlotIndex = slotIndex;
+        reply.Action = action;
+        reply.LineIndex = ok ? receipt.LineIndex : (byte)0;
+        reply.EnchantId = ok ? receipt.EnchantId : (byte)0;
+        reply.Rank = ok ? receipt.Rank : (byte)0;
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 }

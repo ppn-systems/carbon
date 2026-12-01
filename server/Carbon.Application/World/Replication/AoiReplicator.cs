@@ -178,7 +178,8 @@ internal sealed class AoiReplicator
             id.LootOwnerNetworkId,
             id.LootProtectionMs,
             id.Look,
-            (byte)id.MonsterRank);
+            (byte)id.MonsterRank,
+            id.WeaponEnchantLines);
         return true;
     }
 }

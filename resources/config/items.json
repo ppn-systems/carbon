@@ -2251,6 +2251,107 @@
     },
     {
       "id": 259,
+      "code": "arcane_dust",
+      "name": "Arcane Dust",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 12,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "generic",
+        "enchanting"
+      ],
+      "actionHint": "Enchanting Material | Ground into Enchanting Scrolls at the Shrine Keeper"
+    },
+    {
+      "id": 260,
+      "code": "enchant_scroll_minor",
+      "name": "Minor Enchanting Scroll",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 20,
+      "basePrice": 80,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "enchanting"
+      ],
+      "actionHint": "Enchanting | Adds one random line (rank I-III) to gear up to tier 3 at a Forge"
+    },
+    {
+      "id": 261,
+      "code": "enchant_scroll_greater",
+      "name": "Greater Enchanting Scroll",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 20,
+      "basePrice": 700,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "generic",
+        "enchanting"
+      ],
+      "actionHint": "Enchanting | Adds one random line (rank I-IV) to gear up to tier 5 at a Forge"
+    },
+    {
+      "id": 262,
+      "code": "enchant_scroll_ancient",
+      "name": "Ancient Enchanting Scroll",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 4,
+      "maxStack": 10,
+      "basePrice": 2500,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "generic",
+        "enchanting"
+      ],
+      "actionHint": "Enchanting | Adds one random line (rank II-V) to gear of any tier at a Forge"
+    },
+    {
+      "id": 263,
+      "code": "cleansing_scroll",
+      "name": "Cleansing Scroll",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 20,
+      "basePrice": 120,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "enchanting"
+      ],
+      "actionHint": "Enchanting | Removes one chosen line at a Forge (nothing refunded)"
+    },
+    {
+      "id": 264,
+      "code": "reroll_scroll",
+      "name": "Reroll Scroll",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 20,
+      "basePrice": 280,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "enchanting"
+      ],
+      "actionHint": "Enchanting | Re-rolls the rank of one chosen line at a Forge"
+    },
+    {
+      "id": 265,
       "code": "rootwarden_heart",
       "name": "Rootwarden Heart",
       "category": "resource",
@@ -2267,7 +2368,7 @@
       ]
     },
     {
-      "id": 260,
+      "id": 266,
       "code": "matriarch_gland",
       "name": "Matriarch Gland",
       "category": "resource",
@@ -2284,7 +2385,7 @@
       ]
     },
     {
-      "id": 261,
+      "id": 267,
       "code": "tempest_plume",
       "name": "Tempest Plume",
       "category": "resource",
