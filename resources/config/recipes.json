@@ -1367,10 +1367,6 @@
         {
           "item": "mana_crystal",
           "qty": 3
-        },
-        {
-          "item": "rough_gem",
-          "qty": 1
         }
       ],
       "outputs": [
