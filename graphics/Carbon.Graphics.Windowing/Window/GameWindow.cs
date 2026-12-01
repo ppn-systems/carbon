@@ -87,6 +87,9 @@ public sealed class GameWindow : IGameWindow
     /// <inheritdoc/>
     public event Action<IGameWindow>? Closing;
 
+    /// <inheritdoc/>
+    public event Action<IGameWindow, bool>? FocusChanged;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="GameWindow"/> class with custom or default settings.
     /// </summary>
@@ -130,6 +133,7 @@ public sealed class GameWindow : IGameWindow
         _silkWindow.Render += this.OnRender;
         _silkWindow.Resize += this.OnResize;
         _silkWindow.Closing += this.OnClosing;
+        _silkWindow.FocusChanged += this.OnFocusChanged;
     }
 
     /// <inheritdoc/>
@@ -189,6 +193,8 @@ public sealed class GameWindow : IGameWindow
         this.Resize?.Invoke(this, size.X, size.Y);
     }
 
+    private void OnFocusChanged(bool focused) => this.FocusChanged?.Invoke(this, focused);
+
     private void OnClosing() => this.Closing?.Invoke(this);
 
     /// <summary>
@@ -208,6 +214,7 @@ public sealed class GameWindow : IGameWindow
         _silkWindow.Render -= this.OnRender;
         _silkWindow.Resize -= this.OnResize;
         _silkWindow.Closing -= this.OnClosing;
+        _silkWindow.FocusChanged -= this.OnFocusChanged;
 
         _inputState?.Dispose();
         _device?.Dispose();

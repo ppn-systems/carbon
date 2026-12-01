@@ -1,0 +1,514 @@
+#!/usr/bin/env python3
+"""Builds resources/audio/{sfx,ambience,music}/*.ogg and ATTRIBUTION.txt (ADR-057).
+
+Sources:
+  * Juhani Junkala CC0 packs from OpenGameArt (downloaded separately, paths passed on the command line).
+  * Procedural sounds synthesized here (numpy), released by Carbon under CC0.
+
+Usage:
+  python3 tools/audio/build_audio_assets.py --sfx-pack <dir of "The Essential Retro ... By Juhani Junkala">
+      --retro-music <dir with "Retro Game Music Pack" wavs> --adventure-music <dir with "Chiptune Adventures" oggs>
+Requires numpy and ffmpeg (libvorbis).
+"""
+import argparse
+import os
+import subprocess
+import tempfile
+import wave
+
+import numpy as np
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "resources", "audio")
+SR = 44100
+AMB_SR = 22050
+
+SFX_PACK_URL = "https://opengameart.org/content/512-sound-effects-8-bit-style"
+RETRO_URL = "https://opengameart.org/content/5-chiptunes-action"
+ADVENTURE_URL = "https://opengameart.org/content/4-chiptunes-adventure"
+CC0 = "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+
+rng = np.random.default_rng(57)
+
+# --------------------------------------------------------------------------- synthesis helpers
+
+
+def noise(n):
+    return rng.uniform(-1.0, 1.0, n)
+
+
+def onepole_lowpass(x, cutoff, sr=SR):
+    a = np.exp(-2.0 * np.pi * cutoff / sr)
+    y = np.empty_like(x)
+    acc = 0.0
+    for i, v in enumerate(x):
+        acc = (1 - a) * v + a * acc
+        y[i] = acc
+    return y
+
+
+def highpass(x, cutoff, sr=SR):
+    return x - onepole_lowpass(x, cutoff, sr)
+
+
+def bandpass(x, lo, hi, sr=SR):
+    return onepole_lowpass(highpass(x, lo, sr), hi, sr)
+
+
+def env(n, attack, decay, sr=SR):
+    t = np.arange(n) / sr
+    a = np.clip(t / max(attack, 1e-4), 0, 1)
+    return a * np.exp(-t / max(decay, 1e-4))
+
+
+def norm(x, peak=0.8):
+    m = np.max(np.abs(x)) or 1.0
+    return x / m * peak
+
+
+def seconds(s, sr=SR):
+    return int(s * sr)
+
+
+def footstep(lo, hi, decay, crunch=0.0, thump=0.0, wet=False):
+    n = seconds(0.22)
+    x = bandpass(noise(n), lo, hi) * env(n, 0.004, decay)
+    if crunch:
+        grains = np.zeros(n)
+        for _ in range(int(40 * crunch)):
+            p = rng.integers(0, n // 2)
+            grains[p:p + 30] += rng.uniform(-1, 1) * np.exp(-np.arange(min(30, n - p)) / 6)
+        x += highpass(grains, 2500) * crunch
+    if thump:
+        t = np.arange(n) / SR
+        x += np.sin(2 * np.pi * 90 * t) * env(n, 0.002, 0.03) * thump
+    if wet:
+        t = np.arange(n) / SR
+        f = 500 + 900 * t / 0.22
+        x += np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, 0.01, 0.05) * 0.4
+    return norm(x, 0.7)
+
+
+def chop():
+    n = seconds(0.35)
+    t = np.arange(n) / SR
+    body = np.sin(2 * np.pi * (140 + rng.uniform(-15, 15)) * t) * env(n, 0.001, 0.07)
+    crack = bandpass(noise(n), 800, 4000) * env(n, 0.001, 0.03)
+    return norm(body * 0.9 + crack * 0.8)
+
+
+def clink():
+    n = seconds(0.5)
+    t = np.arange(n) / SR
+    base = rng.uniform(1700, 2300)
+    tone = sum(np.sin(2 * np.pi * base * r * t) / (i + 1) for i, r in enumerate((1.0, 2.76, 5.4)))
+    hit = highpass(noise(n), 1500) * env(n, 0.0005, 0.01)
+    return norm(tone * env(n, 0.001, 0.09) + hit * 0.7)
+
+
+def rustle():
+    n = seconds(0.4)
+    x = bandpass(noise(n), 1500, 7000) * env(n, 0.03, 0.12)
+    am = 0.6 + 0.4 * np.sin(2 * np.pi * 23 * np.arange(n) / SR)
+    return norm(x * am, 0.6)
+
+
+def anvil(pitch=1.0, decay=0.6):
+    n = seconds(decay * 1.6)
+    t = np.arange(n) / SR
+    f = 880 * pitch
+    tone = sum(np.sin(2 * np.pi * f * r * t) * np.exp(-t / (decay / (1 + i))) for i, r in enumerate((1.0, 2.41, 3.93, 5.6)))
+    hit = highpass(noise(n), 2000) * env(n, 0.0005, 0.008)
+    return norm(tone + hit)
+
+
+def dull_clank():
+    n = seconds(0.35)
+    t = np.arange(n) / SR
+    tone = sum(np.sin(2 * np.pi * 210 * r * t) for r in (1.0, 1.7, 2.9)) * env(n, 0.001, 0.06)
+    return norm(onepole_lowpass(tone + noise(n) * env(n, 0.001, 0.02), 1800))
+
+
+def whoosh(length=0.28, lo=300, hi=2500):
+    n = seconds(length)
+    t = np.arange(n) / n
+    shape = np.sin(np.pi * t) ** 2
+    x = bandpass(noise(n), lo, hi) * shape
+    return norm(x, 0.6)
+
+
+def twang():
+    n = seconds(0.45)
+    period = int(SR / 180)
+    buf = noise(period)
+    out = np.empty(n)
+    for i in range(n):
+        v = buf[i % period]
+        out[i] = v
+        buf[i % period] = 0.5 * (v + buf[(i + 1) % period]) * 0.996
+    return norm(out * env(n, 0.001, 0.15) + whoosh(0.45, 600, 3000) * 0.4)
+
+
+def splash(size=1.0):
+    n = seconds(0.6 * size)
+    x = bandpass(noise(n), 400, 6000) * env(n, 0.005, 0.18 * size)
+    bub = np.zeros(n)
+    t = np.arange(n) / SR
+    for _ in range(int(10 * size)):
+        p = rng.integers(0, n // 2)
+        f = rng.uniform(500, 1400)
+        m = min(n - p, seconds(0.05))
+        tt = t[:m]
+        bub[p:p + m] += np.sin(2 * np.pi * (f + 3000 * tt) * tt) * np.exp(-tt / 0.015)
+    return norm(x + bub * 0.5)
+
+
+def swim_stroke():
+    return norm(splash(0.6) * 0.6 + whoosh(0.36, 200, 1200) * 0.4, 0.6)
+
+
+def munch():
+    n = seconds(0.45)
+    x = np.zeros(n)
+    for k in range(3):
+        p = seconds(0.13 * k)
+        m = seconds(0.1)
+        x[p:p + m] += bandpass(noise(m), 900, 5000) * env(m, 0.003, 0.03)
+    return norm(x, 0.6)
+
+
+def gulp():
+    n = seconds(0.5)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for k in range(2):
+        p = seconds(0.2 * k)
+        m = seconds(0.12)
+        tt = t[:m]
+        x[p:p + m] += np.sin(2 * np.pi * (220 + 600 * tt) * tt) * np.exp(-tt / 0.04)
+    return norm(onepole_lowpass(x, 1500), 0.6)
+
+
+def knock():
+    n = seconds(0.25)
+    t = np.arange(n) / SR
+    return norm(np.sin(2 * np.pi * 180 * t) * env(n, 0.001, 0.04) + bandpass(noise(n), 500, 2500) * env(n, 0.001, 0.02) * 0.6)
+
+
+def seamless(x, sr, fade=1.0):
+    """Crossfades the tail into the head so the loop has no click."""
+    f = int(fade * sr)
+    head, body, tail = x[:f], x[f:-f], x[-f:]
+    ramp = np.linspace(0, 1, f)
+    return np.concatenate([body, tail * (1 - ramp) + head * ramp])
+
+
+def wind(n, sr, strength=1.0, howl=False):
+    base = onepole_lowpass(noise(n), 500 if not howl else 900, sr)
+    t = np.arange(n) / sr
+    lfo = 0.55 + 0.45 * np.sin(2 * np.pi * 0.11 * t + rng.uniform(0, 6)) * np.sin(2 * np.pi * 0.047 * t)
+    x = base * lfo
+    if howl:
+        x += np.sin(2 * np.pi * (380 + 60 * np.sin(2 * np.pi * 0.08 * t)) * t) * 0.05 * lfo
+    return x * strength
+
+
+def chirps(n, sr, rate, f_lo, f_hi, length=0.08):
+    x = np.zeros(n)
+    count = int(rate * n / sr)
+    for _ in range(count):
+        p = rng.integers(0, n - seconds(0.4, sr))
+        m = seconds(length * rng.uniform(0.6, 1.4), sr)
+        t = np.arange(m) / sr
+        f0 = rng.uniform(f_lo, f_hi)
+        sweep = f0 * (1 + 0.35 * np.sin(2 * np.pi * rng.uniform(8, 25) * t))
+        x[p:p + m] += np.sin(2 * np.pi * np.cumsum(sweep) / sr) * np.sin(np.pi * t / t[-1]) * rng.uniform(0.2, 0.6)
+    return x
+
+
+def crickets(n, sr):
+    t = np.arange(n) / sr
+    carrier = np.sin(2 * np.pi * 4400 * t)
+    pulses = (np.sin(2 * np.pi * 30 * t) > 0.6) * (np.sin(2 * np.pi * 0.9 * t) > -0.2)
+    x = carrier * pulses * 0.12
+    x += chirps(n, sr, 3, 3600, 5200, 0.04) * 0.4
+    return x
+
+
+def waves(n, sr):
+    t = np.arange(n) / sr
+    swell = np.clip(np.sin(2 * np.pi * t / 6.0), 0, 1) ** 1.6
+    return onepole_lowpass(noise(n), 1200, sr) * (0.25 + swell)
+
+
+def rain(n, sr):
+    x = highpass(onepole_lowpass(noise(n), 6000, sr), 600, sr) * 0.5
+    drops = np.zeros(n)
+    for _ in range(int(25 * n / sr)):
+        p = rng.integers(0, n - 200)
+        drops[p:p + 120] += rng.uniform(-1, 1) * np.exp(-np.arange(120) / 20)
+    return x + highpass(drops, 1500, sr) * 0.5
+
+
+def frogs(n, sr):
+    x = np.zeros(n)
+    for _ in range(int(1.2 * n / sr)):
+        p = rng.integers(0, n - seconds(0.6, sr))
+        m = seconds(0.25, sr)
+        t = np.arange(m) / sr
+        f = rng.uniform(140, 260)
+        croak = np.sign(np.sin(2 * np.pi * f * t)) * (np.sin(2 * np.pi * 28 * t) > 0)
+        x[p:p + m] += onepole_lowpass(croak, 900, sr) * np.sin(np.pi * t / t[-1]) * 0.4
+    bubbles = chirps(n, sr, 2, 300, 700, 0.05) * 0.3
+    return x + bubbles + onepole_lowpass(noise(n), 300, sr) * 0.3
+
+
+def lava(n, sr):
+    t = np.arange(n) / sr
+    rumble = onepole_lowpass(noise(n), 120, sr) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.2 * t))
+    pops = np.zeros(n)
+    for _ in range(int(3 * n / sr)):
+        p = rng.integers(0, n - 2000)
+        m = 1500
+        pops[p:p + m] += bandpass(noise(m), 200, 1500, sr) * np.exp(-np.arange(m) / 200)
+    return rumble * 3 + pops * 0.6
+
+
+def crackle(n, sr):
+    bed = onepole_lowpass(noise(n), 400, sr) * 0.4
+    pops = np.zeros(n)
+    for _ in range(int(14 * n / sr)):
+        p = rng.integers(0, n - 400)
+        m = rng.integers(40, 300)
+        pops[p:p + m] += rng.uniform(-1, 1) * np.exp(-np.arange(m) / (m / 5))
+    return bed + highpass(pops, 900, sr) * 0.9
+
+
+def furnace(n, sr):
+    t = np.arange(n) / sr
+    roar = bandpass(noise(n), 60, 700, sr) * (0.8 + 0.2 * np.sin(2 * np.pi * 0.7 * t))
+    return roar + crackle(n, sr) * 0.3
+
+
+def ambience(builder, secs=12.0, sr=AMB_SR):
+    n = seconds(secs + 1.0, sr)
+    return norm(seamless(builder(n, sr), sr), 0.55)
+
+
+AMBIENCE = {
+    "amb_plains_day": lambda n, sr: wind(n, sr, 0.6) + chirps(n, sr, 2.0, 2500, 4500),
+    "amb_plains_night": lambda n, sr: wind(n, sr, 0.4) + crickets(n, sr),
+    "amb_forest_day": lambda n, sr: wind(n, sr, 0.35) + chirps(n, sr, 4.0, 2000, 5200, 0.12),
+    "amb_forest_night": lambda n, sr: wind(n, sr, 0.5) + crickets(n, sr) * 0.7,
+    "amb_jungle": lambda n, sr: chirps(n, sr, 6.0, 1500, 6000, 0.1) + crickets(n, sr) * 0.8 + wind(n, sr, 0.2),
+    "amb_swamp": frogs,
+    "amb_desert": lambda n, sr: wind(n, sr, 1.0),
+    "amb_snow": lambda n, sr: wind(n, sr, 1.0, howl=True),
+    "amb_beach": lambda n, sr: waves(n, sr) + chirps(n, sr, 0.6, 1800, 2600) * 0.5,
+    "amb_volcanic": lava,
+    "amb_sky": lambda n, sr: wind(n, sr, 0.9, howl=True),
+}
+
+LOOPS = {
+    "sfx/world/rain_loop.ogg": (rain, 10.0),
+    "sfx/world/campfire_loop.ogg": (crackle, 8.0),
+    "sfx/systems/furnace_loop.ogg": (furnace, 8.0),
+}
+
+PROCEDURAL = {}
+for surface, args in {
+    "grass": dict(lo=300, hi=3000, decay=0.05, crunch=0.3),
+    "sand": dict(lo=1200, hi=8000, decay=0.06, crunch=0.6),
+    "stone": dict(lo=600, hi=5000, decay=0.025, thump=0.6),
+    "snow": dict(lo=500, hi=4000, decay=0.08, crunch=1.0),
+    "water": dict(lo=400, hi=4000, decay=0.07, wet=True),
+    "wood": dict(lo=200, hi=2000, decay=0.04, thump=1.0),
+}.items():
+    for k in range(1, 5):
+        PROCEDURAL[f"sfx/world/step_{surface}_{k}.ogg"] = (lambda a=args: footstep(**a))
+for k in range(1, 4):
+    PROCEDURAL[f"sfx/world/harvest_chop_{k}.ogg"] = chop
+    PROCEDURAL[f"sfx/world/harvest_mine_{k}.ogg"] = clink
+    PROCEDURAL[f"sfx/world/harvest_pick_{k}.ogg"] = rustle
+    PROCEDURAL[f"sfx/combat/swing_heavy_{k}.ogg"] = lambda: whoosh(0.34, 150, 1400)
+    PROCEDURAL[f"sfx/combat/projectile_launch_{k}.ogg"] = lambda: whoosh(0.22, 800, 5000)
+PROCEDURAL.update({
+    "sfx/combat/bow_twang_1.ogg": twang,
+    "sfx/combat/bow_twang_2.ogg": twang,
+    "sfx/world/splash_1.ogg": lambda: splash(1.0),
+    "sfx/world/splash_2.ogg": lambda: splash(1.3),
+    "sfx/world/swim_1.ogg": swim_stroke,
+    "sfx/world/swim_2.ogg": swim_stroke,
+    "sfx/world/build_place_1.ogg": knock,
+    "sfx/world/build_place_2.ogg": knock,
+    "sfx/systems/forge_hammer_1.ogg": lambda: anvil(1.0, 0.5),
+    "sfx/systems/forge_hammer_2.ogg": lambda: anvil(1.06, 0.5),
+    "sfx/systems/forge_success_chime.ogg": lambda: anvil(2.0, 1.1),
+    "sfx/systems/forge_dull_clank.ogg": dull_clank,
+    "sfx/systems/repair_1.ogg": lambda: anvil(1.3, 0.25),
+    "sfx/systems/repair_2.ogg": lambda: anvil(1.4, 0.25),
+    "sfx/systems/eat_1.ogg": munch,
+    "sfx/systems/eat_2.ogg": munch,
+    "sfx/systems/drink_1.ogg": gulp,
+})
+
+# Output path -> path inside the Juhani Junkala SFX pack.
+PACK = {
+    "sfx/combat/swing_sword_1.ogg": "Weapons/Melee/sfx_wpn_sword1.wav",
+    "sfx/combat/swing_sword_2.ogg": "Weapons/Melee/sfx_wpn_sword2.wav",
+    "sfx/combat/swing_sword_3.ogg": "Weapons/Melee/sfx_wpn_sword3.wav",
+    "sfx/combat/swing_dagger.ogg": "Weapons/Melee/sfx_wpn_dagger.wav",
+    "sfx/combat/punch_1.ogg": "Weapons/Melee/sfx_wpn_punch1.wav",
+    "sfx/combat/punch_2.ogg": "Weapons/Melee/sfx_wpn_punch2.wav",
+    "sfx/combat/punch_3.ogg": "Weapons/Melee/sfx_wpn_punch3.wav",
+    "sfx/combat/staff_cast_1.ogg": "Weapons/Lasers/sfx_wpn_laser3.wav",
+    "sfx/combat/staff_cast_2.ogg": "Weapons/Lasers/sfx_wpn_laser5.wav",
+    "sfx/combat/hit_1.ogg": "General Sounds/Simple Damage Sounds/sfx_damage_hit1.wav",
+    "sfx/combat/hit_2.ogg": "General Sounds/Simple Damage Sounds/sfx_damage_hit2.wav",
+    "sfx/combat/hit_3.ogg": "General Sounds/Simple Damage Sounds/sfx_damage_hit3.wav",
+    "sfx/combat/hit_4.ogg": "General Sounds/Simple Damage Sounds/sfx_damage_hit4.wav",
+    "sfx/combat/crit_1.ogg": "General Sounds/Impacts/sfx_sounds_impact3.wav",
+    "sfx/combat/crit_2.ogg": "General Sounds/Impacts/sfx_sounds_impact7.wav",
+    "sfx/combat/monster_hurt_1.ogg": "General Sounds/Simple Damage Sounds/sfx_damage_hit6.wav",
+    "sfx/combat/monster_hurt_2.ogg": "General Sounds/Simple Damage Sounds/sfx_damage_hit8.wav",
+    "sfx/combat/monster_death_1.ogg": "Death Screams/Alien/sfx_deathscream_alien1.wav",
+    "sfx/combat/monster_death_2.ogg": "Death Screams/Alien/sfx_deathscream_alien2.wav",
+    "sfx/combat/monster_death_3.ogg": "Death Screams/Alien/sfx_deathscream_alien4.wav",
+    "sfx/combat/boss_death.ogg": "Explosions/Long/sfx_exp_long1.wav",
+    "sfx/combat/boss_telegraph.ogg": "General Sounds/Weird Sounds/sfx_sound_poweron.wav",
+    "sfx/combat/boss_roar.ogg": "Death Screams/Robot/sfx_deathscream_robot1.wav",
+    "sfx/combat/boss_enrage.ogg": "Explosions/Double/sfx_exp_double1.wav",
+    "sfx/combat/projectile_impact_1.ogg": "Explosions/Shortest/sfx_exp_shortest_soft1.wav",
+    "sfx/combat/projectile_impact_2.ogg": "Explosions/Shortest/sfx_exp_shortest_soft2.wav",
+    "sfx/combat/skill_fire.ogg": "Explosions/Short/sfx_exp_short_soft3.wav",
+    "sfx/combat/skill_lightning.ogg": "Weapons/Lasers/sfx_wpn_laser1.wav",
+    "sfx/combat/skill_arcane.ogg": "Movement/Portals and Transitions/sfx_movement_portal2.wav",
+    "sfx/combat/skill_earth.ogg": "Explosions/Clusters/sfx_exp_cluster1.wav",
+    "sfx/combat/skill_shadow.ogg": "General Sounds/Weird Sounds/sfx_sound_depressurizing.wav",
+    "sfx/combat/skill_guard.ogg": "General Sounds/Pause Sounds/sfx_sounds_pause2_in.wav",
+    "sfx/combat/skill_nature.ogg": "General Sounds/High Pitched Sounds/sfx_sounds_high1.wav",
+    "sfx/combat/player_hurt_1.ogg": "General Sounds/Negative Sounds/sfx_sounds_damage1.wav",
+    "sfx/combat/player_hurt_2.ogg": "General Sounds/Negative Sounds/sfx_sounds_damage2.wav",
+    "sfx/combat/player_death.ogg": "Death Screams/Human/sfx_deathscream_human1.wav",
+    "sfx/combat/level_up.ogg": "General Sounds/Fanfares/sfx_sounds_fanfare1.wav",
+    "sfx/world/jump_1.ogg": "Movement/Jumping and Landing/sfx_movement_jump1.wav",
+    "sfx/world/jump_2.ogg": "Movement/Jumping and Landing/sfx_movement_jump2.wav",
+    "sfx/world/land_1.ogg": "Movement/Jumping and Landing/sfx_movement_jump9_landing.wav",
+    "sfx/world/land_2.ogg": "Movement/Jumping and Landing/sfx_movement_jump12_landing.wav",
+    "sfx/world/harvest_break.ogg": "General Sounds/Impacts/sfx_sounds_impact11.wav",
+    "sfx/world/loot_item.ogg": "General Sounds/Interactions/sfx_sounds_interaction1.wav",
+    "sfx/world/loot_gold_1.ogg": "General Sounds/Coins/sfx_coin_single1.wav",
+    "sfx/world/loot_gold_2.ogg": "General Sounds/Coins/sfx_coin_single3.wav",
+    "sfx/world/loot_diamond.ogg": "General Sounds/Weird Sounds/sfx_sound_bling.wav",
+    "sfx/world/door_open.ogg": "Movement/Opening Doors/sfx_movement_dooropen1.wav",
+    "sfx/world/door_close.ogg": "Movement/Opening Doors/sfx_movement_dooropen3.wav",
+    "sfx/world/build_break.ogg": "Explosions/Short/sfx_exp_short_soft5.wav",
+    "sfx/systems/forge_charge.ogg": "General Sounds/Weird Sounds/sfx_sound_poweron.wav",
+    "sfx/systems/forge_crack.ogg": "Explosions/Shortest/sfx_exp_shortest_hard2.wav",
+    "sfx/systems/forge_shatter.ogg": "Explosions/Various/sfx_exp_various1.wav",
+    "sfx/systems/enchant_roll.ogg": "Movement/Portals and Transitions/sfx_movement_portal3.wav",
+    "sfx/systems/enchant_success.ogg": "General Sounds/Positive Sounds/sfx_sounds_powerup1.wav",
+    "sfx/systems/enchant_fail.ogg": "General Sounds/Negative Sounds/sfx_sounds_negative1.wav",
+    "sfx/systems/trade_buy.ogg": "General Sounds/Coins/sfx_coin_double1.wav",
+    "sfx/systems/trade_sell.ogg": "General Sounds/Coins/sfx_coin_cluster1.wav",
+    "sfx/systems/portal.ogg": "Movement/Portals and Transitions/sfx_movement_portal4.wav",
+    "sfx/systems/airship.ogg": "Movement/Portals and Transitions/sfx_movement_portal5.wav",
+    "sfx/ui/click.ogg": "General Sounds/Menu Sounds/sfx_menu_select1.wav",
+    "sfx/ui/hover.ogg": "General Sounds/Menu Sounds/sfx_menu_move1.wav",
+    "sfx/ui/open.ogg": "General Sounds/Pause Sounds/sfx_sounds_pause1_in.wav",
+    "sfx/ui/close.ogg": "General Sounds/Pause Sounds/sfx_sounds_pause1_out.wav",
+    "sfx/ui/error.ogg": "General Sounds/Negative Sounds/sfx_sounds_error1.wav",
+    "sfx/ui/notify.ogg": "General Sounds/Simple Bleeps/sfx_sounds_Blip3.wav",
+    "music/death_sting.ogg": "General Sounds/Negative Sounds/sfx_sounds_negative2.wav",
+}
+
+# Output path -> (pack key, file name inside it, ffmpeg filter or None). Night tracks are slowed, low-passed,
+# echoed derivatives of the day tracks (CC0 permits derivatives).
+NIGHT = "asetrate=44100*0.84,aresample=44100,lowpass=f=2600,aecho=0.8:0.6:120:0.25"
+MUSIC = {
+    "music/menu.ogg": ("retro", "Juhani Junkala [Retro Game Music Pack] Title Screen.wav", None),
+    "music/town.ogg": ("adventure", "Juhani Junkala [Chiptune Adventures] 4. Stage Select.ogg", None),
+    "music/temperate_day.ogg": ("retro", "Juhani Junkala [Retro Game Music Pack] Level 1.wav", None),
+    "music/temperate_night.ogg": ("retro", "Juhani Junkala [Retro Game Music Pack] Level 1.wav", NIGHT),
+    "music/arid_day.ogg": ("adventure", "Juhani Junkala [Chiptune Adventures] 1. Stage 1.ogg", None),
+    "music/arid_night.ogg": ("adventure", "Juhani Junkala [Chiptune Adventures] 1. Stage 1.ogg", NIGHT),
+    "music/cold_day.ogg": ("adventure", "Juhani Junkala [Chiptune Adventures] 2. Stage 2.ogg", None),
+    "music/cold_night.ogg": ("adventure", "Juhani Junkala [Chiptune Adventures] 2. Stage 2.ogg", NIGHT),
+    "music/volcanic.ogg": ("retro", "Juhani Junkala [Retro Game Music Pack] Level 2.wav", None),
+    "music/calm_night.ogg": ("retro", "Juhani Junkala [Retro Game Music Pack] Ending.wav", NIGHT),
+    "music/combat.ogg": ("retro", "Juhani Junkala [Retro Game Music Pack] Level 3.wav", None),
+    "music/boss.ogg": ("adventure", "Juhani Junkala [Chiptune Adventures] 3. Boss Fight.ogg", None),
+}
+
+# --------------------------------------------------------------------------- encoding
+
+
+def encode_array(x, path, sr):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    pcm = (np.clip(x, -1, 1) * 32767).astype("<i2")
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        tmp_path = tmp.name
+    with wave.open(tmp_path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm.tobytes())
+    ffmpeg(tmp_path, path, ["-ac", "1", "-q:a", "3"])
+    os.unlink(tmp_path)
+
+
+def ffmpeg(src, dst, extra):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, *extra, "-c:a", "libvorbis", dst], check=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sfx-pack", required=True)
+    ap.add_argument("--retro-music", required=True)
+    ap.add_argument("--adventure-music", required=True)
+    args = ap.parse_args()
+    out = os.path.abspath(OUT)
+    credits = []
+
+    for dst, src in PACK.items():
+        ffmpeg(os.path.join(args.sfx_pack, src), os.path.join(out, dst), ["-ac", "1", "-q:a", "3"])
+        credits.append((dst, "Juhani Junkala", SFX_PACK_URL, CC0, "The Essential Retro Video Game Sound Effects Collection: " + os.path.basename(src)))
+
+    roots = {"retro": (args.retro_music, RETRO_URL, "5 Chiptunes (Action)"), "adventure": (args.adventure_music, ADVENTURE_URL, "4 Chiptunes (Adventure)")}
+    for dst, (pack, name, flt) in MUSIC.items():
+        root, url, title = roots[pack]
+        extra = ["-ac", "2", "-ar", "44100", "-b:a", "96k"]
+        if flt:
+            extra = ["-af", flt] + extra
+        ffmpeg(os.path.join(root, name), os.path.join(out, dst), extra)
+        note = f"{title}: {name}" + (" (slowed, low-passed night derivative by Carbon)" if flt else "")
+        credits.append((dst, "Juhani Junkala", url, CC0, note))
+
+    for dst, builder in PROCEDURAL.items():
+        encode_array(builder(), os.path.join(out, dst), SR)
+        credits.append((dst, "Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized"))
+
+    for dst, (builder, secs) in LOOPS.items():
+        encode_array(ambience(builder, secs), os.path.join(out, dst), AMB_SR)
+        credits.append((dst, "Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized seamless loop"))
+
+    for cue, builder in AMBIENCE.items():
+        dst = f"ambience/{cue[4:]}.ogg"
+        encode_array(ambience(builder), os.path.join(out, dst), AMB_SR)
+        credits.append((dst, "Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized seamless loop"))
+
+    with open(os.path.join(out, "ATTRIBUTION.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("Carbon audio assets - attribution (ADR-057)\n")
+        f.write("Every file below allows free commercial use and bundling. Regenerate with tools/audio/build_audio_assets.py.\n\n")
+        f.write("Sources\n")
+        f.write(f"  Juhani Junkala - The Essential Retro Video Game Sound Effects Collection [512 sounds] - {CC0} - {SFX_PACK_URL}\n")
+        f.write(f"  Juhani Junkala - 5 Chiptunes (Action) - {CC0} - {RETRO_URL}\n")
+        f.write(f"  Juhani Junkala - 4 Chiptunes (Adventure) - {CC0} - {ADVENTURE_URL}\n")
+        f.write(f"  Carbon - procedural sounds synthesized by tools/audio/build_audio_assets.py - {CC0}\n\n")
+        f.write("Files (path | author | source | license | note)\n")
+        for dst, author, url, lic, note in sorted(credits):
+            f.write(f"{dst} | {author} | {url} | {lic} | {note}\n")
+
+
+if __name__ == "__main__":
+    main()

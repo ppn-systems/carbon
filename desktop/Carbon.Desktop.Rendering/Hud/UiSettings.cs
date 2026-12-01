@@ -9,7 +9,7 @@ using Carbon.Desktop.Rendering.UiSkin;
 namespace Carbon.Desktop.Rendering.Hud;
 
 /// <summary>
-/// Persisted per-user client preferences (language, HUD visibility, camera zoom) stored AOT-safely as
+/// Persisted per-user client preferences (language, HUD visibility, camera zoom, audio) stored AOT-safely as
 /// <c>settings.ini</c> via <see cref="UiSettingsStore"/> (ADR-023 D3, SRP):
 /// <code>
 /// [general]
@@ -63,6 +63,36 @@ public sealed class UiSettings
     /// </summary>
     public string Language { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the master volume slider (<c>0..100</c>, ADR-057).</summary>
+    public int MasterVolume { get; set; } = 100;
+
+    /// <summary>Gets or sets the music volume slider (<c>0..100</c>).</summary>
+    public int MusicVolume { get; set; } = 70;
+
+    /// <summary>Gets or sets the sound effects volume slider (<c>0..100</c>).</summary>
+    public int SfxVolume { get; set; } = 80;
+
+    /// <summary>Gets or sets the ambience volume slider (<c>0..100</c>).</summary>
+    public int AmbienceVolume { get; set; } = 70;
+
+    /// <summary>Gets or sets the interface sounds volume slider (<c>0..100</c>).</summary>
+    public int UiVolume { get; set; } = 80;
+
+    /// <summary>Gets or sets whether music plays at all.</summary>
+    public bool MusicEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets whether every sound is muted.</summary>
+    public bool MuteAll { get; set; }
+
+    /// <summary>Gets or sets whether the game goes silent while its window is unfocused (on by default).</summary>
+    public bool MuteWhenUnfocused { get; set; } = true;
+
+    /// <summary>Gets or sets whether combat and boss music replace exploration music during fights.</summary>
+    public bool CombatMusic { get; set; } = true;
+
+    /// <summary>Gets or sets the audio output device name (empty = system default).</summary>
+    public string AudioDevice { get; set; } = string.Empty;
+
     /// <summary>
     /// Optional user-assigned key names for the 9 active skill slots (empty = click-only default) (ADR-048).
     /// </summary>
@@ -92,6 +122,18 @@ public sealed class UiSettings
         $"graphics_quality = {(this.GraphicsQuality is { } quality ? GraphicsQualityPolicy.ToSettingValue(quality) : "auto")}",
         $"ui_scale = {UiScale.ToSettingValue(this.UiScaleChoice)}",
         string.Empty,
+        "[audio]",
+        $"master_volume = {this.MasterVolume.ToString(CultureInfo.InvariantCulture)}",
+        $"music_volume = {this.MusicVolume.ToString(CultureInfo.InvariantCulture)}",
+        $"sfx_volume = {this.SfxVolume.ToString(CultureInfo.InvariantCulture)}",
+        $"ambience_volume = {this.AmbienceVolume.ToString(CultureInfo.InvariantCulture)}",
+        $"ui_volume = {this.UiVolume.ToString(CultureInfo.InvariantCulture)}",
+        $"music = {Bool(this.MusicEnabled)}",
+        $"mute_all = {Bool(this.MuteAll)}",
+        $"mute_when_unfocused = {Bool(this.MuteWhenUnfocused)}",
+        $"combat_music = {Bool(this.CombatMusic)}",
+        $"device = {IniDocument.Escape(this.AudioDevice)}",
+        string.Empty,
         "[keybinds]",
         $"skill_1 = {IniDocument.Escape(this.SkillKeybinds[0])}",
         $"skill_2 = {IniDocument.Escape(this.SkillKeybinds[1])}",
@@ -116,6 +158,11 @@ public sealed class UiSettings
             this.Set(entry.Key, entry.Value);
         }
 
+        foreach (IniEntry entry in document.InSection("audio"))
+        {
+            this.SetAudio(entry.Key, entry.Value);
+        }
+
         for (int i = 0; i < this.SkillKeybinds.Length; i++)
         {
             if (document.TryGetValue($"keybinds.skill_{i + 1}", out string keyName))
@@ -126,6 +173,49 @@ public sealed class UiSettings
     }
 
     private static string Bool(bool value) => value ? "true" : "false";
+
+    private static int Volume(string value, int fallback) =>
+        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? Math.Clamp(v, 0, 100) : fallback;
+
+    private void SetAudio(string key, string value)
+    {
+        bool isBool = bool.TryParse(value, out bool flag);
+        switch (key)
+        {
+            case "master_volume":
+                this.MasterVolume = Volume(value, this.MasterVolume);
+                break;
+            case "music_volume":
+                this.MusicVolume = Volume(value, this.MusicVolume);
+                break;
+            case "sfx_volume":
+                this.SfxVolume = Volume(value, this.SfxVolume);
+                break;
+            case "ambience_volume":
+                this.AmbienceVolume = Volume(value, this.AmbienceVolume);
+                break;
+            case "ui_volume":
+                this.UiVolume = Volume(value, this.UiVolume);
+                break;
+            case "music" when isBool:
+                this.MusicEnabled = flag;
+                break;
+            case "mute_all" when isBool:
+                this.MuteAll = flag;
+                break;
+            case "mute_when_unfocused" when isBool:
+                this.MuteWhenUnfocused = flag;
+                break;
+            case "combat_music" when isBool:
+                this.CombatMusic = flag;
+                break;
+            case "device":
+                this.AudioDevice = value.Trim();
+                break;
+            default:
+                break;
+        }
+    }
 
     private void Set(string key, string value)
     {

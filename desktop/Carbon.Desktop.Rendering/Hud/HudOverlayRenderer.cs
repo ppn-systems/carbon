@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
@@ -159,6 +160,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets the active page of the Settings modal (for tests).</summary>
     internal SettingsPage CurrentSettingsPage => _settingsModal.CurrentPage;
+
+    /// <summary>Sets the audio output devices the Settings Audio page cycles through (ADR-057).</summary>
+    public IReadOnlyList<string> AudioDevices
+    {
+        set => _settingsModal.AudioDevices = value;
+    }
 
     /// <summary>Opens the Settings modal on <paramref name="page"/>.</summary>
     /// <param name="page">Settings page to show.</param>

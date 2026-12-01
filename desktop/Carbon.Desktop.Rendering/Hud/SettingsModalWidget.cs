@@ -27,6 +27,9 @@ internal sealed class SettingsModalWidget
     private const int OptionCount = 8;
     private const float ControlsPanelW = 600f;
     private const float ControlsPanelH = 424f;
+    private const int AudioOptionCount = 10;
+    private const int AudioSliderCount = 5;
+    private const float SliderPadX = 14f;
 
     private static readonly ColorRgba s_toggleOnFill = new(26, 62, 48, 236);
     private static readonly ColorRgba s_toggleOnHoverFill = new(38, 92, 68, 240);
@@ -56,7 +59,12 @@ internal sealed class SettingsModalWidget
     private static readonly string[] s_zoomLabels = ["settings.zoom.wide", "settings.zoom.standard", "settings.zoom.close"];
     private static readonly string[] s_qualityLabels = ["settings.quality.low", "settings.quality.medium", "settings.quality.high"];
 
+    private static readonly string[] s_percentText = BuildPercentText();
+
     private SettingsPage _page = SettingsPage.Menu;
+
+    /// <summary>Gets or sets the audio output devices offered by the Output row (empty = system default only).</summary>
+    public IReadOnlyList<string> AudioDevices { get; set; } = [];
 
     /// <summary>Gets the active page of the Settings modal (for tests).</summary>
     internal SettingsPage CurrentPage => _page;
@@ -64,7 +72,7 @@ internal sealed class SettingsModalWidget
     /// <summary>Selects the Game Menu, Options, or Controls page.</summary>
     /// <param name="page">Target settings page.</param>
     public void SelectTab(SettingsPage page) =>
-        _page = page is >= SettingsPage.Menu and <= SettingsPage.Controls ? page : SettingsPage.Menu;
+        _page = page is >= SettingsPage.Menu and <= SettingsPage.Audio ? page : SettingsPage.Menu;
 
     /// <summary>Returns from Options or Controls directly back to Game Menu; returns <see langword="false"/> on Game Menu.</summary>
     public bool HandleEscape()
@@ -107,6 +115,12 @@ internal sealed class SettingsModalWidget
                 return SettingsModalAction.SettingChanged;
             }
 
+            if (GetMenuAudioRect(ox, oy).Contains(mousePos))
+            {
+                _page = SettingsPage.Audio;
+                return SettingsModalAction.SettingChanged;
+            }
+
             if (GetMenuReturnToTitleRect(ox, oy).Contains(mousePos))
             {
                 return SettingsModalAction.ReturnToTitle;
@@ -124,6 +138,11 @@ internal sealed class SettingsModalWidget
         if (_page == SettingsPage.Controls)
         {
             return SettingsModalAction.None;
+        }
+
+        if (_page == SettingsPage.Audio)
+        {
+            return this.HandleAudioClick(mousePos, settings, ox, oy);
         }
 
         for (int idx = 0; idx < OptionCount; idx++)
@@ -198,12 +217,17 @@ internal sealed class SettingsModalWidget
                 UiPalette.ConfirmBorder);
 
             DrawNeutralMenuButton(spriteBatch, skin, GetMenuOptionsRect(ox, oy), mouseScreenPos);
+            DrawNeutralMenuButton(spriteBatch, skin, GetMenuAudioRect(ox, oy), mouseScreenPos);
             DrawNeutralMenuButton(spriteBatch, skin, GetMenuControlsRect(ox, oy), mouseScreenPos);
             DrawNeutralMenuButton(spriteBatch, skin, GetMenuReturnToTitleRect(ox, oy), mouseScreenPos);
             return;
         }
 
-        if (_page == SettingsPage.Options)
+        if (_page == SettingsPage.Audio)
+        {
+            DrawAudioSkin(spriteBatch, skin, settings, ox, oy, mouseScreenPos);
+        }
+        else if (_page == SettingsPage.Options)
         {
             for (int idx = 0; idx < OptionCount; idx++)
             {
@@ -254,6 +278,7 @@ internal sealed class SettingsModalWidget
         {
             SettingsPage.Options => "settings.title",
             SettingsPage.Controls => "settings.controls_title",
+            SettingsPage.Audio => "settings.audio_title",
             SettingsPage.Menu or _ => "settings.game_menu",
         };
         RectangleF titleBand = new(ox + 20f, oy + 16f, w - 40f, 28f);
@@ -263,12 +288,17 @@ internal sealed class SettingsModalWidget
         {
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.back_to_game"), GetMenuBackToGameRect(ox, oy), UiPalette.TextPrimary, black, 1f);
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.title"), GetMenuOptionsRect(ox, oy), UiPalette.TextPrimary, black, 1f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.audio_title"), GetMenuAudioRect(ox, oy), UiPalette.TextPrimary, black, 1f);
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.controls_title"), GetMenuControlsRect(ox, oy), UiPalette.TextPrimary, black, 1f);
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.return_to_title"), GetMenuReturnToTitleRect(ox, oy), UiPalette.TextPrimary, black, 1f);
             return;
         }
 
-        if (_page == SettingsPage.Options)
+        if (_page == SettingsPage.Audio)
+        {
+            this.DrawAudioText(spriteBatch, font, settings, ox, oy);
+        }
+        else if (_page == SettingsPage.Options)
         {
             const float padX = 14f;
             for (int idx = 0; idx < OptionCount; idx++)
@@ -370,6 +400,19 @@ internal sealed class SettingsModalWidget
         return GetMenuControlsRect(ox, oy);
     }
 
+    internal static RectangleF GetMenuAudioRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuAudioRect(ox, oy);
+    }
+
+    /// <summary>Gets the Audio page row <paramref name="index"/> rectangle (tests).</summary>
+    internal static RectangleF GetAudioRowRectForTesting(int viewportWidth, int viewportHeight, int index)
+    {
+        (float ox, float oy) = OriginFor(OptionsPanelW, OptionsPanelH, viewportWidth, viewportHeight);
+        return GetOptionButtonRect(ox, oy, index / 2, index % 2);
+    }
+
     internal static RectangleF GetMenuReturnToTitleRectForTesting(int viewportWidth, int viewportHeight)
     {
         (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
@@ -388,7 +431,7 @@ internal sealed class SettingsModalWidget
     {
         (float w, float h) = _page switch
         {
-            SettingsPage.Options => (OptionsPanelW, OptionsPanelH),
+            SettingsPage.Options or SettingsPage.Audio => (OptionsPanelW, OptionsPanelH),
             SettingsPage.Controls => (ControlsPanelW, ControlsPanelH),
             SettingsPage.Menu or _ => (MenuPanelW, MenuPanelH),
         };
@@ -401,9 +444,11 @@ internal sealed class SettingsModalWidget
 
     private static RectangleF GetMenuBackToGameRect(float ox, float oy) => new(ox + 40f, oy + 62f, 360f, 44f);
 
-    private static RectangleF GetMenuOptionsRect(float ox, float oy) => new(ox + 40f, oy + 118f, 174f, 44f);
+    private static RectangleF GetMenuOptionsRect(float ox, float oy) => new(ox + 40f, oy + 118f, 112f, 44f);
 
-    private static RectangleF GetMenuControlsRect(float ox, float oy) => new(ox + 226f, oy + 118f, 174f, 44f);
+    private static RectangleF GetMenuAudioRect(float ox, float oy) => new(ox + 164f, oy + 118f, 112f, 44f);
+
+    private static RectangleF GetMenuControlsRect(float ox, float oy) => new(ox + 288f, oy + 118f, 112f, 44f);
 
     private static RectangleF GetMenuReturnToTitleRect(float ox, float oy) => new(ox + 40f, oy + 174f, 360f, 44f);
 
@@ -502,6 +547,218 @@ internal sealed class SettingsModalWidget
         6 => ("settings.ui_scale", GameText.Get(UiScaleLabelKey(settings.UiScaleChoice))),
         _ => ("settings.language", GameText.Current.Locale.NativeName),
     };
+
+    /// <summary>Maps a click x on a slider row to a volume (<c>0..100</c>, steps of 5).</summary>
+    internal static int SliderValueAt(in RectangleF row, float mouseX)
+    {
+        float t = (mouseX - (row.X + SliderPadX)) / MathF.Max(1f, row.Width - (2f * SliderPadX));
+        return Math.Clamp((int)MathF.Round(Math.Clamp(t, 0f, 1f) * 20f) * 5, 0, 100);
+    }
+
+    /// <summary>Cycles the output device: default → each listed device → default.</summary>
+    internal static string NextAudioDevice(string current, IReadOnlyList<string> devices)
+    {
+        if (devices.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        if (string.IsNullOrEmpty(current))
+        {
+            return devices[0];
+        }
+
+        for (int i = 0; i < devices.Count; i++)
+        {
+            if (string.Equals(devices[i], current, StringComparison.Ordinal))
+            {
+                return i + 1 < devices.Count ? devices[i + 1] : string.Empty;
+            }
+        }
+
+        return string.Empty;
+    }
+
+    private static string[] BuildPercentText()
+    {
+        string[] text = new string[101];
+        for (int i = 0; i <= 100; i++)
+        {
+            text[i] = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return text;
+    }
+
+    private static int GetSliderValue(int idx, UiSettings settings) => idx switch
+    {
+        0 => settings.MasterVolume,
+        1 => settings.MusicVolume,
+        2 => settings.SfxVolume,
+        3 => settings.AmbienceVolume,
+        _ => settings.UiVolume,
+    };
+
+    private static void SetSliderValue(int idx, UiSettings settings, int value)
+    {
+        switch (idx)
+        {
+            case 0:
+                settings.MasterVolume = value;
+                break;
+            case 1:
+                settings.MusicVolume = value;
+                break;
+            case 2:
+                settings.SfxVolume = value;
+                break;
+            case 3:
+                settings.AmbienceVolume = value;
+                break;
+            default:
+                settings.UiVolume = value;
+                break;
+        }
+    }
+
+    private static bool TryGetAudioToggle(int idx, UiSettings settings, out bool on)
+    {
+        switch (idx)
+        {
+            case 5:
+                on = settings.MusicEnabled;
+                return true;
+            case 6:
+                on = settings.MuteAll;
+                return true;
+            case 7:
+                on = settings.MuteWhenUnfocused;
+                return true;
+            case 8:
+                on = settings.CombatMusic;
+                return true;
+            default:
+                on = false;
+                return false;
+        }
+    }
+
+    private static string AudioLabelKey(int idx) => idx switch
+    {
+        0 => "settings.audio.master",
+        1 => "settings.audio.music_volume",
+        2 => "settings.audio.sfx",
+        3 => "settings.audio.ambience",
+        4 => "settings.audio.ui",
+        5 => "settings.audio.music",
+        6 => "settings.audio.mute_all",
+        7 => "settings.audio.mute_unfocused",
+        8 => "settings.audio.combat_music",
+        _ => "settings.audio.device",
+    };
+
+    private static void DrawAudioSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, UiSettings settings, float ox, float oy, Vector2? mouseScreenPos)
+    {
+        for (int idx = 0; idx < AudioOptionCount; idx++)
+        {
+            RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
+            bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
+            if (TryGetAudioToggle(idx, settings, out bool on))
+            {
+                skin.DrawButton(
+                    spriteBatch,
+                    in rect,
+                    on ? (hover ? s_toggleOnHoverFill : s_toggleOnFill) : (hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill),
+                    hover ? UiPalette.BorderActive : (on ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle));
+                continue;
+            }
+
+            skin.DrawButton(
+                spriteBatch,
+                in rect,
+                hover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
+                hover ? UiPalette.BorderActive : UiPalette.BorderOuter);
+            if (idx < AudioSliderCount)
+            {
+                float trackW = rect.Width - (2f * SliderPadX);
+                RectangleF track = new(rect.X + SliderPadX, rect.Bottom - 11f, trackW, 5f);
+                RectangleF fill = new(track.X, track.Y, MathF.Round(trackW * GetSliderValue(idx, settings) / 100f), track.Height);
+                skin.DrawInset(spriteBatch, in track, UiPalette.SlotFill, UiPalette.BorderSubtle);
+                if (fill.Width > 0f)
+                {
+                    skin.DrawInset(spriteBatch, in fill, s_toggleOnHoverFill, UiPalette.ConfirmBorder);
+                }
+            }
+        }
+    }
+
+    private SettingsModalAction HandleAudioClick(Vector2 mousePos, UiSettings settings, float ox, float oy)
+    {
+        for (int idx = 0; idx < AudioOptionCount; idx++)
+        {
+            RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
+            if (!rect.Contains(mousePos))
+            {
+                continue;
+            }
+
+            switch (idx)
+            {
+                case < AudioSliderCount:
+                    SetSliderValue(idx, settings, SliderValueAt(in rect, mousePos.X));
+                    break;
+                case 5:
+                    settings.MusicEnabled = !settings.MusicEnabled;
+                    break;
+                case 6:
+                    settings.MuteAll = !settings.MuteAll;
+                    break;
+                case 7:
+                    settings.MuteWhenUnfocused = !settings.MuteWhenUnfocused;
+                    break;
+                case 8:
+                    settings.CombatMusic = !settings.CombatMusic;
+                    break;
+                default:
+                    settings.AudioDevice = NextAudioDevice(settings.AudioDevice, this.AudioDevices);
+                    break;
+            }
+
+            settings.Save();
+            return SettingsModalAction.SettingChanged;
+        }
+
+        return SettingsModalAction.None;
+    }
+
+    private void DrawAudioText(SpriteBatch spriteBatch, BitmapFont font, UiSettings settings, float ox, float oy)
+    {
+        ColorRgba black = UiPalette.TextOutline;
+        for (int idx = 0; idx < AudioOptionCount; idx++)
+        {
+            RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
+            bool isToggle = TryGetAudioToggle(idx, settings, out bool on);
+            string valueText = idx < AudioSliderCount
+                ? s_percentText[Math.Clamp(GetSliderValue(idx, settings), 0, 100)]
+                : isToggle
+                    ? GameText.Get(on ? "settings.on" : "settings.off")
+                    : string.IsNullOrEmpty(settings.AudioDevice) ? GameText.Get("settings.audio.device_default") : settings.AudioDevice;
+            ColorRgba labelColor = isToggle && !on ? UiPalette.TextMuted : UiPalette.TextPrimary;
+            ColorRgba valueColor = isToggle ? (on ? s_toggleOnValueText : UiPalette.TextMuted) : UiPalette.TextWarm;
+            float lift = idx < AudioSliderCount ? 5f : 0f;
+
+            string labelText = GameText.Get(AudioLabelKey(idx));
+            TextMeasureOutcome lblMeasure = font.MeasureString(labelText, TextLayoutOptions.Default, 1f);
+            float maxValueW = (rect.Width * 0.5f) - SliderPadX;
+            string shownValue = NineSliceUiSkin.TruncateToWidth(font, valueText, maxValueW, 1f);
+            TextMeasureOutcome valMeasure = font.MeasureString(shownValue, TextLayoutOptions.Default, 1f);
+            float textY = rect.Y + MathF.Floor((rect.Height - MathF.Max(lblMeasure.Height, valMeasure.Height)) * 0.5f) - lift;
+            float valueX = rect.Right - SliderPadX - valMeasure.Width;
+            float maxLabelW = MathF.Max(0f, valueX - (rect.X + SliderPadX) - 10f);
+            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, labelText, maxLabelW, 1f), new Vector2(rect.X + SliderPadX, textY), labelColor, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, shownValue, new Vector2(valueX, textY), valueColor, black, 1, 1f);
+        }
+    }
 
     private static string NextLocaleCode(ILocalizer localizer)
     {

@@ -1,0 +1,70 @@
+# Client audio
+
+How sound works in the desktop client (ADR-057). Audio is client-only. The server, contracts and engine never reference it.
+
+## Layers
+
+| Piece | Where | Role |
+| :--- | :--- | :--- |
+| `AudioEngine` | `graphics/Carbon.Graphics.Audio` | Buses, voice pool, cooldowns, 2D pan, crossfaded streams. No game types. |
+| `OpenAlAudioBackend` / `NullAudioBackend` | same | OpenAL Soft output, or silence when there is no device. |
+| `OggAssetSource` | same | Decodes and streams `.ogg` with NVorbis. |
+| `GameAudio` | `desktop/Carbon.Desktop.Rendering/Audio` | One per process: settings, window focus, output device, UI hover/click. |
+| `WorldSoundDirector` | same | Turns world state and events into cues, and picks music and ambience. |
+| `WorldSoundProbe` | `desktop/Carbon.Desktop/Gameplay/Audio` | Reads the per-frame `WorldSoundFrame` from the session. |
+
+## Buses and volume
+
+There are five buses: Master, Music, SFX, Ambience and UI.
+
+- **Effective gain** = cue volume × random jitter × master × bus × distance gain.
+- **Sliders** run 0–100. A slider value maps linearly in dB from −48 dB (at 1 %) to 0 dB (at 100 %). 0 is silent.
+- **Mute all** silences every bus.
+- **Music** off silences only the music bus.
+- **Mute in background** silences everything while the window has no focus. It is on by default.
+- **Combat music** off keeps exploration music during fights.
+- **Output** cycles from Default through each listed device. The change is applied live.
+
+## Voices
+
+- The pool has **32 voices**.
+- Each cue has `maxInstances`. Once a cue reaches it, a new play reuses that cue's oldest voice.
+- When the pool is full, the voice with the lowest `priority` is stolen (the oldest if several are tied). A cue never steals from a higher priority voice.
+- `cooldownMs` blocks a retrigger that comes too soon after the last one.
+- A spatial cue farther than `maxDistance` from the camera is not started at all.
+
+## Cue table (`resources/audio/audio.json`)
+
+| Group | Cues | Trigger |
+| :--- | :--- | :--- |
+| Swings | `combat_swing_sword/axe/pickaxe/dagger/punch`, `combat_bow_shot`, `combat_staff_cast` | The local action starts (by `ActionAnimationKind`). |
+| Hits | `combat_hit`, `combat_crit`, `combat_monster_hurt`, `combat_monster_death`, `combat_player_hurt` | A strike reaches contact (`ImpactPresenter`). |
+| Boss | `combat_boss_telegraph`, `combat_boss_roar`, `combat_boss_enrage`, `combat_boss_death` | Telegraph: warning or charge-up VFX. Roar: a wounded boss within 640 px. Enrage: the boss drops to 45 % HP or below. Death: the engaged boss is killed. |
+| Projectiles | `combat_projectile_launch`, `combat_projectile_impact` | A projectile entity appears or disappears. |
+| Skills | `combat_skill_fire/lightning/arcane/earth/shadow/guard/nature` | A local skill action, or a skill VFX from anyone. |
+| Player | `combat_player_death`, `combat_level_up`, `music_death_sting` | The hero dies; the level goes up. |
+| Footsteps | `step_grass/sand/stone/snow/water/wood` | Walking: the floor tile is used first, then the biome; water when wading. |
+| Movement | `move_jump`, `move_land`, `move_splash`, `move_swim` | Jump height edges and water state changes. |
+| Harvest | `harvest_chop/mine/pick/break`, `build_break` | A prop impact (tree, ore, bush, destroyed structure). |
+| Loot | `loot_item`, `loot_gold`, `loot_diamond` | The bag, gold or diamond count goes up outside a modal. |
+| World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop` (loop) | A door toggles nearby; a place action; the nearest campfire within 7 tiles; rain above 0.15. |
+| Forge | `forge_charge/hammer/success/no_change/crack/shatter` | `ForgeEnhancementVfx.SfxCue`. |
+| Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | Furnace lit; enchant and repair result serials change; gold changes while trading; consume action; world id changes (airship when Skyhaven is involved). |
+| UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `ui_error`, `ui_notify` | Menu buttons, clicks inside modals, modal open/close, refusals (blocked harvest, failed repair), toasts. |
+| Ambience | `amb_plains_day/night`, `amb_forest_day/night`, `amb_jungle`, `amb_swamp`, `amb_desert`, `amb_beach`, `amb_snow`, `amb_volcanic`, `amb_sky` | Biome under the hero plus day/night; crossfades over 3 s. |
+| Music | `music_menu`, `music_town`, `music_temperate/arid/cold_day/night`, `music_volcanic`, `music_calm_night` (dungeon), `music_combat`, `music_boss` | Menus; Skyhaven; overworld biome group by day/night; 8 s after the last local strike or hit; a boss engaged. |
+
+## Adding a sound
+
+1. Get a file whose license allows free commercial use and bundling. CC0 is preferred; never use "non-commercial" or "no redistribution" licenses.
+2. Convert it to Ogg Vorbis. SFX must be **mono** so they can be panned; music should be stereo at about 96–128 kbps. Use `ffmpeg -i in.wav -ac 1 -q:a 3 out.ogg` for SFX.
+3. Put it under `resources/audio/{sfx,ambience,music}/` and add a line to `resources/audio/ATTRIBUTION.txt`: `path | author | source URL | license | note`.
+4. Add or extend a cue in `audio.json`. A cue with several files picks one at random each time it plays.
+5. Play it with `GameAudio.Play("cue_id")` (non-positional) or `PlayAt("cue_id", worldPosition)`.
+6. Run `Carbon.Graphics.Audio.Tests`. It checks that every file exists, decodes, is mono where required, and has a CC0 attribution entry. Run `AudioSettingsAndDirectorTests` too: it checks that every id the client can request is in the catalog.
+
+To regenerate the shipped set from the original packs, run `tools/audio/build_audio_assets.py`; its header has the download links.
+
+## Licensing
+
+All shipped audio is CC0. Juhani Junkala's OpenGameArt packs are CC0, and the procedural sounds are made by Carbon and released as CC0. Do not add a file with an attribution-required license unless `ATTRIBUTION.txt` records it **and** the license allows commercial bundling. The tests currently accept CC0 only; widen that check deliberately if you need to.

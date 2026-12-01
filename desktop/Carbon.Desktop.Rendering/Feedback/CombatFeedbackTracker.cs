@@ -49,6 +49,9 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     /// <summary>Gets the eased vitals meter fills and ghost trails, stepped once per frame in <see cref="Update"/>.</summary>
     internal VitalsDisplayState Vitals => _vitals;
 
+    /// <summary>Gets or sets the audio sink told about prop impacts and item breaks (ADR-057), or <see langword="null"/>.</summary>
+    public IWorldSoundSink? SoundSink { get; set; }
+
     /// <summary>Drains feedback events from <paramref name="combat"/> and advances particles, timers, and ghost HP trails.</summary>
     public void Update(IWorldReadModel combat, IWorldTerrainView terrain, float frameDt, float animTime, Vector2? aimedWorldPos)
     {
@@ -70,7 +73,9 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
             long key = PackTileKey(impact.TileX, impact.TileY);
             _propHits[key] = new PropHitState(ShakeTimer: 0.26f, BarTimer: impact.IsDestroyed ? 0f : 3.5f);
             _debris.SpawnImpactDebris(in impact, animTime);
-            if (!impact.WasTierBlocked && IsLocalStrike(combat, terrain, impact.TileX, impact.TileY))
+            bool localStrike = IsLocalStrike(combat, terrain, impact.TileX, impact.TileY);
+            this.SoundSink?.OnPropImpact(in impact, localStrike);
+            if (!impact.WasTierBlocked && localStrike)
             {
                 // The local hero's own chop or strike also throws splinters or chips along the swing.
                 _debris.SpawnStrikeBurst(
@@ -86,6 +91,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
         for (int i = 0; i < _itemBreakScratch.Count; i++)
         {
             _debris.SpawnItemBreakShatter(_itemBreakScratch[i], animTime);
+            this.SoundSink?.OnItemBreak(_itemBreakScratch[i]);
         }
 
         if (_propHits.Count > 0)

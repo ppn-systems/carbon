@@ -150,6 +150,10 @@ public sealed class CharacterSelectScene : GameScene
 
         this.AttachInput(context.Input);
         _flow.Backdrop.Resume();
+        _flow.PlayMenuMusic();
+        _enterWorldButton.Sounds = _flow.Audio;
+        _openCreatorButton.Sounds = _flow.Audio;
+        _logoutButton.Sounds = _flow.Audio;
         _requests.LoadRoster();
     }
 
