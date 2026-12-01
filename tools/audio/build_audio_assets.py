@@ -486,16 +486,16 @@ def main():
 
     for dst, builder in PROCEDURAL.items():
         encode_array(builder(), os.path.join(out, dst), SR)
-        credits.append((dst, "Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized"))
+        credits.append((dst, "original, Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized"))
 
     for dst, (builder, secs) in LOOPS.items():
         encode_array(ambience(builder, secs), os.path.join(out, dst), AMB_SR)
-        credits.append((dst, "Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized seamless loop"))
+        credits.append((dst, "original, Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized seamless loop"))
 
     for cue, builder in AMBIENCE.items():
         dst = f"ambience/{cue[4:]}.ogg"
         encode_array(ambience(builder), os.path.join(out, dst), AMB_SR)
-        credits.append((dst, "Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized seamless loop"))
+        credits.append((dst, "original, Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized seamless loop"))
 
     with open(os.path.join(out, "ATTRIBUTION.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("Carbon audio assets - attribution (ADR-057)\n")
@@ -504,7 +504,7 @@ def main():
         f.write(f"  Juhani Junkala - The Essential Retro Video Game Sound Effects Collection [512 sounds] - {CC0} - {SFX_PACK_URL}\n")
         f.write(f"  Juhani Junkala - 5 Chiptunes (Action) - {CC0} - {RETRO_URL}\n")
         f.write(f"  Juhani Junkala - 4 Chiptunes (Adventure) - {CC0} - {ADVENTURE_URL}\n")
-        f.write(f"  Carbon - procedural sounds synthesized by tools/audio/build_audio_assets.py - {CC0}\n\n")
+        f.write(f"  original, Carbon - procedural sounds synthesized by tools/audio/build_audio_assets.py - {CC0}\n\n")
         f.write("Files (path | author | source | license | note)\n")
         for dst, author, url, lic, note in sorted(credits):
             f.write(f"{dst} | {author} | {url} | {lic} | {note}\n")

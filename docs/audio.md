@@ -67,4 +67,4 @@ To regenerate the shipped set from the original packs, run `tools/audio/build_au
 
 ## Licensing
 
-All shipped audio is CC0. Juhani Junkala's OpenGameArt packs are CC0, and the procedural sounds are made by Carbon and released as CC0. Do not add a file with an attribution-required license unless `ATTRIBUTION.txt` records it **and** the license allows commercial bundling. The tests currently accept CC0 only; widen that check deliberately if you need to.
+All shipped audio is CC0. Juhani Junkala's OpenGameArt packs are CC0, and the procedural sounds are original Carbon work (labelled "original, Carbon" in ATTRIBUTION) released as CC0. Do not add a file with an attribution-required license unless `ATTRIBUTION.txt` records it **and** the license allows commercial bundling. The tests currently accept CC0 only; widen that check deliberately if you need to.
