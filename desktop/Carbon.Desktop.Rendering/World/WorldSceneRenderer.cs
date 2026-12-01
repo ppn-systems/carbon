@@ -17,6 +17,7 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -64,6 +65,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private SpriteVfxLibrary? _vfxLibrary;
     private RoofRenderer? _roofs;
     private readonly List<PointLight> _lights = new(128);
+    private readonly BiomeParticleField _biomeParticles = new();
     private SunShadow.State _sun;
     private readonly List<GroundRenderItem> _groundSortList = new(2048);
     private readonly List<CanopyRenderItem> _canopySortList = new(1024);
@@ -414,6 +416,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
             }
         }
 
+        // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
+        this.DrawBiomeParticles(world, chunkWorld, cameraRig, frameDt, minX, minY, maxX, maxY, tileSize);
+
         _feedback.DrawDebrisParticles(_geometryBatch);
         WorldActorRenderer.DrawActionTrails(_geometryBatch, world, world, playerPos);
         CampfireRenderer.DrawVisibleCampfires(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
@@ -554,6 +559,44 @@ public sealed partial class WorldSceneRenderer : IDisposable
     }
 
     // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.
+    private void DrawBiomeParticles(
+        IWorldReadModel world,
+        ChunkWorld2D chunkWorld,
+        CameraRig2D cameraRig,
+        float frameDt,
+        float minX,
+        float minY,
+        float maxX,
+        float maxY,
+        float tileSize)
+    {
+        WaterView water = world.LocalWater;
+        bool suppressed = world.WorldKind == Contracts.Common.WorldKind.TownHub || UnderwaterLook.For(in water).IsSubmerged;
+        bool sampleDue = _biomeParticles.Advance(frameDt);
+        if (suppressed)
+        {
+            return;
+        }
+
+        if (sampleDue)
+        {
+            Vector2 centre = cameraRig.Camera.Position;
+            int tx = (int)MathF.Floor(centre.X / tileSize);
+            int ty = (int)MathF.Floor(centre.Y / tileSize);
+            _biomeParticles.Observe(chunkWorld.Generator.SampleTile(tx, ty).Biome);
+        }
+
+        _biomeParticles.Draw(
+            _geometryBatch,
+            _animTime,
+            new Vector2(minX, minY),
+            new Vector2(maxX, maxY),
+            WindField.Strength(_animTime, _atmosphere.Rain),
+            this.Quality,
+            _atmosphere.Night,
+            _lights);
+    }
+
     private void DrawWeatherOverlay(CameraRig2D cameraRig, float minX, float minY, float maxX, float maxY, Vector2 playerPos)
     {
         if (cameraRig.InteriorBlend < 0.5f)
