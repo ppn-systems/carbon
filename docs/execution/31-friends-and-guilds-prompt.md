@@ -13,7 +13,7 @@ Backend + Client UI Engineer (social systems).
 Persistent friend list (with online status) and guilds (create, invite, ranks, kick/leave, disband, guild chat, member list), compact UI.
 # TASKS
 1. ADR-060 (Accepted): data model, packets, persistence schema/migrations, limits (friends ≤ 100, guild ≤ 50 members, name rules), next free wire version.
-2. Friends: request/accept/decline/remove, block integration with chat, online/offline + location (world/biome) presence, whisper shortcut; rate limit requests.
+2. Friends: request/accept/decline/remove, block integration with chat, online/offline presence ONLY (owner decision: never reveal a friend's location — no world/biome/position), whisper shortcut; rate limit requests.
 3. Guilds: create (gold cost from economy, name/tag validation, profanity list), ranks Leader/Officer/Member with permissions, invite (proximity not required) with system-line Accept/Decline, kick, leave, promote/demote, transfer leadership, disband; guild tag above player names (replicated compactly); enable the Guild chat channel from #29.
 4. UI: one Social panel (hotkey, tabs Friends | Guild), compact, visual-first; actions added to player target frame and chat name menu; localization en/vi; follow owner UI rule.
 5. Tests: persistence round-trip, permission matrix, limits, invite expiry, presence updates, guild chat routing, disband cleanup.
