@@ -25,6 +25,11 @@ public sealed class MonsterAttackAnimationTests
     private const ushort CinderSalamander = 124;
     private const ushort StormHarpy = 125;
 
+    // Prompt #14 land world bosses.
+    private const ushort ElderRootwarden = 126;
+    private const ushort MireMatriarch = 127;
+    private const ushort TempestRoc = 128;
+
     private static readonly ushort[] s_monsters =
     [
         WorldActorCatalog.WildSlime,
@@ -44,6 +49,9 @@ public sealed class MonsterAttackAnimationTests
         BloomMoth,
         CinderSalamander,
         StormHarpy,
+        ElderRootwarden,
+        MireMatriarch,
+        TempestRoc,
     ];
 
     [Theory]
@@ -72,6 +80,16 @@ public sealed class MonsterAttackAnimationTests
     [InlineData(CinderSalamander, AttackKind.Spell, "attack_spell")]
     [InlineData(StormHarpy, AttackKind.Projectile, "attack_cast")]
     [InlineData(StormHarpy, AttackKind.Leap, "attack_leap")]
+    [InlineData(ElderRootwarden, AttackKind.Spell, "attack_spell")]
+    [InlineData(ElderRootwarden, AttackKind.Projectile, "attack_cast")]
+    [InlineData(ElderRootwarden, AttackKind.Leap, "attack_leap")]
+    [InlineData(ElderRootwarden, AttackKind.Melee, "attack")]
+    [InlineData(MireMatriarch, AttackKind.Spell, "attack_spell")]
+    [InlineData(MireMatriarch, AttackKind.Leap, "attack_leap")]
+    [InlineData(MireMatriarch, AttackKind.Melee, "attack")]
+    [InlineData(TempestRoc, AttackKind.Spell, "attack_spell")]
+    [InlineData(TempestRoc, AttackKind.Projectile, "attack_cast")]
+    [InlineData(TempestRoc, AttackKind.Leap, "attack_leap")]
     public void ResolveClip_ShippedRigs_UseDistinctClipPerAttackKind(ushort archetype, AttackKind kind, string expected)
     {
         CompiledVectorRig rig = LoadRig(archetype);

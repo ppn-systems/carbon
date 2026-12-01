@@ -26,7 +26,8 @@ public sealed class RigDetailTests
     //  - Size:  "designHeight/worldHeight".
     //  - Keyframes: first 16 hex chars of SHA-256 over the raw "animations" JSON text ("-" when borrowed), so any
     //    keyframe edit (time, bone delta, rotation, scale, easing) fails the test.
-    // The biome signature rigs (archetypes 118-125, prompt #12) were captured when they were added.
+    // The biome signature rigs (archetypes 118-125, prompt #12) and the world boss rigs (126-128, prompt #14) were captured
+    // when they were added.
     private static readonly Dictionary<string, RigBaseline> s_baseline = new(StringComparer.Ordinal)
     {
         ["monsters/abyss_eel.cvg.json"] = new("root@0,0 tail@-4,-5 body@0,-6 head@6,-8 headgear@6,-13 aura@4.6,-19.4", "attack attack_leap idle walk", "22/26", "326350D90E9BE903"),
@@ -40,8 +41,10 @@ public sealed class RigDetailTests
         ["monsters/death_knight.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-2.8,-9.8 legRight@2.8,-9.8 body@0,-14.5 armBack@-5.6,-18.5 armFront@5.8,-18.5 head@0,-22 headgear@0,-27 aura@0,-22", "attack attack_cast attack_slam idle walk", "32/36", "C53945040DBA09C0"),
         ["monsters/drift_jelly.cvg.json"] = new("root@0,0 cape@0,-14 body@0,-14 head@0,-17 headgear@0,-27 aura@0,-18", "attack attack_spell idle walk", "28/30", "BE626023FF74469A"),
         ["monsters/dune_scorpion.cvg.json"] = new("root@0,0 tail@-7,-8 legLeft@-2,-5 legRight@1,-5 body@0,-7 armBack@5,-8 armFront@6,-7 head@6,-8 headgear@6,-11", "attack attack_cast idle walk", "26/30", "0D3905428274EB4D"),
+        ["monsters/elder_rootwarden.cvg.json"] = new("root@0,0 cape@0,-52 legLeft@-8,-18 legRight@8,-18 body@0,-28 armBack@-11.5,-38 armFront@11.5,-38 head@0,-46 headgear@0,-52 aura@0,-30", "attack attack_cast attack_leap attack_spell idle walk", "62/74", "9570A8482C6EB4E4"),
         ["monsters/frost_wolf.cvg.json"] = new("root@0,0 tail@-8.8,-13 legLeft@-6.5,-10 legRight@5.5,-10 body@0,-13.5 armBack@-4.2,-10 armFront@4.2,-10 head@3,-17.5 headgear@3,-23", "attack attack_leap idle walk", "32/35", "407A1EB901D0A901"),
         ["monsters/glacial_titan.cvg.json"] = new("root@0,0 cape@0,-28 legLeft@-6,-13.5 legRight@6,-13.5 body@0,-22 armBack@-12.5,-29 armFront@12.5,-29 head@0,-34.5 headgear@0,-39.5 aura@0,-25", "attack attack_leap attack_slam attack_spell idle walk", "48/64", "201727209F1BFF19"),
+        ["monsters/mire_matriarch.cvg.json"] = new("root@0,0 cape@0,-30 tail@19,-17.5 legLeft@-15,-9 legRight@15,-9 body@0,-17 armBack@-10,-9 armFront@10,-9 head@0,-25 headgear@0,-31 aura@0,-18", "attack attack_leap attack_spell idle walk", "44/60", "8EFDA00F817517B1"),
         ["monsters/moss_warden.cvg.json"] = new("root@0,0 legLeft@-4,-10 legRight@4,-10 body@0,-18 armBack@-8.5,-26 armFront@8.5,-26 head@0,-30 headgear@0,-35 aura@0,-19", "attack attack_spell idle walk", "42/46", "62D1C0ECB2CAEA39"),
         ["monsters/orc_shaman.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "attack attack_cast attack_spell idle walk", "33/35", "EDC9B5D89034A748"),
         ["monsters/orc_warlord.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "attack attack_leap attack_slam idle walk", "33/46", "219ED5C7F0F74FA4"),
@@ -52,6 +55,7 @@ public sealed class RigDetailTests
         ["monsters/skeleton_archer.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-2.8,-9.8 legRight@2.8,-9.8 body@0,-14.5 armBack@-5.6,-18.5 armFront@5.8,-18.5 head@0,-22 headgear@0,-27 aura@0,-22", "attack attack_bow idle walk", "32/33", "0E42D386C38929A1"),
         ["monsters/slime_king.cvg.json"] = new("root@0,0 body@0,-1.5 head@0,-10 headgear@0,-17.5 aura@0,-10", "attack attack_leap idle walk", "24/40", "B99FCA9A19073159"),
         ["monsters/storm_harpy.cvg.json"] = new("root@0,0 tail@0,-11 legLeft@-2.6,-11 legRight@2.6,-11 body@0,-17 armBack@-4.6,-22 armFront@4.6,-22 head@0,-25 headgear@0,-29.5 aura@0,-20", "attack attack_cast attack_leap idle walk", "36/38", "DE7757D78C7BD118"),
+        ["monsters/tempest_roc.cvg.json"] = new("root@0,0 cape@0,-30 tail@0,-16 legLeft@-5,-14 legRight@5,-14 body@0,-25 armBack@-8,-33 armFront@8,-33 head@0,-40 headgear@0,-46 aura@0,-28", "attack attack_cast attack_leap attack_spell idle walk", "58/76", "5C3C2CA0F802D436"),
         ["monsters/thornback_boar.cvg.json"] = new("root@0,0 tail@-10.5,-13 legLeft@-6,-7 legRight@-4.5,-7 body@0,-11 armBack@5,-7 armFront@6.8,-7 head@7,-12 headgear@7,-17", "attack attack_leap idle walk", "26/30", "4430599EA788A933"),
         ["monsters/wild_slime.cvg.json"] = new("root@0,0 body@0,-1.5 head@0,-10 headgear@0,-17.5 aura@0,-10", "attack attack_leap idle walk", "24/25", "B99FCA9A19073159"),
         ["characters/base_hero.cvg.json"] = new("root@0,0 cape@0,-21 legLeft@-3,-10.4 legRight@3,-10.4 body@0,-15 armBack@-6.2,-19.5 armFront@6.2,-19.5 head@0,-22.5 headgear@0,-28 aura@0,-24", "attack bow_shot cast chop dive downed hook idle jab mine overhead sit slash slash_back slash_fore sleep staff_cast swim thrust walk", "34/35", "9021BD977B0AD572"),
@@ -65,7 +69,7 @@ public sealed class RigDetailTests
     public void AllMonsterRigs_HaveAtLeast30Shapes()
     {
         string[] files = Directory.GetFiles(Path.Combine(s_artRoot.Value, "monsters"), "*.cvg.json");
-        files.Should().HaveCount(25, "every shipped monster rig is part of the detail pass");
+        files.Should().HaveCount(28, "every shipped monster rig is part of the detail pass");
 
         foreach (string file in files)
         {

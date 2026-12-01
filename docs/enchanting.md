@@ -27,7 +27,7 @@ conditional lines, never another big flat multiplier.
 | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
 | Minor Enchanting Scroll | `enchant_scroll_minor` (260) | tier ≤ 3 | 60 | 30 | 10 | 0 | 0 | Alchemy (4 Arcane Dust, Silk Thread, 2 Moth Dust), Slime King / Orc Warlord, Scroll Merchant (1 at a time) |
 | Greater Enchanting Scroll | `enchant_scroll_greater` (261) | tier ≤ 5 | 25 | 40 | 25 | 10 | 0 | Alchemy L30 (12 Arcane Dust, 3 Ectoplasm, 3 Storm Feather, Harpy Talon, 2 Rough Gem), boss drops; never sold |
-| Ancient Enchanting Scroll | `enchant_scroll_ancient` (262) | any tier | 0 | 20 | 40 | 30 | 10 | Alchemy L50 (30 Arcane Dust, 4 Ash Essence, 3 Cinder Gland, 3 Harpy Talon, 2 Demon Horn), bosses L40+ (rare); never sold |
+| Ancient Enchanting Scroll | `enchant_scroll_ancient` (262) | any tier | 0 | 20 | 40 | 30 | 10 | Alchemy L50 (30 Arcane Dust, 4 Ash Essence, 3 Cinder Gland, 3 Harpy Talon, 2 Demon Horn, Matriarch Gland, Tempest Plume), bosses L40+ (rare); never sold |
 | Cleansing Scroll | `cleansing_scroll` (263) | removes one chosen line, refunds nothing | | | | | | Alchemy (3 Arcane Dust, 2 Amber Sap), Orc Warlord, Scroll Merchant (1 at a time) |
 | Reroll Scroll | `reroll_scroll` (264) | re-rolls one chosen line's rank | 30 | 35 | 25 | 10 | 0 | Alchemy (6 Arcane Dust, 2 Scorpion Venom, Rough Gem) |
 

@@ -1059,6 +1059,10 @@
         {
           "item": "stone_core",
           "qty": 2
+        },
+        {
+          "item": "rootwarden_heart",
+          "qty": 1
         }
       ],
       "outputs": [
@@ -1782,6 +1786,14 @@
         {
           "item": "demon_horn",
           "qty": 2
+        },
+        {
+          "item": "matriarch_gland",
+          "qty": 1
+        },
+        {
+          "item": "tempest_plume",
+          "qty": 1
         }
       ],
       "outputs": [
