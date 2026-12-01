@@ -142,11 +142,11 @@ every tier that has one (`GearStats_IncreaseMonotonicallyByTier`). Cells show th
 | Head | Leather Cap 3/0/10 (11) | Iron Helmet 7/18/0 (23) | Crystal Crown 8/15/35 (41) | Wildhide Hood 11/30/14 (44) | Abyssal Crown 14/40/60 (78) | Stormscale Circlet 25/44/48 (96) |
 | Chest | Leather Tunic 6/15/0 (19.5) | Iron Chestplate 14/40/0 (48) | Crystal Robe 15/40/55 (77.5) | Wildhide Jerkin 20/54/30 (82) | Chitin Cuirass 42/74/0 (121) | Stormscale Mantle 44/76/80 (166) |
 | Legs | Leather Greaves 4/10/0 (13) | Iron Leggings 10/25/0 (32.5) | Crystal Leggings 11/26/38 (54) | Wildhide Leggings 15/40/18 (59) | Chitin Greaves 30/50/0 (85) | Stormscale Legguards 31/52/60 (118) |
-| Feet | Leather Boots 3/0/0 (6) | Iron Boots 6/12/0 (18) | Crystal Treads 7/12/20 (30) | Wildhide Boots 8/24/12 (34) | Chitin Sabatons 17/30/0 (49) | Stormscale Striders 18/31/34 (68.5) |
+| Feet | Leather Boots 3/0/0 (6) | Iron Boots 6/12/0 (18) | Crystal Treads 7/12/20 (30) | Wildhide Boots 9/24/12 (36) | Chitin Sabatons 17/30/0 (49) | Stormscale Striders 18/31/34 (68.5) |
 | Accessory | — | Mothwing Pendant 0/0/24 (12) | Heartwood Charm 0/20/14 (17) | Shadeclaw Ring 6/24/0 (24) | Cinderheart Amulet 0/20/44 (32) | Stormeye Pendant 6/24/48 (48) |
-| Melee (dmg) | Copper Sword 26 | Iron Sword 34 | — | Ember Blade 58 | Emberite Saber 66 | Starfall Greatsword 82 |
-| Bow (dmg) | Hunting Bow 26 | Bone Bow 30 | Crystal Bow 38 | — | Heartwood Longbow 56 | Stormcaller Bow 73 |
-| Staff (dmg) | — | Arcane Staff 31 | Crystal Staff 44 | — | Amberroot Staff 58 | Stormscale Scepter 76 |
+| Melee (dmg) | Copper Sword 26 | Iron Sword 34 | — | Ember Blade 58 | Emberite Saber 78 | Starfall Greatsword 99 |
+| Bow (dmg) | Hunting Bow 26 | Bone Bow 30 | Crystal Bow 38 | — | Heartwood Longbow 68 | Stormcaller Bow 90 |
+| Staff (dmg) | — | Arcane Staff 31 | Crystal Staff 44 | — | Amberroot Staff 70 | Stormscale Scepter 93 |
 
 ### 9.3 Hours to obtain
 
@@ -223,7 +223,7 @@ furnace. Enchanting scrolls are spent by the enchanter ([ADR-052](adr/ADR-052-en
 | `plant_fiber` | 0 | 1 | slime | general (30 %) | `rope`, `cloth`, `wood_sword` |
 | `rootwarden_heart` | 5 | 400 | elder_rootwarden | general (30 %) | `abyssal_crown`, `stormcaller_bow` |
 | `rope` | 0 | 4 | skeleton | general (30 %) | `wood_axe`, `stone_pickaxe`, `hunting_bow`, `bone_bow`, `leather_boots`, `crystal_bow`, `wood_pickaxe`, `stone_axe`, `wood_hammer` |
-| `rough_gem` | 3 | 150 | blood_monster, bloom_moth, bog_lurker, cinder_salamander, crab, crimson_overlord, death_knight, demon, dune_scorpion, eel, elder_rootwarden, glacial_titan, golem, jelly, leviathan, mire_matriarch, moss_warden, orc, orc_warlord, piranha_slime, rich_ore_vein, shade_panther, skeleton, slime, slime_king, storm_harpy, tempest_roc, wraith | ore_broker (35 %) | `blood_amulet`, `abyssal_crown`, `crystal_crown`, `crystal_robe`, `crystal_staff`, `blessed_forge_scroll`, `enchant_scroll_greater`, `reroll_scroll`, `carapace_signet`, `cinderheart_amulet`, `stormeye_pendant`, `crystal_leggings`, `crystal_treads`, `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots`, `chitin_warhelm`, `chitin_cuirass`, `chitin_greaves`, `chitin_sabatons`, `stormscale_circlet`, `stormscale_mantle`, `stormscale_legguards`, `stormscale_striders`, `chitin_war_axe`, `heartwood_longbow`, `amberroot_staff`, `stormscale_scepter` |
+| `rough_gem` | 3 | 150 | blood_monster, bloom_moth, bog_lurker, cinder_salamander, crab, crimson_overlord, death_knight, demon, dune_scorpion, eel, elder_rootwarden, glacial_titan, golem, jelly, leviathan, mire_matriarch, moss_warden, orc, orc_warlord, piranha_slime, rich_ore_vein, shade_panther, skeleton, slime, slime_king, storm_harpy, tempest_roc, wraith | ore_broker (35 %) | `blood_amulet`, `abyssal_crown`, `crystal_crown`, `crystal_robe`, `crystal_staff`, `enchant_scroll_greater`, `reroll_scroll`, `carapace_signet`, `cinderheart_amulet`, `stormeye_pendant`, `crystal_leggings`, `crystal_treads`, `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots`, `chitin_warhelm`, `chitin_cuirass`, `chitin_greaves`, `chitin_sabatons`, `stormscale_circlet`, `stormscale_mantle`, `stormscale_legguards`, `stormscale_striders`, `chitin_war_axe`, `heartwood_longbow`, `amberroot_staff`, `stormscale_scepter` |
 | `salamander_scale` | 4 | 50 | cinder_salamander | merchant (35 %) | `stormscale_circlet`, `stormscale_mantle`, `stormscale_legguards`, `stormscale_striders`, `emberite_saber`, `stormscale_scepter` |
 | `scorpion_venom` | 2 | 24 | dune_scorpion | merchant (35 %) | `reroll_scroll`, `venom_draught`, `venomfang_ring`, `chitin_warhelm`, `chitin_cuirass`, `chitin_greaves`, `chitin_sabatons`, `chitin_war_axe` |
 | `shade_pelt` | 3 | 24 | shade_panther | merchant (35 %) | `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots` |
