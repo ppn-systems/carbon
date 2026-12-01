@@ -118,6 +118,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Gets the graphics quality preset in effect.</summary>
     public GraphicsQuality Quality { get; private set; }
 
+    /// <summary>
+    /// Gets or sets whether the world renders at a low resolution with nearest upscale and a snapped camera (ADR-051).
+    /// On by default; off restores the full-resolution ADR-041 path. Cosmetic only, and it needs the offscreen passes
+    /// (the Low preset has none).
+    /// </summary>
+    public bool PixelArtMode { get; set; } = true;
+
+    /// <summary>Gets or sets the pixel scale (<see langword="null"/> = auto, from the window height; ADR-051).</summary>
+    public int? PixelScaleChoice { get; set; }
+
     /// <summary>Gets the passes the current <see cref="Quality"/> runs.</summary>
     internal PostPassPlan Plan => _plan;
 
@@ -243,10 +253,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _device.SetViewport(0, 0, (uint)viewportWidth, (uint)viewportHeight);
         cameraRig.Resize(viewportWidth, viewportHeight);
         Vector4 clearColor = new(0.04f, 0.05f, 0.08f, 1.0f);
+        int pixelScale = _plan.UsesOffscreenScene ? PixelArtPolicy.Resolve(this.PixelArtMode, this.PixelScaleChoice, viewportHeight) : 1;
         WorldPostPipeline? post = _plan.UsesOffscreenScene ? this.EnsurePostPipeline() : null;
         if (post is not null)
         {
-            post.BeginScene(in _plan, viewportWidth, viewportHeight, in clearColor);
+            post.BeginScene(in _plan, viewportWidth, viewportHeight, pixelScale, in clearColor);
         }
         else
         {
@@ -263,7 +274,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         // Screen shake offsets the world view only (HUD and camera follow are untouched); zero when the setting is off.
         Vector2 shake = _impact.CameraOffset(this.Feel);
-        Matrix4x4 viewProj = Matrix4x4.CreateTranslation(-shake.X, -shake.Y, 0f) * cameraRig.Camera.ViewProjectionMatrix;
+        // Pixel-art mode snaps only the view to the low-res grid (ADR-051); the simulation and the culling bounds keep
+        // the true camera position. At scale 1 the offset is zero and the view is unchanged.
+        Vector2 cameraPos = cameraRig.Camera.Position;
+        Vector2 snapOffset = cameraPos - PixelCameraSnap.SnapPosition(cameraPos, cameraRig.Camera.Zoom, pixelScale);
+        Matrix4x4 viewProj = Matrix4x4.CreateTranslation(-shake.X + snapOffset.X, -shake.Y + snapOffset.Y, 0f) * cameraRig.Camera.ViewProjectionMatrix;
         float tileSize = chunkWorld.TileSize;
 
         // Pass 1: Static cached terrain VBO chunks
@@ -450,7 +465,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _geometryBatch.Begin(viewProj, BlendState.Additive);
             _atmosphere.DrawLightMapLights(_geometryBatch, _lights);
             _geometryBatch.End();
-            post.Composite(in _plan, TimeOfDayGrading.Sample(_atmosphere.Hour, _atmosphere.Rain), _atmosphere.Ambient, viewportWidth, viewportHeight);
+            post.Composite(in _plan, TimeOfDayGrading.Sample(_atmosphere.Hour, _atmosphere.Rain), _atmosphere.Ambient, viewportWidth, viewportHeight, pixelScale);
         }
         else
         {

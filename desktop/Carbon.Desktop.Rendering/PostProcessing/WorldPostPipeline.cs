@@ -42,6 +42,7 @@ internal sealed class WorldPostPipeline : IDisposable
         uniform float uVignette;
         uniform float uBloom;
         uniform float uAmbientLuma;
+        uniform float uPixelSize;
         out vec4 FragColor;
 
         vec3 overbright(vec2 uv)
@@ -90,8 +91,10 @@ internal sealed class WorldPostPipeline : IDisposable
             float v = smoothstep(0.42, 1.05, length(q));
             c *= 1.0 - (uVignette * v);
 
-            // Half-LSB triangular-ish dither so dark night gradients do not band in 8-bit.
-            float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+            // Half-LSB triangular-ish dither so dark night gradients do not band in 8-bit. In pixel-art mode the grain is
+            // per low-resolution cell, so it matches the pixels; at scale 1 it is the per-screen-pixel dither.
+            vec2 cell = uPixelSize > 1.0 ? floor(gl_FragCoord.xy / uPixelSize) : gl_FragCoord.xy;
+            float n = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
             c += (n - 0.5) / 255.0;
             FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         }
@@ -113,6 +116,7 @@ internal sealed class WorldPostPipeline : IDisposable
     private readonly int _uVignette;
     private readonly int _uBloom;
     private readonly int _uAmbientLuma;
+    private readonly int _uPixelSize;
     private RenderTarget2D? _scene;
     private RenderTarget2D? _light;
     private bool _disposed;
@@ -136,19 +140,28 @@ internal sealed class WorldPostPipeline : IDisposable
         _uVignette = _shader.GetUniformLocation("uVignette");
         _uBloom = _shader.GetUniformLocation("uBloom");
         _uAmbientLuma = _shader.GetUniformLocation("uAmbientLuma");
+        _uPixelSize = _shader.GetUniformLocation("uPixelSize");
     }
 
-    /// <summary>Binds the scene target (created or resized to the viewport) and clears it to <paramref name="clear"/>.</summary>
+    /// <summary>
+    /// Binds the scene target (created or resized to the viewport divided by <paramref name="pixelScale"/>) and clears it
+    /// to <paramref name="clear"/>. With a scale above 1 the targets sample nearest (ADR-051).
+    /// </summary>
     /// <param name="plan">The active pass plan.</param>
     /// <param name="viewportWidth">Viewport width in pixels.</param>
     /// <param name="viewportHeight">Viewport height in pixels.</param>
+    /// <param name="pixelScale">Integer down-scale of the world (1 = full resolution).</param>
     /// <param name="clear">Clear colour.</param>
-    public void BeginScene(in PostPassPlan plan, int viewportWidth, int viewportHeight, in Vector4 clear)
+    public void BeginScene(in PostPassPlan plan, int viewportWidth, int viewportHeight, int pixelScale, in Vector4 clear)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        this.Ensure(ref _scene, (uint)viewportWidth, (uint)viewportHeight);
-        (uint lw, uint lh) = plan.LightMapSize(viewportWidth, viewportHeight);
-        this.Ensure(ref _light, lw, lh);
+        int scale = Math.Max(1, pixelScale);
+        int sceneWidth = Math.Max(1, viewportWidth / scale);
+        int sceneHeight = Math.Max(1, viewportHeight / scale);
+        TextureFilter filter = scale > 1 ? TextureFilter.Nearest : TextureFilter.Linear;
+        this.Ensure(ref _scene, (uint)sceneWidth, (uint)sceneHeight, filter);
+        (uint lw, uint lh) = plan.LightMapSize(sceneWidth, sceneHeight);
+        this.Ensure(ref _light, lw, lh, filter);
         _scene!.Bind();
         _device.SetClearColor(in clear);
         _device.Clear(ClearBufferMask.ColorBufferBit);
@@ -171,7 +184,8 @@ internal sealed class WorldPostPipeline : IDisposable
     /// <param name="ambient">The ambient light the light map was cleared to.</param>
     /// <param name="viewportWidth">Viewport width in pixels.</param>
     /// <param name="viewportHeight">Viewport height in pixels.</param>
-    public void Composite(in PostPassPlan plan, in ColorGrade grade, Vector3 ambient, int viewportWidth, int viewportHeight)
+    /// <param name="pixelScale">The down-scale the scene was rendered at (1 = full resolution).</param>
+    public void Composite(in PostPassPlan plan, in ColorGrade grade, Vector3 ambient, int viewportWidth, int viewportHeight, int pixelScale)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         GlStateCache cache = _device.StateCache;
@@ -190,6 +204,7 @@ internal sealed class WorldPostPipeline : IDisposable
         _shader.SetUniform(_uBloom, plan.Bloom ? BloomStrength : 0f);
         Vector3 a = Vector3.Clamp(ambient, Vector3.Zero, Vector3.One);
         _shader.SetUniform(_uAmbientLuma, Vector3.Dot(a, new Vector3(0.2126f, 0.7152f, 0.0722f)));
+        _shader.SetUniform(_uPixelSize, (float)Math.Max(1, pixelScale));
         _scene!.Texture.Bind(0);
         _light.Texture.Bind(1);
         cache.SetBlendState(BlendState.Opaque);
@@ -211,14 +226,14 @@ internal sealed class WorldPostPipeline : IDisposable
         }
     }
 
-    private void Ensure(ref RenderTarget2D? target, uint width, uint height)
+    private void Ensure(ref RenderTarget2D? target, uint width, uint height, TextureFilter filter)
     {
-        if (width == 0 || height == 0 || (target is not null && target.Width == width && target.Height == height))
+        if (width == 0 || height == 0 || (target is not null && target.Width == width && target.Height == height && target.Texture.Filter == filter))
         {
             return;
         }
 
         target?.Dispose();
-        target = new RenderTarget2D(_device.Gl, _device.StateCache, width, height);
+        target = new RenderTarget2D(_device.Gl, _device.StateCache, width, height, filter);
     }
 }
