@@ -19,7 +19,8 @@ internal readonly record struct EquipmentLook(
     byte WeaponUpgrade,
     ushort Level,
     float MaxHealth,
-    byte WeaponEnchantLines = 0)
+    byte WeaponEnchantLines = 0,
+    ArmorFxSnapshot ArmorFx = default)
 {
     /// <summary>
     /// Captures the current look of <paramref name="state"/>: armor slots, held hotbar item, level, max health, and the
@@ -32,17 +33,30 @@ internal readonly record struct EquipmentLook(
         ItemSlot held = state.Session.SelectedHotbarSlot < inventory.Capacity
             ? inventory.GetSlot(state.Session.SelectedHotbarSlot)
             : ItemSlot.Empty;
+        ItemSlot head = inventory.GetSlot(PlayerInventoryLayout.HeadSlot);
+        ItemSlot chest = inventory.GetSlot(PlayerInventoryLayout.ChestSlot);
+        ItemSlot legs = inventory.GetSlot(PlayerInventoryLayout.LegsSlot);
+        ItemSlot feet = inventory.GetSlot(PlayerInventoryLayout.FeetSlot);
         return new EquipmentLook(
             state.Session.PlayerNetworkId,
-            (ushort)inventory.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId,
-            (ushort)inventory.GetSlot(PlayerInventoryLayout.ChestSlot).ItemId,
-            (ushort)inventory.GetSlot(PlayerInventoryLayout.LegsSlot).ItemId,
-            (ushort)inventory.GetSlot(PlayerInventoryLayout.FeetSlot).ItemId,
+            (ushort)head.ItemId,
+            (ushort)chest.ItemId,
+            (ushort)legs.ItemId,
+            (ushort)feet.ItemId,
             (ushort)held.ItemId,
             ItemEnhancementPolicy.GetUpgradeLevel(in held),
             state.Level,
             state.Stats.MaxHealth,
-            enchantments.GetGlow(held.Enchantments).Pack());
+            enchantments.GetGlow(held.Enchantments).Pack(),
+            new ArmorFxSnapshot(
+                head.UpgradeLevel,
+                chest.UpgradeLevel,
+                legs.UpgradeLevel,
+                feet.UpgradeLevel,
+                enchantments.GetGlow(head.Enchantments).Pack(),
+                enchantments.GetGlow(chest.Enchantments).Pack(),
+                enchantments.GetGlow(legs.Enchantments).Pack(),
+                enchantments.GetGlow(feet.Enchantments).Pack()));
     }
 
     /// <summary>Sends this look to <paramref name="recipients"/>.</summary>
@@ -58,5 +72,6 @@ internal readonly record struct EquipmentLook(
             this.WeaponUpgrade,
             this.Level,
             this.MaxHealth,
-            this.WeaponEnchantLines);
+            this.WeaponEnchantLines,
+            this.ArmorFx);
 }

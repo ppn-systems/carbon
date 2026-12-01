@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World;
 
 namespace Carbon.Application.World.Replication.Messages;
 
@@ -15,4 +16,5 @@ internal readonly record struct OutboundEquipmentChange(
     byte WeaponUpgrade,
     ushort Level,
     float MaxHealth,
-    byte WeaponEnchantLines = 0);
+    byte WeaponEnchantLines = 0,
+    ArmorFxSnapshot ArmorFx = default);

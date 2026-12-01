@@ -2,7 +2,10 @@
 
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Hud.Crafting;
+using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
@@ -22,6 +25,34 @@ namespace Carbon.Desktop.Tests;
 public sealed class GearEffectsTests
 {
     private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
+
+    [Fact]
+    public void RemoteView_WithArmourFx_ProducesNonDefaultVisualArmorFx_AndNoneStaysDefault()
+    {
+        RemoteEntityView plain = new(1UL, EntityKind.Player, "A", Vector2.Zero, Vector2.Zero, 7f, 100f, 100f);
+        WorldActorRenderer.ArmorFxOf(in plain).Should().Be(default(VisualArmorFx));
+
+        RemoteEntityView forged = plain with { ArmorFx = new RemoteArmorFx(1, 0x12, 4, 0x23, 7, 0x31, 10, 0x44) };
+        VisualArmorFx fx = WorldActorRenderer.ArmorFxOf(in forged);
+        fx.Should().NotBe(default(VisualArmorFx));
+        (fx.HeadLevel, fx.HeadGlow, fx.ChestLevel, fx.ChestGlow, fx.LegsLevel, fx.LegsGlow, fx.FeetLevel, fx.FeetGlow)
+            .Should().Be((1, 0x12, 4, 0x23, 7, 0x31, 10, 0x44));
+        fx.Strongest.Lines.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public void RemoteArmorFxMapping_AllocatesNothing()
+    {
+        RemoteEntityView forged = new(1UL, EntityKind.Player, "A", Vector2.Zero, Vector2.Zero, 7f, 100f, 100f) { ArmorFx = new RemoteArmorFx(1, 0x12, 4, 0x23, 7, 0x31, 10, 0x44) };
+        _ = WorldActorRenderer.ArmorFxOf(in forged);
+        long before = System.GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++)
+        {
+            _ = WorldActorRenderer.ArmorFxOf(in forged).Strongest;
+        }
+
+        (System.GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0);
+    }
 
     [Theory]
     [InlineData(0, 0, false, false, 0)]

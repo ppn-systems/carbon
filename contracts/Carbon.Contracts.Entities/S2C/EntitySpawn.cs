@@ -127,4 +127,36 @@ public sealed partial class EntitySpawn : PacketBase<EntitySpawn>, IPacketStatic
     /// <summary>Packed <c>EnchantGlow</c> of the equipped weapon or dropped item (lines <c>0..4</c> in bits 0-2, dominant category in bits 4-6) for its enchant aura (ADR-052, ADR-054).</summary>
     [SerializeOrder(26)]
     public byte WeaponEnchantLines { get; set; }
+
+    /// <summary>Forge level (<c>0..10</c>) of the worn head armour piece, for its forge sheen on other players (ADR-055).</summary>
+    [SerializeOrder(27)]
+    public byte HeadUpgradeLevel { get; set; }
+
+    /// <summary>Forge level (<c>0..10</c>) of the worn chest armour piece, for its forge sheen on other players (ADR-055).</summary>
+    [SerializeOrder(28)]
+    public byte ChestUpgradeLevel { get; set; }
+
+    /// <summary>Forge level (<c>0..10</c>) of the worn legs armour piece, for its forge sheen on other players (ADR-055).</summary>
+    [SerializeOrder(29)]
+    public byte LegsUpgradeLevel { get; set; }
+
+    /// <summary>Forge level (<c>0..10</c>) of the worn feet armour piece, for its forge sheen on other players (ADR-055).</summary>
+    [SerializeOrder(30)]
+    public byte FeetUpgradeLevel { get; set; }
+
+    /// <summary>Packed <c>EnchantGlow</c> of the worn head armour piece, for its enchant aura on other players (ADR-055).</summary>
+    [SerializeOrder(31)]
+    public byte HeadEnchantGlow { get; set; }
+
+    /// <summary>Packed <c>EnchantGlow</c> of the worn chest armour piece, for its enchant aura on other players (ADR-055).</summary>
+    [SerializeOrder(32)]
+    public byte ChestEnchantGlow { get; set; }
+
+    /// <summary>Packed <c>EnchantGlow</c> of the worn legs armour piece, for its enchant aura on other players (ADR-055).</summary>
+    [SerializeOrder(33)]
+    public byte LegsEnchantGlow { get; set; }
+
+    /// <summary>Packed <c>EnchantGlow</c> of the worn feet armour piece, for its enchant aura on other players (ADR-055).</summary>
+    [SerializeOrder(34)]
+    public byte FeetEnchantGlow { get; set; }
 }

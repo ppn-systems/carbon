@@ -53,6 +53,19 @@ public sealed class RemoteEntityStateTests
     }
 
     [Fact]
+    public void ArmorFx_IsCopiedFromSpawnAndReplacedByEquipmentBroadcast()
+    {
+        using EntitySpawn spawn = new() { NetworkId = 3, Kind = EntityKind.Player, ChestUpgradeLevel = 5, ChestEnchantGlow = 0x23 };
+        RemoteEntityState state = RemoteEntityState.FromSpawn(spawn, null);
+        state.ArmorFx.ChestLevel.Should().Be(5);
+        state.ArmorFx.ChestGlow.Should().Be(0x23);
+
+        using EntityEquipmentChanged pkt = new() { NetworkId = 3, FeetUpgradeLevel = 9, FeetEnchantGlow = 0x14 };
+        state.ApplyEquipment(pkt);
+        state.ArmorFx.Should().Be(new Carbon.Desktop.Abstractions.World.RemoteArmorFx(FeetLevel: 9, FeetGlow: 0x14));
+    }
+
+    [Fact]
     public void ApplyEquipment_CopiesGearAndClampsLevelAndMaxHealth()
     {
         RemoteEntityState state = Spawned(maxHealth: 50f);

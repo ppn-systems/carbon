@@ -95,11 +95,12 @@ internal sealed partial class WorldOutboundSink
         byte weaponUpgrade,
         ushort level,
         float maxHealth = 0f,
-        byte weaponEnchantLines = 0)
+        byte weaponEnchantLines = 0,
+        ArmorFxSnapshot armorFx = default)
     {
         if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchEquipmentChangedAsync(targets!, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, level, maxHealth, weaponEnchantLines, _logger);
+            _ = DispatchEquipmentChangedAsync(targets!, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, level, maxHealth, weaponEnchantLines, armorFx, _logger);
         }
     }
 
@@ -115,6 +116,7 @@ internal sealed partial class WorldOutboundSink
         ushort level,
         float maxHealth,
         byte weaponEnchantLines,
+        ArmorFxSnapshot armorFx,
         ILogger logger)
     {
         try
@@ -131,6 +133,14 @@ internal sealed partial class WorldOutboundSink
             pkt.Level = level;
             pkt.MaxHealth = maxHealth;
             pkt.WeaponEnchantLines = weaponEnchantLines;
+            pkt.HeadUpgradeLevel = armorFx.HeadLevel;
+            pkt.ChestUpgradeLevel = armorFx.ChestLevel;
+            pkt.LegsUpgradeLevel = armorFx.LegsLevel;
+            pkt.FeetUpgradeLevel = armorFx.FeetLevel;
+            pkt.HeadEnchantGlow = armorFx.HeadGlow;
+            pkt.ChestEnchantGlow = armorFx.ChestGlow;
+            pkt.LegsEnchantGlow = armorFx.LegsGlow;
+            pkt.FeetEnchantGlow = armorFx.FeetGlow;
             await BroadcastToTargetsAsync(targets, pkt, nameof(EntityEquipmentChanged), logger).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -179,6 +189,14 @@ internal sealed partial class WorldOutboundSink
             pkt.AppearanceOptions = spawn.Look.ToOptionArray(pkt.AppearanceOptions);
             pkt.MonsterRank = spawn.MonsterRank;
             pkt.WeaponEnchantLines = spawn.WeaponEnchantLines;
+            pkt.HeadUpgradeLevel = spawn.ArmorFx.HeadLevel;
+            pkt.ChestUpgradeLevel = spawn.ArmorFx.ChestLevel;
+            pkt.LegsUpgradeLevel = spawn.ArmorFx.LegsLevel;
+            pkt.FeetUpgradeLevel = spawn.ArmorFx.FeetLevel;
+            pkt.HeadEnchantGlow = spawn.ArmorFx.HeadGlow;
+            pkt.ChestEnchantGlow = spawn.ArmorFx.ChestGlow;
+            pkt.LegsEnchantGlow = spawn.ArmorFx.LegsGlow;
+            pkt.FeetEnchantGlow = spawn.ArmorFx.FeetGlow;
 
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }

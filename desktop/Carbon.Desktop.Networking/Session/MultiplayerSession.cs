@@ -656,7 +656,8 @@ public sealed partial class MultiplayerSession : IWorldSession
             s.Rank,
             viewJumpHeight,
             s.SpawnAgeSeconds,
-            s.WeaponEnchantLines);
+            s.WeaponEnchantLines,
+            s.ArmorFx);
     }
 
     /// <inheritdoc/>

@@ -6,8 +6,8 @@ namespace Carbon.Desktop.Rendering.VectorArt.Characters;
 
 /// <summary>
 /// Forge level and packed enchant glow (<see cref="EnchantGlow"/>) of each worn armour piece, so the rig can draw the
-/// forge sheen on the armour itself and an aura-coloured outline around it (prompt #19). Filled for the local player,
-/// whose inventory is known; other players' spawn and equipment packets carry no per-armour level, so theirs is empty.
+/// forge sheen on the armour itself and an aura-coloured outline around it (prompt #19). Filled for the local player
+/// from its inventory and for other players from the replicated per-armour fields (ADR-055).
 /// </summary>
 /// <param name="HeadLevel">Head piece forge level.</param>
 /// <param name="HeadGlow">Head piece packed glow.</param>
