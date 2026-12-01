@@ -97,21 +97,24 @@ Fuel is counted in units; one unit costs at most 2g at base (a plank, 2g, is 1 u
 ## 9. Gear Tiers & the Long Grind
 
 Carbon is a long-grind MMORPG: a tier's gear takes a band's worth of play, and higher tiers need rare drops, not only
-common materials. `GearEconomyTests` enforces every rule in this section.
+common materials. `GearEconomyTests` enforces the sets, stat curve, grind hours and material rules below;
+`EquipmentLevelRequirementTests` enforces the required levels and `OreLadderTests` the ingot per tier.
 
 ### 9.1 Gear tiers
 
-The kit is the best armour piece per slot (stat budget, § 9.2) plus the hardest-hitting weapon of the tier. Hours come
-from `GearCost_HoursToObtain_MeetsGrindTargets` (§ 9.3).
+The kit is the best armour piece per slot (stat budget, § 9.2) plus the hardest-hitting weapon of the tier, not
+necessarily one named set: the tier 5 kit wears the abyssal crown, which out-budgets the chitin warhelm, so the warhelm's
+own cost (24 chitin plate, 24 emberite ingots, 30 golem cores and more) is not in the 67.9 h. Hours come from
+`GearCost_HoursToObtain_MeetsGrindTargets` (§ 9.3).
 
 | Tier | Level band | Set (style) | Key materials | Kit | Hours | Target |
 | :---: | :---: | :--- | :--- | :--- | ---: | :---: |
 | 1 | 1–7 | Leather | leather, boar hide, bone shard, slime core | leather set + copper sword | 4.1 | 3–6 |
 | 2 | 8–19 | Iron | iron ingot, wolf fang, slime core | iron set + iron sword | 4.0 | 3–6 |
 | 3 | 20–34 | Crystal (arcane) | mana crystal, silk thread, moth dust, golem core, rough gem | crystal crown, robe, leggings, treads + crystal staff | 18.0 | 15–30 |
-| 4 | 35–54 | Wildhide (light: high HP, low DEF) | lurker hide, shade pelt, boar hide, panther claw, ash essence, rough gem, silverthorn ingot | wildhide set + ember blade | 21.5 | 15–30 |
+| 4 | 35–54 | Wildhide (light: HP over DEF) | lurker hide, shade pelt, boar hide, panther claw, ash essence, rough gem, silverthorn ingot | wildhide set + ember blade | 21.5 | 15–30 |
 | 5 | 55–74 | Chitin Warplate (heavy: DEF) | chitin plate, heartwood, golem core, emberite ingot, rough gem, ash essence | abyssal crown + chitin cuirass, greaves, sabatons + emberite saber | 67.9 | 50–100 |
-| 6 | 75–99 | Stormscale (caster: MP) | storm feather, salamander scale, harpy talon, cinder gland, demon horn, starfall ingot | stormscale set + starfall greatsword | 68.5 | 50–100 |
+| 6 | 75–99 | Stormscale (caster: DEF, HP and high MP) | storm feather, salamander scale, harpy talon, cinder gland, demon horn, starfall ingot | stormscale set + starfall greatsword | 68.5 | 50–100 |
 
 - Every equippable item has `requiredLevel` = its tier's level (`docs/progression.md`): 1, 8, 20, 35, 55, 75.
 - Tier 4–6 metal gear is forged from its tier's ingot (silverthorn, emberite, starfall; ADR-053 ore ladder).
@@ -120,21 +123,26 @@ from `GearCost_HoursToObtain_MeetsGrindTargets` (§ 9.3).
   side weapon costs about as much grind as the kit weapon. Every tier 5 weapon out-hits a fully enchanted tier 3 weapon,
   and every tier 6 weapon a fully enchanted tier 4 one ([Enchanting](enchanting.md)).
 - Accessories: 8 rings and amulets (tiers 2–6) give small DEF/HP/MP bonuses. The inventory already has two accessory
-  slots (`Accessory1`, `Accessory2`), so a build wears two.
+  slots. Every accessory is defined with `equipSlot: Accessory1`, and equipping one fills whichever accessory slot is free
+  (`PlayerInventoryLayout`), so a build wears two.
+- Stormscale is a caster set: it is made at the alchemy station (like the crystal set), even though it takes starfall
+  ingots.
 - Consumables: resin salve, venom draught, silk bandage and ember tonic restore HP/MP/stamina from biome materials. The
   village merchant stocks them by biome style.
 
 ### 9.2 Stat curve
 
-Stat budget = `2 × DEF + 0.5 × (HP + MP)`. The best budget per slot, and the best weapon damage per family, rises with
+Stat budget = `2 × DEF + 0.5 × (HP + MP)`. Per armour slot, the best DEF and the best HP never fall from one tier to the
+next, and the best budget rises. MP is the caster sets' own stat (crystal, stormscale), so a tier need not carry it.
+Accessories give distinct small bonuses, so only their best budget rises. The best weapon damage per family rises with
 every tier that has one (`GearStats_IncreaseMonotonicallyByTier`). Cells show the best item, `DEF/HP/MP (budget)`.
 
 | Slot | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 | Tier 6 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Head | Leather Cap 3/0/10 (11) | Iron Helmet 7/18/0 (23) | Crystal Crown 8/15/35 (41) | Wildhide Hood 11/48/14 (53) | Abyssal Crown 14/40/60 (78) | Stormscale Circlet 20/36/64 (90) |
-| Chest | Leather Tunic 6/15/0 (19.5) | Iron Chestplate 14/40/0 (48) | Crystal Robe 15/28/55 (71.5) | Wildhide Jerkin 19/80/30 (93) | Chitin Cuirass 42/74/0 (121) | Stormscale Mantle 34/64/116 (158) |
-| Legs | Leather Greaves 4/10/0 (13) | Iron Leggings 10/25/0 (32.5) | Crystal Leggings 11/18/38 (50) | Wildhide Leggings 14/56/18 (65) | Chitin Greaves 30/50/0 (85) | Stormscale Legguards 24/44/82 (111) |
-| Feet | Leather Boots 3/0/0 (6) | Iron Boots 6/12/0 (18) | Crystal Treads 7/10/20 (29) | Wildhide Boots 8/32/12 (38) | Chitin Sabatons 17/30/0 (49) | Stormscale Striders 14/26/46 (64) |
+| Head | Leather Cap 3/0/10 (11) | Iron Helmet 7/18/0 (23) | Crystal Crown 8/15/35 (41) | Wildhide Hood 11/30/14 (44) | Abyssal Crown 14/40/60 (78) | Stormscale Circlet 25/44/48 (96) |
+| Chest | Leather Tunic 6/15/0 (19.5) | Iron Chestplate 14/40/0 (48) | Crystal Robe 15/40/55 (77.5) | Wildhide Jerkin 20/54/30 (82) | Chitin Cuirass 42/74/0 (121) | Stormscale Mantle 44/76/80 (166) |
+| Legs | Leather Greaves 4/10/0 (13) | Iron Leggings 10/25/0 (32.5) | Crystal Leggings 11/26/38 (54) | Wildhide Leggings 15/40/18 (59) | Chitin Greaves 30/50/0 (85) | Stormscale Legguards 31/52/60 (118) |
+| Feet | Leather Boots 3/0/0 (6) | Iron Boots 6/12/0 (18) | Crystal Treads 7/12/20 (30) | Wildhide Boots 8/24/12 (34) | Chitin Sabatons 17/30/0 (49) | Stormscale Striders 18/31/34 (68.5) |
 | Accessory | — | Mothwing Pendant 0/0/24 (12) | Heartwood Charm 0/20/14 (17) | Shadeclaw Ring 6/24/0 (24) | Cinderheart Amulet 0/20/44 (32) | Stormeye Pendant 6/24/48 (48) |
 | Melee (dmg) | Copper Sword 26 | Iron Sword 34 | — | Ember Blade 58 | Emberite Saber 66 | Starfall Greatsword 82 |
 | Bow (dmg) | Hunting Bow 26 | Bone Bow 30 | Crystal Bow 38 | — | Heartwood Longbow 56 | Stormcaller Bow 73 |

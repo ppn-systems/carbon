@@ -23,22 +23,29 @@ public sealed class GearEconomyTests(ITestOutputHelper output)
 {
     private static readonly EquipmentSlotKind[] s_armourSlots = [EquipmentSlotKind.Head, EquipmentSlotKind.Chest, EquipmentSlotKind.Legs, EquipmentSlotKind.Feet];
 
+    // Dropped resources whose use is not a recipe. Raw ore and crude iron smelt into a metal and gear never takes raw ore;
+    // coal is furnace fuel and no recipe takes fuel (ADR-053 ore ladder). Enchant scrolls are spent by the enchanter
+    // (ADR-052). Each still has to sell to a trader.
+    private static readonly HashSet<string> s_nonRecipeUses =
+    [
+        "copper_ore", "iron_ore", "crude_iron", "coal",
+        "enchant_scroll_minor", "enchant_scroll_greater", "enchant_scroll_ancient", "cleansing_scroll", "reroll_scroll",
+    ];
+
+    // 1-gold tier 0 basics: a 30–35 % buy ratio rounds one unit below a coin.
+    private static readonly HashSet<string> s_belowOneCoin = ["plant_fiber", "stone_chunk"];
+
     [Fact]
     public void Loot_EveryDroppedResource_HasTwoRecipeUses()
     {
-        // Smelter feedstock (raw ore and crude iron that smelt into a metal) and furnace fuel follow the ADR-053 ore
-        // ladder instead: gear never takes raw ore and no recipe takes fuel, so their use is the furnace. Enchanting
-        // scrolls are spent by the enchanter (ADR-052), not by recipes.
         SmeltingTable smelting = ShippedConfig.Recipes.Smelting;
-        HashSet<uint> metals = [.. ShippedConfig.Items.All.ToArray().Where(i => i.Tags.Contains("metal")).Select(i => i.Id)];
-        HashSet<uint> furnaceOnly = [.. smelting.Recipes.ToArray().Where(r => metals.Contains(r.OutputItemId) && !metals.Contains(r.InputItemId)).Select(r => (uint)r.InputItemId)];
-        furnaceOnly.UnionWith(smelting.Fuels.Keys);
-
         List<string> missing = [];
         foreach (ItemCatalogEntry item in DroppedResources())
         {
-            if (furnaceOnly.Contains(item.Id) || item.Tags.Contains("enchanting"))
+            if (s_nonRecipeUses.Contains(item.Code))
             {
+                bool furnace = smelting.TryGetByInput(item.Id, out _) || smelting.AcceptsAsFuel(item.Id);
+                (furnace || item.Tags.Contains("enchanting")).Should().BeTrue($"'{item.Code}' is exempt only as furnace feedstock, fuel or an enchant scroll");
                 continue;
             }
 
@@ -50,7 +57,6 @@ public sealed class GearEconomyTests(ITestOutputHelper output)
         }
 
         missing.Should().BeEmpty("every dropped material feeds at least two recipes, so surplus drops are never dead weight");
-        furnaceOnly.Should().Contain(ShippedConfig.Items.ResolveId("iron_ore")).And.Contain(ShippedConfig.Items.ResolveId("coal"));
     }
 
     [Fact]
@@ -63,15 +69,13 @@ public sealed class GearEconomyTests(ITestOutputHelper output)
         {
             TraderProfile? buyer = traders.Profiles.FirstOrDefault(p => p.AcceptsItem(item));
             long unit = buyer is null ? 0 : prices.GetSellPrice(item.Id, buyer);
-
-            // A 1-gold tier 0 basic (plant fibre, stone) rounds below one coin a unit at a 30–35 % buy ratio.
-            if (buyer is null || (item.BasePrice >= 3 && unit <= 0))
+            if (buyer is null || (unit < 1 && !s_belowOneCoin.Contains(item.Code)))
             {
                 unsold.Add($"{item.Code} (buyer={buyer?.Id ?? "none"}, unit={unit})");
             }
         }
 
-        unsold.Should().BeEmpty("every dropped material sells to a village trader at its tier-scaled base price");
+        unsold.Should().BeEmpty("every dropped material sells to a village trader for at least one coin a unit");
     }
 
     [Fact]
@@ -94,17 +98,23 @@ public sealed class GearEconomyTests(ITestOutputHelper output)
     {
         ItemCatalogEntry[] all = ShippedConfig.Items.All.ToArray();
 
-        // Armour and accessories: the best stat budget per slot climbs with every tier that has one.
-        foreach (EquipmentSlotKind slot in s_armourSlots.Append(EquipmentSlotKind.Accessory1))
+        // Armour: per slot, the best DEF and the best HP never fall from one tier to the next, and the best stat budget
+        // rises. MP is the caster sets' own stat (crystal, stormscale), so it is not required of every tier.
+        foreach (EquipmentSlotKind slot in s_armourSlots)
         {
-            ItemCatalogEntry[] pieces = [.. all.Where(i => i.EquipSlot == slot && i.Category is ItemCategory.Armor or ItemCategory.Accessory)];
-            AssertClimbs(pieces, GearGrindModel.StatBudget, slot.ToString());
+            ItemCatalogEntry[] pieces = [.. all.Where(i => i.EquipSlot == slot && i.Category == ItemCategory.Armor)];
+            AssertClimbs(pieces, i => i.ArmorDefense, $"{slot} DEF", strictly: false);
+            AssertClimbs(pieces, i => i.BonusHealth, $"{slot} HP", strictly: false);
+            AssertClimbs(pieces, GearGrindModel.StatBudget, $"{slot} budget", strictly: true);
         }
+
+        // Accessories give distinct small bonuses (one ring HP, the next MP), so only their best budget has to rise.
+        AssertClimbs([.. all.Where(i => i.Category == ItemCategory.Accessory)], GearGrindModel.StatBudget, "Accessory budget", strictly: true);
 
         // Weapons: the hardest hit per family (melee, bow, staff) climbs with every tier that has one.
         foreach (IGrouping<ToolCapabilities, ItemCatalogEntry> family in all.Where(i => i.Category == ItemCategory.Weapon).GroupBy(i => i.Capabilities))
         {
-            AssertClimbs([.. family], i => i.BaseDamage, family.Key.ToString());
+            AssertClimbs([.. family], i => i.BaseDamage, family.Key.ToString(), strictly: true);
         }
     }
 
@@ -155,14 +165,22 @@ public sealed class GearEconomyTests(ITestOutputHelper output)
         return resources;
     }
 
-    private static void AssertClimbs(ItemCatalogEntry[] items, Func<ItemCatalogEntry, double> stat, string family)
+    private static void AssertClimbs(ItemCatalogEntry[] items, Func<ItemCatalogEntry, double> stat, string family, bool strictly)
     {
         double previous = double.NegativeInfinity;
         int previousTier = 0;
         foreach (IGrouping<int, ItemCatalogEntry> tier in items.Where(i => i.Tier >= 1).GroupBy(i => i.Tier).OrderBy(g => g.Key))
         {
             double best = tier.Max(stat);
-            best.Should().BeGreaterThan(previous, $"{family}: the best tier {tier.Key} item must beat the best tier {previousTier} item");
+            if (strictly)
+            {
+                best.Should().BeGreaterThan(previous, $"{family}: the best tier {tier.Key} item must beat the best tier {previousTier} item");
+            }
+            else
+            {
+                best.Should().BeGreaterThanOrEqualTo(previous, $"{family}: the best tier {tier.Key} item must not fall below the best tier {previousTier} item");
+            }
+
             previous = best;
             previousTier = tier.Key;
         }

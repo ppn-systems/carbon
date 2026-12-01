@@ -379,7 +379,7 @@
       ],
       "equipSlot": "Chest",
       "armorDefense": 15.0,
-      "bonusHealth": 28.0,
+      "bonusHealth": 40.0,
       "bonusMana": 55.0,
       "actionHint": "Arcane Armor | High MP & DEF | Forge [+] Upgradable"
     },
@@ -2572,7 +2572,7 @@
       "tags": [],
       "equipSlot": "Legs",
       "armorDefense": 11.0,
-      "bonusHealth": 18.0,
+      "bonusHealth": 26.0,
       "bonusMana": 38.0,
       "actionHint": "Arcane Armor | High MP & DEF"
     },
@@ -2591,7 +2591,7 @@
       "tags": [],
       "equipSlot": "Feet",
       "armorDefense": 7.0,
-      "bonusHealth": 10.0,
+      "bonusHealth": 12.0,
       "bonusMana": 20.0,
       "actionHint": "Arcane Armor | High MP & DEF"
     },
@@ -2610,7 +2610,7 @@
       "tags": [],
       "equipSlot": "Head",
       "armorDefense": 11.0,
-      "bonusHealth": 48.0,
+      "bonusHealth": 30.0,
       "bonusMana": 14.0,
       "actionHint": "Wildhide Armor | Light, High HP"
     },
@@ -2628,8 +2628,8 @@
       "vendorBuyable": false,
       "tags": [],
       "equipSlot": "Chest",
-      "armorDefense": 19.0,
-      "bonusHealth": 80.0,
+      "armorDefense": 20.0,
+      "bonusHealth": 54.0,
       "bonusMana": 30.0,
       "actionHint": "Wildhide Armor | Light, High HP"
     },
@@ -2647,8 +2647,8 @@
       "vendorBuyable": false,
       "tags": [],
       "equipSlot": "Legs",
-      "armorDefense": 14.0,
-      "bonusHealth": 56.0,
+      "armorDefense": 15.0,
+      "bonusHealth": 40.0,
       "bonusMana": 18.0,
       "actionHint": "Wildhide Armor | Light, High HP"
     },
@@ -2667,7 +2667,7 @@
       "tags": [],
       "equipSlot": "Feet",
       "armorDefense": 8.0,
-      "bonusHealth": 32.0,
+      "bonusHealth": 24.0,
       "bonusMana": 12.0,
       "actionHint": "Wildhide Armor | Light, High HP"
     },
@@ -2757,10 +2757,10 @@
       "vendorBuyable": false,
       "tags": [],
       "equipSlot": "Head",
-      "armorDefense": 20.0,
-      "bonusHealth": 36.0,
-      "bonusMana": 64.0,
-      "actionHint": "Stormscale Armor | High MP"
+      "armorDefense": 25.0,
+      "bonusHealth": 44.0,
+      "bonusMana": 48.0,
+      "actionHint": "Stormscale Armor | High DEF, HP & MP"
     },
     {
       "id": 323,
@@ -2776,10 +2776,10 @@
       "vendorBuyable": false,
       "tags": [],
       "equipSlot": "Chest",
-      "armorDefense": 34.0,
-      "bonusHealth": 64.0,
-      "bonusMana": 116.0,
-      "actionHint": "Stormscale Armor | High MP"
+      "armorDefense": 44.0,
+      "bonusHealth": 76.0,
+      "bonusMana": 80.0,
+      "actionHint": "Stormscale Armor | High DEF, HP & MP"
     },
     {
       "id": 324,
@@ -2795,10 +2795,10 @@
       "vendorBuyable": false,
       "tags": [],
       "equipSlot": "Legs",
-      "armorDefense": 24.0,
-      "bonusHealth": 44.0,
-      "bonusMana": 82.0,
-      "actionHint": "Stormscale Armor | High MP"
+      "armorDefense": 31.0,
+      "bonusHealth": 52.0,
+      "bonusMana": 60.0,
+      "actionHint": "Stormscale Armor | High DEF, HP & MP"
     },
     {
       "id": 325,
@@ -2814,10 +2814,10 @@
       "vendorBuyable": false,
       "tags": [],
       "equipSlot": "Feet",
-      "armorDefense": 14.0,
-      "bonusHealth": 26.0,
-      "bonusMana": 46.0,
-      "actionHint": "Stormscale Armor | High MP"
+      "armorDefense": 18.0,
+      "bonusHealth": 31.0,
+      "bonusMana": 34.0,
+      "actionHint": "Stormscale Armor | High DEF, HP & MP"
     },
     {
       "id": 326,
