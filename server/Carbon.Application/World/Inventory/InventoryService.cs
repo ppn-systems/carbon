@@ -9,6 +9,7 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Config;
+using Carbon.Economy.Enchanting;
 using Carbon.Economy.Enhancement;
 using Carbon.Economy.Repair;
 using Carbon.Economy;
@@ -48,6 +49,7 @@ internal sealed class InventoryService
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly List<ulong> _pickupScratch = new(32);
     private ulong _enhancementAttempts;
+    private ulong _enchantAttempts;
 
     /// <summary>Initializes a new instance of the <see cref="InventoryService"/> class.</summary>
     public InventoryService(
@@ -436,6 +438,50 @@ internal sealed class InventoryService
 
         CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
         return OpStatus.Ok;
+    }
+
+    /// <summary>
+    /// Runs one Enchanting panel action on the item in <paramref name="slotIndex"/> (ADR-052): requires a forge in reach,
+    /// then <see cref="Enchanter"/> checks the scroll, the line cap, the pool and the gold, spends the gold and the scroll
+    /// exactly once and rolls on the server's deterministic stream (ADR-026). A refusal spends nothing.
+    /// </summary>
+    public EnchantAttempt Enchant(
+        PlayerState state,
+        ushort slotIndex,
+        ushort expectedItemId,
+        EnchantAction action,
+        ushort scrollItemId,
+        byte lineIndex,
+        Vector2 playerPos,
+        List<(ushort SlotIndex, ItemSlot Slot)> modified)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(modified);
+        if (!this.IsNearForgeStation(playerPos))
+        {
+            return EnchantAttempt.Refused(EnchantError.OutOfRange, action);
+        }
+
+        if (slotIndex >= state.Inventory.Capacity)
+        {
+            return EnchantAttempt.Refused(EnchantError.InvalidRequest, action);
+        }
+
+        modified.Clear();
+        ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
+        Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
+        before.CopyTo(beforeSnap);
+
+        ulong tick = _currentTick();
+        DeterministicRandom random = Enchanter.CreateRandom(_entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_enchantAttempts);
+        EnchantAttempt attempt = Enchanter.TryApply(
+            _itemRules(), state.Wallet, state.Inventory, slotIndex, expectedItemId, action, scrollItemId, lineIndex, ref random, tick);
+        if (attempt.IsOk)
+        {
+            CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
+        }
+
+        return attempt;
     }
 
     /// <summary>

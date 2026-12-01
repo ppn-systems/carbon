@@ -67,6 +67,8 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.SortInventory => new(_handlers.TrySortInventory(command.ConnectionId), 0),
         WorldCommandKind.DestroyInventoryItem => new(_handlers.TryDestroyInventoryItem(command.ConnectionId, command.Arg0, command.Arg2, command.Arg3), 0),
         WorldCommandKind.RepairItem => _handlers.TryRepairItem(command.ConnectionId, command.Arg0, command.Arg1, (byte)command.Arg2, (RepairVenue)command.Arg3),
+        WorldCommandKind.EnchantItem => _handlers.TryEnchantItem(
+            command.ConnectionId, command.Arg0, command.Arg1, (EnchantAction)(command.Arg2 & 0xFF), command.Arg3, (byte)((command.Arg2 >> 8) & 0xFF)),
         WorldCommandKind.AllocateCharacterPoint => new(
             _handlers.TryAllocateCharacterPoint(command.ConnectionId, (PointAllocationKind)command.Arg0, command.Arg1, (byte)command.Arg2),
             0),

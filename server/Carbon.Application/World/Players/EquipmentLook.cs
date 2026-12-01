@@ -17,7 +17,8 @@ internal readonly record struct EquipmentLook(
     ushort WeaponId,
     byte WeaponUpgrade,
     ushort Level,
-    float MaxHealth)
+    float MaxHealth,
+    byte WeaponEnchantLines = 0)
 {
     /// <summary>Captures the current look of <paramref name="state"/>: armor slots, held hotbar item, level, max health.</summary>
     public static EquipmentLook Of(PlayerState state)
@@ -35,7 +36,8 @@ internal readonly record struct EquipmentLook(
             (ushort)held.ItemId,
             ItemEnhancementPolicy.GetUpgradeLevel(in held),
             state.Level,
-            state.Stats.MaxHealth);
+            state.Stats.MaxHealth,
+            (byte)held.Enchantments.Count);
     }
 
     /// <summary>Sends this look to <paramref name="recipients"/>.</summary>
@@ -50,5 +52,6 @@ internal readonly record struct EquipmentLook(
             this.WeaponId,
             this.WeaponUpgrade,
             this.Level,
-            this.MaxHealth);
+            this.MaxHealth,
+            this.WeaponEnchantLines);
 }

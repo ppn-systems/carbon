@@ -16,6 +16,7 @@ using Carbon.Desktop.Capture;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Gameplay.Enchanting;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
@@ -62,6 +63,7 @@ public sealed class WorldGameplayScene : GameScene
     private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
     private TradeInteraction? _trade;
     private RepairInteraction? _repair;
+    private EnchantCaptureDriver? _enchantCapture;
     private GameplayHotkeyRouter? _hotkeys;
     private WorldInteractionInput? _worldInput;
     private WorldModalInputRouter? _modalRouter;
@@ -117,6 +119,7 @@ public sealed class WorldGameplayScene : GameScene
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
         _inventoryInput.AttachHud(_hudRenderer);
         _repair = new RepairInteraction(_session, _hudState, _options, _flow.Ui);
+        _enchantCapture = new EnchantCaptureDriver(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow);
@@ -197,6 +200,8 @@ public sealed class WorldGameplayScene : GameScene
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
         DesktopInputFrame input = _screenshotAids.PinMouse(DesktopInputController.Poll(context.Input, _hudRenderer.Settings.SkillKeybinds));
         _mouseScreenPosition = _screenshotAids.Apply(_hudRenderer, _session, context.WindowWidth, context.WindowHeight, _worldRenderer.FeedbackTracker) ?? input.MouseScreenPosition;
+        _enchantCapture?.Update(_frameCount);
+        _mouseScreenPosition = _enchantCapture?.TooltipMouse(_frameCount, context.WindowWidth, context.WindowHeight) ?? _mouseScreenPosition;
         _mouseWorldPosition = _camera.ScreenToWorld(in _mouseScreenPosition);
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;
 
@@ -234,7 +239,7 @@ public sealed class WorldGameplayScene : GameScene
         }
 
         // Close with 10 px hysteresis beyond StationReach.NpcPx so standing right on the 175 px boundary doesn't flicker.
-        if (_hudState.ShowForgeModal && _options.ForgePreview is null && !_session.IsNearForgeStation(StationReach.NpcPx + 10f))
+        if (_hudState.ShowForgeModal && _options.ForgePreview is null && _options.EnchantPreview is null && !_session.IsNearForgeStation(StationReach.NpcPx + 10f))
         {
             _hudState.ShowForgeModal = false;
         }
@@ -386,7 +391,10 @@ public sealed class WorldGameplayScene : GameScene
             CaptureModalOpener.Open(_hudRenderer, _session, _options.CaptureModal);
         }
 
-        _capture.AfterFrame(context, _frameCount, _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true);
+        _capture.AfterFrame(
+            context,
+            _frameCount,
+            _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true || _enchantCapture?.IsCaptureWaiting(_frameCount) == true);
 
         GLEnum glError = context.Device.Gl.GetError();
         if (glError != GLEnum.NoError)

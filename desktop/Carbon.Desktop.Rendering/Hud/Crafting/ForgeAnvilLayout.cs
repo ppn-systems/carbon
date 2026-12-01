@@ -40,4 +40,7 @@ internal static class ForgeAnvilLayout
     }
 
     internal static RectangleF GetForgeButtonRect(float ox, float oy) => new(ox + 310f, oy + 404f, 336f, 40f);
+
+    /// <summary>Header tab <paramref name="index"/> (<c>0</c> = Enhance, <c>1</c> = Enchant, ADR-052).</summary>
+    internal static RectangleF GetTabRect(float ox, float oy, int index) => new(ox + 236f + (index * 104f), oy + 10f, 98f, 24f);
 }

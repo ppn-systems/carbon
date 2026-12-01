@@ -1,0 +1,100 @@
+# Enchanting
+
+Server-authoritative per-item enchantments at a Forge Anvil or Master Blacksmith ([ADR-052](adr/ADR-052-enchanting.md)).
+Each use of the **Enchant** tab of the forge window (`[U]`) spends one Enchanting Scroll and gold and adds **exactly one**
+random line with a random rank (I-V). Rules live in [`resources/config/enchantments.json`](../resources/config/enchantments.json)
+(synced to clients). Enchanting is a separate axis from [Forge enhancement](enhancement.md): small utility and
+conditional lines, never another big flat multiplier.
+
+## 1. Lines, Caps and Budgets
+
+- **Line caps**: 3 lines, or 4 from item tier 4 (`limits.maxLinesDefault` / `maxLinesHighTier` / `highTierMinItemTier`).
+- **Category budgets per item** (percent points): offense **15**, defense **15**, utility **25**. A line costs
+  `value(rank) x budgetScale`. An enchant can only roll while its rank I fits the remaining budget, and a rolled rank is
+  lowered until it fits, so no item ever exceeds a budget (`Enchant_NeverExceedsCategoryBudgets`).
+- **No duplicates, no conflicts**: an enchant appears once per item; `incompatibleWith` pairs (banes, leech, wood/ore)
+  never share an item.
+- **Required level**: an item above the character's level gives no enchant bonus, like its base stats.
+- **Balance bound** (`Enchant_FullyEnchantedTierN_WeakerThanTierNPlus2`): a fully enchanted weapon of tier N, counting
+  every conditional line as active, stays below +25% of itself and below the weakest unenchanted tier N+2 weapon.
+
+## 2. Scrolls and Rank Odds
+
+| Scroll | Item | Works on | I | II | III | IV | V | Sources |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| Minor Enchanting Scroll | `enchant_scroll_minor` (260) | tier ≤ 3 | 60 | 30 | 10 | 0 | 0 | Alchemy (4 Arcane Dust, Silk Thread, 2 Moth Dust), Slime King / Orc Warlord, Scroll Merchant |
+| Greater Enchanting Scroll | `enchant_scroll_greater` (261) | tier ≤ 5 | 25 | 40 | 25 | 10 | 0 | Alchemy (8 Arcane Dust, 2 Ectoplasm, 2 Storm Feather, Rough Gem), bosses, Scroll Merchant (rare) |
+| Ancient Enchanting Scroll | `enchant_scroll_ancient` (262) | any tier | 0 | 20 | 40 | 30 | 10 | Alchemy L35 (16 Arcane Dust, 2 Ash Essence, 2 Cinder Gland, Harpy Talon), bosses L40+ (rare) |
+| Cleansing Scroll | `cleansing_scroll` (263) | removes one chosen line, refunds nothing | | | | | | Alchemy (3 Arcane Dust, 2 Amber Sap), Orc Warlord, Scroll Merchant |
+| Reroll Scroll | `reroll_scroll` (264) | re-rolls one chosen line's rank | 30 | 35 | 25 | 10 | 0 | Alchemy (6 Arcane Dust, 2 Scorpion Venom, Rough Gem) |
+
+**Arcane Dust** (`arcane_dust`, 259) comes from wraiths, jellies, bloom moths, storm harpies and the Slime King, from
+alchemy (Mana Crystal + 2 Slime Jelly → 3), and from the Gatherer's Luck tool line.
+
+## 3. Gold Cost
+
+`gold = baseGoldByTier[tier] x 1.6^n` where `n` = enchants ever applied to the item (growth capped at x20). The counter
+survives a cleanse, so cleanse-and-retry loops keep getting dearer. A cleanse or a reroll costs 50% of the tier base.
+
+| Tier | 1st | 2nd | 3rd | 4th | 5th | 6th | Cap | Cleanse / reroll |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 30 | 48 | 77 | 123 | 197 | 315 | 600 | 15 |
+| 2 | 70 | 112 | 179 | 287 | 459 | 734 | 1400 | 35 |
+| 3 | 150 | 240 | 384 | 614 | 983 | 1573 | 3000 | 75 |
+| 4 | 300 | 480 | 768 | 1229 | 1966 | 3146 | 6000 | 150 |
+| 5 | 600 | 960 | 1536 | 2458 | 3932 | 6291 | 12000 | 300 |
+
+## 4. Enchant Pool (29)
+
+Values are per rank I..V in the effect's unit (percent unless noted). `hale_heart` and `arcane_lining` grant
+`value x (requiredLevel + 4)` health or mana.
+
+| Id | # | Category | Applies to | Effect | Values | Budget/unit | Weight | Min tier | Incompatible |
+| :--- | ---: | :--- | :--- | :--- | :--- | ---: | ---: | ---: | :--- |
+| `keen_edge` | 1 | offense | weapon | `weaponDamagePercent` | 2 / 3 / 4 / 5 / 6 | 1 | 100 | 1 | - |
+| `swift_hand` | 2 | offense | weapon | `attackSpeedPercent` | 2 / 3 / 4 / 5 / 6 | 1 | 90 | 1 | - |
+| `crit_focus` | 3 | offense | weapon | `critChancePercent` | 1 / 1.5 / 2 / 2.5 / 3 | 2 | 90 | 1 | - |
+| `bleed_rune` | 4 | offense | weapon | `bleedChancePercent` | 3 / 5 / 7 / 9 / 11 | 0.5 | 60 | 2 | - |
+| `life_thirst` | 5 | offense | weapon | `lifestealPercent` | 0.5 / 1 / 1.5 / 2 / 3 | 2.5 | 50 | 2 | `mana_siphon` |
+| `mana_siphon` | 6 | offense | weapon | `manaOnHit` | 1 / 2 / 3 / 4 | 1.5 | 60 | 1 | `life_thirst` |
+| `beast_bane` | 7 | offense | weapon | `beastBanePercent` | 4 / 6 / 8 / 10 / 12 | 0.5 | 70 | 1 | `undead_bane`, `elemental_bane` |
+| `undead_bane` | 8 | offense | weapon | `undeadBanePercent` | 4 / 6 / 8 / 10 / 12 | 0.5 | 70 | 1 | `beast_bane`, `elemental_bane` |
+| `elemental_bane` | 9 | offense | weapon | `elementalBanePercent` | 4 / 6 / 8 / 10 / 12 | 0.5 | 70 | 1 | `beast_bane`, `undead_bane` |
+| `executioner` | 10 | offense | weapon | `executeDamagePercent` | 5 / 8 / 11 / 14 / 18 | 0.5 | 40 | 3 | - |
+| `long_reach` | 11 | utility | weapon (bows, staffs) | `projectileSpeedPercent` | 5 / 8 / 11 / 14 | 0.5 | 70 | 1 | - |
+| `warding` | 12 | defense | armor | `armorPercent` | 3 / 5 / 7 / 9 / 12 | 0.5 | 100 | 1 | - |
+| `hale_heart` | 13 | defense | armor, accessory | `healthPerItemLevel` | 0.4 / 0.6 / 0.8 / 1 / 1.2 | 5 | 100 | 1 | - |
+| `arcane_lining` | 14 | utility | armor, accessory | `manaPerItemLevel` | 0.6 / 0.9 / 1.2 / 1.5 / 1.8 | 3.3 | 80 | 1 | - |
+| `barbed_veil` | 15 | defense | armor (Chest, Legs) | `thornsPercent` | 1 / 2 / 3 / 4 / 5 | 1.5 | 50 | 2 | - |
+| `swift_boots` | 16 | utility | armor (Feet) | `moveSpeedPercent` | 1 / 2 / 3 / 4 | 2.5 | 60 | 1 | - |
+| `poison_ward` | 17 | defense | armor, accessory | `poisonWardPercent` | 8 / 14 / 20 / 26 / 32 | 0.25 | 70 | 1 | - |
+| `burn_ward` | 18 | defense | armor, accessory | `burnWardPercent` | 8 / 14 / 20 / 26 / 32 | 0.25 | 70 | 1 | - |
+| `frost_ward` | 19 | defense | armor, accessory | `frostWardPercent` | 8 / 14 / 20 / 26 / 32 | 0.25 | 70 | 1 | - |
+| `second_wind` | 20 | utility | armor, accessory | `staminaRegenPercent` | 3 / 5 / 7 / 9 / 12 | 0.5 | 80 | 1 | - |
+| `honed_bite` | 21 | utility | tool | `harvestDamagePercent` | 4 / 7 / 10 / 13 / 16 | 0.75 | 100 | 1 | - |
+| `lumberjack` | 22 | utility | tool | `floraHarvestPercent` | 6 / 9 / 12 / 15 / 20 | 0.5 | 80 | 1 | `prospector` |
+| `prospector` | 23 | utility | tool | `mineralHarvestPercent` | 6 / 9 / 12 / 15 / 20 | 0.5 | 80 | 1 | `lumberjack` |
+| `rich_yield` | 24 | utility | tool | `bonusYieldChancePercent` | 3 / 6 / 9 / 12 / 15 | 1 | 50 | 2 | - |
+| `steady_grip` | 25 | utility | tool | `toolStaminaPercent` | 5 / 8 / 11 / 14 / 18 | 0.5 | 80 | 1 | - |
+| `gatherers_luck` | 26 | utility | tool | `rareFindChancePercent` | 0.5 / 1 / 1.5 / 2 / 2.5 | 4 | 40 | 2 | - |
+| `tempered_frame` | 27 | utility | any | `durabilityLossPercent` | 8 / 16 / 24 / 32 / 40 | 0.4 | 80 | 1 | - |
+| `renewal_weave` | 28 | utility | any | `selfRepairPerMinute` | 1 / 1.5 / 2 | 4 | 30 | 2 | - |
+| `lightweight` | 29 | utility | any | `staminaCostPercent` | 2 / 3 / 4 / 5 / 6 | 1.5 | 60 | 1 | - |
+
+Where each effect lands: weapon damage and harvest power in `ToolUsagePolicy`; crit, attack speed, move speed, armor,
+health and mana in `CharacterStatCalculator`; durability loss in `DurabilityWear`; bane, executioner, lifesteal, mana on
+hit and the bleed proc on basic weapon hits (melee swings and weapon shots, not skills) in `EnchantStrikeHooks`; reflect
+on physical hits taken (never finishes a monster); ward durations in `StatusEffectService.OnMonsterHit`; stamina regen
+and swing cost in `StaminaService`; extra drop and Arcane Dust find in `PropHarvestService`; Renewal Weave once a
+minute on worn and held gear.
+
+## 5. Server & Desktop Flow
+
+1. Client sends `EnchantItemRequest` (`0x40B8`: slot, expected item, action, scroll, line), queued via ADR-017.
+2. `Enchanter.TryApply` checks forge reach, item kind, scroll grade vs tier, line cap, pool, scroll and gold before
+   spending; then takes the gold (`CurrencyReason.Enchanting`) and the scroll and rolls on `GameplayDomain.Enchant`
+   (ADR-026).
+3. The server sends the changed slots (`InventorySlotChanged` with `EnchantLines` / `EnchantCount`), the stats and the
+   wallet, then `EnchantItemResult` (`0x40B9`); others see the held weapon's glint through `EntityEquipmentChanged`.
+4. The client (`EnchantingPanel` in the forge window) plays the rune effect and flashes the changed line; tooltips list
+   `Keen Edge III (+6% damage)`.

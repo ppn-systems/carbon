@@ -35,5 +35,6 @@ public interface IEntityReplicationSink
         ushort weaponId,
         byte weaponUpgrade,
         ushort level,
-        float maxHealth = 0f);
+        float maxHealth = 0f,
+        byte weaponEnchantLines = 0);
 }

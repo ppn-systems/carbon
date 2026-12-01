@@ -48,6 +48,9 @@ internal interface IWorldCommandHandlers
 
     WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue);
 
+    /// <summary>Runs one Enchanting panel action (ADR-052).</summary>
+    WorldMutationOutcome TryEnchantItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex);
+
     OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount);
 
     OpStatus TryEquipSkillSlot(ulong connectionId, byte slotIndex, ushort skillId);

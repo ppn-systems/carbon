@@ -258,8 +258,8 @@ public sealed class InventoryOrganisationTests
         source.SetSlot(5, new ItemSlot(StarterGameCatalog.StoneChunk, 3));
         byte[] payload = InventoryBinaryCodec.Serialize(source);
 
-        // Rewrite the second entry's slot index (offset 5 + 27) to 4, as a corrupt blob would.
-        BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(5 + 27, 2), 4);
+        // Rewrite the second entry's slot index (offset 5 + 36) to 4, as a corrupt blob would.
+        BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(5 + 36, 2), 4);
         InventoryContainer restored = new(PlayerInventoryLayout.TotalCapacity);
         InventoryBinaryCodec.TryDeserializeInto(payload, restored).Should().BeTrue();
 

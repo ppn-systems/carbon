@@ -1968,13 +1968,13 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel) =>
             this.DurabilityAlerts.Add((connectionId, kind, itemId, upgradeLevel));
 
-        public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f)
+        public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0)
         {
             this.SlotChanges.Add((connectionId, slotIndex, itemId, quantity));
             this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));
         }
 
-        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f) =>
+        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f, byte weaponEnchantLines = 0) =>
             this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, level));
 
         public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)

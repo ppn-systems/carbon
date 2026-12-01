@@ -14,4 +14,5 @@ internal readonly record struct OutboundEquipmentChange(
     ushort WeaponId,
     byte WeaponUpgrade,
     ushort Level,
-    float MaxHealth);
+    float MaxHealth,
+    byte WeaponEnchantLines = 0);

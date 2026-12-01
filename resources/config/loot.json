@@ -404,6 +404,20 @@
           "min": 1,
           "max": 1,
           "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_minor",
+          "weight": 5,
+          "min": 1,
+          "max": 1,
+          "minLevel": 5
+        },
+        {
+          "item": "arcane_dust",
+          "weight": 8,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
         }
       ]
     },
@@ -495,6 +509,20 @@
           "min": 1,
           "max": 1,
           "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_minor",
+          "weight": 5,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "cleansing_scroll",
+          "weight": 2,
+          "min": 1,
+          "max": 1,
+          "minLevel": 15
         }
       ]
     },
@@ -646,6 +674,13 @@
           "min": 1,
           "max": 1,
           "minLevel": 35
+        },
+        {
+          "item": "arcane_dust",
+          "weight": 8,
+          "min": 1,
+          "max": 2,
+          "minLevel": 20
         }
       ]
     },
@@ -914,6 +949,13 @@
           "min": 1,
           "max": 1,
           "minLevel": 60
+        },
+        {
+          "item": "arcane_dust",
+          "weight": 8,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
         }
       ]
     },
@@ -1040,6 +1082,20 @@
           "min": 1,
           "max": 2,
           "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_greater",
+          "weight": 4,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_ancient",
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "minLevel": 40
         }
       ]
     },
@@ -1117,6 +1173,20 @@
           "min": 1,
           "max": 1,
           "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_greater",
+          "weight": 4,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_ancient",
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "minLevel": 40
         }
       ]
     },
@@ -1194,6 +1264,20 @@
           "min": 1,
           "max": 1,
           "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_greater",
+          "weight": 4,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "enchant_scroll_ancient",
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "minLevel": 40
         }
       ]
     },
@@ -1488,6 +1572,13 @@
           "min": 1,
           "max": 1,
           "minLevel": 20
+        },
+        {
+          "item": "arcane_dust",
+          "weight": 10,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
         }
       ]
     },
@@ -1600,6 +1691,13 @@
           "min": 1,
           "max": 1,
           "minLevel": 45
+        },
+        {
+          "item": "arcane_dust",
+          "weight": 8,
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
         }
       ]
     }

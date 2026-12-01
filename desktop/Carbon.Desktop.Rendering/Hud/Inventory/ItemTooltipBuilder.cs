@@ -18,12 +18,12 @@ namespace Carbon.Desktop.Rendering.Hud.Inventory;
 
 /// <summary>
 /// Builds the inventory tooltip for one slot: name with <c>+N</c> in its rarity colour, rarity and category, stats
-/// scaled by enhancement, durability, freshness, value and the item hint. Lines are cached until the hovered slot or
+/// scaled by enhancement, enchant lines (ADR-052), durability, freshness, value and the item hint. Lines are cached until the hovered slot or
 /// its contents change, so hovering does not allocate every frame.
 /// </summary>
 internal sealed class ItemTooltipBuilder
 {
-    private readonly List<ItemTooltipLine> _lines = new(10);
+    private readonly List<ItemTooltipLine> _lines = new(16);
     private int _slotIndex = -1;
     private ItemSlot _slot;
     private int _languageVersion = -1;
@@ -144,6 +144,8 @@ internal sealed class ItemTooltipBuilder
                     GameFontRole.Numeric));
             }
 
+            AddEnchantLines(rules, in slot, def, playerLevel, output);
+
             if (def.MaxDurability > 0f)
             {
                 float max = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(def, upg));
@@ -177,6 +179,31 @@ internal sealed class ItemTooltipBuilder
             {
                 output.Add(new ItemTooltipLine(hint, UiPalette.TextMuted));
             }
+        }
+    }
+
+    // One line per enchantment (ADR-052), e.g. "Keen Edge III (+6% damage)", greyed with a note below the required level.
+    private static void AddEnchantLines(ItemRules rules, in ItemSlot slot, ItemArchetype def, ushort playerLevel, List<ItemTooltipLine> output)
+    {
+        int count = slot.Enchantments.Count;
+        if (count == 0)
+        {
+            return;
+        }
+
+        bool active = playerLevel >= def.RequiredLevel;
+        for (int i = 0; i < count; i++)
+        {
+            string? text = EnchantLineText.Describe(rules, slot.ItemId, slot.Enchantments[i]);
+            if (text is not null)
+            {
+                output.Add(new ItemTooltipLine(text, active ? EnchantGlint.Violet : UiPalette.TextMuted));
+            }
+        }
+
+        if (!active)
+        {
+            output.Add(new ItemTooltipLine(GameText.Get("enchanting.tooltip.inactive"), UiPalette.DangerBorder));
         }
     }
 

@@ -1205,6 +1205,54 @@
       "tier": 4,
       "accentColor": "#CBD5E1",
       "file": "items/harpy_talon.cvg.json"
+    },
+    {
+      "itemId": 259,
+      "id": "arcane_dust",
+      "displayName": "Arcane Dust",
+      "tier": 1,
+      "accentColor": "#A78BFA",
+      "file": "items/arcane_dust.cvg.json"
+    },
+    {
+      "itemId": 260,
+      "id": "enchant_scroll_minor",
+      "displayName": "Minor Enchanting Scroll",
+      "tier": 1,
+      "accentColor": "#A78BFA",
+      "file": "items/enchant_scroll_minor.cvg.json"
+    },
+    {
+      "itemId": 261,
+      "id": "enchant_scroll_greater",
+      "displayName": "Greater Enchanting Scroll",
+      "tier": 3,
+      "accentColor": "#C084FC",
+      "file": "items/enchant_scroll_greater.cvg.json"
+    },
+    {
+      "itemId": 262,
+      "id": "enchant_scroll_ancient",
+      "displayName": "Ancient Enchanting Scroll",
+      "tier": 4,
+      "accentColor": "#F59E0B",
+      "file": "items/enchant_scroll_ancient.cvg.json"
+    },
+    {
+      "itemId": 263,
+      "id": "cleansing_scroll",
+      "displayName": "Cleansing Scroll",
+      "tier": 2,
+      "accentColor": "#7DD3FC",
+      "file": "items/cleansing_scroll.cvg.json"
+    },
+    {
+      "itemId": 264,
+      "id": "reroll_scroll",
+      "displayName": "Reroll Scroll",
+      "tier": 3,
+      "accentColor": "#FB923C",
+      "file": "items/reroll_scroll.cvg.json"
     }
   ],
   "props": [

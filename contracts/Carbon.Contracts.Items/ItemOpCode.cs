@@ -130,4 +130,11 @@ public static class ItemOpCode
 
     /// <summary>C2S: revoke a remember-me token on log out; answered with a <c>MutationResult</c> (ADR-037).</summary>
     public const ushort RememberTokenRevoke = 0x40A3;
+
+    // ── Enchanting (0x40B8–0x40BF, ADR-052) ────────────────────────────────
+    /// <summary>C2S: enchant, cleanse or reroll one item with a scroll at a forge, answered with <see cref="EnchantItemResult"/>.</summary>
+    public const ushort EnchantItemRequest = 0x40B8;
+
+    /// <summary>S2C: the outcome of <see cref="EnchantItemRequest"/>.</summary>
+    public const ushort EnchantItemResult = 0x40B9;
 }

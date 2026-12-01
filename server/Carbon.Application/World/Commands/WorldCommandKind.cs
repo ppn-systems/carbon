@@ -65,6 +65,12 @@ internal enum WorldCommandKind : byte
     /// <summary>Repair one item (ADR-028): <c>Arg0</c> = slot, <c>Arg1</c> = expected item, <c>Arg2</c> = steps, <c>Arg3</c> = venue.</summary>
     RepairItem = 22,
 
+    /// <summary>
+    /// Enchanting panel action (ADR-052): <c>Arg0</c> = slot, <c>Arg1</c> = expected item, <c>Arg2</c> = action | line &lt;&lt; 8,
+    /// <c>Arg3</c> = scroll item.
+    /// </summary>
+    EnchantItem = 23,
+
     /// <summary>Open a trader's window (ADR-025; trader network id packed in TileX/TileY).</summary>
     TraderOpen = 40,
 

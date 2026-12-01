@@ -3,6 +3,7 @@
 using System;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 
 namespace Carbon.Items.Catalog;
 
@@ -42,7 +43,8 @@ public static class ToolUsagePolicy
     {
         ArgumentNullException.ThrowIfNull(rules);
         float upgradeMult = ItemEnhancementPolicy.GetStatMultiplier(ItemEnhancementPolicy.GetUpgradeLevel(in slot));
-        float baseDamage = rules.GetWeaponBaseDamage(slot.ItemId) * upgradeMult;
+        float enchantMult = 1f + (rules.Enchantments.SumEffect(in slot, EnchantEffect.WeaponDamagePercent) * 0.01f);
+        float baseDamage = rules.GetWeaponBaseDamage(slot.ItemId) * upgradeMult * enchantMult;
         if (slot.IsEmpty || !rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) || def.MaxDurability <= 0f)
         {
             return new CombatStrikeEvaluation(baseDamage, 0f, ToolStrikeOutcome.Optimal);
@@ -96,7 +98,7 @@ public static class ToolUsagePolicy
 
         if (def is { Category: ItemCategory.Tool } && targetKind == ToolTargetKind.Flora && (def.Capabilities & ToolCapabilities.MineMineral) != 0 && (def.Capabilities & ToolCapabilities.ChopFlora) == 0)
         {
-            float pickOnWoodDmg = def.FloraHarvestDamage * 0.72f * upgradeMult;
+            float pickOnWoodDmg = def.FloraHarvestDamage * 0.72f * upgradeMult * GetHarvestEnchantMultiplier(rules, in slot, targetKind);
             if (def.HarvestTier < propRequiredTier)
             {
                 return new PropStrikeEvaluation(0f, def.HarvestTier, 1.5f, ToolStrikeOutcome.InsufficientTier);
@@ -107,7 +109,7 @@ public static class ToolUsagePolicy
 
         float dmg = (targetKind == ToolTargetKind.Mineral
             ? rules.GetMineralHarvestDamage(slot.ItemId)
-            : rules.GetFloraHarvestDamage(slot.ItemId)) * upgradeMult;
+            : rules.GetFloraHarvestDamage(slot.ItemId)) * upgradeMult * GetHarvestEnchantMultiplier(rules, in slot, targetKind);
         byte tier = def?.HarvestTier ?? 0;
 
         if (tier < propRequiredTier)
@@ -146,14 +148,41 @@ public static class ToolUsagePolicy
 
         if ((def.Capabilities & ToolCapabilities.MineMineral) != 0)
         {
-            return new PropStrikeEvaluation(MathF.Max(bareHandDamage, rules.GetMineralHarvestDamage(slot.ItemId) * upgradeMult), def.HarvestTier, wear, ToolStrikeOutcome.Optimal);
+            return new PropStrikeEvaluation(MathF.Max(bareHandDamage, rules.GetMineralHarvestDamage(slot.ItemId) * upgradeMult * GetHarvestEnchantMultiplier(rules, in slot, ToolTargetKind.Mineral)), def.HarvestTier, wear, ToolStrikeOutcome.Optimal);
         }
 
         if ((def.Capabilities & ToolCapabilities.ChopFlora) != 0)
         {
-            return new PropStrikeEvaluation(MathF.Max(bareHandDamage, rules.GetFloraHarvestDamage(slot.ItemId) * axeEfficiency * upgradeMult), def.HarvestTier, wear, ToolStrikeOutcome.Optimal);
+            return new PropStrikeEvaluation(MathF.Max(bareHandDamage, rules.GetFloraHarvestDamage(slot.ItemId) * axeEfficiency * upgradeMult * GetHarvestEnchantMultiplier(rules, in slot, ToolTargetKind.Flora)), def.HarvestTier, wear, ToolStrikeOutcome.Optimal);
         }
 
         return new PropStrikeEvaluation(bareHandDamage, 0, wear, ToolStrikeOutcome.Optimal);
+    }
+
+    /// <summary>
+    /// Gets the harvest damage multiplier of the enchant lines on <paramref name="slot"/> (ADR-052): Efficiency on every
+    /// prop, plus Lumberjack on flora or Prospector on minerals.
+    /// </summary>
+    /// <param name="rules">Item rules.</param>
+    /// <param name="slot">Held tool.</param>
+    /// <param name="targetKind">What is struck.</param>
+    /// <returns><c>1</c> plus the summed percent.</returns>
+    public static float GetHarvestEnchantMultiplier(ItemRules rules, in ItemSlot slot, ToolTargetKind targetKind)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        if (slot.Enchantments.PackedLines == 0UL)
+        {
+            return 1f;
+        }
+
+        EnchantmentCatalog enchants = rules.Enchantments;
+        float percent = enchants.SumEffect(in slot, EnchantEffect.HarvestDamagePercent) + targetKind switch
+        {
+            ToolTargetKind.Flora => enchants.SumEffect(in slot, EnchantEffect.FloraHarvestPercent),
+            ToolTargetKind.Mineral => enchants.SumEffect(in slot, EnchantEffect.MineralHarvestPercent),
+            ToolTargetKind.Combat => 0f,
+            _ => 0f,
+        };
+        return 1f + (percent * 0.01f);
     }
 }

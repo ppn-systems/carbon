@@ -23,7 +23,10 @@ public static class WireProtocol
     /// and airborne heights (<c>EntityDeltaBatch.JumpHeights</c>) (ADR-049). 11: <c>RespawnRequest.Mode</c> adds
     /// in-place diamond revival alongside sanctuary respawn. 12: multi-world zone metadata on
     /// <c>CharacterEnterWorld</c>, <c>PortalInteract</c> (<c>0x110C</c>), and <c>WorldZoneTransfer</c>
-    /// (<c>0x1134</c>) (ADR-050).
+    /// (<c>0x1134</c>) (ADR-050). 13: item enchantments (ADR-052): <c>InventorySlotItem</c> and
+    /// <c>InventorySlotChanged</c> carry the enchant lines and count, <c>EntitySpawn</c> and <c>EntityEquipmentChanged</c>
+    /// the weapon's line count, and <c>EnchantItemRequest</c> (<c>0x40B8</c>) / <c>EnchantItemResult</c> (<c>0x40B9</c>) run the
+    /// Enchanting panel.
     /// </summary>
-    public const ushort Version = 12;
+    public const ushort Version = 13;
 }

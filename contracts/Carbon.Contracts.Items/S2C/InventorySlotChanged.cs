@@ -40,4 +40,12 @@ public sealed partial class InventorySlotChanged : PacketBase<InventorySlotChang
     /// <summary>Seconds until the stack spoils (ADR-016); <c>0</c> when not perishable.</summary>
     [SerializeOrder(5)]
     public float FreshnessSeconds { get; set; }
+
+    /// <summary>Enchant lines (ADR-052): up to 4 × (enchant id, rank) packed little endian, line <c>i</c> in bytes <c>2i..2i+1</c>.</summary>
+    [SerializeOrder(6)]
+    public ulong EnchantLines { get; set; }
+
+    /// <summary>Enchants ever applied to the item (drives the rising enchant cost, ADR-052).</summary>
+    [SerializeOrder(7)]
+    public byte EnchantCount { get; set; }
 }

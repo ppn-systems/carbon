@@ -1492,6 +1492,174 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 77,
+      "code": "arcane_dust",
+      "station": "alchemy",
+      "unlockLevel": 3,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "mana_crystal",
+          "qty": 1
+        },
+        {
+          "item": "slime_jelly",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "arcane_dust",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": 78,
+      "code": "enchant_scroll_minor",
+      "station": "alchemy",
+      "unlockLevel": 5,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "arcane_dust",
+          "qty": 4
+        },
+        {
+          "item": "silk_thread",
+          "qty": 1
+        },
+        {
+          "item": "moth_dust",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_minor",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 79,
+      "code": "enchant_scroll_greater",
+      "station": "alchemy",
+      "unlockLevel": 18,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "arcane_dust",
+          "qty": 8
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 2
+        },
+        {
+          "item": "storm_feather",
+          "qty": 2
+        },
+        {
+          "item": "rough_gem",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_greater",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 80,
+      "code": "enchant_scroll_ancient",
+      "station": "alchemy",
+      "unlockLevel": 35,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "arcane_dust",
+          "qty": 16
+        },
+        {
+          "item": "ash_essence",
+          "qty": 2
+        },
+        {
+          "item": "cinder_gland",
+          "qty": 2
+        },
+        {
+          "item": "harpy_talon",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_ancient",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 81,
+      "code": "cleansing_scroll",
+      "station": "alchemy",
+      "unlockLevel": 8,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "arcane_dust",
+          "qty": 3
+        },
+        {
+          "item": "amber_sap",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "cleansing_scroll",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 82,
+      "code": "reroll_scroll",
+      "station": "alchemy",
+      "unlockLevel": 15,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "arcane_dust",
+          "qty": 6
+        },
+        {
+          "item": "scorpion_venom",
+          "qty": 2
+        },
+        {
+          "item": "rough_gem",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "reroll_scroll",
+          "qty": 1
+        }
+      ]
     }
   ]
 }

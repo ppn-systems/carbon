@@ -17,6 +17,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Progression;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
@@ -200,7 +201,7 @@ internal sealed class PlayerActionService
         // structure in reach). A whiff is free but still starts the cooldown. A shot pays on release: the shot is spent.
         // A paid swing the player cannot afford is refused: no cooldown, no damage, no wear.
         bool connects = rangedDef is not null || hitCount > 0 || _props.HasStrikeTarget(state, attackerPos, aimDir);
-        if (connects && !_stamina.TrySpend(state, _stamina.GetSwingCost(this.Rules, in activeSlot)))
+        if (connects && !_stamina.TrySpend(state, _stamina.GetSwingCost(state, this.Rules, in activeSlot)))
         {
             return;
         }
@@ -224,7 +225,10 @@ internal sealed class PlayerActionService
                 ? state.Stats.SpellPowerMultiplier
                 : state.Stats.AttackMultiplier) * rangedMastery.DamageMultiplier;
             float finalRangedDmg = CombatRoll.ApplyCritical(rangedEval.Damage * rangedScale, rangedCrit, state.Stats.CritDamage);
-            float projSpeed = rangedDef.ProjectileSpeed * rangedMastery.ProjectileSpeedMultiplier;
+            float baseProjSpeed = rangedDef.ProjectileSpeed * rangedMastery.ProjectileSpeedMultiplier;
+
+            // ADR-052 long reach: a faster shot over the same flight time also carries further.
+            float projSpeed = baseProjSpeed * (1f + state.Enchants.Fraction(EnchantEffect.ProjectileSpeedPercent));
 
             if (this.WearActiveTool(state, in activeSlot, 0.8f, out ItemSlot degradedRanged))
             {
@@ -236,7 +240,7 @@ internal sealed class PlayerActionService
 
             _combat.QueueSkillCast(attackerPos, aimDir, state.Session.PlayerNetworkId, AbilityInputEncoding.EncodePlayerProjectileCast(rangedDef.ProjectileArchetype));
 
-            uint lifeTicks = (uint)Math.Max(12, MathF.Ceiling(rangedDef.AttackRange / projSpeed * _tickRate));
+            uint lifeTicks = (uint)Math.Max(12, MathF.Ceiling(rangedDef.AttackRange / baseProjSpeed * _tickRate));
             _ = _projectiles.Spawn(
                 state.Session.PlayerNetworkId,
                 state.Session.ConnectionId,
@@ -246,7 +250,8 @@ internal sealed class PlayerActionService
                 rangedDef.ProjectileArchetype,
                 finalRangedDmg,
                 rangedCrit,
-                lifeTicks);
+                lifeTicks,
+                isWeaponShot: true);
             return;
         }
 
@@ -262,7 +267,7 @@ internal sealed class PlayerActionService
             (this.RollCritical(state) || (meleeMastery.BonusCritChance > 0f && this.RollBonusCritical(state, meleeMastery.BonusCritChance)));
         float finalDamage = CombatRoll.ApplyCritical(combatEval.Damage * state.Stats.AttackMultiplier * meleeMastery.DamageMultiplier, isCrit, state.Stats.CritDamage);
 
-        bool anyDamaged = _combat.ApplyMonsterHits(state, attackerPos, aimDir, _hitScratch.AsSpan(0, hitCount), finalDamage, isCrit, knockbackSpeed: 135f);
+        bool anyDamaged = _combat.ApplyMonsterHits(state, attackerPos, aimDir, _hitScratch.AsSpan(0, hitCount), finalDamage, isCrit, knockbackSpeed: 135f, weaponStrike: true);
 
         if (anyDamaged &&
             combatEval.DurabilityLoss > 0f &&

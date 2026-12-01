@@ -649,7 +649,9 @@ public sealed partial class AuthoritativeWorld
                 slot.Quantity,
                 slot.Durability,
                 ItemEnhancementPolicy.GetUpgradeLevel(in slot),
-                slot.FreshnessSeconds);
+                slot.FreshnessSeconds,
+                slot.Enchantments.PackedLines,
+                slot.Enchantments.AppliedCount);
         }
     }
 

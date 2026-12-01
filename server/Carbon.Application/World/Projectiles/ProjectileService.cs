@@ -69,7 +69,8 @@ internal sealed class ProjectileService
         uint lifetimeTicks,
         string? procEffectKey = null,
         float procChance = 0f,
-        byte procLevel = 1)
+        byte procLevel = 1,
+        bool isWeaponShot = false)
     {
         ulong netId = _allocateNetworkId();
         Entity proj = _simulation.SpawnNetworkEntity(netId, origin, 4f);
@@ -88,7 +89,8 @@ internal sealed class ProjectileService
             Math.Max(2U, lifetimeTicks),
             procEffectKey,
             procChance,
-            procLevel);
+            procLevel,
+            isWeaponShot);
         return proj;
     }
 

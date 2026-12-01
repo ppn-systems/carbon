@@ -89,7 +89,9 @@ internal sealed class OutboundTickBuffer
                 slotCopy.Quantity,
                 slotCopy.Durability,
                 ItemEnhancementPolicy.GetUpgradeLevel(in slotCopy),
-                slotCopy.FreshnessSeconds);
+                slotCopy.FreshnessSeconds,
+                slotCopy.Enchantments.PackedLines,
+                slotCopy.Enchantments.AppliedCount);
         }
 
         // After the slot changes, so the client already holds the emptied slot when it shows the break (ADR-035).
@@ -135,7 +137,8 @@ internal sealed class OutboundTickBuffer
                 eq.WeaponId,
                 eq.WeaponUpgrade,
                 eq.Level,
-                eq.MaxHealth);
+                eq.MaxHealth,
+                eq.WeaponEnchantLines);
         }
 
         Span<CooldownEntry> cooldownSpan = CollectionsMarshal.AsSpan(batch.CooldownEntries);

@@ -46,4 +46,13 @@ public static class GameplayDomain
 
     /// <summary>Sapling items a felled tree or a dug-up stump drops (ADR-040 D1).</summary>
     public const ulong SaplingDrop = 0x4E4C5041535F4B47UL; // "GK_SAPLN"
+
+    /// <summary>Enchanting panel roll: which enchant and which rank (ADR-052).</summary>
+    public const ulong Enchant = 0x5448434E455F4B47UL; // "GK_ENCHT"
+
+    /// <summary>Enchant on-hit proc roll, such as a bleed line (ADR-052).</summary>
+    public const ulong EnchantHit = 0x5449484E455F4B47UL; // "GK_ENHIT"
+
+    /// <summary>Enchant harvest yield roll: extra drop or rare find (ADR-052).</summary>
+    public const ulong EnchantYield = 0x444C594E455F4B47UL; // "GK_ENYLD"
 }

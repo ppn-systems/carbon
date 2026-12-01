@@ -161,6 +161,8 @@ public sealed partial class MultiplayerSession : IWorldSession
     private EnhancementOutcome _lastForgeOutcome;
     private byte _lastForgeNewLevel;
     private uint _forgeResultSerial;
+    private EnchantResultView _lastEnchantResult;
+    private uint _enchantResultSerial;
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -421,6 +423,21 @@ public sealed partial class MultiplayerSession : IWorldSession
     public uint ForgeResultSerial => Volatile.Read(ref _forgeResultSerial);
 
     /// <inheritdoc/>
+    public EnchantResultView LastEnchantResult
+    {
+        get
+        {
+            lock (_worldGate)
+            {
+                return _lastEnchantResult;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public uint EnchantResultSerial => Volatile.Read(ref _enchantResultSerial);
+
+    /// <inheritdoc/>
     public void CopyInventorySlots(Span<ItemSlot> destination)
     {
         lock (_worldGate)
@@ -631,7 +648,8 @@ public sealed partial class MultiplayerSession : IWorldSession
             s.Look,
             s.Rank,
             viewJumpHeight,
-            s.SpawnAgeSeconds);
+            s.SpawnAgeSeconds,
+            s.WeaponEnchantLines);
     }
 
     /// <inheritdoc/>

@@ -11,6 +11,8 @@ using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.StatusEffects;
+using Carbon.Items.Enchanting;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -74,7 +76,8 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 bool isMoving = inputMoving || this.IsPlayerMovingLocked(state);
-                float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity);
+                float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
+                    * (1f + state.Enchants.Fraction(EnchantEffect.StaminaRegenPercent));
                 if (state.RestMode == RestMode.SleepingComfortable &&
                     RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom)
                 {
@@ -108,6 +111,7 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 state.RegenerateMana(dt);
+                this.MendEnchantedGearLocked(state, dt);
 
                 this.PrepareNeedsForTickLocked(state, isSprinting);
 
@@ -558,13 +562,48 @@ public sealed partial class AuthoritativeWorld
                     MonsterRankPolicy.GetStatusProcLevelBonus(hitter.Rank),
                     attackProcEffectKey,
                     attackProcChance,
-                    attackProcLevel);
+                    attackProcLevel,
+                    StatusDurationWard.Of(in victim.Enchants));
+            }
+
+            if (victim is not null && kind == DamageKind.Physical && monsterDamage > 0f)
+            {
+                this.ReflectThornsLocked(victim, attackerNetId, defPos, monsterDamage);
             }
         }
 
         _simulation.MarkDirty(targetEntity, EntityDirtyMask.Health);
         this.QueueCombatHitLocked(defPos, attackerNetId, targetNetId, monsterDamage, killed && victim is null ? hp.Max : nextHp, false, killed);
         return monsterDamage;
+    }
+
+    /// <summary>
+    /// Reflects the victim's barbed-veil share (ADR-052, at most a few percent) of a physical hit back to the attacking
+    /// monster through the ordinary player-hit path (armor and aggro apply; weapon enchants do not). Reflection never
+    /// finishes a monster: it stops at 1 HP, so a kill (and its despawn) never happens inside the monster attack pass.
+    /// </summary>
+    private void ReflectThornsLocked(PlayerState victim, ulong attackerNetId, Vector2 defPos, float taken)
+    {
+        float share = victim.Enchants.Fraction(EnchantEffect.ThornsPercent);
+        if (share <= 0f ||
+            !_actorsByNetworkId.ContainsKey(attackerNetId) ||
+            !_simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attacker) ||
+            !_simulation.Entities.IsAlive(attacker))
+        {
+            return;
+        }
+
+        float reflect = MathF.Min(taken * share, _simulation.Entities.HasHealth(attacker) ? _simulation.Entities.GetHealth(attacker).Current - 1f : 0f);
+        if (reflect < 1f)
+        {
+            return;
+        }
+
+        Vector2 attackerPos = _simulation.Entities.HasTransform(attacker) ? _simulation.Entities.GetTransform(attacker).Position : defPos;
+        Vector2 away = attackerPos - defPos;
+        Vector2 dir = away.LengthSquared() > 1e-4f ? Vector2.Normalize(away) : Vector2.UnitX;
+        _thornsScratch[0] = attacker;
+        _ = _combat.ApplyMonsterHits(victim, defPos, dir, _thornsScratch, reflect, isCritical: false, knockbackSpeed: 0f);
     }
 
     private void ClearAggroAgainstTargetLocked(Entity victimEntity, Vector2 deathPos)
