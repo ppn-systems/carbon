@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
@@ -8,8 +9,10 @@ using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Desktop.Rendering.VectorArt.Items;
+using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Testing;
 using FluentAssertions;
@@ -209,23 +212,59 @@ public sealed class GearEffectsTests
     [Fact]
     public void GearEffects_WornArmourPerFrameMath_AllocatesNothing()
     {
-        // The rig's armour path: per-piece forge tint and aura outline, and the strongest glow for the body motes.
-        byte glow = new EnchantGlow(3, EnchantAuraKind.Defense).Pack();
-        VisualArmorFx fx = new(10, glow, 7, 0, 4, glow, 0, 0);
+        // The rig's worn-armour path, as WorldActorRenderer runs it each frame: per-slot forge level and packed glow for
+        // all four armour slots, then per-piece forge tint, sheen sweep and aura outline, and the strongest glow for the
+        // body motes. Probed across every forge level (+0..+10) and every enchant line count (0-4).
+        EnchantmentCatalog enchants = s_rules.Enchantments;
+        ItemEnchantments[] byLines = new ItemEnchantments[ItemEnchantments.MaxLines + 1];
+        for (int n = 1; n < byLines.Length; n++)
+        {
+            byLines[n - 1].TryAppend(new EnchantLine(enchants.All[n - 1].Id, 1), out byLines[n]).Should().BeTrue();
+        }
+
+        int[] armourSlots = [PlayerInventoryLayout.HeadSlot, PlayerInventoryLayout.ChestSlot, PlayerInventoryLayout.LegsSlot, PlayerInventoryLayout.FeetSlot];
+        ItemSlot[] slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         float sink = 0f;
+        int maxLines = 0;
         AllocationResult window = AllocationProbe.Measure(2000, warmupIterations: 2000, i =>
         {
             float t = i * 0.016f;
-            byte level = (byte)(i % 11);
-            ColorRgba body = ModularCharacterOverlays.PieceTint(level).ApplyFill(new ColorRgba(180, 190, 200, 255));
-            ColorRgba outline = ModularCharacterOverlays.PieceOutline(level, (i & 1) == 0 ? glow : (byte)0, t, 0f);
+            for (int s = 0; s < armourSlots.Length; s++)
+            {
+                // Each slot walks its own (level, lines) cycle, so 2000 frames cover all 11 x 5 combinations in every slot.
+                int combo = (i + (s * 7)) % 55;
+                slots[armourSlots[s]] = new ItemSlot(1, 1, UpgradeLevel: (byte)(combo % 11), Enchantments: byLines[combo / 11]);
+            }
+
+            ReadOnlySpan<ItemSlot> view = slots;
+            VisualArmorFx fx = new(
+                WorldActorRenderer.ArmorLevel(view, PlayerInventoryLayout.HeadSlot),
+                WorldActorRenderer.ArmorGlow(enchants, view, PlayerInventoryLayout.HeadSlot),
+                WorldActorRenderer.ArmorLevel(view, PlayerInventoryLayout.ChestSlot),
+                WorldActorRenderer.ArmorGlow(enchants, view, PlayerInventoryLayout.ChestSlot),
+                WorldActorRenderer.ArmorLevel(view, PlayerInventoryLayout.LegsSlot),
+                WorldActorRenderer.ArmorGlow(enchants, view, PlayerInventoryLayout.LegsSlot),
+                WorldActorRenderer.ArmorLevel(view, PlayerInventoryLayout.FeetSlot),
+                WorldActorRenderer.ArmorGlow(enchants, view, PlayerInventoryLayout.FeetSlot));
+            sink += Piece(fx.HeadLevel, fx.HeadGlow, t) + Piece(fx.ChestLevel, fx.ChestGlow, t)
+                + Piece(fx.LegsLevel, fx.LegsGlow, t) + Piece(fx.FeetLevel, fx.FeetGlow, t);
             EnchantGlow strongest = fx.Strongest;
-            sink += body.R + outline.B + strongest.Lines + EnchantAuraStyles.GetColour(strongest.Kind, t).B;
+            maxLines = Math.Max(maxLines, strongest.Lines);
+            sink += EnchantAuraStyles.GetColour(strongest.Kind, t).B + EnchantAuraStyles.GetMoteCount(strongest.Lines);
         });
 
-        window.Bytes.Should().Be(0, $"worn armour runs this every frame for each piece ({window})");
+        window.Bytes.Should().Be(0, $"worn armour runs this every frame for each of the four pieces ({window})");
         sink.Should().BeGreaterThan(0f);
-        fx.Strongest.Should().Be(new EnchantGlow(3, EnchantAuraKind.Defense));
-        ModularCharacterOverlays.PieceOutline(0, glow, 0f, 0f).Should().NotBe(ModularCharacterOverlays.PieceOutline(0, 0, 0f, 0f), "an enchanted piece is outlined in its aura colour");
+        maxLines.Should().Be(ItemEnchantments.MaxLines, "the probe reaches a fully enchanted piece");
+        ModularCharacterOverlays.PieceOutline(0, enchants.GetGlow(byLines[3]).Pack(), 0f, 0f)
+            .Should().NotBe(ModularCharacterOverlays.PieceOutline(0, 0, 0f, 0f), "an enchanted piece is outlined in its aura colour");
+
+        static float Piece(byte level, byte glow, float t)
+        {
+            ItemLightSweep sweep = ForgeSheen.GetSweep(EnhancementTierStyles.Get(level), t);
+            ColorRgba body = ModularCharacterOverlays.PieceTint(level).WithBrighten(sweep.LiftAt(new Vector2(0f, -14f))).ApplyFill(new ColorRgba(180, 190, 200, 255));
+            ColorRgba outline = ModularCharacterOverlays.PieceOutline(level, glow, t, 0f);
+            return body.R + outline.B;
+        }
     }
 }

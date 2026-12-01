@@ -102,6 +102,8 @@ internal static class HeroBodySheet
             0,
             0);
 
+        // One screen pixel in world units, as pixel-art mode sets it in game, so pixel-snapped detail (eyes) is crisp.
+        geom.MinLineThickness = 1f / Zoom;
         geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
         for (int row = 0; row < rows.Count; row++)
         {
@@ -146,6 +148,7 @@ internal static class HeroBodySheet
         }
 
         geom.End();
+        geom.MinLineThickness = 0f;
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
         ColorRgba black = new(0, 0, 0, 255);
