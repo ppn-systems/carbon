@@ -49,20 +49,6 @@
       "priority": 60
     },
     {
-      "id": "combat_swing_dagger",
-      "files": [
-        "sfx/combat/swing_dagger.ogg"
-      ],
-      "bus": "sfx",
-      "volume": 0.65,
-      "pitchMin": 1.0,
-      "pitchMax": 1.15,
-      "volumeJitter": 0.1,
-      "maxInstances": 4,
-      "cooldownMs": 50,
-      "priority": 60
-    },
-    {
       "id": "combat_swing_punch",
       "files": [
         "sfx/combat/punch_1.ogg",

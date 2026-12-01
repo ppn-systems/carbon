@@ -73,6 +73,7 @@ internal sealed class StreamDeck : IDisposable
         lane.Level = 0f;
         lane.Target = 1f;
         lane.Rate = rate;
+        lane.Primed = false;
         _backend.StartStream(_firstStream + next, source.Channels, source.SampleRate);
         _backend.SetStreamGain(_firstStream + next, 0f);
         _active = next;
@@ -100,7 +101,14 @@ internal sealed class StreamDeck : IDisposable
             }
 
             int stream = _firstStream + i;
+            // Fill every buffer once when a lane starts, then decode at most one chunk per frame to avoid hitches.
             int free = _backend.FreeStreamBuffers(stream);
+            if (lane.Primed)
+            {
+                free = Math.Min(free, 1);
+            }
+
+            lane.Primed = true;
             int samples = ChunkFrames * lane.Source.Channels;
             for (int b = 0; b < free; b++)
             {
@@ -171,5 +179,7 @@ internal sealed class StreamDeck : IDisposable
         public float Target { get; set; }
 
         public float Rate { get; set; } = 1f;
+
+        public bool Primed { get; set; }
     }
 }

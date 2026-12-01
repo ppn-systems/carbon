@@ -37,7 +37,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 
 | Group | Cues | Trigger |
 | :--- | :--- | :--- |
-| Swings | `combat_swing_sword/axe/pickaxe/dagger/punch`, `combat_bow_shot`, `combat_staff_cast` | The local action starts (by `ActionAnimationKind`). |
+| Swings | `combat_swing_sword/axe/pickaxe/punch`, `combat_bow_shot`, `combat_staff_cast` | The local action starts (by `ActionAnimationKind`). |
 | Hits | `combat_hit`, `combat_crit`, `combat_monster_hurt`, `combat_monster_death`, `combat_player_hurt` | A strike reaches contact (`ImpactPresenter`). |
 | Boss | `combat_boss_telegraph`, `combat_boss_roar`, `combat_boss_enrage`, `combat_boss_death` | Telegraph: warning or charge-up VFX. Roar: a wounded boss within 640 px. Enrage: the boss drops to 45 % HP or below. Death: the engaged boss is killed. |
 | Projectiles | `combat_projectile_launch`, `combat_projectile_impact` | A projectile entity appears or disappears. |
@@ -64,6 +64,18 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 6. Run `Carbon.Graphics.Audio.Tests`. It checks that every file exists, decodes, is mono where required, and has a CC0 attribution entry. Run `AudioSettingsAndDirectorTests` too: it checks that every id the client can request is in the catalog.
 
 To regenerate the shipped set from the original packs, run `tools/audio/build_audio_assets.py`; its header has the download links.
+
+## Runtime libraries
+
+The audio stack ships these third-party libraries with the desktop client:
+
+| Library | License | How it is used |
+| :--- | :--- | :--- |
+| [OpenAL Soft](https://github.com/kcat/openal-soft) 1.23.1 (via `Silk.NET.OpenAL.Soft.Native`) | [LGPL-2.0-or-later](https://licenses.nuget.org/LGPL-2.0-or-later) | A native shared library (`soft_oal.dll` / `libopenal.so` / `libopenal.dylib`) placed next to the app and loaded dynamically at run time. It is not statically linked or modified, so users can replace it with their own build. Its source code is available at the link. |
+| [NVorbis](https://github.com/NVorbis/NVorbis) 0.10.5 | [MIT](https://github.com/NVorbis/NVorbis/blob/master/LICENSE) | Managed Ogg Vorbis decoder. |
+| [Silk.NET](https://github.com/dotnet/Silk.NET) `Silk.NET.OpenAL`, `Silk.NET.OpenAL.Extensions.Enumeration` 2.22.0 | [MIT](https://licenses.nuget.org/MIT) | Managed OpenAL bindings. |
+
+If you distribute the client, keep these notices with it and do not statically link OpenAL Soft.
 
 ## Licensing
 

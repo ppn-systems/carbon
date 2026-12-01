@@ -356,7 +356,6 @@ PACK = {
     "sfx/combat/swing_sword_1.ogg": "Weapons/Melee/sfx_wpn_sword1.wav",
     "sfx/combat/swing_sword_2.ogg": "Weapons/Melee/sfx_wpn_sword2.wav",
     "sfx/combat/swing_sword_3.ogg": "Weapons/Melee/sfx_wpn_sword3.wav",
-    "sfx/combat/swing_dagger.ogg": "Weapons/Melee/sfx_wpn_dagger.wav",
     "sfx/combat/punch_1.ogg": "Weapons/Melee/sfx_wpn_punch1.wav",
     "sfx/combat/punch_2.ogg": "Weapons/Melee/sfx_wpn_punch2.wav",
     "sfx/combat/punch_3.ogg": "Weapons/Melee/sfx_wpn_punch3.wav",
@@ -505,6 +504,7 @@ def main():
         f.write(f"  Juhani Junkala - 5 Chiptunes (Action) - {CC0} - {RETRO_URL}\n")
         f.write(f"  Juhani Junkala - 4 Chiptunes (Adventure) - {CC0} - {ADVENTURE_URL}\n")
         f.write(f"  original, Carbon - procedural sounds synthesized by tools/audio/build_audio_assets.py - {CC0}\n\n")
+        f.write("Runtime libraries (not audio assets): OpenAL Soft (LGPL-2.0-or-later, dynamically loaded, replaceable), NVorbis (MIT), Silk.NET OpenAL bindings (MIT). See docs/audio.md.\n\n")
         f.write("Files (path | author | source | license | note)\n")
         for dst, author, url, lic, note in sorted(credits):
             f.write(f"{dst} | {author} | {url} | {lic} | {note}\n")

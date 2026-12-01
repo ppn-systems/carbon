@@ -276,7 +276,7 @@ public sealed class AudioEngine : IDisposable
             return default;
         }
 
-        if (!_cooldowns.TryStart(cue.Index, cue.CooldownSeconds, _clock))
+        if (!_cooldowns.IsReady(cue.Index, cue.CooldownSeconds, _clock))
         {
             return default;
         }
@@ -286,6 +286,8 @@ public sealed class AudioEngine : IDisposable
         {
             return default;
         }
+
+        _cooldowns.Record(cue.Index, _clock);
 
         if (evicted)
         {

@@ -24,17 +24,31 @@ public sealed class CueCooldowns
     /// <returns><see langword="true"/> when the cue may start now.</returns>
     public bool TryStart(int cueIndex, float cooldownSeconds, double now)
     {
-        if ((uint)cueIndex >= (uint)_lastStart.Length)
+        if (!this.IsReady(cueIndex, cooldownSeconds, now))
         {
             return false;
         }
 
-        if (cooldownSeconds > 0f && now - _lastStart[cueIndex] < cooldownSeconds)
-        {
-            return false;
-        }
-
-        _lastStart[cueIndex] = now;
+        this.Record(cueIndex, now);
         return true;
+    }
+
+    /// <summary>Checks the cooldown without recording a start.</summary>
+    /// <param name="cueIndex">Cue index.</param>
+    /// <param name="cooldownSeconds">Minimum seconds between starts.</param>
+    /// <param name="now">Current audio clock in seconds.</param>
+    /// <returns><see langword="true"/> when the cue may start now.</returns>
+    public bool IsReady(int cueIndex, float cooldownSeconds, double now) =>
+        (uint)cueIndex < (uint)_lastStart.Length && (cooldownSeconds <= 0f || now - _lastStart[cueIndex] >= cooldownSeconds);
+
+    /// <summary>Records that the cue started at <paramref name="now"/>.</summary>
+    /// <param name="cueIndex">Cue index.</param>
+    /// <param name="now">Current audio clock in seconds.</param>
+    public void Record(int cueIndex, double now)
+    {
+        if ((uint)cueIndex < (uint)_lastStart.Length)
+        {
+            _lastStart[cueIndex] = now;
+        }
     }
 }

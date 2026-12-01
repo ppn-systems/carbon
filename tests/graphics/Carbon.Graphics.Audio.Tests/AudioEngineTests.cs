@@ -108,6 +108,24 @@ public sealed class AudioEngineTests
     }
 
     [Fact]
+    public void Play_RefusedByFullPool_DoesNotSpendCooldown()
+    {
+        using FakeAudioBackend backend = new();
+        AudioCatalog catalog = new(
+        [
+            Cue("high", priority: 90),
+            new AudioCue { Id = "spam", Files = Files("spam.ogg"), Priority = 10, CooldownSeconds = 1f, MaxInstances = 8 },
+        ]);
+        using AudioEngine engine = new(backend, catalog, new FakeAssetSource(), voiceCapacity: 1);
+        engine.LoadClips();
+        AudioVoiceHandle high = engine.Play("high");
+
+        engine.Play("spam").IsAssigned.Should().BeFalse("the only voice outranks it");
+        engine.Stop(high);
+        engine.Play("spam").IsAssigned.Should().BeTrue("a refused start must not burn the cooldown");
+    }
+
+    [Fact]
     public void Update_FinishedOneShotIsReleased_LoopStaysUntilStopped()
     {
         using FakeAudioBackend backend = new();

@@ -7,6 +7,8 @@ Sources
   Juhani Junkala - 4 Chiptunes (Adventure) - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/4-chiptunes-adventure
   Carbon - procedural sounds synthesized by tools/audio/build_audio_assets.py - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
 
+Runtime libraries (not audio assets): OpenAL Soft (LGPL-2.0-or-later, dynamically loaded, replaceable), NVorbis (MIT), Silk.NET OpenAL bindings (MIT). See docs/audio.md.
+
 Files (path | author | source | license | note)
 ambience/beach.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/desert.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
@@ -70,7 +72,6 @@ sfx/combat/skill_nature.ogg | Juhani Junkala | https://opengameart.org/content/5
 sfx/combat/skill_shadow.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_sound_depressurizing.wav
 sfx/combat/staff_cast_1.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_wpn_laser3.wav
 sfx/combat/staff_cast_2.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_wpn_laser5.wav
-sfx/combat/swing_dagger.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_wpn_dagger.wav
 sfx/combat/swing_heavy_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/combat/swing_heavy_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/combat/swing_heavy_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized

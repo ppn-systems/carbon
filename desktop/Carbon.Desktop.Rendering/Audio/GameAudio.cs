@@ -96,12 +96,9 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         if (!string.Equals(settings.AudioDevice, _device, StringComparison.Ordinal))
         {
             _device = settings.AudioDevice;
-            if (this.Engine.IsAvailable)
-            {
 #pragma warning disable CA2000 // ReplaceBackend takes ownership of the new backend.
-                this.Engine.ReplaceBackend(OpenBackend(_device, _logger));
+            this.Engine.ReplaceBackend(OpenBackend(_device, _logger));
 #pragma warning restore CA2000
-            }
         }
     }
 
