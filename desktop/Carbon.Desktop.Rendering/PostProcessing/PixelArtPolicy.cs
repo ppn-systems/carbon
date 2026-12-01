@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Globalization;
 
 namespace Carbon.Desktop.Rendering.PostProcessing;
 
@@ -63,7 +64,7 @@ public static class PixelArtPolicy
     /// <summary>Gets the setting text for a scale choice.</summary>
     /// <param name="choice">The scale (<see langword="null"/> = auto).</param>
     /// <returns><c>auto</c>, <c>2</c>, <c>3</c> or <c>4</c>.</returns>
-    public static string ToSettingValue(int? choice) => choice is { } scale ? scale.ToString(System.Globalization.CultureInfo.InvariantCulture) : "auto";
+    public static string ToSettingValue(int? choice) => choice is { } scale ? scale.ToString(CultureInfo.InvariantCulture) : "auto";
 
     /// <summary>Gets the size of the low-resolution scene target for a viewport: each side divided by the scale, at least 1.</summary>
     /// <param name="viewportWidth">Viewport width in pixels.</param>

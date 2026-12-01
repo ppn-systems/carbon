@@ -79,6 +79,76 @@ public sealed class PixelArtModeTests
         }
     }
 
+    [Fact]
+    public void UiSettings_FileWithoutPixelKeys_LoadsDefaults()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
+        try
+        {
+            File.WriteAllText(path, "[display]\nshow_minimap = true\n");
+
+            UiSettings loaded = UiSettings.LoadOrDefault(path);
+            loaded.PixelArtMode.Should().BeTrue();
+            loaded.PixelScaleChoice.Should().BeNull();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void UiSettings_UnknownPixelScale_FallsBackToAuto()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
+        try
+        {
+            File.WriteAllText(path, "[display]\npixel_scale = 7\n");
+
+            UiSettings.LoadOrDefault(path).PixelScaleChoice.Should().BeNull();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData("auto", true, null)]
+    [InlineData("2", true, 2)]
+    [InlineData("3", true, 3)]
+    [InlineData("4", true, 4)]
+    [InlineData(" 4 ", true, 4)]
+    [InlineData("5", false, null)]
+    [InlineData("garbage", false, null)]
+    [InlineData(null, false, null)]
+    public void TryParseScale_ParsesKnownValues(string? text, bool ok, int? expected)
+    {
+        PixelArtPolicy.TryParseScale(text, out int? choice).Should().Be(ok);
+        choice.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Resolve_Enabled_UsesAutoOrChoice()
+    {
+        PixelArtPolicy.Resolve(enabled: true, choice: null, windowHeight: 1080).Should().Be(PixelArtPolicy.AutoScale(1080));
+        PixelArtPolicy.Resolve(enabled: true, choice: 4, windowHeight: 1080).Should().Be(4);
+    }
+
+    [Fact]
+    public void NextPixelScaleChoice_CyclesAuto234()
+    {
+        int? choice = null;
+        int?[] seen = new int?[4];
+        for (int i = 0; i < seen.Length; i++)
+        {
+            choice = SettingsModalWidget.NextPixelScaleChoice(choice);
+            seen[i] = choice;
+        }
+
+        seen.Should().Equal(2, 3, 4, null);
+    }
+
     [Theory]
     [InlineData(3, 1.95f)]
     [InlineData(2, 0.75f)]

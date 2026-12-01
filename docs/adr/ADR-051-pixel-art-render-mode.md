@@ -33,8 +33,9 @@ pixel look without leaving the vector pipeline and without adding PNG assets.
   construction and wading outlines all keep at least one low-res pixel. No static state is used.
 - **D4 — Off means unchanged.** With `PixelArtMode = false`, or with the Low preset (which has no offscreen target), the
   scale is 1. The targets, filters, dither and camera are then exactly the ADR-041 behaviour.
-- **D5 — Settings (amended 2026-12-01).** The toggle and scale option are restored per owner request (reverting the earlier removal). `settings.ini` gains `[display] pixel_art = true|false` and `pixel_scale = auto|2|3|4`. The Options
-  page gets a Pixel art toggle tile.
+- **D5 — Settings (amended 2026-12-01).** The toggle and scale option are restored per owner request (reverting the
+  earlier removal). `settings.ini` gains `[display] pixel_art = true|false` and `pixel_scale = auto|2|3|4`. The Options
+  page gets a Pixel Art toggle tile and a Pixel Scale tile that cycles Auto, 2, 3, 4.
 
 ## Consequences
 
