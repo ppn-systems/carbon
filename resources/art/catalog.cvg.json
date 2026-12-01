@@ -1400,6 +1400,278 @@
       "tier": 5,
       "accentColor": "#FACC15",
       "file": "items/tempest_plume.cvg.json"
+    },
+    {
+      "itemId": 300,
+      "id": "resin_salve",
+      "displayName": "Resin Salve",
+      "tier": 2,
+      "accentColor": "#F59E0B",
+      "file": "items/resin_salve.cvg.json"
+    },
+    {
+      "itemId": 301,
+      "id": "venom_draught",
+      "displayName": "Venom Draught",
+      "tier": 2,
+      "accentColor": "#84CC16",
+      "file": "items/venom_draught.cvg.json"
+    },
+    {
+      "itemId": 302,
+      "id": "silk_bandage",
+      "displayName": "Silk Bandage",
+      "tier": 1,
+      "accentColor": "#F9A8D4",
+      "file": "items/silk_bandage.cvg.json"
+    },
+    {
+      "itemId": 303,
+      "id": "ember_tonic",
+      "displayName": "Ember Tonic",
+      "tier": 4,
+      "accentColor": "#F97316",
+      "file": "items/ember_tonic.cvg.json"
+    },
+    {
+      "itemId": 304,
+      "id": "tuskbone_ring",
+      "displayName": "Tuskbone Ring",
+      "tier": 2,
+      "accentColor": "#E6DCC2",
+      "file": "items/tuskbone_ring.cvg.json"
+    },
+    {
+      "itemId": 305,
+      "id": "mothwing_pendant",
+      "displayName": "Mothwing Pendant",
+      "tier": 2,
+      "accentColor": "#C4B5FD",
+      "file": "items/mothwing_pendant.cvg.json"
+    },
+    {
+      "itemId": 306,
+      "id": "venomfang_ring",
+      "displayName": "Venomfang Ring",
+      "tier": 3,
+      "accentColor": "#84CC16",
+      "file": "items/venomfang_ring.cvg.json"
+    },
+    {
+      "itemId": 307,
+      "id": "heartwood_charm",
+      "displayName": "Heartwood Charm",
+      "tier": 3,
+      "accentColor": "#D97706",
+      "file": "items/heartwood_charm.cvg.json"
+    },
+    {
+      "itemId": 308,
+      "id": "shadeclaw_ring",
+      "displayName": "Shadeclaw Ring",
+      "tier": 4,
+      "accentColor": "#A78BFA",
+      "file": "items/shadeclaw_ring.cvg.json"
+    },
+    {
+      "itemId": 309,
+      "id": "carapace_signet",
+      "displayName": "Carapace Signet",
+      "tier": 5,
+      "accentColor": "#F59E0B",
+      "file": "items/carapace_signet.cvg.json"
+    },
+    {
+      "itemId": 310,
+      "id": "cinderheart_amulet",
+      "displayName": "Cinderheart Amulet",
+      "tier": 5,
+      "accentColor": "#EF4444",
+      "file": "items/cinderheart_amulet.cvg.json"
+    },
+    {
+      "itemId": 311,
+      "id": "stormeye_pendant",
+      "displayName": "Stormeye Pendant",
+      "tier": 6,
+      "accentColor": "#38BDF8",
+      "file": "items/stormeye_pendant.cvg.json"
+    },
+    {
+      "itemId": 312,
+      "id": "crystal_leggings",
+      "displayName": "Crystal Leggings",
+      "tier": 3,
+      "accentColor": "#22D3EE",
+      "file": "items/crystal_leggings.cvg.json"
+    },
+    {
+      "itemId": 313,
+      "id": "crystal_treads",
+      "displayName": "Crystal Treads",
+      "tier": 3,
+      "accentColor": "#22D3EE",
+      "file": "items/crystal_treads.cvg.json"
+    },
+    {
+      "itemId": 314,
+      "id": "wildhide_hood",
+      "displayName": "Wildhide Hood",
+      "tier": 4,
+      "accentColor": "#A3E635",
+      "file": "items/wildhide_hood.cvg.json"
+    },
+    {
+      "itemId": 315,
+      "id": "wildhide_jerkin",
+      "displayName": "Wildhide Jerkin",
+      "tier": 4,
+      "accentColor": "#A3E635",
+      "file": "items/wildhide_jerkin.cvg.json"
+    },
+    {
+      "itemId": 316,
+      "id": "wildhide_leggings",
+      "displayName": "Wildhide Leggings",
+      "tier": 4,
+      "accentColor": "#A3E635",
+      "file": "items/wildhide_leggings.cvg.json"
+    },
+    {
+      "itemId": 317,
+      "id": "wildhide_boots",
+      "displayName": "Wildhide Boots",
+      "tier": 4,
+      "accentColor": "#A3E635",
+      "file": "items/wildhide_boots.cvg.json"
+    },
+    {
+      "itemId": 318,
+      "id": "chitin_warhelm",
+      "displayName": "Chitin Warhelm",
+      "tier": 5,
+      "accentColor": "#F59E0B",
+      "file": "items/chitin_warhelm.cvg.json"
+    },
+    {
+      "itemId": 319,
+      "id": "chitin_cuirass",
+      "displayName": "Chitin Cuirass",
+      "tier": 5,
+      "accentColor": "#F59E0B",
+      "file": "items/chitin_cuirass.cvg.json"
+    },
+    {
+      "itemId": 320,
+      "id": "chitin_greaves",
+      "displayName": "Chitin Greaves",
+      "tier": 5,
+      "accentColor": "#F59E0B",
+      "file": "items/chitin_greaves.cvg.json"
+    },
+    {
+      "itemId": 321,
+      "id": "chitin_sabatons",
+      "displayName": "Chitin Sabatons",
+      "tier": 5,
+      "accentColor": "#F59E0B",
+      "file": "items/chitin_sabatons.cvg.json"
+    },
+    {
+      "itemId": 322,
+      "id": "stormscale_circlet",
+      "displayName": "Stormscale Circlet",
+      "tier": 6,
+      "accentColor": "#38BDF8",
+      "file": "items/stormscale_circlet.cvg.json"
+    },
+    {
+      "itemId": 323,
+      "id": "stormscale_mantle",
+      "displayName": "Stormscale Mantle",
+      "tier": 6,
+      "accentColor": "#38BDF8",
+      "file": "items/stormscale_mantle.cvg.json"
+    },
+    {
+      "itemId": 324,
+      "id": "stormscale_legguards",
+      "displayName": "Stormscale Legguards",
+      "tier": 6,
+      "accentColor": "#38BDF8",
+      "file": "items/stormscale_legguards.cvg.json"
+    },
+    {
+      "itemId": 325,
+      "id": "stormscale_striders",
+      "displayName": "Stormscale Striders",
+      "tier": 6,
+      "accentColor": "#38BDF8",
+      "file": "items/stormscale_striders.cvg.json"
+    },
+    {
+      "itemId": 326,
+      "id": "emberite_saber",
+      "displayName": "Emberite Saber",
+      "tier": 5,
+      "accentColor": "#F97316",
+      "file": "items/emberite_saber.cvg.json"
+    },
+    {
+      "itemId": 327,
+      "id": "chitin_war_axe",
+      "displayName": "Chitin War Axe",
+      "tier": 5,
+      "accentColor": "#F59E0B",
+      "file": "items/chitin_war_axe.cvg.json"
+    },
+    {
+      "itemId": 328,
+      "id": "heartwood_longbow",
+      "displayName": "Heartwood Longbow",
+      "tier": 5,
+      "accentColor": "#D97706",
+      "file": "items/heartwood_longbow.cvg.json"
+    },
+    {
+      "itemId": 329,
+      "id": "amberroot_staff",
+      "displayName": "Amberroot Staff",
+      "tier": 5,
+      "accentColor": "#F59E0B",
+      "file": "items/amberroot_staff.cvg.json"
+    },
+    {
+      "itemId": 330,
+      "id": "starfall_greatsword",
+      "displayName": "Starfall Greatsword",
+      "tier": 6,
+      "accentColor": "#A5B4FC",
+      "file": "items/starfall_greatsword.cvg.json"
+    },
+    {
+      "itemId": 331,
+      "id": "tempest_cleaver",
+      "displayName": "Tempest Cleaver",
+      "tier": 6,
+      "accentColor": "#38BDF8",
+      "file": "items/tempest_cleaver.cvg.json"
+    },
+    {
+      "itemId": 332,
+      "id": "stormcaller_bow",
+      "displayName": "Stormcaller Bow",
+      "tier": 6,
+      "accentColor": "#38BDF8",
+      "file": "items/stormcaller_bow.cvg.json"
+    },
+    {
+      "itemId": 333,
+      "id": "stormscale_scepter",
+      "displayName": "Stormscale Scepter",
+      "tier": 6,
+      "accentColor": "#38BDF8",
+      "file": "items/stormscale_scepter.cvg.json"
     }
   ],
   "props": [

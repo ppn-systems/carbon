@@ -159,7 +159,7 @@
         "maxLevel": 74,
         "weapon": "ember_blade",
         "strikesPerKill": 2,
-        "recipes": ["ember_blade", "crystal_robe", "arcane_pie", "greater_health_potion"],
+        "recipes": ["ember_blade", "ember_tonic", "arcane_pie", "greater_health_potion"],
         "consumables": [
           { "item": "arcane_pie", "perHour": 3 },
           { "item": "stew", "perHour": 2 }

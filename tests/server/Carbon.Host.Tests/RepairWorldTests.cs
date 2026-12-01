@@ -36,8 +36,8 @@ namespace Carbon.Host.Tests;
 /// <summary>
 /// Repair through the authoritative world (ADR-028): the server checks the venue, tier, materials and fee, spends them
 /// atomically on the tick, changes only the selected item and persists it. Values are pinned by hand from the shipped
-/// <c>repair.json</c>: a half-worn iron chestplate (130/260, tier 2, uncommon, 180 base) takes 5 steps, 2 iron ingots
-/// and a 27 gold blacksmith fee.
+/// <c>repair.json</c>: a half-worn iron chestplate (130/260, tier 2, uncommon, 800 base) takes 5 steps, 2 iron ingots
+/// and a 120 gold blacksmith fee.
 /// </summary>
 public sealed class RepairWorldTests
 {
@@ -67,11 +67,11 @@ public sealed class RepairWorldTests
             before.Where(s => s.SlotIndex is not Chest and not IngotSlot),
             "only the selected item and the spent materials change (the worn sword and the spare chestplate are untouched)");
         f.World.TryGetWalletBalances(Conn, out long gold, out _).Should().BeTrue();
-        gold.Should().Be(1_000 - 27);
+        gold.Should().Be(1_000 - 120);
 
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         CharacterRecord? stored = await f.Characters.FindByIdAsync(record.Id).ConfigureAwait(true);
-        stored!.Gold.Should().Be(973);
+        stored!.Gold.Should().Be(880);
         InventoryContainer reloaded = new(PlayerInventoryLayout.TotalCapacity);
         InventoryBinaryCodec.TryDeserializeInto(stored.InventoryBlob, reloaded).Should().BeTrue();
         reloaded.GetSlot(Chest).Durability.Should().Be(260f);
@@ -88,7 +88,7 @@ public sealed class RepairWorldTests
         WorldMutationOutcome outcome = f.World.TryRepairItem(Conn, Chest, (ushort)f.Chestplate, 5, RepairVenue.Blacksmith);
 
         outcome.Status.Should().Be(OpStatus.Ok);
-        f.Sink.WalletSyncs.Should().ContainSingle(w => w.ConnectionId == Conn && w.Gold == 1_000 - 27,
+        f.Sink.WalletSyncs.Should().ContainSingle(w => w.ConnectionId == Conn && w.Gold == 1_000 - 120,
             "a non-tick repair must dispatch the wallet sync immediately instead of leaving it in _outbound.Pending");
 
         f.World.StepFixedTick();

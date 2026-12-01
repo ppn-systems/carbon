@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "itemId": 311,
+  "id": "stormeye_pendant",
+  "displayName": "Stormeye Pendant",
+  "tier": 6,
+  "categoryLabel": "Accessory",
+  "accentColor": "#38BDF8",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -3.95,
+      "rx": 5.2,
+      "ry": 5.2,
+      "thickness": 1.0,
+      "color": "#CBD5E1"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.0,
+      "y": -7.35,
+      "x2": -1.8,
+      "y2": -8.75,
+      "thickness": 0.6,
+      "color": "#F2F5F8"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -1.55
+        ],
+        [
+          6.4,
+          2.65
+        ],
+        [
+          6.4,
+          5.45
+        ],
+        [
+          0.0,
+          9.65
+        ],
+        [
+          -6.4,
+          5.45
+        ],
+        [
+          -6.4,
+          2.65
+        ]
+      ],
+      "color": "#1E3A8A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.14,
+          2.42
+        ],
+        [
+          5.9,
+          2.92
+        ],
+        [
+          5.9,
+          5.18
+        ],
+        [
+          0.0,
+          9.05
+        ],
+        [
+          -1.98,
+          7.75
+        ]
+      ],
+      "color": "#0F1D45"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -0.95
+        ],
+        [
+          2.45,
+          0.66
+        ],
+        [
+          -4.66,
+          5.99
+        ],
+        [
+          -5.9,
+          5.18
+        ],
+        [
+          -5.9,
+          2.92
+        ]
+      ],
+      "color": "#4F73D9"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          0.58
+        ],
+        [
+          3.97,
+          3.18
+        ],
+        [
+          3.97,
+          4.92
+        ],
+        [
+          0.0,
+          7.52
+        ],
+        [
+          -3.97,
+          4.92
+        ],
+        [
+          -3.97,
+          3.18
+        ]
+      ],
+      "color": "#38BDF8",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3.08,
+          3.07
+        ],
+        [
+          3.57,
+          3.4
+        ],
+        [
+          3.57,
+          4.7
+        ],
+        [
+          0.0,
+          7.04
+        ],
+        [
+          -1.18,
+          6.27
+        ]
+      ],
+      "color": "#0678AB"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          1.06
+        ],
+        [
+          1.75,
+          2.2
+        ],
+        [
+          -2.51,
+          5.4
+        ],
+        [
+          -3.57,
+          4.7
+        ],
+        [
+          -3.57,
+          3.4
+        ]
+      ],
+      "color": "#B3E6FC"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.3,
+      "y": 2.65,
+      "rx": 0.55,
+      "ry": 0.55,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -1.65,
+      "rx": 0.8,
+      "ry": 0.8,
+      "color": "#FDE047",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    }
+  ]
+}

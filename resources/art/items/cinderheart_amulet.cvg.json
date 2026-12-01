@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "itemId": 310,
+  "id": "cinderheart_amulet",
+  "displayName": "Cinderheart Amulet",
+  "tier": 5,
+  "categoryLabel": "Accessory",
+  "accentColor": "#EF4444",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -3.95,
+      "rx": 5.2,
+      "ry": 5.2,
+      "thickness": 1.0,
+      "color": "#E7B022"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.0,
+      "y": -7.35,
+      "x2": -1.8,
+      "y2": -8.75,
+      "thickness": 0.6,
+      "color": "#F8EAC3"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -2.55
+        ],
+        [
+          5.6,
+          1.85
+        ],
+        [
+          4.6,
+          7.05
+        ],
+        [
+          0.0,
+          9.65
+        ],
+        [
+          -4.6,
+          7.05
+        ],
+        [
+          -5.6,
+          1.85
+        ]
+      ],
+      "color": "#7F1D1D",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.95,
+          2.61
+        ],
+        [
+          4.15,
+          6.73
+        ],
+        [
+          -0.0,
+          9.08
+        ],
+        [
+          -2.1,
+          7.89
+        ]
+      ],
+      "color": "#400E0E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -1.91
+        ],
+        [
+          2.76,
+          0.25
+        ],
+        [
+          -4.37,
+          5.6
+        ],
+        [
+          -5.05,
+          2.05
+        ]
+      ],
+      "color": "#D54747"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -0.04
+        ],
+        [
+          3.47,
+          2.69
+        ],
+        [
+          2.85,
+          5.91
+        ],
+        [
+          0.0,
+          7.52
+        ],
+        [
+          -2.85,
+          5.91
+        ],
+        [
+          -3.47,
+          2.69
+        ]
+      ],
+      "color": "#F97316",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.97,
+          3.18
+        ],
+        [
+          2.49,
+          5.65
+        ],
+        [
+          0.0,
+          7.06
+        ],
+        [
+          -1.26,
+          6.35
+        ]
+      ],
+      "color": "#8C3B04"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          0.47
+        ],
+        [
+          1.93,
+          1.98
+        ],
+        [
+          -2.55,
+          5.35
+        ],
+        [
+          -3.03,
+          2.85
+        ]
+      ],
+      "color": "#FCBE92"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.3,
+      "y": 2.65,
+      "rx": 0.55,
+      "ry": 0.55,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -1.65,
+      "rx": 0.8,
+      "ry": 0.8,
+      "color": "#FDE047",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    }
+  ]
+}

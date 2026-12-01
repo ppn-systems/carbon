@@ -251,11 +251,23 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 2
+          "qty": 6
         },
         {
           "item": "cloth",
-          "qty": 1
+          "qty": 4
+        },
+        {
+          "item": "boar_hide",
+          "qty": 6
+        },
+        {
+          "item": "bone_shard",
+          "qty": 2
+        },
+        {
+          "item": "slime_core",
+          "qty": 3
         }
       ],
       "outputs": [
@@ -275,11 +287,23 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 4
+          "qty": 10
         },
         {
           "item": "cloth",
-          "qty": 2
+          "qty": 6
+        },
+        {
+          "item": "boar_hide",
+          "qty": 10
+        },
+        {
+          "item": "bone_shard",
+          "qty": 4
+        },
+        {
+          "item": "slime_core",
+          "qty": 4
         }
       ],
       "outputs": [
@@ -299,11 +323,23 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 3
+          "qty": 8
         },
         {
           "item": "cloth",
-          "qty": 2
+          "qty": 5
+        },
+        {
+          "item": "boar_hide",
+          "qty": 8
+        },
+        {
+          "item": "bone_shard",
+          "qty": 3
+        },
+        {
+          "item": "slime_core",
+          "qty": 3
         }
       ],
       "outputs": [
@@ -323,11 +359,27 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 2
+          "qty": 6
+        },
+        {
+          "item": "wolf_pelt",
+          "qty": 4
         },
         {
           "item": "rope",
-          "qty": 1
+          "qty": 2
+        },
+        {
+          "item": "boar_hide",
+          "qty": 6
+        },
+        {
+          "item": "bone_shard",
+          "qty": 2
+        },
+        {
+          "item": "slime_core",
+          "qty": 3
         }
       ],
       "outputs": [
@@ -538,11 +590,19 @@
       "ingredients": [
         {
           "item": "iron_ingot",
-          "qty": 4
+          "qty": 6
         },
         {
           "item": "leather",
-          "qty": 1
+          "qty": 3
+        },
+        {
+          "item": "wolf_fang",
+          "qty": 6
+        },
+        {
+          "item": "slime_core",
+          "qty": 2
         }
       ],
       "outputs": [
@@ -562,15 +622,27 @@
       "ingredients": [
         {
           "item": "iron_ingot",
-          "qty": 6
+          "qty": 10
         },
         {
           "item": "iron_nails",
-          "qty": 4
+          "qty": 6
         },
         {
           "item": "leather",
-          "qty": 2
+          "qty": 5
+        },
+        {
+          "item": "wolf_fang",
+          "qty": 10
+        },
+        {
+          "item": "slime_core",
+          "qty": 4
+        },
+        {
+          "item": "forge_ward_scroll",
+          "qty": 1
         }
       ],
       "outputs": [
@@ -590,15 +662,23 @@
       "ingredients": [
         {
           "item": "iron_ingot",
-          "qty": 4
+          "qty": 8
         },
         {
           "item": "iron_nails",
-          "qty": 4
+          "qty": 5
         },
         {
           "item": "leather",
-          "qty": 2
+          "qty": 4
+        },
+        {
+          "item": "wolf_fang",
+          "qty": 8
+        },
+        {
+          "item": "slime_core",
+          "qty": 4
         }
       ],
       "outputs": [
@@ -618,11 +698,19 @@
       "ingredients": [
         {
           "item": "iron_ingot",
-          "qty": 3
+          "qty": 5
         },
         {
           "item": "leather",
-          "qty": 1
+          "qty": 3
+        },
+        {
+          "item": "wolf_fang",
+          "qty": 6
+        },
+        {
+          "item": "slime_core",
+          "qty": 2
         }
       ],
       "outputs": [
@@ -1038,27 +1126,27 @@
       "ingredients": [
         {
           "item": "demon_horn",
-          "qty": 3
+          "qty": 12
         },
         {
           "item": "ember_shard",
-          "qty": 6
+          "qty": 20
         },
         {
           "item": "rough_gem",
-          "qty": 2
+          "qty": 10
         },
         {
           "item": "mana_crystal",
-          "qty": 6
+          "qty": 20
         },
         {
           "item": "ash_essence",
-          "qty": 4
+          "qty": 20
         },
         {
           "item": "stone_core",
-          "qty": 2
+          "qty": 20
         },
         {
           "item": "rootwarden_heart",
@@ -1082,11 +1170,23 @@
       "ingredients": [
         {
           "item": "mana_crystal",
-          "qty": 4
+          "qty": 8
         },
         {
           "item": "steel_ingot",
-          "qty": 2
+          "qty": 3
+        },
+        {
+          "item": "silk_thread",
+          "qty": 6
+        },
+        {
+          "item": "stone_core",
+          "qty": 10
+        },
+        {
+          "item": "rough_gem",
+          "qty": 3
         }
       ],
       "outputs": [
@@ -1106,15 +1206,27 @@
       "ingredients": [
         {
           "item": "mana_crystal",
-          "qty": 5
+          "qty": 10
         },
         {
           "item": "cloth",
-          "qty": 4
+          "qty": 8
         },
         {
           "item": "ectoplasm",
-          "qty": 2
+          "qty": 6
+        },
+        {
+          "item": "silk_thread",
+          "qty": 8
+        },
+        {
+          "item": "stone_core",
+          "qty": 16
+        },
+        {
+          "item": "rough_gem",
+          "qty": 5
         }
       ],
       "outputs": [
@@ -1158,19 +1270,27 @@
       "ingredients": [
         {
           "item": "mana_crystal",
-          "qty": 5
+          "qty": 10
         },
         {
           "item": "steel_ingot",
-          "qty": 2
+          "qty": 3
         },
         {
           "item": "ectoplasm",
-          "qty": 2
+          "qty": 6
         },
         {
           "item": "wood_plank",
-          "qty": 2
+          "qty": 4
+        },
+        {
+          "item": "stone_core",
+          "qty": 10
+        },
+        {
+          "item": "rough_gem",
+          "qty": 3
         }
       ],
       "outputs": [
@@ -1851,6 +1971,1350 @@
       "outputs": [
         {
           "item": "reroll_scroll",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 91,
+      "code": "resin_salve",
+      "station": "alchemy",
+      "unlockLevel": 20,
+      "skill": "alchemy",
+      "skillLevel": 14,
+      "ingredients": [
+        {
+          "item": "amber_sap",
+          "qty": 1
+        },
+        {
+          "item": "heartwood",
+          "qty": 2
+        },
+        {
+          "item": "berry_herb",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "resin_salve",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 92,
+      "code": "venom_draught",
+      "station": "alchemy",
+      "unlockLevel": 24,
+      "skill": "alchemy",
+      "skillLevel": 16,
+      "ingredients": [
+        {
+          "item": "swamp_toxin",
+          "qty": 1
+        },
+        {
+          "item": "scorpion_venom",
+          "qty": 1
+        },
+        {
+          "item": "mana_tonic",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "venom_draught",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 93,
+      "code": "silk_bandage",
+      "station": "alchemy",
+      "unlockLevel": 10,
+      "skill": "alchemy",
+      "skillLevel": 6,
+      "ingredients": [
+        {
+          "item": "silk_thread",
+          "qty": 2
+        },
+        {
+          "item": "moth_dust",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "silk_bandage",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 94,
+      "code": "ember_tonic",
+      "station": "alchemy",
+      "unlockLevel": 50,
+      "skill": "alchemy",
+      "skillLevel": 36,
+      "ingredients": [
+        {
+          "item": "cinder_gland",
+          "qty": 1
+        },
+        {
+          "item": "ember_shard",
+          "qty": 2
+        },
+        {
+          "item": "greater_health_potion",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "ember_tonic",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 95,
+      "code": "tuskbone_ring",
+      "station": "alchemy",
+      "unlockLevel": 10,
+      "skill": "alchemy",
+      "skillLevel": 8,
+      "ingredients": [
+        {
+          "item": "boar_tusk",
+          "qty": 4
+        },
+        {
+          "item": "bone_shard",
+          "qty": 6
+        },
+        {
+          "item": "copper_ingot",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "tuskbone_ring",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 96,
+      "code": "mothwing_pendant",
+      "station": "alchemy",
+      "unlockLevel": 10,
+      "skill": "alchemy",
+      "skillLevel": 8,
+      "ingredients": [
+        {
+          "item": "moth_dust",
+          "qty": 8
+        },
+        {
+          "item": "silk_thread",
+          "qty": 4
+        },
+        {
+          "item": "copper_ingot",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "mothwing_pendant",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 97,
+      "code": "venomfang_ring",
+      "station": "alchemy",
+      "unlockLevel": 22,
+      "skill": "alchemy",
+      "skillLevel": 18,
+      "ingredients": [
+        {
+          "item": "scorpion_venom",
+          "qty": 4
+        },
+        {
+          "item": "wolf_fang",
+          "qty": 4
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "venomfang_ring",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 98,
+      "code": "heartwood_charm",
+      "station": "alchemy",
+      "unlockLevel": 22,
+      "skill": "alchemy",
+      "skillLevel": 18,
+      "ingredients": [
+        {
+          "item": "heartwood",
+          "qty": 6
+        },
+        {
+          "item": "amber_sap",
+          "qty": 3
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "heartwood_charm",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 99,
+      "code": "shadeclaw_ring",
+      "station": "alchemy",
+      "unlockLevel": 38,
+      "skill": "alchemy",
+      "skillLevel": 30,
+      "ingredients": [
+        {
+          "item": "panther_claw",
+          "qty": 6
+        },
+        {
+          "item": "swamp_toxin",
+          "qty": 4
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "shadeclaw_ring",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 100,
+      "code": "carapace_signet",
+      "station": "alchemy",
+      "unlockLevel": 58,
+      "skill": "alchemy",
+      "skillLevel": 44,
+      "ingredients": [
+        {
+          "item": "chitin_plate",
+          "qty": 10
+        },
+        {
+          "item": "stone_core",
+          "qty": 2
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 3
+        },
+        {
+          "item": "rough_gem",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "carapace_signet",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 101,
+      "code": "cinderheart_amulet",
+      "station": "alchemy",
+      "unlockLevel": 58,
+      "skill": "alchemy",
+      "skillLevel": 44,
+      "ingredients": [
+        {
+          "item": "cinder_gland",
+          "qty": 4
+        },
+        {
+          "item": "demon_ember",
+          "qty": 4
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 3
+        },
+        {
+          "item": "rough_gem",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "cinderheart_amulet",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 102,
+      "code": "stormeye_pendant",
+      "station": "alchemy",
+      "unlockLevel": 78,
+      "skill": "alchemy",
+      "skillLevel": 58,
+      "ingredients": [
+        {
+          "item": "harpy_talon",
+          "qty": 4
+        },
+        {
+          "item": "storm_feather",
+          "qty": 10
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 4
+        },
+        {
+          "item": "rough_gem",
+          "qty": 2
+        },
+        {
+          "item": "demon_horn",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stormeye_pendant",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 103,
+      "code": "crystal_leggings",
+      "station": "alchemy",
+      "unlockLevel": 24,
+      "skill": "alchemy",
+      "skillLevel": 20,
+      "ingredients": [
+        {
+          "item": "mana_crystal",
+          "qty": 10
+        },
+        {
+          "item": "silk_thread",
+          "qty": 8
+        },
+        {
+          "item": "moth_dust",
+          "qty": 10
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 5
+        },
+        {
+          "item": "stone_core",
+          "qty": 16
+        },
+        {
+          "item": "rough_gem",
+          "qty": 4
+        },
+        {
+          "item": "cloth",
+          "qty": 6
+        }
+      ],
+      "outputs": [
+        {
+          "item": "crystal_leggings",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 104,
+      "code": "crystal_treads",
+      "station": "alchemy",
+      "unlockLevel": 22,
+      "skill": "alchemy",
+      "skillLevel": 18,
+      "ingredients": [
+        {
+          "item": "mana_crystal",
+          "qty": 6
+        },
+        {
+          "item": "silk_thread",
+          "qty": 5
+        },
+        {
+          "item": "moth_dust",
+          "qty": 6
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 3
+        },
+        {
+          "item": "stone_core",
+          "qty": 10
+        },
+        {
+          "item": "rough_gem",
+          "qty": 2
+        },
+        {
+          "item": "leather",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "crystal_treads",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 105,
+      "code": "wildhide_hood",
+      "station": "workbench",
+      "unlockLevel": 36,
+      "skill": "tailoring",
+      "skillLevel": 26,
+      "ingredients": [
+        {
+          "item": "lurker_hide",
+          "qty": 14
+        },
+        {
+          "item": "shade_pelt",
+          "qty": 12
+        },
+        {
+          "item": "boar_hide",
+          "qty": 8
+        },
+        {
+          "item": "panther_claw",
+          "qty": 6
+        },
+        {
+          "item": "swamp_toxin",
+          "qty": 4
+        },
+        {
+          "item": "beast_pelt",
+          "qty": 6
+        },
+        {
+          "item": "boar_tusk",
+          "qty": 4
+        },
+        {
+          "item": "ash_essence",
+          "qty": 12
+        },
+        {
+          "item": "rough_gem",
+          "qty": 6
+        },
+        {
+          "item": "silverthorn_ingot",
+          "qty": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "wildhide_hood",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 106,
+      "code": "wildhide_jerkin",
+      "station": "workbench",
+      "unlockLevel": 40,
+      "skill": "tailoring",
+      "skillLevel": 30,
+      "ingredients": [
+        {
+          "item": "lurker_hide",
+          "qty": 24
+        },
+        {
+          "item": "shade_pelt",
+          "qty": 20
+        },
+        {
+          "item": "boar_hide",
+          "qty": 14
+        },
+        {
+          "item": "panther_claw",
+          "qty": 10
+        },
+        {
+          "item": "swamp_toxin",
+          "qty": 7
+        },
+        {
+          "item": "beast_pelt",
+          "qty": 10
+        },
+        {
+          "item": "boar_tusk",
+          "qty": 7
+        },
+        {
+          "item": "ash_essence",
+          "qty": 20
+        },
+        {
+          "item": "rough_gem",
+          "qty": 10
+        },
+        {
+          "item": "silverthorn_ingot",
+          "qty": 5
+        }
+      ],
+      "outputs": [
+        {
+          "item": "wildhide_jerkin",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 107,
+      "code": "wildhide_leggings",
+      "station": "workbench",
+      "unlockLevel": 38,
+      "skill": "tailoring",
+      "skillLevel": 28,
+      "ingredients": [
+        {
+          "item": "lurker_hide",
+          "qty": 18
+        },
+        {
+          "item": "shade_pelt",
+          "qty": 16
+        },
+        {
+          "item": "boar_hide",
+          "qty": 10
+        },
+        {
+          "item": "panther_claw",
+          "qty": 8
+        },
+        {
+          "item": "swamp_toxin",
+          "qty": 5
+        },
+        {
+          "item": "beast_pelt",
+          "qty": 8
+        },
+        {
+          "item": "boar_tusk",
+          "qty": 5
+        },
+        {
+          "item": "ash_essence",
+          "qty": 16
+        },
+        {
+          "item": "rough_gem",
+          "qty": 8
+        },
+        {
+          "item": "silverthorn_ingot",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "wildhide_leggings",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 108,
+      "code": "wildhide_boots",
+      "station": "workbench",
+      "unlockLevel": 36,
+      "skill": "tailoring",
+      "skillLevel": 26,
+      "ingredients": [
+        {
+          "item": "lurker_hide",
+          "qty": 11
+        },
+        {
+          "item": "shade_pelt",
+          "qty": 10
+        },
+        {
+          "item": "boar_hide",
+          "qty": 6
+        },
+        {
+          "item": "panther_claw",
+          "qty": 5
+        },
+        {
+          "item": "swamp_toxin",
+          "qty": 3
+        },
+        {
+          "item": "beast_pelt",
+          "qty": 5
+        },
+        {
+          "item": "boar_tusk",
+          "qty": 3
+        },
+        {
+          "item": "ash_essence",
+          "qty": 10
+        },
+        {
+          "item": "rough_gem",
+          "qty": 5
+        },
+        {
+          "item": "silverthorn_ingot",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "wildhide_boots",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 109,
+      "code": "chitin_warhelm",
+      "station": "forge",
+      "unlockLevel": 56,
+      "skill": "smithing",
+      "skillLevel": 42,
+      "ingredients": [
+        {
+          "item": "chitin_plate",
+          "qty": 24
+        },
+        {
+          "item": "heartwood",
+          "qty": 10
+        },
+        {
+          "item": "scorpion_venom",
+          "qty": 6
+        },
+        {
+          "item": "stone_core",
+          "qty": 30
+        },
+        {
+          "item": "emberite_ingot",
+          "qty": 24
+        },
+        {
+          "item": "rough_gem",
+          "qty": 24
+        },
+        {
+          "item": "ash_essence",
+          "qty": 20
+        }
+      ],
+      "outputs": [
+        {
+          "item": "chitin_warhelm",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 110,
+      "code": "chitin_cuirass",
+      "station": "forge",
+      "unlockLevel": 62,
+      "skill": "smithing",
+      "skillLevel": 48,
+      "ingredients": [
+        {
+          "item": "chitin_plate",
+          "qty": 41
+        },
+        {
+          "item": "heartwood",
+          "qty": 17
+        },
+        {
+          "item": "scorpion_venom",
+          "qty": 10
+        },
+        {
+          "item": "stone_core",
+          "qty": 51
+        },
+        {
+          "item": "emberite_ingot",
+          "qty": 41
+        },
+        {
+          "item": "rough_gem",
+          "qty": 41
+        },
+        {
+          "item": "ash_essence",
+          "qty": 34
+        }
+      ],
+      "outputs": [
+        {
+          "item": "chitin_cuirass",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 111,
+      "code": "chitin_greaves",
+      "station": "forge",
+      "unlockLevel": 58,
+      "skill": "smithing",
+      "skillLevel": 45,
+      "ingredients": [
+        {
+          "item": "chitin_plate",
+          "qty": 31
+        },
+        {
+          "item": "heartwood",
+          "qty": 13
+        },
+        {
+          "item": "scorpion_venom",
+          "qty": 8
+        },
+        {
+          "item": "stone_core",
+          "qty": 39
+        },
+        {
+          "item": "emberite_ingot",
+          "qty": 31
+        },
+        {
+          "item": "rough_gem",
+          "qty": 31
+        },
+        {
+          "item": "ash_essence",
+          "qty": 26
+        }
+      ],
+      "outputs": [
+        {
+          "item": "chitin_greaves",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 112,
+      "code": "chitin_sabatons",
+      "station": "forge",
+      "unlockLevel": 56,
+      "skill": "smithing",
+      "skillLevel": 42,
+      "ingredients": [
+        {
+          "item": "chitin_plate",
+          "qty": 19
+        },
+        {
+          "item": "heartwood",
+          "qty": 8
+        },
+        {
+          "item": "scorpion_venom",
+          "qty": 5
+        },
+        {
+          "item": "stone_core",
+          "qty": 24
+        },
+        {
+          "item": "emberite_ingot",
+          "qty": 19
+        },
+        {
+          "item": "rough_gem",
+          "qty": 19
+        },
+        {
+          "item": "ash_essence",
+          "qty": 16
+        }
+      ],
+      "outputs": [
+        {
+          "item": "chitin_sabatons",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 113,
+      "code": "stormscale_circlet",
+      "station": "alchemy",
+      "unlockLevel": 76,
+      "skill": "alchemy",
+      "skillLevel": 55,
+      "ingredients": [
+        {
+          "item": "storm_feather",
+          "qty": 24
+        },
+        {
+          "item": "salamander_scale",
+          "qty": 14
+        },
+        {
+          "item": "harpy_talon",
+          "qty": 32
+        },
+        {
+          "item": "cinder_gland",
+          "qty": 24
+        },
+        {
+          "item": "demon_horn",
+          "qty": 24
+        },
+        {
+          "item": "starfall_ingot",
+          "qty": 20
+        },
+        {
+          "item": "rough_gem",
+          "qty": 8
+        },
+        {
+          "item": "tempest_plume",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stormscale_circlet",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 114,
+      "code": "stormscale_mantle",
+      "station": "alchemy",
+      "unlockLevel": 82,
+      "skill": "alchemy",
+      "skillLevel": 62,
+      "ingredients": [
+        {
+          "item": "storm_feather",
+          "qty": 41
+        },
+        {
+          "item": "salamander_scale",
+          "qty": 24
+        },
+        {
+          "item": "harpy_talon",
+          "qty": 54
+        },
+        {
+          "item": "cinder_gland",
+          "qty": 41
+        },
+        {
+          "item": "demon_horn",
+          "qty": 41
+        },
+        {
+          "item": "starfall_ingot",
+          "qty": 34
+        },
+        {
+          "item": "rough_gem",
+          "qty": 14
+        },
+        {
+          "item": "matriarch_gland",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stormscale_mantle",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 115,
+      "code": "stormscale_legguards",
+      "station": "alchemy",
+      "unlockLevel": 79,
+      "skill": "alchemy",
+      "skillLevel": 58,
+      "ingredients": [
+        {
+          "item": "storm_feather",
+          "qty": 31
+        },
+        {
+          "item": "salamander_scale",
+          "qty": 18
+        },
+        {
+          "item": "harpy_talon",
+          "qty": 42
+        },
+        {
+          "item": "cinder_gland",
+          "qty": 31
+        },
+        {
+          "item": "demon_horn",
+          "qty": 31
+        },
+        {
+          "item": "starfall_ingot",
+          "qty": 26
+        },
+        {
+          "item": "rough_gem",
+          "qty": 10
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stormscale_legguards",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 116,
+      "code": "stormscale_striders",
+      "station": "alchemy",
+      "unlockLevel": 76,
+      "skill": "alchemy",
+      "skillLevel": 55,
+      "ingredients": [
+        {
+          "item": "storm_feather",
+          "qty": 19
+        },
+        {
+          "item": "salamander_scale",
+          "qty": 11
+        },
+        {
+          "item": "harpy_talon",
+          "qty": 26
+        },
+        {
+          "item": "cinder_gland",
+          "qty": 19
+        },
+        {
+          "item": "demon_horn",
+          "qty": 19
+        },
+        {
+          "item": "starfall_ingot",
+          "qty": 16
+        },
+        {
+          "item": "rough_gem",
+          "qty": 6
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stormscale_striders",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 117,
+      "code": "emberite_saber",
+      "station": "forge",
+      "unlockLevel": 58,
+      "skill": "smithing",
+      "skillLevel": 45,
+      "ingredients": [
+        {
+          "item": "emberite_ingot",
+          "qty": 16
+        },
+        {
+          "item": "cinder_gland",
+          "qty": 60
+        },
+        {
+          "item": "salamander_scale",
+          "qty": 24
+        },
+        {
+          "item": "demon_ember",
+          "qty": 20
+        },
+        {
+          "item": "heartwood",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "emberite_saber",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 118,
+      "code": "chitin_war_axe",
+      "station": "forge",
+      "unlockLevel": 56,
+      "skill": "smithing",
+      "skillLevel": 43,
+      "ingredients": [
+        {
+          "item": "emberite_ingot",
+          "qty": 16
+        },
+        {
+          "item": "chitin_plate",
+          "qty": 24
+        },
+        {
+          "item": "scorpion_venom",
+          "qty": 8
+        },
+        {
+          "item": "heartwood",
+          "qty": 4
+        },
+        {
+          "item": "stone_core",
+          "qty": 30
+        },
+        {
+          "item": "rough_gem",
+          "qty": 8
+        }
+      ],
+      "outputs": [
+        {
+          "item": "chitin_war_axe",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 119,
+      "code": "heartwood_longbow",
+      "station": "workbench",
+      "unlockLevel": 56,
+      "skill": "carpentry",
+      "skillLevel": 42,
+      "ingredients": [
+        {
+          "item": "heartwood",
+          "qty": 24
+        },
+        {
+          "item": "amber_sap",
+          "qty": 16
+        },
+        {
+          "item": "silk_thread",
+          "qty": 12
+        },
+        {
+          "item": "emberite_ingot",
+          "qty": 8
+        },
+        {
+          "item": "panther_claw",
+          "qty": 16
+        },
+        {
+          "item": "ash_essence",
+          "qty": 24
+        },
+        {
+          "item": "rough_gem",
+          "qty": 6
+        }
+      ],
+      "outputs": [
+        {
+          "item": "heartwood_longbow",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 120,
+      "code": "amberroot_staff",
+      "station": "alchemy",
+      "unlockLevel": 57,
+      "skill": "alchemy",
+      "skillLevel": 44,
+      "ingredients": [
+        {
+          "item": "heartwood",
+          "qty": 20
+        },
+        {
+          "item": "amber_sap",
+          "qty": 20
+        },
+        {
+          "item": "ash_essence",
+          "qty": 30
+        },
+        {
+          "item": "emberite_ingot",
+          "qty": 8
+        },
+        {
+          "item": "mana_crystal",
+          "qty": 20
+        },
+        {
+          "item": "rough_gem",
+          "qty": 8
+        }
+      ],
+      "outputs": [
+        {
+          "item": "amberroot_staff",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 121,
+      "code": "starfall_greatsword",
+      "station": "forge",
+      "unlockLevel": 78,
+      "skill": "smithing",
+      "skillLevel": 58,
+      "ingredients": [
+        {
+          "item": "starfall_ingot",
+          "qty": 16
+        },
+        {
+          "item": "demon_horn",
+          "qty": 16
+        },
+        {
+          "item": "demon_ember",
+          "qty": 12
+        },
+        {
+          "item": "cinder_gland",
+          "qty": 12
+        },
+        {
+          "item": "forge_ward_scroll",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "starfall_greatsword",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 122,
+      "code": "tempest_cleaver",
+      "station": "forge",
+      "unlockLevel": 77,
+      "skill": "smithing",
+      "skillLevel": 57,
+      "ingredients": [
+        {
+          "item": "starfall_ingot",
+          "qty": 16
+        },
+        {
+          "item": "demon_horn",
+          "qty": 14
+        },
+        {
+          "item": "harpy_talon",
+          "qty": 16
+        },
+        {
+          "item": "storm_feather",
+          "qty": 20
+        },
+        {
+          "item": "demon_ember",
+          "qty": 12
+        },
+        {
+          "item": "forge_ward_scroll",
+          "qty": 2
+        },
+        {
+          "item": "tempest_plume",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "tempest_cleaver",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 123,
+      "code": "stormcaller_bow",
+      "station": "workbench",
+      "unlockLevel": 77,
+      "skill": "carpentry",
+      "skillLevel": 56,
+      "ingredients": [
+        {
+          "item": "storm_feather",
+          "qty": 40
+        },
+        {
+          "item": "harpy_talon",
+          "qty": 24
+        },
+        {
+          "item": "starfall_ingot",
+          "qty": 14
+        },
+        {
+          "item": "heartwood",
+          "qty": 12
+        },
+        {
+          "item": "demon_horn",
+          "qty": 12
+        },
+        {
+          "item": "cinder_gland",
+          "qty": 8
+        },
+        {
+          "item": "rootwarden_heart",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stormcaller_bow",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 124,
+      "code": "stormscale_scepter",
+      "station": "alchemy",
+      "unlockLevel": 78,
+      "skill": "alchemy",
+      "skillLevel": 58,
+      "ingredients": [
+        {
+          "item": "salamander_scale",
+          "qty": 24
+        },
+        {
+          "item": "cinder_gland",
+          "qty": 12
+        },
+        {
+          "item": "starfall_ingot",
+          "qty": 14
+        },
+        {
+          "item": "demon_horn",
+          "qty": 14
+        },
+        {
+          "item": "ash_essence",
+          "qty": 16
+        },
+        {
+          "item": "rough_gem",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stormscale_scepter",
           "qty": 1
         }
       ]
