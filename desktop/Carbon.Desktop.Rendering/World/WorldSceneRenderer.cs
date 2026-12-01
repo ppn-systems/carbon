@@ -42,6 +42,9 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 public sealed partial class WorldSceneRenderer : IDisposable
 {
+    /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
+    private const int MaxActorFeet = 64;
+
     private readonly IGraphicsDevice _device;
 
     // GPU resources, created on first draw (EnsureGpuResources) so the renderer can be built without a GL context.
@@ -58,7 +61,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly WorldActorRenderer _actors;
     private readonly CombatFeedbackTracker _feedback = new();
     private readonly ImpactPresenter _impact = new();
-    private const int MaxActorFeet = 64;
     private readonly FoliageTrampleCache _trample = new();
     private readonly Vector2[] _actorFeet = new Vector2[MaxActorFeet];
     private int _actorFeetCount;

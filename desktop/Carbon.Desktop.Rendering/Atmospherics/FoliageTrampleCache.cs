@@ -7,7 +7,8 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// <summary>
 /// Eases each trampled plant's bend toward its target over frames. Fixed-capacity, preallocated, open-addressed table
 /// keyed by tile coordinate: no per-frame allocation and no dictionary growth. Bends rise with a 0.12 s time constant and
-/// recover with 0.4 s. Only plants that are (or were recently) bent occupy a slot, so the table rarely fills.
+/// recover with 0.4 s. A slot is reclaimed as soon as its bend settles back to exactly zero, so the table only holds
+/// plants that are currently bent.
 /// </summary>
 internal sealed class FoliageTrampleCache
 {
@@ -27,6 +28,9 @@ internal sealed class FoliageTrampleCache
     private float _lastTime;
     private float _dt = 1f / 60f;
     private bool _hasTime;
+
+    /// <summary>Gets the number of occupied slots, i.e. plants currently holding a non-rest bend.</summary>
+    public int Count { get; private set; }
 
     /// <summary>Advances the cache one frame; call once per rendered frame before any <see cref="Smooth"/> call.</summary>
     /// <param name="timeSeconds">The monotonic animation time in seconds.</param>
@@ -49,11 +53,11 @@ internal sealed class FoliageTrampleCache
     public static long TileKey(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 
     /// <summary>
-    /// Moves the plant's smoothed bend toward <paramref name="target"/> and returns it. A plant with no bend and no entry
-    /// is not stored at all.
+    /// Moves the tile's smoothed bend toward <paramref name="target"/> and returns it. A tile at rest with a zero target
+    /// holds no slot. Props on the same tile share one smoothed value.
     /// </summary>
-    /// <param name="key">The plant's tile key from <see cref="TileKey"/>.</param>
-    /// <param name="target">The bend the plant should settle at this frame, in world units.</param>
+    /// <param name="key">The tile key from <see cref="TileKey"/>.</param>
+    /// <param name="target">The bend the tile should settle at this frame, in world units.</param>
     /// <returns>The smoothed bend in world units.</returns>
     public float Smooth(long key, float target)
     {
@@ -74,6 +78,11 @@ internal sealed class FoliageTrampleCache
 
                 _stamps[idx] = _frame;
                 _bends[idx] = this.Advance(_bends[idx], target);
+                if (target == 0f && _bends[idx] == 0f)
+                {
+                    this.RemoveAt(idx);
+                }
+
                 return _bends[idx];
             }
 
@@ -87,7 +96,12 @@ internal sealed class FoliageTrampleCache
 
         if (_stamps[idx] != 0)
         {
+            // Table is full of bent plants: reuse the least recently touched slot.
             idx = this.OldestSlot();
+        }
+        else
+        {
+            this.Count++;
         }
 
         _keys[idx] = key;
@@ -105,7 +119,38 @@ internal sealed class FoliageTrampleCache
 
     private static int Hash(long key) => (int)(((ulong)key * 0x9E3779B97F4A7C15UL) >> 55) & (Capacity - 1);
 
-    // Table is full: reuse the least recently touched slot.
+    // Backward-shift deletion for linear probing: close the hole so later probes never stop early at an empty slot.
+    private void RemoveAt(int slot)
+    {
+        int hole = slot;
+        int next = slot;
+        this.Count--;
+        while (true)
+        {
+            next = (next + 1) & (Capacity - 1);
+            if (_stamps[next] == 0)
+            {
+                break;
+            }
+
+            int home = Hash(_keys[next]);
+            bool homeInCycle = hole <= next
+                ? home > hole && home <= next
+                : home > hole || home <= next;
+            if (!homeInCycle)
+            {
+                _keys[hole] = _keys[next];
+                _bends[hole] = _bends[next];
+                _stamps[hole] = _stamps[next];
+                hole = next;
+            }
+        }
+
+        _keys[hole] = 0L;
+        _bends[hole] = 0f;
+        _stamps[hole] = 0;
+    }
+
     private int OldestSlot()
     {
         int oldest = 0;
