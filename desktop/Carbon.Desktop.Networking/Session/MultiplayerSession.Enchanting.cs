@@ -49,7 +49,7 @@ public sealed partial class MultiplayerSession
             int tier = rules.GetItemTier(target.ItemId);
             long gold = action == EnchantAction.Enchant
                 ? rules.Enchantments.GetEnchantGold(tier, target.Enchantments.AppliedCount)
-                : rules.Enchantments.GetServiceGold(tier);
+                : rules.Enchantments.GetServiceGold(tier, target.Enchantments.AppliedCount);
             if (_inventory.CountItem(scrollItemId) < 1 || _local.Gold < gold)
             {
                 return false;

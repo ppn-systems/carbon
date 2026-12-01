@@ -194,7 +194,7 @@ public static class Enchanter
             return EnchantAttempt.Refused(EnchantError.MissingScroll, action);
         }
 
-        long gold = catalog.GetServiceGold(tier);
+        long gold = catalog.GetServiceGold(tier, lines.AppliedCount);
         EnchantError payment = Pay(wallet, gold, tick);
         if (payment != EnchantError.None)
         {

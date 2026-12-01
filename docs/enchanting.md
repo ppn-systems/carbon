@@ -25,27 +25,46 @@ conditional lines, never another big flat multiplier.
 
 | Scroll | Item | Works on | I | II | III | IV | V | Sources |
 | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
-| Minor Enchanting Scroll | `enchant_scroll_minor` (260) | tier ≤ 3 | 60 | 30 | 10 | 0 | 0 | Alchemy (4 Arcane Dust, Silk Thread, 2 Moth Dust), Slime King / Orc Warlord, Scroll Merchant |
-| Greater Enchanting Scroll | `enchant_scroll_greater` (261) | tier ≤ 5 | 25 | 40 | 25 | 10 | 0 | Alchemy (8 Arcane Dust, 2 Ectoplasm, 2 Storm Feather, Rough Gem), bosses, Scroll Merchant (rare) |
-| Ancient Enchanting Scroll | `enchant_scroll_ancient` (262) | any tier | 0 | 20 | 40 | 30 | 10 | Alchemy L35 (16 Arcane Dust, 2 Ash Essence, 2 Cinder Gland, Harpy Talon), bosses L40+ (rare) |
-| Cleansing Scroll | `cleansing_scroll` (263) | removes one chosen line, refunds nothing | | | | | | Alchemy (3 Arcane Dust, 2 Amber Sap), Orc Warlord, Scroll Merchant |
+| Minor Enchanting Scroll | `enchant_scroll_minor` (260) | tier ≤ 3 | 60 | 30 | 10 | 0 | 0 | Alchemy (4 Arcane Dust, Silk Thread, 2 Moth Dust), Slime King / Orc Warlord, Scroll Merchant (1 at a time) |
+| Greater Enchanting Scroll | `enchant_scroll_greater` (261) | tier ≤ 5 | 25 | 40 | 25 | 10 | 0 | Alchemy L30 (12 Arcane Dust, 3 Ectoplasm, 3 Storm Feather, Harpy Talon, 2 Rough Gem), boss drops; never sold |
+| Ancient Enchanting Scroll | `enchant_scroll_ancient` (262) | any tier | 0 | 20 | 40 | 30 | 10 | Alchemy L50 (30 Arcane Dust, 4 Ash Essence, 3 Cinder Gland, 3 Harpy Talon, 2 Demon Horn), bosses L40+ (rare); never sold |
+| Cleansing Scroll | `cleansing_scroll` (263) | removes one chosen line, refunds nothing | | | | | | Alchemy (3 Arcane Dust, 2 Amber Sap), Orc Warlord, Scroll Merchant (1 at a time) |
 | Reroll Scroll | `reroll_scroll` (264) | re-rolls one chosen line's rank | 30 | 35 | 25 | 10 | 0 | Alchemy (6 Arcane Dust, 2 Scorpion Venom, Rough Gem) |
 
 **Arcane Dust** (`arcane_dust`, 259) comes from wraiths, jellies, bloom moths, storm harpies and the Slime King, from
 alchemy (Mana Crystal + 2 Slime Jelly → 3), and from the Gatherer's Luck tool line.
 
-## 3. Gold Cost
+## 3. Gold Cost — a Long-Term Grind
 
-`gold = baseGoldByTier[tier] x 1.6^n` where `n` = enchants ever applied to the item (growth capped at x20). The counter
-survives a cleanse, so cleanse-and-retry loops keep getting dearer. A cleanse or a reroll costs 50% of the tier base.
+`gold = baseGoldByTier[tier] x 2.8^n`, where `n` = enchants ever applied to the item (growth capped at x200). The
+counter survives a cleanse. A cleanse or a reroll pays the item's **current** grown cost (`serviceGoldPercent` 100),
+so cleanse-and-retry loops get very expensive. Every action also spends its scroll.
 
-| Tier | 1st | 2nd | 3rd | 4th | 5th | 6th | Cap | Cleanse / reroll |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 30 | 48 | 77 | 123 | 197 | 315 | 600 | 15 |
-| 2 | 70 | 112 | 179 | 287 | 459 | 734 | 1400 | 35 |
-| 3 | 150 | 240 | 384 | 614 | 983 | 1573 | 3000 | 75 |
-| 4 | 300 | 480 | 768 | 1229 | 1966 | 3146 | 6000 | 150 |
-| 5 | 600 | 960 | 1536 | 2458 | 3932 | 6291 | 12000 | 300 |
+Targets come from the real gold faucet (`Enchant_CostCurve_MeetsGrindTargets`). Gold per hour per tier band is the
+expected gold per normal kill (`loot.json` `goldBase x level^0.6`, 70% drop chance) averaged over the normal monster
+tables covering the tier's required level (prompt #15: 1 / 8 / 20 / 35 / 55 / 75), at `designTargets.killsPerHour`
+(120). Hours include the cheapest scroll that reaches the tier, at its base price (Minor 80, Greater 700, Ancient 2,500).
+"Perfect" adds 4 rerolls and 2 cleanse + re-enchant cycles at the grown cost.
+
+| Tier | Level | Gold/h | 1st | 2nd | 3rd | 4th | 5th | First enchant | Full item | Toward perfect |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 126 | 170 | 476 | 1,333 | 3,732 | 10,449 | 2.0 h | 17.6 h (3 lines) | 366 h |
+| 2 | 8 | 540 | 950 | 2,660 | 7,448 | 20,854 | 58,392 | 1.9 h | 20.9 h (3 lines) | 470 h |
+| 3 | 20 | 1,080 | 1,840 | 5,152 | 14,426 | 40,392 | 113,097 | 1.8 h | 20.1 h (3 lines) | 454 h |
+| 4 | 35 | 1,620 | 1,840 | 5,152 | 14,426 | 40,392 | 113,097 | 1.6 h | 39.9 h (4 lines) | 853 h |
+| 5 | 55 | 2,495 | 2,400 | 6,720 | 18,816 | 52,685 | 147,517 | 1.2 h | 33.4 h (4 lines) | 722 h |
+| 6 | 75 | 3,204 | 3,000 | 8,400 | 23,520 | 65,856 | 184,397 | 1.7 h | 34.6 h (4 lines) | 708 h |
+
+Targets: first enchant 1–2 h, full item 20–40 h, perfecting 100+ h. Two deliberate deviations from a simple
+"x3–4 base per tier":
+
+- **Base gold follows income, not a fixed ratio.** Gold per hour rises only x1.3–4 per tier, so x3–4 bases would put
+  a tier-6 first enchant near 200 h. Tier 4 pays one more line than tier 3 (x2.8 more on top), so its base equals tier
+  3's while a full tier-4 item still costs twice the hours.
+- **Tier 1 targets 17 h for a full item.** At 126 g/h even a Minor scroll is 0.6 h, so no base fits both "first <= 2 h"
+  and "full >= 20 h"; tier-1 gear is outgrown by level 8 anyway.
+
+Tier 6 is reserved for future gear (Ancient scrolls only).
 
 ## 4. Enchant Pool (29)
 

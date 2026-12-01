@@ -2083,9 +2083,9 @@
       "rarity": "rare",
       "tier": 3,
       "maxStack": 20,
-      "basePrice": 360,
+      "basePrice": 700,
       "maxDurability": 0,
-      "vendorBuyable": true,
+      "vendorBuyable": false,
       "tags": [
         "generic",
         "enchanting"
@@ -2100,7 +2100,7 @@
       "rarity": "epic",
       "tier": 4,
       "maxStack": 10,
-      "basePrice": 900,
+      "basePrice": 2500,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [

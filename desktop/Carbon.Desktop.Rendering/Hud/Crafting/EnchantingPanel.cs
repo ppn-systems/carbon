@@ -195,7 +195,7 @@ internal sealed class EnchantingPanel
         ItemEnchantments lines = target.Enchantments;
         if (this.Action != EnchantAction.Enchant)
         {
-            return _selectedLine >= 0 && _selectedLine < lines.Count && economy.LocalPlayerGold >= catalog.GetServiceGold(tier);
+            return _selectedLine >= 0 && _selectedLine < lines.Count && economy.LocalPlayerGold >= catalog.GetServiceGold(tier, lines.AppliedCount);
         }
 
         return catalog.ScrollReachesTier(scroll, tier) &&
@@ -356,7 +356,7 @@ internal sealed class EnchantingPanel
             spriteBatch.DrawOutlinedString(font, owned.ToString(CultureInfo.InvariantCulture), new Vector2(slot.Right - 14f, slot.Bottom - 16f), owned > 0 ? UiPalette.TextPrimary : UiPalette.DangerBorder, black, 1, 1f);
         }
 
-        long gold = this.Action == EnchantAction.Enchant ? catalog.GetEnchantGold(tier, lines.AppliedCount) : catalog.GetServiceGold(tier);
+        long gold = this.Action == EnchantAction.Enchant ? catalog.GetEnchantGold(tier, lines.AppliedCount) : catalog.GetServiceGold(tier, lines.AppliedCount);
         string goldText = gold.ToString("N0", CultureInfo.InvariantCulture);
         ColorRgba goldColor = economy.LocalPlayerGold >= gold ? new ColorRgba(250, 214, 92, 255) : UiPalette.DangerBorder;
         if (!Overlaps(hasTip, tipBox, new RectangleF(CostAnchor(ox, oy).X, CostAnchor(ox, oy).Y, 120f, 20f)))
@@ -514,7 +514,7 @@ internal sealed class EnchantingPanel
                     new TextArg("utility_max", (int)catalog.UtilityBudget)),
                 enchantments.Count >= cap ? GameText.Get("enchanting.cap_reached")
                     : pool > 0 ? GameText.Format("enchanting.pool", new TextArg("count", pool)) : GameText.Get("enchanting.pool_empty"),
-                GameText.Format("enchanting.service_cost", new TextArg("gold", catalog.GetServiceGold(tier))),
+                GameText.Format("enchanting.service_cost", new TextArg("gold", catalog.GetServiceGold(tier, enchantments.AppliedCount))),
             ];
         }
         else if (LineIndexAt(mouse, ox, oy) is int line && line < enchantments.Count && catalog.TryGet(enchantments[line].EnchantId, out EnchantDefinition lineDef))

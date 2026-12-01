@@ -19,9 +19,15 @@ so an XP-priced table would compete with levelling. The only per-item progressio
   Minor (tier ≤ 3; I 60 / II 30 / III 10), Greater (tier ≤ 5; I 25 / II 40 / III 25 / IV 10), Ancient (any tier;
   II 20 / III 40 / IV 30 / V 10). Rank V only comes from an Ancient scroll. A **Cleansing Scroll** removes one chosen
   line (refunds nothing) and a **Reroll Scroll** re-rolls one chosen line's rank (I 30 / II 35 / III 25 / IV 10).
-- **D2 — Gold curve.** `gold = baseGoldByTier[tier] × 1.6^(enchants ever applied to the item)`, the growth capped at
-  ×20; a cleanse or reroll costs 50% of the tier base. The counter never goes down (a cleanse keeps it), so
-  cleanse-and-retry loops keep getting dearer: a steady gold sink alongside the forge (`CurrencyReason.Enchanting`).
+- **D2 — Gold curve: a long-term grind.** `gold = baseGoldByTier[tier] x 2.8^(enchants ever applied to the item)`,
+  the growth capped at x200, over six tiers (tier 6 reserved). A cleanse or reroll pays the item's current grown cost.
+  The counter never goes down (a cleanse keeps it), so cleanse-and-retry loops keep getting dearer: a steady gold sink
+  alongside the forge (`CurrencyReason.Enchanting`). Bases are derived from the real faucet (expected gold per normal
+  kill at each tier's required level x 120 kills/h) so the first enchant costs about 1–2 h of farming at that tier, a
+  full item 20–40 h (17 h for tier 1, which leaves no base fitting both bounds) and perfecting one 100+ h
+  (`Enchant_CostCurve_MeetsGrindTargets`; table in `docs/enchanting.md`). Greater scrolls come only from bosses and
+  level-30 alchemy with rare materials; Ancient only from bosses and level-50 alchemy; neither is ever sold, and the
+  Scroll Merchant stocks Minor and Cleansing scrolls one at a time.
 - **D3 — Data, fail-fast.** `resources/config/enchantments.json` holds the line caps (3, or 4 from item tier 4;
   data-only so a patch can raise them), the per-item category budgets (offense 15, defense 15, utility 25 percent
   points), the scrolls, the cost curve, the monster families of the bane enchants and the pool. Every enchant has an

@@ -22,8 +22,8 @@ public sealed class EnchantmentCatalog
     /// <summary>The highest rank any enchant may have (rank V).</summary>
     public const int MaxRank = 5;
 
-    /// <summary>The item tiers the cost table covers (1..5).</summary>
-    public const int TierCount = 5;
+    /// <summary>The item tiers the cost table covers (1..6; tier 6 is reserved for future gear).</summary>
+    public const int TierCount = 6;
 
     private static readonly string[] s_romanRanks = ["", "I", "II", "III", "IV", "V"];
 
@@ -78,7 +78,7 @@ public sealed class EnchantmentCatalog
         0U,
         0U,
         [0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0],
         100,
         1,
         0,
@@ -114,7 +114,7 @@ public sealed class EnchantmentCatalog
     /// <summary>Gets the cap of the cost growth factor.</summary>
     public int MaxGrowthMultiplier { get; }
 
-    /// <summary>Gets the gold of a cleanse or reroll, in percent of the tier's base gold.</summary>
+    /// <summary>Gets the gold of a cleanse or reroll, in percent of the item's current grown enchant cost.</summary>
     public int ServiceGoldPercent { get; }
 
     /// <summary>Gets every enchant, in file order.</summary>
@@ -387,11 +387,15 @@ public sealed class EnchantmentCatalog
         return (long)Math.Round(baseGold * growth, MidpointRounding.AwayFromZero);
     }
 
-    /// <summary>Gets the gold of a cleanse or reroll on an item of <paramref name="itemTier"/> (no growth).</summary>
+    /// <summary>
+    /// Gets the gold of a cleanse or reroll on an item of <paramref name="itemTier"/> after <paramref name="appliedCount"/>
+    /// enchants: <see cref="ServiceGoldPercent"/> of the CURRENT grown enchant cost, so cleanse-and-retry loops stay dear.
+    /// </summary>
     /// <param name="itemTier">Item tier.</param>
+    /// <param name="appliedCount">Enchants ever applied to the item.</param>
     /// <returns>Gold.</returns>
-    public long GetServiceGold(int itemTier) =>
-        _baseGold[Math.Clamp(itemTier, 1, TierCount) - 1] * this.ServiceGoldPercent / 100L;
+    public long GetServiceGold(int itemTier, int appliedCount) =>
+        this.GetEnchantGold(itemTier, appliedCount) * this.ServiceGoldPercent / 100L;
 
     /// <summary>Gets which kind of enchantable item <paramref name="item"/> is.</summary>
     /// <param name="item">Item archetype.</param>

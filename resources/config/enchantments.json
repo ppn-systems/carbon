@@ -19,10 +19,10 @@
     "rerollWeights": [30, 35, 25, 10, 0]
   },
   "cost": {
-    "baseGoldByTier": [30, 70, 150, 300, 600],
-    "growthPercent": 160,
-    "maxGrowthMultiplier": 20,
-    "serviceGoldPercent": 50
+    "baseGoldByTier": [170, 950, 1840, 1840, 2400, 3000],
+    "growthPercent": 280,
+    "maxGrowthMultiplier": 200,
+    "serviceGoldPercent": 100
   },
   "families": [
     {
