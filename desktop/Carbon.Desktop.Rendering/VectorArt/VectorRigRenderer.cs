@@ -44,7 +44,9 @@ public static class VectorRigRenderer
         IVectorArtStore? art = null,
         RigOverlay overlays = RigOverlay.None,
         float overlayTime = 0f,
-        JumpVisualState jumpPose = default)
+        JumpVisualState jumpPose = default,
+        float opacity = 1f,
+        float squashY = 1f)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
@@ -54,7 +56,8 @@ public static class VectorRigRenderer
         bool mirrorX = direction is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
         Vector2 stretch = jumpPose.IsActive ? JumpPoseCompositor.ComputeStretchScale(in jumpPose) : Vector2.One;
         float sx = (mirrorX ? -uniformScale : uniformScale) * stretch.X;
-        float sy = uniformScale * stretch.Y;
+        float sy = uniformScale * stretch.Y * squashY;
+        byte alpha = OpacityToAlpha(opacity);
 
         bool isNorth = direction == Direction8.North;
         bool isSide = direction is Direction8.East or Direction8.West or Direction8.SouthEast or Direction8.SouthWest or Direction8.NorthEast or Direction8.NorthWest;
@@ -83,13 +86,13 @@ public static class VectorRigRenderer
 
         if ((overlays & RigOverlay.NightGlow) != 0)
         {
-            DrawNightAura(batch, rig, in bones[(int)VectorBoneId.Body], footPosition, sx, sy, overlayTime);
+            DrawNightAura(batch, rig, in bones[(int)VectorBoneId.Body], footPosition, sx, sy, overlayTime, alpha);
         }
 
-        DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman);
+        DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha);
         if (isNorth)
         {
-            DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman);
+            DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha);
         }
 
         if (isModularHuman || hasEquippedArmor)
@@ -116,28 +119,28 @@ public static class VectorRigRenderer
 
         if ((overlays & RigOverlay.NightGlow) != 0)
         {
-            DrawNightEyes(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, isSide, isNorth, overlayTime);
+            DrawNightEyes(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, isSide, isNorth, overlayTime, alpha);
         }
 
         if ((overlays & RigOverlay.EliteCrown) != 0)
         {
-            DrawEliteCrown(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, overlayTime);
+            DrawEliteCrown(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, overlayTime, alpha);
         }
     }
 
     // Night / elite overlays are painted geometry on the rig only: they never register scene lights.
-    private static void DrawNightAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time)
+    private static void DrawNightAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha)
     {
         Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body);
         Vector2 center = Transform(pivot, pivot, in body, origin, sx, sy, 1f, 0f);
         float unit = MathF.Abs(sy);
         float pulse = 0.85f + (0.15f * MathF.Sin(time * 2.4f));
         ColorRgba glow = rig.Markers.EyeGlow;
-        batch.FillCircle(center, rig.DesignHeight * 0.36f * unit * pulse, new ColorRgba(glow.R, glow.G, glow.B, 22), 20);
-        batch.DrawCircle(center, rig.DesignHeight * 0.40f * unit * pulse, new ColorRgba(glow.R, glow.G, glow.B, 55), 20, MathF.Max(1f, unit * 0.35f));
+        batch.FillCircle(center, rig.DesignHeight * 0.36f * unit * pulse, Fade(new ColorRgba(glow.R, glow.G, glow.B, 22), alpha), 20);
+        batch.DrawCircle(center, rig.DesignHeight * 0.40f * unit * pulse, Fade(new ColorRgba(glow.R, glow.G, glow.B, 55), alpha), 20, MathF.Max(1f, unit * 0.35f));
     }
 
-    private static void DrawNightEyes(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 origin, float sx, float sy, bool isSide, bool isNorth, float time)
+    private static void DrawNightEyes(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 origin, float sx, float sy, bool isSide, bool isNorth, float time, byte alpha)
     {
         ReadOnlySpan<Vector2> eyes = rig.Markers.EyesFor(isSide, isNorth);
         if (eyes.IsEmpty)
@@ -154,22 +157,22 @@ public static class VectorRigRenderer
         {
             Vector2 p = Transform(eyes[i], pivot, in head, origin, sx, sy, cos, sin);
             float flicker = 0.8f + (0.2f * MathF.Sin((time * 7f) + (i * 1.7f)));
-            batch.FillCircle(p, MathF.Max(2f, 2.1f * unit) * flicker, new ColorRgba(glow.R, glow.G, glow.B, (byte)(85 * flicker)), 12);
-            batch.FillCircle(p, MathF.Max(1.1f, 0.85f * unit), new ColorRgba(glow.R, glow.G, glow.B, 245), 10);
-            batch.FillCircle(p, MathF.Max(0.6f, 0.38f * unit), new ColorRgba(255, 250, 235, 255), 8);
+            batch.FillCircle(p, MathF.Max(2f, 2.1f * unit) * flicker, Fade(new ColorRgba(glow.R, glow.G, glow.B, (byte)(85 * flicker)), alpha), 12);
+            batch.FillCircle(p, MathF.Max(1.1f, 0.85f * unit), Fade(new ColorRgba(glow.R, glow.G, glow.B, 245), alpha), 10);
+            batch.FillCircle(p, MathF.Max(0.6f, 0.38f * unit), Fade(new ColorRgba(255, 250, 235, 255), alpha), 8);
         }
     }
 
-    private static void DrawEliteCrown(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 origin, float sx, float sy, float time)
+    private static void DrawEliteCrown(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 origin, float sx, float sy, float time, byte alpha)
     {
         Vector2 pivot = rig.GetBonePivot(VectorBoneId.Head);
         float cos = MathF.Cos(head.RotRad);
         float sin = MathF.Sin(head.RotRad);
         float bob = MathF.Sin(time * 3f) * 0.35f;
         Vector2 a = rig.Markers.Crown + new Vector2(0f, -1.6f + bob);
-        ColorRgba gold = new(250, 204, 21, 255);
-        ColorRgba goldDark = new(161, 98, 7, 255);
-        ColorRgba outline = new(66, 32, 6, 255);
+        ColorRgba gold = Fade(new ColorRgba(250, 204, 21, 255), alpha);
+        ColorRgba goldDark = Fade(new ColorRgba(161, 98, 7, 255), alpha);
+        ColorRgba outline = Fade(new ColorRgba(66, 32, 6, 255), alpha);
 
         BonePose headPose = head;
         Vector2 P(float dx, float dy) => Transform(a + new Vector2(dx, dy), pivot, in headPose, origin, sx, sy, cos, sin);
@@ -185,7 +188,7 @@ public static class VectorRigRenderer
         batch.DrawLine(P(3.2f, 0f), P(2.1f, -4.4f), outline, t);
         batch.DrawLine(P(-1.1f, -1.4f), P(0f, -5.4f), outline, t);
         batch.DrawLine(P(1.1f, -1.4f), P(0f, -5.4f), outline, t);
-        batch.FillCircle(P(0f, -0.7f), MathF.Max(1f, 0.55f * MathF.Abs(sy)), new ColorRgba(239, 68, 68, 255), 8);
+        batch.FillCircle(P(0f, -0.7f), MathF.Max(1f, 0.55f * MathF.Abs(sy)), Fade(new ColorRgba(239, 68, 68, 255), alpha), 8);
     }
 
     /// <summary>
@@ -517,7 +520,8 @@ public static class VectorRigRenderer
         bool capePass,
         float hitFlash,
         CharacterPalette palette = default,
-        bool isBaseHero = false)
+        bool isBaseHero = false,
+        byte alpha = 255)
     {
         CompiledVectorShape[] shapes = rig.Shapes;
         for (int i = 0; i < shapes.Length; i++)
@@ -547,7 +551,7 @@ public static class VectorRigRenderer
 
             BonePose bonePose = bones[(int)shape.Bone];
             Vector2 bonePivot = rig.GetBonePivot(shape.Bone);
-            DrawSingleShape(batch, in shape, bonePivot, in bonePose, origin, sx, sy, hitFlash, palette, isBaseHero);
+            DrawSingleShape(batch, in shape, bonePivot, in bonePose, origin, sx, sy, hitFlash, palette, isBaseHero, alpha);
         }
     }
 
@@ -804,6 +808,14 @@ public static class VectorRigRenderer
         float s = MathF.Sin(rad);
         return new Vector2((v.X * c) - (v.Y * s), (v.X * s) + (v.Y * c));
     }
+
+    /// <summary>Converts a 0..1 opacity to an alpha byte; exactly 255 when fully opaque so the default path is unchanged.</summary>
+    private static byte OpacityToAlpha(float opacity) =>
+        opacity >= 1f ? (byte)255 : opacity <= 0f ? (byte)0 : (byte)MathF.Round(opacity * 255f);
+
+    /// <summary>Scales a colour's alpha by <paramref name="alpha"/>; returns the colour untouched at 255.</summary>
+    private static ColorRgba Fade(ColorRgba color, byte alpha) =>
+        alpha == 255 ? color : new ColorRgba(color.R, color.G, color.B, (byte)(color.A * alpha / 255));
 
     private static ColorRgba ApplyHitFlash(ColorRgba src, float flash)
     {

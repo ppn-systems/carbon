@@ -40,6 +40,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
     private readonly MonsterEffectTints _monsterTints = new();
     private readonly JumpMotionTracker _jumpMotion = new();
     private readonly JumpDustEffect _jumpDust = new();
+    private readonly DyingMonsterPresenter _dyingMonsters = new();
     private float _slowTrailTime;
 
     /// <summary>Advances transient ground jump particles once per render frame.</summary>
@@ -47,6 +48,15 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
 
     /// <summary>Draws active takeoff and landing dust rings and puffs on the ground plane.</summary>
     public void DrawJumpDust(GeometryBatch batch) => _jumpDust.Draw(batch);
+
+    /// <summary>Draws killed monsters playing their death collapse (see <see cref="DyingMonsterPresenter"/>).</summary>
+    public void DrawDyingMonsters(GeometryBatch batch, IWorldDyingMonsterView dying, float animTime)
+    {
+        if (art is not null)
+        {
+            _dyingMonsters.Draw(batch, dying, art, _jumpDust, animTime);
+        }
+    }
 
     public void DrawLocalEntity(
         GeometryBatch batch,
@@ -385,6 +395,11 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     ? default
                     : _jumpMotion.Sample(remote.NetworkId, jumpHeight, animTime, footPos, r, wade.IsWading, suppressRemoteArms, _jumpDust);
 
+                // Live monsters fade and scale in over MonsterSpawnPose.DurationSeconds after they enter view.
+                (float spawnOpacity, float spawnScale) = remote.Kind == EntityKind.Monster
+                    ? MonsterSpawnPose.Sample(remote.SpawnAgeSeconds)
+                    : (1f, 1f);
+
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
@@ -393,7 +408,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     clip,
                     eval,
                     norm,
-                    heightOverride,
+                    (heightOverride > 0f ? heightOverride : rig.WorldHeight) * spawnScale,
                     flash,
                     equippedItem: remoteWeapon,
                     action: remoteAction,
@@ -403,7 +418,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     art: art,
                     overlays: overlays,
                     overlayTime: animTime + (remote.NetworkId % 11 * 0.37f),
-                    jumpPose: jumpPose);
+                    jumpPose: jumpPose,
+                    opacity: spawnOpacity);
                 if (remoteAction.IsActive)
                 {
                     WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);

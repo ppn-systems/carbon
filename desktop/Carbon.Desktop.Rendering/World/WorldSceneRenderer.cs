@@ -388,6 +388,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
             }
         }
 
+        _actors.DrawDyingMonsters(_geometryBatch, world, _animTime);
+
         _construction.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
 
         // Roofs over enclosed rooms (ADR-025), above everything walking inside them; the player's own room stays open.
