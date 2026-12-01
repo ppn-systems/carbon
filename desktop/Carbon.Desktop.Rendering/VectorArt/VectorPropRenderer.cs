@@ -25,7 +25,8 @@ internal static class VectorPropRenderer
         in MapProp prop,
         IVectorArtStore? art,
         Vector2 shakeOffset = default,
-        float hitFlash = 0f)
+        float hitFlash = 0f,
+        float swayX = 0f)
     {
         if (art is null)
         {
@@ -68,6 +69,13 @@ internal static class VectorPropRenderer
             : 1f;
         float tiltPx = hpRatio < 0.99f ? (1f - hpRatio) * ((h & 1u) == 0 ? 0.10f : -0.10f) : 0f;
         float leanRad = ((AmbientAnimator.Hash01(h, 1) - 0.5f) * 0.08f) + tiltPx;
+
+        // Trampled low vegetation (FoliageTrample) leans about its base: the top moves by swayX, the roots stay put.
+        // Trees, rocks and structures ignore swayX; with swayX == 0 the lean is bit-identical to the untrampled draw.
+        if (FoliageTrample.IsTrampleable(prop.Type))
+        {
+            leanRad += swayX / MathF.Max(prop.Radius * 2f, 4f);
+        }
 
         BonePose pose = new()
         {
