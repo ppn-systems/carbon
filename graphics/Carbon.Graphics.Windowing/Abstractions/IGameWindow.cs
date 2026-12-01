@@ -78,6 +78,9 @@ public interface IGameWindow : IDisposable
     /// </summary>
     event Action<IGameWindow>? Closing;
 
+    /// <summary>Raised when the window gains (<see langword="true"/>) or loses input focus (used to mute audio, ADR-057).</summary>
+    event Action<IGameWindow, bool>? FocusChanged;
+
     /// <summary>
     /// Starts the native message loop and blocks until the window is closed.
     /// </summary>

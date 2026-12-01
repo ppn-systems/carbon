@@ -161,6 +161,17 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Gets or sets the impact feedback settings (screen shake, reduced flashes).</summary>
     public ImpactFeelOptions Feel { get; set; } = ImpactFeelOptions.Default;
 
+    /// <summary>Sets the audio sink the frame's strike, prop, item-break and VFX events are forwarded to (ADR-057).</summary>
+    public IWorldSoundSink? SoundSink
+    {
+        set
+        {
+            _feedback.SoundSink = value;
+            _impact.SoundSink = value;
+            _vfxLayer.SoundSink = value;
+        }
+    }
+
     /// <summary>Gets or sets whether the local player is drawn downed for a screenshot preview (<c>CARBON_UI_PREVIEW=death</c>).</summary>
     public bool PreviewDowned { get; set; }
 

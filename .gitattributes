@@ -23,3 +23,5 @@
 *.ico binary
 *.woff binary
 *.woff2 binary
+*.ogg binary
+*.wav binary

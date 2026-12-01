@@ -16,12 +16,14 @@ using Carbon.Desktop.Capture;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Gameplay.Enchanting;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Smelting;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Rendering.Audio;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Hud;
@@ -49,6 +51,8 @@ namespace Carbon.Desktop.Scenes;
 public sealed class WorldGameplayScene : GameScene
 {
     private readonly MenuFlow _flow;
+    private readonly WorldSoundProbe _soundProbe = new();
+    private WorldSoundDirector? _sound;
     private readonly IWorldSession _session;
     private readonly AutoAttackDriver _autoAttack = new();
     private readonly DesktopOptions _options;
@@ -121,6 +125,13 @@ public sealed class WorldGameplayScene : GameScene
         _worldRenderer = new WorldSceneRenderer(context.Device, _options);
         _hudState = new HudUiState();
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
+        if (_flow.Audio is not null)
+        {
+            _sound = new WorldSoundDirector(_flow.Audio);
+            _worldRenderer.SoundSink = _sound;
+            _hudRenderer.ForgeVfx.SfxCue += _sound.OnForgeCue;
+            _hudRenderer.AudioDevices = _flow.Audio.OutputDevices;
+        }
         _inventoryInput.AttachHud(_hudRenderer);
         _repair = new RepairInteraction(_session, _hudState, _options, _flow.Ui);
         _furnace = new FurnaceInteraction(_session, _hudRenderer, _options);
@@ -232,11 +243,17 @@ public sealed class WorldGameplayScene : GameScene
         if (_hudState.ShowSettingsModal)
         {
             _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
+            _flow.Audio?.Apply(_hudRenderer.Settings);
             _session.Update(dt, Vector2.Zero, sprint: false);
             return;
         }
 
         bool chatUsedClick = this.RouteChatInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
+        if (input.LeftClickPressed && _hudState.HasActiveModal)
+        {
+            _flow.Audio?.Click();
+        }
+
         _hotkeys!.RouteToggles(in input);
         _worldInput!.TrackMoveDirection(input.MoveDirection);
 
@@ -343,6 +360,11 @@ public sealed class WorldGameplayScene : GameScene
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
         _cameraRig.Update(playerPos, inside, in room, rateDt);
+        if (_sound is not null)
+        {
+            WorldSoundFrame soundFrame = _soundProbe.Read(_session, _hudState, _camera.Position, move, sprint, _worldRenderer.NightFactor > 0.5f, _worldRenderer.RainIntensity);
+            _sound.Update(in soundFrame, _session.RemoteEntities, (float)dt);
+        }
     }
 
     /// <inheritdoc/>
@@ -511,6 +533,7 @@ public sealed class WorldGameplayScene : GameScene
         for (int i = 0; i < _notificationsScratch.Count; i++)
         {
             _hudRenderer!.PushNotification(_notificationsScratch[i]);
+            _sound?.OnNotification();
         }
     }
 
@@ -549,8 +572,7 @@ public sealed class WorldGameplayScene : GameScene
         float seconds = 0f;
         bool frozen = parts.Length == 2 && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
         _hudState.ShowForgeModal = true;
-        _hudRenderer!.ForgeVfx.SfxCue += static cue => Console.WriteLine($"[ForgeSfx] {cue}");
-        _hudRenderer.ForgeVfx.Preview(outcome, seconds, frozen);
+        _hudRenderer!.ForgeVfx.Preview(outcome, seconds, frozen);
         Console.WriteLine($"[ForgePreview] {outcome} {(frozen ? $"frozen at {seconds.ToString(CultureInfo.InvariantCulture)} s" : "playing")}");
     }
 

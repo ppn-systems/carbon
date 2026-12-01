@@ -79,7 +79,9 @@ visible, scrolls continuously, switches channels with tabs, fades when idle and 
   client learns the fee from `ChatSettings` and shows a diamond icon and the number at the right of the input line
   while it sends on World (or the World tab is open). The number turns red when the balance cannot pay; a line the
   client knows it cannot pay stays in the input, and a server refusal flashes the badge red. No sentence is shown.
-  The World rate limit (D5) still applies.
+  The World rate limit (D5) still applies and runs first: an unpaid attempt spends a World token like any other, so
+  spamming unpaid lines is rate-limited (and can mute) like spamming paid ones. Without a fee collector (tests, tools)
+  the fee is 0 and the client hides the badge.
 
 ## Consequences
 

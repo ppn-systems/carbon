@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Networking.Servers;
+using Carbon.Desktop.Rendering.Audio;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Camera;
@@ -55,6 +56,22 @@ internal sealed class MenuFlow
 
     /// <summary>Gets or sets the server Login, Register and Continue connect to.</summary>
     public GameServer SelectedServer { get; set; }
+
+    /// <summary>Gets or sets the client audio service (ADR-057); <see langword="null"/> in tests and tools.</summary>
+    public GameAudio? Audio { get; set; }
+
+    /// <summary>Starts the title music and fades out world ambience (every menu screen).</summary>
+    public void PlayMenuMusic()
+    {
+        if (this.Audio is null)
+        {
+            return;
+        }
+
+        this.Audio.Engine.StopAllVoices();
+        this.Audio.Engine.PlayAmbience(null);
+        this.Audio.Engine.PlayMusic(AudioCueIds.MusicMenu);
+    }
 
     /// <summary>Creates the flow for the real client: the account file and shipped server list from <paramref name="options"/>.</summary>
     public static MenuFlow Create(IWorldSession session, DesktopOptions options, Camera2D camera) =>

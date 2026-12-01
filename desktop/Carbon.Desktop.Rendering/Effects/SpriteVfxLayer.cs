@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -27,6 +28,9 @@ internal sealed class SpriteVfxLayer
     private int _count;
     private ulong _nextSequence;
 
+    /// <summary>Gets or sets the audio sink told about every VFX request (ADR-057), or <see langword="null"/>.</summary>
+    public IWorldSoundSink? SoundSink { get; set; }
+
     public void Update(IWorldReadModel world, SpriteVfxLibrary library, float frameDt)
     {
         _drainScratch.Clear();
@@ -35,6 +39,7 @@ internal sealed class SpriteVfxLayer
         for (int i = 0; i < _drainScratch.Count; i++)
         {
             WorldVfxEvent ev = _drainScratch[i];
+            this.SoundSink?.OnWorldVfx(in ev);
             if (!library.TryGet(ev.ClipId, out SpriteVfxLibrary.LoadedClip clip))
             {
                 continue;

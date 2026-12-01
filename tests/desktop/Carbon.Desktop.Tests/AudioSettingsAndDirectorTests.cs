@@ -1,0 +1,330 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Numerics;
+using System.Reflection;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Rendering.Audio;
+using Carbon.Desktop.Rendering.Hud;
+using Carbon.Graphics.Audio;
+using Carbon.Graphics.Audio.Backend;
+using Carbon.Graphics.Audio.Catalog;
+using Carbon.Graphics.Audio.Decoding;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Props;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+public sealed class AudioSettingsAndDirectorTests
+{
+    private static readonly string s_audioRoot = Path.Combine(RepositoryPaths.Root, "resources", "audio");
+
+    [Fact]
+    public void UiSettings_AudioSettings_RoundTrip()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-audio-{Guid.NewGuid():N}.ini");
+        try
+        {
+            UiSettings defaults = new();
+            defaults.MuteWhenUnfocused.Should().BeTrue("muting in the background is on by default");
+            defaults.MusicEnabled.Should().BeTrue();
+            defaults.CombatMusic.Should().BeTrue();
+
+            new UiSettings
+            {
+                MasterVolume = 55,
+                MusicVolume = 0,
+                SfxVolume = 35,
+                AmbienceVolume = 90,
+                UiVolume = 10,
+                MusicEnabled = false,
+                MuteAll = true,
+                MuteWhenUnfocused = false,
+                CombatMusic = false,
+                AudioDevice = "OpenAL Soft on Speakers",
+            }.Save(path);
+
+            UiSettings loaded = UiSettings.LoadOrDefault(path);
+            loaded.MasterVolume.Should().Be(55);
+            loaded.MusicVolume.Should().Be(0);
+            loaded.SfxVolume.Should().Be(35);
+            loaded.AmbienceVolume.Should().Be(90);
+            loaded.UiVolume.Should().Be(10);
+            loaded.MusicEnabled.Should().BeFalse();
+            loaded.MuteAll.Should().BeTrue();
+            loaded.MuteWhenUnfocused.Should().BeFalse();
+            loaded.CombatMusic.Should().BeFalse();
+            loaded.AudioDevice.Should().Be("OpenAL Soft on Speakers");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void UiSettings_OutOfRangeVolume_IsClamped()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-audio-{Guid.NewGuid():N}.ini");
+        try
+        {
+            File.WriteAllText(path, "[audio]\nmaster_volume = 250\nsfx_volume = -4\nmusic_volume = loud\n");
+            UiSettings loaded = UiSettings.LoadOrDefault(path);
+            loaded.MasterVolume.Should().Be(100);
+            loaded.SfxVolume.Should().Be(0);
+            loaded.MusicVolume.Should().Be(new UiSettings().MusicVolume, "garbage keeps the default");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void SettingsModal_AudioPage_SlidersTogglesAndDevice()
+    {
+        SettingsModalWidget modal = new() { AudioDevices = ["Speakers", "Headphones"] };
+        UiSettings settings = new();
+        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuAudioRectForTesting(1280, 720)), settings, 1280, 720)
+            .Should().Be(SettingsModalAction.SettingChanged);
+        modal.CurrentPage.Should().Be(SettingsPage.Audio);
+
+        RectangleF master = SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 0);
+        modal.HandleClick(new Vector2(master.X + (master.Width * 0.5f), master.Y + 10f), settings, 1280, 720);
+        settings.MasterVolume.Should().Be(50);
+
+        RectangleF music = SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 1);
+        modal.HandleClick(new Vector2(music.X + 1f, music.Y + 10f), settings, 1280, 720);
+        settings.MusicVolume.Should().Be(0);
+
+        for (int row = 5; row <= 8; row++)
+        {
+            modal.HandleClick(CenterOf(SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, row)), settings, 1280, 720);
+        }
+
+        settings.MusicEnabled.Should().BeFalse();
+        settings.MuteAll.Should().BeTrue();
+        settings.MuteWhenUnfocused.Should().BeFalse();
+        settings.CombatMusic.Should().BeFalse();
+
+        RectangleF device = SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 9);
+        modal.HandleClick(CenterOf(device), settings, 1280, 720);
+        settings.AudioDevice.Should().Be("Speakers");
+        modal.HandleClick(CenterOf(device), settings, 1280, 720);
+        modal.HandleClick(CenterOf(device), settings, 1280, 720);
+        settings.AudioDevice.Should().BeEmpty("cycles back to the system default");
+
+        modal.HandleEscape().Should().BeTrue();
+        modal.CurrentPage.Should().Be(SettingsPage.Menu);
+        new UiSettings().Save();
+    }
+
+    [Fact]
+    public void GameAudio_Apply_SettingsReachTheMixerLive()
+    {
+        using GameAudio audio = SilentAudio();
+        audio.Apply(new UiSettings { MasterVolume = 100, SfxVolume = 0, MusicEnabled = false, MuteWhenUnfocused = true });
+        audio.Engine.Mix.GetGain(AudioBus.Sfx).Should().Be(0f);
+        audio.Engine.Mix.GetGain(AudioBus.Music).Should().Be(0f);
+        audio.Engine.Mix.GetGain(AudioBus.Ui).Should().BeGreaterThan(0f);
+
+        audio.SetWindowFocused(false);
+        audio.Engine.Mix.GetGain(AudioBus.Ui).Should().Be(0f);
+    }
+
+    [Fact]
+    public void GameAudio_Create_WithoutCatalogOrDevice_DoesNotThrow()
+    {
+        Action act = () =>
+        {
+            using GameAudio audio = GameAudio.Create(Path.Combine(Path.GetTempPath(), "no-such-audio-root"), new UiSettings(), static _ => { });
+            audio.Play("ui_click");
+            audio.Update(0.016f);
+        };
+
+        act.Should().NotThrow();
+    }
+
+    [Fact]
+    public void CueMappings_EveryCueTheClientCanAskForExistsInTheCatalog()
+    {
+        AudioCatalog catalog = AudioCatalog.Parse(File.ReadAllText(Path.Combine(s_audioRoot, "audio.json")));
+        List<string> asked = [];
+        foreach (FieldInfo field in typeof(AudioCueIds).GetFields(BindingFlags.Public | BindingFlags.Static))
+        {
+            asked.Add((string)field.GetValue(null)!);
+        }
+
+        foreach (BiomeType biome in Enum.GetValues<BiomeType>())
+        {
+            asked.Add(WorldSoundCues.AmbienceCue(biome, night: false));
+            asked.Add(WorldSoundCues.AmbienceCue(biome, night: true));
+            foreach (WorldKind kind in Enum.GetValues<WorldKind>())
+            {
+                asked.Add(WorldSoundCues.ExplorationMusic(kind, biome, night: false));
+                asked.Add(WorldSoundCues.ExplorationMusic(kind, biome, night: true));
+            }
+
+            foreach (SwimState swim in Enum.GetValues<SwimState>())
+            {
+                asked.Add(WorldSoundCues.StepCue(biome, StructureType.None, swim));
+            }
+        }
+
+        foreach (StructureType floor in Enum.GetValues<StructureType>())
+        {
+            asked.Add(WorldSoundCues.StepCue(BiomeType.LushPlains, floor, SwimState.Walking));
+        }
+
+        foreach (ActionAnimationKind kind in Enum.GetValues<ActionAnimationKind>())
+        {
+            AddIfAny(asked, WorldSoundCues.ActionCue(kind, consumableIsDrink: false));
+            AddIfAny(asked, WorldSoundCues.ActionCue(kind, consumableIsDrink: true));
+        }
+
+        foreach (VfxClipId clip in Enum.GetValues<VfxClipId>())
+        {
+            AddIfAny(asked, WorldSoundCues.VfxCue(clip));
+        }
+
+        foreach (PropCategory category in Enum.GetValues<PropCategory>())
+        {
+            foreach (MapPropType prop in Enum.GetValues<MapPropType>())
+            {
+                asked.Add(WorldSoundCues.HarvestCue(category, prop));
+            }
+        }
+
+        foreach (string id in asked)
+        {
+            catalog.TryGet(id, out _).Should().BeTrue($"cue '{id}' is played by the client");
+        }
+    }
+
+    [Fact]
+    public void Director_MusicFollowsZoneBiomeDayNight()
+    {
+        using GameAudio audio = SilentAudio();
+        WorldSoundDirector director = new(audio);
+
+        director.Update(Frame(WorldKind.TownHub, BiomeType.LushPlains), [], 0.016f);
+        director.DesiredMusic.Should().Be("music_town");
+
+        WorldSoundFrame desertNight = Frame(WorldKind.Overworld, BiomeType.DuneDesert);
+        desertNight.Night = true;
+        director.Update(desertNight, [], 0.016f);
+        director.DesiredMusic.Should().Be("music_arid_night");
+        director.DesiredAmbience.Should().Be("amb_desert");
+    }
+
+    [Fact]
+    public void Director_LocalStrikeStartsCombatMusic_ThenItFadesBack()
+    {
+        using GameAudio audio = SilentAudio();
+        WorldSoundDirector director = new(audio);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeType.LushPlains);
+        director.Update(frame, [], 0.016f);
+
+        director.OnStrikeContact(new StrikeImpactEvent(1, 2, Vector2.Zero, 5f, 50f, false, false, IsLocalAttacker: true, IsLocalVictim: false));
+        director.Update(frame, [], 0.016f);
+        director.DesiredMusic.Should().Be("music_combat");
+
+        for (int i = 0; i < 40; i++)
+        {
+            director.Update(frame, [], 0.25f);
+        }
+
+        director.DesiredMusic.Should().Be("music_temperate_day");
+    }
+
+    [Fact]
+    public void Director_WoundedBossNearby_EngagesBossMusic_CombatMusicOffKeepsExploration()
+    {
+        using GameAudio audio = SilentAudio();
+        WorldSoundDirector director = new(audio);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeType.AncientForest);
+        RemoteEntityView boss = new(77, EntityKind.Monster, "boss", new Vector2(100f, 0f), Vector2.Zero, 20f, 400f, 1000f, Rank: MonsterRank.Boss);
+
+        director.Update(frame, [boss], 0.016f);
+        director.BossEngaged.Should().BeTrue();
+        director.DesiredMusic.Should().Be("music_boss");
+
+        director.OnStrikeContact(new StrikeImpactEvent(1, 77, boss.Position, 400f, 1000f, false, IsKilled: true, IsLocalAttacker: true, IsLocalVictim: false));
+        director.BossEngaged.Should().BeFalse();
+
+        audio.Apply(new UiSettings { CombatMusic = false });
+        director.Update(frame, [boss], 0.016f);
+        director.DesiredMusic.Should().Be("music_temperate_day");
+    }
+
+    [Fact]
+    public void Director_DeathStopsMusic()
+    {
+        using GameAudio audio = SilentAudio();
+        WorldSoundDirector director = new(audio);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeType.LushPlains);
+        director.Update(frame, [], 0.016f);
+        frame.Dead = true;
+        director.Update(frame, [], 0.016f);
+        director.DesiredMusic.Should().BeNull();
+    }
+
+    [Fact]
+    public void Director_Update_SteadyState_AllocatesNothing()
+    {
+        using GameAudio audio = SilentAudio();
+        WorldSoundDirector director = new(audio);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeType.LushPlains);
+        frame.Moving = true;
+        frame.HasCampfire = true;
+        List<RemoteEntityView> remotes = [new(5, EntityKind.Projectile, "arrow", Vector2.One, Vector2.Zero, 2f, 1f, 1f)];
+        director.Update(frame, remotes, 0.016f);
+
+        AllocationResult window = AllocationProbe.Measure(500, warmupIterations: 500, i =>
+        {
+            frame.PlayerPosition = new Vector2(i % 40, 0f);
+            frame.JumpHeight = i % 20 < 5 ? 4f : 0f;
+            director.Update(frame, remotes, 0.016f);
+        });
+
+        window.Bytes.Should().Be(0, $"the director runs every frame ({window})");
+    }
+
+    private static void AddIfAny(List<string> list, string? id)
+    {
+        if (id is not null)
+        {
+            list.Add(id);
+        }
+    }
+
+    private static GameAudio SilentAudio()
+    {
+        AudioCatalog catalog = AudioCatalog.Parse(File.ReadAllText(Path.Combine(s_audioRoot, "audio.json")));
+#pragma warning disable CA2000 // GameAudio owns the engine, the engine owns the backend; callers dispose GameAudio.
+        return GameAudio.FromEngine(new AudioEngine(new NullAudioBackend(), catalog, new OggAssetSource(s_audioRoot)));
+#pragma warning restore CA2000
+    }
+
+    private static WorldSoundFrame Frame(WorldKind kind, BiomeType biome) => new()
+    {
+        WorldKind = kind,
+        WorldId = kind == WorldKind.TownHub ? "skyhaven" : "overworld",
+        Biome = biome,
+        Action = ActionState.None,
+    };
+
+    private static Vector2 CenterOf(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
+}
