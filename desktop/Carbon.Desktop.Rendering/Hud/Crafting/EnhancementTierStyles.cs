@@ -24,7 +24,7 @@ internal static class EnhancementTierStyles
     /// </summary>
     private static readonly EnhancementTierStyle[] s_tiers =
     [
-        new(1, 1, 3, "enhancement.tier.honed", new ColorRgba(214, 224, 238, 255), default, 0f, new ColorRgba(240, 246, 255, 255), 0.55f, 0f, 0),
+        new(1, 1, 3, "enhancement.tier.honed", new ColorRgba(214, 224, 238, 255), default, 0f, new ColorRgba(248, 252, 255, 255), 0.8f, 0f, 0),
         new(2, 4, 6, "enhancement.tier.tempered", new ColorRgba(128, 182, 255, 255), new ColorRgba(146, 192, 255, 255), 0.5f, new ColorRgba(196, 224, 255, 255), 0.6f, 0f, 0),
         new(3, 7, 8, "enhancement.tier.runed", new ColorRgba(196, 140, 255, 255), new ColorRgba(184, 136, 255, 255), 0.58f, new ColorRgba(226, 200, 255, 255), 0.65f, 3.4f, 0),
         new(4, 9, 9, "enhancement.tier.exalted", new ColorRgba(255, 178, 72, 255), new ColorRgba(255, 166, 72, 255), 0.6f, new ColorRgba(255, 216, 150, 255), 0.7f, 2.8f, 0),

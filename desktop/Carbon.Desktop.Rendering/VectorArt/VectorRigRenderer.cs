@@ -114,8 +114,8 @@ public static class VectorRigRenderer
 
         if (isModularHuman || hasEquippedArmor)
         {
-            ModularCharacterOverlays.DrawLegAndFootArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment, art, hitFlash);
-            ModularCharacterOverlays.DrawChestAndArmArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment.ChestId, art, hitFlash);
+            ModularCharacterOverlays.DrawLegAndFootArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment, art, hitFlash, overlayTime);
+            ModularCharacterOverlays.DrawChestAndArmArmor(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment.ChestId, art, hitFlash, equipment.ArmorFx.ChestLevel, equipment.ArmorFx.ChestGlow, overlayTime);
             if (isNorth && equipment.ChestId != 0)
             {
                 ModularCharacterOverlays.DrawEquippedBackCape(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: true, equipment.ChestId, art, hitFlash);
@@ -126,7 +126,16 @@ public static class VectorRigRenderer
                 ModularCharacterOverlays.DrawFaceAndHair(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, isSouth, isSide, isNorth, in look, equipment.HeadId, hitFlash);
             }
 
-            ModularCharacterOverlays.DrawHeadArmor(batch, rig, in bones[(int)VectorBoneId.Headgear], footPosition, sx, sy, isSouth, isNorth, equipment.HeadId, art, hitFlash);
+            ModularCharacterOverlays.DrawHeadArmor(batch, rig, in bones[(int)VectorBoneId.Headgear], footPosition, sx, sy, isSouth, isNorth, equipment.HeadId, art, hitFlash, equipment.ArmorFx.HeadLevel, equipment.ArmorFx.HeadGlow, overlayTime);
+            EnchantGlow armorGlow = equipment.ArmorFx.Strongest;
+            if (armorGlow.Lines > 0)
+            {
+                // Prompt #19: enchanted worn armour sends its rune motes around the body (outlines are drawn per piece).
+                float px = batch.MinLineThickness > 0f ? batch.MinLineThickness : MathF.Max(0.5f, uniformScale);
+                GraphicsQuality fx = batch.MinLineThickness > 0f ? GraphicsQuality.Medium : GraphicsQuality.Low;
+                Vector2 bodyCenter = footPosition + new Vector2(0f, -15f * uniformScale * stretch.Y);
+                EnchantAura.DrawInFront(batch, bodyCenter, armorGlow, px, new Vector2(10f * uniformScale, 5f * uniformScale), overlayTime, fx);
+            }
         }
 
         if (!isNorth && equippedItem is not null)

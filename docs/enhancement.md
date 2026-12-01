@@ -62,7 +62,7 @@ Forge changes the item itself; Enchant surrounds it. Both are drawn by the same 
 | +9 | amber metal, light sweep | amber corners |
 | +10 | radiant gold, quicker shine sweep, 3 sparkle pixels | gold corners and a faint full frame |
 
-The **enchant aura** is a one-pixel outline that hugs the item's silhouette, lit by a bright spot that orbits it, plus rune motes circling the item (2 / 3 / 4 / 6 for 1–4 lines; the outline also strengthens). Its colour is the dominant category: offense crimson, defense azure, utility emerald; a tie is mixed and shifts through all three. A successful enchant bursts in the aura colour. Other players see the same aura on a held weapon or a dropped item: the server packs the line count and the category into `WeaponEnchantLines` (`EnchantGlow`, no layout change).
+The **enchant aura** is a one-pixel outline that hugs the item's silhouette, lit by a bright spot that orbits it, plus rune motes circling the item (2 / 3 / 4 / 6 for 1–4 lines; the outline also strengthens). Its colour is the dominant category: offense crimson, defense azure, utility emerald; a tie is mixed and shifts through all three. A successful enchant bursts in the aura colour. Other players see the same aura on a held weapon or a dropped item: the server packs the line count and the category into `WeaponEnchantLines` (`EnchantGlow`, no layout change, [ADR-054](adr/ADR-054-enchant-glow-replication-byte.md)). Worn armour shows both effects on your own character; other players' armour does not (the packets carry no per-armour data).
 
 ![Forge and enchant icons](screenshots/forge_enchant_icons.png)
 ![Held weapons](screenshots/forge_enchant_held.png)

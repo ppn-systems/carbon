@@ -55,7 +55,7 @@ internal static class EnchantAuraStyles
     /// <summary>Gets the aura outline opacity for <paramref name="lines"/> enchant lines (<c>0</c> without lines).</summary>
     /// <param name="lines">Line count.</param>
     /// <returns>Opacity factor in <c>0..1</c>.</returns>
-    public static float GetIntensity(int lines) => lines <= 0 ? 0f : MathF.Min(1f, 0.5f + (0.12f * lines));
+    public static float GetIntensity(int lines) => lines <= 0 ? 0f : MathF.Min(1f, 0.4f + (0.15f * lines));
 
     private static ColorRgba Shift(float time)
     {

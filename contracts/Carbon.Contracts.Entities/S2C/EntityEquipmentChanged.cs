@@ -53,7 +53,7 @@ public sealed partial class EntityEquipmentChanged : PacketBase<EntityEquipmentC
     [SerializeOrder(8)]
     public float MaxHealth { get; set; }
 
-    /// <summary>Packed <c>EnchantGlow</c> of the held weapon (lines <c>0..4</c> in bits 0-2, dominant category in bits 4-6) for its enchant aura (ADR-052, ADR-024 amendment 2026-12-01).</summary>
+    /// <summary>Packed <c>EnchantGlow</c> of the held weapon (lines <c>0..4</c> in bits 0-2, dominant category in bits 4-6) for its enchant aura (ADR-052, ADR-054).</summary>
     [SerializeOrder(9)]
     public byte WeaponEnchantLines { get; set; }
 }

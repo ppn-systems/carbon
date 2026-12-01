@@ -32,7 +32,7 @@ public static class GearEffectsSheet
     public const float StillTime = 0.7f;
 
     /// <summary>Held-weapon cells: left edge, top and size in pixels of the region drawn at one world unit per pixel.</summary>
-    public static readonly RectangleF HeldRegion = new(0f, 0f, 480f, 120f);
+    public static readonly RectangleF HeldRegion = new(0f, 0f, 660f, 120f);
 
     private const float Slot = 60f;
     private const float Icon = 44f;
@@ -52,17 +52,21 @@ public static class GearEffectsSheet
         ("crystal_staff", 10, EnchantAuraKind.Mixed, 4),
     ];
 
-    // Held sword: +0, +3, +6, +8, +10, then 4 offense / defense / utility lines at +0.
-    private static readonly (byte Level, EnchantAuraKind Kind, byte Lines)[] s_held =
+    // Held sword: +0, +3, +6, +8, +10, then 4 offense / defense / utility lines at +0; then a hero in full iron armour
+    // at +0, +10, +4 with 4 defense lines, and +8 with 3 mixed lines (the last value pair is the armour).
+    private static readonly (byte Level, EnchantAuraKind Kind, byte Lines, byte ArmourLevel, EnchantAuraKind ArmourKind, byte ArmourLines)[] s_held =
     [
-        (0, EnchantAuraKind.None, 0),
-        (3, EnchantAuraKind.None, 0),
-        (6, EnchantAuraKind.None, 0),
-        (8, EnchantAuraKind.None, 0),
-        (10, EnchantAuraKind.None, 0),
-        (0, EnchantAuraKind.Offense, 4),
-        (0, EnchantAuraKind.Defense, 4),
-        (0, EnchantAuraKind.Utility, 4),
+        (0, EnchantAuraKind.None, 0, 0, EnchantAuraKind.None, 0),
+        (3, EnchantAuraKind.None, 0, 0, EnchantAuraKind.None, 0),
+        (6, EnchantAuraKind.None, 0, 0, EnchantAuraKind.None, 0),
+        (8, EnchantAuraKind.None, 0, 0, EnchantAuraKind.None, 0),
+        (10, EnchantAuraKind.None, 0, 0, EnchantAuraKind.None, 0),
+        (0, EnchantAuraKind.Offense, 4, 0, EnchantAuraKind.None, 0),
+        (0, EnchantAuraKind.Defense, 4, 0, EnchantAuraKind.None, 0),
+        (0, EnchantAuraKind.Utility, 4, 0, EnchantAuraKind.None, 0),
+        (0, EnchantAuraKind.None, 0, 0, EnchantAuraKind.None, 255),
+        (10, EnchantAuraKind.None, 0, 10, EnchantAuraKind.None, 0),
+        (4, EnchantAuraKind.Defense, 2, 4, EnchantAuraKind.Defense, 4),
     ];
 
     /// <summary>Draws the icon sheet geometry (slots, icons, frames) in screen pixels.</summary>
@@ -179,6 +183,10 @@ public static class GearEffectsSheet
         }
 
         uint sword = rules.ItemCatalog.ResolveId("iron_sword");
+        uint head = rules.ItemCatalog.ResolveId("iron_helmet");
+        uint chest = rules.ItemCatalog.ResolveId("iron_chestplate");
+        uint legs = rules.ItemCatalog.ResolveId("iron_leggings");
+        uint feet = rules.ItemCatalog.ResolveId("iron_boots");
         if (!art.TryGetItem(sword, out CompiledItemVectorArt? swordArt))
         {
             return;
@@ -189,10 +197,16 @@ public static class GearEffectsSheet
         geom.FillRectangle(HeldRegion, new ColorRgba(58, 92, 60, 255));
         for (int i = 0; i < s_held.Length; i++)
         {
-            (byte level, EnchantAuraKind kind, byte lines) = s_held[i];
+            (byte level, EnchantAuraKind kind, byte lines, byte armourLevel, EnchantAuraKind armourKind, byte armourLines) = s_held[i];
             Vector2 foot = new(HeldRegion.X + (i * HeldCell) + (HeldCell * 0.42f), HeldRegion.Y + 92f);
             geom.FillCircle(foot + new Vector2(1f, 1f), 7f, new ColorRgba(0, 0, 0, 70), 12);
-            VisualEquipmentLoadout loadout = new(0, 0, 0, 0, (ushort)sword, level, new EnchantGlow(lines, kind).Pack());
+            // An armour-lines value of 255 marks plain armour; any other armour row also wears the iron set.
+            bool armoured = armourLines > 0 || armourLevel > 0;
+            byte armourGlow = armourLines is > 0 and <= 4 ? new EnchantGlow(armourLines, armourKind).Pack() : (byte)0;
+            VisualArmorFx armour = new(armourLevel, armourGlow, armourLevel, armourGlow, armourLevel, armourGlow, armourLevel, armourGlow);
+            VisualEquipmentLoadout loadout = armoured
+                ? new((ushort)head, (ushort)chest, (ushort)legs, (ushort)feet, (ushort)sword, level, new EnchantGlow(lines, kind).Pack(), armour)
+                : new(0, 0, 0, 0, (ushort)sword, level, new EnchantGlow(lines, kind).Pack());
             VectorRigRenderer.DrawEntityRig(
                 geom,
                 rig,
