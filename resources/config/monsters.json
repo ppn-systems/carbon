@@ -425,7 +425,7 @@
       "preferredBiomes": [ "LushPlains", "Savanna", "AncientForest", "BeachSand" ],
       "attacks": [
         { "kind": "Leap", "minRange": 45, "maxRange": 125, "windupTicks": 14, "travelTicks": 10, "activeTicks": 2, "recoveryTicks": 16, "cooldownTicks": 85, "damageMultiplier": 1.45, "areaRadius": 24, "visualVfxId": 31 },
-        { "kind": "Melee", "requiredRank": 2, "minRange": 0, "maxRange": 24, "windupTicks": 9, "travelTicks": 3, "activeTicks": 3, "recoveryTicks": 11, "cooldownTicks": 30, "areaRadius": 24, "halfAngleDegrees": 45, "lungeDistance": 12, "procEffectKey": "bleeding" }
+        { "kind": "Melee", "minRange": 0, "maxRange": 24, "windupTicks": 9, "travelTicks": 3, "activeTicks": 3, "recoveryTicks": 11, "cooldownTicks": 30, "areaRadius": 24, "halfAngleDegrees": 45, "lungeDistance": 12, "procEffectKey": "bleeding" }
       ]
     },
     {

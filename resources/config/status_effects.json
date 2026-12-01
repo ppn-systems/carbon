@@ -51,6 +51,17 @@
     { "monster": "glacial_titan", "effect": "slowed", "chance": 0.5, "level": 2 },
     { "monster": "glacial_titan", "effect": "stunned", "chance": 1, "minDamageFraction": 0.14 },
     { "monster": "death_knight", "effect": "frostbite", "chance": 0.25 },
-    { "monster": "death_knight", "effect": "weakness", "chance": 0.2 }
+    { "monster": "death_knight", "effect": "weakness", "chance": 0.2 },
+    { "monster": "thornback_boar", "effect": "bleeding", "chance": 0.25 },
+    { "monster": "moss_treant", "effect": "slowed", "chance": 0.3 },
+    { "monster": "moss_treant", "effect": "stunned", "chance": 1, "minDamageFraction": 0.14 },
+    { "monster": "bog_lurker", "effect": "poisoned", "chance": 0.35 },
+    { "monster": "dune_scorpion", "effect": "poisoned", "chance": 0.3 },
+    { "monster": "shade_panther", "effect": "bleeding", "chance": 0.3 },
+    { "monster": "shade_panther", "effect": "blindness", "chance": 0.12 },
+    { "monster": "bloom_moth", "effect": "slowed", "chance": 0.3 },
+    { "monster": "cinder_salamander", "effect": "burning", "chance": 0.35, "level": 2 },
+    { "monster": "storm_harpy", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
+    { "monster": "storm_harpy", "effect": "bleeding", "chance": 0.2 }
   ]
 }
