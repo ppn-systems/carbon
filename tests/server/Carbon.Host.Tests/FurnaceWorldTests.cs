@@ -29,14 +29,14 @@ namespace Carbon.Host.Tests;
 /// <summary>
 /// Furnaces through the authoritative world (ADR-053): players load a furnace through queued transfers, the world tick
 /// smelts it whether or not anyone is near, the lit state replicates as the structure's door state, and the contents are
-/// saved with the chunk. Copper ore smelts 1 → 1 ingot in 6 s (180 ticks at 30 Hz); one coal burns for 8 smelts.
+/// saved with the chunk. Copper ore smelts 1 → 1 ingot in 5 s (150 ticks at 30 Hz) on 1 fuel unit; one coal burns for 8 units.
 /// </summary>
 public sealed class FurnaceWorldTests
 {
     private const ulong Conn = 733UL;
     private const ushort OreSlot = 9;
     private const ushort CoalSlot = 10;
-    private const int CopperTicks = 6 * 30;
+    private const int CopperTicks = 5 * 30;
 
     [Fact]
     public async Task Furnace_KeepsSmeltingWhilePlayerAway()

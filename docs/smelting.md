@@ -38,7 +38,10 @@ or click a furnace slot to take the stack back into the bag.
 
 ## Fuel
 
-| Fuel | Smelts per unit |
+Fuel is counted in **fuel units**. Each ingot burns a number of units that grows with the ore's tier, so one coal (8 units)
+lasts 8 copper ingots but only 2 starfall ingots. The flame meter drains by that amount over each smelt.
+
+| Fuel | Fuel units per item |
 | :--- | ---: |
 | Wood plank | 1 |
 | Wood log | 2 |
@@ -47,18 +50,18 @@ or click a furnace slot to take the stack back into the bag.
 
 ## Ore ladder
 
-One metal per gear tier. Every smelt turns **1 ore into 1 ingot**. Times are per ingot, and fuel is in smelts.
+One metal per gear tier. Every smelt turns **1 ore into 1 ingot**. Higher tiers take longer and burn more fuel (both are data: `smeltSeconds` and `fuelSmelts` in `recipes.json`).
 
-| Tier | Ore → Ingot | Time | Fuel | Vein | Where it spawns | Pickaxe tier |
+| Tier | Ore → Ingot | Time per ingot | Fuel units per ingot | Vein | Where it spawns | Pickaxe tier |
 | :---: | :--- | ---: | ---: | :--- | :--- | :---: |
-| 1 | copper ore → copper ingot | 6 s | 1 | Copper Vein | Lush Plains, Red Mesa, Jungle, Savanna, Blossom Woods | 1 (wood pickaxe) |
-| 2 | iron ore → iron ingot | 10 s | 1 | Iron Vein | Ancient Forest, Misty Swamp, Red Mesa, Savanna | 2 (stone pickaxe) |
-| 3 | iron ingot + coal flux → steel ingot | 20 s | 2 | — (furnace alloy) | — | — |
-| 4 | silverthorn ore → silverthorn ingot | 14 s | 1 | Silverthorn Vein | Frozen Tundra, Alpine Peaks | 3 (crystal pickaxe) |
-| 5 | emberite ore → emberite ingot | 18 s | 1 | Emberite Vein | Volcanic Ashland, Red Mesa | 4 (silverthorn pickaxe) |
-| 6 | starfall ore → starfall ingot | 24 s | 1 | Starfall Vein | Any land biome, 2500+ tiles from the origin, rare | 5 (emberite pickaxe) |
-| — | gold ore → gold ingot | 8 s | 1 | Gold Vein (also a 15 % rough gem bonus) | Dune Desert, Red Mesa, Volcanic Ashland | 3 (crystal pickaxe) |
-| — | crude iron → iron ingot | 10 s | 1 | (monster drop) | — | — |
+| 1 | copper ore → copper ingot | 5 s | 1 | Copper Vein | Lush Plains, Red Mesa, Jungle, Savanna, Blossom Woods | 1 (wood pickaxe) |
+| 2 | iron ore → iron ingot | 8 s | 1 | Iron Vein | Ancient Forest, Misty Swamp, Red Mesa, Savanna | 2 (stone pickaxe) |
+| 3 | iron ingot + coal flux → steel ingot | 14 s | 2 | — (furnace alloy) | — | — |
+| 4 | silverthorn ore → silverthorn ingot | 18 s | 2 | Silverthorn Vein | Frozen Tundra, Alpine Peaks | 3 (crystal pickaxe) |
+| 5 | emberite ore → emberite ingot | 24 s | 3 | Emberite Vein | Volcanic Ashland, Red Mesa | 4 (silverthorn pickaxe) |
+| 6 | starfall ore → starfall ingot | 32 s | 4 | Starfall Vein | Any land biome, 2500+ tiles from the origin, rare | 5 (emberite pickaxe) |
+| — | gold ore → gold ingot | 12 s | 2 | Gold Vein (also a 15 % rough gem bonus) | Dune Desert, Red Mesa, Volcanic Ashland | 3 (crystal pickaxe) |
+| — | crude iron → iron ingot | 8 s | 1 | (monster drop) | — | — |
 
 Gold ingots go into jewellery and accessories (the blood amulet), and they sell well.
 

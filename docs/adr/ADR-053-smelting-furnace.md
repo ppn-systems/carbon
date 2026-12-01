@@ -21,7 +21,7 @@ made.
   placed `StructureType.Furnace = 26` (1 × 1 station, stone bricks and stone, tool tier 1) runs them.
 - **D2 — Timed smelt with fuel (data).** A furnace recipe in `recipes.json` smelts exactly one unit of one ingredient into one unit of one output (1 ore → 1 ingot; coal is fuel, not an ingredient),
   plus `smeltSeconds`, an optional `fuelSmelts` (default 1) and an optional `flux` (`{item, qty}`). The top-level
-  `fuels` table gives the smelts one unit burns: plank 1, log 2, charcoal 6, coal 8. A furnace has an input, a fuel and
+  `fuels` table gives the smelts one unit burns: plank 1, log 2, charcoal 6, coal 8. Higher-tier ore costs more fuel units and more time per ingot (copper 1 unit / 5 s up to starfall 4 units / 32 s), all in data. A furnace has an input, a fuel and
   an output slot. When a smelt starts, the furnace burns whole fuel units until its charge covers `fuelSmelts`. The
   smelt completes after `smeltSeconds`, and then spends the input, the charge and the flux (steel takes one coal from
   the fuel slot). Taking the input out stops the smelt and keeps the burned charge. A full or foreign output pauses the

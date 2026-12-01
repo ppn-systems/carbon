@@ -63,17 +63,17 @@ Every furnace recipe smelts **1 input into 1 output**. Two rules hold, both chec
 - **No arbitrage.** Buying ore and fuel at the cheapest price a trader can roll (`basePrice × 2 × (100 − variance)%`), smelting it and selling the ingot to the trader that pays most (`basePrice × buyRatio`) always loses gold.
 - **Smelting never loses value.** An ingot sells for at least what its ore sells for, so a player always does better to smelt before selling. The blacksmith buys ingots at 30 %, and the ore broker buys ore at 35 %.
 
-One smelt of fuel costs at most 2g at base (a plank, 2g, burns 1 smelt; a log, 2g, burns 2; coal, 3g, burns 8).
+Fuel is counted in units; one unit costs at most 2g at base (a plank, 2g, is 1 unit; a log, 2g, is 2; coal, 3g, is 8). Higher tiers burn more units per ingot, and an ingot's base price still covers its ore plus its fuel at that dearest rate (`Smelting_IngotBasePrice_CoversOreAndFuel`).
 
-| Tier | Ore (base) | Ingot (base) | Ore per ingot | Fuel (smelts) | Cheapest ore buy (ore broker) | Ore sells for | Ingot sells for (blacksmith) |
+| Tier | Ore (base) | Ingot (base) | Ore per ingot | Fuel units per ingot | Cheapest ore buy (ore broker) | Ore sells for | Ingot sells for (blacksmith) |
 | :---: | :--- | :--- | :---: | :---: | ---: | ---: | ---: |
 | 1 | copper ore (12) | copper ingot (14) | 1 | 1 | 20 | 4 | 4 |
 | 2 | iron ore (15) | iron ingot (18) | 1 | 1 | 25 | 5 | 5 |
 | 3 | iron ingot (18) + coal flux (3) | steel ingot (28) | 1 | 2 | not stocked (iron ingot) | 5 | 8 |
-| 4 | silverthorn ore (27) | silverthorn ingot (32) | 1 | 1 | 45 | 9 | 9 |
-| 5 | emberite ore (56) | emberite ingot (66) | 1 | 1 | not stocked (mined only) | 19 | 19 |
-| 6 | starfall ore (102) | starfall ingot (120) | 1 | 1 | not stocked (mined only) | 35 | 36 |
-| — | gold ore (47) | gold ingot (55) | 1 | 1 | 79 | 16 | 16 |
+| 4 | silverthorn ore (27) | silverthorn ingot (32) | 1 | 2 | 45 | 9 | 9 |
+| 5 | emberite ore (56) | emberite ingot (66) | 1 | 3 | not stocked (mined only) | 19 | 19 |
+| 6 | starfall ore (102) | starfall ingot (120) | 1 | 4 | not stocked (mined only) | 35 | 36 |
+| — | gold ore (47) | gold ingot (55) | 1 | 2 | 79 | 16 | 16 |
 | fuel | wood log (2) | charcoal (5) | 1 | 1 | 3 (general store) | 0 | 1 |
 
 ## 7. Gold Sinks & Balance Simulation

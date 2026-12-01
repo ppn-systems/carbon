@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
+using Carbon.Items.Definitions;
 using Carbon.Items.Smelting;
 using FluentAssertions;
 using Xunit;
@@ -66,6 +67,27 @@ public sealed class SmeltingArbitrageTests
     }
 
     [Fact]
+    public void Smelting_IngotBasePrice_CoversOreAndFuel()
+    {
+        SmeltingTable table = ShippedConfig.Recipes.Smelting;
+
+        // The dearest fuel unit at base price (a plank: 2g for 1 unit).
+        double fuelUnit = 0d;
+        foreach (KeyValuePair<uint, ushort> fuel in table.Fuels)
+        {
+            fuelUnit = Math.Max(fuelUnit, (double)Base(fuel.Key) / fuel.Value);
+        }
+
+        foreach (SmeltingRecipe recipe in table.Recipes)
+        {
+            double inputs = (Base(recipe.InputItemId) * recipe.InputQty) + (fuelUnit * recipe.FuelSmelts) + (Base(recipe.FluxItemId) * recipe.FluxQty);
+            ((double)Base(recipe.OutputItemId) * recipe.OutputQty).Should().BeGreaterThanOrEqualTo(
+                inputs,
+                $"furnace recipe {recipe.RecipeId}: the ingot is worth at least its ore and the fuel it burns");
+        }
+    }
+
+    [Fact]
     public void SmeltingTable_EveryOre_SmeltsOneToOne()
     {
         foreach (SmeltingRecipe recipe in ShippedConfig.Recipes.Smelting.Recipes)
@@ -74,6 +96,8 @@ public sealed class SmeltingArbitrageTests
             recipe.OutputQty.Should().Be(1);
         }
     }
+
+    private static long Base(uint itemId) => itemId != 0 && ShippedConfig.Items.TryGet(itemId, out ItemCatalogEntry? item) ? item.BasePrice : 0L;
 
     // The lowest unit price any trader can roll for its stock of the item: list × (100 − variance) %.
     private static double? CheapestStockPrice(TraderCatalog traders, PriceBook prices, uint itemId)

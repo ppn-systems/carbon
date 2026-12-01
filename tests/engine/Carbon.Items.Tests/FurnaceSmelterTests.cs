@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Linq;
 using Carbon.Items.Catalog;
 using Carbon.Items.Smelting;
 using Carbon.Maps.Building.Furnaces;
@@ -10,23 +12,24 @@ namespace Carbon.Items.Tests;
 
 /// <summary>
 /// The furnace smelt rules (ADR-053), stepped one tick at a time against the shipped <c>recipes.json</c>: copper ore
-/// smelts in 6 s at 1 ore per ingot, coal burns for 8 smelts, steel takes coal flux and two smelts of fuel.
+/// smelts 1 → 1 in 5 s on 1 fuel unit, coal burns for 8 units, steel takes coal flux and 2 units in 14 s.
 /// </summary>
 public sealed class FurnaceSmelterTests
 {
     private const ushort TickRate = 30;
     private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
     private static readonly SmeltingTable s_table = s_rules.RecipeCatalog.Smelting;
+    private static readonly string[] s_ladder = ["copper_ore", "iron_ore", "silverthorn_ore", "emberite_ore", "starfall_ore"];
 
     [Fact]
     public void Furnace_SmeltsOneIngotPerSmeltTime_ConsumingFuel()
     {
         FurnaceState furnace = Loaded("copper_ore", 2, "coal", 1);
-        int copperTicks = 6 * TickRate;
+        int copperTicks = 5 * TickRate;
 
         for (int t = 1; t < copperTicks; t++)
         {
-            FurnaceSmelter.Advance(ref furnace, s_table, TickRate).Should().Be(FurnaceStep.Smelting, $"tick {t} is inside the first 6 s smelt");
+            FurnaceSmelter.Advance(ref furnace, s_table, TickRate).Should().Be(FurnaceStep.Smelting, $"tick {t} is inside the first 5 s smelt");
         }
 
         furnace.FuelCount.Should().Be(0, "the first smelt burned the only coal");
@@ -51,7 +54,7 @@ public sealed class FurnaceSmelterTests
     {
         FurnaceState furnace = Loaded("iron_ingot", 1, "coal", 2);
 
-        Run(ref furnace, 20 * TickRate);
+        Run(ref furnace, 14 * TickRate);
 
         furnace.OutputItemId.Should().Be(Id("steel_ingot"));
         furnace.OutputCount.Should().Be(1);
@@ -64,7 +67,7 @@ public sealed class FurnaceSmelterTests
     {
         // Fuel runs out: one plank (1 smelt) for two ore (2 smelts).
         FurnaceState starved = Loaded("copper_ore", 2, "wood_plank", 1);
-        Run(ref starved, 6 * TickRate);
+        Run(ref starved, 5 * TickRate);
         starved.OutputCount.Should().Be(1);
         FurnaceSmelter.Advance(ref starved, s_table, TickRate).Should().Be(FurnaceStep.NoFuel);
         starved.IsSmelting.Should().BeFalse();
@@ -73,7 +76,7 @@ public sealed class FurnaceSmelterTests
 
         // Input runs out: plenty of coal, one ingot's worth of ore.
         FurnaceState emptied = Loaded("iron_ore", 1, "coal", 3);
-        Run(ref emptied, 10 * TickRate);
+        Run(ref emptied, 8 * TickRate);
         emptied.OutputCount.Should().Be(1);
         FurnaceSmelter.Advance(ref emptied, s_table, TickRate).Should().Be(FurnaceStep.Idle);
         emptied.FuelCount.Should().Be(2, "no fuel is burned once the input is gone");
@@ -102,7 +105,7 @@ public sealed class FurnaceSmelterTests
 
         furnace.OutputCount = 0; // the player takes the ingots
         furnace.OutputItemId = 0;
-        Run(ref furnace, 6 * TickRate);
+        Run(ref furnace, 5 * TickRate);
         furnace.OutputCount.Should().Be(1, "smelting resumes once there is room");
 
         FurnaceState foreign = Loaded("copper_ore", 2, "coal", 1);
@@ -129,14 +132,47 @@ public sealed class FurnaceSmelterTests
     }
 
     [Fact]
+    public void Furnace_HigherTierOre_ConsumesMoreFuelPerIngot()
+    {
+        // Fuel units per ingot climb with the ore's tier (recipes.json → fuelSmelts).
+        int[] spent = [.. s_ladder.Select(ore =>
+        {
+            FurnaceState furnace = Loaded(ore, 1, "coal", 1);
+            RunUntilProduced(ref furnace);
+            return 8 - furnace.FuelCharge;
+        })];
+        spent.Should().Equal([1, 1, 2, 3, 4], "copper and iron burn 1 unit, silverthorn 2, emberite 3, starfall 4");
+
+        // So one coal (8 units) smelts eight copper ingots but only two starfall ingots.
+        FurnaceState copper = Loaded("copper_ore", 10, "coal", 1);
+        Run(ref copper, 12 * 5 * TickRate);
+        copper.OutputCount.Should().Be(8);
+
+        FurnaceState starfall = Loaded("starfall_ore", 3, "coal", 1);
+        Run(ref starfall, 3 * 32 * TickRate);
+        starfall.OutputCount.Should().Be(2);
+        FurnaceSmelter.Advance(ref starfall, s_table, TickRate).Should().Be(FurnaceStep.NoFuel, "the coal is spent after two starfall ingots");
+    }
+
+    [Fact]
+    public void Furnace_HigherTierOre_TakesLonger()
+    {
+        int[] ticks = [.. s_ladder.Select(ore =>
+        {
+            FurnaceState furnace = Loaded(ore, 1, "coal", 1);
+            return RunUntilProduced(ref furnace);
+        })];
+        ticks.Should().BeInAscendingOrder().And.OnlyHaveUniqueItems("each ore up the ladder takes longer per ingot");
+        ticks.Should().Equal([5 * TickRate, 8 * TickRate, 18 * TickRate, 24 * TickRate, 32 * TickRate]);
+    }
+
+    [Fact]
     public void SmeltingTable_ShippedRecipes_FollowTheLadderTimes()
     {
-        SmeltSeconds("copper_ore").Should().Be(6f);
-        SmeltSeconds("iron_ore").Should().Be(10f);
-        SmeltSeconds("iron_ingot").Should().Be(20f, "steel takes twice iron's time");
-        SmeltSeconds("silverthorn_ore").Should().BeGreaterThan(10f);
-        SmeltSeconds("emberite_ore").Should().BeGreaterThan(SmeltSeconds("silverthorn_ore"));
-        SmeltSeconds("starfall_ore").Should().BeGreaterThan(SmeltSeconds("emberite_ore"));
+        SmeltSeconds("iron_ingot").Should().Be(14f, "steel is smelted from an iron ingot in 14 s");
+        s_table.TryGetByInput(Id("iron_ingot"), out SmeltingRecipe steel).Should().BeTrue();
+        steel.FuelSmelts.Should().Be(2);
+        SmeltSeconds("gold_ore").Should().Be(12f);
 
         s_table.FuelSmeltsOf(Id("wood_log")).Should().Be(2);
         s_table.FuelSmeltsOf(Id("wood_plank")).Should().Be(1);
@@ -144,6 +180,19 @@ public sealed class FurnaceSmelterTests
         s_table.FuelSmeltsOf(Id("charcoal")).Should().Be(6);
         s_table.TryGetByInput(Id("wood_log"), out SmeltingRecipe charcoal).Should().BeTrue("charcoal is made from logs in the furnace");
         charcoal.OutputItemId.Should().Be(Id("charcoal"));
+    }
+
+    private static int RunUntilProduced(ref FurnaceState furnace)
+    {
+        for (int t = 1; t <= 3600 * TickRate; t++)
+        {
+            if (FurnaceSmelter.Advance(ref furnace, s_table, TickRate) == FurnaceStep.Produced)
+            {
+                return t;
+            }
+        }
+
+        throw new InvalidOperationException("the furnace never produced");
     }
 
     private static float SmeltSeconds(string input)

@@ -388,7 +388,7 @@
           "qty": 1
         }
       ],
-      "smeltSeconds": 6
+      "smeltSeconds": 5
     },
     {
       "id": 28,
@@ -409,7 +409,7 @@
           "qty": 1
         }
       ],
-      "smeltSeconds": 10
+      "smeltSeconds": 8
     },
     {
       "id": 29,
@@ -430,7 +430,7 @@
           "qty": 1
         }
       ],
-      "smeltSeconds": 10
+      "smeltSeconds": 8
     },
     {
       "id": 30,
@@ -1499,7 +1499,7 @@
           "qty": 1
         }
       ],
-      "smeltSeconds": 20,
+      "smeltSeconds": 14,
       "fuelSmelts": 2,
       "flux": {
         "item": "coal",
@@ -1525,7 +1525,8 @@
           "qty": 1
         }
       ],
-      "smeltSeconds": 14
+      "smeltSeconds": 18,
+      "fuelSmelts": 2
     },
     {
       "id": 79,
@@ -1546,7 +1547,8 @@
           "qty": 1
         }
       ],
-      "smeltSeconds": 18
+      "smeltSeconds": 24,
+      "fuelSmelts": 3
     },
     {
       "id": 80,
@@ -1567,7 +1569,8 @@
           "qty": 1
         }
       ],
-      "smeltSeconds": 24
+      "smeltSeconds": 32,
+      "fuelSmelts": 4
     },
     {
       "id": 81,
@@ -1588,7 +1591,8 @@
           "qty": 1
         }
       ],
-      "smeltSeconds": 8
+      "smeltSeconds": 12,
+      "fuelSmelts": 2
     },
     {
       "id": 82,

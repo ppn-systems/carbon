@@ -18,6 +18,7 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Smelting;
 
 namespace Carbon.Desktop.Rendering.Hud.Smelting;
 
@@ -105,7 +106,7 @@ public static class FurnaceModalWidget
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
-        DrawGeometry(geometryBatch, art, furnace, bag, dragSlot, ox, oy, mouse, now);
+        DrawGeometry(geometryBatch, art, furnace, bag, dragSlot, ox, oy, mouse, now, FlameShare(furnace, inventory.Items.Rules.RecipeCatalog.Smelting, now));
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
@@ -150,7 +151,33 @@ public static class FurnaceModalWidget
             hover && highlightDrop ? UiPalette.ConfirmBorder : hover ? UiPalette.BorderActive : UiPalette.BorderOuter);
     }
 
-    private static void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, DateTimeOffset now)
+    /// <summary>
+    /// Gets the flame meter in [0, 1]: the burned fuel not yet spent, draining while a smelt burns by that recipe's fuel
+    /// cost (a starfall ingot burns 4 units, a copper ingot 1), so higher-tier ore visibly eats more fuel.
+    /// </summary>
+    /// <param name="furnace">The furnace.</param>
+    /// <param name="table">The synced furnace recipes.</param>
+    /// <param name="now">Client time.</param>
+    /// <returns>The meter share.</returns>
+    public static float FlameShare(FurnaceView furnace, SmeltingTable table, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(furnace);
+        ArgumentNullException.ThrowIfNull(table);
+        if (furnace.FuelChargeMax == 0)
+        {
+            return 0f;
+        }
+
+        float charge = furnace.FuelCharge;
+        if (furnace.IsLit && table.TryGetByInput(furnace.InputItemId, out SmeltingRecipe recipe))
+        {
+            charge -= recipe.FuelSmelts * furnace.ProgressAt(now);
+        }
+
+        return Math.Clamp(charge / furnace.FuelChargeMax, 0f, 1f);
+    }
+
+    private static void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, DateTimeOffset now, float flameShare)
     {
         if (art is not null && art.TryGetStructure((byte)Carbon.Maps.Building.Structures.StructureType.Furnace, out CompiledStructureArt? furnaceArt) && furnaceArt.Shapes.Length > 0)
         {
@@ -166,7 +193,7 @@ public static class FurnaceModalWidget
         DrawSlotItem(batch, art, FurnaceLayout.InputRect(ox, oy), furnace.InputItemId, 40f);
         DrawSlotItem(batch, art, FurnaceLayout.FuelRect(ox, oy), furnace.FuelItemId, 40f);
         DrawSlotItem(batch, art, FurnaceLayout.OutputRect(ox, oy), furnace.OutputItemId, 48f);
-        DrawFlame(batch, FurnaceLayout.FlameRect(ox, oy), furnace.IsLit ? Math.Max(furnace.FuelShare, 1f / 8f) : furnace.FuelShare);
+        DrawFlame(batch, FurnaceLayout.FlameRect(ox, oy), furnace.IsLit ? Math.Max(flameShare, 1f / 8f) : flameShare);
         DrawArrow(batch, FurnaceLayout.ArrowRect(ox, oy), furnace.ProgressAt(now));
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)

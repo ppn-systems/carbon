@@ -121,7 +121,7 @@
         "ore",
         "golem"
       ],
-      "actionHint": "Ore | Smelt at a Furnace (10s)"
+      "actionHint": "Ore | Smelt at a Furnace (8s, 1 fuel)"
     },
     {
       "id": 7,
@@ -693,7 +693,7 @@
       "tags": [
         "ore"
       ],
-      "actionHint": "Ore | Smelt at a Furnace (6s)"
+      "actionHint": "Ore | Smelt at a Furnace (5s, 1 fuel)"
     },
     {
       "id": 103,
@@ -2073,7 +2073,7 @@
       "tags": [
         "ore"
       ],
-      "actionHint": "Ore | Smelt at a Furnace (14s)"
+      "actionHint": "Ore | Smelt at a Furnace (18s, 2 fuel)"
     },
     {
       "id": 249,
@@ -2105,7 +2105,7 @@
       "tags": [
         "ore"
       ],
-      "actionHint": "Ore | Smelt at a Furnace (18s)"
+      "actionHint": "Ore | Smelt at a Furnace (24s, 3 fuel)"
     },
     {
       "id": 251,
@@ -2137,7 +2137,7 @@
       "tags": [
         "ore"
       ],
-      "actionHint": "Ore | Smelt at a Furnace (24s)"
+      "actionHint": "Ore | Smelt at a Furnace (32s, 4 fuel)"
     },
     {
       "id": 253,
@@ -2169,7 +2169,7 @@
       "tags": [
         "ore"
       ],
-      "actionHint": "Ore | Smelt at a Furnace (8s)"
+      "actionHint": "Ore | Smelt at a Furnace (12s, 2 fuel)"
     },
     {
       "id": 255,
