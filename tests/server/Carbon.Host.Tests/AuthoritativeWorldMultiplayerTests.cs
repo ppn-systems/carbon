@@ -627,7 +627,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
             int before = sink.ArmorFxChanges.Count;
             WorldMutationOutcome outcome = world.TryEnchantItem(801UL, PlayerInventoryLayout.ChestSlot, (ushort)StarterGameCatalog.IronChestplate, EnchantAction.Enchant, scroll, 0);
             outcome.Status.Should().Be(OpStatus.Ok);
-            world.StepFixedTick();
+
+            // Asserted before any tick: outside a tick drain the enchant sends the look straight away (non-tick-drain branch).
             sink.ArmorFxChanges.Skip(before).Should().Contain(c => c.EntityNetworkId == smith.PlayerNetworkId && c.ArmorFx.ChestGlow != 0,
                 "enchanting worn armour re-broadcasts the equipment look carrying its packed glow");
         }

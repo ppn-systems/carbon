@@ -319,6 +319,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             ? h
             : null;
 
+        (byte Level, byte Lines) armorFx = ParseArmorFx(readEnv("CARBON_DEBUG_ARMOR_FX"));
         return new WorldDebugOverrides
         {
             SpawnTile = TryParsePair(readEnv("CARBON_DEBUG_SPAWN_TILE")),
@@ -333,8 +334,8 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             StarterItems = ParseStarterItems(readEnv("CARBON_DEBUG_STARTER_ITEMS")),
             UseWornGear = string.Equals(readEnv("CARBON_DEBUG_WORN_GEAR"), "1", StringComparison.Ordinal),
             WornGearPercents = ParseWornGearPercents(readEnv("CARBON_DEBUG_WORN_GEAR")),
-            ArmorFxLevel = ParseArmorFx(readEnv("CARBON_DEBUG_ARMOR_FX")).Level,
-            ArmorFxLines = ParseArmorFx(readEnv("CARBON_DEBUG_ARMOR_FX")).Lines,
+            ArmorFxLevel = armorFx.Level,
+            ArmorFxLines = armorFx.Lines,
             StatusEffects = readEnv("CARBON_DEBUG_STATUS_EFFECTS")?.Trim() ?? string.Empty,
             UseTreeStages = string.Equals(readEnv("CARBON_DEBUG_TREE_STAGES"), "1", StringComparison.Ordinal),
             UsePlantedGrove = string.Equals(readEnv("CARBON_DEBUG_PLANTED_GROVE"), "1", StringComparison.Ordinal),
@@ -407,7 +408,6 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     }
 
 #if DEBUG
-    /// <summary>Parses <c>p1,p2,...</c> durability percents (1..100; ADR-035 screenshots); <c>1</c> alone keeps the 40 % kit wear.</summary>
     /// <summary>Parses <c>level:lines</c> (e.g. <c>10:3</c>); anything malformed is zero.</summary>
     private static (byte Level, byte Lines) ParseArmorFx(string? raw)
     {
@@ -417,6 +417,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         return (level, lines);
     }
 
+    /// <summary>Parses <c>p1,p2,...</c> durability percents (1..100; ADR-035 screenshots); <c>1</c> alone keeps the 40 % kit wear.</summary>
     private static int[] ParseWornGearPercents(string? raw)
     {
         if (raw is null || string.Equals(raw.Trim(), "1", StringComparison.Ordinal))
