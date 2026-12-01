@@ -79,7 +79,7 @@ internal static class BiomeParticles
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="viewMin">View top-left in world pixels.</param>
     /// <param name="viewMax">View bottom-right in world pixels.</param>
-    /// <param name="wind">Wind strength (<see cref="WindField.Strength"/>), 0..about 2.</param>
+    /// <param name="windPhase">The time-integral of <see cref="WindField.Strength"/>. Integrated, not multiplied by the clock, so a change of wind bends a particle's path instead of jumping it.</param>
     /// <param name="position">The particle's world position, inside the view.</param>
     /// <param name="size">The particle's radius (or half-length for sand), in world pixels.</param>
     /// <param name="color">The particle's colour, before any cross-fade.</param>
@@ -90,7 +90,7 @@ internal static class BiomeParticles
         float time,
         Vector2 viewMin,
         Vector2 viewMax,
-        float wind,
+        float windPhase,
         out Vector2 position,
         out float size,
         out ColorRgba color)
@@ -115,19 +115,19 @@ internal static class BiomeParticles
         switch (kind)
         {
             case AmbientParticleKind.Snow:
-                x = baseX + (time * 0.012f * wind) + (MathF.Sin((time * 0.9f) + phase) * 0.01f);
+                x = baseX + (windPhase * 0.012f) + (MathF.Sin((time * 0.9f) + phase) * 0.01f);
                 y = baseY + (time * 0.045f);
                 size = 1.4f + (jitter * 1.8f);
                 color = new ColorRgba(245, 248, 255, 230);
                 break;
             case AmbientParticleKind.Ash:
-                x = baseX + (time * 0.02f * wind) + (MathF.Sin((time * 0.6f) + phase) * 0.008f);
+                x = baseX + (windPhase * 0.02f) + (MathF.Sin((time * 0.6f) + phase) * 0.008f);
                 y = baseY + (time * 0.06f);
                 size = 1.0f + (jitter * 1.4f);
                 color = new ColorRgba(128, 124, 120, 200);
                 break;
             case AmbientParticleKind.Embers:
-                x = baseX + (MathF.Sin((time * 1.3f) + phase) * 0.02f) + (time * 0.008f * wind);
+                x = baseX + (MathF.Sin((time * 1.3f) + phase) * 0.02f) + (windPhase * 0.008f);
                 y = baseY - (time * 0.07f);
                 size = 1.2f + (jitter * 1.2f);
                 color = new ColorRgba(255, 150, 50, 240);
@@ -139,13 +139,14 @@ internal static class BiomeParticles
                 color = new ColorRgba(200, 230, 90, 210);
                 break;
             case AmbientParticleKind.Petals:
-                x = baseX + (time * 0.025f * wind) + (MathF.Sin((time * 1.1f) + phase) * 0.02f);
+                x = baseX + (windPhase * 0.025f) + (MathF.Sin((time * 1.1f) + phase) * 0.02f);
                 y = baseY + (time * 0.035f);
                 size = 2.6f + (jitter * 1.6f);
                 color = new ColorRgba(244, 165, 196, 230);
                 break;
             case AmbientParticleKind.Sand:
-                x = baseX + (time * 0.22f * wind);
+                // The wind carries the streak; the small clock drift keeps it moving in a calm.
+                x = baseX + (windPhase * 0.22f) + (time * 0.02f);
                 y = baseY;
                 size = 2.5f + (jitter * 2.5f);
                 color = new ColorRgba(214, 186, 120, 160);

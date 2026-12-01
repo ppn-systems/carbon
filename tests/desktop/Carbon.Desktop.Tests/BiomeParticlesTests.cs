@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.PostProcessing;
@@ -14,6 +15,16 @@ public sealed class BiomeParticlesTests
 {
     private static readonly Vector2 s_min = new(1000f, 2000f);
     private static readonly Vector2 s_max = new(1640f, 2360f);
+
+    private static readonly AmbientParticleKind[] s_movingKinds =
+    [
+        AmbientParticleKind.Snow,
+        AmbientParticleKind.Ash,
+        AmbientParticleKind.Embers,
+        AmbientParticleKind.Spores,
+        AmbientParticleKind.Petals,
+        AmbientParticleKind.Sand,
+    ];
 
     [Fact]
     public void KindsFor_FrozenTundra_IsSnow() =>
@@ -46,8 +57,7 @@ public sealed class BiomeParticlesTests
     public void TrySample_PositionStaysInsideView()
     {
         // Wrapping keeps every kind inside the view, even long after the animation clock has run far ahead.
-        AmbientParticleKind[] kinds = [AmbientParticleKind.Snow, AmbientParticleKind.Ash, AmbientParticleKind.Embers, AmbientParticleKind.Spores, AmbientParticleKind.Petals, AmbientParticleKind.Sand];
-        foreach (AmbientParticleKind kind in kinds)
+        foreach (AmbientParticleKind kind in s_movingKinds)
         {
             for (int slot = 0; slot < BiomeParticles.MaxParticlesPerFrame; slot += 7)
             {
@@ -57,6 +67,31 @@ public sealed class BiomeParticlesTests
                     p.X.Should().BeInRange(s_min.X, s_max.X);
                     p.Y.Should().BeInRange(s_min.Y, s_max.Y);
                 }
+            }
+        }
+    }
+
+    [Fact]
+    public void TrySample_WindChangeAtLargeTime_MovesParticlesOnlyALittle()
+    {
+        // The wind enters as an integrated phase, so a tiny change of phase moves each particle a tiny amount even late in
+        // the session. Distances are measured the short way round the wrapped view, so a particle that wraps is not a jump.
+        const float PhaseStep = 0.001f;
+        const float MaxNormalisedStep = 0.001f;
+        Vector2 span = s_max - s_min;
+        foreach (AmbientParticleKind kind in s_movingKinds)
+        {
+            for (int slot = 0; slot < BiomeParticles.MaxParticlesPerFrame; slot++)
+            {
+                BiomeParticles.TrySample(kind, slot, 5000f, s_min, s_max, 100f, out Vector2 before, out _, out _);
+                BiomeParticles.TrySample(kind, slot, 5000f, s_min, s_max, 100f + PhaseStep, out Vector2 after, out _, out _);
+
+                float dx = (after.X - before.X) / span.X % 1f;
+                float dy = (after.Y - before.Y) / span.Y % 1f;
+                dx -= MathF.Round(dx);
+                dy -= MathF.Round(dy);
+                MathF.Abs(dx).Should().BeLessThanOrEqualTo(MaxNormalisedStep, $"{kind} slot {slot} must not teleport when the wind changes");
+                MathF.Abs(dy).Should().BeLessThanOrEqualTo(MaxNormalisedStep, $"{kind} slot {slot} must not teleport when the wind changes");
             }
         }
     }
@@ -72,5 +107,70 @@ public sealed class BiomeParticlesTests
         BiomeParticles.BudgetFor(GraphicsQuality.Medium).Should().Be(60);
         BiomeParticles.BudgetFor(GraphicsQuality.High).Should().Be(140);
         BiomeParticles.MaxParticlesPerFrame.Should().Be(140);
+    }
+
+    [Theory]
+    [InlineData(60)]
+    [InlineData(140)]
+    public void SplitBudget_AnyBlend_NeverExceedsTheBudget(int budget)
+    {
+        for (int step = 0; step <= 100; step++)
+        {
+            float blend = step / 100f;
+            (int current, int previous) = BiomeParticleField.SplitBudget(budget, blend, hasPrevious: true);
+
+            (current + previous).Should().Be(budget, $"the two layers share the budget exactly at blend {blend}");
+            current.Should().BeInRange(0, budget);
+            previous.Should().BeInRange(0, budget);
+        }
+    }
+
+    [Fact]
+    public void SplitBudget_WithoutPrevious_GivesTheWholeBudgetToCurrent() =>
+        BiomeParticleField.SplitBudget(140, 1f, hasPrevious: false).Should().Be((140, 0));
+
+    [Fact]
+    public void Advance_SamplesFourTimesAPerSecond()
+    {
+        BiomeParticleField field = new();
+
+        int due = 0;
+        for (int step = 0; step < 16; step++)
+        {
+            due += field.Advance(0.125f, wind: 1f) ? 1 : 0;
+        }
+
+        // Two seconds of frames: the first call samples at once, then every quarter second.
+        due.Should().Be(8, "the biome is sampled 4 times a second (every 0.25 s) over 2 s");
+    }
+
+    [Fact]
+    public void Observe_DifferentBiome_CrossFadesOverOneAndAHalfSeconds()
+    {
+        BiomeParticleField field = new();
+        field.Observe(BiomeType.FrozenTundra);
+        field.Blend.Should().Be(1f, "the first biome appears at once");
+
+        field.Observe(BiomeType.DuneDesert);
+        field.Blend.Should().Be(0f, "a new biome starts its cross-fade from nothing");
+
+        field.Advance(0.75f, wind: 1f);
+        field.Blend.Should().BeApproximately(0.5f, 1e-4f);
+
+        field.Advance(0.75f, wind: 1f);
+        field.Blend.Should().Be(1f, "the cross-fade completes after CrossFadeSeconds");
+    }
+
+    [Fact]
+    public void Observe_SameBiome_DoesNotRestartTheCrossFade()
+    {
+        BiomeParticleField field = new();
+        field.Observe(BiomeType.FrozenTundra);
+        field.Observe(BiomeType.DuneDesert);
+        field.Advance(0.75f, wind: 1f);
+
+        field.Observe(BiomeType.DuneDesert);
+
+        field.Blend.Should().BeApproximately(0.5f, 1e-4f);
     }
 }

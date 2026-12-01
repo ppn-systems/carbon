@@ -558,7 +558,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
-    // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.
     private void DrawBiomeParticles(
         IWorldReadModel world,
         ChunkWorld2D chunkWorld,
@@ -572,7 +571,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     {
         WaterView water = world.LocalWater;
         bool suppressed = world.WorldKind == Contracts.Common.WorldKind.TownHub || UnderwaterLook.For(in water).IsSubmerged;
-        bool sampleDue = _biomeParticles.Advance(frameDt);
+        bool sampleDue = _biomeParticles.Advance(frameDt, WindField.Strength(_animTime, _atmosphere.Rain));
         if (suppressed)
         {
             return;
@@ -591,12 +590,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _animTime,
             new Vector2(minX, minY),
             new Vector2(maxX, maxY),
-            WindField.Strength(_animTime, _atmosphere.Rain),
             this.Quality,
             _atmosphere.Night,
             _lights);
     }
 
+    // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.
     private void DrawWeatherOverlay(CameraRig2D cameraRig, float minX, float minY, float maxX, float maxY, Vector2 playerPos)
     {
         if (cameraRig.InteriorBlend < 0.5f)

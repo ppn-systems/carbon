@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 
 /// <summary>
 /// Tracks the biome under the camera and draws its <see cref="BiomeParticles"/>, cross-fading over 1.5 s when the
-/// biome changes. The only state is the biome pair, the blend and the sampling clock.
+/// biome changes. The state is the biome pair, the blend, the sampling clock and the integrated wind phase.
 /// </summary>
 internal sealed class BiomeParticleField
 {
@@ -23,7 +23,10 @@ internal sealed class BiomeParticleField
     public const float CrossFadeSeconds = 1.5f;
 
     private const float MinLayerWeight = 0.02f;
-    private const int LayerSlotStride = 200;
+
+    // Each biome owns a fixed slot range, so a biome's particles keep their positions while they cross-fade.
+    // A biome's budget never exceeds MaxParticlesPerFrame (140), so a stride of 200 keeps the ranges apart.
+    private const int BiomeSlotStride = 200;
     private const float LightRadius = 28f;
     private const float LightIntensity = 0.6f;
 
@@ -31,6 +34,7 @@ internal sealed class BiomeParticleField
     private BiomeType _previous;
     private float _blend = 1f;
     private float _sampleClock;
+    private float _windPhase;
     private bool _hasBiome;
 
     /// <summary>Gets the biome the particles are currently drawn for.</summary>
@@ -39,12 +43,14 @@ internal sealed class BiomeParticleField
     /// <summary>Gets how far the cross-fade from the previous biome to the current one has got (0..1).</summary>
     public float Blend => _blend;
 
-    /// <summary>Advances the cross-fade and the sampling clock by one frame.</summary>
+    /// <summary>Advances the cross-fade, the wind phase and the sampling clock by one frame.</summary>
     /// <param name="dt">Real frame time in seconds.</param>
+    /// <param name="wind">The wind strength this frame (<see cref="WindField.Strength"/>).</param>
     /// <returns><see langword="true"/> when the renderer should sample the biome under the camera now.</returns>
-    public bool Advance(float dt)
+    public bool Advance(float dt, float wind)
     {
         _blend = MathF.Min(1f, _blend + (dt / CrossFadeSeconds));
+        _windPhase += dt * wind;
         _sampleClock -= dt;
         if (_sampleClock > 0f)
         {
@@ -79,6 +85,25 @@ internal sealed class BiomeParticleField
     }
 
     /// <summary>
+    /// Splits the particle budget between the current and previous biome by blend. The two counts always sum to the
+    /// budget (or the current count alone when there is no previous biome), so the total never exceeds it.
+    /// </summary>
+    /// <param name="budget">The quality's budget.</param>
+    /// <param name="blend">The cross-fade progress (0 = all previous, 1 = all current).</param>
+    /// <param name="hasPrevious">Whether a different previous biome is still fading out.</param>
+    /// <returns>The particle counts for the current and previous biome.</returns>
+    public static (int Current, int Previous) SplitBudget(int budget, float blend, bool hasPrevious)
+    {
+        if (!hasPrevious)
+        {
+            return (budget, 0);
+        }
+
+        int current = Math.Clamp((int)MathF.Round(budget * blend), 0, budget);
+        return (current, budget - current);
+    }
+
+    /// <summary>
     /// Draws the particles of the current and previous biome, sharing the quality's budget between them by blend.
     /// Glowing kinds add point lights only on High quality at night, at most <see cref="BiomeParticles.MaxLights"/>.
     /// </summary>
@@ -86,7 +111,6 @@ internal sealed class BiomeParticleField
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="viewMin">View top-left in world pixels.</param>
     /// <param name="viewMax">View bottom-right in world pixels.</param>
-    /// <param name="wind">Wind strength, from <see cref="WindField.Strength"/>.</param>
     /// <param name="quality">The graphics preset (its budget caps the particle count).</param>
     /// <param name="nightFactor">How dark it is: 0 at noon, 1 at midnight.</param>
     /// <param name="lights">The frame's light list; glowing kinds append to it.</param>
@@ -95,7 +119,6 @@ internal sealed class BiomeParticleField
         float time,
         Vector2 viewMin,
         Vector2 viewMax,
-        float wind,
         GraphicsQuality quality,
         float nightFactor,
         List<PointLight> lights)
@@ -113,25 +136,25 @@ internal sealed class BiomeParticleField
             return;
         }
 
+        bool fading = this._previous != this._current;
+        (int currentCount, int previousCount) = SplitBudget(budget, this._blend, fading);
         bool emitLights = quality == GraphicsQuality.High && nightFactor > 0.5f;
         int lightsAdded = 0;
-        DrawLayer(batch, _current, _blend, 0, budget, time, viewMin, viewMax, wind, emitLights, lights, ref lightsAdded);
-        if (_previous != _current)
+        this.DrawLayer(batch, this._current, currentCount, this._blend, time, viewMin, viewMax, emitLights, lights, ref lightsAdded);
+        if (fading)
         {
-            DrawLayer(batch, _previous, 1f - _blend, 1, budget, time, viewMin, viewMax, wind, emitLights, lights, ref lightsAdded);
+            this.DrawLayer(batch, this._previous, previousCount, 1f - this._blend, time, viewMin, viewMax, emitLights, lights, ref lightsAdded);
         }
     }
 
-    private static void DrawLayer(
+    private void DrawLayer(
         GeometryBatch batch,
         BiomeType biome,
+        int count,
         float weight,
-        int layer,
-        int budget,
         float time,
         Vector2 viewMin,
         Vector2 viewMax,
-        float wind,
         bool emitLights,
         List<PointLight> lights,
         ref int lightsAdded)
@@ -142,12 +165,13 @@ internal sealed class BiomeParticleField
             return;
         }
 
-        int count = Math.Min((int)MathF.Round(budget * weight), budget);
+        // Slots depend only on the biome, so a fading biome's particles keep their positions and simply fade out.
+        int slotBase = (int)biome * BiomeSlotStride;
         for (int i = 0; i < count; i++)
         {
             AmbientParticleKind kind = kinds[i % kinds.Length];
-            int slot = (layer * LayerSlotStride) + i;
-            if (!BiomeParticles.TrySample(kind, slot, time, viewMin, viewMax, wind, out Vector2 position, out float size, out ColorRgba color))
+            int slot = slotBase + i;
+            if (!BiomeParticles.TrySample(kind, slot, time, viewMin, viewMax, this._windPhase, out Vector2 position, out float size, out ColorRgba color))
             {
                 continue;
             }
