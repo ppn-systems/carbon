@@ -17,6 +17,7 @@
         <ProjectReference Include="..\..\engine\Carbon.Items\Carbon.Items.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Animation\Carbon.Graphics.Animation.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Assets\Carbon.Graphics.Assets.csproj" />
+        <ProjectReference Include="..\..\graphics\Carbon.Graphics.Audio\Carbon.Graphics.Audio.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Fonts\Carbon.Graphics.Fonts.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.OpenGL\Carbon.Graphics.OpenGL.csproj" />

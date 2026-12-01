@@ -67,6 +67,8 @@ internal sealed class LoginScene : MenuScene
         }
 
         this.SyncFocus();
+
+        this.AttachSounds(_submitButton, _backButton);
     }
 
     /// <summary>Gets the focused control (tests).</summary>

@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Audio;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -45,6 +46,9 @@ internal sealed class MenuButton
 
     public bool IsHovered { get; private set; }
 
+    /// <summary>Gets or sets the sink told when the pointer starts hovering and when the button is clicked (ADR-057).</summary>
+    public IUiSoundSink? Sounds { get; set; }
+
     public bool IsPressed { get; private set; }
 
     /// <summary>Gets or sets whether keyboard focus is on the button (drawn with the focus ring).</summary>
@@ -73,7 +77,18 @@ internal sealed class MenuButton
     {
         _time += Math.Max(0f, dt);
         bool interactive = this.IsEnabled && !this.IsBusy;
+        bool wasHovered = this.IsHovered;
         this.IsHovered = interactive && this.Bounds.Contains(mousePos);
+        if (this.IsHovered && !wasHovered)
+        {
+            this.Sounds?.Hover();
+        }
+
+        if (this.IsHovered && leftPressed)
+        {
+            this.Sounds?.Click();
+        }
+
         this.IsPressed = this.IsHovered && leftDown;
         this.HotAmount = Approach(this.HotAmount, this.IsHovered || this.IsFocused ? 1f : 0f, dt, HoverSeconds);
         this.PressAmount = Approach(this.PressAmount, this.IsPressed ? 1f : 0f, dt, PressSeconds);

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Audio\Carbon.Graphics.Audio.csproj" />
+    </ItemGroup>
+</Project>
