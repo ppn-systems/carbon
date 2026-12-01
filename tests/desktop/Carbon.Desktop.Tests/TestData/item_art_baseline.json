@@ -1161,6 +1161,312 @@
       "restAngleDeg": 0.0,
       "worldScale": 0.72,
       "heldVisible": false
+    },
+    {
+      "id": "resin_salve",
+      "itemId": 265,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "venom_draught",
+      "itemId": 266,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "silk_bandage",
+      "itemId": 267,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "ember_tonic",
+      "itemId": 268,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "tuskbone_ring",
+      "itemId": 269,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "mothwing_pendant",
+      "itemId": 270,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "venomfang_ring",
+      "itemId": 271,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "heartwood_charm",
+      "itemId": 272,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "shadeclaw_ring",
+      "itemId": 273,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "carapace_signet",
+      "itemId": 274,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "cinderheart_amulet",
+      "itemId": 275,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "stormeye_pendant",
+      "itemId": 276,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "crystal_leggings",
+      "itemId": 277,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "crystal_treads",
+      "itemId": 278,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "wildhide_hood",
+      "itemId": 279,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "wildhide_jerkin",
+      "itemId": 280,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "wildhide_leggings",
+      "itemId": 281,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "wildhide_boots",
+      "itemId": 282,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "chitin_warhelm",
+      "itemId": 283,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "chitin_cuirass",
+      "itemId": 284,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "chitin_greaves",
+      "itemId": 285,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "chitin_sabatons",
+      "itemId": 286,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "stormscale_circlet",
+      "itemId": 287,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "stormscale_mantle",
+      "itemId": 288,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "stormscale_legguards",
+      "itemId": 289,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "stormscale_striders",
+      "itemId": 290,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "emberite_saber",
+      "itemId": 291,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -82.0,
+      "worldScale": 1.1,
+      "heldVisible": true
+    },
+    {
+      "id": "chitin_war_axe",
+      "itemId": 292,
+      "gripX": -4.8,
+      "gripY": 4.8,
+      "restAngleDeg": -80.0,
+      "worldScale": 1.12,
+      "heldVisible": true
+    },
+    {
+      "id": "heartwood_longbow",
+      "itemId": 293,
+      "gripX": -1.5,
+      "gripY": 1.5,
+      "restAngleDeg": -18.0,
+      "worldScale": 1.08,
+      "heldVisible": true
+    },
+    {
+      "id": "amberroot_staff",
+      "itemId": 294,
+      "gripX": -2.5,
+      "gripY": 2.5,
+      "restAngleDeg": -68.0,
+      "worldScale": 1.08,
+      "heldVisible": true
+    },
+    {
+      "id": "starfall_greatsword",
+      "itemId": 295,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -82.0,
+      "worldScale": 1.16,
+      "heldVisible": true
+    },
+    {
+      "id": "tempest_cleaver",
+      "itemId": 296,
+      "gripX": -4.8,
+      "gripY": 4.8,
+      "restAngleDeg": -80.0,
+      "worldScale": 1.12,
+      "heldVisible": true
+    },
+    {
+      "id": "stormcaller_bow",
+      "itemId": 297,
+      "gripX": -1.5,
+      "gripY": 1.5,
+      "restAngleDeg": -18.0,
+      "worldScale": 1.08,
+      "heldVisible": true
+    },
+    {
+      "id": "stormscale_scepter",
+      "itemId": 298,
+      "gripX": -2.5,
+      "gripY": 2.5,
+      "restAngleDeg": -68.0,
+      "worldScale": 1.08,
+      "heldVisible": true
     }
   ]
 }

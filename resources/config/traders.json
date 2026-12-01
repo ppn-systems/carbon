@@ -427,6 +427,46 @@
           "styles": [
             "desert"
           ]
+        },
+        {
+          "item": "resin_salve",
+          "weight": 2,
+          "min": 1,
+          "max": 4,
+          "styles": [
+            "temperate",
+            "swamp"
+          ]
+        },
+        {
+          "item": "venom_draught",
+          "weight": 2,
+          "min": 1,
+          "max": 4,
+          "styles": [
+            "desert",
+            "swamp"
+          ]
+        },
+        {
+          "item": "silk_bandage",
+          "weight": 3,
+          "min": 2,
+          "max": 6,
+          "styles": [
+            "temperate",
+            "snow"
+          ]
+        },
+        {
+          "item": "ember_tonic",
+          "weight": 1,
+          "min": 1,
+          "max": 2,
+          "styles": [
+            "desert",
+            "snow"
+          ]
         }
       ]
     },

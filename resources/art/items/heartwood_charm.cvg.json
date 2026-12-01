@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "itemId": 272,
+  "id": "heartwood_charm",
+  "displayName": "Heartwood Charm",
+  "tier": 3,
+  "categoryLabel": "Accessory",
+  "accentColor": "#D97706",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -3.74,
+      "rx": 5.2,
+      "ry": 5.2,
+      "thickness": 1.0,
+      "color": "#B58A1E"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.0,
+      "y": -7.14,
+      "x2": -1.8,
+      "y2": -8.54,
+      "thickness": 0.6,
+      "color": "#EED598"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.36,
+          6.4
+        ],
+        [
+          2.22,
+          9.43
+        ],
+        [
+          -2.22,
+          9.43
+        ],
+        [
+          -5.36,
+          6.4
+        ],
+        [
+          -5.36,
+          2.12
+        ],
+        [
+          -2.22,
+          -0.91
+        ],
+        [
+          2.22,
+          -0.91
+        ],
+        [
+          5.36,
+          2.12
+        ]
+      ],
+      "color": "#7C4A1E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.86,
+          6.19
+        ],
+        [
+          2.02,
+          8.93
+        ],
+        [
+          -2.02,
+          8.93
+        ],
+        [
+          -2.42,
+          8.55
+        ],
+        [
+          4.86,
+          3.09
+        ]
+      ],
+      "color": "#3E250F"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.86,
+          6.17
+        ],
+        [
+          -4.86,
+          2.33
+        ],
+        [
+          -2.02,
+          -0.41
+        ],
+        [
+          2.02,
+          -0.41
+        ],
+        [
+          2.85,
+          0.39
+        ]
+      ],
+      "color": "#D28847"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3.32,
+          5.59
+        ],
+        [
+          1.38,
+          7.47
+        ],
+        [
+          -1.38,
+          7.47
+        ],
+        [
+          -3.32,
+          5.59
+        ],
+        [
+          -3.32,
+          2.93
+        ],
+        [
+          -1.38,
+          1.05
+        ],
+        [
+          1.38,
+          1.05
+        ],
+        [
+          3.32,
+          2.93
+        ]
+      ],
+      "color": "#F59E0B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.92,
+          5.42
+        ],
+        [
+          1.21,
+          7.07
+        ],
+        [
+          -1.21,
+          7.07
+        ],
+        [
+          -1.45,
+          6.84
+        ],
+        [
+          2.92,
+          3.56
+        ]
+      ],
+      "color": "#7B4F05"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.67,
+          5.67
+        ],
+        [
+          -2.92,
+          5.42
+        ],
+        [
+          -2.92,
+          3.1
+        ],
+        [
+          -1.21,
+          1.45
+        ],
+        [
+          1.21,
+          1.45
+        ],
+        [
+          1.97,
+          2.18
+        ]
+      ],
+      "color": "#FACF85"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.3,
+      "y": 2.86,
+      "rx": 0.55,
+      "ry": 0.55,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -1.44,
+      "rx": 0.8,
+      "ry": 0.8,
+      "color": "#65A30D",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    }
+  ]
+}
