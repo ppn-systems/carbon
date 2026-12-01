@@ -11,7 +11,7 @@ Server-authoritative gear enhancement at a Forge Anvil or Master Blacksmith ([AD
 | Stats | 0% | +4% | +8% | +12% | +15% | +18% | +21% | +24% | +27% | +31% | **+35%** |
 | Max durability | 0% | +5% | +10% | +15% | +20% | +25% | +30% | +35% | +40% | +45% | **+50%** |
 
-**Ladder rule** (`ForgeBalanceTests`): for every weapon and armour slot, a +10 tier-N item is weaker than the weakest +0 tier-N+2 item, and +10 plus its best budget-legal enchant set ([ADR-052](adr/ADR-052-enchanting.md): flat damage and every bane/executioner line counted as active, or the armor line) stays below +0 tier N+2 + 10%. Example: a +10 copper sword deals 26 × 1.35 = 35.1, below the 38 of the weakest tier-3 weapon (was 57 under the old flat +12% per level).
+**Ladder rule** (`ForgeBalanceTests`): for every weapon and armour slot, a +10 tier-N item is weaker than the weakest +0 tier-N+2 item, and +10 plus its best budget-legal enchant set ([ADR-052](adr/ADR-052-enchanting.md): flat damage and every bane/executioner line counted as active, or the armor line) stays below +0 tier N+2 + 10%. Example: a +10 copper sword deals 26 × 1.35 = 35.1, below the 38 of the weakest tier-3 weapon (was 57 under the old flat +12% per level). The binding weapon pairs are the tier-3 Crystal Staff (44 × 1.35 × 1.24 enchant = 73.7 < 68 × 1.10 = 74.8, the weakest tier-5 weapon) and the tier-4 Ember Blade (58 × 1.35 × 1.24 = 97.1 < 90 × 1.10 = 99, the weakest tier-6 weapon); for boots, +10 Iron Boots 6 × 1.35 = 8.1 < Wildhide Boots 9.
 
 ## 2. Outcomes, Costs & Protection Scrolls
 
@@ -34,7 +34,7 @@ The outcome odds are unchanged from ADR-024 and the same for every tier:
 | 5 | 1,100 | 1,100 → 28,600 | emberite_ingot | rootwarden_heart (boss) |
 | 6 | 2,200 | 2,200 → 57,200 | starfall_ingot | tempest_plume (boss) |
 
-- **Protection scrolls**: `forge_ward_scroll` (205, vendor 90g) turns Drop −1 → No change; `blessed_forge_scroll` (206, alchemy 420g) turns Drop −1 or Destroyed → No change. Refused on levels where they have no effect.
+- **Protection scrolls**: `forge_ward_scroll` (205, vendor 90g) turns Drop −1 → No change; `blessed_forge_scroll` (206, alchemy 180g: a ward scroll + 3 mana crystals) turns Drop −1 or Destroyed → No change. Refused on levels where they have no effect.
 - **Expected gold fees (+0→+10, tier 3)**: ~77.9 attempts / 148,650g / 1.91 destroyed unprotected; ~20.3 attempts / 46,317g / 14.5 blessed scrolls with a blessed scroll on every risky attempt (`ForgeEnhancerTests` Monte Carlo within 6%).
 
 ## 3. Hours to +10
@@ -43,12 +43,12 @@ Expected value of taking a fresh item from +0 to +10 (`ForgeCost_HoursToPlusTen_
 
 | Item tier | Expected cost | Income (g/h) | Hours | Target | Scrolls used (+0 … +9) |
 | :--- | ---: | ---: | ---: | :--- | :--- |
-| 1 | 2,327 | 126 | 18.5 | 10–20 h | ward at +9 only |
-| 2 | 8,670 | 540 | 16.1 | 10–20 h | ward +7..+8, blessed +9 |
-| 3 | 52,871 | 1,080 | 49.0 | 40–80 h | ward +5..+7, blessed +8..+9 |
-| 4 | 102,482 | 1,620 | 63.3 | 40–80 h | ward +5..+7, blessed +8..+9 |
-| 5 | 328,992 | 2,495 | 131.9 | 120+ h | ward +5..+7, blessed +8..+9 |
-| 6 | 648,808 | 3,204 | 202.5 | 120+ h | ward +5..+7, blessed +8..+9 |
+| 1 | 2,216 | 126 | 17.6 | 10–20 h | blessed at +9 only |
+| 2 | 6,998 | 540 | 13.0 | 10–20 h | ward +7, blessed +8..+9 |
+| 3 | 50,871 | 1,080 | 47.1 | 40–80 h | ward +5..+7, blessed +8..+9 |
+| 4 | 100,482 | 1,620 | 62.0 | 40–80 h | ward +5..+7, blessed +8..+9 |
+| 5 | 326,992 | 2,495 | 131.1 | 120+ h | ward +5..+7, blessed +8..+9 |
+| 6 | 646,808 | 3,204 | 201.9 | 120+ h | ward +5..+7, blessed +8..+9 |
 
 ## 4. Visuals: Forge Sheen vs Enchant Aura
 
