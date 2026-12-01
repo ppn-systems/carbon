@@ -23,7 +23,8 @@ public readonly struct CompiledVectorShape
         ColorRgba outlineColor,
         float outlineThickness,
         Vector2[]? polygonPoints,
-        VectorPaletteRole role = VectorPaletteRole.None)
+        VectorPaletteRole role = VectorPaletteRole.None,
+        float shade = 1f)
     {
         this.Kind = kind;
         this.Bone = bone;
@@ -38,6 +39,7 @@ public readonly struct CompiledVectorShape
         this.OutlineThickness = outlineThickness;
         this.PolygonPoints = polygonPoints;
         this.Role = role;
+        this.Shade = shade;
     }
 
     /// <summary>Primitive shape type.</summary>
@@ -78,4 +80,7 @@ public readonly struct CompiledVectorShape
 
     /// <summary>Semantic palette substitution role.</summary>
     public VectorPaletteRole Role { get; }
+
+    /// <summary>Cel-shading strength applied to fills; zero draws the fill flat.</summary>
+    public float Shade { get; }
 }

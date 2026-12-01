@@ -23,6 +23,9 @@ public sealed class GeometryBatch : IDisposable
     private const int MaxVertices = 32768;
     private const int MaxIndices = 65536;
 
+    /// <summary>Largest convex polygon accepted by <see cref="FillConvexPolygonBanded"/>.</summary>
+    public const int MaxBandedVertices = ConvexBandClipper.MaxInputVertices;
+
     private readonly IGraphicsDevice _device;
     private readonly GlStateCache _stateCache;
     private readonly VertexBuffer<VertexColor> _vbo;
@@ -316,6 +319,45 @@ public sealed class GeometryBatch : IDisposable
             _indices[_indexCount++] = baseIndex + i;
             _indices[_indexCount++] = baseIndex + i + 1;
         }
+    }
+
+    /// <summary>
+    /// Draws a convex polygon as three flat-coloured horizontal bands for cel shading: a light top band, a middle band and a
+    /// dark bottom band. Top is the smallest Y (screen space). No gradient is produced; each band is a single colour.
+    /// </summary>
+    /// <param name="points">Convex polygon vertices, at most <see cref="MaxBandedVertices"/> entries.</param>
+    /// <param name="light">Colour of the top band.</param>
+    /// <param name="mid">Colour of the middle band.</param>
+    /// <param name="dark">Colour of the bottom band.</param>
+    /// <param name="lightFrac">Fraction of the polygon height used by the top band.</param>
+    /// <param name="darkFrac">Fraction of the polygon height used by the bottom band.</param>
+    /// <param name="depth">Depth coordinate.</param>
+    public void FillConvexPolygonBanded(ReadOnlySpan<Vector2> points, ColorRgba light, ColorRgba mid, ColorRgba dark, float lightFrac = 0.30f, float darkFrac = 0.25f, float depth = 0f)
+    {
+        this.EnsureActive();
+
+        if (points.Length < 3)
+        {
+            return;
+        }
+
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(points.Length, MaxBandedVertices, nameof(points));
+        ArgumentOutOfRangeException.ThrowIfNegative(lightFrac, nameof(lightFrac));
+        ArgumentOutOfRangeException.ThrowIfNegative(darkFrac, nameof(darkFrac));
+        if (lightFrac + darkFrac > 1f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(darkFrac), "The light and dark band fractions must not sum to more than 1.");
+        }
+
+        Span<Vector2> lightPts = stackalloc Vector2[ConvexBandClipper.MaxOutputVertices];
+        Span<Vector2> midPts = stackalloc Vector2[ConvexBandClipper.MaxOutputVertices];
+        Span<Vector2> darkPts = stackalloc Vector2[ConvexBandClipper.MaxOutputVertices];
+
+        ConvexBandClipper.Split(points, lightFrac, darkFrac, lightPts, midPts, darkPts, out int lightCount, out int midCount, out int darkCount);
+
+        this.FillConvexPolygon(lightPts[..lightCount], light, depth);
+        this.FillConvexPolygon(midPts[..midCount], mid, depth);
+        this.FillConvexPolygon(darkPts[..darkCount], dark, depth);
     }
 
     /// <summary>
