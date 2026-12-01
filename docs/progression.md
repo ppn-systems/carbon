@@ -75,5 +75,5 @@ One-offs: `iron_sword` and `arcane_staff` are tier 2 but stay level 1 because th
 
 - **Equip**: moving or quick-equipping into an equipment slot (`36..41`) is rejected (`OpStatus.Invalid`) when `player.Level < requiredLevel`. `PlayerInventoryLayout.TryMoveOrEquipSlot` takes the level, so the engine rule stays pure; the client runs the same check before sending, so it never flickers.
 - **Already equipped**: gear above the player's level is not unequipped, but `CharacterStatCalculator.SumGear` gives it **no stats** (armour, accessories and the held weapon) until the level is met.
-- **Hotbar tools/weapons** are held, not equipped: only their stat bonuses are gated.
+- **Hotbar tools/weapons** are held, not equipped, so the held slot is the hand-slot equip point: an under-levelled weapon or tool is treated as bare hands (`ToolUsagePolicy.GetWieldable`). It deals no weapon damage, gives no harvest tier and no stat bonuses until the level is met. Equipped armour keeps wearing down while under-levelled (wear is intentionally unchanged).
 - **Client**: tooltip line "Requires Level N" (red when unmet) and a red slot tint.

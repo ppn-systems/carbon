@@ -142,7 +142,7 @@ public sealed class InventorySlotCommandTests
     public void Execute_RingIntoEitherAccessorySlot_IsAcceptedAndSwapOutRequiresAFittingItem()
     {
         InventoryServiceTests.Harness h = new();
-        h.Player.Level = 8;
+        h.Player.Level = 8; // slime_ring is tier 2 (requires level 8)
         ushort ring = (ushort)h.Rules.ItemCatalog.ResolveId("slime_ring");
         h.Player.Inventory.SetSlot(9, new ItemSlot(ring, 1));
         h.Player.Inventory.SetSlot(10, new ItemSlot(Logs, 3));

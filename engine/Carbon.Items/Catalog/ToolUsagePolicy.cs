@@ -12,6 +12,23 @@ namespace Carbon.Items.Catalog;
 /// </summary>
 public static class ToolUsagePolicy
 {
+
+    /// <summary>
+    /// Returns the item a player of <paramref name="playerLevel"/> can actually wield from <paramref name="slot"/>:
+    /// the slot itself, or <see cref="ItemSlot.Empty"/> (bare hands) when it holds an equippable item (weapon or tool)
+    /// whose required level is not met, so an under-levelled item gives no damage and no harvest tier.
+    /// </summary>
+    public static ItemSlot GetWieldable(ItemRules rules, in ItemSlot slot, ushort playerLevel)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        return !slot.IsEmpty &&
+            rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) &&
+            def.EquipSlot != EquipmentSlotKind.None &&
+            playerLevel < def.RequiredLevel
+            ? ItemSlot.Empty
+            : slot;
+    }
+
     /// <summary>Highest flora tier an empty hand can punch down (oak, birch, willow, palm and acacia trees).</summary>
     public const byte BareHandFloraTier = 1;
 

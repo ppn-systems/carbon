@@ -106,7 +106,7 @@ public sealed partial class AuthoritativeWorld
                     return OpStatus.Forbidden;
                 }
 
-                byte tier = _inventory.ResolveHarvestTier(state.Inventory, slotIndex);
+                byte tier = _inventory.ResolveHarvestTier(state.Inventory, slotIndex, state.Level);
                 if (state.Session.SelectedHotbarSlot != slotIndex || state.Session.SelectedHarvestTier != tier)
                 {
                     state.Session = state.Session with { SelectedHotbarSlot = slotIndex, SelectedHarvestTier = tier };
@@ -210,7 +210,7 @@ public sealed partial class AuthoritativeWorld
                     return status;
                 }
 
-                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, state.Session.SelectedHotbarSlot);
+                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, state.Session.SelectedHotbarSlot, state.Level);
                 if (state.Session.SelectedHarvestTier != newTier)
                 {
                     state.Session = state.Session with { SelectedHarvestTier = newTier };
@@ -519,7 +519,7 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 byte selected = state.Session.SelectedHotbarSlot;
-                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, selected);
+                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, selected, state.Level);
                 if (state.Session.SelectedHarvestTier != newTier)
                 {
                     state.Session = state.Session with { SelectedHarvestTier = newTier };

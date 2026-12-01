@@ -143,7 +143,7 @@ internal sealed class PlayerActionService
 
         if (state.PendingAttackAbility < 9 && state.PendingAttackAbility != state.Session.SelectedHotbarSlot)
         {
-            byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility);
+            byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility, state.Level);
             state.Session = state.Session with { SelectedHotbarSlot = state.PendingAttackAbility, SelectedHarvestTier = tier };
             _host.RecomputeDerivedStats(state);
             _host.BroadcastEquipment(state);
@@ -151,9 +151,12 @@ internal sealed class PlayerActionService
             _host.MarkCharacterDirty(state, inventoryChanged: false);
         }
 
-        ItemSlot activeSlot = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
-            ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
-            : ItemSlot.Empty;
+        ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(
+            this.Rules,
+            state.Session.SelectedHotbarSlot < state.Inventory.Capacity
+                ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
+                : ItemSlot.Empty,
+            state.Level);
 
         if (this.TryUseConsumable(state, in activeSlot))
         {
@@ -542,9 +545,12 @@ internal sealed class PlayerActionService
             return;
         }
 
-        ItemSlot activeSlot = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
-            ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
-            : ItemSlot.Empty;
+        ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(
+            this.Rules,
+            state.Session.SelectedHotbarSlot < state.Inventory.Capacity
+                ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
+                : ItemSlot.Empty,
+            state.Level);
         float weaponBase = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot).Damage;
         float basePower = skillDef.ScalingMode == SkillScalingMode.ArcaneSpell
             ? MathF.Max(weaponBase, 20f + (state.Stats.MaxMana * 0.22f)) * state.Stats.SpellPowerMultiplier

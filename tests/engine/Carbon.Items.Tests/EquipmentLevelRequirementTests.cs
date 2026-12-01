@@ -63,6 +63,24 @@ public sealed class EquipmentLevelRequirementTests
     }
 
     [Fact]
+    public void HeldUnderLevelWeapon_DealsNoWeaponDamage_AndGivesNoGearBonuses()
+    {
+        uint cleaver = s_rules.ItemCatalog.ResolveId("demon_cleaver");
+        ItemSlot slot = new(cleaver, 1, 0UL, 300f);
+        InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
+        inv.SetSlot(0, slot);
+
+        ItemSlot atLevel1 = ToolUsagePolicy.GetWieldable(s_rules, in slot, 1);
+        ItemSlot atLevel35 = ToolUsagePolicy.GetWieldable(s_rules, in slot, 35);
+
+        atLevel1.IsEmpty.Should().BeTrue("a level-35 cleaver is bare hands at level 1");
+        atLevel35.Should().Be(slot);
+        ToolUsagePolicy.EvaluateCombatStrike(s_rules, in atLevel1).Damage
+            .Should().BeLessThan(ToolUsagePolicy.EvaluateCombatStrike(s_rules, in atLevel35).Damage);
+        CharacterStatCalculator.SumGear(s_rules, inv, 0, 1).Should().Be(default(GearStatBonus));
+    }
+
+    [Fact]
     public void Items_EveryEquippable_HasRequiredLevelMatchingTierTable()
     {
         int checkedCount = 0;
