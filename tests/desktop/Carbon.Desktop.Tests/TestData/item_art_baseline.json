@@ -11,6 +11,15 @@
       "heldVisible": false
     },
     {
+      "id": "amber_sap",
+      "itemId": 234,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
       "id": "arcane_pie",
       "itemId": 30,
       "gripX": 0.0,
@@ -92,6 +101,24 @@
       "heldVisible": false
     },
     {
+      "id": "boar_hide",
+      "itemId": 232,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "boar_tusk",
+      "itemId": 231,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
       "id": "bone",
       "itemId": 147,
       "gripX": 0.0,
@@ -139,6 +166,24 @@
     {
       "id": "cactus_fiber",
       "itemId": 112,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "chitin_plate",
+      "itemId": 237,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "cinder_gland",
+      "itemId": 244,
       "gripX": 0.0,
       "gripY": 0.0,
       "restAngleDeg": 0.0,
@@ -335,6 +380,24 @@
       "heldVisible": false
     },
     {
+      "id": "harpy_talon",
+      "itemId": 246,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "heartwood",
+      "itemId": 233,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
       "id": "hunting_bow",
       "itemId": 24,
       "gripX": -1.5,
@@ -479,6 +542,15 @@
       "heldVisible": false
     },
     {
+      "id": "lurker_hide",
+      "itemId": 235,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
       "id": "mana_crystal",
       "itemId": 7,
       "gripX": 0.0,
@@ -497,6 +569,15 @@
       "heldVisible": false
     },
     {
+      "id": "moth_dust",
+      "itemId": 241,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
       "id": "orc_tusk",
       "itemId": 142,
       "gripX": 0.0,
@@ -508,6 +589,15 @@
     {
       "id": "orc_war_helm",
       "itemId": 186,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "panther_claw",
+      "itemId": 240,
       "gripX": 0.0,
       "gripY": 0.0,
       "restAngleDeg": 0.0,
@@ -569,12 +659,30 @@
       "heldVisible": false
     },
     {
+      "id": "salamander_scale",
+      "itemId": 243,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
       "id": "sapling",
       "itemId": 214,
       "gripX": 0.0,
       "gripY": 0.0,
       "restAngleDeg": 0.0,
       "worldScale": 0.7,
+      "heldVisible": false
+    },
+    {
+      "id": "scorpion_venom",
+      "itemId": 238,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
       "heldVisible": false
     },
     {
@@ -659,6 +767,15 @@
       "heldVisible": false
     },
     {
+      "id": "shade_pelt",
+      "itemId": 239,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
       "id": "shaman_staff",
       "itemId": 32,
       "gripX": -3.8,
@@ -666,6 +783,15 @@
       "restAngleDeg": -76.0,
       "worldScale": 1.1,
       "heldVisible": true
+    },
+    {
+      "id": "silk_thread",
+      "itemId": 242,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
     },
     {
       "id": "slime_core",
@@ -774,6 +900,24 @@
       "restAngleDeg": -82.0,
       "worldScale": 0.96,
       "heldVisible": true
+    },
+    {
+      "id": "storm_feather",
+      "itemId": 245,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "swamp_toxin",
+      "itemId": 236,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
     },
     {
       "id": "wheat",

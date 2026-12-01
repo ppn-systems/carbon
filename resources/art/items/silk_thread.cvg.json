@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "itemId": 242,
+  "id": "silk_thread",
+  "displayName": "Silk Thread",
+  "tier": 1,
+  "categoryLabel": "Monster Drop",
+  "accentColor": "#F8FAFC",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.4,
+          -9.4
+        ],
+        [
+          7.4,
+          -9.4
+        ],
+        [
+          7.4,
+          -6.4
+        ],
+        [
+          -7.4,
+          -6.4
+        ]
+      ],
+      "color": "#9A6232",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.4,
+          6.4
+        ],
+        [
+          7.4,
+          6.4
+        ],
+        [
+          7.4,
+          9.4
+        ],
+        [
+          -7.4,
+          9.4
+        ]
+      ],
+      "color": "#9A6232",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.4,
+          -6.4
+        ],
+        [
+          5.4,
+          -6.4
+        ],
+        [
+          5.4,
+          6.4
+        ],
+        [
+          -5.4,
+          6.4
+        ]
+      ],
+      "color": "#F8FAFC",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.0,
+          -6.0
+        ],
+        [
+          -2.4,
+          -6.0
+        ],
+        [
+          -2.4,
+          6.0
+        ],
+        [
+          -5.0,
+          6.0
+        ]
+      ],
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.8,
+          -6.0
+        ],
+        [
+          5.0,
+          -6.0
+        ],
+        [
+          5.0,
+          6.0
+        ],
+        [
+          2.8,
+          6.0
+        ]
+      ],
+      "color": "#CBD5E1"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.0,
+      "y": -3.6,
+      "x2": 5.0,
+      "y2": -2.2,
+      "thickness": 0.5,
+      "color": "#E9D5FF"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.0,
+      "y": -0.6,
+      "x2": 5.0,
+      "y2": 0.8,
+      "thickness": 0.5,
+      "color": "#E9D5FF"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.0,
+      "y": 2.4,
+      "x2": 5.0,
+      "y2": 3.8,
+      "thickness": 0.5,
+      "color": "#E9D5FF"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 5.4,
+      "y": 4.0,
+      "x2": 9.0,
+      "y2": 8.0,
+      "thickness": 0.6,
+      "color": "#F8FAFC"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.6,
+      "y": -8.6,
+      "x2": 6.6,
+      "y2": -8.6,
+      "thickness": 0.5,
+      "color": "#D3A278"
+    }
+  ]
+}

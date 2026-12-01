@@ -15,6 +15,16 @@ namespace Carbon.Desktop.Tests;
 
 public sealed class MonsterAttackAnimationTests
 {
+    // Biome signature monsters (prompt #12) are data-only archetypes in monsters.json.
+    private const ushort ThornbackBoar = 118;
+    private const ushort MossTreant = 119;
+    private const ushort BogLurker = 120;
+    private const ushort DuneScorpion = 121;
+    private const ushort ShadePanther = 122;
+    private const ushort BloomMoth = 123;
+    private const ushort CinderSalamander = 124;
+    private const ushort StormHarpy = 125;
+
     private static readonly ushort[] s_monsters =
     [
         WorldActorCatalog.WildSlime,
@@ -26,6 +36,14 @@ public sealed class MonsterAttackAnimationTests
         WorldActorCatalog.CrimsonDemon,
         WorldActorCatalog.OrcWarlord,
         WorldActorCatalog.SlimeKing,
+        ThornbackBoar,
+        MossTreant,
+        BogLurker,
+        DuneScorpion,
+        ShadePanther,
+        BloomMoth,
+        CinderSalamander,
+        StormHarpy,
     ];
 
     [Theory]
@@ -43,6 +61,17 @@ public sealed class MonsterAttackAnimationTests
     [InlineData(WorldActorCatalog.OrcWarlord, AttackKind.Melee, "attack_slam")]
     [InlineData(WorldActorCatalog.OrcWarlord, AttackKind.Leap, "attack_leap")]
     [InlineData(WorldActorCatalog.SlimeKing, AttackKind.Leap, "attack_leap")]
+    [InlineData(ThornbackBoar, AttackKind.Leap, "attack_leap")]
+    [InlineData(ThornbackBoar, AttackKind.Melee, "attack")]
+    [InlineData(MossTreant, AttackKind.Spell, "attack_spell")]
+    [InlineData(BogLurker, AttackKind.Leap, "attack_leap")]
+    [InlineData(DuneScorpion, AttackKind.Projectile, "attack_cast")]
+    [InlineData(ShadePanther, AttackKind.Leap, "attack_leap")]
+    [InlineData(BloomMoth, AttackKind.Spell, "attack_spell")]
+    [InlineData(BloomMoth, AttackKind.Projectile, "attack_cast")]
+    [InlineData(CinderSalamander, AttackKind.Spell, "attack_spell")]
+    [InlineData(StormHarpy, AttackKind.Projectile, "attack_cast")]
+    [InlineData(StormHarpy, AttackKind.Leap, "attack_leap")]
     public void ResolveClip_ShippedRigs_UseDistinctClipPerAttackKind(ushort archetype, AttackKind kind, string expected)
     {
         CompiledVectorRig rig = LoadRig(archetype);

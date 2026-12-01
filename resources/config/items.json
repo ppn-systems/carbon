@@ -1750,6 +1750,262 @@
       ],
       "unlocksSkillId": 9,
       "actionHint": "Unlocks Iron Aegis (Guardian Ward & Haste)"
+    },
+    {
+      "id": 231,
+      "code": "boar_tusk",
+      "name": "Boar Tusk",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 10,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "boar"
+      ]
+    },
+    {
+      "id": 232,
+      "code": "boar_hide",
+      "name": "Boar Hide",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 8,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "boar"
+      ]
+    },
+    {
+      "id": 233,
+      "code": "heartwood",
+      "name": "Heartwood",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 18,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "wood",
+        "treant"
+      ]
+    },
+    {
+      "id": 234,
+      "code": "amber_sap",
+      "name": "Amber Sap",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 2,
+      "maxStack": 50,
+      "basePrice": 40,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "wood",
+        "treant"
+      ]
+    },
+    {
+      "id": 235,
+      "code": "lurker_hide",
+      "name": "Lurker Hide",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 14,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "lurker"
+      ]
+    },
+    {
+      "id": 236,
+      "code": "swamp_toxin",
+      "name": "Swamp Toxin",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 22,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "lurker"
+      ]
+    },
+    {
+      "id": 237,
+      "code": "chitin_plate",
+      "name": "Chitin Plate",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 14,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "scorpion"
+      ]
+    },
+    {
+      "id": 238,
+      "code": "scorpion_venom",
+      "name": "Scorpion Venom",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 24,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "scorpion"
+      ]
+    },
+    {
+      "id": 239,
+      "code": "shade_pelt",
+      "name": "Shade Pelt",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 24,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "panther"
+      ]
+    },
+    {
+      "id": 240,
+      "code": "panther_claw",
+      "name": "Panther Claw",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 32,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "panther"
+      ]
+    },
+    {
+      "id": 241,
+      "code": "moth_dust",
+      "name": "Moth Dust",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 7,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "moth"
+      ]
+    },
+    {
+      "id": 242,
+      "code": "silk_thread",
+      "name": "Silk Thread",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 10,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "cloth",
+        "moth"
+      ]
+    },
+    {
+      "id": 243,
+      "code": "salamander_scale",
+      "name": "Salamander Scale",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 4,
+      "maxStack": 99,
+      "basePrice": 50,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "demon",
+        "salamander"
+      ]
+    },
+    {
+      "id": 244,
+      "code": "cinder_gland",
+      "name": "Cinder Gland",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 85,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "demon",
+        "salamander"
+      ]
+    },
+    {
+      "id": 245,
+      "code": "storm_feather",
+      "name": "Storm Feather",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 4,
+      "maxStack": 99,
+      "basePrice": 40,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "harpy"
+      ]
+    },
+    {
+      "id": 246,
+      "code": "harpy_talon",
+      "name": "Harpy Talon",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 85,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "harpy"
+      ]
     }
   ]
 }
