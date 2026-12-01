@@ -54,7 +54,8 @@ public sealed class RepairModalWidget
         RepairWindowState state,
         int viewportWidth,
         int viewportHeight,
-        Vector2? mouse)
+        Vector2? mouse,
+        float backdropFade = 1f)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -75,7 +76,7 @@ public sealed class RepairModalWidget
         (float ox, float oy) = RepairLayout.Origin(viewportWidth, viewportHeight);
 
         geometryBatch.Begin(screenProj);
-        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, 138));
+        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, ModalTransition.ScaleAlpha(138, backdropFade)));
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);

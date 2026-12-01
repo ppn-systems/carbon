@@ -48,6 +48,12 @@ public sealed class ModalTransition
             : MathF.Max(0f, this.Progress - (dt / CloseSeconds));
     }
 
+    /// <summary>Scales a backdrop's base alpha by a fade factor, clamped to <c>[0, 1]</c>.</summary>
+    /// <param name="baseAlpha">The backdrop's full-strength alpha.</param>
+    /// <param name="fade">The fade factor, usually <see cref="Alpha"/>.</param>
+    /// <returns>The alpha to draw with.</returns>
+    public static byte ScaleAlpha(byte baseAlpha, float fade) => (byte)MathF.Round(baseAlpha * Math.Clamp(fade, 0f, 1f));
+
     private static float EaseOutCubic(float t)
     {
         float inv = 1f - t;

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using FluentAssertions;
+using Carbon.Contracts.Common;
 using Carbon.Desktop.Rendering.Hud;
 using Xunit;
 
@@ -75,6 +76,28 @@ public sealed class ModalTransitionTests
 
         transition.IsVisible.Should().BeTrue();
         transition.Alpha.Should().BeInRange(0f, 1f);
+    }
+
+    [Fact]
+    public void ScaleAlpha_AtZeroFade_IsZero() =>
+        ModalTransition.ScaleAlpha(150, 0f).Should().Be(0);
+
+    [Fact]
+    public void ScaleAlpha_AtFullFade_IsBaseAlpha() =>
+        ModalTransition.ScaleAlpha(150, 1f).Should().Be(150);
+
+    [Fact]
+    public void DisplayedRepair_AfterCloseWhileAnimating_KeepsSnapshotOpen()
+    {
+        HudUiState state = new();
+        state.Repair.Open(RepairVenue.Station);
+        state.StepModalTransition(0.05f);
+
+        state.Repair.Close();
+
+        state.Repair.IsOpen.Should().BeFalse();
+        state.ModalTransition.IsVisible.Should().BeTrue();
+        state.DisplayedRepair.IsOpen.Should().BeTrue();
     }
 
     [Fact]

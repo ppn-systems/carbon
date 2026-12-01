@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
@@ -165,14 +164,14 @@ internal sealed class HudModalRenderDispatch(
 
         if (kind == HudModalKind.Trade && state.DisplayedTrader is TraderView trader)
         {
-            TradeModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, trader, state.TradeBasket, state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos, state.TradeStockScrollOffset);
+            TradeModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, trader, state.TradeBasket, state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos, state.TradeStockScrollOffset, state.ModalTransition.Alpha);
             return;
         }
 
         RepairWindowState repairView = state.DisplayedRepair;
         if (kind == HudModalKind.Repair && repairView.IsOpen)
         {
-            repairWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, repairView, viewportWidth, viewportHeight, mouseScreenPos);
+            repairWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, repairView, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha);
             return;
         }
 
@@ -197,7 +196,7 @@ internal sealed class HudModalRenderDispatch(
         if (kind == HudModalKind.WorldMap)
         {
             Vector2 modalMouse = mouseScreenPos ?? new Vector2(-1f, -1f);
-            worldMap.DrawSkin(spriteBatch, geometryBatch, screenProj, uiSkin, world, mapArchive, state.WorldMap, viewportWidth, viewportHeight, modalMouse);
+            worldMap.DrawSkin(spriteBatch, geometryBatch, screenProj, uiSkin, world, mapArchive, state.WorldMap, viewportWidth, viewportHeight, modalMouse, state.ModalTransition.Alpha);
 
             geometryBatch.Begin(screenProj);
             worldMap.DrawGeometry(geometryBatch, world, mapArchive, state.WorldMap, viewportWidth, viewportHeight, animTime);
@@ -210,8 +209,7 @@ internal sealed class HudModalRenderDispatch(
     }
 
     /// <summary>Scales a scrim's base alpha by the transition, so the backdrop dims in on open and out on close.</summary>
-    private static byte Dim(byte baseAlpha, HudUiState state) =>
-        (byte)MathF.Round(baseAlpha * Math.Clamp(state.ModalTransition.Alpha, 0f, 1f));
+    private static byte Dim(byte baseAlpha, HudUiState state) => ModalTransition.ScaleAlpha(baseAlpha, state.ModalTransition.Alpha);
 
     private void RenderPlayerModalTab(
         PlayerModalTab activeTab,

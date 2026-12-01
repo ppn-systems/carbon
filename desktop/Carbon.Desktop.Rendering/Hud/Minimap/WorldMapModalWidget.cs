@@ -27,7 +27,6 @@ namespace Carbon.Desktop.Rendering.Hud.Minimap;
 /// </summary>
 internal sealed class WorldMapModalWidget : IDisposable
 {
-    private static readonly ColorRgba s_backdropScrim = new(4, 6, 12, 165);
     private static readonly ColorRgba s_fogBackground = new(10, 14, 22, 255);
     private static readonly ColorRgba s_chunkGridColor = new(38, 48, 66, 95);
     private static readonly ColorRgba s_statusStripBg = new(10, 13, 20, 212);
@@ -95,7 +94,8 @@ internal sealed class WorldMapModalWidget : IDisposable
         WorldMapUiState state,
         int viewportWidth,
         int viewportHeight,
-        Vector2 mouseCanvas)
+        Vector2 mouseCanvas,
+        float backdropFade = 1f)
     {
         _lastMouseCanvas = mouseCanvas;
         WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
@@ -107,7 +107,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         }
 
         geometryBatch.Begin(screenProj);
-        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), s_backdropScrim);
+        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, ModalTransition.ScaleAlpha(165, backdropFade)));
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
