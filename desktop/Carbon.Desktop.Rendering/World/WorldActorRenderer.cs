@@ -385,10 +385,25 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     ? default
                     : _jumpMotion.Sample(remote.NetworkId, jumpHeight, animTime, footPos, r, wade.IsWading, suppressRemoteArms, _jumpDust);
 
+                // Monster hurt recoil: knocked back along -facing and squashed; bosses take 40% amplitude.
+                Vector2 hurtOffset = Vector2.Zero;
+                Vector2? hurtSquash = null;
+                if (remote.Kind == EntityKind.Monster && !remote.Attack.IsActive && remote.HitFlashRemaining > 0f)
+                {
+                    // HitFlashRemaining counts down from the 0.16 s hit window set on the defender (MultiplayerSession.Packets.cs);
+                    // the 0.16–0.18 s recoil tail is under 0.02 world units, so it is cut rather than tracked on a second timer.
+                    float hitAge = 0.16f - remote.HitFlashRemaining;
+                    float hurtAmplitude = remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
+                    (float hurtDistance, Vector2 hurtScale) = MonsterHurtPose.Sample(hitAge, hurtAmplitude);
+                    Vector2 pushAxis = facing.LengthSquared() > 1e-4f ? -Vector2.Normalize(facing) : new Vector2(0f, -1f);
+                    hurtOffset = pushAxis * hurtDistance;
+                    hurtSquash = hurtScale;
+                }
+
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
-                    footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero),
+                    footPos + jumpOffset + hurtOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero),
                     dir8,
                     clip,
                     eval,
@@ -403,7 +418,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     art: art,
                     overlays: overlays,
                     overlayTime: animTime + (remote.NetworkId % 11 * 0.37f),
-                    jumpPose: jumpPose);
+                    jumpPose: jumpPose,
+                    extraStretch: hurtSquash);
                 if (remoteAction.IsActive)
                 {
                     WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
