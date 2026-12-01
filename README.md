@@ -86,7 +86,11 @@ Monsters hunt in packs, call for nearby allies, return to their territory if you
 
 Wading into the ocean reveals a layered ecosystem: Shore Crabs on the beach, Piranha Slimes in shallow water, Drift Jellies in the medium depths, Abyss Eels in the deep, and the **Abyss Leviathan** — a telegraphed boss with three distinct attack patterns that guards its lair in the ocean abyss.
 
+On land, world bosses guard lairs in their regions: the **Elder Rootwarden** (ancient forests), the **Mire Matriarch** (swamps and jungles) and the **Tempest Roc** (alpine peaks) join the Crimson Overlord and Glacial Titan. Each has a telegraphed four-attack kit, an enrage aura below 45% HP, and a unique forge catalyst drop ([docs/monsters.md](docs/monsters.md) §2.1).
+
 <div align="center">
+
+![World Bosses](docs/screenshots/bosses_showcase.png)
 
 ![Boss Attack Patterns](docs/screenshots/boss_attack_phases.png)
 

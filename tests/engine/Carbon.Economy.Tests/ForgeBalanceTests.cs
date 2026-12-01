@@ -27,7 +27,7 @@ public sealed class ForgeBalanceTests(ITestOutputHelper output)
     // The character level a tier's gear is used at (prompt #15: 1 / 8 / 20 / 35 / 55 / 75), as in the enchanting test.
     private static readonly int[] s_tierLevel = [1, 8, 20, 35, 55, 75];
     private static readonly string[] s_ingots = ["copper_ingot", "iron_ingot", "steel_ingot", "silverthorn_ingot", "emberite_ingot", "starfall_ingot"];
-    private static readonly string[] s_catalysts = ["wolf_fang", "stone_core", "rough_gem", "ash_essence", "salamander_scale", "demon_ember"];
+    private static readonly string[] s_catalysts = ["wolf_fang", "stone_core", "rough_gem", "matriarch_gland", "rootwarden_heart", "tempest_plume"];
     private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "config"));
 
     private static ItemRules Rules => s_economy.ItemRules;

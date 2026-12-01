@@ -101,6 +101,11 @@ public static class VectorRigRenderer
             ModularCharacterOverlays.DrawEquippedBackCape(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: false, equipment.ChestId, art, hitFlash);
         }
 
+        if ((overlays & RigOverlay.EnrageAura) != 0)
+        {
+            DrawEnrageAura(batch, rig, in bones[(int)VectorBoneId.Body], footPosition, sx, sy, overlayTime, alpha);
+        }
+
         if ((overlays & RigOverlay.NightGlow) != 0)
         {
             DrawNightAura(batch, rig, in bones[(int)VectorBoneId.Body], footPosition, sx, sy, overlayTime, alpha);
@@ -151,6 +156,65 @@ public static class VectorRigRenderer
         if ((overlays & RigOverlay.EliteCrown) != 0)
         {
             DrawEliteCrown(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, overlayTime, alpha);
+        }
+
+        if ((overlays & RigOverlay.EnrageAura) != 0)
+        {
+            DrawEnrageEmbers(batch, rig, in bones[(int)VectorBoneId.Body], footPosition, sx, sy, overlayTime, alpha);
+        }
+    }
+
+    // Enrage is painted behind the rig (scorch, aura, flame tongues) and in front of it (embers); never a scene light.
+    private static void DrawEnrageAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha)
+    {
+        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body);
+        Vector2 center = Transform(pivot, pivot, in body, origin, sx, sy, 1f, 0f);
+        float unit = MathF.Abs(sy);
+        float pulse = 0.92f + (0.08f * MathF.Sin(time * 9f));
+        float radius = rig.DesignHeight * 0.6f * unit * pulse;
+
+        Span<Vector2> scorch = stackalloc Vector2[16];
+        for (int i = 0; i < scorch.Length; i++)
+        {
+            float a = MathF.Tau * i / scorch.Length;
+            scorch[i] = origin + new Vector2(MathF.Cos(a) * radius * 1.05f, MathF.Sin(a) * radius * 0.3f);
+        }
+
+        batch.FillConvexPolygon(scorch, Fade(new ColorRgba(127, 29, 29, 90), alpha));
+        batch.FillCircle(center, radius, Fade(new ColorRgba(220, 38, 38, 30), alpha), 28);
+        batch.FillCircle(center, radius * 0.72f, Fade(new ColorRgba(249, 115, 22, 22), alpha), 24);
+
+        const int Tongues = 12;
+        for (int i = 0; i < Tongues; i++)
+        {
+            float angle = (MathF.Tau * i / Tongues) + (time * 0.6f);
+            Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle));
+            float flicker = 0.65f + (0.35f * MathF.Sin((time * 11f) + (i * 2.3f)));
+            Vector2 baseCenter = center + (dir * radius * 0.92f);
+            Vector2 side = new Vector2(-dir.Y, dir.X) * (radius * 0.13f);
+            Vector2 tip = baseCenter + (dir * radius * 0.22f * flicker) + new Vector2(0f, -radius * 0.42f * flicker);
+            batch.FillTriangle(baseCenter - side, baseCenter + side, tip, Fade(new ColorRgba(239, 68, 68, 150), alpha));
+            batch.FillTriangle(baseCenter - (side * 0.45f), baseCenter + (side * 0.45f), Vector2.Lerp(baseCenter, tip, 0.7f), Fade(new ColorRgba(253, 186, 116, 170), alpha));
+        }
+
+        batch.DrawCircle(center, radius, Fade(new ColorRgba(248, 113, 113, 150), alpha), 28, MathF.Max(1f, unit * 0.45f));
+    }
+
+    private static void DrawEnrageEmbers(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha)
+    {
+        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body);
+        Vector2 center = Transform(pivot, pivot, in body, origin, sx, sy, 1f, 0f);
+        float unit = MathF.Abs(sy);
+        float span = rig.DesignHeight * unit;
+        const int Embers = 16;
+        for (int i = 0; i < Embers; i++)
+        {
+            float phase = ((time * 0.7f) + (i * 0.6180339f)) % 1f;
+            float x = center.X + (MathF.Sin((i * 12.9898f) + (time * 2f)) * span * 0.42f);
+            float y = origin.Y - (phase * span * 1.1f);
+            byte a = (byte)(220 * (1f - phase));
+            batch.FillCircle(new Vector2(x, y), MathF.Max(1.2f, unit * (1.3f - (phase * 0.7f))), Fade(new ColorRgba(253, 186, 116, a), alpha), 6);
+            batch.FillCircle(new Vector2(x, y), MathF.Max(0.6f, unit * (0.6f - (phase * 0.3f))), Fade(new ColorRgba(254, 249, 195, a), alpha), 6);
         }
     }
 

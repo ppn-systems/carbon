@@ -93,7 +93,7 @@ public sealed class MonsterRankAndBossTests
         spawning.LandBossLairs.Should().Contain(l => l.Monster == "crimson_overlord");
         spawning.LandBossLairs.Should().Contain(l => l.Monster == "glacial_titan");
 
-        foreach (string bossId in new[] { "abyss_leviathan", "crimson_overlord", "glacial_titan" })
+        foreach (string bossId in new[] { "abyss_leviathan", "crimson_overlord", "glacial_titan", "elder_rootwarden", "mire_matriarch", "tempest_roc" })
         {
             catalog.TryGetIndex(bossId, out ushort idx).Should().BeTrue($"boss '{bossId}' exists in monsters.json");
             MonsterDefinition boss = catalog.GetDefinition(idx);

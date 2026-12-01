@@ -10,9 +10,9 @@
     {"tier": 1, "goldMultiplier": 1, "ingot": "copper_ingot", "catalyst": "wolf_fang"},
     {"tier": 2, "goldMultiplier": 14, "ingot": "iron_ingot", "catalyst": "stone_core"},
     {"tier": 3, "goldMultiplier": 160, "ingot": "steel_ingot", "catalyst": "rough_gem"},
-    {"tier": 4, "goldMultiplier": 320, "ingot": "silverthorn_ingot", "catalyst": "ash_essence"},
-    {"tier": 5, "goldMultiplier": 1100, "ingot": "emberite_ingot", "catalyst": "salamander_scale"},
-    {"tier": 6, "goldMultiplier": 2200, "ingot": "starfall_ingot", "catalyst": "demon_ember"}
+    {"tier": 4, "goldMultiplier": 320, "ingot": "silverthorn_ingot", "catalyst": "matriarch_gland"},
+    {"tier": 5, "goldMultiplier": 1100, "ingot": "emberite_ingot", "catalyst": "rootwarden_heart"},
+    {"tier": 6, "goldMultiplier": 2200, "ingot": "starfall_ingot", "catalyst": "tempest_plume"}
   ],
   "levels": [
     {"from": 0, "success": 1000, "noChange": 0, "downgrade": 0, "destroy": 0, "gold": 1, "ingots": 1, "catalysts": 0, "materials": []},

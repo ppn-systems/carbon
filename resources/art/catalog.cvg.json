@@ -241,6 +241,33 @@
       "level": 36,
       "accentColor": "#38BDF8",
       "file": "monsters/storm_harpy.cvg.json"
+    },
+    {
+      "archetypeId": 126,
+      "id": "elder_rootwarden",
+      "title": "Elder Rootwarden",
+      "subtitle": "ANCIENT GROVE BOSS",
+      "level": 60,
+      "accentColor": "#84CC16",
+      "file": "monsters/elder_rootwarden.cvg.json"
+    },
+    {
+      "archetypeId": 127,
+      "id": "mire_matriarch",
+      "title": "Mire Matriarch",
+      "subtitle": "SUNKEN BOG BOSS",
+      "level": 60,
+      "accentColor": "#A3E635",
+      "file": "monsters/mire_matriarch.cvg.json"
+    },
+    {
+      "archetypeId": 128,
+      "id": "tempest_roc",
+      "title": "Tempest Roc",
+      "subtitle": "STORMCREST BOSS",
+      "level": 60,
+      "accentColor": "#FACC15",
+      "file": "monsters/tempest_roc.cvg.json"
     }
   ],
   "npcs": [
@@ -1349,6 +1376,30 @@
       "tier": 3,
       "accentColor": "#FB923C",
       "file": "items/reroll_scroll.cvg.json"
+    },
+    {
+      "itemId": 265,
+      "id": "rootwarden_heart",
+      "displayName": "Rootwarden Heart",
+      "tier": 5,
+      "accentColor": "#F59E0B",
+      "file": "items/rootwarden_heart.cvg.json"
+    },
+    {
+      "itemId": 266,
+      "id": "matriarch_gland",
+      "displayName": "Matriarch Gland",
+      "tier": 5,
+      "accentColor": "#84CC16",
+      "file": "items/matriarch_gland.cvg.json"
+    },
+    {
+      "itemId": 267,
+      "id": "tempest_plume",
+      "displayName": "Tempest Plume",
+      "tier": 5,
+      "accentColor": "#FACC15",
+      "file": "items/tempest_plume.cvg.json"
     }
   ],
   "props": [

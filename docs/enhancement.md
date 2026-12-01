@@ -30,9 +30,9 @@ The outcome odds are unchanged from ADR-024 and the same for every tier:
 | 1 | 1 | 1 → 26 | copper_ingot | wolf_fang |
 | 2 | 14 | 14 → 364 | iron_ingot | stone_core |
 | 3 | 160 | 160 → 4,160 | steel_ingot | rough_gem |
-| 4 | 320 | 320 → 8,320 | silverthorn_ingot | ash_essence |
-| 5 | 1,100 | 1,100 → 28,600 | emberite_ingot | salamander_scale |
-| 6 | 2,200 | 2,200 → 57,200 | starfall_ingot | demon_ember |
+| 4 | 320 | 320 → 8,320 | silverthorn_ingot | matriarch_gland (boss) |
+| 5 | 1,100 | 1,100 → 28,600 | emberite_ingot | rootwarden_heart (boss) |
+| 6 | 2,200 | 2,200 → 57,200 | starfall_ingot | tempest_plume (boss) |
 
 - **Protection scrolls**: `forge_ward_scroll` (205, vendor 90g) turns Drop −1 → No change; `blessed_forge_scroll` (206, alchemy 420g) turns Drop −1 or Destroyed → No change. Refused on levels where they have no effect.
 - **Expected gold fees (+0→+10, tier 3)**: ~77.9 attempts / 148,650g / 1.91 destroyed unprotected; ~20.3 attempts / 46,317g / 14.5 blessed scrolls with a blessed scroll on every risky attempt (`ForgeEnhancerTests` Monte Carlo within 6%).
@@ -46,9 +46,9 @@ Expected value of taking a fresh item from +0 to +10 (`ForgeCost_HoursToPlusTen_
 | 1 | 2,327 | 126 | 18.5 | 10–20 h | ward at +9 only |
 | 2 | 8,670 | 540 | 16.1 | 10–20 h | ward +7..+8, blessed +9 |
 | 3 | 52,871 | 1,080 | 49.0 | 40–80 h | ward +5..+7, blessed +8..+9 |
-| 4 | 98,247 | 1,620 | 60.6 | 40–80 h | ward +5..+7, blessed +8..+9 |
-| 5 | 324,500 | 2,495 | 130.1 | 120+ h | ward +5..+7, blessed +8..+9 |
-| 6 | 644,188 | 3,204 | 201.1 | 120+ h | ward +5..+7, blessed +8..+9 |
+| 4 | 102,482 | 1,620 | 63.3 | 40–80 h | ward +5..+7, blessed +8..+9 |
+| 5 | 328,992 | 2,495 | 131.9 | 120+ h | ward +5..+7, blessed +8..+9 |
+| 6 | 648,808 | 3,204 | 202.5 | 120+ h | ward +5..+7, blessed +8..+9 |
 
 ## 4. Visuals: Forge Sheen vs Enchant Aura
 
