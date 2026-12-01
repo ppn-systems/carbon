@@ -344,8 +344,6 @@ public sealed class WorldGameplayScene : GameScene
         _worldRenderer.EnsureWorldBound(_session);
         _worldRenderer.Feel = new ImpactFeelOptions(_hudRenderer.Settings.ScreenShake, _hudRenderer.Settings.ReduceFlashes);
         _worldRenderer.QualityChoice = _hudRenderer.Settings.GraphicsQuality; // cosmetic only (ADR-041)
-        _worldRenderer.PixelArtMode = _hudRenderer.Settings.PixelArtMode; // cosmetic only (ADR-051)
-        _worldRenderer.PixelScaleChoice = _hudRenderer.Settings.PixelScaleChoice;
         _worldRenderer.Render(
             _session,
             _cameraRig,
