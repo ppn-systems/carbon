@@ -863,7 +863,7 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private void OnEntitySpawn(EntitySpawn pkt)
+    internal void OnEntitySpawn(EntitySpawn pkt)
     {
         if (pkt.NetworkId == _localNetworkId)
         {
@@ -885,16 +885,35 @@ public sealed partial class MultiplayerSession
                 _latestServerTime,
                 state.Position,
                 state.Velocity));
+            // Only the first spawn starts the fade-in; a re-sent spawn for an entity already in view keeps its age.
+            if (_remoteEntities.TryGetValue(pkt.NetworkId, out RemoteEntityState? existing))
+            {
+                state.SpawnAgeSeconds = existing.SpawnAgeSeconds;
+            }
+
             _remoteEntities[pkt.NetworkId] = state;
             _remoteViewsDirty = true;
         }
     }
 
-    private void OnEntityDespawn(EntityDespawn pkt)
+    /// <summary>
+    /// A monster that despawns at or below 2% of its max health counts as killed. Health 0 is the normal kill;
+    /// the 2% threshold covers the case where the final health update is ordered after the despawn and the
+    /// client only saw a near-zero value. A monster that merely left the Area of Interest keeps its health and vanishes at once.
+    /// </summary>
+    private static bool IsKilledMonster(RemoteEntityState s) =>
+        s.Kind == EntityKind.Monster && s.MaxHealth > 0f && s.CurrentHealth <= s.MaxHealth * 0.02f;
+
+    internal void OnEntityDespawn(EntityDespawn pkt)
     {
         lock (_worldGate)
         {
-            _ = _remoteEntities.TryRemove(pkt.NetworkId, out _);
+            if (_remoteEntities.TryRemove(pkt.NetworkId, out RemoteEntityState? removed) && IsKilledMonster(removed))
+            {
+                double renderTime = Math.Max(0.0, _latestServerTime - InterpolationDelaySeconds);
+                _dyingMonsters.Add(this.BuildRemoteView(removed, GameText.Current, renderTime));
+            }
+
             _remoteViewsDirty = true;
             if (pkt.NetworkId == _lockedTargetNetworkId)
             {

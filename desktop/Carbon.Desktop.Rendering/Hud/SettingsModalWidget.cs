@@ -23,7 +23,8 @@ internal sealed class SettingsModalWidget
     private const float MenuPanelW = 440f;
     private const float MenuPanelH = 252f;
     private const float OptionsPanelW = 580f;
-    private const float OptionsPanelH = 346f;
+    private const float OptionsPanelH = 398f;
+    private const int OptionCount = 9;
     private const float ControlsPanelW = 600f;
     private const float ControlsPanelH = 424f;
 
@@ -125,7 +126,7 @@ internal sealed class SettingsModalWidget
             return SettingsModalAction.None;
         }
 
-        for (int idx = 0; idx < 8; idx++)
+        for (int idx = 0; idx < OptionCount; idx++)
         {
             int row = idx / 2;
             int col = idx % 2;
@@ -157,6 +158,9 @@ internal sealed class SettingsModalWidget
                     break;
                 case 6:
                     settings.UiScaleChoice = NextUiScaleChoice(settings.UiScaleChoice);
+                    break;
+                case 8:
+                    settings.PixelArtMode = !settings.PixelArtMode;
                     break;
                 default:
                     ILocalizer localizer = GameText.Current;
@@ -204,7 +208,7 @@ internal sealed class SettingsModalWidget
 
         if (_page == SettingsPage.Options)
         {
-            for (int idx = 0; idx < 8; idx++)
+            for (int idx = 0; idx < OptionCount; idx++)
             {
                 RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
                 bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
@@ -270,7 +274,7 @@ internal sealed class SettingsModalWidget
         if (_page == SettingsPage.Options)
         {
             const float padX = 14f;
-            for (int idx = 0; idx < 8; idx++)
+            for (int idx = 0; idx < OptionCount; idx++)
             {
                 RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
                 (string labelKey, string valueText) = ResolveOptionParts(idx, settings);
@@ -408,7 +412,7 @@ internal sealed class SettingsModalWidget
 
     private static RectangleF GetDoneButtonRect(float ox, float oy, float panelW, SettingsPage page)
     {
-        float y = page == SettingsPage.Controls ? oy + 362f : oy + 282f;
+        float y = page == SettingsPage.Controls ? oy + 362f : oy + 334f;
         return new(ox + MathF.Floor((panelW - 240f) * 0.5f), y, 240f, 40f);
     }
 
@@ -484,6 +488,9 @@ internal sealed class SettingsModalWidget
             case 3:
                 on = settings.ReduceFlashes;
                 return true;
+            case 8:
+                on = settings.PixelArtMode;
+                return true;
             default:
                 on = false;
                 return false;
@@ -499,6 +506,7 @@ internal sealed class SettingsModalWidget
         4 => ("settings.camera_zoom", GameText.Get(s_zoomLabels[Math.Clamp(settings.CameraZoomPreset, 0, s_zoomLabels.Length - 1)])),
         5 => ("settings.graphics_quality", GameText.Get(s_qualityLabels[Math.Clamp((int)settings.EffectiveGraphicsQuality, 0, s_qualityLabels.Length - 1)])),
         6 => ("settings.ui_scale", GameText.Get(UiScaleLabelKey(settings.UiScaleChoice))),
+        8 => ("settings.pixel_art", GameText.Get(settings.PixelArtMode ? "settings.on" : "settings.off")),
         _ => ("settings.language", GameText.Current.Locale.NativeName),
     };
 

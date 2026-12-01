@@ -116,8 +116,9 @@ public sealed partial class WorldSceneRenderer
         }
     }
 
-    private void CollectActors(IWorldTerrainView world, float minX, float maxX, float minY, float maxY)
+    private void CollectActors(IWorldTerrainView world, float minX, float maxX, float minY, float maxY, Vector2 viewCenter)
     {
+        _actorFeetCount = 0;
         WorldSimulation sim = world.Simulation;
         for (int i = 0; i < sim.Entities.ActiveEntities.Count; i++)
         {
@@ -130,6 +131,7 @@ public sealed partial class WorldSceneRenderer
             ref readonly Transform2D trans = ref sim.Entities.GetTransform(entity);
             ref readonly Collider2D col = ref sim.Entities.GetCollider(entity);
             _groundSortList.Add(new GroundRenderItem(trans.Position.Y + col.Radius, entity));
+            this.AddActorFeet(trans.Position, viewCenter);
         }
 
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
@@ -140,8 +142,56 @@ public sealed partial class WorldSceneRenderer
                 remote.Position.Y + 64f >= minY && remote.Position.Y - 64f <= maxY)
             {
                 _groundSortList.Add(new GroundRenderItem(remote.Position.Y + remote.Radius, in remote));
+                this.AddActorFeet(remote.Position, viewCenter);
             }
         }
+    }
+
+    // Keeps at most MaxActorFeet feet positions, preferring those nearest the view centre (replaces the farthest kept one).
+    private void AddActorFeet(Vector2 feet, Vector2 viewCenter)
+    {
+        if (_actorFeetCount < MaxActorFeet)
+        {
+            _actorFeet[_actorFeetCount++] = feet;
+            return;
+        }
+
+        int farIdx = 0;
+        float farDist = -1f;
+        for (int i = 0; i < MaxActorFeet; i++)
+        {
+            float d = Vector2.DistanceSquared(_actorFeet[i], viewCenter);
+            if (d > farDist)
+            {
+                farDist = d;
+                farIdx = i;
+            }
+        }
+
+        if (Vector2.DistanceSquared(feet, viewCenter) < farDist)
+        {
+            _actorFeet[farIdx] = feet;
+        }
+    }
+
+    // Wind lean for every prop; low vegetation also gets the actor bend from FoliageTrample when bending is enabled.
+    private float GroundPropSwayX(in MapProp prop, float tileSize, bool bendEnabled)
+    {
+        if (!FoliageTrample.IsTrampleable(prop.Type))
+        {
+            return 0f;
+        }
+
+        float swayX = WindField.Sway(_animTime, prop.WorldPosition, _atmosphere.Rain, prop.Scale) * 0.5f;
+        if (!bendEnabled)
+        {
+            return swayX;
+        }
+
+        float target = FoliageTrample.Bend(prop.WorldPosition, _actorFeet.AsSpan(0, _actorFeetCount));
+        int tileX = (int)MathF.Floor(prop.WorldPositionX / tileSize);
+        int tileY = (int)MathF.Floor(prop.WorldPositionY / tileSize);
+        return swayX + _trample.Smooth(FoliageTrampleCache.TileKey(tileX, tileY), target);
     }
 
     private static void DrawDebugSolids(GeometryBatch batch, ChunkWorld2D chunkWorld, float tileSize, float minX, float minY, float maxX, float maxY)

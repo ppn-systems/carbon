@@ -20,6 +20,8 @@ namespace Carbon.Desktop.Rendering.Hud;
 public sealed class HudUiState
 {
     private readonly List<SkillDefinition> _skillScratch = new(8);
+    private TraderView? _lastTrader;
+    private readonly RepairWindowState _repairSnapshot = new();
 
     /// <summary>Gets or sets whether the HUD overlay is visible.</summary>
     public bool IsVisible { get; set; } = true;
@@ -78,6 +80,52 @@ public sealed class HudUiState
     /// <summary>Gets whether any full-screen modal (Player Window, Forge, Settings, Trader, Repair or World Map) is open.</summary>
     public bool HasActiveModal =>
         this.ShowPlayerModal || this.ShowForgeModal || this.ShowSettingsModal || this.ShowWorldMapModal || this.Trader is not null || this.Repair.IsOpen;
+
+    /// <summary>Gets the open/close animation of the full-screen modals (drawn only; input uses <see cref="HasActiveModal"/>).</summary>
+    public ModalTransition ModalTransition { get; } = new();
+
+    /// <summary>Gets the modal kind drawn this frame: the open one, or the last one while its close animation plays.</summary>
+    public HudModalKind DisplayedModalKind { get; private set; }
+
+    /// <summary>Gets the trader stock to draw while the trade window animates out; null when no close is playing.</summary>
+    public TraderView? DisplayedTrader => this.Trader ?? (this.ModalTransition.IsVisible ? _lastTrader : null);
+
+    /// <summary>
+    /// Gets the repair view to draw: the live window while it is open, otherwise the snapshot taken on the last open frame
+    /// (so the window can animate out). Input must keep using <see cref="RepairWindowState.IsOpen"/> on <see cref="Repair"/>.
+    /// </summary>
+    public RepairWindowState DisplayedRepair => this.Repair.IsOpen ? this.Repair : _repairSnapshot;
+
+    /// <summary>Gets the highest-priority open modal kind, matching the dispatch's draw order.</summary>
+    public HudModalKind CurrentModalKind =>
+        this.ShowSettingsModal ? HudModalKind.Settings
+        : this.ShowPlayerModal ? HudModalKind.Player
+        : this.Trader is not null ? HudModalKind.Trade
+        : this.Repair.IsOpen ? HudModalKind.Repair
+        : this.ShowForgeModal ? HudModalKind.Forge
+        : this.ShowWorldMapModal ? HudModalKind.WorldMap
+        : HudModalKind.None;
+
+    /// <summary>Steps the modal open/close animation once per frame and remembers which modal is being shown.</summary>
+    /// <param name="frameDt">Frame seconds.</param>
+    public void StepModalTransition(float frameDt)
+    {
+        bool open = this.HasActiveModal;
+        if (open)
+        {
+            this.DisplayedModalKind = this.CurrentModalKind;
+            if (this.Trader is not null)
+            {
+                _lastTrader = this.Trader;
+            }
+
+            // The live repair state changes every frame it is drawn (BuildPlan), so copy its display fields each open frame.
+            // The copy is fixed-size, so this stays allocation-free.
+            _repairSnapshot.CopyDisplayFrom(this.Repair);
+        }
+
+        this.ModalTransition.Step(open, frameDt);
+    }
 
     /// <summary>Gets whether the World Map modal currently captures text input for naming a pin.</summary>
     public bool IsWorldMapInputCapturingText => this.ShowWorldMapModal && this.WorldMap.IsEditingPinName;

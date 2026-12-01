@@ -39,6 +39,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="Look">A player's race, body type and option choices (ADR-042); default for other kinds.</param>
 /// <param name="Rank">Replicated monster elite/boss rank (ADR-048).</param>
 /// <param name="JumpHeight">Replicated vertical airborne height offset above ground (ADR-049).</param>
+/// <param name="SpawnAgeSeconds">Seconds since this entity first appeared in the Area of Interest; drives the spawn fade-in. Infinity means fully settled.</param>
 public readonly record struct RemoteEntityView(
     ulong NetworkId,
     EntityKind Kind,
@@ -68,4 +69,5 @@ public readonly record struct RemoteEntityView(
     byte ComboStep = 0,
     CharacterLook Look = default,
     MonsterRank Rank = MonsterRank.Normal,
-    float JumpHeight = 0f);
+    float JumpHeight = 0f,
+    float SpawnAgeSeconds = float.PositiveInfinity);

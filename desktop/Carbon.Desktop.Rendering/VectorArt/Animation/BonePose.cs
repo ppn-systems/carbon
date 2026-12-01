@@ -15,6 +15,9 @@ public struct BonePose
     /// <summary>Local rotation in radians.</summary>
     public float RotRad { get; set; }
 
+    /// <summary>Whole-rig tilt about the foot point in radians (0 for none); set per draw by the rig renderer.</summary>
+    public float TiltRadians { get; set; }
+
     /// <summary>Local X scale factor.</summary>
     public float ScaleX { get; set; }
 

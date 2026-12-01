@@ -17,6 +17,7 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -42,6 +43,9 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 public sealed partial class WorldSceneRenderer : IDisposable
 {
+    /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
+    private const int MaxActorFeet = 64;
+
     private readonly IGraphicsDevice _device;
 
     // GPU resources, created on first draw (EnsureGpuResources) so the renderer can be built without a GL context.
@@ -58,12 +62,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly WorldActorRenderer _actors;
     private readonly CombatFeedbackTracker _feedback = new();
     private readonly ImpactPresenter _impact = new();
+    private readonly FoliageTrampleCache _trample = new();
+    private readonly Vector2[] _actorFeet = new Vector2[MaxActorFeet];
+    private int _actorFeetCount;
     private readonly WorldEntityOverlayRenderer _overlays = new();
     private readonly ConstructionOverlayRenderer _construction = new();
     private readonly SpriteVfxLayer _vfxLayer = new();
     private SpriteVfxLibrary? _vfxLibrary;
     private RoofRenderer? _roofs;
     private readonly List<PointLight> _lights = new(128);
+    private readonly BiomeParticleField _biomeParticles = new();
     private SunShadow.State _sun;
     private readonly List<GroundRenderItem> _groundSortList = new(2048);
     private readonly List<CanopyRenderItem> _canopySortList = new(1024);
@@ -117,6 +125,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
     /// <summary>Gets the graphics quality preset in effect.</summary>
     public GraphicsQuality Quality { get; private set; }
+
+    /// <summary>
+    /// Gets or sets whether the world renders at a low resolution with nearest upscale and a snapped camera (ADR-051).
+    /// On by default; off restores the full-resolution ADR-041 path. Cosmetic only, and it needs the offscreen passes
+    /// (the Low preset has none).
+    /// </summary>
+    public bool PixelArtMode { get; set; } = true;
+
+    /// <summary>Gets or sets the pixel scale (<see langword="null"/> = auto, from the window height; ADR-051).</summary>
+    public int? PixelScaleChoice { get; set; }
 
     /// <summary>Gets the passes the current <see cref="Quality"/> runs.</summary>
     internal PostPassPlan Plan => _plan;
@@ -243,10 +261,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _device.SetViewport(0, 0, (uint)viewportWidth, (uint)viewportHeight);
         cameraRig.Resize(viewportWidth, viewportHeight);
         Vector4 clearColor = new(0.04f, 0.05f, 0.08f, 1.0f);
+        int pixelScale = _plan.UsesOffscreenScene ? PixelArtPolicy.Resolve(this.PixelArtMode, this.PixelScaleChoice, viewportHeight) : 1;
+
+        // Pixel-art mode: outlines and strokes in the world pass stay at least one low-res pixel wide (ADR-051).
+        // Set every frame on the world batch, which only this renderer uses; scale 1 leaves the minimum at zero.
+        _geometryBatch.MinLineThickness = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, cameraRig.Camera.Zoom) : 0f;
         WorldPostPipeline? post = _plan.UsesOffscreenScene ? this.EnsurePostPipeline() : null;
         if (post is not null)
         {
-            post.BeginScene(in _plan, viewportWidth, viewportHeight, in clearColor);
+            post.BeginScene(in _plan, viewportWidth, viewportHeight, pixelScale, in clearColor);
         }
         else
         {
@@ -263,7 +286,13 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         // Screen shake offsets the world view only (HUD and camera follow are untouched); zero when the setting is off.
         Vector2 shake = _impact.CameraOffset(this.Feel);
-        Matrix4x4 viewProj = Matrix4x4.CreateTranslation(-shake.X, -shake.Y, 0f) * cameraRig.Camera.ViewProjectionMatrix;
+        // The effective view centre is the camera plus the shake; pixel-art mode snaps that centre to the low-res grid
+        // (ADR-051), so shake moves in whole low-res pixels too. The simulation and culling keep the true position.
+        // At scale 1 the snap is the identity and the translation is exactly the shake, as before.
+        Vector2 cameraPos = cameraRig.Camera.Position;
+        Vector2 viewCentre = PixelCameraSnap.SnapPosition(cameraPos + shake, cameraRig.Camera.Zoom, pixelScale);
+        Vector2 viewShift = cameraPos - viewCentre;
+        Matrix4x4 viewProj = Matrix4x4.CreateTranslation(viewShift.X, viewShift.Y, 0f) * cameraRig.Camera.ViewProjectionMatrix;
         float tileSize = chunkWorld.TileSize;
 
         // Pass 1: Static cached terrain VBO chunks
@@ -362,9 +391,13 @@ public sealed partial class WorldSceneRenderer : IDisposable
             DrawTargetTileHighlight(_geometryBatch, world, chunkWorld, tileSize, aimTileX, aimTileY);
         }
 
-        this.CollectActors(world, minX, maxX, minY, maxY);
+        this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
 
         _actors.DrawJumpDust(_geometryBatch);
+
+        // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
+        bool trample = this.Quality != GraphicsQuality.Low;
+        _trample.BeginFrame(_animTime);
 
         // Pass 3: Strict North-to-South Y-sorted drawing
         _groundSortList.Sort();
@@ -375,7 +408,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
             switch (item.Kind)
             {
                 case GroundItemKind.Prop:
-                    VectorPropRenderer.DrawGround(_geometryBatch, in item.Prop, _art, item.ShakeOffset, item.HitFlash);
+                    float swayX = this.GroundPropSwayX(in item.Prop, tileSize, trample);
+                    VectorPropRenderer.DrawGround(_geometryBatch, in item.Prop, _art, item.ShakeOffset, item.HitFlash, swayX);
                     break;
                 case GroundItemKind.LocalEntity:
                     _actors.DrawLocalEntity(_geometryBatch, world, item.Entity, in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
@@ -387,6 +421,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     break;
             }
         }
+
+        _actors.DrawDyingMonsters(_geometryBatch, world, _animTime);
 
         _construction.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
 
@@ -413,6 +449,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 FallingLeaves.Draw(_geometryBatch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, _animTime, _atmosphere.Rain);
             }
         }
+
+        // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
+        this.DrawBiomeParticles(world, chunkWorld, cameraRig, frameDt, minX, minY, maxX, maxY, tileSize);
 
         _feedback.DrawDebrisParticles(_geometryBatch);
         WorldActorRenderer.DrawActionTrails(_geometryBatch, world, world, playerPos);
@@ -450,7 +489,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _geometryBatch.Begin(viewProj, BlendState.Additive);
             _atmosphere.DrawLightMapLights(_geometryBatch, _lights);
             _geometryBatch.End();
-            post.Composite(in _plan, TimeOfDayGrading.Sample(_atmosphere.Hour, _atmosphere.Rain), _atmosphere.Ambient, viewportWidth, viewportHeight);
+            post.Composite(in _plan, TimeOfDayGrading.Sample(_atmosphere.Hour, _atmosphere.Rain), _atmosphere.Ambient, viewportWidth, viewportHeight, pixelScale);
         }
         else
         {
@@ -473,6 +512,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         if (spriteBatch is not null && overlayFont is not null)
         {
             Matrix4x4 screenProj = Matrix4x4.CreateOrthographicOffCenter(0f, viewportWidth, viewportHeight, 0f, -1f, 1f);
+            // Screen-space overlays are not world geometry: the pixel-art stroke minimum (world units) does not apply.
+            _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(screenProj);
             _overlays.DrawGeometry(
                 _geometryBatch,
@@ -551,6 +592,43 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _disposed = true;
             GC.SuppressFinalize(this);
         }
+    }
+
+    private void DrawBiomeParticles(
+        IWorldReadModel world,
+        ChunkWorld2D chunkWorld,
+        CameraRig2D cameraRig,
+        float frameDt,
+        float minX,
+        float minY,
+        float maxX,
+        float maxY,
+        float tileSize)
+    {
+        WaterView water = world.LocalWater;
+        bool suppressed = world.WorldKind == Contracts.Common.WorldKind.TownHub || UnderwaterLook.For(in water).IsSubmerged;
+        bool sampleDue = _biomeParticles.Advance(frameDt, WindField.Strength(_animTime, _atmosphere.Rain));
+        if (suppressed)
+        {
+            return;
+        }
+
+        if (sampleDue)
+        {
+            Vector2 centre = cameraRig.Camera.Position;
+            int tx = (int)MathF.Floor(centre.X / tileSize);
+            int ty = (int)MathF.Floor(centre.Y / tileSize);
+            _biomeParticles.Observe(chunkWorld.Generator.SampleTile(tx, ty).Biome);
+        }
+
+        _biomeParticles.Draw(
+            _geometryBatch,
+            _animTime,
+            new Vector2(minX, minY),
+            new Vector2(maxX, maxY),
+            this.Quality,
+            _atmosphere.Night,
+            _lights);
     }
 
     // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.

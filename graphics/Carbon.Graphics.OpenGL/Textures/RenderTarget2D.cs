@@ -7,9 +7,9 @@ using Silk.NET.OpenGL;
 namespace Carbon.Graphics.OpenGL.Textures;
 
 /// <summary>
-/// An offscreen colour target (ADR-041): a framebuffer object with one linear-filtered RGBA8 colour texture and no
-/// depth buffer, for the world scene, the light map and post passes. Created once per size; nothing is allocated
-/// while it is bound or sampled.
+/// An offscreen colour target (ADR-041): a framebuffer object with one RGBA8 colour texture and no depth buffer, for
+/// the world scene, the light map and post passes. The texture is linear-filtered unless a filter is given (pixel-art
+/// mode samples nearest, ADR-051). Created once per size and filter; nothing is allocated while it is bound or sampled.
 /// </summary>
 public sealed class RenderTarget2D : IDisposable
 {
@@ -24,12 +24,13 @@ public sealed class RenderTarget2D : IDisposable
     /// <param name="stateCache">The state cache manager.</param>
     /// <param name="width">Width in pixels.</param>
     /// <param name="height">Height in pixels.</param>
+    /// <param name="filter">The sampling filter for the colour texture.</param>
     /// <exception cref="InvalidOperationException">The driver reports the framebuffer incomplete.</exception>
-    public RenderTarget2D(GL gl, GlStateCache stateCache, uint width, uint height)
+    public RenderTarget2D(GL gl, GlStateCache stateCache, uint width, uint height, TextureFilter filter = TextureFilter.Linear)
     {
         _gl = gl ?? throw new ArgumentNullException(nameof(gl));
         _stateCache = stateCache ?? throw new ArgumentNullException(nameof(stateCache));
-        this.Texture = new Texture2D(gl, stateCache, width, height, TextureFormat.Rgba8, TextureFilter.Linear, TextureWrap.ClampToEdge);
+        this.Texture = new Texture2D(gl, stateCache, width, height, TextureFormat.Rgba8, filter, TextureWrap.ClampToEdge);
         this.Handle = _gl.GenFramebuffer();
         _stateCache.BindFramebuffer(this.Handle);
         _gl.FramebufferTexture2D(FramebufferTarget.Framebuffer, FramebufferAttachment.ColorAttachment0, TextureTarget.Texture2D, this.Texture.Handle, 0);
