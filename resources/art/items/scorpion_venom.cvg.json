@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "itemId": 238,
+  "id": "scorpion_venom",
+  "displayName": "Scorpion Venom",
+  "tier": 2,
+  "categoryLabel": "Monster Drop",
+  "accentColor": "#A3E635",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.2,
+      "y": 2.0,
+      "rx": 7.2,
+      "ry": 6.6,
+      "color": "#65A30D",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.6,
+      "y": 2.4,
+      "rx": 5.8,
+      "ry": 5.0,
+      "color": "#A3E635"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.0,
+      "y": -0.4,
+      "rx": 2.0,
+      "ry": 1.4,
+      "color": "#ECFCCB"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.4,
+      "y": -3.2,
+      "rx": 3.2,
+      "ry": 2.0,
+      "color": "#D98E2B",
+      "rotDeg": -35.0,
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.6,
+          -5.2
+        ],
+        [
+          5.4,
+          -4.0
+        ],
+        [
+          7.0,
+          -7.2
+        ],
+        [
+          5.6,
+          -9.0
+        ]
+      ],
+      "color": "#5C300B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.6,
+          -9.0
+        ],
+        [
+          7.0,
+          -7.2
+        ],
+        [
+          2.4,
+          -9.4
+        ]
+      ],
+      "color": "#5C300B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.2,
+          8.0
+        ],
+        [
+          -0.6,
+          8.0
+        ],
+        [
+          -1.4,
+          9.6
+        ]
+      ],
+      "color": "#A3E635",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.8,
+      "y": -1.0,
+      "rx": 0.5,
+      "ry": 0.5,
+      "color": "#FFFFFF"
+    }
+  ]
+}

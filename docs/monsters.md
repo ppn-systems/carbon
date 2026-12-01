@@ -28,6 +28,38 @@ Server-authoritative, data-driven creatures (`engine/Carbon.Creatures`, `engine/
 | `crimson_demon` | 107 | Brawler | Leap + cleave |
 | `shore_crab`, `piranha_slime`, `drift_jelly`, `abyss_eel` | 110–113 | Water (`TerrainMask.WaterBound`) | Spawn by depth tier (Shore → Abyss) |
 | `abyss_leviathan` | 114 | Boss brawler (Abyss lair) | Tidal crush, abyssal lunge, 240° tail sweep |
+| `crimson_overlord` / `glacial_titan` | 115 / 116 | Boss brawlers (land lairs) | Volcanic/mesa and tundra/peaks lairs (`landBossLairs`) |
+| `death_knight` | 117 | Brawler | Slime-pack ally; healing frost nova + cleave |
+| `thornback_boar` | 118 | Brawler (L3–22) | Charge leap + bleeding gore; drops `boar_tusk`, `boar_hide` |
+| `moss_treant` | 119 | Slow tank (L14–42) | Slowing root-slam circle + branch swipe; `heartwood`, `amber_sap` |
+| `bog_lurker` | 120 | Ambusher (L16–46) | Long-range leap + poisoned bite; `lurker_hide`, `swamp_toxin` |
+| `dune_scorpion` | 121 | Ranged (retreat 80, L12–44) | Poison venom bolt + sting; `chitin_plate`, `scorpion_venom` |
+| `shade_panther` | 122 | Skirmisher (L22–58) | Pounce + bleeding double claw, flees at 25% HP; `shade_pelt`, `panther_claw` |
+| `bloom_moth` | 123 | Caster (retreat 70, L8–32) | Slowing spore cone + dust bolt; `moth_dust`, `silk_thread` |
+| `cinder_salamander` | 124 | Brawler (L42–85) | Burning flame cone + tail whip; `salamander_scale`, `cinder_gland`, `ember_shard` |
+| `storm_harpy` | 125 | Ranged kiter (retreat 100, L36–80) | Feather volley + dive leap; `storm_feather`, `harpy_talon` |
+
+### Biome rosters (`spawning.json`)
+
+**Bold** marks each biome's signature: its most common spawn, by day and by night. Weights are `day` or `day/night`.
+
+| Biome | Before (#11) | After (#12) |
+| :--- | :--- | :--- |
+| `BeachSand` | slime 80, death_knight 26/36, skeleton 20/40 | **slime 80**, thornback_boar 25/15, skeleton 20/40 |
+| `LushPlains` | slime 65/45, death_knight 28/38, skeleton 35/55 | **thornback_boar 75/60**, slime 65/45, skeleton 35/55 |
+| `AncientForest` | slime 60/35, death_knight 28/38, skeleton 40/65 | **moss_treant 70/70**, slime 60/35, death_knight 28/38, skeleton 40/65, boar 30/20 |
+| `BlossomWoods` | ash_wraith 100, slime 30, death_knight 15/24 | **bloom_moth 80/90**, moss_treant 45/45, slime 30 |
+| `Savanna` | slime 65, death_knight 20/30, orc_shaman 35/55 | **thornback_boar 70/70**, slime 65, death_knight 20/30, orc_shaman 35/55 |
+| `MistySwamp` | slime 65/40, death_knight 22/34, orc_shaman 35/60 | **bog_lurker 75/85**, slime 65/40, death_knight 22/34, orc_shaman 35/60 |
+| `TropicalJungle` | slime 65, death_knight 20/30, orc_shaman 35/50 | **shade_panther 75/90**, slime 65, death_knight 20/30, orc_shaman 35/50, bloom_moth 30/20 |
+| `DuneDesert` | rock_golem 50, skeleton 25, crimson_demon 25/45, slime 30, death_knight 15/25 | **dune_scorpion 60/55**, rock_golem 50, skeleton 25, crimson_demon 25/45, slime 30, death_knight 15/25 |
+| `RedMesa` | rock_golem 50, skeleton 25, crimson_demon 25/45, slime 30, death_knight 15/25 | **rock_golem 50**, dune_scorpion 35/30, skeleton 25, crimson_demon 25/45, cinder_salamander 20/30, slime 30, death_knight 15/25 |
+| `FrozenTundra` | frost_wolf 100, slime 30, death_knight 15/25 | **frost_wolf 100**, slime 30, death_knight 15/25 (unchanged) |
+| `AlpinePeaks` | frost_wolf 100, slime 30, death_knight 15/25 | **storm_harpy 110/110**, frost_wolf 80, slime 30, death_knight 15/25 |
+| `VolcanicAshland` | crimson_demon 50/65, ash_wraith 50, slime 30, death_knight 15/25 | **cinder_salamander 60/70**, crimson_demon 50/65, ash_wraith 50, slime 30, death_knight 15/25 |
+| `SkyAbyss` | — | **storm_harpy 100** (void tiles are solid, so this is catalog/roster data until a walkable sky layer exists) |
+
+`MonsterCatalogTests` guards the rosters: every land biome spawns ≥ 3 monsters, `SkyAbyss` has a monster, every monster has a rig and loot table, and every material 231–246 drops from a monster table.
 
 ## 3. Attack Timeline & Wire Contract (`EntityAttackPhase`, `0x1238`)
 

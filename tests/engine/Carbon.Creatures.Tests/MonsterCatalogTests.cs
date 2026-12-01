@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Carbon.Combat.Attacks;
@@ -9,6 +10,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Maps.Biomes;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -134,4 +136,84 @@ public sealed class MonsterCatalogTests
             }
         }
     }
+
+    [Fact]
+    public void MonsterCatalog_EveryLandBiome_HasAtLeastThreeMonsters()
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        SpawningConfig config = CreatureTestData.LoadSpawning();
+
+        foreach (BiomeType biome in LandBiomes())
+        {
+            SpawnTable? table = config.SpawnTables.FirstOrDefault(t => t.Biome == biome);
+            table.Should().NotBeNull($"{biome} needs a spawn table");
+            string[] roster = [.. table!.Entries.Select(e => e.Monster).Distinct(StringComparer.Ordinal)];
+            roster.Should().HaveCountGreaterThanOrEqualTo(3, $"{biome} must not feel empty ({string.Join(", ", roster)})");
+            foreach (string id in roster)
+            {
+                catalog.TryGetIndex(id, out _).Should().BeTrue($"{biome} only spawns known monsters ('{id}')");
+            }
+        }
+    }
+
+    [Fact]
+    public void MonsterCatalog_SkyAbyss_HasMonsters()
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        SpawningConfig config = CreatureTestData.LoadSpawning();
+
+        catalog.Definitions.ToArray().Where(d => d.PreferredBiomes.Contains(BiomeType.SkyAbyss)).Select(d => d.Id)
+            .Should().Contain("storm_harpy", "the floating-isle void gets its storm harpies");
+        config.SpawnTables.Should().Contain(t => t.Biome == BiomeType.SkyAbyss && t.Entries.Count > 0);
+    }
+
+    [Fact]
+    public void MonsterCatalog_EveryMonster_HasRigAndLootTable()
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        HashSet<string> lootTables = CreatureTestData.LoadLootTableIds();
+        string artRoot = Path.Combine(RepositoryPaths.Root, "resources", "art");
+        using JsonDocument art = JsonDocument.Parse(File.ReadAllText(Path.Combine(artRoot, "catalog.cvg.json")));
+        Dictionary<int, string> rigFiles = art.RootElement.GetProperty("monsters").EnumerateArray()
+            .ToDictionary(m => m.GetProperty("archetypeId").GetInt32(), m => m.GetProperty("file").GetString()!);
+
+        foreach (MonsterDefinition def in catalog.Definitions)
+        {
+            lootTables.Should().Contain(def.LootTableId, $"'{def.Id}' drops from its loot.json table");
+            rigFiles.Should().ContainKey(def.ArchetypeId, $"'{def.Id}' needs a catalog.cvg.json monster entry");
+            File.Exists(Path.Combine(artRoot, rigFiles[def.ArchetypeId])).Should().BeTrue($"'{def.Id}' rig file must exist");
+        }
+    }
+
+    [Fact]
+    public void LootTables_NewMaterials_AreDroppedBySomeMonster()
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        HashSet<string> monsterTables = [.. catalog.Definitions.ToArray().Select(d => d.LootTableId)];
+        using JsonDocument items = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.ConfigFile("items.json")));
+        string[] newMaterials = [.. items.RootElement.GetProperty("items").EnumerateArray()
+            .Where(i => i.GetProperty("id").GetInt32() is >= 231 and <= 246)
+            .Select(i => i.GetProperty("code").GetString()!)];
+        newMaterials.Should().HaveCount(16, "prompt #12 adds materials 231-246");
+
+        HashSet<string> dropped = new(StringComparer.Ordinal);
+        using JsonDocument loot = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.ConfigFile("loot.json")));
+        foreach (JsonElement table in loot.RootElement.GetProperty("tables").EnumerateArray())
+        {
+            if (!monsterTables.Contains(table.GetProperty("id").GetString()!))
+            {
+                continue;
+            }
+
+            foreach (JsonElement entry in table.GetProperty("guaranteed").EnumerateArray().Concat(table.GetProperty("entries").EnumerateArray()))
+            {
+                dropped.Add(entry.GetProperty("item").GetString()!);
+            }
+        }
+
+        newMaterials.Should().OnlyContain(code => dropped.Contains(code), "every new material drops from a monster's loot table");
+    }
+
+    private static IEnumerable<BiomeType> LandBiomes() =>
+        Enum.GetValues<BiomeType>().Where(b => b is not (BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss));
 }

@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "itemId": 236,
+  "id": "swamp_toxin",
+  "displayName": "Swamp Toxin",
+  "tier": 2,
+  "categoryLabel": "Monster Drop",
+  "accentColor": "#84CC16",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.4,
+          -9.4
+        ],
+        [
+          2.4,
+          -9.4
+        ],
+        [
+          2.4,
+          -5.8
+        ],
+        [
+          -2.4,
+          -5.8
+        ]
+      ],
+      "color": "#8B5A34",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.0,
+          -6.0
+        ],
+        [
+          2.0,
+          -6.0
+        ],
+        [
+          2.6,
+          -2.8
+        ],
+        [
+          -2.6,
+          -2.8
+        ]
+      ],
+      "color": "#CBD5E1",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 3.0,
+      "rx": 7.0,
+      "ry": 6.4,
+      "color": "#4D7C0F",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 4.2,
+      "rx": 5.8,
+      "ry": 4.6,
+      "color": "#84CC16"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.6,
+      "y": 1.4,
+      "rx": 1.8,
+      "ry": 1.4,
+      "color": "#ECFCCB"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.8,
+      "y": 6.0,
+      "rx": 1.0,
+      "ry": 0.8,
+      "color": "#D9F99D"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.4,
+      "y": -0.4,
+      "rx": 0.5,
+      "ry": 0.5,
+      "color": "#FFFFFF"
+    }
+  ]
+}
