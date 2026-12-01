@@ -68,6 +68,7 @@ internal sealed class CraftingText
             CraftingStation.Forge => "craft.station.forge",
             CraftingStation.Stove => "craft.station.stove",
             CraftingStation.Alchemy => "craft.station.shrine",
+            CraftingStation.Furnace => "craft.station.furnace",
             _ => "craft.station.generic",
         };
         string station = recipe.UnlockLevel > 1

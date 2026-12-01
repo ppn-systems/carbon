@@ -105,6 +105,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status)
+    {
+    }
+
     public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level)
     {
     }

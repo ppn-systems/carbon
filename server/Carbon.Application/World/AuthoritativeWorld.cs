@@ -28,6 +28,7 @@ using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
@@ -48,6 +49,7 @@ using Carbon.Items.Races;
 using Carbon.Items.Serialization;
 using Carbon.Items.Systems;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
@@ -93,6 +95,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldCommandQueue _commands = new();
     private readonly WorldCommandExecutor _commandExecutor;
     private readonly TradeService _trade;
+    private readonly FurnaceService _furnaces;
     private readonly IWorldGenerator _generator;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
@@ -305,6 +308,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _persistence = new CharacterPersistence(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);
         _trade = new TradeService(_gate, _entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock);
+        _furnaces = new FurnaceService(
+            _players,
+            _simulation,
+            _chunkWorld,
+            this.TileSize,
+            this.TickRate,
+            () => _itemRules,
+            _outbound,
+            _groundLoot,
+            (x, y) => _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y))),
+            this.ReplicateFurnaceLitLocked,
+            s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true));
         _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, this.ResolveSpawnIdentityLocked);
     }
 
@@ -495,6 +510,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Gets trading with village traders (ADR-025).</summary>
     public IWorldTradeService Trade => _trade;
 
+    /// <inheritdoc/>
+    public IWorldSmeltingService Smelting => _furnaces;
+
     /// <summary>Gets the status effect definitions the simulation currently runs on (ADR-029; immutable, swapped atomically).</summary>
     public StatusEffectCatalog StatusEffects => _statusEffects.Catalog;
 
@@ -576,6 +594,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Gets the streamed chunk world (tests read chunk deltas through it).</summary>
     internal ChunkWorld2D Chunks => _chunkWorld;
 
+    /// <summary>Test seam: the furnaces (ADR-053).</summary>
+    internal FurnaceService Furnaces => _furnaces;
+
     /// <inheritdoc/>
     public float TileSize { get; }
 
@@ -652,6 +673,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Vector2 originSpawn = _chunkWorld.SpawnWorldPosition;
             _chunkWorld.UpdateAroundPosition(originSpawn, chunkRadius: StreamChunkRadius, evictionRadius: 8);
             _settlements.PopulateAround(originSpawn, radius: 2);
+
+            // ADR-053: furnaces that were smelting when the world was saved carry on.
+            _furnaces.RebuildLocked();
         }
     }
 
@@ -1083,6 +1107,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _persistence.SnapshotOnLeave(state);
+        _furnaces.RemoveViewerLocked(connectionId);
         _replication.Untrack(connectionId);
         _chunkWorld.ReleaseStream(connectionId);
         _simulation.DespawnEntity(state.Entity);

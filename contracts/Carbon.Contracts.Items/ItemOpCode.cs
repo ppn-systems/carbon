@@ -130,4 +130,15 @@ public static class ItemOpCode
 
     /// <summary>C2S: revoke a remember-me token on log out; answered with a <c>MutationResult</c> (ADR-037).</summary>
     public const ushort RememberTokenRevoke = 0x40A3;
+
+    // ── Furnace smelting (0x40B0–0x40B7, ADR-053) ──────────────────────────
+
+    /// <summary>C2S: open (watch) or close a furnace window; answered with <see cref="FurnaceStatus"/> or a <c>MutationResult</c> failure.</summary>
+    public const ushort FurnaceOpen = 0x40B0;
+
+    /// <summary>C2S: put a bag stack into a furnace slot or take a furnace slot into the bag; answered with <see cref="FurnaceStatus"/>.</summary>
+    public const ushort FurnaceTransfer = 0x40B1;
+
+    /// <summary>S2C: a furnace's slots, fuel and smelt progress, sent to the players watching it whenever it changes.</summary>
+    public const ushort FurnaceStatus = 0x40B4;
 }

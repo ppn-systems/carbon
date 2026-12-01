@@ -62,4 +62,7 @@ public interface IWorldInventoryService
 
     /// <summary>Gets trading with village traders (ADR-025).</summary>
     IWorldTradeService Trade { get; }
+
+    /// <summary>Gets furnace smelting (ADR-053).</summary>
+    IWorldSmeltingService Smelting { get; }
 }

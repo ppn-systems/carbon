@@ -128,7 +128,7 @@ internal sealed class InventoryService
     /// <summary>
     /// Checks whether <paramref name="station"/> can be used at <paramref name="worldPos"/>: hand recipes anywhere; forge at
     /// an anvil or forge-artisan NPC; workbench at a built workbench; stove at a built stove or campfire; alchemy at a
-    /// shrine keeper.
+    /// shrine keeper; furnace recipes never (a placed furnace smelts them, ADR-053).
     /// </summary>
     public bool IsCraftingStationAvailable(CraftingStation station, Vector2 worldPos) => station switch
     {
@@ -137,6 +137,7 @@ internal sealed class InventoryService
         CraftingStation.Workbench => this.IsNearStructure(worldPos, StructureType.Workbench, StructureType.Workbench),
         CraftingStation.Stove => this.IsNearStructure(worldPos, StructureType.Stove, StructureType.Campfire),
         CraftingStation.Alchemy => _hasNearbyNpc(worldPos, StationReach.NpcPx * StationReach.NpcPx, NpcCapabilities.Shrine),
+        CraftingStation.Furnace => false, // furnace recipes are never instant crafts: the furnace smelts them over time (ADR-053)
         _ => false,
     };
 
