@@ -1,0 +1,128 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.S2C;
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Networking.Social;
+using Carbon.Desktop.Rendering.Hud.Chat;
+using Carbon.Desktop.Rendering.Hud.Social;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>The client side of friends and guilds (ADR-060): pushed state, presence, tags and the rank-aware menus.</summary>
+public sealed class SocialPanelTests
+{
+    [Fact]
+    public void SocialSession_PushedState_IsSorted_AndPresenceUpdatesOneFriend()
+    {
+        SocialSession session = new(() => null);
+        using FriendList list = new() { Names = ["Zed", "Ann", "Bob"], Online = [0, 0, 1] };
+        session.OnFriendList(list);
+
+        session.Snapshot.Friends.Should().Equal(new FriendEntry("Bob", true), new FriendEntry("Ann", false), new FriendEntry("Zed", false));
+        int revision = session.Snapshot.Revision;
+
+        using FriendPresence presence = new() { Name = "zed", Online = true };
+        session.OnFriendPresence(presence);
+
+        session.Snapshot.Revision.Should().BeGreaterThan(revision);
+        session.Snapshot.FriendsOnline.Should().Be(2);
+        session.Snapshot.Friends[0].Should().Be(new FriendEntry("Bob", true));
+        session.Snapshot.Friends[1].Should().Be(new FriendEntry("Zed", true));
+    }
+
+    [Fact]
+    public void SocialSession_GuildInfo_SortsMembers_AndTagsReplaceOrUpdate()
+    {
+        SocialSession session = new(() => null);
+        using GuildInfo info = new()
+        {
+            Name = "Knights",
+            Tag = "KN",
+            MyRank = GuildRank.Officer,
+            MemberNames = ["Cid", "Ann", "Bob"],
+            MemberRanks = [(byte)GuildRank.Member, (byte)GuildRank.Leader, (byte)GuildRank.Officer],
+            MemberOnline = [1, 0, 1],
+        };
+        session.OnGuildInfo(info);
+
+        session.Snapshot.InGuild.Should().BeTrue();
+        session.Snapshot.Members.Should().Equal(
+            new GuildMemberEntry("Bob", GuildRank.Officer, true),
+            new GuildMemberEntry("Cid", GuildRank.Member, true),
+            new GuildMemberEntry("Ann", GuildRank.Leader, false));
+
+        using GuildTagSync all = new() { Replace = true, Names = ["Ann", "Bob"], Tags = ["KN", "KN"] };
+        session.OnGuildTagSync(all);
+        using GuildTagSync change = new() { Replace = false, Names = ["bob", "Dax"], Tags = [string.Empty, "XY"] };
+        session.OnGuildTagSync(change);
+
+        session.GetGuildTag("ann").Should().Be("KN");
+        session.GetGuildTag("Bob").Should().BeEmpty();
+        session.GetGuildTag("Dax").Should().Be("XY");
+        session.TryFriend(FriendAction.Request, "Bob").Should().BeFalse("nothing is sent while disconnected");
+    }
+
+    [Theory]
+    [InlineData(GuildRank.Leader, GuildRank.Member, new[] { SocialMenuAction.Whisper, SocialMenuAction.Promote, SocialMenuAction.MakeLeader, SocialMenuAction.Kick })]
+    [InlineData(GuildRank.Leader, GuildRank.Officer, new[] { SocialMenuAction.Whisper, SocialMenuAction.Demote, SocialMenuAction.MakeLeader, SocialMenuAction.Kick })]
+    [InlineData(GuildRank.Officer, GuildRank.Member, new[] { SocialMenuAction.Whisper, SocialMenuAction.Kick })]
+    [InlineData(GuildRank.Officer, GuildRank.Officer, new[] { SocialMenuAction.Whisper })]
+    [InlineData(GuildRank.Member, GuildRank.Leader, new[] { SocialMenuAction.Whisper })]
+    public void MemberMenu_OffersOnlyWhatTheRankAllows(GuildRank me, GuildRank member, SocialMenuAction[] expected)
+    {
+        SocialSnapshot snapshot = SocialSnapshot.Empty with { GuildName = "Knights", GuildTag = "KN", MyRank = me };
+        Span<SocialMenuAction> items = stackalloc SocialMenuAction[8];
+
+        int count = SocialPanelWidget.MemberMenu(new GuildMemberEntry("Bob", member, Online: true), snapshot, "Ann", items);
+
+        items[..count].ToArray().Should().Equal(expected);
+        SocialPanelWidget.MemberMenu(new GuildMemberEntry("ann", GuildRank.Member, true), snapshot, "Ann", items).Should().Be(0, "no actions on oneself");
+    }
+
+    [Fact]
+    public void FriendMenu_WhispersAndInvitesOnlyOnlineFriends()
+    {
+        SocialSnapshot officer = SocialSnapshot.Empty with { GuildName = "Knights", MyRank = GuildRank.Officer, Members = [new GuildMemberEntry("Cid", GuildRank.Member, true)] };
+        Span<SocialMenuAction> items = stackalloc SocialMenuAction[8];
+
+        int online = SocialPanelWidget.FriendMenu(new FriendEntry("Bob", true), officer, items);
+        items[..online].ToArray().Should().Equal(SocialMenuAction.Whisper, SocialMenuAction.InviteToGuild, SocialMenuAction.RemoveFriend);
+
+        int member = SocialPanelWidget.FriendMenu(new FriendEntry("Cid", true), officer, items);
+        items[..member].ToArray().Should().Equal(SocialMenuAction.Whisper, SocialMenuAction.RemoveFriend);
+
+        int offline = SocialPanelWidget.FriendMenu(new FriendEntry("Bob", false), SocialSnapshot.Empty, items);
+        items[..offline].ToArray().Should().Equal(SocialMenuAction.RemoveFriend);
+    }
+
+    [Fact]
+    public void PanelState_DisbandNeedsASecondClickWithinTheWindow()
+    {
+        SocialPanelState state = new();
+        state.Open(SocialTab.Guild);
+
+        state.ArmOrConfirm().Should().BeFalse();
+        state.Step(SocialPanelState.ConfirmSeconds + 0.1f);
+        state.ArmOrConfirm().Should().BeFalse("the first click expired");
+        state.ArmOrConfirm().Should().BeTrue();
+
+        state.OpenMenu("Bob", Vector2.Zero, [SocialMenuAction.Whisper]);
+        state.Toggle();
+        state.IsOpen.Should().BeFalse();
+        state.IsMenuOpen.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ChatNameMenu_AddsInviteOnlyForOfficersAndTheLeader()
+    {
+        ChatPanelState chat = new();
+        chat.MenuItemCount.Should().Be(3);
+        chat.CanInviteToGuild = true;
+        chat.MenuItemCount.Should().Be(4);
+    }
+}

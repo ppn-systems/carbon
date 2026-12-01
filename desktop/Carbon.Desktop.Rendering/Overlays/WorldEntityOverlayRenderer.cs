@@ -344,7 +344,7 @@ internal sealed class WorldEntityOverlayRenderer
         batch.FillConvexPolygon(inner, fill);
     }
 
-    private static string FormatDisplayTitle(in RemoteEntityView r, float distSq, INpcCapabilityLookup world)
+    private static string FormatDisplayTitle(in RemoteEntityView r, float distSq, IWorldReadModel world)
     {
         // Near a forge artisan (the village blacksmith too), U opens the forge (ADR-024). What E does is shown by the
         // interact prompt over its one target, not on name tags (InteractionController).
@@ -365,9 +365,13 @@ internal sealed class WorldEntityOverlayRenderer
                 : baseTitle;
         }
 
-        return r.Kind == EntityKind.Player && r.Level > 0
+        string title = r.Kind == EntityKind.Player && r.Level > 0
             ? GameText.Format("hud.nameplate.level", new TextArg("level", r.Level), new TextArg("name", r.Name))
             : r.Name;
+
+        // ADR-060: a guild member's tag goes before the name.
+        string tag = r.Kind == EntityKind.Player ? world.GetGuildTag(r.Name) : string.Empty;
+        return tag.Length > 0 ? $"[{tag}] {title}" : title;
     }
 
     private static string FormatLootLabel(in RemoteEntityView r)

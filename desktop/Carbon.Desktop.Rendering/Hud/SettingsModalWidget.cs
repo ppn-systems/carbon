@@ -53,6 +53,7 @@ internal sealed class SettingsModalWidget
         ("settings.key.inventory", "settings.action.inventory"),
         ("settings.key.build", "settings.action.build"),
         ("settings.key.craft", "settings.action.craft"),
+        ("settings.key.social", "settings.action.social"),
         ("settings.key.map", "settings.action.map"),
         ("settings.key.menu", "settings.action.menu"),
     ];

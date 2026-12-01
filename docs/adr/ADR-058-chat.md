@@ -40,7 +40,7 @@ visible, scrolls continuously, switches channels with tabs, fades when idle and 
   has been over for an hour. A muted player's lines answer `Muted` with the seconds left. All values are in the
   server-only `chat.json`. The handlers' `[PacketRateLimit]` is only a coarse flood guard above this.
 - **D6 — Guild ships disabled.** A Guild line answers `GuildUnavailable` until guilds exist (prompt #31 wires the
-  member list). The tab is shown dimmed. The name context menu offers Whisper and Block; Trade and Add Friend / Invite
+  member list; done by [ADR-060](ADR-060-friends-guilds.md) D7, where `GuildUnavailable` now means "you are in no guild"). The tab is shown dimmed. The name context menu offers Whisper and Block; Trade and Add Friend / Invite
   to Guild are added by prompts #30 and #31.
 - **D7 — Routing outside the world lock.** `ChatService` (Application) runs on network threads. It keeps the roster of
   online players (`IPlayerPresenceObserver`, fed by `WorldDirectory` on enter, zone transfer and leave) in concurrent

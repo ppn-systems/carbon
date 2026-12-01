@@ -25,4 +25,9 @@ public interface IWorldReadModel :
 {
     /// <inheritdoc/>
     NpcCapabilities INpcCapabilityLookup.GetNpcCapabilities(ushort archetypeId) => NpcCapabilities.None;
+
+    /// <summary>Gets the guild tag drawn before a player's name (ADR-060), or empty.</summary>
+    /// <param name="playerName">Character name.</param>
+    /// <returns>The tag, or empty.</returns>
+    string GetGuildTag(string playerName) => string.Empty;
 }

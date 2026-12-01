@@ -6,6 +6,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
@@ -38,6 +39,9 @@ public interface IGameplayController
 
     /// <summary>Gets chat (ADR-058).</summary>
     IChatSession Chat { get; }
+
+    /// <summary>Gets friends and guilds (ADR-060).</summary>
+    ISocialSession Social { get; }
 
     /// <summary>Gets trading with village traders (ADR-025).</summary>
     ITraderSession Trading { get; }

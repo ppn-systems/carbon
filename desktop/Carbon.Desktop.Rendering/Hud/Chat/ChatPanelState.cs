@@ -69,6 +69,15 @@ public sealed class ChatPanelState
     /// <summary>Gets whether the fee badge shows: the World fee is not zero and the World channel is in use.</summary>
     public bool ShowsWorldFee => this.WorldFee > 0 && (this.IsTyping ? this.InputChannel == ChatChannel.World : this.ActiveTab == ChatTab.World);
 
+    /// <summary>Gets or sets whether the player is in a guild (the Guild tab is dimmed otherwise; ADR-060).</summary>
+    public bool InGuild { get; set; }
+
+    /// <summary>Gets or sets whether the player's rank may invite to the guild (the name menu offers Invite; ADR-060).</summary>
+    public bool CanInviteToGuild { get; set; }
+
+    /// <summary>Gets the number of entries of the name context menu: Whisper, Block, Add friend and, for officers and the leader, Invite to guild.</summary>
+    public int MenuItemCount => this.CanInviteToGuild ? 4 : 3;
+
     /// <summary>Gets whether the name context menu is open.</summary>
     public bool IsMenuOpen => this.MenuName.Length > 0;
 

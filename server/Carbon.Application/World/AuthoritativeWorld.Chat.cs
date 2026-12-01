@@ -13,9 +13,9 @@ using Carbon.Economy.Currency;
 
 namespace Carbon.Application.World;
 
-// Chat (ADR-058): the world answers Nearby lookups and charges World-line diamond fees on the tick and stages the system lines the tick itself produces
+// Chat (ADR-058): the world answers Nearby lookups and charges World-line diamond fees (and the guild founding gold, ADR-060) on the tick and stages the system lines the tick itself produces
 // (level up, boss spawned nearby). Chat routing lives in ChatService, outside the world lock.
-public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFeeCollector
+public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
 {
     /// <summary>Radius (world units) around a spawned boss whose players get a <see cref="SystemNoticeKind.BossSpawned"/> line.</summary>
     public const float BossNoticeRadius = 1600f;
@@ -43,18 +43,30 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
     public ValueTask<bool> TryChargeDiamondsAsync(ulong connectionId, long diamonds)
     {
         System.ArgumentOutOfRangeException.ThrowIfNegativeOrZero(diamonds);
-        FeeCharge charge = new(connectionId, diamonds);
+        FeeCharge charge = new(connectionId, CurrencyKind.Diamond, diamonds, CurrencyReason.ChatFee);
         _feeCharges.Enqueue(charge);
         return new ValueTask<bool>(charge.Completion.Task);
     }
 
-    /// <summary>Applies the queued diamond fees, all or nothing each. Call on the tick, under the world lock.</summary>
+    /// <inheritdoc/>
+    public ValueTask<bool> TryChargeGoldAsync(ulong connectionId, long gold)
+    {
+        System.ArgumentOutOfRangeException.ThrowIfNegativeOrZero(gold);
+        FeeCharge charge = new(connectionId, CurrencyKind.Gold, gold, CurrencyReason.GuildCreate);
+        _feeCharges.Enqueue(charge);
+        return new ValueTask<bool>(charge.Completion.Task);
+    }
+
+    /// <summary>Gets the gold it costs to found a guild (<c>economy.json → guild.createGold</c>, ADR-060).</summary>
+    public long GuildCreateGold => _economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildRules().CreateGold;
+
+    /// <summary>Applies the queued diamond and gold fees, all or nothing each. Call on the tick, under the world lock.</summary>
     private void DrainFeeChargesLocked()
     {
         while (_feeCharges.TryDequeue(out FeeCharge? charge))
         {
             bool paid = _players.TryGetByConnection(charge.ConnectionId, out PlayerState? state) &&
-                state.Wallet.TrySpend(CurrencyKind.Diamond, charge.Diamonds, CurrencyReason.ChatFee, _currentTick).IsOk;
+                state.Wallet.TrySpend(charge.Kind, charge.Amount, charge.Reason, _currentTick).IsOk;
             if (paid)
             {
                 state!.IsPersistenceDirty = true;
@@ -149,11 +161,15 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
         return args;
     }
 
-    private sealed class FeeCharge(ulong connectionId, long diamonds)
+    private sealed class FeeCharge(ulong connectionId, CurrencyKind kind, long amount, CurrencyReason reason)
     {
         public ulong ConnectionId { get; } = connectionId;
 
-        public long Diamonds { get; } = diamonds;
+        public CurrencyKind Kind { get; } = kind;
+
+        public long Amount { get; } = amount;
+
+        public CurrencyReason Reason { get; } = reason;
 
         public TaskCompletionSource<bool> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }

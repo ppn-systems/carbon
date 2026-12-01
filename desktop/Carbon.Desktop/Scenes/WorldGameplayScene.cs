@@ -605,19 +605,23 @@ public sealed class WorldGameplayScene : GameScene
 
     /// <summary>
     /// Chat input (ADR-058): drains pushed lines, Enter opens the input line and sends it, Backspace deletes (held: repeats),
-    /// and clicks on the panel (tabs, names, offers) are used before the world sees them.
+    /// and clicks on the panel (tabs, names, offers) are used before the world sees them. The Social panel and the social
+    /// buttons under a player target (ADR-060) take their clicks first.
     /// </summary>
     /// <returns><see langword="true"/> when the chat panel used this frame's left click.</returns>
     private bool RouteChatInput(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
     {
         ChatPanelState chat = _hudState.Chat;
         _hudRenderer!.UpdateChat(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight);
-        bool usedClick = input.LeftClickPressed && _hudRenderer.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight);
+        _hudRenderer.UpdateSocial(_session.Social, _session.ActiveCharacterName, dt, input.MouseScreenPosition, windowWidth, windowHeight);
+        bool usedClick = input.LeftClickPressed &&
+            (_hudRenderer.HandleSocialClick(_session.Social, input.MouseScreenPosition, windowWidth, windowHeight) ||
+             _hudRenderer.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _session.Social));
         if (chat.IsTyping)
         {
             if (input.ConfirmPressed)
             {
-                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds);
+                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _session.Social);
             }
             else if (input.BackspacePressed)
             {

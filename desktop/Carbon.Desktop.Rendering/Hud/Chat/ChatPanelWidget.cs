@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -94,7 +95,8 @@ internal sealed class ChatPanelWidget
     /// <summary>Sends or runs the typed line and stops typing (a channel switch keeps the input open).</summary>
     /// <param name="session">Chat session.</param>
     /// <param name="diamonds">The player's diamond balance (a World line they cannot pay stays in the input and flashes the fee).</param>
-    internal void Submit(IChatSession session, long diamonds = long.MaxValue)
+    /// <param name="social">Friends and guilds, for <c>/friend</c>, <c>/gcreate</c> and the other social commands (ADR-060).</param>
+    internal void Submit(IChatSession session, long diamonds = long.MaxValue, ISocialSession? social = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         string typed = _state.TakeInput();
@@ -123,6 +125,19 @@ internal sealed class ChatPanelWidget
             case ChatCommandKind.Unblock:
                 _ = session.TrySetBlocked(command.TargetName, command.Kind == ChatCommandKind.Block);
                 break;
+            case ChatCommandKind.Friend:
+            case ChatCommandKind.Unfriend:
+                _ = social?.TryFriend(command.Kind == ChatCommandKind.Friend ? FriendAction.Request : FriendAction.Remove, command.TargetName);
+                break;
+            case ChatCommandKind.GuildCreate:
+                _ = social?.TryGuild(GuildAction.Create, string.Empty, command.TargetName, command.Text);
+                break;
+            case ChatCommandKind.GuildInvite:
+                _ = social?.TryGuild(GuildAction.Invite, command.TargetName);
+                break;
+            case ChatCommandKind.GuildLeave:
+                _ = social?.TryGuild(GuildAction.Leave, string.Empty);
+                break;
             case ChatCommandKind.Invalid:
                 _state.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.MessageRejected });
                 break;
@@ -138,29 +153,34 @@ internal sealed class ChatPanelWidget
     /// <param name="mouse">Mouse on the canvas.</param>
     /// <param name="viewportWidth">Canvas width.</param>
     /// <param name="viewportHeight">Canvas height.</param>
+    /// <param name="social">Friends and guilds, for the name menu's Add friend and Invite to guild (ADR-060).</param>
     /// <returns><see langword="true"/> when the click hit the panel or its menu.</returns>
-    internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight)
+    internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight, ISocialSession? social = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
         if (_state.IsMenuOpen)
         {
-            int item = this.HitMenuItem(mouse);
+            int item = this.HitMenuItem(mouse, viewportWidth, viewportHeight);
             string name = _state.MenuName;
             _state.CloseMenu();
-            if (item == 0)
+            switch (item)
             {
-                _state.BeginWhisper(name);
-                return true;
+                case 0:
+                    _state.BeginWhisper(name);
+                    return true;
+                case 1:
+                    _ = session.TrySetBlocked(name, block: true);
+                    return true;
+                case 2:
+                    _ = social?.TryFriend(FriendAction.Request, name);
+                    return true;
+                case 3:
+                    _ = social?.TryGuild(GuildAction.Invite, name);
+                    return true;
+                default:
+                    return panel.Contains(mouse);
             }
-
-            if (item == 1)
-            {
-                _ = session.TrySetBlocked(name, block: true);
-                return true;
-            }
-
-            return panel.Contains(mouse);
         }
 
         if (!panel.Contains(mouse))
@@ -195,7 +215,7 @@ internal sealed class ChatPanelWidget
             }
             else if (row.HasName && _measureFont is not null && this.HitName(in row, in log, mouse.X))
             {
-                _state.OpenMenu(row.Line.SenderName, new Vector2(mouse.X, MathF.Max(panel.Y, mouse.Y - (MenuItemHeight * 2f))));
+                _state.OpenMenu(row.Line.SenderName, new Vector2(mouse.X, MathF.Max(panel.Y, mouse.Y - (MenuItemHeight * _state.MenuItemCount))));
                 return true;
             }
         }
@@ -331,10 +351,17 @@ internal sealed class ChatPanelWidget
         if (_state.IsMenuOpen)
         {
             RectangleF menu = this.GetMenuRect(viewportWidth, viewportHeight);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < _state.MenuItemCount; i++)
             {
                 RectangleF item = new(menu.X, menu.Y + 2f + (i * MenuItemHeight), menu.Width, MenuItemHeight);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(i == 0 ? "chat.menu.whisper" : "chat.menu.block"), in item, UiPalette.TextPrimary, UiPalette.TextOutline, TabScale);
+                string key = i switch
+                {
+                    0 => "chat.menu.whisper",
+                    1 => "chat.menu.block",
+                    2 => "social.menu.add_friend",
+                    _ => "social.menu.invite",
+                };
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(key), in item, UiPalette.TextPrimary, UiPalette.TextOutline, TabScale);
             }
         }
     }
@@ -495,21 +522,21 @@ internal sealed class ChatPanelWidget
         }
     }
 
-    private int HitMenuItem(Vector2 mouse)
+    private int HitMenuItem(Vector2 mouse, int viewportWidth, int viewportHeight)
     {
-        RectangleF menu = new(_state.MenuAnchor.X, _state.MenuAnchor.Y, MenuWidth, (MenuItemHeight * 2f) + 4f);
+        RectangleF menu = this.GetMenuRect(viewportWidth, viewportHeight);
         if (!menu.Contains(mouse))
         {
             return -1;
         }
 
-        return Math.Clamp((int)((mouse.Y - menu.Y - 2f) / MenuItemHeight), 0, 1);
+        return Math.Clamp((int)((mouse.Y - menu.Y - 2f) / MenuItemHeight), 0, _state.MenuItemCount - 1);
     }
 
     private RectangleF GetMenuRect(int viewportWidth, int viewportHeight)
     {
         float x = MathF.Min(_state.MenuAnchor.X, viewportWidth - MenuWidth - 4f);
-        float height = (MenuItemHeight * 2f) + 4f;
+        float height = (MenuItemHeight * _state.MenuItemCount) + 4f;
         float y = MathF.Min(_state.MenuAnchor.Y, viewportHeight - height - 4f);
         return new RectangleF(x, y, MenuWidth, height);
     }
@@ -521,7 +548,7 @@ internal sealed class ChatPanelWidget
         {
             ChatTab tab = (ChatTab)t;
             RectangleF rect = ChatPanelLayout.GetTabRect(in panel, tab);
-            bool muted = tab == ChatTab.Guild;
+            bool muted = tab == ChatTab.Guild && !_state.InGuild;
             ColorRgba color = tab == _state.ActiveTab ? UiPalette.TextWarm : muted ? UiPalette.TextMuted : UiPalette.TextPrimary;
             // A long label (e.g. Vietnamese "Hệ thống") shrinks before it is cut.
             string full = ChatLineFormatter.TabLabel(tab);

@@ -17,7 +17,7 @@ public enum ChatChannel : byte
     /// <summary>One player, addressed by character name.</summary>
     Whisper = 3,
 
-    /// <summary>The sender's guild (disabled until guilds exist).</summary>
+    /// <summary>The sender's guild members online (ADR-060).</summary>
     Guild = 4,
 
     /// <summary>Server notices; players cannot send on it.</summary>

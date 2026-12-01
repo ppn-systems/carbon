@@ -3,6 +3,7 @@
 using System;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Social;
 using Carbon.Infrastructure.Persistence.Caching;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Npgsql;
@@ -30,7 +31,8 @@ public sealed class PersistenceStores : IDisposable
         IBuildPermissionStore buildPermissions,
         IGameplaySecretStore gameplaySecrets,
         IRememberTokenStore rememberTokens,
-        IChatModerationStore chatModeration)
+        IChatModerationStore chatModeration,
+        ISocialStore social)
     {
         _cache = cache;
         _postgresSource = postgresSource;
@@ -44,6 +46,7 @@ public sealed class PersistenceStores : IDisposable
         this.GameplaySecrets = gameplaySecrets;
         this.RememberTokens = rememberTokens;
         this.ChatModeration = chatModeration;
+        this.Social = social;
     }
 
     /// <summary>Gets the schema migrator.</summary>
@@ -72,6 +75,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the chat block list and mute store (ADR-058).</summary>
     public IChatModerationStore ChatModeration { get; }
+
+    /// <summary>Gets the friend list and guild store (ADR-060).</summary>
+    public ISocialStore Social { get; }
 
     /// <inheritdoc/>
     public void Dispose()

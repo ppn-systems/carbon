@@ -23,6 +23,13 @@ public sealed class ChatCommandTests
     [InlineData("/dance", ChatCommandKind.Invalid, ChatChannel.Nearby, "", "/dance")]
     [InlineData("  xin chào  ", ChatCommandKind.Send, ChatChannel.Nearby, "", "xin chào")]
     [InlineData("   ", ChatCommandKind.None, ChatChannel.None, "", "")]
+    [InlineData("/friend Bob", ChatCommandKind.Friend, ChatChannel.Nearby, "Bob", "")]
+    [InlineData("/unfriend Bob", ChatCommandKind.Unfriend, ChatChannel.Nearby, "Bob", "")]
+    [InlineData("/ginvite Cid", ChatCommandKind.GuildInvite, ChatChannel.Nearby, "Cid", "")]
+    [InlineData("/gcreate Rồng Lửa RL", ChatCommandKind.GuildCreate, ChatChannel.Nearby, "Rồng Lửa", "RL")]
+    [InlineData("/gcreate Knights", ChatCommandKind.Invalid, ChatChannel.Nearby, "", "")]
+    [InlineData("/gleave", ChatCommandKind.GuildLeave, ChatChannel.Nearby, "", "")]
+    [InlineData("/friend", ChatCommandKind.Invalid, ChatChannel.Nearby, "", "")]
     public void Parse_TypedLine_GivesTheCommand(string input, ChatCommandKind kind, ChatChannel channel, string target, string text)
     {
         ChatCommand command = ChatCommand.Parse(input, ChatChannel.Nearby, whisperTarget: null);

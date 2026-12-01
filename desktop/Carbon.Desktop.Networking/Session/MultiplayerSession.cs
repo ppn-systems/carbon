@@ -14,6 +14,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
@@ -24,6 +25,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Networking.Chat;
+using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Networking.Player;
@@ -85,6 +87,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly RepairSession _repair;
     private readonly FurnaceSession _furnace;
     private readonly ChatSession _chat;
+    private readonly SocialSession _social;
     private readonly LocalPlayerState _local = new();
     private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
     private readonly PredictionReconciler _reconciler = new(128);
@@ -182,6 +185,12 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public IChatSession Chat => _chat;
 
+    /// <inheritdoc/>
+    public ISocialSession Social => _social;
+
+    /// <inheritdoc/>
+    public string GetGuildTag(string playerName) => _social.GetGuildTag(playerName);
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MultiplayerSession"/> class.
     /// </summary>
@@ -197,6 +206,7 @@ public sealed partial class MultiplayerSession : IWorldSession
         _repair = new RepairSession(() => this.IsReady ? _tcpSession : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
         _furnace = new FurnaceSession(() => this.IsReady ? _tcpSession : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
         _chat = new ChatSession(() => this.IsReady ? _tcpSession : null);
+        _social = new SocialSession(() => this.IsReady ? _tcpSession : null);
     }
 
     /// <inheritdoc/>

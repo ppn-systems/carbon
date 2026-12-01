@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// <summary>
 /// The world scene's window hotkeys (moved out of <c>WorldGameplayScene.Update</c>): the Escape cascade (dialog, status
 /// details, settings, windows, locked target, then the settings menu) and the keys that toggle the HUD, minimap, rest,
-/// target cycling, the player-window tabs, the forge and the repair window.
+/// target cycling, the player-window tabs, the forge, the repair window and the Social panel (ADR-060).
 /// </summary>
 internal sealed class GameplayHotkeyRouter
 {
@@ -54,6 +54,15 @@ internal sealed class GameplayHotkeyRouter
             else if (_state.Chat.IsMenuOpen)
             {
                 _state.Chat.CloseMenu();
+            }
+            else if (_state.Social.IsMenuOpen)
+            {
+                _state.Social.CloseMenu();
+            }
+            else if (_state.Social.IsOpen)
+            {
+                // ADR-060: Esc closes the Social panel before the windows behind it.
+                _state.Social.Close();
             }
             else if (_hud.InventoryDialog.IsOpen)
             {
@@ -180,6 +189,11 @@ internal sealed class GameplayHotkeyRouter
         if (input.ToggleBuildPalettePressed && !_state.HasActiveModal)
         {
             _state.BuildPalette.Toggle();
+        }
+
+        if (input.ToggleSocialPressed && !_state.HasActiveModal)
+        {
+            _state.Social.Toggle();
         }
     }
 }

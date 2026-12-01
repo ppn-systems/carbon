@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Chat;
+using Carbon.Desktop.Rendering.Hud.Social;
 using Carbon.Desktop.Rendering.Hud.Minimap;
 using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Items.Progression;
@@ -148,6 +149,9 @@ public sealed class HudUiState
 
     /// <summary>Gets the chat panel's state (ADR-058).</summary>
     public ChatPanelState Chat { get; } = new();
+
+    /// <summary>Gets the Social panel's state (ADR-060).</summary>
+    public SocialPanelState Social { get; } = new();
 
     /// <summary>Gets whether the keyboard types text (a map pin name or a chat line): movement and hotkeys are off.</summary>
     public bool IsCapturingText => this.IsWorldMapInputCapturingText || this.Chat.IsTyping;

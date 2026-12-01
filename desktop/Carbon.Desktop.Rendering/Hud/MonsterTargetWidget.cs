@@ -38,6 +38,8 @@ internal sealed class MonsterTargetWidget
     private float _ghostRatio;
     private bool _hasTarget;
     private bool _isLocked;
+    private bool _showAddFriend;
+    private bool _showInvite;
 
     public void UpdateTarget(IWorldReadModel world, CombatFeedbackTracker? feedback, Vector2? aimedWorldPos)
     {
@@ -54,11 +56,56 @@ internal sealed class MonsterTargetWidget
         _races = world.Races.Current;
     }
 
+    /// <summary>Gets the targeted player's name, or empty when the target is not another player (ADR-060).</summary>
+    public string TargetPlayerName => _hasTarget && _activeTarget.Kind == EntityKind.Player ? _activeTarget.Name ?? string.Empty : string.Empty;
+
+    /// <summary>Chooses which social buttons sit under a player target (ADR-060): Add friend, Invite to guild.</summary>
+    /// <param name="showAddFriend">Whether the target is not a friend yet.</param>
+    /// <param name="showInvite">Whether the local player may invite and the target is not in their guild.</param>
+    public void SetSocialActions(bool showAddFriend, bool showInvite)
+    {
+        _showAddFriend = showAddFriend;
+        _showInvite = showInvite;
+    }
+
+    /// <summary>Gets the social button under the mouse (ADR-060): 1 = Add friend, 2 = Invite to guild, 0 = none.</summary>
+    /// <param name="mouse">Mouse on the canvas.</param>
+    /// <param name="viewportWidth">Canvas width.</param>
+    /// <returns>The button.</returns>
+    public int HitSocialAction(Vector2 mouse, int viewportWidth)
+    {
+        if (this.TargetPlayerName.Length == 0)
+        {
+            return 0;
+        }
+
+        if (_showAddFriend && GetSocialButtonRect(viewportWidth, 0).Contains(mouse))
+        {
+            return 1;
+        }
+
+        return _showInvite && GetSocialButtonRect(viewportWidth, _showAddFriend ? 1 : 0).Contains(mouse) ? 2 : 0;
+    }
+
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth)
     {
         if (!_hasTarget)
         {
             return;
+        }
+
+        if (this.TargetPlayerName.Length > 0)
+        {
+            int slot = 0;
+            if (_showAddFriend)
+            {
+                skin.DrawButton(spriteBatch, GetSocialButtonRect(viewportWidth, slot++), UiPalette.SlotFill, UiPalette.BorderSubtle);
+            }
+
+            if (_showInvite)
+            {
+                skin.DrawButton(spriteBatch, GetSocialButtonRect(viewportWidth, slot), UiPalette.SlotFill, UiPalette.BorderSubtle);
+            }
         }
 
         float x = MathF.Floor((viewportWidth - CardW) * 0.5f);
@@ -75,6 +122,20 @@ internal sealed class MonsterTargetWidget
         if (!_hasTarget)
         {
             return;
+        }
+
+        if (this.TargetPlayerName.Length > 0)
+        {
+            int slot = 0;
+            if (_showAddFriend)
+            {
+                DrawAddFriendIcon(batch, GetSocialButtonRect(viewportWidth, slot++));
+            }
+
+            if (_showInvite)
+            {
+                DrawGuildIcon(batch, GetSocialButtonRect(viewportWidth, slot));
+            }
         }
 
         float x = MathF.Floor((viewportWidth - CardW) * 0.5f);
@@ -180,6 +241,46 @@ internal sealed class MonsterTargetWidget
         Span<char> hpBuffer = stackalloc char[24];
         ReadOnlySpan<char> hpText = Inventory.VitalsClusterWidget.FormatCompactRatio(hpBuffer, curHp, maxHp);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, hpText, new RectangleF(x + 70f, y + 40f, BarW, 20f), UiPalette.TextPrimary, black, 1f);
+    }
+
+    /// <summary>The social buttons sit in a row under the card's right end (ADR-060).</summary>
+    private static RectangleF GetSocialButtonRect(int viewportWidth, int slot)
+    {
+        const float size = 24f;
+        float right = MathF.Floor((viewportWidth - CardW) * 0.5f) + CardW;
+        return new RectangleF(right - ((slot + 1) * (size + 4f)) + 4f, 14f + CardH + 4f, size, size);
+    }
+
+    /// <summary>A person with a plus: Add friend.</summary>
+    private static void DrawAddFriendIcon(GeometryBatch batch, RectangleF r)
+    {
+        Vector2 c = new(r.X + (r.Width * 0.5f) - 2f, r.Y + (r.Height * 0.5f));
+        ColorRgba body = new(186, 230, 253, 255);
+        batch.FillCircle(new Vector2(c.X, c.Y - 4f), 3.5f, body, 12);
+        batch.FillTriangle(new Vector2(c.X - 6f, c.Y + 7f), new Vector2(c.X, c.Y), new Vector2(c.X + 6f, c.Y + 7f), body);
+        ColorRgba plus = new(74, 222, 128, 255);
+        batch.FillRectangle(new RectangleF(c.X + 5f, c.Y - 6f, 6f, 2f), plus);
+        batch.FillRectangle(new RectangleF(c.X + 7f, c.Y - 8f, 2f, 6f), plus);
+    }
+
+    /// <summary>A banner: Invite to guild.</summary>
+    private static void DrawGuildIcon(GeometryBatch batch, RectangleF r)
+    {
+        Vector2 c = new(r.X + (r.Width * 0.5f), r.Y + (r.Height * 0.5f));
+        ColorRgba pole = new(203, 213, 225, 255);
+        ColorRgba cloth = new(124, 216, 146, 255);
+        batch.FillRectangle(new RectangleF(c.X - 6f, c.Y - 8f, 2f, 16f), pole);
+        Span<Vector2> banner =
+        [
+            new(c.X - 4f, c.Y - 7f),
+            new(c.X + 7f, c.Y - 7f),
+            new(c.X + 7f, c.Y + 3f),
+            new(c.X + 1.5f, c.Y),
+            new(c.X - 4f, c.Y + 3f),
+        ];
+        batch.FillTriangle(banner[0], banner[1], banner[3], cloth);
+        batch.FillTriangle(banner[1], banner[2], banner[3], cloth);
+        batch.FillTriangle(banner[0], banner[3], banner[4], cloth);
     }
 
     private static CompiledVectorRig? ResolveRig(IVectorArtStore? art, RaceCatalog? races, in RemoteEntityView target, out CharacterPalette palette)

@@ -22,4 +22,19 @@ public enum ChatCommandKind : byte
 
     /// <summary>An unknown command or a command missing its name.</summary>
     Invalid = 5,
+
+    /// <summary>Send a friend request to <see cref="ChatCommand.TargetName"/> (<c>/friend</c>, ADR-060).</summary>
+    Friend = 6,
+
+    /// <summary>Remove <see cref="ChatCommand.TargetName"/> from the friend list (<c>/unfriend</c>, ADR-060).</summary>
+    Unfriend = 7,
+
+    /// <summary>Found a guild named <see cref="ChatCommand.TargetName"/> with the tag in <see cref="ChatCommand.Text"/> (<c>/gcreate</c>, ADR-060).</summary>
+    GuildCreate = 8,
+
+    /// <summary>Invite <see cref="ChatCommand.TargetName"/> to the guild (<c>/ginvite</c>, ADR-060).</summary>
+    GuildInvite = 9,
+
+    /// <summary>Leave the guild (<c>/gleave</c>, ADR-060).</summary>
+    GuildLeave = 10,
 }

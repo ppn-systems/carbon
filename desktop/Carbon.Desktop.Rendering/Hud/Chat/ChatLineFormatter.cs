@@ -98,10 +98,42 @@ internal static class ChatLineFormatter
             SystemNoticeKind.MessageRejected => GameText.Get("chat.notice.message_rejected"),
             SystemNoticeKind.OfferExpired => GameText.Get("chat.notice.offer_expired"),
             SystemNoticeKind.InsufficientDiamonds => string.Empty,
+            SystemNoticeKind.FriendRequestSent => GameText.Format("chat.notice.friend_request_sent", new TextArg("name", a0)),
+            SystemNoticeKind.FriendAdded => GameText.Format("chat.notice.friend_added", new TextArg("name", a0)),
+            SystemNoticeKind.FriendRemoved => GameText.Format("chat.notice.friend_removed", new TextArg("name", a0)),
+            SystemNoticeKind.FriendListFull => GameText.Format("chat.notice.friend_list_full", new TextArg("name", a0)),
+            SystemNoticeKind.AlreadyFriends => GameText.Format("chat.notice.already_friends", new TextArg("name", a0)),
+            SystemNoticeKind.RequestDeclined => GameText.Format("chat.notice.request_declined", new TextArg("name", a0)),
+            SystemNoticeKind.TooManyRequests => GameText.Get("chat.notice.too_many_requests"),
+            SystemNoticeKind.GuildCreated => GameText.Format("chat.notice.guild_created", new TextArg("guild", a0), new TextArg("tag", a1)),
+            SystemNoticeKind.GuildInviteSent => GameText.Format("chat.notice.guild_invite_sent", new TextArg("name", a0)),
+            SystemNoticeKind.GuildJoined => GameText.Format("chat.notice.guild_joined", new TextArg("name", a0)),
+            SystemNoticeKind.GuildLeft => GameText.Format("chat.notice.guild_left", new TextArg("name", a0)),
+            SystemNoticeKind.GuildKicked => GameText.Format("chat.notice.guild_kicked", new TextArg("name", a0)),
+            SystemNoticeKind.GuildRankChanged => GameText.Format("chat.notice.guild_rank_changed", new TextArg("name", a0), new TextArg("rank", RankName(a1))),
+            SystemNoticeKind.GuildLeaderChanged => GameText.Format("chat.notice.guild_leader_changed", new TextArg("name", a0)),
+            SystemNoticeKind.GuildDisbanded => GameText.Format("chat.notice.guild_disbanded", new TextArg("guild", a0)),
+            SystemNoticeKind.GuildNameInvalid => GameText.Get("chat.notice.guild_name_invalid"),
+            SystemNoticeKind.GuildNameTaken => GameText.Get("chat.notice.guild_name_taken"),
+            SystemNoticeKind.GuildFull => GameText.Get("chat.notice.guild_full"),
+            SystemNoticeKind.GuildPermissionDenied => GameText.Get("chat.notice.guild_permission_denied"),
+            SystemNoticeKind.AlreadyInGuild => GameText.Format("chat.notice.already_in_guild", new TextArg("name", a0)),
+            SystemNoticeKind.NotInGuild => GameText.Get("chat.notice.not_in_guild"),
+            SystemNoticeKind.InsufficientGold => GameText.Format("chat.notice.insufficient_gold", new TextArg("cost", a0)),
             SystemNoticeKind.None => string.Empty,
             _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
         };
     }
+
+    /// <summary>Localizes a guild rank sent as its number (ADR-060).</summary>
+    /// <param name="rank">The <see cref="GuildRank"/> number.</param>
+    /// <returns>The rank's name.</returns>
+    internal static string RankName(string rank) => rank switch
+    {
+        "3" => GameText.Get("social.rank.leader"),
+        "2" => GameText.Get("social.rank.officer"),
+        _ => GameText.Get("social.rank.member"),
+    };
 
     /// <summary>Gets the label of the input row's channel.</summary>
     /// <param name="channel">The input channel.</param>

@@ -44,6 +44,9 @@ public sealed record EconomyConfig
     /// <summary>Gets the gold a player drops on death (ADR-031).</summary>
     public DeathPenaltyRules DeathPenalty { get; set; } = new();
 
+    /// <summary>Gets the guild founding cost (ADR-060).</summary>
+    public GuildRules Guild { get; set; } = new();
+
     /// <summary>Gets the designed income bands asserted by tests.</summary>
     public DesignTargets DesignTargets { get; set; } = new();
 
@@ -86,6 +89,7 @@ public sealed record EconomyConfig
     {
         Require(this.MaxLevel is >= 1 and <= 1000, "maxLevel must be in [1, 1000]");
         Require(this.Currencies.GoldCap > 0 && this.Currencies.DiamondCap > 0, "currency caps must be positive");
+        Require(this.Guild.CreateGold is >= 0 and <= uint.MaxValue, "guild.createGold must be in [0, 4294967295]");
         Require(this.Gold.DropChancePercent is >= 0 and <= 100, "gold.dropChancePercent must be in [0, 100]");
         Require(this.Gold.LevelExponent is >= 0d and <= 3d, "gold.levelExponent must be in [0, 3]");
         Require(this.Gold.VariancePercent is >= 0 and <= 100, "gold.variancePercent must be in [0, 100]");
