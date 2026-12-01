@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Offline balance simulator (prompt #22). Never referenced by server, desktop or engine projects. -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>Carbon.BalanceSim</RootNamespace>
+        <AssemblyName>Carbon.BalanceSim</AssemblyName>
+        <IsAotCompatible>false</IsAotCompatible>
+        <IsTrimmable>false</IsTrimmable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.BalanceSim.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\engine\Carbon.Configuration\Carbon.Configuration.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Combat\Carbon.Combat.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Creatures\Carbon.Creatures.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Economy\Carbon.Economy.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Items\Carbon.Items.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Simulation\Carbon.Simulation.csproj" />
+    </ItemGroup>
+</Project>

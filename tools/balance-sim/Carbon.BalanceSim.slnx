@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Carbon.BalanceSim/Carbon.BalanceSim.csproj" />
+  <Project Path="../../tests/tools/Carbon.BalanceSim.Tests/Carbon.BalanceSim.Tests.csproj" />
+</Solution>

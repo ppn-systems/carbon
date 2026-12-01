@@ -1,0 +1,7 @@
+tier,required_level,band_end,affordable_level,first_piece_level,complete_level,complete_hours,skipped_slots,forge_target_level,full_enchant_level
+1,1,7,0,7,0,0,0,0,0
+2,8,19,0,13,0,0,0,0,0
+3,20,34,0,23,0,0,0,0,0
+4,35,54,0,48,0,0,0,0,0
+5,55,74,0,0,0,0,1,0,0
+6,75,99,0,94,0,0,0,0,0
