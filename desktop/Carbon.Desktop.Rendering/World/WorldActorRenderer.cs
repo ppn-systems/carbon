@@ -19,6 +19,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -167,7 +168,17 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             ushort chestId = PlayerInventoryLayout.ChestSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.ChestSlot].ItemId : (ushort)0;
             ushort legsId = PlayerInventoryLayout.LegsSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.LegsSlot].ItemId : (ushort)0;
             ushort feetId = PlayerInventoryLayout.FeetSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.FeetSlot].ItemId : (ushort)0;
-            VisualEquipmentLoadout loadout = new(headId, chestId, legsId, feetId, (ushort)shownId, activeItem.UpgradeLevel, (byte)activeItem.Enchantments.Count);
+            EnchantmentCatalog enchants = world.Items.Rules.Enchantments;
+            VisualArmorFx armorFx = new(
+                ArmorLevel(slots, PlayerInventoryLayout.HeadSlot),
+                ArmorGlow(enchants, slots, PlayerInventoryLayout.HeadSlot),
+                ArmorLevel(slots, PlayerInventoryLayout.ChestSlot),
+                ArmorGlow(enchants, slots, PlayerInventoryLayout.ChestSlot),
+                ArmorLevel(slots, PlayerInventoryLayout.LegsSlot),
+                ArmorGlow(enchants, slots, PlayerInventoryLayout.LegsSlot),
+                ArmorLevel(slots, PlayerInventoryLayout.FeetSlot),
+                ArmorGlow(enchants, slots, PlayerInventoryLayout.FeetSlot));
+            VisualEquipmentLoadout loadout = new(headId, chestId, legsId, feetId, (ushort)shownId, activeItem.UpgradeLevel, enchants.GetGlow(activeItem.Enchantments).Pack(), armorFx);
 
             VectorRigRenderer.DrawEntityRig(
                 batch,
@@ -185,6 +196,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 palette,
                 loadout,
                 art,
+                overlayTime: animTime,
                 jumpPose: jumpPose);
             if (!downed && restClip is null)
             {
@@ -538,4 +550,11 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
 
         return false;
     }
+
+    // Prompt #19: the local player's worn armour shows its forge sheen and enchant aura on the rig.
+    private static byte ArmorLevel(ReadOnlySpan<ItemSlot> slots, int index) =>
+        index < slots.Length ? slots[index].UpgradeLevel : (byte)0;
+
+    private static byte ArmorGlow(EnchantmentCatalog enchants, ReadOnlySpan<ItemSlot> slots, int index) =>
+        index < slots.Length ? enchants.GetGlow(slots[index].Enchantments).Pack() : (byte)0;
 }

@@ -138,18 +138,34 @@ public sealed class WorldBossTests
             .Select(i => i.GetProperty("item").GetString()!)];
     }
 
-    // Lowest current forge level ("from") whose step consumes each material.
+    // Lowest current forge level ("from") whose step consumes each material: shared materials, and each item tier's
+    // catalyst on the levels that spend catalysts (enhancement.json tiers[], ADR-024 D8).
     private static Dictionary<string, int> LoadForgeMaterialLevels()
     {
         using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.ConfigFile("enhancement.json")));
         Dictionary<string, int> levels = new(StringComparer.Ordinal);
+        int firstCatalystLevel = int.MaxValue;
         foreach (JsonElement level in doc.RootElement.GetProperty("levels").EnumerateArray())
         {
             int from = level.GetProperty("from").GetInt32();
+            if (level.TryGetProperty("catalysts", out JsonElement catalysts) && catalysts.GetInt32() > 0)
+            {
+                firstCatalystLevel = Math.Min(firstCatalystLevel, from);
+            }
+
             foreach (JsonElement material in level.GetProperty("materials").EnumerateArray())
             {
                 string item = material.GetProperty("item").GetString()!;
                 levels[item] = levels.TryGetValue(item, out int existing) ? Math.Min(existing, from) : from;
+            }
+        }
+
+        if (firstCatalystLevel != int.MaxValue)
+        {
+            foreach (JsonElement tier in doc.RootElement.GetProperty("tiers").EnumerateArray())
+            {
+                string item = tier.GetProperty("catalyst").GetString()!;
+                levels[item] = levels.TryGetValue(item, out int existing) ? Math.Min(existing, firstCatalystLevel) : firstCatalystLevel;
             }
         }
 

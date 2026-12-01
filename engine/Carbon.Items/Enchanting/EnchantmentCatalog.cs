@@ -352,6 +352,54 @@ public sealed class EnchantmentCatalog
         _ => this.UtilityBudget,
     };
 
+    /// <summary>
+    /// Gets the aura of <paramref name="lines"/>: its line count and dominant category (the category with the most
+    /// lines; a tie between categories is <see cref="EnchantAuraKind.Mixed"/>). Unknown enchant ids are skipped.
+    /// </summary>
+    /// <param name="lines">Item lines.</param>
+    /// <returns>The glow (<see cref="EnchantGlow.None"/> without lines).</returns>
+    public EnchantGlow GetGlow(in ItemEnchantments lines)
+    {
+        int offense = 0;
+        int defense = 0;
+        int utility = 0;
+        int count = lines.Count;
+        for (int i = 0; i < count; i++)
+        {
+            if (!this.TryGet(lines[i].EnchantId, out EnchantDefinition def))
+            {
+                continue;
+            }
+
+            switch (def.Category)
+            {
+                case EnchantCategory.Offense:
+                    offense++;
+                    break;
+                case EnchantCategory.Defense:
+                    defense++;
+                    break;
+                case EnchantCategory.Utility:
+                default:
+                    utility++;
+                    break;
+            }
+        }
+
+        int top = Math.Max(offense, Math.Max(defense, utility));
+        if (top == 0)
+        {
+            return EnchantGlow.None;
+        }
+
+        int leaders = (offense == top ? 1 : 0) + (defense == top ? 1 : 0) + (utility == top ? 1 : 0);
+        EnchantAuraKind kind = leaders > 1 ? EnchantAuraKind.Mixed
+            : offense == top ? EnchantAuraKind.Offense
+            : defense == top ? EnchantAuraKind.Defense
+            : EnchantAuraKind.Utility;
+        return new EnchantGlow((byte)count, kind);
+    }
+
     /// <summary>Gets the budget of <paramref name="category"/> the lines of <paramref name="lines"/> already use.</summary>
     /// <param name="lines">Item lines.</param>
     /// <param name="category">Category.</param>

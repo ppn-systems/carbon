@@ -71,11 +71,12 @@ public sealed class ItemRules
     public static ItemRules LoadShippedDefaults()
     {
         ItemCatalog items = ItemCatalog.LoadFromJson(ReadEmbedded("items.json"));
+        EnhancementTable enhancement = EnhancementTable.LoadFromJson(ReadEmbedded("enhancement.json"), items);
         return new ItemRules(
             items,
             RecipeCatalog.LoadFromJson(ReadEmbedded("recipes.json"), items),
-            EnhancementTable.LoadFromJson(ReadEmbedded("enhancement.json"), items),
-            RepairTable.LoadFromJson(ReadEmbedded("repair.json"), items),
+            enhancement,
+            RepairTable.LoadFromJson(ReadEmbedded("repair.json"), items, enhancement),
             EnchantmentCatalog.LoadFromJson(ReadEmbedded("enchantments.json"), items));
     }
 

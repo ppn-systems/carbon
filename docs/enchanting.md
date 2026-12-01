@@ -122,7 +122,7 @@ minute on worn and held gear.
    spending; then takes the gold (`CurrencyReason.Enchanting`) and the scroll and rolls on `GameplayDomain.Enchant`
    (ADR-026).
 3. The server sends the changed slots (`InventorySlotChanged` with `EnchantLines` / `EnchantCount`), the stats and the
-   wallet, then `EnchantItemResult` (`0x40B9`); others see the held weapon's glint through `EntityEquipmentChanged`.
+   wallet, then `EnchantItemResult` (`0x40B9`); others see the held weapon's enchant aura through `EntityEquipmentChanged` (line count and dominant category packed in `WeaponEnchantLines`, see [Forge Enhancement §4](enhancement.md#4-visuals-forge-sheen-vs-enchant-aura)).
 4. The client (`EnchantingPanel` in the forge window) plays the rune effect, flashes the changed line and floats the new
    line's name; a refusal shakes the item and flashes the button red. No HUD sentences. Line rows show name and rank
    only; effects, tier, budgets, pool size and refusal reasons are hover tips. Item tooltips list

@@ -16,7 +16,7 @@ namespace Carbon.Contracts.Tests;
 public sealed class EnchantPacketTests
 {
     [Fact]
-    public void WireProtocol_Version_Is14() => Assert.Equal((ushort)14, WireProtocol.Version);
+    public void WireProtocol_Version_Is15() => Assert.Equal((ushort)15, WireProtocol.Version); // ADR-054: WeaponEnchantLines carries the packed glow
 
     [Fact]
     public void EnchantItemRequest_CarriesNoPriceOrOutcome_AndRoundTrips()
@@ -55,6 +55,24 @@ public sealed class EnchantPacketTests
         using EntityEquipmentChanged equipment = new() { NetworkId = 7, EquippedWeaponId = 3, WeaponEnchantLines = 3 };
         using EntityEquipmentChanged equipmentCopy = EntityEquipmentChanged.Deserialize(equipment.Serialize());
         Assert.Equal((byte)3, equipmentCopy.WeaponEnchantLines);
+    }
+
+    [Theory]
+    [InlineData((byte)0)] // not enchanted
+    [InlineData((byte)3)] // an ADR-052 bare line count
+    [InlineData((byte)0x14)] // ADR-054: 4 lines, offense
+    [InlineData((byte)0x43)] // ADR-054: 3 lines, mixed
+    [InlineData((byte)0x7F)] // every bit ADR-054 may set
+    public void WeaponEnchantLines_PackedGlowByte_RoundTripsUnchangedOnSpawnAndEquipment(byte packed)
+    {
+        // ADR-054 D2: the field stays one byte at the same order, so every packed glow value travels as is.
+        using EntitySpawn spawn = new() { NetworkId = 9, WeaponEnchantLines = packed };
+        using EntitySpawn spawnCopy = EntitySpawn.Deserialize(spawn.Serialize());
+        Assert.Equal(packed, spawnCopy.WeaponEnchantLines);
+
+        using EntityEquipmentChanged equipment = new() { NetworkId = 9, WeaponEnchantLines = packed };
+        using EntityEquipmentChanged equipmentCopy = EntityEquipmentChanged.Deserialize(equipment.Serialize());
+        Assert.Equal(packed, equipmentCopy.WeaponEnchantLines);
     }
 
     [Fact]

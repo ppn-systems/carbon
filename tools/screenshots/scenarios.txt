@@ -51,6 +51,8 @@ forge_success      | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBO
 forge_nochange     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_FORGE_PREVIEW=nochange:0.2
 forge_downgrade    | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_FORGE_PREVIEW=downgrade:0.3
 forge_destroyed    | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_FORGE_PREVIEW=destroyed:0.3
+# --- forge sheen + enchant aura on the held weapon (prompt #19): the forge kit's +8 sword in hand, in the world ---
+gear_held_world    | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_DEBUG_STARTER_ITEMS=3+10 | CARBON_WEATHER=clear
 
 # --- character panel (ADR-021): a level-25 character with unspent points; the second pins the cursor on
 #     Power's "+" button (1280x720 layout) to show the green stat preview ---

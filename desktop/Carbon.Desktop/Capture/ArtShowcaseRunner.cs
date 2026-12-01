@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Globalization;
 using System.IO;
 using System.Numerics;
 using Silk.NET.OpenGL;
@@ -269,6 +270,27 @@ internal static class ArtShowcaseRunner
             HeroAttackFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_attacks.bmp"));
             HeroImpactFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_impact.bmp"));
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
+
+            // Prompt #19: forge sheen and enchant aura review (icons, then held weapons at one world unit per pixel).
+            window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
+            window.Device.Clear(ClearBufferMask.ColorBufferBit);
+            geom.Begin(ortho);
+            GearEffectsSheet.DrawIconGeometry(geom, art, itemRules);
+            geom.End();
+            sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+            GearEffectsSheet.DrawIconBadges(sprites, font);
+            DrawGearSheetLabels(sprites, font);
+            sprites.End();
+            ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "gear_effects_icons.bmp"));
+
+            for (int frame = 0; frame < 3; frame++)
+            {
+                window.Device.Clear(ClearBufferMask.ColorBufferBit);
+                geom.Begin(ortho);
+                GearEffectsSheet.DrawHeldGeometry(geom, art, itemRules, GearEffectsSheet.StillTime + (frame * 0.45f));
+                geom.End();
+                ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, $"gear_effects_held_{frame}.bmp"));
+            }
         }
         finally
         {
@@ -563,6 +585,37 @@ internal static class ArtShowcaseRunner
             DrawCentered(sprites, font, name, cx, idleFootY + 12f, white, black, 1.0f);
             DrawCentered(sprites, font, $"Drop: {drop}", cx, idleFootY + 32f, gold, black, 0.8f);
             DrawCentered(sprites, font, $"Clip: {atkClip}", cx, attackFootY + 6f, cyan, black, 0.85f);
+        }
+    }
+
+    private static void DrawGearSheetLabels(SpriteBatch sprites, BitmapFont font)
+    {
+        ColorRgba black = new(0, 0, 0, 255);
+        ColorRgba gold = new(250, 204, 21, 255);
+        ColorRgba white = new(226, 232, 240, 255);
+        sprites.DrawOutlinedString(font, "FORGE (ITEM SHEEN) AND ENCHANT (AURA)", new Vector2(24f, 14f), gold, black, 1, 1.2f);
+        sprites.DrawOutlinedString(font, "Weapon +0..+10", new Vector2(24f, 70f), white, black, 1, 0.85f);
+        sprites.DrawOutlinedString(font, "Armour +0..+10", new Vector2(24f, 140f), white, black, 1, 0.85f);
+        sprites.DrawOutlinedString(font, "Enchant 1-4 lines", new Vector2(24f, 230f), white, black, 1, 0.85f);
+        sprites.DrawOutlinedString(font, "Combined", new Vector2(24f, 450f), white, black, 1, 0.85f);
+        sprites.DrawOutlinedString(font, "Motion (+10, 4 mixed)", new Vector2(24f, 576f), white, black, 1, 0.85f);
+        string[] kinds = ["Offense", "Defense", "Utility", "Mixed"];
+        for (int k = 0; k < kinds.Length; k++)
+        {
+            sprites.DrawOutlinedString(font, kinds[k], GearEffectsSheet.AuraHeaderAnchor(k), white, black, 1, 0.75f);
+        }
+
+        string[] combined = ["+10 / 4 offense", "+10 / 4 defense", "+9 / 3 mixed", "+7 / 2 utility", "+5 / 1 offense", "+10 / 4 mixed"];
+        for (int i = 0; i < combined.Length && i < GearEffectsSheet.CombinedCount; i++)
+        {
+            sprites.DrawOutlinedString(font, combined[i], GearEffectsSheet.CombinedLabelAnchor(i), white, black, 1, 0.7f);
+        }
+
+        ReadOnlySpan<float> times = GearEffectsSheet.MotionTimes;
+        for (int i = 0; i < times.Length; i++)
+        {
+            string t = string.Create(CultureInfo.InvariantCulture, $"t={times[i]:0.0}");
+            sprites.DrawOutlinedString(font, t, GearEffectsSheet.MotionLabelAnchor(i), white, black, 1, 0.7f);
         }
     }
 

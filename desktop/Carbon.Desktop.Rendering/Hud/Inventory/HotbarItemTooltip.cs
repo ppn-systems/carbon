@@ -7,14 +7,17 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Crafting;
+using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Survival.Food;
 
 namespace Carbon.Desktop.Rendering.Hud.Inventory;
@@ -61,7 +64,9 @@ internal sealed class HotbarItemTooltip
         float topY,
         int viewportWidth,
         in ItemSlot item,
-        float effectiveMaxDurability)
+        float effectiveMaxDurability,
+        float animTime,
+        GraphicsQuality quality)
     {
         const float cardW = 264f;
         const float cardH = 66f;
@@ -75,7 +80,8 @@ internal sealed class HotbarItemTooltip
         batch.FillRectangle(iconBox, UiPalette.SlotFill);
         if (art is not null && art.TryGetItem(item.ItemId, out CompiledItemVectorArt? bp))
         {
-            VectorRigRenderer.DrawItemIcon(batch, bp, new Vector2(x + 27f, y + 27f), 26f);
+            EnchantGlow glow = world.Items.Rules.Enchantments.GetGlow(item.Enchantments);
+            GearIcon.Draw(batch, bp, new Vector2(x + 27f, y + 27f), 26f, item.UpgradeLevel, glow, animTime, quality);
         }
 
         batch.DrawRectangle(iconBox, UiPalette.BorderSubtle, 1f);

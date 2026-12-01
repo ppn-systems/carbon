@@ -5,7 +5,6 @@ using System.IO;
 using System.Text.Json;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
-using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Serialization;
 using Carbon.Primitives.Random;
@@ -26,14 +25,14 @@ public sealed class EnhancementTableTests
     public void LoadShippedDefaults_EnhancementJson_CoversEveryLevelUpToTheMax()
     {
         Table.MaxLevel.Should().Be(ItemEnhancementPolicy.MaxUpgradeLevel);
-        for (int i = 0; i < Table.Steps.Length; i++)
+        for (int i = 0; i < Table.GetSteps(1).Length; i++)
         {
-            EnhancementStep step = Table.Steps[i];
+            EnhancementStep step = Table.GetSteps(1)[i];
             step.FromLevel.Should().Be((byte)i);
             (step.SuccessPermille + step.NoChangePermille + step.DowngradePermille + step.DestroyPermille)
                 .Should().Be(EnhancementTable.WeightTotal, $"level {i} weights are a full distribution");
             step.MaterialSpan.Length.Should().BeGreaterThan(0, "every attempt is a material sink");
-            step.BaseGold.Should().BeGreaterThan(0, "every attempt is a gold sink");
+            step.Gold.Should().BeGreaterThan(0, "every attempt is a gold sink");
         }
     }
 
@@ -42,9 +41,9 @@ public sealed class EnhancementTableTests
     {
         Table.DowngradeMinLevel.Should().Be(5, "classic safe zone: +0..+4 attempts cannot lose a level");
         Table.DestroyMinLevel.Should().Be(8, "items can only break from +8");
-        for (int i = 0; i < Table.Steps.Length; i++)
+        for (int i = 0; i < Table.GetSteps(1).Length; i++)
         {
-            EnhancementStep step = Table.Steps[i];
+            EnhancementStep step = Table.GetSteps(1)[i];
             if (i < Table.DowngradeMinLevel)
             {
                 step.DowngradePermille.Should().Be(0, $"+{i} is a safe level");
@@ -60,26 +59,31 @@ public sealed class EnhancementTableTests
         {
             for (int i = 0; i < Table.DowngradeMinLevel; i++)
             {
-                EnhancementTable.Resolve(Table.Steps[i], roll).Should().BeOneOf(EnhancementOutcome.Success, EnhancementOutcome.NoChange);
+                EnhancementTable.Resolve(Table.GetSteps(1)[i], roll).Should().BeOneOf(EnhancementOutcome.Success, EnhancementOutcome.NoChange);
             }
         }
     }
 
     [Fact]
-    public void ShippedTable_GoldFee_ScalesWithLevelAndRarity()
+    public void ShippedTable_GoldFee_ScalesWithLevelAndTier()
     {
-        for (int i = 1; i < Table.Steps.Length; i++)
+        for (int tier = 1; tier <= Table.TierCount; tier++)
         {
-            Table.Steps[i].BaseGold.Should().BeGreaterThan(Table.Steps[i - 1].BaseGold, "fees rise with level");
-            Table.Steps[i].SuccessPermille.Should().BeLessThanOrEqualTo(Table.Steps[i - 1].SuccessPermille, "chances never rise with level");
+            ReadOnlySpan<EnhancementStep> steps = Table.GetSteps(tier);
+            for (int i = 1; i < steps.Length; i++)
+            {
+                steps[i].Gold.Should().BeGreaterThan(steps[i - 1].Gold, "fees rise with level");
+                steps[i].SuccessPermille.Should().BeLessThanOrEqualTo(steps[i - 1].SuccessPermille, "chances never rise with level");
+            }
+
+            if (tier > 1)
+            {
+                steps[^1].Gold.Should().BeGreaterThan(Table.GetSteps(tier - 1)[^1].Gold, "fees rise with the item tier");
+            }
         }
 
-        EnhancementStep top = Table.Steps[^1];
-        Table.GetGoldFee(top, ItemRarity.Common).Should().Be(top.BaseGold);
-        Table.GetGoldFee(top, ItemRarity.Legendary).Should().BeGreaterThan(Table.GetGoldFee(top, ItemRarity.Epic));
-        Table.GetGoldFee(top, ItemRarity.Epic).Should().BeGreaterThan(Table.GetGoldFee(top, ItemRarity.Rare));
-        Table.GetGoldFee(top, ItemRarity.Rare).Should().BeGreaterThan(Table.GetGoldFee(top, ItemRarity.Uncommon));
-        Table.GetGoldFee(top, ItemRarity.Uncommon).Should().BeGreaterThan(Table.GetGoldFee(top, ItemRarity.Common));
+        Table.GetSteps(99)[0].Should().BeSameAs(Table.GetSteps(Table.TierCount)[0], "tiers above the table use its top tier");
+        Table.GetSteps(0)[0].Should().BeSameAs(Table.GetSteps(1)[0], "an untiered item prices as tier 1");
     }
 
     [Fact]
@@ -89,9 +93,9 @@ public sealed class EnhancementTableTests
         const double tolerance = 0.006;
         DeterministicRandom random = new(0xC0FFEEUL);
         Span<int> counts = stackalloc int[5];
-        for (int i = 0; i < Table.Steps.Length; i++)
+        for (int i = 0; i < Table.GetSteps(1).Length; i++)
         {
-            EnhancementStep step = Table.Steps[i];
+            EnhancementStep step = Table.GetSteps(1)[i];
             counts.Clear();
             for (int t = 0; t < trials; t++)
             {
@@ -115,7 +119,7 @@ public sealed class EnhancementTableTests
         Table.TryGetProtection(blessed, out EnhancementProtection blessedScroll).Should().BeTrue();
         Table.TryGetProtection(s_rules.ItemCatalog.ResolveId("iron_ore"), out _).Should().BeFalse();
 
-        EnhancementStep top = Table.Steps[^1];
+        EnhancementStep top = Table.GetSteps(1)[^1];
         int downgradeRoll = top.SuccessPermille + top.NoChangePermille;
         int destroyRoll = EnhancementTable.WeightTotal - 1;
         EnhancementTable.Resolve(top, downgradeRoll).Should().Be(EnhancementOutcome.Downgrade);
@@ -127,13 +131,20 @@ public sealed class EnhancementTableTests
         EnhancementTable.Resolve(top, destroyRoll, blessedScroll).Should().Be(EnhancementOutcome.NoChange);
         EnhancementTable.Resolve(top, 0, blessedScroll).Should().Be(EnhancementOutcome.Success, "protection never blocks a success");
 
-        wardScroll.AppliesTo(Table.Steps[Table.DowngradeMinLevel]).Should().BeTrue();
-        wardScroll.AppliesTo(Table.Steps[Table.DowngradeMinLevel - 1]).Should().BeFalse("scrolls are refused where nothing can be lost");
+        wardScroll.AppliesTo(Table.GetSteps(1)[Table.DowngradeMinLevel]).Should().BeTrue();
+        wardScroll.AppliesTo(Table.GetSteps(1)[Table.DowngradeMinLevel - 1]).Should().BeFalse("scrolls are refused where nothing can be lost");
     }
 
     [Theory]
     [InlineData("\"success\": 1000,", "\"success\": 999,", "weights must sum to 1000")]
-    [InlineData("\"item\": \"stone_chunk\"", "\"item\": \"no_such_item\"", "materials must exist in items.json")]
+    [InlineData("\"catalyst\": \"wolf_fang\"", "\"catalyst\": \"no_such_item\"", "tier catalysts must exist in items.json")]
+    [InlineData("\"ingot\": \"copper_ingot\"", "\"ingot\": \"no_such_item\"", "tier ingots must exist in items.json")]
+    [InlineData("\"tier\": 2,", "\"tier\": 3,", "tiers are contiguous from 1")]
+    [InlineData("\"goldMultiplier\": 14,", "\"goldMultiplier\": 0,", "a tier multiplier is at least 1")]
+    [InlineData("\"goldMultiplier\": 320,", "\"goldMultiplier\": 100,", "a tier multiplier never falls")]
+    [InlineData("[0, 4, 8,", "[0, 9, 8,", "the stat curve never falls")]
+    [InlineData("[0, 5, 10,", "[5, 5, 10,", "the durability curve starts at 0")]
+    [InlineData("\"ingots\": 1,", "\"ingots\": -1,", "ingot counts are not negative")]
     [InlineData("\"maxLevel\": 10", "\"maxLevel\": 11", "the level cap is 10")]
     [InlineData("\"destroyMinLevel\": 8", "\"destroyMinLevel\": 9", "+8 rows must not destroy below the threshold")]
     [InlineData("\"item\": \"blessed_forge_scroll\"", "\"item\": \"forge_ward_scroll\"", "a scroll is listed once")]

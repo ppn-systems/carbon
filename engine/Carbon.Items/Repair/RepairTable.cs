@@ -10,6 +10,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enhancement;
 using Carbon.Items.Serialization;
 
 namespace Carbon.Items.Repair;
@@ -26,9 +27,11 @@ public sealed class RepairTable
     private readonly FrozenDictionary<uint, Entry> _items;
     private readonly int[] _tierPercent;
     private readonly RarityPercents _feeRarity;
+    private readonly EnhancementTable _enhancement;
 
     private RepairTable(
         FrozenDictionary<uint, Entry> items,
+        EnhancementTable enhancement,
         RepairFamily[] families,
         int[] tierPercent,
         int stepPercent,
@@ -37,6 +40,7 @@ public sealed class RepairTable
         DurabilityWarningDefinition warning)
     {
         _items = items;
+        _enhancement = enhancement;
         _tierPercent = tierPercent;
         _feeRarity = fee.RarityPercent;
         this.Families = families;
@@ -108,12 +112,14 @@ public sealed class RepairTable
     /// <summary>Parses, validates and compiles a <c>repair.json</c> document.</summary>
     /// <param name="json">Document text.</param>
     /// <param name="items">Item catalog used to resolve item and material codes.</param>
+    /// <param name="enhancement">Forge table whose durability bonus sets an enhanced item's max durability.</param>
     /// <returns>The compiled table.</returns>
     /// <exception cref="InvalidDataException">Thrown when the document is malformed or inconsistent.</exception>
-    public static RepairTable LoadFromJson(string json, ItemCatalog items)
+    public static RepairTable LoadFromJson(string json, ItemCatalog items, EnhancementTable enhancement)
     {
         ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(enhancement);
         RepairDocument? document;
         try
         {
@@ -124,18 +130,20 @@ public sealed class RepairTable
             throw new InvalidDataException($"repair.json is malformed: {ex.Message}", ex);
         }
 
-        return Compile(document ?? throw new InvalidDataException("repair.json is empty."), items);
+        return Compile(document ?? throw new InvalidDataException("repair.json is empty."), items, enhancement);
     }
 
     /// <summary>Validates and compiles <paramref name="document"/>.</summary>
     /// <param name="document">Parsed document.</param>
     /// <param name="items">Item catalog used to resolve codes.</param>
+    /// <param name="enhancement">Forge table whose durability bonus sets an enhanced item's max durability.</param>
     /// <returns>The compiled table.</returns>
     /// <exception cref="InvalidDataException">Thrown when the document is inconsistent.</exception>
-    public static RepairTable Compile(RepairDocument document, ItemCatalog items)
+    public static RepairTable Compile(RepairDocument document, ItemCatalog items, EnhancementTable enhancement)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(enhancement);
 
         if (document.StepPercent is < 1 or > 100 || 100 % document.StepPercent != 0)
         {
@@ -238,7 +246,7 @@ public sealed class RepairTable
             }
         }
 
-        return new RepairTable(byItem.ToFrozenDictionary(), families, tierPercent, document.StepPercent, stations, fee, warning);
+        return new RepairTable(byItem.ToFrozenDictionary(), enhancement, families, tierPercent, document.StepPercent, stations, fee, warning);
     }
 
     /// <summary>Gets the family of <paramref name="itemId"/>.</summary>
@@ -280,7 +288,7 @@ public sealed class RepairTable
             return RepairError.NotRepairable;
         }
 
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(entry.Item.MaxDurability, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
+        float max = _enhancement.GetEffectiveMaxDurability(entry.Item.MaxDurability, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
         float current = Math.Clamp(slot.Durability, 0f, max);
         float missing = max - current;
         if (missing <= 0f)

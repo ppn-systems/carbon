@@ -632,7 +632,7 @@ internal sealed class InventoryService
                 continue;
             }
 
-            float effectiveMaxDur = ItemEnhancementPolicy.GetEffectiveMaxDurability(itemDef, curSlot.UpgradeLevel);
+            float effectiveMaxDur = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, itemDef, curSlot.UpgradeLevel);
             if (effectiveMaxDur <= 0f || curSlot.Durability >= effectiveMaxDur)
             {
                 continue;

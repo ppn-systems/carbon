@@ -7,24 +7,28 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Rendering.Hud.Crafting;
 
 /// <summary>
-/// The enhancement tier table: thresholds and pre-baked colours for <c>+1..+10</c> items, used by the inventory, hotbar,
-/// equipment slots, tooltips and the forge. Lookups and the <c>+N</c> badge strings never allocate.
+/// The forge band table: thresholds and the item recolour, frame and badge colours of <c>+1..+10</c> items, used by every
+/// item icon (slots, tooltips, the forge) and the held weapon. Lookups and the <c>+N</c> badge strings never allocate.
 /// </summary>
 internal static class EnhancementTierStyles
 {
     /// <summary>Highest enhancement level with its own badge string.</summary>
     public const byte MaxLevel = 10;
 
-    private static readonly EnhancementTierStyle s_none = new(0, 0, 0, string.Empty, UiPalette.SlotFill, UiPalette.TextWarm, default, false);
+    private static readonly EnhancementTierStyle s_none = new(0, 0, 0, string.Empty, UiPalette.TextWarm, default, 0f, default, 0f, 0f, 0);
 
-    /// <summary>Tier rows in ascending level order (data, not scattered constants).</summary>
+    /// <summary>
+    /// Band rows in ascending level order (data, not scattered constants): +1..+3 a subtle bright edge, +4..+6 a cool
+    /// steel-blue sheen, +7..+8 a violet sheen with a slow light sweep, +9 amber, +10 radiant gold with a quicker shine
+    /// sweep and three sparkle pixels.
+    /// </summary>
     private static readonly EnhancementTierStyle[] s_tiers =
     [
-        new(1, 1, 3, "enhancement.tier.honed", new ColorRgba(28, 62, 38, 246), new ColorRgba(116, 206, 128, 255), default, false),
-        new(2, 4, 6, "enhancement.tier.tempered", new ColorRgba(22, 46, 88, 246), new ColorRgba(104, 168, 255, 255), default, false),
-        new(3, 7, 8, "enhancement.tier.runed", new ColorRgba(56, 30, 92, 248), new ColorRgba(194, 128, 255, 255), new ColorRgba(170, 104, 240, 120), false),
-        new(4, 9, 9, "enhancement.tier.exalted", new ColorRgba(92, 62, 16, 248), new ColorRgba(255, 198, 70, 255), new ColorRgba(255, 180, 60, 130), false),
-        new(5, 10, 10, "enhancement.tier.mythic", new ColorRgba(100, 24, 26, 250), new ColorRgba(255, 120, 84, 255), new ColorRgba(255, 150, 70, 150), true),
+        new(1, 1, 3, "enhancement.tier.honed", new ColorRgba(214, 224, 238, 255), default, 0f, new ColorRgba(248, 252, 255, 255), 0.8f, 0f, 0),
+        new(2, 4, 6, "enhancement.tier.tempered", new ColorRgba(128, 182, 255, 255), new ColorRgba(146, 192, 255, 255), 0.5f, new ColorRgba(196, 224, 255, 255), 0.6f, 0f, 0),
+        new(3, 7, 8, "enhancement.tier.runed", new ColorRgba(196, 140, 255, 255), new ColorRgba(184, 136, 255, 255), 0.58f, new ColorRgba(226, 200, 255, 255), 0.65f, 3.4f, 0),
+        new(4, 9, 9, "enhancement.tier.exalted", new ColorRgba(255, 178, 72, 255), new ColorRgba(255, 166, 72, 255), 0.6f, new ColorRgba(255, 216, 150, 255), 0.7f, 2.8f, 0),
+        new(5, 10, 10, "enhancement.tier.mythic", new ColorRgba(255, 216, 96, 255), new ColorRgba(255, 210, 96, 255), 0.72f, new ColorRgba(255, 246, 200, 255), 0.8f, 2.2f, 3),
     ];
 
     private static readonly string[] s_badges = CreateBadges();

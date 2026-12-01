@@ -39,7 +39,7 @@ public static class DurabilityWear
             return new DurabilityWearOutcome(ItemSlot.Empty, Changed: true, Broke: true, ReachedCritical: false);
         }
 
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(def, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
+        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
         bool reachedCritical =
             rules.Repair.GetDurabilityBand(slot.Durability, max) != DurabilityBand.Critical &&
             rules.Repair.GetDurabilityBand(next, max) == DurabilityBand.Critical;

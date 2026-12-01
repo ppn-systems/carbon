@@ -117,7 +117,7 @@ public sealed class InventoryUiModelTests
         lines[0].Text.Should().Be("Iron Sword +3");
         lines[0].Color.Should().Be(ItemRarityColors.Uncommon, "the title takes the rarity colour");
         lines[1].Text.Should().StartWith("Uncommon Weapon");
-        float damage = 34f * ItemEnhancementPolicy.GetStatMultiplier(3);
+        float damage = 34f * ItemEnhancementPolicy.GetStatMultiplier(s_items.Rules, 3);
         lines.Select(l => l.Text).Should().Contain(t => t.StartsWith($"Damage {System.Math.Round(damage)}", System.StringComparison.Ordinal));
         lines.Select(l => l.Text).Should().Contain(t => t.StartsWith("Enhanced +3", System.StringComparison.Ordinal));
         lines.Select(l => l.Text).Should().Contain(t => t.StartsWith("Durability 150 /", System.StringComparison.Ordinal));

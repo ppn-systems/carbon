@@ -7,7 +7,6 @@ using Carbon.Economy.Currency;
 using Carbon.Economy.Enhancement;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
 using Carbon.Primitives.Random;
 using Carbon.Testing;
@@ -26,6 +25,9 @@ public sealed class ForgeEnhancerTests
     private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "config"));
     private static ItemRules Rules => s_economy.ItemRules;
 
+    // The iron sword is tier 2: its rows spend iron ingots and stone cores.
+    private static ReadOnlySpan<EnhancementStep> IronSwordSteps => Rules.Enhancement.GetSteps(Rules.GetItemTier(StarterGameCatalog.IronSword));
+
     private static uint Ward => s_economy.Items.ResolveId("forge_ward_scroll");
 
     private static uint Blessed => s_economy.Items.ResolveId("blessed_forge_scroll");
@@ -38,7 +40,7 @@ public sealed class ForgeEnhancerTests
             (InventoryContainer bag, Wallet wallet) = Kit(level: 9, gold: 1_000_000);
             ItemSlot before = bag.GetSlot(TargetSlot);
             ItemEnhancementPolicy.TryGetStep(Rules, in before, out EnhancementStep? step).Should().BeTrue();
-            long fee = ItemEnhancementPolicy.GetGoldFee(Rules, in before, step!);
+            long fee = step!.Gold;
             int[] materialsBefore = CountMaterials(bag, step!);
             int wardsBefore = bag.CountItem(Ward);
 
@@ -128,13 +130,13 @@ public sealed class ForgeEnhancerTests
             successes += result.Outcome == EnhancementOutcome.Success ? 1 : 0;
         }
 
-        ((double)successes / 2_000).Should().BeApproximately(Rules.Enhancement.Steps[9].SuccessPermille / 1000.0, 0.03, "protection does not change the success chance");
+        ((double)successes / 2_000).Should().BeApproximately(IronSwordSteps[9].SuccessPermille / 1000.0, 0.03, "protection does not change the success chance");
     }
 
     [Fact]
     public void TryEnhance_Outcomes_AreWrittenToTheSlot()
     {
-        EnhancementStep top = Rules.Enhancement.Steps[9];
+        EnhancementStep top = IronSwordSteps[9];
         bool sawDowngrade = false;
         bool sawDestroy = false;
         bool sawSuccess = false;
@@ -190,15 +192,15 @@ public sealed class ForgeEnhancerTests
     }
 
     /// <summary>
-    /// Expected cost to take a common item from +0 to each level with the shipped table (docs/enhancement.md):
+    /// Expected gold fees to take a tier-3 item from +0 to each level with the shipped table (docs/enhancement.md):
     /// without protection a destroyed item restarts at +0; with a blessed scroll on every risky attempt (+5 and up).
     /// </summary>
     [Theory]
-    [InlineData(5, 5.8, 576, 0.0, 5.8, 576, 0.0)]
-    [InlineData(7, 10.7, 2443, 0.0, 9.5, 2109, 3.7)]
-    [InlineData(8, 15.4, 5404, 0.0, 12.0, 4095, 6.2)]
-    [InlineData(9, 28.4, 14075, 0.33, 15.3, 8111, 9.5)]
-    [InlineData(10, 78.4, 50358, 1.93, 20.3, 18049, 14.5)]
+    [InlineData(5, 5.8, 3204, 0.0, 5.8, 3204, 0.0)]
+    [InlineData(7, 10.8, 10281, 0.0, 9.5, 8849, 3.7)]
+    [InlineData(8, 15.4, 19735, 0.0, 12.0, 14849, 6.2)]
+    [InlineData(9, 28.6, 46399, 0.33, 15.3, 25466, 9.5)]
+    [InlineData(10, 77.9, 148650, 1.91, 20.3, 46317, 14.5)]
     public void MonteCarlo_ExpectedCostToReachLevel_MatchesTheDocumentedTable(
         int target,
         double attempts,
@@ -227,7 +229,7 @@ public sealed class ForgeEnhancerTests
         const ulong WorldSeed = 1337UL;
         const ulong Owner = 9001UL;
         GameplayKey serverKey = TestGameplayKeys.Key(0xA5A5_0000_1234_5678UL);
-        EnhancementStep step = Rules.Enhancement.Steps[^1];
+        EnhancementStep step = IronSwordSteps[^1];
         GameplayKey[] seedDerivedGuesses = [KeyFromSeed(WorldSeed, 0UL), KeyFromSeed(WorldSeed, WorldSeed), KeyFromSeed(WorldSeed, ~WorldSeed)];
 
         const int Attempts = 400;
@@ -259,7 +261,7 @@ public sealed class ForgeEnhancerTests
     [Fact]
     public void CreateRandom_SameSecret_ReplaysTheSameOutcomeSequence()
     {
-        EnhancementStep step = Rules.Enhancement.Steps[^1];
+        EnhancementStep step = IronSwordSteps[^1];
         for (ulong n = 1; n <= 64; n++)
         {
             DeterministicRandom first = ForgeEnhancer.CreateRandom(TestGameplayKeys.Key(42UL), 500UL + n, 7UL, n);
@@ -297,10 +299,10 @@ public sealed class ForgeEnhancerTests
             int level = 0;
             while (level < target)
             {
-                EnhancementStep step = table.Steps[level];
+                EnhancementStep step = table.GetSteps(3)[level];
                 bool guard = protect && blessed.AppliesTo(step);
                 attempts++;
-                gold += table.GetGoldFee(step, ItemRarity.Common);
+                gold += step.Gold;
                 scrolls += guard ? 1 : 0;
                 switch (EnhancementTable.Roll(step, ref random, guard ? blessed : null))
                 {
@@ -330,7 +332,7 @@ public sealed class ForgeEnhancerTests
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(TargetSlot, new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 200f, UpgradeLevel: level));
         int slot = 5;
-        foreach (string code in (string[])["stone_chunk", "iron_ore", "mana_crystal", "iron_ingot", "rough_gem", "rootwarden_heart", "matriarch_gland", "tempest_plume"])
+        foreach (string code in (string[])["mana_crystal", "iron_ingot", "stone_core"])
         {
             if (materialStacks > 0)
             {

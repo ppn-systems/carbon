@@ -249,6 +249,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(StarterGameCatalog.WoodLog, 8), 99);
             _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(StarterGameCatalog.StoneChunk, 6), 99);
             _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(StarterGameCatalog.IronOre, 4), 99);
+            _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(StarterGameCatalog.IronIngot, 4), 99); // the iron sword forges with iron ingots
             byte[] bagBytes = InventoryBinaryCodec.Serialize(seededBag);
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -456,6 +457,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             seeded.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 50));
             seeded.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 50));
             seeded.SetSlot(12, new ItemSlot(StarterGameCatalog.WoodLog, 50));
+            seeded.SetSlot(13, new ItemSlot(StarterGameCatalog.IronIngot, 50)); // tier-2 forge ingot
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
             CharacterRecord hero = new(
@@ -549,6 +551,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             scoutInv.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 30));
             scoutInv.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 30));
             scoutInv.SetSlot(12, new ItemSlot(StarterGameCatalog.IronIngot, 10)); // the anvil takes smelted ingots (ADR-053)
+            scoutInv.SetSlot(13, new ItemSlot(ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId("copper_ingot"), 10)); // tier-1 forge ingot
             byte[] rangerBytes = InventoryBinaryCodec.Serialize(scoutInv);
 
             DateTimeOffset now = DateTimeOffset.UtcNow;

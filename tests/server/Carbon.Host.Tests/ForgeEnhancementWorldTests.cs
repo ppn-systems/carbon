@@ -12,7 +12,6 @@ using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
@@ -37,8 +36,7 @@ public sealed class ForgeEnhancementWorldTests
         using WorldFixture f = await WorldFixture.CreateAsync().ConfigureAwait(true);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 200f, UpgradeLevel: 7));
-        f.AddMaterials(bag, 99, 9, "mana_crystal", "iron_ingot");
-        f.AddMaterials(bag, 40, 12, "matriarch_gland");
+        f.AddMaterials(bag, 99, 9, "mana_crystal", "iron_ingot", "stone_core");
         uint blessed = f.Economy.Items.ResolveId("blessed_forge_scroll");
         bag.SetSlot(20, new ItemSlot(blessed, 20));
         CharacterRecord smith = await f.CreateCharacterAsync("Smith", bag, gold: 100_000).ConfigureAwait(true);
@@ -65,7 +63,7 @@ public sealed class ForgeEnhancementWorldTests
         receipt.NewLevel.Should().Be(8);
         receipt.ItemId.Should().Be((ushort)StarterGameCatalog.IronSword);
 
-        long feePerAttempt = f.Economy.ItemRules.Enhancement.GetGoldFee(f.Economy.ItemRules.Enhancement.Steps[7], ItemRarity.Uncommon);
+        long feePerAttempt = f.Economy.ItemRules.Enhancement.GetSteps(f.Economy.ItemRules.GetItemTier(StarterGameCatalog.IronSword))[7].Gold;
         long expectedGold = 100_000 - (feePerAttempt * attempts);
         f.Sink.WalletSyncs.Should().Contain(w => w.ConnectionId == Smith && w.Gold == expectedGold, "non-tick calls dispatch wallet syncs immediately");
         f.Sink.Announcements.Should().ContainSingle("only the +8 success is notable (announce.successMinLevel = 7) and non-tick calls dispatch immediately");
@@ -91,7 +89,8 @@ public sealed class ForgeEnhancementWorldTests
         reloaded.GetSlot(0).ItemId.Should().Be(StarterGameCatalog.IronSword);
         ItemEnhancementPolicy.GetUpgradeLevel(reloaded.GetSlot(0)).Should().Be(8);
         reloaded.CountItem(blessed).Should().Be(20 - attempts, "one scroll per attempt");
-        reloaded.CountItem(f.Economy.Items.ResolveId("iron_ingot")).Should().Be(99 - (3 * attempts), "+7 costs 3 iron ingots per attempt");
+        reloaded.CountItem(f.Economy.Items.ResolveId("iron_ingot")).Should().Be(99 - attempts, "+7 costs 1 iron ingot (the tier-2 ingot) per attempt");
+        reloaded.CountItem(f.Economy.Items.ResolveId("stone_core")).Should().Be(99 - attempts, "and 1 stone core (the tier-2 catalyst)");
     }
 
     [Fact]
@@ -119,7 +118,7 @@ public sealed class ForgeEnhancementWorldTests
 
         f.AddMaterials(bag, 198, swords, "iron_ingot");
         f.AddMaterials(bag, 297, swords + 2, "mana_crystal");
-        f.AddMaterials(bag, 100, swords + 5, "rootwarden_heart");
+        f.AddMaterials(bag, 100, swords + 5, "stone_core");
         CharacterRecord smith = await f.CreateCharacterAsync("Seer", bag, gold: 10_000_000).ConfigureAwait(true);
         f.World.TryEnterWorld(Smith, smith).Status.Should().Be(OpStatus.Ok);
 
@@ -147,7 +146,7 @@ public sealed class ForgeEnhancementWorldTests
 
         f.AddMaterials(bag, 198, swords, "iron_ingot");
         f.AddMaterials(bag, 297, swords + 2, "mana_crystal");
-        f.AddMaterials(bag, 100, swords + 5, "rootwarden_heart");
+        f.AddMaterials(bag, 100, swords + 5, "stone_core");
         CharacterRecord smith = await f.CreateCharacterAsync("Breaker", bag, gold: 10_000_000).ConfigureAwait(true);
         f.World.TryEnterWorld(Smith, smith).Status.Should().Be(OpStatus.Ok);
 
@@ -185,7 +184,7 @@ public sealed class ForgeEnhancementWorldTests
         using WorldFixture f = await WorldFixture.CreateAsync().ConfigureAwait(true);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 200f, UpgradeLevel: 6));
-        f.AddMaterials(bag, 10, 9, "iron_ingot", "mana_crystal");
+        f.AddMaterials(bag, 10, 9, "iron_ingot", "mana_crystal", "stone_core");
         CharacterRecord smith = await f.CreateCharacterAsync("Pauper", bag, gold: 1).ConfigureAwait(true);
         f.World.TryEnterWorld(Smith, smith).Status.Should().Be(OpStatus.Ok);
         List<(ushort SlotIndex, ItemSlot Slot)> before = [];
