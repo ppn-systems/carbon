@@ -226,8 +226,8 @@ internal static class ArtShowcaseRunner
                 {
                     int col = i % cols;
                     int row = i / cols;
-                    float bx = 76f + (col * 150f);
-                    float by = 116f + (row * 100f);
+                    float bx = ItemColumnX(col);
+                    float by = ItemRowY(row);
                     geom.FillRectangle(new RectangleF(bx - 32f, by - 32f, 64f, 64f), new ColorRgba(26, 32, 46, 230));
                     geom.DrawRectangle(new RectangleF(bx - 32f, by - 32f, 64f, 64f), new ColorRgba(71, 85, 105, 255), 1.5f);
                     if (art.TryGetItem(allItems[first + i].Id, out CompiledItemVectorArt? itemArt))
@@ -246,12 +246,9 @@ internal static class ArtShowcaseRunner
                 {
                     int col = i % cols;
                     int row = i / cols;
-                    float bx = 76f + (col * 150f);
-                    float by = 116f + (row * 100f);
-                    string label = allItems[first + i].DisplayName;
-                    float labelScale = MathF.Min(0.85f, 0.85f * 140f / MathF.Max(1f, font.MeasureString(label, scale: 0.85f).Width));
-                    float labelWidth = font.MeasureString(label, scale: labelScale).Width;
-                    sprites.DrawOutlinedString(font, label, new Vector2(bx - (labelWidth * 0.5f), by + 38f), white, black, 1, labelScale);
+                    float bx = ItemColumnX(col);
+                    float by = ItemRowY(row);
+                    DrawItemLabel(sprites, font, allItems[first + i].DisplayName, bx, by + 36f, white, black);
                 }
 
                 sprites.End();
@@ -617,6 +614,43 @@ internal static class ArtShowcaseRunner
             string t = string.Create(CultureInfo.InvariantCulture, $"t={times[i]:0.0}");
             sprites.DrawOutlinedString(font, t, GearEffectsSheet.MotionLabelAnchor(i), white, black, 1, 0.7f);
         }
+    }
+
+    // Item catalogue grid: 8 columns of 150px, rows of 104px (box 64px, then up to two label lines).
+    private static float ItemColumnX(int col) => 76f + (col * 150f);
+
+    private static float ItemRowY(int row) => 108f + (row * 104f);
+
+    // One label size for every item; a name wider than its column wraps at the space nearest its middle
+    // instead of shrinking, so neighbouring labels never touch.
+    private static void DrawItemLabel(SpriteBatch sprites, BitmapFont font, string label, float cx, float y, ColorRgba color, ColorRgba outline)
+    {
+        const float Scale = 0.8f;
+        const float MaxWidth = 132f;
+        const float LineStep = 13f;
+        if (font.MeasureString(label, scale: Scale).Width <= MaxWidth)
+        {
+            DrawCentered(sprites, font, label, cx, y, color, outline, Scale);
+            return;
+        }
+
+        int split = -1;
+        for (int i = 0; i < label.Length; i++)
+        {
+            if (label[i] == ' ' && (split < 0 || Math.Abs(i - (label.Length / 2)) < Math.Abs(split - (label.Length / 2))))
+            {
+                split = i;
+            }
+        }
+
+        if (split < 0)
+        {
+            DrawCentered(sprites, font, label, cx, y, color, outline, Scale * MaxWidth / font.MeasureString(label, scale: Scale).Width);
+            return;
+        }
+
+        DrawCentered(sprites, font, label[..split], cx, y, color, outline, Scale);
+        DrawCentered(sprites, font, label[(split + 1)..], cx, y + LineStep, color, outline, Scale);
     }
 
     private static void DrawCentered(SpriteBatch sprites, BitmapFont font, string text, float cx, float y, ColorRgba color, ColorRgba outline, float scale)

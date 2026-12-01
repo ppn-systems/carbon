@@ -39,4 +39,5 @@ public readonly record struct EntitySpawnSnapshot(
     uint LootProtectionMs = 0U,
     CharacterLook Look = default,
     byte MonsterRank = 0,
-    byte WeaponEnchantLines = 0);
+    byte WeaponEnchantLines = 0,
+    ArmorFxSnapshot ArmorFx = default);

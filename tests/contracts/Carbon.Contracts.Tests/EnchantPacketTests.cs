@@ -16,7 +16,43 @@ namespace Carbon.Contracts.Tests;
 public sealed class EnchantPacketTests
 {
     [Fact]
-    public void WireProtocol_Version_Is15() => Assert.Equal((ushort)15, WireProtocol.Version); // ADR-054: WeaponEnchantLines carries the packed glow
+    public void WireProtocol_Version_Is16() => Assert.Equal((ushort)16, WireProtocol.Version); // ADR-055: per-armour forge level and glow bytes
+
+    [Fact]
+    public void ArmorFxBytes_AllEight_RoundTripOnSpawnAndEquipment()
+    {
+        using EntitySpawn spawn = new()
+        {
+            NetworkId = 5,
+            HeadUpgradeLevel = 1,
+            ChestUpgradeLevel = 4,
+            LegsUpgradeLevel = 7,
+            FeetUpgradeLevel = 10,
+            HeadEnchantGlow = 0x11,
+            ChestEnchantGlow = 0x23,
+            LegsEnchantGlow = 0x32,
+            FeetEnchantGlow = 0x44,
+        };
+        using EntitySpawn spawnCopy = EntitySpawn.Deserialize(spawn.Serialize());
+        Assert.Equal(new byte[] { 1, 4, 7, 10 }, new[] { spawnCopy.HeadUpgradeLevel, spawnCopy.ChestUpgradeLevel, spawnCopy.LegsUpgradeLevel, spawnCopy.FeetUpgradeLevel });
+        Assert.Equal(new byte[] { 0x11, 0x23, 0x32, 0x44 }, new[] { spawnCopy.HeadEnchantGlow, spawnCopy.ChestEnchantGlow, spawnCopy.LegsEnchantGlow, spawnCopy.FeetEnchantGlow });
+
+        using EntityEquipmentChanged equipment = new()
+        {
+            NetworkId = 5,
+            HeadUpgradeLevel = 2,
+            ChestUpgradeLevel = 5,
+            LegsUpgradeLevel = 8,
+            FeetUpgradeLevel = 9,
+            HeadEnchantGlow = 0x21,
+            ChestEnchantGlow = 0x13,
+            LegsEnchantGlow = 0x42,
+            FeetEnchantGlow = 0x34,
+        };
+        using EntityEquipmentChanged equipmentCopy = EntityEquipmentChanged.Deserialize(equipment.Serialize());
+        Assert.Equal(new byte[] { 2, 5, 8, 9 }, new[] { equipmentCopy.HeadUpgradeLevel, equipmentCopy.ChestUpgradeLevel, equipmentCopy.LegsUpgradeLevel, equipmentCopy.FeetUpgradeLevel });
+        Assert.Equal(new byte[] { 0x21, 0x13, 0x42, 0x34 }, new[] { equipmentCopy.HeadEnchantGlow, equipmentCopy.ChestEnchantGlow, equipmentCopy.LegsEnchantGlow, equipmentCopy.FeetEnchantGlow });
+    }
 
     [Fact]
     public void EnchantItemRequest_CarriesNoPriceOrOutcome_AndRoundTrips()

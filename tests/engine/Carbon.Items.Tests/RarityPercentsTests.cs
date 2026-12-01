@@ -2,6 +2,8 @@
 
 using System;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -21,6 +23,7 @@ public sealed class RarityPercentsTests
 {
     private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
     private static readonly string s_repairJson = ItemRules.ReadShippedDocument("repair.json");
+    private static readonly string[] s_rarities = ["common", "uncommon", "rare", "epic", "legendary"];
 
     [Theory]
     [InlineData("\"uncommon\": 100", "\"uncommon\": 200", "iron_sword", 33L)] // iron sword is uncommon: its fee follows uncommon
@@ -42,6 +45,33 @@ public sealed class RarityPercentsTests
     {
         Quote(s_rules.Repair, "iron_sword").GoldFee.Should().Be(17L);
         Quote(s_rules.Repair, "wood_axe").GoldFee.Should().Be(1L);
+    }
+
+    [Fact]
+    public void ShippedBlacksmithFee_RarityPercent_NeverFallsWithRarity()
+    {
+        // A rarer item never repairs for a smaller share of its price (prompt #22 review).
+        using JsonDocument doc = JsonDocument.Parse(s_repairJson);
+        JsonElement rarity = doc.RootElement.GetProperty("blacksmithFee").GetProperty("rarityPercent");
+        int[] percents = [.. s_rarities.Select(r => rarity.GetProperty(r).GetInt32())];
+
+        percents.Should().BeInAscendingOrder("common <= uncommon <= rare <= epic <= legendary");
+    }
+
+    [Theory]
+    [InlineData(ItemCategory.Weapon)]
+    [InlineData(ItemCategory.Armor)]
+    public void ShippedGear_MaxDurability_NeverFallsWithTier(ItemCategory category)
+    {
+        // Both the most and the least durable item of a tier are at least those of the tier below (prompt #22 review).
+        IGrouping<int, ItemCatalogEntry>[] tiers = [.. s_rules.ItemCatalog.All.ToArray()
+            .Where(i => i.Category == category && i.Tier >= 1 && i.MaxDurability > 0f)
+            .GroupBy(i => i.Tier).OrderBy(g => g.Key)];
+        for (int t = 1; t < tiers.Length; t++)
+        {
+            tiers[t].Max(i => i.MaxDurability).Should().BeGreaterThanOrEqualTo(tiers[t - 1].Max(i => i.MaxDurability), $"{category} tier {tiers[t].Key} max durability");
+            tiers[t].Min(i => i.MaxDurability).Should().BeGreaterThanOrEqualTo(tiers[t - 1].Min(i => i.MaxDurability), $"{category} tier {tiers[t].Key} min durability");
+        }
     }
 
     [Fact]

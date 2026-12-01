@@ -138,7 +138,8 @@ internal sealed class OutboundTickBuffer
                 eq.WeaponUpgrade,
                 eq.Level,
                 eq.MaxHealth,
-                eq.WeaponEnchantLines);
+                eq.WeaponEnchantLines,
+                eq.ArmorFx);
         }
 
         Span<CooldownEntry> cooldownSpan = CollectionsMarshal.AsSpan(batch.CooldownEntries);

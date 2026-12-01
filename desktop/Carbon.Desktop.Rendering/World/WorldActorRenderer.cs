@@ -308,7 +308,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     remote.EquippedFeetId,
                     remote.EquippedWeaponId,
                     remote.WeaponUpgradeLevel,
-                    remote.WeaponEnchantLines);
+                    remote.WeaponEnchantLines,
+                    ArmorFxOf(in remote));
                 if (remote.EquippedWeaponId != 0)
                 {
                     _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);
@@ -551,10 +552,17 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         return false;
     }
 
+    /// <summary>Maps a remote player's replicated armour forge levels and glows to the rig's <see cref="VisualArmorFx"/> (ADR-055).</summary>
+    internal static VisualArmorFx ArmorFxOf(in RemoteEntityView remote)
+    {
+        RemoteArmorFx fx = remote.ArmorFx;
+        return new VisualArmorFx(fx.HeadLevel, fx.HeadGlow, fx.ChestLevel, fx.ChestGlow, fx.LegsLevel, fx.LegsGlow, fx.FeetLevel, fx.FeetGlow);
+    }
+
     // Prompt #19: the local player's worn armour shows its forge sheen and enchant aura on the rig.
-    private static byte ArmorLevel(ReadOnlySpan<ItemSlot> slots, int index) =>
+    internal static byte ArmorLevel(ReadOnlySpan<ItemSlot> slots, int index) =>
         index < slots.Length ? slots[index].UpgradeLevel : (byte)0;
 
-    private static byte ArmorGlow(EnchantmentCatalog enchants, ReadOnlySpan<ItemSlot> slots, int index) =>
+    internal static byte ArmorGlow(EnchantmentCatalog enchants, ReadOnlySpan<ItemSlot> slots, int index) =>
         index < slots.Length ? enchants.GetGlow(slots[index].Enchantments).Pack() : (byte)0;
 }

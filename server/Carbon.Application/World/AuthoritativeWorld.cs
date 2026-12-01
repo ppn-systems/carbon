@@ -1208,7 +1208,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 0,
                 look.WeaponUpgrade,
                 Look: state.SourceCharacter.Look,
-                WeaponEnchantLines: look.WeaponEnchantLines);
+                WeaponEnchantLines: look.WeaponEnchantLines,
+                ArmorFx: look.ArmorFx);
         }
 
         if (_actorsByNetworkId.TryGetValue(networkId, out NpcActorMeta meta))
@@ -1283,7 +1284,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             look.WeaponUpgrade,
             look.Level,
             look.MaxHealth,
-            look.WeaponEnchantLines));
+            look.WeaponEnchantLines,
+            look.ArmorFx));
     }
 
     private PlayerStatsSnapshot BuildPlayerStatsSnapshotLocked(PlayerState state, bool clearLevelUpPending)
