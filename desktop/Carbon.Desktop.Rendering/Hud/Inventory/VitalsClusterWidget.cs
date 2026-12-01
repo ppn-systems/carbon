@@ -41,6 +41,10 @@ internal sealed class VitalsClusterWidget
         float barW = (totalWidth - lvW - (VitalsBarCount * segGap)) / VitalsBarCount;
         const float barH = 20f;
 
+        // Displayed (eased) fills and ghost trails when the tracker is present; otherwise the true ratios.
+        VitalsRatios raw = VitalsRatios.From(world);
+        VitalsDisplayState? display = feedback?.Vitals;
+
         // Level badge
         RectangleF lvRect = new(startX, barsY, lvW, barH);
         batch.FillRectangle(lvRect, UiPalette.WindowFill);
@@ -48,26 +52,27 @@ internal sealed class VitalsClusterWidget
 
         // HP bar
         float hpX = startX + lvW + segGap;
-        float maxHp = MathF.Max(1f, world.LocalPlayerMaxHealth);
-        float hpRatio = Math.Clamp(world.LocalPlayerHealth / maxHp, 0f, 1f);
-        float ghostRatio = feedback is not null ? Math.Clamp(feedback.LocalGhostHpRatio, hpRatio, 1f) : hpRatio;
+        float hpRatio = display?.Hp ?? raw.Hp;
+        float ghostRatio = display is not null ? Math.Clamp(display.HpGhost, hpRatio, 1f) : hpRatio;
         DrawMeterGeometry(batch, new RectangleF(hpX, barsY, barW, barH), hpRatio, ghostRatio, UiPalette.HpFill);
 
         // MP bar
         float mpX = hpX + barW + segGap;
-        float mpRatio = Math.Clamp(world.LocalPlayerMana / MathF.Max(1f, world.LocalPlayerMaxMana), 0f, 1f);
-        DrawMeterGeometry(batch, new RectangleF(mpX, barsY, barW, barH), mpRatio, mpRatio, UiPalette.MpFill);
+        float mpRatio = display?.Mp ?? raw.Mp;
+        float mpGhost = display?.MpGhost ?? mpRatio;
+        DrawMeterGeometry(batch, new RectangleF(mpX, barsY, barW, barH), mpRatio, mpGhost, UiPalette.MpFill);
 
         // Stamina bar
         float staX = mpX + barW + segGap;
-        float staRatio = Math.Clamp(world.LocalPlayerStamina / MathF.Max(1f, world.LocalPlayerMaxStamina), 0f, 1f);
+        float staRatio = display?.Stamina ?? raw.Stamina;
+        float staGhost = display?.StaminaGhost ?? staRatio;
         RectangleF staRect = new(staX, barsY, barW, barH);
-        DrawMeterGeometry(batch, staRect, staRatio, staRatio, world.LocalPlayerStaminaExhausted ? UiPalette.StaminaExhaustedFill : UiPalette.StaminaFill);
+        DrawMeterGeometry(batch, staRect, staRatio, staGhost, world.LocalPlayerStaminaExhausted ? UiPalette.StaminaExhaustedFill : UiPalette.StaminaFill);
         DrawStaminaCues(batch, in staRect, world.LocalPlayerStaminaExhausted, world.LocalPlayerStaminaFlash);
 
         // Hunger bar (food meter) with a thin meal-progress strip while eating
         float foodX = staX + barW + segGap;
-        float foodRatio = Math.Clamp(world.LocalPlayerFood / MathF.Max(1f, world.LocalPlayerMaxFood), 0f, 1f);
+        float foodRatio = display?.Food ?? raw.Food;
         HungerState hungerState = (HungerState)world.LocalPlayerHungerState;
         ColorRgba foodFill = world.LocalPlayerFoodPoisoned ? UiPalette.PoisonFill
             : hungerState >= HungerState.Starving ? UiPalette.HpFill
@@ -84,7 +89,7 @@ internal sealed class VitalsClusterWidget
 
         // Rest bar (ADR-018); a soft top highlight while sleeping or sitting
         float restX = foodX + barW + segGap;
-        float restRatio = Math.Clamp(world.LocalPlayerRest / MathF.Max(1f, world.LocalPlayerMaxRest), 0f, 1f);
+        float restRatio = display?.Rest ?? raw.Rest;
         ColorRgba restFill = (RestState)world.LocalPlayerRestState >= RestState.VeryTired ? UiPalette.RestWarnFill : UiPalette.RestFill;
         DrawMeterGeometry(batch, new RectangleF(restX, barsY, barW, barH), restRatio, restRatio, restFill);
         if (world.LocalPlayerRestMode != RestMode.None)

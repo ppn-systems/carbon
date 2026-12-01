@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Fonts;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
@@ -209,42 +210,55 @@ internal static class ArtShowcaseRunner
             ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "monsters_showcase.bmp"));
             CaptureWaterCreatures(window, art, geom, sprites, font, ortho, outputDir);
 
-            // Sheet 2: All 39 Items Grid
-            window.Device.SetClearColor(new Vector4(0.09f, 0.11f, 0.15f, 1.0f));
-            window.Device.Clear(ClearBufferMask.ColorBufferBit);
-
-            geom.Begin(ortho);
+            // Sheet 2: every item, 48 per page (items_showcase.bmp, items_showcase_2.bmp, ...), with the tier backdrop.
             ReadOnlySpan<ItemArchetype> allItems = itemRules.Items.All;
             const int cols = 8;
-            for (int i = 0; i < allItems.Length; i++)
+            const int perPage = 48;
+            int pages = (allItems.Length + perPage - 1) / perPage;
+            for (int page = 0; page < pages; page++)
             {
-                int col = i % cols;
-                int row = i / cols;
-                float bx = 76f + (col * 150f);
-                float by = 128f + (row * 116f);
-                geom.FillRectangle(new RectangleF(bx - 32f, by - 32f, 64f, 64f), new ColorRgba(26, 32, 46, 230));
-                geom.DrawRectangle(new RectangleF(bx - 32f, by - 32f, 64f, 64f), new ColorRgba(71, 85, 105, 255), 1.5f);
-                if (art.TryGetItem(allItems[i].Id, out CompiledItemVectorArt? itemArt))
+                int first = page * perPage;
+                int count = Math.Min(perPage, allItems.Length - first);
+                window.Device.SetClearColor(new Vector4(0.09f, 0.11f, 0.15f, 1.0f));
+                window.Device.Clear(ClearBufferMask.ColorBufferBit);
+
+                geom.Begin(ortho);
+                for (int i = 0; i < count; i++)
                 {
-                    VectorRigRenderer.DrawItemIcon(geom, itemArt, new Vector2(bx, by), 44f);
+                    int col = i % cols;
+                    int row = i / cols;
+                    float bx = 76f + (col * 150f);
+                    float by = 116f + (row * 100f);
+                    geom.FillRectangle(new RectangleF(bx - 32f, by - 32f, 64f, 64f), new ColorRgba(26, 32, 46, 230));
+                    geom.DrawRectangle(new RectangleF(bx - 32f, by - 32f, 64f, 64f), new ColorRgba(71, 85, 105, 255), 1.5f);
+                    if (art.TryGetItem(allItems[first + i].Id, out CompiledItemVectorArt? itemArt))
+                    {
+                        ItemTierBackdrop.Draw(geom, itemArt, new Vector2(bx, by), 64f);
+                        VectorRigRenderer.DrawItemIcon(geom, itemArt, new Vector2(bx, by), 50f);
+                    }
                 }
+
+                geom.End();
+
+                sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+                string title = $"CARBON ITEM CATALOG ({allItems.Length} ITEMS)  PAGE {page + 1}/{pages}";
+                sprites.DrawOutlinedString(font, title, new Vector2(28f, 24f), gold, black, 1, 1.4f);
+                for (int i = 0; i < count; i++)
+                {
+                    int col = i % cols;
+                    int row = i / cols;
+                    float bx = 76f + (col * 150f);
+                    float by = 116f + (row * 100f);
+                    string label = allItems[first + i].DisplayName;
+                    float labelScale = MathF.Min(0.85f, 0.85f * 140f / MathF.Max(1f, font.MeasureString(label, scale: 0.85f).Width));
+                    float labelWidth = font.MeasureString(label, scale: labelScale).Width;
+                    sprites.DrawOutlinedString(font, label, new Vector2(bx - (labelWidth * 0.5f), by + 38f), white, black, 1, labelScale);
+                }
+
+                sprites.End();
+                string fileName = page == 0 ? "items_showcase.bmp" : $"items_showcase_{page + 1}.bmp";
+                ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, fileName));
             }
-
-            geom.End();
-
-            sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-            sprites.DrawOutlinedString(font, "CARBON ITEM & STRUCTURE KIT CATALOG (39 ITEMS)", new Vector2(28f, 24f), gold, black, 1, 1.4f);
-            for (int i = 0; i < allItems.Length; i++)
-            {
-                int col = i % cols;
-                int row = i / cols;
-                float bx = 76f + (col * 150f);
-                float by = 128f + (row * 116f);
-                sprites.DrawOutlinedString(font, allItems[i].DisplayName, new Vector2(bx - 42f, by + 38f), white, black, 1, 0.85f);
-            }
-
-            sprites.End();
-            ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "items_showcase.bmp"));
 
             RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_attackLineup, "MONSTER ATTACK PHASE TIMELINES", Path.Combine(outputDir, "monsters_attack_phases.bmp"));
             RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_bossAttackLineup, "ABYSS LEVIATHAN ATTACK PATTERNS AND TELEGRAPHS", Path.Combine(outputDir, "boss_attack_phases.bmp"));

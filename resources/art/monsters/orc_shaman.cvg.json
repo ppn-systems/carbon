@@ -99,6 +99,28 @@
       "outlineThickness": 1.1
     },
     {
+      "kind": "line",
+      "bone": "cape",
+      "facing": "any",
+      "x": -7.0,
+      "y": -18.0,
+      "x2": -7.9,
+      "y2": -7.4,
+      "thickness": 1.0,
+      "color": "#3B0764"
+    },
+    {
+      "kind": "line",
+      "bone": "cape",
+      "facing": "any",
+      "x": 7.0,
+      "y": -18.0,
+      "x2": 7.9,
+      "y2": -7.4,
+      "thickness": 1.0,
+      "color": "#3B0764"
+    },
+    {
       "kind": "capsule",
       "bone": "legLeft",
       "facing": "any",
@@ -159,6 +181,16 @@
       "color": "$skin",
       "outlineColor": "$outline",
       "outlineThickness": 1.2
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -5.8,
+      "y": -13.4,
+      "w": 11.6,
+      "h": 2.0,
+      "color": "$skinDark"
     },
     {
       "kind": "polygon",
@@ -318,6 +350,40 @@
       "outlineThickness": 1.2
     },
     {
+      "kind": "ellipse",
+      "bone": "head",
+      "facing": "notNorth",
+      "x": 0.0,
+      "y": -23.0,
+      "rx": 1.1,
+      "ry": 0.75,
+      "color": "$skinDark"
+    },
+    {
+      "kind": "polygon",
+      "bone": "head",
+      "facing": "notNorth",
+      "points": [
+        [
+          -2.2,
+          -21.7
+        ],
+        [
+          2.2,
+          -21.7
+        ],
+        [
+          1.7,
+          -20.8
+        ],
+        [
+          -1.7,
+          -20.8
+        ]
+      ],
+      "color": "$outline"
+    },
+    {
       "kind": "polygon",
       "bone": "head",
       "facing": "any",
@@ -364,6 +430,26 @@
     {
       "kind": "ellipse",
       "bone": "head",
+      "facing": "notNorth",
+      "x": -2.2,
+      "y": -24.0,
+      "rx": 1.7,
+      "ry": 1.4,
+      "color": "#2E1065"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "head",
+      "facing": "notNorth",
+      "x": 2.2,
+      "y": -24.0,
+      "rx": 1.7,
+      "ry": 1.4,
+      "color": "#2E1065"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "head",
       "facing": "any",
       "x": -2.2,
       "y": -24.0,
@@ -380,6 +466,74 @@
       "rx": 1.2,
       "ry": 1.0,
       "color": "$hex"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "head",
+      "facing": "notNorth",
+      "x": -2.2,
+      "y": -24.0,
+      "rx": 0.55,
+      "ry": 0.5,
+      "color": "$hexCore"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "head",
+      "facing": "notNorth",
+      "x": 2.2,
+      "y": -24.0,
+      "rx": 0.55,
+      "ry": 0.5,
+      "color": "$hexCore"
+    },
+    {
+      "kind": "polygon",
+      "bone": "head",
+      "facing": "notNorth",
+      "points": [
+        [
+          -4.4,
+          -26.6
+        ],
+        [
+          -0.8,
+          -25.4
+        ],
+        [
+          -0.9,
+          -24.7
+        ],
+        [
+          -4.2,
+          -25.6
+        ]
+      ],
+      "color": "$skinDark"
+    },
+    {
+      "kind": "polygon",
+      "bone": "head",
+      "facing": "notNorth",
+      "points": [
+        [
+          4.4,
+          -26.6
+        ],
+        [
+          0.8,
+          -25.4
+        ],
+        [
+          0.9,
+          -24.7
+        ],
+        [
+          4.2,
+          -25.6
+        ]
+      ],
+      "color": "$skinDark"
     },
     {
       "kind": "polygon",

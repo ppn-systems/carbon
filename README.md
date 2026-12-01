@@ -127,6 +127,7 @@ Choose your body type, hair style, hair color, eye color, and skin tone. Armor v
 <div align="center">
 
 ![Item Catalog](docs/screenshots/items_showcase.png)
+![Item Catalog, page 2](docs/screenshots/items_showcase_2.png)
 
 </div>
 

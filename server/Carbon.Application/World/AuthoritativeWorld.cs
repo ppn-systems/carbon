@@ -389,6 +389,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Gets the ruleset classification of this world zone (ADR-050).</summary>
     public WorldKind WorldKind { get; }
 
+    /// <summary>ADR-050 D1: a TownHub is a safe zone — no combat, no building, no harvesting.</summary>
+    private bool IsSafeZoneWorld => this.WorldKind == WorldKind.TownHub;
+
     /// <summary>Gets the terrain generator key (ADR-050).</summary>
     public string GeneratorKind { get; }
 
@@ -595,6 +598,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     internal bool IsLockHeldByCurrentThread => _gate.IsHeldByCurrentThread;
+
+    /// <summary>Test seam: whether the connected player has an attack queued for the next tick.</summary>
+    internal bool HasPendingAttackForConnection(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            return _players.TryGetByConnection(connectionId, out PlayerState? state) && state.HasPendingAttack;
+        }
+    }
 
     /// <inheritdoc/>
     public Vector2 DefaultSpawnWorldPosition => _chunkWorld.SpawnWorldPosition;
@@ -865,6 +877,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         if (!float.IsFinite(aimWorldPosition.X) || !float.IsFinite(aimWorldPosition.Y))
         {
             return OpStatus.Invalid;
+        }
+
+        if (this.IsSafeZoneWorld)
+        {
+            return OpStatus.Forbidden;
         }
 
         lock (_gate)
