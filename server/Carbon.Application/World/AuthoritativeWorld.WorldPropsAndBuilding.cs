@@ -88,6 +88,11 @@ public sealed partial class AuthoritativeWorld
     /// </summary>
     public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY)
     {
+        if (this.IsSafeZoneWorld)
+        {
+            return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+        }
+
         OpStatus outcomeStatus = OpStatus.Ok;
         Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
         ulong[]? recipientRented = null;
@@ -238,6 +243,11 @@ public sealed partial class AuthoritativeWorld
         StructureRotation rotation = StructureRotation.North,
         bool requireBuildTool = false)
     {
+        if (this.IsSafeZoneWorld)
+        {
+            return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+        }
+
         if (structureType == StructureType.None)
         {
             return new WorldMutationOutcome(OpStatus.Invalid, 0);
@@ -276,6 +286,11 @@ public sealed partial class AuthoritativeWorld
         bool requireBuildTool = false)
     {
         ArgumentNullException.ThrowIfNull(tiles);
+        if (this.IsSafeZoneWorld)
+        {
+            return new WorldMutationOutcome(OpStatus.Forbidden, 0);
+        }
+
         if (structureType == StructureType.None || tiles.Length == 0 || tiles.Length > 32)
         {
             return new WorldMutationOutcome(OpStatus.Invalid, 0);
