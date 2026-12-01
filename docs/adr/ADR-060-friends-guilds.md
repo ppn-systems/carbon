@@ -55,7 +55,9 @@ friend is online or offline, never where they are** (no world, zone, biome or po
   online guild members; block lists filter them like the other channels. A player in no guild gets
   `GuildUnavailable` ("you are not in a guild"). Guild lines stay free and share the chat rate limits.
 - **D8 — Server design.** `SocialService` (Application) runs on network threads and never takes the world lock. One
-  gate guards the online roster, friend lists and guilds; every send happens after the gate is released. Guilds load
+  gate guards the online roster, friend lists and guilds. Friend, guild and tag packets are sent after the gate is
+  released; system lines may be raised under it, since `ISystemNoticeService.Notify`/`Offer` only read the chat roster
+  and queue the send, and take no lock the social gate also guards (no lock-order cycle). Guilds load
   once at boot and live in memory; a player's friend list loads when they enter the world. `WorldDirectory.Presence`
   becomes a `PlayerPresenceFanout` (chat, then social). Refusals and results are system lines (append-only
   `SystemNoticeKind` 16–37), localized on the client (ADR-023 D4); the only new S2C strings are character names and
@@ -65,7 +67,8 @@ friend is online or offline, never where they are** (no world, zone, biome or po
   created_at_utc)`; `guild_members (character_id PRIMARY KEY, guild_id, character_name, rank)` — the primary key keeps
   a character in at most one guild. A guild change saves the guild row and replaces its member rows in one
   transaction; disband deletes both. Saves are queued under the gate and written in that order (`SqlSocialStore`, one
-  ADO.NET implementation for both providers).
+  ADO.NET implementation for both providers). `SocialStoreTests` round-trips SQLite; PostgreSQL runs the same SQL with
+  `UUID`/`BIGINT` column types and has no automated test here (no server in CI), like the other Postgres stores.
 - **D10 — Client.** One Social panel (hotkey **O**, Esc closes) with tabs Friends | Guild, placed left of the right HUD
   column and below the target frame. Rows are a presence dot, a rank mark (crown, chevron) and a name; clicking a row
   opens a menu with only what the player's rank allows. The Guild tab shows `[TAG] Name` and `n/50`, Leave and (leader)
@@ -83,6 +86,8 @@ friend is online or offline, never where they are** (no world, zone, biome or po
 - Saves gain three tables; no existing table changes.
 - All guilds are held in memory (≤ 50 members each); fine for one server, revisit before sharding worlds across
   processes.
+- A friend request or guild invite to an offline or unknown name answers `PlayerNotFound`, so a player can tell whether
+  a name is online — the same as a whisper (ADR-058); accepted as intended.
 - Friend names are stored with the friendship; a character rename (not supported today) would need to update them.
 
 ## Alternatives considered

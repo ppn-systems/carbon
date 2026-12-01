@@ -15,7 +15,7 @@ namespace Carbon.Contracts.Tests;
 public sealed class PlayerTradePacketTests
 {
     [Fact]
-    public void WireProtocol_Version_Is18() => Assert.Equal((ushort)18, WireProtocol.Version); // ADR-059: player-to-player trade, after chat's 17
+    public void WireProtocol_Version_IsAtLeast18() => Assert.True(WireProtocol.Version >= 18); // ADR-059: player-to-player trade, after chat's 17 (ADR-060 took 19)
 
     [Fact]
     public void Opcodes_SitInTheTradeBand_AndAreDistinct()

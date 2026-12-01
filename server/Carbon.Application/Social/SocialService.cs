@@ -22,8 +22,9 @@ namespace Carbon.Application.Social;
 /// requests and invites as Accept/Decline system lines (<see cref="ISystemNoticeService.Offer"/>), and serves the Guild
 /// chat channel's recipients (<see cref="IGuildChannel"/>). Presence is online/offline only: a zone change is not sent
 /// and no location ever leaves the server (owner decision). Runs on network threads and never takes the world lock:
-/// one gate guards all social state, every send happens after it is released, and saves run in the order the changes
-/// were made.
+/// one gate guards all social state, and saves run in the order the changes were made. Friend, guild and tag packets go
+/// out after the gate is released; system lines may be raised under it, because <see cref="ISystemNoticeService"/>
+/// only reads the chat roster and queues the send (it takes no lock this service also takes).
 /// </summary>
 public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresenceObserver, IDisposable
 {
@@ -753,7 +754,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
     {
         if (!ChatTextSanitizer.TryCleanName(targetName, ChatLimits.MaxNameLength, out string name))
         {
-            await this.RefuseAsync(connectionId, SystemNoticeKind.NotInGuild).ConfigureAwait(false);
+            await this.RefuseAsync(connectionId, SystemNoticeKind.PlayerNotFound, ShortName(targetName)).ConfigureAwait(false);
             return;
         }
 
