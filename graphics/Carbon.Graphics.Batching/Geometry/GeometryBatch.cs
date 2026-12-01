@@ -42,6 +42,13 @@ public sealed class GeometryBatch : IDisposable
     private bool _disposed;
 
     /// <summary>
+    /// Gets or sets the minimum line thickness in world units (zero = no minimum). <see cref="DrawLine"/> widens thinner
+    /// strokes to it, so rectangles and circles drawn from lines keep their outlines too. Pixel-art mode sets it to one
+    /// low-resolution pixel (ADR-051).
+    /// </summary>
+    public float MinLineThickness { get; set; }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="GeometryBatch"/> class.
     /// </summary>
     /// <param name="device">The graphics device used for rendering.</param>
@@ -95,6 +102,7 @@ public sealed class GeometryBatch : IDisposable
     public void DrawLine(Vector2 start, Vector2 end, ColorRgba color, float thickness = 1f, float depth = 0f)
     {
         this.EnsureActive();
+        thickness = MathF.Max(thickness, this.MinLineThickness);
 
         Vector2 delta = end - start;
         float length = delta.Length();

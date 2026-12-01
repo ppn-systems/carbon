@@ -125,6 +125,11 @@ public sealed partial class AuthoritativeWorld
     /// </returns>
     public OpStatus TryPlantSapling(ulong connectionId, int tileX, int tileY)
     {
+        if (this.IsSafeZoneWorld)
+        {
+            return OpStatus.Forbidden;
+        }
+
         lock (_gate)
         {
             return _players.TryGetByConnection(connectionId, out PlayerState? state)

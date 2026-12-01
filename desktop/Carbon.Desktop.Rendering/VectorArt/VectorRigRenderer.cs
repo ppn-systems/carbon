@@ -47,7 +47,8 @@ public static class VectorRigRenderer
         JumpVisualState jumpPose = default,
         float opacity = 1f,
         float squashY = 1f,
-        float tilt = 0f)
+        float tilt = 0f,
+        Vector2? extraStretch = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
@@ -56,6 +57,10 @@ public static class VectorRigRenderer
         float uniformScale = drawHeight / rig.DesignHeight;
         bool mirrorX = direction is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
         Vector2 stretch = jumpPose.IsActive ? JumpPoseCompositor.ComputeStretchScale(in jumpPose) : Vector2.One;
+        if (extraStretch is Vector2 extra)
+        {
+            stretch *= extra;
+        }
         float sx = (mirrorX ? -uniformScale : uniformScale) * stretch.X;
         float sy = uniformScale * stretch.Y * squashY;
         byte alpha = OpacityToAlpha(opacity);
