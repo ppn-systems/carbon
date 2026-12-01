@@ -1,4 +1,4 @@
-# ADR-055: Levelling time against gear grind targets
+# ADR-056: Levelling time against gear grind targets
 
 - **Date**: 2026-12-01
 - **Status**: Proposed (PR #284 review)
