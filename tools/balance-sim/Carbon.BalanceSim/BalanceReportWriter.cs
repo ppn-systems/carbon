@@ -60,13 +60,16 @@ internal static class BalanceReportWriter
         }
         else
         {
-            Line(md, $"{data.Critical.Count()} critical, {data.Violations.Count - data.Critical.Count()} warnings.");
+            Line(md, $"{data.Critical.Count()} critical ({data.Unresolved.Count()} not covered by a pending owner decision), {data.Violations.Count - data.Critical.Count()} warnings.");
             Line(md, $"");
-            Line(md, $"| Severity | Rule | Subject | Detail |");
-            Line(md, $"| --- | --- | --- | --- |");
+            Line(md, $"Critical rules waiting on an owner decision (two owner targets contradict each other, `docs/balance/README.md`): {string.Join(", ", BalanceAnalysis.PendingOwnerDecision.Select(p => $"`{p.Key}` ({p.Value})"))}.");
+            Line(md, $"");
+            Line(md, $"| Severity | Rule | Pending | Subject | Detail |");
+            Line(md, $"| --- | --- | --- | --- | --- |");
             foreach (Violation v in data.Violations)
             {
-                Line(md, $"| {v.Severity} | {v.Kind} | {v.Subject} | {v.Detail} |");
+                string pending = v.Severity == Severity.Critical && BalanceAnalysis.PendingOwnerDecision.TryGetValue(v.Kind, out string? record) ? record : string.Empty;
+                Line(md, $"| {v.Severity} | {v.Kind} | {pending} | {v.Subject} | {v.Detail} |");
             }
         }
 

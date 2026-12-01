@@ -54,7 +54,8 @@ internal sealed record BalanceProfile
 
     /// <summary>
     /// Gets the base seconds per weapon swing before attack speed: <c>max(10, tickRate / 2)</c> ticks at 30 Hz
-    /// (<c>PlayerActionService.GetAttackCooldownTicks</c>, server code the tool may not reference).
+    /// (<c>PlayerActionService.GetAttackCooldownTicks</c>, server code the tool may not reference; pinned by
+    /// <c>BalanceSimMirrorTests</c> in the host tests).
     /// </summary>
     public double BaseSwingSeconds { get; init; } = 0.5d;
 

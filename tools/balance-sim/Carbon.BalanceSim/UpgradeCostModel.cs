@@ -67,7 +67,8 @@ internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile pr
         {
             if (band.MinLevel <= level && level <= band.MaxLevel && band.Hours > 0d)
             {
-                return Math.Max(1d, band.Faucets / band.Hours);
+                // The owner's forge and enchant targets (prompts #16 and #19) are priced against kill gold only.
+                return Math.Max(1d, band.MonsterGold / band.Hours);
             }
         }
 
@@ -233,7 +234,7 @@ internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile pr
 /// <summary>Cost of +10 and a full enchant on a tier's weapon.</summary>
 /// <param name="Tier">Tier.</param>
 /// <param name="Weapon">Kit weapon code.</param>
-/// <param name="IncomePerHour">Run gold income per hour in the tier's band.</param>
+/// <param name="IncomePerHour">Run kill gold per hour in the tier's band (the owner targets' income).</param>
 /// <param name="ForgeGold">Expected gold (fees, materials, scrolls, replacements) to +10.</param>
 /// <param name="ForgeAttempts">Expected attempts.</param>
 /// <param name="Catalysts">Expected catalysts (boss materials).</param>

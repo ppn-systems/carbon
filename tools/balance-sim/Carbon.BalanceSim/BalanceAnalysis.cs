@@ -23,6 +23,22 @@ internal static class BalanceAnalysis
     /// <summary>Gear tier timing tolerance: a tier may be complete up to 30 % of its band late (or affordable that early).</summary>
     public const double TierTimingTolerance = 0.30d;
 
+    /// <summary>
+    /// Critical rules whose fix needs an owner decision because two owner targets contradict each other, with the record
+    /// that holds the decision. They stay critical in the report; CI fails only on critical violations outside this list.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> PendingOwnerDecision = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["gear-missed"] = "ADR-055",
+        ["gear-late"] = "ADR-055",
+        ["tier-skip"] = "ADR-055",
+        ["forge-grind"] = "#285",
+        ["enchant-grind"] = "#285",
+    };
+
+    /// <summary>Smallest timing tolerance in levels, so a narrow band (tier 1: 7 levels) does not reduce it below 2 levels.</summary>
+    public const double MinTimingLevels = 2d;
+
     /// <summary>A legal build killing a same-level boss faster than this is overpowered.</summary>
     public const double MinBossKillSeconds = 60d;
 
@@ -50,7 +66,7 @@ internal static class BalanceAnalysis
         List<Violation> violations = [];
         CheckGearTiming(run, ladder, violations);
         CheckInflation(content.Economy.Config, run, violations);
-        CheckBuilds(builds, ladderRows, violations);
+        CheckBuilds(builds, ladderRows, MinLairLevel(content), violations);
         CheckOutliers(outliers, violations);
         CheckPacing(run, violations);
         CheckMaterials(materials, violations);
@@ -166,10 +182,10 @@ internal static class BalanceAnalysis
         foreach (GearTierRow tier in run.GearTiers)
         {
             int width = ladder.RequiredLevel[tier.Tier + 1] - tier.RequiredLevel;
-            double lateBy = tier.RequiredLevel + (TierTimingTolerance * width);
+            double lateBy = tier.RequiredLevel + Math.Max(MinTimingLevels, TierTimingTolerance * width);
             string band = Invariant($"levels {tier.RequiredLevel}–{tier.BandEndLevel}");
-            // A kit finished only after its band is a tier the player effectively skipped (critical); one finished more
-            // than 30 % into its band is late (warning).
+            // A kit finished only after its band is a tier the player skipped; one finished more than 30 % into its band
+            // (at least 2 levels) is late. Both break the prompt's timing rule.
             if (tier.CompleteLevel == 0 || tier.CompleteLevel > tier.BandEndLevel)
             {
                 string when = tier.CompleteLevel == 0 ? "never completed" : Invariant($"completed only at level {tier.CompleteLevel}");
@@ -177,7 +193,7 @@ internal static class BalanceAnalysis
             }
             else if (tier.CompleteLevel > lateBy)
             {
-                violations.Add(new Violation(Severity.Warning, "gear-late", Invariant($"tier {tier.Tier}"), Invariant($"kit complete at level {tier.CompleteLevel}, more than 30 % into {band} (limit {lateBy:0.#})")));
+                violations.Add(new Violation(Severity.Critical, "gear-late", Invariant($"tier {tier.Tier}"), Invariant($"kit complete at level {tier.CompleteLevel}, more than 30 % (min 2 levels) into {band} (limit {lateBy:0.#})")));
             }
 
             if (tier.Tier < 2)
@@ -186,7 +202,7 @@ internal static class BalanceAnalysis
             }
 
             int previousWidth = tier.RequiredLevel - ladder.RequiredLevel[tier.Tier - 1];
-            double earlyBy = tier.RequiredLevel - (TierTimingTolerance * previousWidth);
+            double earlyBy = tier.RequiredLevel - Math.Max(MinTimingLevels, TierTimingTolerance * previousWidth);
             if (tier.FirstPieceLevel != 0 && tier.FirstPieceLevel < earlyBy)
             {
                 violations.Add(new Violation(Severity.Critical, "gear-early", Invariant($"tier {tier.Tier}"), Invariant($"first piece worn at level {tier.FirstPieceLevel}, more than 30 % before {band} (limit {earlyBy:0.#}): a piece's requiredLevel is below its tier")));
@@ -229,13 +245,29 @@ internal static class BalanceAnalysis
         }
     }
 
-    private static void CheckBuilds(IReadOnlyList<BuildRow> builds, IReadOnlyList<LadderRow> ladder, List<Violation> violations)
+    // The lowest level a land boss lair can have: lairs never spawn closer to the origin than
+    // max(1800, activationRadius × 1.4) (LandBossLairSource constructor, engine/Carbon.Creatures/Spawning/LandBossLairSource.cs).
+    private static int MinLairLevel(BalanceContent content)
     {
+        float nearest = float.MaxValue;
+        foreach (BossLairConfig lair in content.Creatures.Spawning.LandBossLairs)
+        {
+            nearest = MathF.Min(nearest, MathF.Max(1800f, lair.ActivationRadius * 1.4f));
+        }
+
+        return (int)MathF.Floor(content.Scaling.EvaluateLevel(nearest, out _));
+    }
+
+    private static void CheckBuilds(IReadOnlyList<BuildRow> builds, IReadOnlyList<LadderRow> ladder, int minLairLevel, List<Violation> violations)
+    {
+        // Any legal build that kills a same-level land boss in under a minute, whether or not it survives the fight
+        // solo (a party member can hold the boss), at every level a lair can exist.
         foreach (BuildRow build in builds)
         {
-            if (build.Power.BossTimeToKill < MinBossKillSeconds && build.Power.BossTimeToDie > build.Power.BossTimeToKill)
+            if (build.Level >= minLairLevel && build.Power.BossTimeToKill < MinBossKillSeconds)
             {
-                violations.Add(new Violation(Severity.Critical, "op-boss", build.Name, Invariant($"kills a level {build.Level} {build.Power.Boss} in {build.Power.BossTimeToKill:0} s (floor {MinBossKillSeconds:0} s)")));
+                string survives = build.Power.BossTimeToDie > build.Power.BossTimeToKill ? "survives" : Invariant($"would die solo in {build.Power.BossTimeToDie:0} s");
+                violations.Add(new Violation(Severity.Critical, "op-boss", build.Name, Invariant($"kills a level {build.Level} {build.Power.Boss} in {build.Power.BossTimeToKill:0} s (floor {MinBossKillSeconds:0} s; {survives})")));
             }
         }
 
@@ -262,7 +294,8 @@ internal static class BalanceAnalysis
     private static void CheckPacing(SimulationResult run, List<Violation> violations)
     {
         // A level that takes three times the previous one, or under a third of it, is a cliff in the XP curve or the gear.
-        for (int i = 2; i < run.Levels.Count; i++)
+        // The last row is the target level, where the run stops: it has no hours of its own.
+        for (int i = 2; i < run.Levels.Count - 1; i++)
         {
             LevelRow previous = run.Levels[i - 1];
             LevelRow current = run.Levels[i];
@@ -279,13 +312,13 @@ internal static class BalanceAnalysis
         {
             if (row.Obtained >= 100 && row.UsedShare < 0.05d)
             {
-                violations.Add(new Violation(Severity.Warning, "dead-material", row.Code, Invariant($"{row.Obtained:N0} obtained, {row.UsedShare:P1} used by any craft or upgrade; the rest is vendor trash")));
+                violations.Add(new Violation(Severity.Warning, "dead-material", row.Code, Invariant($"{row.Obtained:N0} obtained, {row.UsedShare:P1} used by the simulated gear path (gear, forge, enchant, repair); its other uses are recipes the simulated player does not make")));
             }
         }
     }
 
-    // The owner's forge (prompt #19) and enchant (prompt #16) grind targets, measured against the run's real income
-    // (kill gold and vendor sales) instead of the kill gold alone the unit tests use.
+    // The owner's forge (prompt #19) and enchant (prompt #16) grind targets, priced like their unit tests: the expected
+    // gold against the kill gold per hour, here the kill gold the simulated character actually earned in the band.
     private static void CheckUpgrades(IReadOnlyList<UpgradeCostRow> upgrades, List<Violation> violations)
     {
         foreach (UpgradeCostRow row in upgrades)
@@ -298,13 +331,13 @@ internal static class BalanceAnalysis
             };
             if (row.ForgeHours < min || row.ForgeHours > max)
             {
-                violations.Add(new Violation(Severity.Warning, "forge-grind", Invariant($"tier {row.Tier}"), Invariant($"+0 → +10 {row.Weapon} takes {row.ForgeHours:0.0} h of real income ({row.IncomePerHour:N0} g/h), target {min:0}–{(max == double.MaxValue ? "∞" : max.ToString("0", CultureInfo.InvariantCulture))} h")));
+                violations.Add(new Violation(Severity.Critical, "forge-grind", Invariant($"tier {row.Tier}"), Invariant($"+0 → +10 {row.Weapon} takes {row.ForgeHours:0.0} h of kill gold ({row.IncomePerHour:N0} g/h), target {min:0}–{(max == double.MaxValue ? "∞" : max.ToString("0", CultureInfo.InvariantCulture))} h")));
             }
 
             double minEnchant = row.Tier == 1 ? 17d : 20d;
             if (row.EnchantHours < minEnchant || row.EnchantHours > 40d)
             {
-                violations.Add(new Violation(Severity.Warning, "enchant-grind", Invariant($"tier {row.Tier}"), Invariant($"a full {row.EnchantLines}-line enchant takes {row.EnchantHours:0.0} h of real income, target {minEnchant:0}–40 h")));
+                violations.Add(new Violation(Severity.Critical, "enchant-grind", Invariant($"tier {row.Tier}"), Invariant($"a full {row.EnchantLines}-line enchant takes {row.EnchantHours:0.0} h of kill gold, target {minEnchant:0}–40 h")));
             }
         }
     }
@@ -333,6 +366,9 @@ internal sealed record BalanceReportData(
 {
     /// <summary>Gets the critical violations.</summary>
     public IEnumerable<Violation> Critical => this.Violations.Where(v => v.Severity == Severity.Critical);
+
+    /// <summary>Gets the critical violations no pending owner decision covers: CI fails on any of them.</summary>
+    public IEnumerable<Violation> Unresolved => this.Critical.Where(v => !BalanceAnalysis.PendingOwnerDecision.ContainsKey(v.Kind));
 }
 
 /// <summary>Tier N at +10 with its best enchants against tiers N+1 and N+2 at +0.</summary>

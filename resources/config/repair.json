@@ -13,7 +13,7 @@
   "blacksmithFee": {
     "percentOfBasePrice": 30,
     "minimum": 1,
-    "rarityPercent": { "common": 50, "uncommon": 100, "rare": 175, "epic": 150, "legendary": 60 }
+    "rarityPercent": { "common": 50, "uncommon": 100, "rare": 175, "epic": 300, "legendary": 400 }
   },
   "families": [
     {

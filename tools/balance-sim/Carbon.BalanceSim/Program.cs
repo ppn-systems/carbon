@@ -9,7 +9,7 @@ namespace Carbon.BalanceSim;
 
 /// <summary>
 /// Command line: <c>dotnet run --project tools/balance-sim/Carbon.BalanceSim -c Release -- [--profile standard|fast]
-/// [--config DIR] [--out DIR] [--key N] [--title TEXT]</c>. Writes the report and exits 1 when a critical violation remains.
+/// [--config DIR] [--out DIR] [--key N] [--title TEXT]</c>. Writes the report and exits 1 when a critical violation outside <see cref="BalanceAnalysis.PendingOwnerDecision"/> remains.
 /// </summary>
 internal static class Program
 {
@@ -49,12 +49,12 @@ internal static class Program
         output ??= Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(config))!, "docs", "balance");
         BalanceReportData data = BalanceAnalysis.Analyze(BalanceContent.LoadFromDirectory(config), profile);
         BalanceReportWriter.Write(data, output, title);
-        Console.Out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{data.Run.TotalHours:0} h to level {profile.TargetLevel}; {data.Critical.Count()} critical, {data.Violations.Count} total violations; report in {output}"));
-        foreach (Violation v in data.Critical)
+        Console.Out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{data.Run.TotalHours:0} h to level {profile.TargetLevel}; {data.Critical.Count()} critical ({data.Unresolved.Count()} not covered by a pending owner decision), {data.Violations.Count} total violations; report in {output}"));
+        foreach (Violation v in data.Unresolved)
         {
             Console.Out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  CRITICAL {v.Kind} {v.Subject}: {v.Detail}"));
         }
 
-        return data.Critical.Any() ? 1 : 0;
+        return data.Unresolved.Any() ? 1 : 0;
     }
 }

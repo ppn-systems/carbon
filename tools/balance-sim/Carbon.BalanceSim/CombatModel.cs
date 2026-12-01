@@ -28,6 +28,7 @@ namespace Carbon.BalanceSim;
 internal sealed class CombatModel
 {
     private const float TicksPerSecond = 30f;
+    // Mirrors EnchantStrikeHooks.ExecuteHealthFraction; pinned by tests/server/Carbon.Host.Tests/BalanceSimMirrorTests.cs.
     private const double ExecuteHealthFraction = 0.25d;
     private static readonly (string Family, EnchantEffect Effect)[] s_banes =
     [
