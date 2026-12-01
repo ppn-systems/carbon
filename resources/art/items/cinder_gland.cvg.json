@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "itemId": 244,
+  "id": "cinder_gland",
+  "displayName": "Cinder Gland",
+  "tier": 4,
+  "categoryLabel": "Monster Drop",
+  "accentColor": "#F97316",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.6,
+      "rx": 8.0,
+      "ry": 8.6,
+      "color": "#7C2D12",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 1.0,
+      "rx": 6.4,
+      "ry": 7.0,
+      "color": "#F97316"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.4,
+      "y": 0.4,
+      "rx": 3.6,
+      "ry": 4.0,
+      "color": "#FDE047"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.2,
+      "y": -1.0,
+      "rx": 1.2,
+      "ry": 1.4,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.2,
+      "y": 4.6,
+      "x2": -1.6,
+      "y2": 2.0,
+      "thickness": 0.6,
+      "color": "#7C2D12"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 5.0,
+      "y": -3.0,
+      "x2": 2.4,
+      "y2": -0.6,
+      "thickness": 0.6,
+      "color": "#7C2D12"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.4,
+          -7.4
+        ],
+        [
+          1.4,
+          -7.4
+        ],
+        [
+          0.4,
+          -9.4
+        ],
+        [
+          -0.4,
+          -9.4
+        ]
+      ],
+      "color": "#7C2D12",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    }
+  ]
+}

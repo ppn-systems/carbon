@@ -1196,6 +1196,412 @@
           "minLevel": 1
         }
       ]
+    },
+    {
+      "id": "thornback_boar",
+      "theme": "beast",
+      "kind": "monster",
+      "minLevel": 3,
+      "maxLevel": 22,
+      "goldBase": 2,
+      "diamondBasePpm": 6,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [
+        {
+          "item": "raw_meat",
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "boar_hide",
+          "weight": 35,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "boar_tusk",
+          "weight": 20,
+          "min": 1,
+          "max": 2,
+          "minLevel": 6
+        },
+        {
+          "item": "raw_meat",
+          "weight": 25,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "leather",
+          "weight": 8,
+          "min": 1,
+          "max": 1,
+          "minLevel": 10
+        }
+      ]
+    },
+    {
+      "id": "moss_treant",
+      "theme": "treant",
+      "kind": "monster",
+      "minLevel": 14,
+      "maxLevel": 42,
+      "goldBase": 2,
+      "diamondBasePpm": 12,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [
+        {
+          "item": "heartwood",
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "heartwood",
+          "weight": 35,
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
+        },
+        {
+          "item": "amber_sap",
+          "weight": 8,
+          "min": 1,
+          "max": 1,
+          "minLevel": 20
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 2,
+          "min": 1,
+          "max": 1,
+          "minLevel": 25
+        }
+      ]
+    },
+    {
+      "id": "bog_lurker",
+      "theme": "lurker",
+      "kind": "monster",
+      "minLevel": 16,
+      "maxLevel": 46,
+      "goldBase": 2,
+      "diamondBasePpm": 10,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [
+        {
+          "item": "lurker_hide",
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "lurker_hide",
+          "weight": 35,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "swamp_toxin",
+          "weight": 20,
+          "min": 1,
+          "max": 2,
+          "minLevel": 18
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 2,
+          "min": 1,
+          "max": 1,
+          "minLevel": 25
+        }
+      ]
+    },
+    {
+      "id": "dune_scorpion",
+      "theme": "scorpion",
+      "kind": "monster",
+      "minLevel": 12,
+      "maxLevel": 44,
+      "goldBase": 2,
+      "diamondBasePpm": 10,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [
+        {
+          "item": "chitin_plate",
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "chitin_plate",
+          "weight": 35,
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
+        },
+        {
+          "item": "scorpion_venom",
+          "weight": 20,
+          "min": 1,
+          "max": 2,
+          "minLevel": 15
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 2,
+          "min": 1,
+          "max": 1,
+          "minLevel": 25
+        }
+      ]
+    },
+    {
+      "id": "shade_panther",
+      "theme": "panther",
+      "kind": "monster",
+      "minLevel": 22,
+      "maxLevel": 58,
+      "goldBase": 2,
+      "diamondBasePpm": 14,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [
+        {
+          "item": "shade_pelt",
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "shade_pelt",
+          "weight": 35,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "panther_claw",
+          "weight": 18,
+          "min": 1,
+          "max": 2,
+          "minLevel": 25
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 2,
+          "min": 1,
+          "max": 1,
+          "minLevel": 35
+        }
+      ]
+    },
+    {
+      "id": "bloom_moth",
+      "theme": "moth",
+      "kind": "monster",
+      "minLevel": 8,
+      "maxLevel": 32,
+      "goldBase": 2,
+      "diamondBasePpm": 6,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [
+        {
+          "item": "moth_dust",
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "moth_dust",
+          "weight": 35,
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
+        },
+        {
+          "item": "silk_thread",
+          "weight": 22,
+          "min": 1,
+          "max": 2,
+          "minLevel": 10
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 5,
+          "min": 1,
+          "max": 1,
+          "minLevel": 10
+        },
+        {
+          "item": "rough_gem",
+          "weight": 2,
+          "min": 1,
+          "max": 1,
+          "minLevel": 20
+        }
+      ]
+    },
+    {
+      "id": "cinder_salamander",
+      "theme": "demon",
+      "kind": "monster",
+      "minLevel": 42,
+      "maxLevel": 85,
+      "goldBase": 3,
+      "diamondBasePpm": 22,
+      "rolls": 2,
+      "nothingWeight": 34,
+      "guaranteed": [
+        {
+          "item": "salamander_scale",
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "salamander_scale",
+          "weight": 30,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "ember_shard",
+          "weight": 30,
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
+        },
+        {
+          "item": "coal",
+          "weight": 20,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        },
+        {
+          "item": "cinder_gland",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 55
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 8,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 3,
+          "min": 1,
+          "max": 1,
+          "minLevel": 50
+        }
+      ]
+    },
+    {
+      "id": "storm_harpy",
+      "theme": "harpy",
+      "kind": "monster",
+      "minLevel": 36,
+      "maxLevel": 80,
+      "goldBase": 3,
+      "diamondBasePpm": 20,
+      "rolls": 2,
+      "nothingWeight": 34,
+      "guaranteed": [
+        {
+          "item": "storm_feather",
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "storm_feather",
+          "weight": 35,
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
+        },
+        {
+          "item": "harpy_talon",
+          "weight": 8,
+          "min": 1,
+          "max": 1,
+          "minLevel": 45
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 8,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 3,
+          "min": 1,
+          "max": 1,
+          "minLevel": 45
+        }
+      ]
     }
   ]
 }

@@ -56,6 +56,19 @@ internal static class ArtShowcaseRunner
         (WorldActorCatalog.CrimsonDemon, "attack_slam", ActionAnimationKind.MonsterHeavySlam),
     ];
 
+    // Prompt #12 biome signature monsters (archetypes 118-125 are data-only, so names and drops are listed here).
+    private static readonly (ushort ArchetypeId, string AttackClip, ActionAnimationKind VfxKind, string Name, string Drop)[] s_biomeLineup =
+    [
+        (118, "attack_leap", ActionAnimationKind.MonsterStrike, "Thornback Boar", "Boar Hide"),
+        (119, "attack_spell", ActionAnimationKind.MonsterHeavySlam, "Moss Treant", "Heartwood"),
+        (120, "attack_leap", ActionAnimationKind.MonsterStrike, "Bog Lurker", "Lurker Hide"),
+        (121, "attack_cast", ActionAnimationKind.MonsterSpellCast, "Dune Scorpion", "Chitin Plate"),
+        (122, "attack_leap", ActionAnimationKind.MonsterStrike, "Shade Panther", "Shade Pelt"),
+        (123, "attack_spell", ActionAnimationKind.MonsterSpellCast, "Bloom Moth", "Moth Dust"),
+        (124, "attack_spell", ActionAnimationKind.MonsterSpellCast, "Cinder Salamander", "Salamander Scale"),
+        (125, "attack_cast", ActionAnimationKind.MonsterBowShot, "Storm Harpy", "Storm Feather"),
+    ];
+
     // (archetype, attack kind, shape, area radius, half-angle degrees, label): one filmstrip row per monster attack.
     private static readonly (ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, string Label)[] s_attackLineup =
     [
@@ -98,7 +111,7 @@ internal static class ArtShowcaseRunner
         WindowSettings settings = new()
         {
             Title = "Carbon Art Showcase Capture",
-            Width = 1280,
+            Width = (int)ShowcaseWidth,
             Height = 720,
             IsVSyncEnabled = false,
             IsResizable = false,
@@ -144,68 +157,31 @@ internal static class ArtShowcaseRunner
             window.Device.SetClearColor(new Vector4(0.08f, 0.10f, 0.14f, 1.0f));
             window.Device.Clear(ClearBufferMask.ColorBufferBit);
 
-            geom.Begin(ortho);
             ItemRules itemRules = ItemRules.LoadShippedDefaults(); // offline capture tool: no server, so the shipped tables
+            int bandCount = Math.Max(s_monsterLineup.Length, s_biomeLineup.Length);
+            (ushort, string, ActionAnimationKind, string, string)[] original = new (ushort, string, ActionAnimationKind, string, string)[s_monsterLineup.Length];
             for (int i = 0; i < s_monsterLineup.Length; i++)
             {
                 (ushort archId, string atkClip, ActionAnimationKind vfxKind) = s_monsterLineup[i];
-                float cx = 96f + (i * 176f);
-                if (!art.TryGetMonster(archId, out CompiledVectorRig? rig))
-                {
-                    continue;
-                }
-
-                // Idle row
-                geom.FillCircle(new Vector2(cx, 258f), 26f, new ColorRgba(24, 30, 42, 220), 16);
-                VectorRigRenderer.DrawEntityRig(
-                    geom,
-                    rig,
-                    new Vector2(cx, 258f),
-                    Direction8.South,
-                    "idle",
-                    0.25f,
-                    isNormalized: false,
-                    targetHeightOverride: 108f);
-
-                // Attack row
-                geom.FillCircle(new Vector2(cx, 540f), 26f, new ColorRgba(42, 24, 32, 220), 16);
-                VectorRigRenderer.DrawEntityRig(
-                    geom,
-                    rig,
-                    new Vector2(cx, 540f),
-                    Direction8.East,
-                    atkClip,
-                    0.55f,
-                    isNormalized: true,
-                    targetHeightOverride: 108f);
-                ActionVfxRenderer.DrawActionTrail(
-                    geom,
-                    new Vector2(cx + 12f, 505f),
-                    vfxKind,
-                    Vector2.UnitX,
-                    0.52f,
-                    comboStep: 0);
+                MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(archId);
+                original[i] = (archId, atkClip, vfxKind, spec.Name, itemRules.GetDisplayName(spec.DropItemId));
             }
 
+            geom.Begin(ortho);
+            DrawMonsterBand(geom, art, original, bandCount, idleFootY: 178f, attackFootY: 352f);
+            DrawMonsterBand(geom, art, s_biomeLineup, bandCount, idleFootY: 500f, attackFootY: 666f);
             geom.End();
 
             sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
             ColorRgba black = new(0, 0, 0, 255);
             ColorRgba gold = new(250, 204, 21, 255);
             ColorRgba white = new(241, 245, 249, 255);
-            sprites.DrawOutlinedString(font, "CARBON MONSTER RIGS & ATTACK ANIMATION SHOWCASE", new Vector2(28f, 24f), gold, black, 1, 1.4f);
-            sprites.DrawOutlinedString(font, "TOP ROW: IDLE SILHOUETTE   |   BOTTOM ROW: ARCHETYPE ATTACK + VFX", new Vector2(28f, 52f), white, black, 1, 1.0f);
-
-            for (int i = 0; i < s_monsterLineup.Length; i++)
-            {
-                (ushort archId, string atkClip, _) = s_monsterLineup[i];
-                MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(archId);
-                float cx = 96f + (i * 176f);
-                sprites.DrawOutlinedString(font, spec.Name, new Vector2(cx - 52f, 294f), white, black, 1, 1.0f);
-                sprites.DrawOutlinedString(font, $"Drop: {itemRules.GetDisplayName(spec.DropItemId)}", new Vector2(cx - 56f, 316f), gold, black, 1, 0.85f);
-                sprites.DrawOutlinedString(font, $"Clip: {atkClip}", new Vector2(cx - 48f, 580f), new ColorRgba(125, 211, 252, 255), black, 1, 0.9f);
-            }
-
+            ColorRgba green = new(163, 230, 53, 255);
+            sprites.DrawOutlinedString(font, "CARBON MONSTER RIGS & ATTACK ANIMATION SHOWCASE", new Vector2(28f, 20f), gold, black, 1, 1.4f);
+            sprites.DrawOutlinedString(font, "PER BAND - TOP: IDLE SILHOUETTE   |   BOTTOM: ARCHETYPE ATTACK + VFX", new Vector2(28f, 48f), white, black, 1, 1.0f);
+            sprites.DrawOutlinedString(font, "BIOME SIGNATURE MONSTERS", new Vector2(28f, 386f), green, black, 1, 1.0f);
+            DrawMonsterBandLabels(sprites, font, original, bandCount, idleFootY: 178f, attackFootY: 352f);
+            DrawMonsterBandLabels(sprites, font, s_biomeLineup, bandCount, idleFootY: 500f, attackFootY: 666f);
             sprites.End();
             ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "monsters_showcase.bmp"));
             CaptureWaterCreatures(window, art, geom, sprites, font, ortho, outputDir);
@@ -447,6 +423,64 @@ internal static class ArtShowcaseRunner
 
         sprites.End();
         ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+    }
+
+    private const float ShowcaseWidth = 1280f;
+
+    private static float BandColumnX(int index, int columns) => 80f + (index * ((ShowcaseWidth - 160f) / Math.Max(1, columns - 1)));
+
+    private static void DrawMonsterBand(
+        GeometryBatch geom,
+        VectorArtLibrary art,
+        ReadOnlySpan<(ushort ArchetypeId, string AttackClip, ActionAnimationKind VfxKind, string Name, string Drop)> lineup,
+        int columns,
+        float idleFootY,
+        float attackFootY)
+    {
+        const float RigHeight = 82f;
+        for (int i = 0; i < lineup.Length; i++)
+        {
+            (ushort archId, string atkClip, ActionAnimationKind vfxKind, _, _) = lineup[i];
+            if (!art.TryGetMonster(archId, out CompiledVectorRig? rig))
+            {
+                continue;
+            }
+
+            float cx = BandColumnX(i, columns);
+            geom.FillCircle(new Vector2(cx, idleFootY), 22f, new ColorRgba(24, 30, 42, 220), 16);
+            VectorRigRenderer.DrawEntityRig(geom, rig, new Vector2(cx, idleFootY), Direction8.South, "idle", 0.25f, isNormalized: false, targetHeightOverride: RigHeight);
+            geom.FillCircle(new Vector2(cx, attackFootY), 22f, new ColorRgba(42, 24, 32, 220), 16);
+            VectorRigRenderer.DrawEntityRig(geom, rig, new Vector2(cx, attackFootY), Direction8.East, atkClip, 0.55f, isNormalized: true, targetHeightOverride: RigHeight);
+            ActionVfxRenderer.DrawActionTrail(geom, new Vector2(cx + 10f, attackFootY - 30f), vfxKind, Vector2.UnitX, 0.52f, comboStep: 0);
+        }
+    }
+
+    private static void DrawMonsterBandLabels(
+        SpriteBatch sprites,
+        BitmapFont font,
+        ReadOnlySpan<(ushort ArchetypeId, string AttackClip, ActionAnimationKind VfxKind, string Name, string Drop)> lineup,
+        int columns,
+        float idleFootY,
+        float attackFootY)
+    {
+        ColorRgba black = new(0, 0, 0, 255);
+        ColorRgba gold = new(250, 204, 21, 255);
+        ColorRgba white = new(241, 245, 249, 255);
+        ColorRgba cyan = new(125, 211, 252, 255);
+        for (int i = 0; i < lineup.Length; i++)
+        {
+            (_, string atkClip, _, string name, string drop) = lineup[i];
+            float cx = BandColumnX(i, columns);
+            DrawCentered(sprites, font, name, cx, idleFootY + 12f, white, black, 1.0f);
+            DrawCentered(sprites, font, $"Drop: {drop}", cx, idleFootY + 32f, gold, black, 0.8f);
+            DrawCentered(sprites, font, $"Clip: {atkClip}", cx, attackFootY + 6f, cyan, black, 0.85f);
+        }
+    }
+
+    private static void DrawCentered(SpriteBatch sprites, BitmapFont font, string text, float cx, float y, ColorRgba color, ColorRgba outline, float scale)
+    {
+        float width = font.MeasureString(text, scale: scale).Width;
+        sprites.DrawOutlinedString(font, text, new Vector2(cx - (width * 0.5f), y), color, outline, 1, scale);
     }
 
     private static void CaptureWaterCreatures(
