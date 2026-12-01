@@ -98,8 +98,11 @@ public static class PlayerInventoryLayout
         or _ => -1,
     };
 
-    /// <summary>Validates whether <paramref name="slot"/> may occupy <paramref name="slotIndex"/>.</summary>
-    public static bool CanAcceptSlotItem(ItemRules rules, int slotIndex, in ItemSlot slot)
+    /// <summary>
+    /// Validates whether <paramref name="slot"/> may occupy <paramref name="slotIndex"/> for a player of
+    /// <paramref name="playerLevel"/>: the slot kind must match and the item's required level must be met.
+    /// </summary>
+    public static bool CanAcceptSlotItem(ItemRules rules, int slotIndex, in ItemSlot slot, ushort playerLevel)
     {
         ArgumentNullException.ThrowIfNull(rules);
         EquipmentSlotKind required = GetRequiredEquipKind(slotIndex);
@@ -114,14 +117,15 @@ public static class PlayerInventoryLayout
         }
 
         // Rings and amulets fit either accessory slot.
-        return def.EquipSlot == required || (IsAccessoryKind(required) && IsAccessoryKind(def.EquipSlot));
+        return (def.EquipSlot == required || (IsAccessoryKind(required) && IsAccessoryKind(def.EquipSlot)))
+            && playerLevel >= def.RequiredLevel;
     }
 
     /// <summary>
     /// Moves, merges, swaps, or equips between <paramref name="fromSlot"/> and <paramref name="toSlot"/>
     /// while strictly enforcing armor slot constraints (<c>36..39</c>).
     /// </summary>
-    public static bool TryMoveOrEquipSlot(ItemRules rules, InventoryContainer inventory, int fromSlot, int toSlot)
+    public static bool TryMoveOrEquipSlot(ItemRules rules, InventoryContainer inventory, int fromSlot, int toSlot, ushort playerLevel)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(inventory);
@@ -139,7 +143,7 @@ public static class PlayerInventoryLayout
         }
 
         ItemSlot target = inventory.GetSlot(toSlot);
-        if (!CanAcceptSlotItem(rules, toSlot, in source) || !CanAcceptSlotItem(rules, fromSlot, in target))
+        if (!CanAcceptSlotItem(rules, toSlot, in source, playerLevel) || !CanAcceptSlotItem(rules, fromSlot, in target, playerLevel))
         {
             return false;
         }
@@ -151,7 +155,7 @@ public static class PlayerInventoryLayout
     /// <summary>
     /// Quick-moves or equips an item on right-click (armor to/from dedicated armor slot, backpack to/from hotbar).
     /// </summary>
-    public static bool TryQuickMove(ItemRules rules, InventoryContainer inventory, int slotIndex, out int destinationSlot)
+    public static bool TryQuickMove(ItemRules rules, InventoryContainer inventory, int slotIndex, ushort playerLevel, out int destinationSlot)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(inventory);
@@ -172,7 +176,7 @@ public static class PlayerInventoryLayout
             rules.Items.TryGet(source.ItemId, out ItemArchetype? def) &&
             GetQuickEquipSlotIndex(inventory.Slots, def.EquipSlot) is int armorSlot &&
             armorSlot >= 0 &&
-            TryMoveOrEquipSlot(rules, inventory, slotIndex, armorSlot))
+            TryMoveOrEquipSlot(rules, inventory, slotIndex, armorSlot, playerLevel))
         {
             destinationSlot = armorSlot;
             return true;
@@ -187,7 +191,7 @@ public static class PlayerInventoryLayout
                 targetBag = FindFirstEmptyOrMergeSlot(rules, inventory, in source, 0, Math.Min(HotbarCount, inventory.Capacity));
             }
 
-            if (targetBag >= 0 && TryMoveOrEquipSlot(rules, inventory, slotIndex, targetBag))
+            if (targetBag >= 0 && TryMoveOrEquipSlot(rules, inventory, slotIndex, targetBag, playerLevel))
             {
                 destinationSlot = targetBag;
                 return true;
@@ -200,7 +204,7 @@ public static class PlayerInventoryLayout
         int start = slotIndex < HotbarCount ? BackpackStart : 0;
         int end = slotIndex < HotbarCount ? Math.Min(BagLimit, inventory.Capacity) : Math.Min(HotbarCount, inventory.Capacity);
         int target = FindFirstEmptyOrMergeSlot(rules, inventory, in source, start, end);
-        if (target >= 0 && TryMoveOrEquipSlot(rules, inventory, slotIndex, target))
+        if (target >= 0 && TryMoveOrEquipSlot(rules, inventory, slotIndex, target, playerLevel))
         {
             destinationSlot = target;
             return true;

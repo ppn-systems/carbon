@@ -292,8 +292,8 @@ public sealed class ProgressionConfigTests
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(PlayerInventoryLayout.HeadSlot, new ItemSlot(StarterGameCatalog.IronHelmet, 1, 0UL, 220f));
 
-        DerivedCharacterStats bare = CharacterStatCalculator.Compute(rules, s_config, 5, new InventoryContainer(PlayerInventoryLayout.TotalCapacity), byte.MaxValue, null);
-        DerivedCharacterStats geared = CharacterStatCalculator.Compute(rules, s_config, 5, inv, byte.MaxValue, null);
+        DerivedCharacterStats bare = CharacterStatCalculator.Compute(rules, s_config, 8, new InventoryContainer(PlayerInventoryLayout.TotalCapacity), byte.MaxValue, null);
+        DerivedCharacterStats geared = CharacterStatCalculator.Compute(rules, s_config, 8, inv, byte.MaxValue, null);
 
         (geared.Defense - bare.Defense).Should().BeApproximately(rules.GetArmorDefense(StarterGameCatalog.IronHelmet), 1e-3f);
     }
@@ -305,7 +305,7 @@ public sealed class ProgressionConfigTests
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(PlayerInventoryLayout.Accessory1Slot, new ItemSlot(StarterGameCatalog.IronHelmet, 1, 0UL, 220f));
 
-        GearStatBonus gear = CharacterStatCalculator.SumGear(rules, inv, byte.MaxValue);
+        GearStatBonus gear = CharacterStatCalculator.SumGear(rules, inv, byte.MaxValue, 99);
 
         gear.Defense.Should().BeApproximately(rules.GetArmorDefense(StarterGameCatalog.IronHelmet), 1e-3f, "slots 40..41 (accessories) add their item stats");
     }

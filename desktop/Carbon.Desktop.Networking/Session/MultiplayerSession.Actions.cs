@@ -444,8 +444,8 @@ public sealed partial class MultiplayerSession
             ItemSlot src = _inventory.GetSlot(fromSlot);
             ItemSlot dst = _inventory.GetSlot(toSlot);
             if (src.IsEmpty ||
-                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, toSlot, in src) ||
-                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, fromSlot, in dst))
+                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, toSlot, in src, _local.Level) ||
+                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, fromSlot, in dst, _local.Level))
             {
                 return false;
             }

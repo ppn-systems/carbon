@@ -106,9 +106,9 @@ public sealed class InventoryCodecAndCatalogTests
         inv.SetSlot(10, new ItemSlot(StarterGameCatalog.WoodLog, 5));
 
         ItemSlot logSlot = inv.GetSlot(10);
-        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.HeadSlot, in logSlot).Should().BeFalse();
+        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.HeadSlot, in logSlot, 99).Should().BeFalse();
 
-        PlayerInventoryLayout.TryQuickMove(s_rules, inv, 9, out int equippedSlot).Should().BeTrue();
+        PlayerInventoryLayout.TryQuickMove(s_rules, inv, 9, 99, out int equippedSlot).Should().BeTrue();
         equippedSlot.Should().Be(PlayerInventoryLayout.HeadSlot);
         inv.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(StarterGameCatalog.IronHelmet);
 
@@ -117,10 +117,10 @@ public sealed class InventoryCodecAndCatalogTests
         ItemEnhancementPolicy.GetUpgradeLevel(in upgraded).Should().Be(5);
         inv.SetSlot(PlayerInventoryLayout.HeadSlot, in upgraded);
 
-        DerivedCharacterStats stats = CharacterStatCalculator.Compute(s_rules, s_progression, 3, inv, byte.MaxValue, null);
+        DerivedCharacterStats stats = CharacterStatCalculator.Compute(s_rules, s_progression, 8, inv, byte.MaxValue, null);
         stats.Defense.Should().BeGreaterThan(10f);
         stats.MaxHealth.Should().BeGreaterThan(140f);
-        stats.MaxMana.Should().Be(s_progression.BaseStats.MaxMana + (2f * s_progression.PerLevel.MaxMana), "level 3 with no mana gear");
+        stats.MaxMana.Should().Be(s_progression.BaseStats.MaxMana + (7f * s_progression.PerLevel.MaxMana), "level 8 with no mana gear");
         s_progression.GetXpToNextLevel(1).Should().BeGreaterThan(0U);
         s_progression.Mitigate(100f, DamageKind.Physical, in stats, attackerLevel: 3).Should().BeInRange(25f, 99f, "armor mitigates part of a hit, never all of it");
 

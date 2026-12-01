@@ -109,13 +109,13 @@ internal sealed class InventoryService
         return false;
     }
 
-    /// <summary>Gets the harvest tier of the item in <paramref name="slotIndex"/> (0 for an empty slot or non-tool).</summary>
-    public byte ResolveHarvestTier(InventoryContainer inventory, byte slotIndex)
+    /// <summary>Gets the harvest tier of the item in <paramref name="slotIndex"/> (0 for an empty slot, non-tool or an item above <paramref name="playerLevel"/>).</summary>
+    public byte ResolveHarvestTier(InventoryContainer inventory, byte slotIndex, ushort playerLevel)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         if (slotIndex < inventory.Capacity)
         {
-            ItemSlot slot = inventory.GetSlot(slotIndex);
+            ItemSlot slot = ToolUsagePolicy.GetWieldable(_itemRules(), inventory.GetSlot(slotIndex), playerLevel);
             if (!slot.IsEmpty && _itemRules().Items.TryGet(slot.ItemId, out ItemArchetype? def))
             {
                 return def.HarvestTier;
@@ -373,7 +373,7 @@ internal sealed class InventoryService
         Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
         before.CopyTo(beforeSnap);
 
-        if (!PlayerInventoryLayout.TryMoveOrEquipSlot(_itemRules(), state.Inventory, fromSlot, toSlot))
+        if (!PlayerInventoryLayout.TryMoveOrEquipSlot(_itemRules(), state.Inventory, fromSlot, toSlot, state.Level))
         {
             return OpStatus.Invalid;
         }

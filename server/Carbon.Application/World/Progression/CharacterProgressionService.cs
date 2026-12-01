@@ -10,6 +10,8 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
@@ -109,6 +111,19 @@ internal sealed class CharacterProgressionService
             state.Progression,
             state.RaceModifiers);
         state.Stats = stats;
+        byte heldTier = ToolUsagePolicy.GetWieldable(
+                _itemRules(),
+                state.Session.SelectedHotbarSlot < state.Inventory.Capacity
+                    ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
+                    : ItemSlot.Empty,
+                state.Level) is { IsEmpty: false } held && _itemRules().Items.TryGet(held.ItemId, out ItemArchetype? heldDef)
+            ? heldDef.HarvestTier
+            : (byte)0;
+        if (state.Session.SelectedHarvestTier != heldTier)
+        {
+            state.Session = state.Session with { SelectedHarvestTier = heldTier };
+        }
+
         if (_simulation.Entities.HasHealth(state.Entity))
         {
             HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
