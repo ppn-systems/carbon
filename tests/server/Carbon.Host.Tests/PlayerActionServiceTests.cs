@@ -762,6 +762,64 @@ public sealed class PlayerActionServiceTests
     }
 
     [Fact]
+    public void Attack_UnderLevelWeapon_DealsBareHandDamageUntilTheLevelIsMet()
+    {
+        float bare = AttackDamage(level: 1, held: ItemSlot.Empty);
+        float underLevel = AttackDamage(level: 1, held: CleaverSlot());
+        float atLevel = AttackDamage(level: 35, held: CleaverSlot());
+        float bareAtLevel = AttackDamage(level: 35, held: ItemSlot.Empty);
+
+        underLevel.Should().Be(bare, "a level-35 cleaver is bare hands for a level-1 player");
+        atLevel.Should().BeGreaterThan(bareAtLevel, "the same cleaver works once the level is met");
+    }
+
+    [Fact]
+    public void UseSkill_UnderLevelWeapon_ScalesFromBareHandsNotTheWeapon()
+    {
+        float bare = SkillDamage(level: 15, held: ItemSlot.Empty);
+        float underLevel = SkillDamage(level: 15, held: CleaverSlot());
+
+        underLevel.Should().Be(bare, "skill base damage ignores a weapon above the player's level");
+        SkillDamage(level: 35, held: CleaverSlot()).Should().BeGreaterThan(SkillDamage(level: 35, held: ItemSlot.Empty));
+    }
+
+    private static ItemSlot CleaverSlot()
+    {
+        ItemRules rules = ItemRules.LoadShippedDefaults();
+        uint id = rules.ItemCatalog.ResolveId("demon_cleaver");
+        _ = rules.Items.TryGet(id, out ItemArchetype? def);
+        return new ItemSlot(id, 1, InstanceId: 9, Durability: def!.MaxDurability);
+    }
+
+    private static float AttackDamage(ushort level, ItemSlot held)
+    {
+        Harness h = new();
+        h.Player.Level = level;
+        h.Hold(held);
+        h.Host.RecomputeDerivedStats(h.Player);
+        Entity mob = h.SpawnMonster(100000f);
+        h.Actions.Attack(h.Player);
+        return 100000f - h.Simulation.Entities.GetHealth(mob).Current;
+    }
+
+    private static float SkillDamage(ushort level, ItemSlot held)
+    {
+        Harness h = new();
+        h.Player.Level = level;
+        h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, 1);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.WhirlwindId);
+        h.Hold(held);
+        h.Host.RecomputeDerivedStats(h.Player);
+        h.Player.RestoreMana(999f);
+        h.Player.RestoreStamina(999f);
+        Entity mob = h.SpawnMonster(100000f);
+        h.Simulation.Entities.SetTransform(mob, new Transform2D(new Vector2(20f, 0f)));
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId);
+        h.Actions.Attack(h.Player);
+        return 100000f - h.Simulation.Entities.GetHealth(mob).Current;
+    }
+
+    [Fact]
     public void Attack_BladeMasteryPassive_IncreasesSwordDamageWithoutHotbarAssignment()
     {
         Harness hBase = new();
