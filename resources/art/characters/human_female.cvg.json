@@ -705,51 +705,6 @@
       "role": "skinShadow"
     },
     {
-      "kind": "polygon",
-      "bone": "head",
-      "facing": "south",
-      "points": [
-        [
-          -1.4,
-          -29.4
-        ],
-        [
-          1.8,
-          -29.4
-        ],
-        [
-          0.6,
-          -27.4
-        ],
-        [
-          -0.6,
-          -27.8
-        ]
-      ],
-      "color": "$hair",
-      "role": "hair"
-    },
-    {
-      "kind": "polygon",
-      "bone": "head",
-      "facing": "south",
-      "points": [
-        [
-          -0.2,
-          -29.2
-        ],
-        [
-          0.8,
-          -29.2
-        ],
-        [
-          0.2,
-          -27.9
-        ]
-      ],
-      "color": "#FFFFFF59"
-    },
-    {
       "kind": "ellipse",
       "bone": "head",
       "facing": "south",
