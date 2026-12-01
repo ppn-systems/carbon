@@ -677,7 +677,20 @@ public static class VectorRigRenderer
         }
 
         FillEllipseSpan(pts, s.P0, s.P1.X, s.P1.Y, cosL, sinL, invertOrder, bonePivot, in bone, origin, sx, sy, cosB, sinB);
-        batch.FillConvexPolygon(pts, fill);
+        FillBodyPolygon(batch, in s, pts, fill);
+    }
+
+    /// <summary>Fills a body polygon with cel-shading bands, or flat when the shape opts out (<c>shade: 0</c>).</summary>
+    private static void FillBodyPolygon(GeometryBatch batch, in CompiledVectorShape s, ReadOnlySpan<Vector2> pts, ColorRgba fill)
+    {
+        if (s.Shade <= 0f || pts.Length > GeometryBatch.MaxBandedVertices)
+        {
+            batch.FillConvexPolygon(pts, fill);
+            return;
+        }
+
+        (ColorRgba top, ColorRgba bottom) = ShadeRamp.For(fill, s.Shade);
+        batch.FillConvexPolygonBanded(pts, top, fill, bottom);
     }
 
     private static void FillEllipseSpan(
@@ -735,7 +748,7 @@ public static class VectorRigRenderer
         }
 
         FillQuadSpan(quad, c, hw, hh, cosL, sinL, bonePivot, in bone, origin, sx, sy, cosB, sinB);
-        batch.FillConvexPolygon(quad, fill);
+        FillBodyPolygon(batch, in s, quad, fill);
     }
 
     private static void FillQuadSpan(
@@ -785,7 +798,7 @@ public static class VectorRigRenderer
             pts[i] = Transform(rawPts[i], bonePivot, in bone, origin, sx, sy, cosB, sinB);
         }
 
-        batch.FillConvexPolygon(pts, fill);
+        FillBodyPolygon(batch, in s, pts, fill);
         if (hasOutline)
         {
             float stroke = MathF.Max(1f, s.OutlineThickness * MathF.Abs(sx));
