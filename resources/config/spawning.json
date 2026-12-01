@@ -481,6 +481,33 @@
       "respawnTicks": 54000,
       "idleDespawnTicks": 3600,
       "combatGraceTicks": 600
+    },
+    {
+      "monster": "elder_rootwarden",
+      "biomes": [ "AncientForest", "BlossomWoods" ],
+      "lairChance": 0.38,
+      "activationRadius": 1280,
+      "respawnTicks": 54000,
+      "idleDespawnTicks": 3600,
+      "combatGraceTicks": 600
+    },
+    {
+      "monster": "mire_matriarch",
+      "biomes": [ "MistySwamp", "TropicalJungle" ],
+      "lairChance": 0.38,
+      "activationRadius": 1280,
+      "respawnTicks": 54000,
+      "idleDespawnTicks": 3600,
+      "combatGraceTicks": 600
+    },
+    {
+      "monster": "tempest_roc",
+      "biomes": [ "AlpinePeaks" ],
+      "lairChance": 0.35,
+      "activationRadius": 1280,
+      "respawnTicks": 54000,
+      "idleDespawnTicks": 3600,
+      "combatGraceTicks": 600
     }
   ]
 }

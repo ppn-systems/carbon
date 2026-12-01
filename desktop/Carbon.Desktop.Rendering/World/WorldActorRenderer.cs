@@ -362,9 +362,10 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     clip = "idle";
                 }
 
-                // Night empowerment and elite status are painted on the rig (eye-glow, aura, crown), never as lights.
+                // Night empowerment, elite status and boss enrage are painted on the rig (eye-glow, aura, crown, flames), never as lights.
                 overlays = ((world.AuthoritativeIsNight ?? (atmosphere.Night > 0.4f)) ? RigOverlay.NightGlow : RigOverlay.None) |
-                           ((rig.IsElite || remote.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None);
+                           ((rig.IsElite || remote.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None) |
+                           (BossEnrage.IsEnraged(remote.Rank, remote.CurrentHealth, remote.MaxHealth) ? RigOverlay.EnrageAura : RigOverlay.None);
                 if (remote.Attack.IsActive)
                 {
                     // Server-authoritative phase timeline (ADR-013): kind-specific clip, beats aligned to phase markers.

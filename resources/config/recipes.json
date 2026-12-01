@@ -1147,6 +1147,10 @@
         {
           "item": "stone_core",
           "qty": 20
+        },
+        {
+          "item": "rootwarden_heart",
+          "qty": 1
         }
       ],
       "outputs": [
@@ -1902,6 +1906,14 @@
         {
           "item": "demon_horn",
           "qty": 2
+        },
+        {
+          "item": "matriarch_gland",
+          "qty": 1
+        },
+        {
+          "item": "tempest_plume",
+          "qty": 1
         }
       ],
       "outputs": [
@@ -2834,6 +2846,10 @@
         {
           "item": "rough_gem",
           "qty": 8
+        },
+        {
+          "item": "tempest_plume",
+          "qty": 1
         }
       ],
       "outputs": [
@@ -2878,6 +2894,10 @@
         {
           "item": "rough_gem",
           "qty": 14
+        },
+        {
+          "item": "matriarch_gland",
+          "qty": 1
         }
       ],
       "outputs": [
@@ -3202,6 +3222,10 @@
         {
           "item": "forge_ward_scroll",
           "qty": 2
+        },
+        {
+          "item": "tempest_plume",
+          "qty": 1
         }
       ],
       "outputs": [
@@ -3242,6 +3266,10 @@
         {
           "item": "cinder_gland",
           "qty": 8
+        },
+        {
+          "item": "rootwarden_heart",
+          "qty": 1
         }
       ],
       "outputs": [

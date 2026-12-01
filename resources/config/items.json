@@ -1386,7 +1386,7 @@
       "tier": 5,
       "requiredLevel": 55,
       "maxStack": 1,
-      "basePrice": 6995,
+      "basePrice": 7455,
       "maxDurability": 400,
       "vendorBuyable": false,
       "tags": [
@@ -2351,6 +2351,57 @@
       "actionHint": "Enchanting | Re-rolls the rank of one chosen line at a Forge"
     },
     {
+      "id": 265,
+      "code": "rootwarden_heart",
+      "name": "Rootwarden Heart",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "wood",
+        "treant",
+        "boss"
+      ]
+    },
+    {
+      "id": 266,
+      "code": "matriarch_gland",
+      "name": "Matriarch Gland",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "lurker",
+        "boss"
+      ]
+    },
+    {
+      "id": 267,
+      "code": "tempest_plume",
+      "name": "Tempest Plume",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 420,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "harpy",
+        "boss"
+      ]
+    },
+    {
       "id": 300,
       "code": "resin_salve",
       "name": "Resin Salve",
@@ -2752,7 +2803,7 @@
       "tier": 6,
       "requiredLevel": 75,
       "maxStack": 1,
-      "basePrice": 14010,
+      "basePrice": 14490,
       "maxDurability": 420,
       "vendorBuyable": false,
       "tags": [],
@@ -2771,7 +2822,7 @@
       "tier": 6,
       "requiredLevel": 75,
       "maxStack": 1,
-      "basePrice": 23905,
+      "basePrice": 24365,
       "maxDurability": 480,
       "vendorBuyable": false,
       "tags": [],
@@ -2944,7 +2995,7 @@
       "tier": 6,
       "requiredLevel": 75,
       "maxStack": 1,
-      "basePrice": 7180,
+      "basePrice": 7660,
       "maxDurability": 440,
       "vendorBuyable": false,
       "tags": [],
@@ -2966,7 +3017,7 @@
       "tier": 6,
       "requiredLevel": 75,
       "maxStack": 1,
-      "basePrice": 8395,
+      "basePrice": 8855,
       "maxDurability": 400,
       "vendorBuyable": false,
       "tags": [],

@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "itemId": 267,
+  "id": "tempest_plume",
+  "displayName": "Tempest Plume",
+  "tier": 5,
+  "categoryLabel": "Boss Material",
+  "accentColor": "#FACC15",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 10.5,
+      "ry": 10.5,
+      "bone": "root",
+      "facing": "any",
+      "color": "#FACC1530"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -4.24,
+          4.24
+        ],
+        [
+          0.42,
+          4.67
+        ],
+        [
+          5.23,
+          0.99
+        ],
+        [
+          7.78,
+          -3.54
+        ],
+        [
+          8.13,
+          -8.13
+        ]
+      ],
+      "bone": "root",
+      "facing": "any",
+      "color": "#33417A",
+      "outlineColor": "#120A05",
+      "outlineThickness": 1.1
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -4.24,
+          4.24
+        ],
+        [
+          8.13,
+          -8.13
+        ],
+        [
+          3.54,
+          -7.78
+        ],
+        [
+          -0.85,
+          -5.09
+        ],
+        [
+          -4.53,
+          -0.28
+        ]
+      ],
+      "bone": "root",
+      "facing": "any",
+      "color": "#222B52",
+      "outlineColor": "#120A05",
+      "outlineThickness": 1.1
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -0.99,
+          1.84
+        ],
+        [
+          3.68,
+          0.85
+        ],
+        [
+          6.72,
+          -3.18
+        ],
+        [
+          7.42,
+          -6.72
+        ]
+      ],
+      "bone": "root",
+      "facing": "any",
+      "color": "#5468A8"
+    },
+    {
+      "kind": "line",
+      "x": -0.85,
+      "y": 1.27,
+      "x2": -0.21,
+      "y2": 5.02,
+      "thickness": 0.6,
+      "bone": "root",
+      "facing": "any",
+      "color": "#141A33"
+    },
+    {
+      "kind": "line",
+      "x": 1.98,
+      "y": -1.56,
+      "x2": 2.62,
+      "y2": 2.19,
+      "thickness": 0.6,
+      "bone": "root",
+      "facing": "any",
+      "color": "#141A33"
+    },
+    {
+      "kind": "line",
+      "x": 4.81,
+      "y": -4.38,
+      "x2": 5.44,
+      "y2": -0.64,
+      "thickness": 0.6,
+      "bone": "root",
+      "facing": "any",
+      "color": "#141A33"
+    },
+    {
+      "kind": "line",
+      "x": -3.39,
+      "y": 0.85,
+      "x2": -2.26,
+      "y2": -2.26,
+      "thickness": 1.0,
+      "bone": "root",
+      "facing": "any",
+      "color": "#FDE047"
+    },
+    {
+      "kind": "line",
+      "x": -2.26,
+      "y": -2.26,
+      "x2": -0.28,
+      "y2": -1.7,
+      "thickness": 1.0,
+      "bone": "root",
+      "facing": "any",
+      "color": "#FDE047"
+    },
+    {
+      "kind": "line",
+      "x": -0.28,
+      "y": -1.7,
+      "x2": 1.06,
+      "y2": -5.3,
+      "thickness": 1.0,
+      "bone": "root",
+      "facing": "any",
+      "color": "#FDE047"
+    },
+    {
+      "kind": "line",
+      "x": 1.06,
+      "y": -5.3,
+      "x2": 3.04,
+      "y2": -4.74,
+      "thickness": 1.0,
+      "bone": "root",
+      "facing": "any",
+      "color": "#FDE047"
+    },
+    {
+      "kind": "line",
+      "x": 3.04,
+      "y": -4.74,
+      "x2": 4.95,
+      "y2": -7.78,
+      "thickness": 1.0,
+      "bone": "root",
+      "facing": "any",
+      "color": "#FDE047"
+    },
+    {
+      "kind": "ellipse",
+      "x": 7.64,
+      "y": -7.64,
+      "rx": 1.6,
+      "ry": 1.6,
+      "bone": "root",
+      "facing": "any",
+      "color": "#FACC15",
+      "outlineColor": "#120A05",
+      "outlineThickness": 0.6
+    },
+    {
+      "kind": "ellipse",
+      "x": 7.64,
+      "y": -7.64,
+      "rx": 0.7,
+      "ry": 0.7,
+      "bone": "root",
+      "facing": "any",
+      "color": "#FFFBEB"
+    },
+    {
+      "kind": "line",
+      "x": -6.72,
+      "y": 6.72,
+      "x2": 7.78,
+      "y2": -7.78,
+      "thickness": 1.1,
+      "bone": "root",
+      "facing": "any",
+      "color": "#FACC15"
+    },
+    {
+      "kind": "ellipse",
+      "x": -6.72,
+      "y": 6.72,
+      "rx": 1.1,
+      "ry": 1.1,
+      "bone": "root",
+      "facing": "any",
+      "color": "#B7791F",
+      "outlineColor": "#120A05",
+      "outlineThickness": 0.5
+    },
+    {
+      "kind": "ellipse",
+      "x": -3.68,
+      "y": 5.94,
+      "rx": 0.9,
+      "ry": 0.6,
+      "bone": "root",
+      "facing": "any",
+      "color": "#5468A8"
+    },
+    {
+      "kind": "ellipse",
+      "x": -6.36,
+      "y": 4.38,
+      "rx": 0.9,
+      "ry": 0.6,
+      "bone": "root",
+      "facing": "any",
+      "color": "#5468A8"
+    }
+  ]
+}

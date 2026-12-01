@@ -104,7 +104,7 @@ common materials. `GearEconomyTests` enforces the sets, stat curve, grind hours 
 
 The kit is the best armour piece per slot (stat budget, § 9.2) plus the hardest-hitting weapon of the tier, not
 necessarily one named set: the tier 5 kit wears the abyssal crown, which out-budgets the chitin warhelm, so the warhelm's
-own cost (24 chitin plate, 24 emberite ingots, 30 golem cores and more) is not in the 67.9 h. Hours come from
+own cost (24 chitin plate, 24 emberite ingots, 30 golem cores and more) is not in the 70.0 h. Hours come from
 `GearCost_HoursToObtain_MeetsGrindTargets` (§ 9.3).
 
 | Tier | Level band | Set (style) | Key materials | Kit | Hours | Target |
@@ -113,12 +113,12 @@ own cost (24 chitin plate, 24 emberite ingots, 30 golem cores and more) is not i
 | 2 | 8–19 | Iron | iron ingot, wolf fang, slime core | iron set + iron sword | 4.0 | 3–6 |
 | 3 | 20–34 | Crystal (arcane) | mana crystal, silk thread, moth dust, golem core, rough gem | crystal crown, robe, leggings, treads + crystal staff | 18.0 | 15–30 |
 | 4 | 35–54 | Wildhide (light: HP over DEF) | lurker hide, shade pelt, boar hide, panther claw, ash essence, rough gem, silverthorn ingot | wildhide set + ember blade | 21.5 | 15–30 |
-| 5 | 55–74 | Chitin Warplate (heavy: DEF) | chitin plate, heartwood, golem core, emberite ingot, rough gem, ash essence | abyssal crown + chitin cuirass, greaves, sabatons + emberite saber | 67.9 | 50–100 |
-| 6 | 75–99 | Stormscale (caster: DEF, HP and high MP) | storm feather, salamander scale, harpy talon, cinder gland, demon horn, starfall ingot | stormscale set + starfall greatsword | 68.5 | 50–100 |
+| 5 | 55–74 | Chitin Warplate (heavy: DEF) | chitin plate, heartwood, golem core, emberite ingot, rough gem, ash essence | abyssal crown + chitin cuirass, greaves, sabatons + emberite saber | 70.0 | 50–100 |
+| 6 | 75–99 | Stormscale (caster: DEF, HP and high MP) | storm feather, salamander scale, harpy talon, cinder gland, demon horn, starfall ingot | stormscale set + starfall greatsword | 72.8 | 50–100 |
 
 - Every equippable item has `requiredLevel` = its tier's level (`docs/progression.md`): 1, 8, 20, 35, 55, 75.
 - Tier 4–6 metal gear is forged from its tier's ingot (silverthorn, emberite, starfall; ADR-053 ore ladder).
-- Every tier 5–6 kit needs a rare drop: tier 5 golem cores (4.5 % a roll) and cinder glands; tier 6 starfall ore (rare vein).
+- Every tier 5–6 kit needs a rare drop: tier 5 golem cores (4.5 % a roll), cinder glands and a world-boss catalyst (`rootwarden_heart` in the abyssal crown); tier 6 starfall ore (rare vein) and the `matriarch_gland` and `tempest_plume` catalysts (mantle, circlet). The `stormcaller_bow` and `tempest_cleaver` take one catalyst each too ([monsters.md](monsters.md)).
 - Weapons: each family (melee, bow, staff) has a tier 5 and a tier 6 weapon, each drawing on its own rare material, so a
   side weapon costs about as much grind as the kit weapon. Every tier 5 weapon out-hits a fully enchanted tier 3 weapon,
   and every tier 6 weapon a fully enchanted tier 4 one ([Enchanting](enchanting.md)).
@@ -170,8 +170,8 @@ every tier that has one (`GearStats_IncreaseMonotonicallyByTier`). Cells show th
 | 2 | 13 | 428 | 482 | 0.1 | leviathan (slime core) 2.8, wolf 1.0 | 4.0 |
 | 3 | 27 | 674 | 2,343 | 0.0 | golem 11.5, orc 4.6, wraith 1.2 | 18.0 |
 | 4 | 44 | 922 | 6,310 | 0.1 | wraith 10.2, orc 7.9, shade panther 0.8 | 21.5 |
-| 5 | 64 | 1,058 | 23,876 | 0.7 | golem 24.8, wraith 16.6, eel 11.4, emberite veins 6.7, cinder salamander 5.5 | 67.9 |
-| 6 | 87 | 1,168 | 44,406 | 1.0 | starfall veins 28.0, demon 16.0, cinder salamander 11.6, storm harpy 7.7 | 68.5 |
+| 5 | 64 | 1,058 | 24,152 | 0.7 | golem 24.8, wraith 16.6, eel 11.4, emberite veins 6.7, cinder salamander 5.5, elder rootwarden 2.1 | 70.0 |
+| 6 | 87 | 1,168 | 44,970 | 1.0 | starfall veins 28.0, demon 16.0, cinder salamander 11.6, storm harpy 7.7, mire matriarch 2.1, tempest roc 2.1 | 72.8 |
 
 Gear base prices cover their ingredients (`Recipes_NeverDestroyBaseValue`), so blacksmith repair fees grow with the
 grind. Player stations repair with materials and no gold (ADR-028).
@@ -186,7 +186,7 @@ furnace. Enchanting scrolls are spent by the enchanter ([ADR-052](adr/ADR-052-en
 
 | Material | Tier | Base | Dropped by | Buyer (ratio) | Recipe uses |
 | :--- | :---: | ---: | :--- | :--- | :--- |
-| `amber_sap` | 2 | 40 | moss_warden | general (30 %) | `cleansing_scroll`, `resin_salve`, `heartwood_charm`, `heartwood_longbow`, `amberroot_staff` |
+| `amber_sap` | 2 | 40 | elder_rootwarden, moss_warden | general (30 %) | `cleansing_scroll`, `resin_salve`, `heartwood_charm`, `heartwood_longbow`, `amberroot_staff` |
 | `arcane_dust` | 1 | 12 | bloom_moth, jelly, slime_king, storm_harpy, wraith | scroll_merchant (35 %) | `enchant_scroll_minor`, `enchant_scroll_greater`, `enchant_scroll_ancient`, `cleansing_scroll`, `reroll_scroll` |
 | `ash_essence` | 3 | 70 | wraith | merchant (35 %) | `ember_blade`, `abyssal_crown`, `enchant_scroll_ancient`, `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots`, `chitin_warhelm`, `chitin_cuirass`, `chitin_greaves`, `chitin_sabatons`, `heartwood_longbow`, `amberroot_staff`, `stormscale_scepter` |
 | `beast_pelt` | 1 | 8 | orc, orc_warlord, wolf | merchant (35 %) | `leather`, `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots` |
@@ -209,19 +209,21 @@ furnace. Enchanting scrolls are spent by the enchanter ([ADR-052](adr/ADR-052-en
 | `enchant_scroll_ancient` | 4 | 2500 | crimson_overlord, glacial_titan, leviathan | scroll_merchant (35 %) | enchanter |
 | `enchant_scroll_greater` | 3 | 700 | crimson_overlord, glacial_titan, leviathan | scroll_merchant (35 %) | enchanter |
 | `enchant_scroll_minor` | 1 | 80 | orc_warlord, slime_king | scroll_merchant (35 %) | enchanter |
-| `forge_ward_scroll` | 2 | 90 | crimson_overlord, glacial_titan, leviathan, orc_warlord, slime_king | blacksmith (30 %) | `iron_chestplate`, `blessed_forge_scroll`, `starfall_greatsword`, `tempest_cleaver` |
-| `harpy_talon` | 4 | 85 | storm_harpy | merchant (35 %) | `enchant_scroll_greater`, `enchant_scroll_ancient`, `stormeye_pendant`, `stormscale_circlet`, `stormscale_mantle`, `stormscale_legguards`, `stormscale_striders`, `tempest_cleaver`, `stormcaller_bow` |
-| `heartwood` | 2 | 18 | moss_warden | general (30 %) | `resin_salve`, `heartwood_charm`, `chitin_warhelm`, `chitin_cuirass`, `chitin_greaves`, `chitin_sabatons`, `emberite_saber`, `chitin_war_axe`, `heartwood_longbow`, `amberroot_staff`, `stormcaller_bow` |
+| `forge_ward_scroll` | 2 | 90 | crimson_overlord, elder_rootwarden, glacial_titan, leviathan, mire_matriarch, orc_warlord, slime_king, tempest_roc | blacksmith (30 %) | `iron_chestplate`, `blessed_forge_scroll`, `starfall_greatsword`, `tempest_cleaver` |
+| `harpy_talon` | 4 | 85 | storm_harpy, tempest_roc | merchant (35 %) | `enchant_scroll_greater`, `enchant_scroll_ancient`, `stormeye_pendant`, `stormscale_circlet`, `stormscale_mantle`, `stormscale_legguards`, `stormscale_striders`, `tempest_cleaver`, `stormcaller_bow` |
+| `heartwood` | 2 | 18 | elder_rootwarden, moss_warden | general (30 %) | `resin_salve`, `heartwood_charm`, `chitin_warhelm`, `chitin_cuirass`, `chitin_greaves`, `chitin_sabatons`, `emberite_saber`, `chitin_war_axe`, `heartwood_longbow`, `amberroot_staff`, `stormcaller_bow` |
 | `iron_ore` | 1 | 15 | golem, rich_ore_vein | ore_broker (35 %) | `iron_ingot` |
 | `leather` | 1 | 10 | eel, leviathan, thornback_boar | merchant (35 %) | `leather_cap`, `leather_tunic`, `leather_greaves`, `leather_boots`, `iron_sword`, `iron_helmet`, `iron_chestplate`, `iron_leggings`, `iron_boots`, `orc_war_helm`, `silverthorn_pickaxe`, `emberite_pickaxe`, `crystal_treads` |
-| `lurker_hide` | 2 | 14 | bog_lurker | merchant (35 %) | `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots` |
+| `lurker_hide` | 2 | 14 | bog_lurker, mire_matriarch | merchant (35 %) | `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots` |
 | `mana_crystal` | 2 | 20 | crab, glacial_titan, jelly, leviathan, piranha_slime, rich_ore_vein, wraith | ore_broker (35 %) | `crystal_bow`, `crystal_pickaxe`, `arcane_pie`, `mana_tonic`, `abyssal_crown`, `crystal_crown`, `crystal_robe`, `arcane_staff`, `crystal_staff`, `shaman_staff`, `blessed_forge_scroll`, `crystal_hammer`, `arcane_dust`, `crystal_leggings`, `crystal_treads`, `amberroot_staff` |
+| `matriarch_gland` | 5 | 400 | mire_matriarch | merchant (35 %) | `enchant_scroll_ancient`, `stormscale_mantle` |
 | `moth_dust` | 1 | 7 | bloom_moth | merchant (35 %) | `enchant_scroll_minor`, `silk_bandage`, `mothwing_pendant`, `crystal_leggings`, `crystal_treads` |
 | `orc_tusk` | 2 | 15 | orc, orc_warlord | merchant (35 %) | `orc_war_helm`, `shaman_staff` |
 | `panther_claw` | 3 | 32 | shade_panther | merchant (35 %) | `shadeclaw_ring`, `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots`, `heartwood_longbow` |
 | `plant_fiber` | 0 | 1 | slime | general (30 %) | `rope`, `cloth`, `wood_sword` |
+| `rootwarden_heart` | 5 | 400 | elder_rootwarden | general (30 %) | `abyssal_crown`, `stormcaller_bow` |
 | `rope` | 0 | 4 | skeleton | general (30 %) | `wood_axe`, `stone_pickaxe`, `hunting_bow`, `bone_bow`, `leather_boots`, `crystal_bow`, `wood_pickaxe`, `stone_axe`, `wood_hammer` |
-| `rough_gem` | 3 | 150 | blood_monster, bloom_moth, bog_lurker, cinder_salamander, crab, crimson_overlord, death_knight, demon, dune_scorpion, eel, glacial_titan, golem, jelly, leviathan, moss_warden, orc, orc_warlord, piranha_slime, rich_ore_vein, shade_panther, skeleton, slime, slime_king, storm_harpy, wraith | ore_broker (35 %) | `blood_amulet`, `abyssal_crown`, `crystal_crown`, `crystal_robe`, `crystal_staff`, `blessed_forge_scroll`, `enchant_scroll_greater`, `reroll_scroll`, `carapace_signet`, `cinderheart_amulet`, `stormeye_pendant`, `crystal_leggings`, `crystal_treads`, `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots`, `chitin_warhelm`, `chitin_cuirass`, `chitin_greaves`, `chitin_sabatons`, `stormscale_circlet`, `stormscale_mantle`, `stormscale_legguards`, `stormscale_striders`, `chitin_war_axe`, `heartwood_longbow`, `amberroot_staff`, `stormscale_scepter` |
+| `rough_gem` | 3 | 150 | blood_monster, bloom_moth, bog_lurker, cinder_salamander, crab, crimson_overlord, death_knight, demon, dune_scorpion, eel, elder_rootwarden, glacial_titan, golem, jelly, leviathan, mire_matriarch, moss_warden, orc, orc_warlord, piranha_slime, rich_ore_vein, shade_panther, skeleton, slime, slime_king, storm_harpy, tempest_roc, wraith | ore_broker (35 %) | `blood_amulet`, `abyssal_crown`, `crystal_crown`, `crystal_robe`, `crystal_staff`, `blessed_forge_scroll`, `enchant_scroll_greater`, `reroll_scroll`, `carapace_signet`, `cinderheart_amulet`, `stormeye_pendant`, `crystal_leggings`, `crystal_treads`, `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots`, `chitin_warhelm`, `chitin_cuirass`, `chitin_greaves`, `chitin_sabatons`, `stormscale_circlet`, `stormscale_mantle`, `stormscale_legguards`, `stormscale_striders`, `chitin_war_axe`, `heartwood_longbow`, `amberroot_staff`, `stormscale_scepter` |
 | `salamander_scale` | 4 | 50 | cinder_salamander | merchant (35 %) | `stormscale_circlet`, `stormscale_mantle`, `stormscale_legguards`, `stormscale_striders`, `emberite_saber`, `stormscale_scepter` |
 | `scorpion_venom` | 2 | 24 | dune_scorpion | merchant (35 %) | `reroll_scroll`, `venom_draught`, `venomfang_ring`, `chitin_warhelm`, `chitin_cuirass`, `chitin_greaves`, `chitin_sabatons`, `chitin_war_axe` |
 | `shade_pelt` | 3 | 24 | shade_panther | merchant (35 %) | `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots` |
@@ -230,7 +232,8 @@ furnace. Enchanting scrolls are spent by the enchanter ([ADR-052](adr/ADR-052-en
 | `slime_gel` | 0 | 3 | piranha_slime, slime, slime_king | merchant (35 %) | `slime_jelly_preserve`, `small_health_potion` |
 | `stone_chunk` | 0 | 1 | crab, golem | ore_broker (35 %) | `stone_brick`, `stone_pickaxe`, `stone_axe` |
 | `stone_core` | 2 | 55 | golem | merchant (35 %) | `abyssal_crown`, `crystal_crown`, `crystal_robe`, `crystal_staff`, `crystal_hammer`, `carapace_signet`, `crystal_leggings`, `crystal_treads`, `chitin_warhelm`, `chitin_cuirass`, `chitin_greaves`, `chitin_sabatons`, `chitin_war_axe` |
-| `storm_feather` | 4 | 40 | storm_harpy | merchant (35 %) | `enchant_scroll_greater`, `stormeye_pendant`, `stormscale_circlet`, `stormscale_mantle`, `stormscale_legguards`, `stormscale_striders`, `tempest_cleaver`, `stormcaller_bow` |
-| `swamp_toxin` | 2 | 22 | bog_lurker | merchant (35 %) | `venom_draught`, `shadeclaw_ring`, `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots` |
+| `storm_feather` | 4 | 40 | storm_harpy, tempest_roc | merchant (35 %) | `enchant_scroll_greater`, `stormeye_pendant`, `stormscale_circlet`, `stormscale_mantle`, `stormscale_legguards`, `stormscale_striders`, `tempest_cleaver`, `stormcaller_bow` |
+| `swamp_toxin` | 2 | 22 | bog_lurker, mire_matriarch | merchant (35 %) | `venom_draught`, `shadeclaw_ring`, `wildhide_hood`, `wildhide_jerkin`, `wildhide_leggings`, `wildhide_boots` |
+| `tempest_plume` | 5 | 420 | tempest_roc | merchant (35 %) | `enchant_scroll_ancient`, `stormscale_circlet`, `tempest_cleaver` |
 | `wolf_fang` | 1 | 12 | wolf | merchant (35 %) | `hunting_bow`, `bone_bow`, `iron_helmet`, `iron_chestplate`, `iron_leggings`, `iron_boots`, `venomfang_ring` |
 | `wolf_pelt` | 1 | 9 | wolf | merchant (35 %) | `leather_boots`, `wolf_leather` |
