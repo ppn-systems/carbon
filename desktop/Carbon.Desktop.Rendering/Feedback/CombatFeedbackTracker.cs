@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Maps.Props;
 
 namespace Carbon.Desktop.Rendering.Feedback;
@@ -32,6 +33,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     private readonly List<ulong> _ghostRemoveScratch = new(16);
     private readonly DebrisParticleSystem _debris = new();
     private readonly StatusLevelLabels _levels = new();
+    private readonly VitalsDisplayState _vitals = new();
     private ulong _engagedTargetId;
     private float _engagedTargetTimer;
 
@@ -42,7 +44,10 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     internal int LiveParticleCount => _debris.LiveParticleCount;
 
     /// <summary>Gets the smoothed ghost-damage HP ratio (<c>[0..1]</c>) for the local player.</summary>
-    public float LocalGhostHpRatio { get; private set; } = 1f;
+    public float LocalGhostHpRatio => _vitals.HpGhost;
+
+    /// <summary>Gets the eased vitals meter fills and ghost trails, stepped once per frame in <see cref="Update"/>.</summary>
+    internal VitalsDisplayState Vitals => _vitals;
 
     /// <summary>Drains feedback events from <paramref name="combat"/> and advances particles, timers, and ghost HP trails.</summary>
     public void Update(IWorldReadModel combat, IWorldTerrainView terrain, float frameDt, float animTime, Vector2? aimedWorldPos)
@@ -55,10 +60,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
             _engagedTargetTimer = MathF.Max(0f, _engagedTargetTimer - frameDt);
         }
 
-        float localRatio = combat.LocalPlayerMaxHealth > 0f
-            ? Math.Clamp(combat.LocalPlayerHealth / combat.LocalPlayerMaxHealth, 0f, 1f)
-            : 1f;
-        this.LocalGhostHpRatio = StepGhostRatio(this.LocalGhostHpRatio, localRatio, frameDt);
+        _vitals.Step(VitalsRatios.From(combat), frameDt);
 
         _propImpactScratch.Clear();
         combat.DrainPropImpactEvents(_propImpactScratch);
@@ -300,7 +302,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
                     }
                 }
 
-                _entityGhostRatios[r.NetworkId] = StepGhostRatio(ghost, actual, frameDt);
+                _entityGhostRatios[r.NetworkId] = MeterSmoothing.StepGhostRatio(ghost, actual, frameDt);
             }
 
             if (aimedWorldPos.HasValue && r.Kind == EntityKind.Monster && Vector2.DistanceSquared(r.Position, aimedWorldPos.Value) < 42f * 42f)
@@ -336,16 +338,6 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
                 _ = _entityGhostRatios.Remove(_ghostRemoveScratch[i]);
             }
         }
-    }
-
-    private static float StepGhostRatio(float ghost, float actual, float dt)
-    {
-        if (actual >= ghost)
-        {
-            return actual;
-        }
-
-        return MathF.Max(actual, ghost - (0.55f * dt));
     }
 
     // The local hero's own swing hit this prop: they are swinging and the tile is within the server's tool reach.
