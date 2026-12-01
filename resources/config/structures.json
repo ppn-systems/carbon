@@ -225,13 +225,42 @@
           "qty": 10
         },
         {
-          "item": "iron_ore",
-          "qty": 6
+          "item": "iron_ingot",
+          "qty": 3
         }
       ],
       "work": 300,
       "hitPoints": 350,
       "toolTier": 2,
+      "affordance": "Medium",
+      "size": [
+        1,
+        1
+      ],
+      "interactionOffset": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "furnace",
+      "type": "Furnace",
+      "category": "Station",
+      "material": "Stone",
+      "minifiable": true,
+      "cost": [
+        {
+          "item": "stone_brick",
+          "qty": 10
+        },
+        {
+          "item": "stone_chunk",
+          "qty": 6
+        }
+      ],
+      "work": 220,
+      "hitPoints": 300,
+      "toolTier": 1,
       "affordance": "Medium",
       "size": [
         1,

@@ -32,4 +32,13 @@ public sealed record RecipeDefinition
 
     /// <summary>Gets the produced outputs; the first entry is the primary output.</summary>
     public IReadOnlyList<RecipeItemAmount> Outputs { get; set; } = [];
+
+    /// <summary>Gets the seconds one smelt takes; furnace recipes only (ADR-053).</summary>
+    public float SmeltSeconds { get; set; }
+
+    /// <summary>Gets the fuel one smelt burns, in smelts of fuel; furnace recipes only (ADR-053).</summary>
+    public int FuelSmelts { get; set; } = 1;
+
+    /// <summary>Gets the flux one smelt also takes from the fuel slot (coal for steel); furnace recipes only (ADR-053).</summary>
+    public RecipeItemAmount? Flux { get; set; }
 }

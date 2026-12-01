@@ -6,6 +6,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
@@ -13,11 +14,11 @@ using Carbon.Maps.Props;
 namespace Carbon.Maps.Streaming;
 
 /// <summary>
-/// Deterministic binary v7 codec for <see cref="ChunkDelta"/> persistence and replication.
+/// Deterministic binary v8 codec for <see cref="ChunkDelta"/> persistence and replication.
 /// </summary>
 internal static class ChunkDeltaCodec
 {
-    private const byte FormatVersion = 7;
+    private const byte FormatVersion = 8;
     private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
     private const int TileSize = 2 + 1 + 4 + 4 + 4 + 1 + 1 + 1;
     private const int PropSize = 2 + 1 + 4 + 4 + 1 + 4 + 2;
@@ -25,6 +26,7 @@ internal static class ChunkDeltaCodec
     private const int SiteBaseSize = 2 + 1 + 1 + 1 + 1 + 1 + 8 + 4 + 1;
     private const int RecordSize = 2 + 8 + 1 + 1 + 1 + 1;
     private const int PlantedSize = 2 + 1;
+    private const int FurnaceSize = 2 + (6 * 2) + (3 * 2) + 1;
 
     public static byte[] Serialize(ChunkDelta delta, ulong currentTick)
     {
@@ -43,7 +45,8 @@ internal static class ChunkDeltaCodec
             2 + siteBytes +
             2 + (delta.StructureRecords.Count * RecordSize) +
             2 + (delta.PlantedProps.Count * PlantedSize) +
-            2 + (delta.NoRoofTiles.Count * 2);
+            2 + (delta.NoRoofTiles.Count * 2) +
+            2 + (delta.RawFurnaces.Count * FurnaceSize);
 
         byte[] buffer = new byte[totalSize];
         Span<byte> span = buffer;
@@ -63,7 +66,7 @@ internal static class ChunkDeltaCodec
                         delta.RawSites.Count,
                         Math.Max(
                             delta.RawRecords.Count,
-                            Math.Max(delta.RawPlanted.Count, delta.RawNoRoof.Count))))));
+                            Math.Max(delta.RawPlanted.Count, Math.Max(delta.RawNoRoof.Count, delta.RawFurnaces.Count)))))));
         int[]? keyBuffer = maxKeys > 0 ? ArrayPool<int>.Shared.Rent(maxKeys) : null;
         try
         {
@@ -74,7 +77,8 @@ internal static class ChunkDeltaCodec
             o = WriteSites(delta, span, o, keyBuffer);
             o = WriteRecords(delta, span, o, keyBuffer);
             o = WritePlanted(delta, span, o, keyBuffer);
-            _ = WriteNoRoof(delta, span, o, keyBuffer);
+            o = WriteNoRoof(delta, span, o, keyBuffer);
+            _ = WriteFurnaces(delta, span, o, keyBuffer);
             return buffer;
         }
         finally
@@ -108,7 +112,8 @@ internal static class ChunkDeltaCodec
         o = ReadSites(delta, data, o);
         o = ReadRecords(delta, data, o);
         o = ReadPlanted(delta, data, o);
-        _ = ReadNoRoof(delta, data, o);
+        o = ReadNoRoof(delta, data, o);
+        _ = ReadFurnaces(delta, data, o);
 
         delta.RestoreRevision(revision);
         return delta;
@@ -267,6 +272,58 @@ internal static class ChunkDeltaCodec
         {
             BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
             o += 2;
+        }
+
+        return o;
+    }
+
+    private static int WriteFurnaces(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
+    {
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawFurnaces, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
+        o += 2;
+        foreach (int key in keys)
+        {
+            FurnaceState f = delta.RawFurnaces[key];
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            BinaryPrimitives.WriteUInt16LittleEndian(span[(o + 2)..], f.InputItemId);
+            BinaryPrimitives.WriteUInt16LittleEndian(span[(o + 4)..], f.InputCount);
+            BinaryPrimitives.WriteUInt16LittleEndian(span[(o + 6)..], f.FuelItemId);
+            BinaryPrimitives.WriteUInt16LittleEndian(span[(o + 8)..], f.FuelCount);
+            BinaryPrimitives.WriteUInt16LittleEndian(span[(o + 10)..], f.OutputItemId);
+            BinaryPrimitives.WriteUInt16LittleEndian(span[(o + 12)..], f.OutputCount);
+            BinaryPrimitives.WriteUInt16LittleEndian(span[(o + 14)..], f.FuelCharge);
+            BinaryPrimitives.WriteUInt16LittleEndian(span[(o + 16)..], f.FuelChargeMax);
+            BinaryPrimitives.WriteUInt16LittleEndian(span[(o + 18)..], f.ProgressTicks);
+            span[o + 20] = f.IsSmelting ? (byte)1 : (byte)0;
+            o += FurnaceSize;
+        }
+
+        return o;
+    }
+
+    private static int ReadFurnaces(ChunkDelta delta, ReadOnlySpan<byte> data, int o)
+    {
+        Require(data, o + 2);
+        int furnaces = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        Require(data, o + (furnaces * FurnaceSize));
+        for (int i = 0; i < furnaces; i++, o += FurnaceSize)
+        {
+            ReadOnlySpan<byte> e = data[o..];
+            delta.RawFurnaces[ReadIndex(e)] = new FurnaceState
+            {
+                InputItemId = BinaryPrimitives.ReadUInt16LittleEndian(e[2..]),
+                InputCount = BinaryPrimitives.ReadUInt16LittleEndian(e[4..]),
+                FuelItemId = BinaryPrimitives.ReadUInt16LittleEndian(e[6..]),
+                FuelCount = BinaryPrimitives.ReadUInt16LittleEndian(e[8..]),
+                OutputItemId = BinaryPrimitives.ReadUInt16LittleEndian(e[10..]),
+                OutputCount = BinaryPrimitives.ReadUInt16LittleEndian(e[12..]),
+                FuelCharge = BinaryPrimitives.ReadUInt16LittleEndian(e[14..]),
+                FuelChargeMax = BinaryPrimitives.ReadUInt16LittleEndian(e[16..]),
+                ProgressTicks = BinaryPrimitives.ReadUInt16LittleEndian(e[18..]),
+                IsSmelting = e[20] != 0,
+            };
         }
 
         return o;

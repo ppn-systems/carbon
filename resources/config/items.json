@@ -118,7 +118,7 @@
         "ore",
         "golem"
       ],
-      "actionHint": "Material | Craft Iron Sword & Crystal Pick [C]"
+      "actionHint": "Ore | Smelt at a Furnace (10s)"
     },
     {
       "id": 7,
@@ -175,7 +175,7 @@
       "baseDamage": 24.0,
       "floraHarvestDamage": 60.0,
       "mineralHarvestDamage": 95.0,
-      "actionHint": "Tier 3 Pick | Mine All Crystal/Gold (95 dmg)",
+      "actionHint": "Tier 3 Pick | Mine Gold & Silverthorn (95 dmg)",
       "capabilities": "MineMineral"
     },
     {
@@ -672,7 +672,8 @@
       "vendorBuyable": false,
       "tags": [
         "ore"
-      ]
+      ],
+      "actionHint": "Ore | Smelt at a Furnace (6s)"
     },
     {
       "id": 103,
@@ -718,7 +719,8 @@
       "tags": [
         "ore",
         "demon"
-      ]
+      ],
+      "actionHint": "Fuel | Burns for 8 smelts; Flux for Steel"
     },
     {
       "id": 106,
@@ -2006,6 +2008,210 @@
         "beast",
         "harpy"
       ]
+    },
+    {
+      "id": 247,
+      "code": "steel_ingot",
+      "name": "Steel Ingot",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 28,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "metal"
+      ],
+      "actionHint": "Material | Forge Tier 3 Gear at the Anvil"
+    },
+    {
+      "id": 248,
+      "code": "silverthorn_ore",
+      "name": "Silverthorn Ore",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 99,
+      "basePrice": 14,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "ore"
+      ],
+      "actionHint": "Ore | Smelt at a Furnace (14s)"
+    },
+    {
+      "id": 249,
+      "code": "silverthorn_ingot",
+      "name": "Silverthorn Ingot",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 99,
+      "basePrice": 32,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "metal"
+      ],
+      "actionHint": "Material | Forge Tier 4 Gear at the Anvil"
+    },
+    {
+      "id": 250,
+      "code": "emberite_ore",
+      "name": "Emberite Ore",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 5,
+      "maxStack": 99,
+      "basePrice": 24,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "ore"
+      ],
+      "actionHint": "Ore | Smelt at a Furnace (18s)"
+    },
+    {
+      "id": 251,
+      "code": "emberite_ingot",
+      "name": "Emberite Ingot",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 99,
+      "basePrice": 66,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "metal"
+      ],
+      "actionHint": "Material | Forge Tier 5 Gear at the Anvil"
+    },
+    {
+      "id": 252,
+      "code": "starfall_ore",
+      "name": "Starfall Ore",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 6,
+      "maxStack": 99,
+      "basePrice": 45,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "ore"
+      ],
+      "actionHint": "Ore | Smelt at a Furnace (24s)"
+    },
+    {
+      "id": 253,
+      "code": "starfall_ingot",
+      "name": "Starfall Ingot",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 99,
+      "basePrice": 120,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "metal"
+      ],
+      "actionHint": "Material | Forge Tier 6 Gear at the Anvil"
+    },
+    {
+      "id": 254,
+      "code": "gold_ore",
+      "name": "Gold Ore",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 20,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "ore"
+      ],
+      "actionHint": "Ore | Smelt at a Furnace (8s)"
+    },
+    {
+      "id": 255,
+      "code": "gold_ingot",
+      "name": "Gold Ingot",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 55,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "metal"
+      ],
+      "actionHint": "Material | Jewellery & Accessories"
+    },
+    {
+      "id": 256,
+      "code": "charcoal",
+      "name": "Charcoal",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 5,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "fuel"
+      ],
+      "actionHint": "Fuel | Burns for 6 smelts in a Furnace"
+    },
+    {
+      "id": 257,
+      "code": "silverthorn_pickaxe",
+      "name": "Silverthorn Pickaxe",
+      "category": "tool",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 1,
+      "basePrice": 260,
+      "maxDurability": 320,
+      "vendorBuyable": false,
+      "tags": [
+        "tool"
+      ],
+      "equipSlot": "Tool",
+      "harvestTier": 4,
+      "baseDamage": 28.0,
+      "floraHarvestDamage": 64.0,
+      "mineralHarvestDamage": 120.0,
+      "actionHint": "Tier 4 Pick | Mine Emberite Veins (120 dmg)",
+      "capabilities": "MineMineral"
+    },
+    {
+      "id": 258,
+      "code": "emberite_pickaxe",
+      "name": "Emberite Pickaxe",
+      "category": "tool",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 1,
+      "basePrice": 420,
+      "maxDurability": 400,
+      "vendorBuyable": false,
+      "tags": [
+        "tool"
+      ],
+      "equipSlot": "Tool",
+      "harvestTier": 5,
+      "baseDamage": 32.0,
+      "floraHarvestDamage": 70.0,
+      "mineralHarvestDamage": 150.0,
+      "actionHint": "Tier 5 Pick | Mine Starfall Veins (150 dmg)",
+      "capabilities": "MineMineral"
     }
   ]
 }

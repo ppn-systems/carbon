@@ -69,6 +69,18 @@
       "stationTier": 3,
       "materials": [ { "item": "iron_ingot", "qty": 2 }, { "item": "demon_ember", "qty": 1 } ],
       "items": [ "demon_cleaver", "ember_blade", "abyssal_crown" ]
+    },
+    {
+      "id": "silverthorn",
+      "stationTier": 3,
+      "materials": [ { "item": "silverthorn_ingot", "qty": 2 } ],
+      "items": [ "silverthorn_pickaxe" ]
+    },
+    {
+      "id": "emberite",
+      "stationTier": 3,
+      "materials": [ { "item": "emberite_ingot", "qty": 2 } ],
+      "items": [ "emberite_pickaxe" ]
     }
   ]
 }

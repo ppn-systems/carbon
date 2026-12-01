@@ -12,7 +12,8 @@
       "acceptTags": [
         "ore",
         "stone",
-        "crystal"
+        "crystal",
+        "fuel"
       ],
       "entries": [
         {
@@ -68,6 +69,24 @@
           "weight": 1,
           "min": 1,
           "max": 1
+        },
+        {
+          "item": "charcoal",
+          "weight": 3,
+          "min": 6,
+          "max": 20
+        },
+        {
+          "item": "gold_ore",
+          "weight": 1,
+          "min": 1,
+          "max": 4
+        },
+        {
+          "item": "silverthorn_ore",
+          "weight": 1,
+          "min": 1,
+          "max": 4
         }
       ]
     },
@@ -250,6 +269,12 @@
           "weight": 2,
           "min": 1,
           "max": 2
+        },
+        {
+          "item": "steel_ingot",
+          "weight": 2,
+          "min": 1,
+          "max": 4
         }
       ]
     },

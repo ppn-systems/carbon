@@ -165,6 +165,13 @@ internal sealed class PropHarvestService
             {
                 Vector2 propDropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
                 _groundLoot.Spawn(propDropPos, in drop);
+                ulong tick = _currentTick();
+                DeterministicRandom bonusRandom = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.VeinBonus, tick, ((ulong)(uint)tileX << 32) | (uint)tileY);
+                ItemSlot bonus = PropHarvestCatalog.ResolveBonusDrop(rules, updated.Type, bonusRandom.NextFloat());
+                if (!bonus.IsEmpty)
+                {
+                    _groundLoot.Spawn(propDropPos + new Vector2(6f, 4f), in bonus);
+                }
             }
 
             _grantHarvestExperience(state, propXp > 0U ? propXp : 15U);
