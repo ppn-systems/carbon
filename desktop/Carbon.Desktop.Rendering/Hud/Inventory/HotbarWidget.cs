@@ -35,6 +35,15 @@ internal sealed class HotbarWidget
     /// <summary>Item icon size in a hotbar slot: icons cover at least 65% of the slot edge.</summary>
     internal const float IconSize = 42f;
 
+    /// <summary>Icon centre height as a share of the slot edge.</summary>
+    internal const float IconCenterShare = 0.46f;
+
+    /// <summary>Thickness of the wear (durability) bar, which runs along the slot's bottom edge below the icon.</summary>
+    internal const float WearBarHeight = 2f;
+
+    private const float WearBarInset = 8f;
+    private const float WearBarBottomMargin = 2f;
+
     private const float Gap = 5f;
     private const float TotalWidth = (SlotCount * SlotSize) + ((SlotCount - 1) * Gap); // 526px
 
@@ -113,6 +122,16 @@ internal sealed class HotbarWidget
         return false;
     }
 
+    /// <summary>Gets the durability bar of the slot whose top-left corner is (<paramref name="slotX"/>, <paramref name="slotY"/>).</summary>
+    /// <param name="slotX">Slot left edge.</param>
+    /// <param name="slotY">Slot top edge.</param>
+    /// <returns>The bar rectangle, inside the slot and below the icon.</returns>
+    internal static RectangleF DurabilityBarRect(float slotX, float slotY) => new(
+        slotX + WearBarInset,
+        slotY + SlotSize - WearBarBottomMargin - WearBarHeight,
+        SlotSize - (2f * WearBarInset),
+        WearBarHeight);
+
     public int DrawGeometry(
         GeometryBatch batch,
         IWorldCombatView combat,
@@ -163,10 +182,10 @@ internal sealed class HotbarWidget
                 CompiledItemVectorArt? itemArt = null;
                 if (art is not null && art.TryGetItem(item.ItemId, out itemArt))
                 {
-                    ItemTierBackdrop.Draw(batch, itemArt, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.46f)), SlotSize);
+                    ItemTierBackdrop.Draw(batch, itemArt, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * IconCenterShare)), SlotSize);
                 }
 
-                Vector2 iconCenter = new(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.46f));
+                Vector2 iconCenter = new(sx + (SlotSize * 0.5f), sy + (SlotSize * IconCenterShare));
                 if (itemArt is not null)
                 {
                     EnchantGlow glow = inventory.Items.Rules.Enchantments.GetGlow(item.Enchantments);
@@ -180,8 +199,9 @@ internal sealed class HotbarWidget
                     float effMaxDur = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(inventory.Items.Rules, archetype, tierLevel));
                     float frac = Math.Clamp(item.Durability / effMaxDur, 0f, 1f);
                     ColorRgba durColor = DurabilityBarStyle.GetFill(inventory.Items.Rules.Repair, item.Durability, effMaxDur);
-                    batch.FillRectangle(new RectangleF(sx + 6f, sy + SlotSize - 7f, SlotSize - 12f, 3f), new ColorRgba(8, 10, 14, 240));
-                    batch.FillRectangle(new RectangleF(sx + 6f, sy + SlotSize - 7f, MathF.Max(1f, (SlotSize - 12f) * frac), 3f), durColor);
+                    RectangleF bar = DurabilityBarRect(sx, sy);
+                    batch.FillRectangle(in bar, new ColorRgba(8, 10, 14, 240));
+                    batch.FillRectangle(new RectangleF(bar.X, bar.Y, MathF.Max(1f, MathF.Round(bar.Width * frac)), bar.Height), durColor);
                 }
             }
         }
