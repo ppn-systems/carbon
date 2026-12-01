@@ -79,6 +79,35 @@ public sealed class PixelArtModeTests
         }
     }
 
+    [Theory]
+    [InlineData(3, 1.95f)]
+    [InlineData(2, 0.75f)]
+    [InlineData(6, 4f)]
+    public void MinLineWidth_PixelMode_IsOneLowResPixelInWorldUnits(int pixelScale, float zoom) =>
+        PixelArtPolicy.MinLineWorldWidth(pixelScale, zoom).Should().BeApproximately(pixelScale / zoom, 1e-6f);
+
+    [Fact]
+    public void PixelLineFloor_RaisesThinStrokesOnlyWhileActive()
+    {
+        float thin = 0.2f;
+        PixelLineFloor.Clamp(thin).Should().Be(thin, "no floor outside the world pass");
+
+        using (PixelLineFloor.Enter(1.5f))
+        {
+            PixelLineFloor.Clamp(thin).Should().Be(1.5f, "thin strokes rise to one low-res pixel");
+            PixelLineFloor.Clamp(2f).Should().Be(2f, "thick strokes are untouched");
+        }
+
+        PixelLineFloor.Clamp(thin).Should().Be(thin, "the floor is restored on dispose");
+    }
+
+    [Theory]
+    [InlineData(1920, 1080, 3, 640, 360)]
+    [InlineData(1366, 768, 2, 683, 384)]
+    [InlineData(1280, 720, 1, 1280, 720)]
+    public void SceneSize_DividesViewportByScale(int viewportWidth, int viewportHeight, int pixelScale, int width, int height) =>
+        PixelArtPolicy.SceneSize(viewportWidth, viewportHeight, pixelScale).Should().Be((width, height));
+
     private static void AssertWholeMultiple(float value, int step)
     {
         float remainder = value - (MathF.Round(value / step) * step);

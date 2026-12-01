@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
@@ -597,10 +598,10 @@ public static class VectorRigRenderer
                 {
                     Vector2 a = Transform(s.P0, bonePivot, in bone, origin, sx, sy, cosBone, sinBone);
                     Vector2 b = Transform(s.P1, bonePivot, in bone, origin, sx, sy, cosBone, sinBone);
-                    float w = s.Thickness * MathF.Abs(sx);
+                    float w = PixelLineFloor.Clamp(s.Thickness * MathF.Abs(sx));
                     if (s.HasOutline)
                     {
-                        float ow = w + (s.OutlineThickness * MathF.Abs(sx) * 1.4f);
+                        float ow = PixelLineFloor.Clamp(w + (s.OutlineThickness * MathF.Abs(sx) * 1.4f));
                         batch.DrawLine(a, b, outline, ow);
                         batch.FillCircle(a, ow * 0.5f, outline, 10);
                         batch.FillCircle(b, ow * 0.5f, outline, 10);
@@ -616,7 +617,7 @@ public static class VectorRigRenderer
                 {
                     Vector2 a = Transform(s.P0, bonePivot, in bone, origin, sx, sy, cosBone, sinBone);
                     Vector2 b = Transform(s.P1, bonePivot, in bone, origin, sx, sy, cosBone, sinBone);
-                    batch.DrawLine(a, b, fill, MathF.Max(1f, s.Thickness * MathF.Abs(sx)));
+                    batch.DrawLine(a, b, fill, PixelLineFloor.Clamp(MathF.Max(1f, s.Thickness * MathF.Abs(sx))));
                     break;
                 }
 
@@ -624,7 +625,7 @@ public static class VectorRigRenderer
                 {
                     Vector2 c = Transform(s.P0, bonePivot, in bone, origin, sx, sy, cosBone, sinBone);
                     float r = s.P1.X * MathF.Abs(sx);
-                    batch.DrawCircle(c, r, fill, 16, MathF.Max(1f, s.Thickness * MathF.Abs(sx)));
+                    batch.DrawCircle(c, r, fill, 16, PixelLineFloor.Clamp(MathF.Max(1f, s.Thickness * MathF.Abs(sx))));
                     break;
                 }
 
@@ -770,7 +771,7 @@ public static class VectorRigRenderer
         batch.FillConvexPolygon(pts, fill);
         if (hasOutline)
         {
-            float stroke = MathF.Max(1f, s.OutlineThickness * MathF.Abs(sx));
+            float stroke = PixelLineFloor.Clamp(MathF.Max(1f, s.OutlineThickness * MathF.Abs(sx)));
             for (int i = 0; i < pts.Length; i++)
             {
                 batch.DrawLine(pts[i], pts[(i + 1) % pts.Length], outline, stroke);

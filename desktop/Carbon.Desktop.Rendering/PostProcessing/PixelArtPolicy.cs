@@ -64,4 +64,21 @@ public static class PixelArtPolicy
     /// <param name="choice">The scale (<see langword="null"/> = auto).</param>
     /// <returns><c>auto</c>, <c>2</c>, <c>3</c> or <c>4</c>.</returns>
     public static string ToSettingValue(int? choice) => choice is { } scale ? scale.ToString(System.Globalization.CultureInfo.InvariantCulture) : "auto";
+
+    /// <summary>Gets the size of the low-resolution scene target for a viewport: each side divided by the scale, at least 1.</summary>
+    /// <param name="viewportWidth">Viewport width in pixels.</param>
+    /// <param name="viewportHeight">Viewport height in pixels.</param>
+    /// <param name="pixelScale">The integer down-scale (1 = full resolution).</param>
+    /// <returns>The target width and height in pixels.</returns>
+    public static (int Width, int Height) SceneSize(int viewportWidth, int viewportHeight, int pixelScale)
+    {
+        int scale = Math.Max(1, pixelScale);
+        return (Math.Max(1, viewportWidth / scale), Math.Max(1, viewportHeight / scale));
+    }
+
+    /// <summary>Gets the minimum stroke width in world units: one low-resolution pixel, <c>scale / zoom</c>.</summary>
+    /// <param name="pixelScale">The integer down-scale.</param>
+    /// <param name="zoom">The camera zoom (full-resolution pixels per world unit).</param>
+    /// <returns>The minimum width in world units, or zero when the zoom is not positive.</returns>
+    public static float MinLineWorldWidth(int pixelScale, float zoom) => zoom > 0f ? pixelScale / zoom : 0f;
 }

@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -536,7 +537,7 @@ internal static class ModularCharacterOverlays
     {
         for (int i = 0; i < pts.Length; i++)
         {
-            batch.DrawLine(pts[i], pts[(i + 1) % pts.Length], outline, stroke);
+            batch.DrawLine(pts[i], pts[(i + 1) % pts.Length], outline, PixelLineFloor.Clamp(stroke));
         }
 
         batch.FillConvexPolygon(pts, ApplyFlash(fill, hitFlash));

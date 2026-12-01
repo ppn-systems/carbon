@@ -254,6 +254,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         cameraRig.Resize(viewportWidth, viewportHeight);
         Vector4 clearColor = new(0.04f, 0.05f, 0.08f, 1.0f);
         int pixelScale = _plan.UsesOffscreenScene ? PixelArtPolicy.Resolve(this.PixelArtMode, this.PixelScaleChoice, viewportHeight) : 1;
+
+        // Pixel-art mode: outlines and strokes in the world pass stay at least one low-res pixel wide (ADR-051).
+        using PixelLineFloor.Scope lineFloor = PixelLineFloor.Enter(pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, cameraRig.Camera.Zoom) : 0f);
         WorldPostPipeline? post = _plan.UsesOffscreenScene ? this.EnsurePostPipeline() : null;
         if (post is not null)
         {
@@ -274,11 +277,13 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         // Screen shake offsets the world view only (HUD and camera follow are untouched); zero when the setting is off.
         Vector2 shake = _impact.CameraOffset(this.Feel);
-        // Pixel-art mode snaps only the view to the low-res grid (ADR-051); the simulation and the culling bounds keep
-        // the true camera position. At scale 1 the offset is zero and the view is unchanged.
+        // The effective view centre is the camera plus the shake; pixel-art mode snaps that centre to the low-res grid
+        // (ADR-051), so shake moves in whole low-res pixels too. The simulation and culling keep the true position.
+        // At scale 1 the snap is the identity and the translation is exactly the shake, as before.
         Vector2 cameraPos = cameraRig.Camera.Position;
-        Vector2 snapOffset = cameraPos - PixelCameraSnap.SnapPosition(cameraPos, cameraRig.Camera.Zoom, pixelScale);
-        Matrix4x4 viewProj = Matrix4x4.CreateTranslation(-shake.X + snapOffset.X, -shake.Y + snapOffset.Y, 0f) * cameraRig.Camera.ViewProjectionMatrix;
+        Vector2 viewCentre = PixelCameraSnap.SnapPosition(cameraPos + shake, cameraRig.Camera.Zoom, pixelScale);
+        Vector2 viewShift = cameraPos - viewCentre;
+        Matrix4x4 viewProj = Matrix4x4.CreateTranslation(viewShift.X, viewShift.Y, 0f) * cameraRig.Camera.ViewProjectionMatrix;
         float tileSize = chunkWorld.TileSize;
 
         // Pass 1: Static cached terrain VBO chunks

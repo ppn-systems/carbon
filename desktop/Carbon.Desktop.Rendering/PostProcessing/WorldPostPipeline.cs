@@ -155,9 +155,8 @@ internal sealed class WorldPostPipeline : IDisposable
     public void BeginScene(in PostPassPlan plan, int viewportWidth, int viewportHeight, int pixelScale, in Vector4 clear)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        (int sceneWidth, int sceneHeight) = PixelArtPolicy.SceneSize(viewportWidth, viewportHeight, pixelScale);
         int scale = Math.Max(1, pixelScale);
-        int sceneWidth = Math.Max(1, viewportWidth / scale);
-        int sceneHeight = Math.Max(1, viewportHeight / scale);
         TextureFilter filter = scale > 1 ? TextureFilter.Nearest : TextureFilter.Linear;
         this.Ensure(ref _scene, (uint)sceneWidth, (uint)sceneHeight, filter);
         (uint lw, uint lh) = plan.LightMapSize(sceneWidth, sceneHeight);
