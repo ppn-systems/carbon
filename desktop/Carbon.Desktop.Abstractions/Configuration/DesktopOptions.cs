@@ -98,6 +98,12 @@ public sealed class DesktopOptions
     public bool TradePreview { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the nearest furnace's window opens once the world is ready (<c>CARBON_OPEN_FURNACE=1</c>;
+    /// screenshot tool, ADR-053). The capture waits for the furnace state to arrive.
+    /// </summary>
+    public bool OpenFurnace { get; init; }
+
+    /// <summary>
     /// Gets or sets the venue at which the scene opens the repair window once in the world (ADR-028;
     /// <c>CARBON_OPEN_REPAIR=blacksmith|station</c>; screenshot tool), or <see cref="RepairVenue.None"/>.
     /// </summary>
@@ -303,6 +309,7 @@ public sealed class DesktopOptions
             AutoExit = string.Equals(get("CARBON_AUTO_EXIT"), "1", StringComparison.Ordinal),
             OpenTrader = string.Equals(get("CARBON_OPEN_TRADER"), "1", StringComparison.Ordinal),
             TradePreview = string.Equals(get("CARBON_TRADE_PREVIEW"), "basket", StringComparison.Ordinal),
+            OpenFurnace = string.Equals(get("CARBON_OPEN_FURNACE"), "1", StringComparison.Ordinal),
             OpenRepair = get("CARBON_OPEN_REPAIR") switch
             {
                 "blacksmith" => RepairVenue.Blacksmith,

@@ -25,4 +25,7 @@ public enum InteractionKind : byte
 
     /// <summary>Board a world portal or Skyhaven airship balloon (ADR-050).</summary>
     Portal = 6,
+
+    /// <summary>Open a furnace window (ADR-053).</summary>
+    Furnace = 7,
 }

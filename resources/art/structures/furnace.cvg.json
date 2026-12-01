@@ -1,0 +1,612 @@
+{
+  "schemaVersion": 2,
+  "structureType": 26,
+  "id": "furnace",
+  "displayName": "Furnace",
+  "palette": {
+    "stone": "#7C7370",
+    "stoneDark": "#4A4340",
+    "stoneShade": "#5C5451",
+    "stoneHi": "#A39893",
+    "cap": "#8E8480",
+    "mortar": "#4A4340",
+    "outline": "#1C1917",
+    "arch": "#3F3936",
+    "mouth": "#120E0C",
+    "grate": "#2E2A28",
+    "ash": "#57504C",
+    "fireOuter": "#EA580C",
+    "fireMid": "#F59E0B",
+    "fireCore": "#FEF08A",
+    "ember": "#FB923C",
+    "glow": "#F9731638"
+  },
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 29.5,
+      "rx": 14,
+      "ry": 2.5,
+      "color": "#00000040"
+    },
+    {
+      "kind": "rect",
+      "x": 20,
+      "y": 0,
+      "w": 7,
+      "h": 8,
+      "color": "$stoneDark",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 19,
+      "y": 0,
+      "w": 9,
+      "h": 2,
+      "color": "$cap",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 7,
+      "w": 26,
+      "h": 22,
+      "color": "$stone",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 8,
+      "w": 24,
+      "h": 3,
+      "color": "$stoneHi"
+    },
+    {
+      "kind": "rect",
+      "x": 24,
+      "y": 11,
+      "w": 4,
+      "h": 17,
+      "color": "$stoneShade"
+    },
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 5,
+      "w": 28,
+      "h": 4,
+      "color": "$cap",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "line",
+      "x": 4,
+      "y": 15,
+      "x2": 28,
+      "y2": 15,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 4,
+      "y": 22,
+      "x2": 28,
+      "y2": 22,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 9,
+      "y": 9,
+      "x2": 9,
+      "y2": 15,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 17,
+      "y": 9,
+      "x2": 17,
+      "y2": 15,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 25,
+      "y": 9,
+      "x2": 25,
+      "y2": 15,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 6,
+      "y": 15,
+      "x2": 6,
+      "y2": 22,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 26,
+      "y": 15,
+      "x2": 26,
+      "y2": 22,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 6,
+      "y": 22,
+      "x2": 6,
+      "y2": 29,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 26,
+      "y": 22,
+      "x2": 26,
+      "y2": 29,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          9,
+          29
+        ],
+        [
+          9,
+          20
+        ],
+        [
+          11,
+          17
+        ],
+        [
+          16,
+          16
+        ],
+        [
+          21,
+          17
+        ],
+        [
+          23,
+          20
+        ],
+        [
+          23,
+          29
+        ]
+      ],
+      "color": "$arch",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          11,
+          28
+        ],
+        [
+          11,
+          21
+        ],
+        [
+          12.5,
+          19
+        ],
+        [
+          16,
+          18.2
+        ],
+        [
+          19.5,
+          19
+        ],
+        [
+          21,
+          21
+        ],
+        [
+          21,
+          28
+        ]
+      ],
+      "color": "$mouth"
+    },
+    {
+      "kind": "line",
+      "x": 11.5,
+      "y": 25,
+      "x2": 20.5,
+      "y2": 25,
+      "thickness": 0.9,
+      "color": "$grate"
+    },
+    {
+      "kind": "line",
+      "x": 14,
+      "y": 21,
+      "x2": 14,
+      "y2": 28,
+      "thickness": 0.9,
+      "color": "$grate"
+    },
+    {
+      "kind": "line",
+      "x": 18,
+      "y": 21,
+      "x2": 18,
+      "y2": 28,
+      "thickness": 0.9,
+      "color": "$grate"
+    },
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 26.5,
+      "w": 8,
+      "h": 1.5,
+      "color": "$ash"
+    }
+  ],
+  "openShapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 29.5,
+      "rx": 14,
+      "ry": 2.5,
+      "color": "#00000040"
+    },
+    {
+      "kind": "rect",
+      "x": 20,
+      "y": 0,
+      "w": 7,
+      "h": 8,
+      "color": "$stoneDark",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 19,
+      "y": 0,
+      "w": 9,
+      "h": 2,
+      "color": "$cap",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 7,
+      "w": 26,
+      "h": 22,
+      "color": "$stone",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 8,
+      "w": 24,
+      "h": 3,
+      "color": "$stoneHi"
+    },
+    {
+      "kind": "rect",
+      "x": 24,
+      "y": 11,
+      "w": 4,
+      "h": 17,
+      "color": "$stoneShade"
+    },
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 5,
+      "w": 28,
+      "h": 4,
+      "color": "$cap",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "line",
+      "x": 4,
+      "y": 15,
+      "x2": 28,
+      "y2": 15,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 4,
+      "y": 22,
+      "x2": 28,
+      "y2": 22,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 9,
+      "y": 9,
+      "x2": 9,
+      "y2": 15,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 17,
+      "y": 9,
+      "x2": 17,
+      "y2": 15,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 25,
+      "y": 9,
+      "x2": 25,
+      "y2": 15,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 6,
+      "y": 15,
+      "x2": 6,
+      "y2": 22,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 26,
+      "y": 15,
+      "x2": 26,
+      "y2": 22,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 6,
+      "y": 22,
+      "x2": 6,
+      "y2": 29,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "line",
+      "x": 26,
+      "y": 22,
+      "x2": 26,
+      "y2": 29,
+      "thickness": 0.8,
+      "color": "$mortar"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          9,
+          29
+        ],
+        [
+          9,
+          20
+        ],
+        [
+          11,
+          17
+        ],
+        [
+          16,
+          16
+        ],
+        [
+          21,
+          17
+        ],
+        [
+          23,
+          20
+        ],
+        [
+          23,
+          29
+        ]
+      ],
+      "color": "$arch",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          11,
+          28
+        ],
+        [
+          11,
+          21
+        ],
+        [
+          12.5,
+          19
+        ],
+        [
+          16,
+          18.2
+        ],
+        [
+          19.5,
+          19
+        ],
+        [
+          21,
+          21
+        ],
+        [
+          21,
+          28
+        ]
+      ],
+      "color": "$fireOuter"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          12.5,
+          28
+        ],
+        [
+          12.5,
+          22
+        ],
+        [
+          14,
+          20.2
+        ],
+        [
+          16,
+          19.6
+        ],
+        [
+          18,
+          20.2
+        ],
+        [
+          19.5,
+          22
+        ],
+        [
+          19.5,
+          28
+        ]
+      ],
+      "color": "$fireMid"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          14,
+          28
+        ],
+        [
+          14,
+          23.5
+        ],
+        [
+          16,
+          21.5
+        ],
+        [
+          18,
+          23.5
+        ],
+        [
+          18,
+          28
+        ]
+      ],
+      "color": "$fireCore"
+    },
+    {
+      "kind": "line",
+      "x": 11.5,
+      "y": 25,
+      "x2": 20.5,
+      "y2": 25,
+      "thickness": 0.9,
+      "color": "$grate"
+    },
+    {
+      "kind": "line",
+      "x": 14,
+      "y": 21,
+      "x2": 14,
+      "y2": 28,
+      "thickness": 0.9,
+      "color": "$grate"
+    },
+    {
+      "kind": "line",
+      "x": 18,
+      "y": 21,
+      "x2": 18,
+      "y2": 28,
+      "thickness": 0.9,
+      "color": "$grate"
+    },
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 26.5,
+      "w": 8,
+      "h": 1.5,
+      "color": "$ember"
+    },
+    {
+      "kind": "rect",
+      "x": 22,
+      "y": 1,
+      "w": 3,
+      "h": 1,
+      "color": "$ember"
+    },
+    {
+      "kind": "rect",
+      "x": 24,
+      "y": -1,
+      "w": 1,
+      "h": 1,
+      "color": "$fireCore"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 30,
+      "rx": 8,
+      "ry": 1.4,
+      "color": "$glow"
+    }
+  ]
+}

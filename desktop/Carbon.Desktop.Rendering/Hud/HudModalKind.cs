@@ -25,4 +25,7 @@ public enum HudModalKind
 
     /// <summary>Expanded world map.</summary>
     WorldMap,
+
+    /// <summary>The furnace window (ADR-053).</summary>
+    Furnace,
 }
