@@ -40,7 +40,7 @@ Every monster material has at least one meaningful use and a trader sell price; 
    - regenerate `docs/screenshots/items_showcase.png` and look at it.
 
 # CONSTRAINTS
-- Must be based on master AFTER prompts #12 and #15 are merged (also verify `RequiredLevel` exists) (verify `boar_tusk` exists in items.json; if not, stop and open an issue).
+- Must be based on master AFTER prompts #12, #15 and #18 (smelting) are merged; tier 4/5/6 metal gear must use silverthorn/emberite/starfall ingots from #18 (also verify `RequiredLevel` exists) (verify `boar_tusk` exists in items.json; if not, stop and open an issue).
 - No wire changes; no new stat fields; no new equipment slots unless already present.
 - Follow `testing-style`, `review-gates`, `carbon-docs-style`. Zero warnings. Never ask; never use send_message/send_later; open an issue if blocked.
 
