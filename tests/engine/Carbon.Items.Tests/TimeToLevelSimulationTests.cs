@@ -48,7 +48,7 @@ public sealed class TimeToLevelSimulationTests
     public void MinutesBetween_WholeCurve_TakesAboutElevenHundredRanklessHours()
     {
         // This model kills only normal-rank monsters; with the rank XP of ADR-048 the whole-game simulation
-        // (tools/balance-sim, docs/balance) measures ~330 h, long enough for every gear tier inside its band (prompt #22).
+        // (tools/balance-sim, docs/balance) measures ~320 h, long enough for every gear tier inside its band (prompt #22).
         float hours = TimeToLevelSimulation.MinutesBetween(1, TimeToLevelSimulation.Config.MaxLevel, TimeToLevelSimulation.Balanced) / 60f;
         hours.Should().BeInRange(920f, 1_380f, "level 1->99 takes ~1,150 rank-less hours of play");
     }

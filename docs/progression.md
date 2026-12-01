@@ -56,7 +56,7 @@ xp   = base × levelDifference(monsterLevel − playerLevel)
 
 `experience.xpToNext` anchors (geometrically interpolated): L1 `14,500`, L10 `114k`, L20 `357k`, L30 `659k`, L50 `2.04M`, L70 `3.31M`, L90 `5.16M`, L98 `5.26M` (prompt #22: each gear band lasts long enough for its kit, `docs/balance`).
 
-`TimeToLevelSimulationTests` kills only normal-rank monsters and enforces ~1,150h for L1→99 in that model: L1→10 (~33h), L10→20 (~42h), L20→30 (~75h), L30→50 (~232h), L50→80 (~448h), L80→99 (~317h), with all builds within 0.6–1.7× of balanced. With the rank XP of ADR-048 (elite or higher ranks pay `eliteMultiplier` and the rank's ×2.2–5), the whole-game simulation (`tools/balance-sim`, `docs/balance`) measures ~330h, with every gear tier's kit complete inside its band.
+`TimeToLevelSimulationTests` kills only normal-rank monsters and enforces ~1,150h for L1→99 in that model: L1→10 (~33h), L10→20 (~42h), L20→30 (~75h), L30→50 (~232h), L50→80 (~448h), L80→99 (~317h), with all builds within 0.6–1.7× of balanced. With the rank XP of ADR-048 (elite or higher ranks pay `eliteMultiplier` and the rank's ×2.2–5), the whole-game simulation (`tools/balance-sim`, `docs/balance`) measures ~320h, with every gear tier's kit complete inside its band.
 
 ## 6. Respec & Wiring
 

@@ -20,7 +20,7 @@ level,monster,biomes,ttk_s,ttd_s,ttk_over_median
 27,rock_golem,DuneDesert RedMesa,5.86,42,1.123
 27,shade_panther,TropicalJungle,5.73,31,1.097
 27,skeleton_archer,BeachSand LushPlains AncientForest DuneDesert RedMesa,2.31,57,0.442
-44,ash_wraith,VolcanicAshland,4.12,59,0.541
+44,ash_wraith,VolcanicAshland,4.12,60,0.541
 44,bog_lurker,MistySwamp,7.25,42,0.951
 44,cinder_salamander,RedMesa VolcanicAshland,15.19,30,1.993
 44,death_knight,AncientForest Savanna MistySwamp TropicalJungle DuneDesert RedMesa FrozenTundra AlpinePeaks VolcanicAshland,7.91,61,1.037
@@ -29,8 +29,8 @@ level,monster,biomes,ttk_s,ttd_s,ttk_over_median
 44,rock_golem,DuneDesert RedMesa,8.38,48,1.1
 44,shade_panther,TropicalJungle,7.62,35,1
 44,storm_harpy,FrozenTundra AlpinePeaks,8.97,39,1.178
-64,cinder_salamander,RedMesa VolcanicAshland,11.13,32,1.031
-64,crimson_demon,DuneDesert RedMesa VolcanicAshland,10.8,33,1
-64,rock_golem,DuneDesert RedMesa,6.25,52,0.579
-64,storm_harpy,FrozenTundra AlpinePeaks,6.36,42,0.589
-87,crimson_demon,DuneDesert RedMesa VolcanicAshland,7.2,37,1
+64,cinder_salamander,RedMesa VolcanicAshland,9.94,33,1.031
+64,crimson_demon,DuneDesert RedMesa VolcanicAshland,9.64,35,1
+64,rock_golem,DuneDesert RedMesa,5.58,54,0.579
+64,storm_harpy,FrozenTundra AlpinePeaks,5.68,44,0.589
+87,crimson_demon,DuneDesert RedMesa VolcanicAshland,5.96,37,1
