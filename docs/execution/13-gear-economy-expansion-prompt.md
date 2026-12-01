@@ -28,6 +28,7 @@ Every monster material has at least one meaningful use and a trader sell price; 
 4. Accessories: add 8 rings/amulets (tiers 2–6) with distinct small bonuses using existing stat fields; enable `Accessory2` only if the slot already exists in contracts/inventory — otherwise keep one slot and do NOT add a wire change.
 5. Consumables: 4 new biome potions/foods using new materials (e.g. resin salve, venom antidote, silk bandage, ember tonic) using existing effect hooks (`food.json`, `status_effects.json`).
 6. Traders: add buy lists for monster materials and sell lists for new consumables in the appropriate villages (`traders.json`), keep the gold economy sub-linear.
+6b. Every new equippable item gets `requiredLevel` from the tier→level table added by prompt #15 (`docs/progression.md`); tier 4 L35, tier 5 L55, tier 6 L75.
 7. Icons for every new item (`resources/art/items/`, ≥ 6 shapes for gear, ≥ 4 for consumables/materials, style per `resources/art/README.md`), catalog entries, en/vi localization.
 8. Docs: update `docs/economy.md` with a gear-tier table (tier → level band → set → key materials) and a "material → uses" table.
 9. Tests:
@@ -39,7 +40,7 @@ Every monster material has at least one meaningful use and a trader sell price; 
    - regenerate `docs/screenshots/items_showcase.png` and look at it.
 
 # CONSTRAINTS
-- Must be based on master AFTER prompt #12 is merged (verify `boar_tusk` exists in items.json; if not, stop and open an issue).
+- Must be based on master AFTER prompts #12 and #15 are merged (also verify `RequiredLevel` exists) (verify `boar_tusk` exists in items.json; if not, stop and open an issue).
 - No wire changes; no new stat fields; no new equipment slots unless already present.
 - Follow `testing-style`, `review-gates`, `carbon-docs-style`. Zero warnings. Never ask; never use send_message/send_later; open an issue if blocked.
 
