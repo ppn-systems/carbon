@@ -27,7 +27,11 @@ namespace Carbon.Desktop.Rendering.Hud.Inventory;
 internal sealed class HotbarWidget
 {
     private const int SlotCount = 9;
-    private const float SlotSize = 54f;
+    internal const float SlotSize = 54f;
+
+    /// <summary>Item icon size in a hotbar slot: icons cover at least 65% of the slot edge.</summary>
+    internal const float IconSize = 42f;
+
     private const float Gap = 5f;
     private const float TotalWidth = (SlotCount * SlotSize) + ((SlotCount - 1) * Gap); // 526px
 
@@ -152,11 +156,17 @@ internal sealed class HotbarWidget
             {
                 RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);
                 byte tierLevel = ItemEnhancementPolicy.GetUpgradeLevel(in item);
+                CompiledItemVectorArt? itemArt = null;
+                if (art is not null && art.TryGetItem(item.ItemId, out itemArt))
+                {
+                    ItemTierBackdrop.Draw(batch, itemArt, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.46f)), SlotSize);
+                }
+
                 EnhancementSlotDecor.DrawFill(batch, in slotRect, tierLevel, 3f);
                 Vector2 iconCenter = new(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.46f));
-                if (art is not null && art.TryGetItem(item.ItemId, out CompiledItemVectorArt? itemArt))
+                if (itemArt is not null)
                 {
-                    VectorRigRenderer.DrawItemIcon(batch, itemArt, iconCenter, targetSize: 34f);
+                    VectorRigRenderer.DrawItemIcon(batch, itemArt, iconCenter, targetSize: IconSize);
                 }
 
                 EnhancementSlotDecor.DrawOverlay(batch, in slotRect, tierLevel, 0.8f, animTime);
