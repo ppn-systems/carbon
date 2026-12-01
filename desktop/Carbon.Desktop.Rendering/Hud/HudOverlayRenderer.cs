@@ -20,6 +20,7 @@ using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
+using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
@@ -659,7 +660,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _playerTargetCount = PlayerTargetWidget.Resolve(world, _state.PlayerTargets, _playerTargets);
 
         _state.StepModalTransition(frameDt);
-        Matrix4x4 screenProj = Matrix4x4.CreateOrthographicOffCenter(0f, windowWidth / _resources.UiScale.Scale, windowHeight / _resources.UiScale.Scale, 0f, -1f, 1f);
+        Matrix4x4 screenProj = ScreenProjection.TopLeft(windowWidth / _resources.UiScale.Scale, windowHeight / _resources.UiScale.Scale);
         _resources.UiSkin.PixelScale = _resources.UiScale.Scale;
         GameFontSet hudFonts = _resources.ActiveHudFontSet;
         BitmapFont hudFont = hudFonts.Ui;

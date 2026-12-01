@@ -10,6 +10,7 @@ using Carbon.Desktop.Menu.Widgets;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching;
+using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -180,7 +181,7 @@ internal abstract class MenuScene : GameScene
         this.ApplyScale(width, height);
         RectangleF card = this.Layout(this.CanvasWidth, this.CanvasHeight);
         this.PanelBounds = card;
-        Matrix4x4 proj = Matrix4x4.CreateOrthographicOffCenter(0f, width / this.UiScale, height / this.UiScale, 0f, -1f, 1f);
+        Matrix4x4 proj = ScreenProjection.TopLeft(width / this.UiScale, height / this.UiScale);
         int canvasWidth = this.CanvasWidth;
         int canvasHeight = this.CanvasHeight;
 
