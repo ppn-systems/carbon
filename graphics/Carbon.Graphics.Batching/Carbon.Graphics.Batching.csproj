@@ -4,6 +4,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Graphics.Batching.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\Carbon.Graphics.OpenGL\Carbon.Graphics.OpenGL.csproj" />
     </ItemGroup>
 </Project>
