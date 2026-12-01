@@ -14,7 +14,7 @@ after a few seconds without activity and comes back when you hover it, when a li
 - **Click a name** for a menu: Whisper, Block.
 - **Offers** (trade, friend and guild invites) show **Accept** and **Decline** under the line.
 
-| Active (typing a whisper) | Idle (faded) |
+| Active (typing on World: diamond fee, red when the balance cannot pay) | Idle (faded) |
 | :---: | :---: |
 | ![Chat panel, active](screenshots/chat_panel_active.png) | ![Chat panel, idle](screenshots/chat_panel_idle.png) |
 
