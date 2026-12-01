@@ -42,6 +42,9 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 public sealed partial class WorldSceneRenderer : IDisposable
 {
+    /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
+    private const int MaxActorFeet = 64;
+
     private readonly IGraphicsDevice _device;
 
     // GPU resources, created on first draw (EnsureGpuResources) so the renderer can be built without a GL context.
@@ -58,6 +61,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly WorldActorRenderer _actors;
     private readonly CombatFeedbackTracker _feedback = new();
     private readonly ImpactPresenter _impact = new();
+    private readonly FoliageTrampleCache _trample = new();
+    private readonly Vector2[] _actorFeet = new Vector2[MaxActorFeet];
+    private int _actorFeetCount;
     private readonly WorldEntityOverlayRenderer _overlays = new();
     private readonly ConstructionOverlayRenderer _construction = new();
     private readonly SpriteVfxLayer _vfxLayer = new();
@@ -362,9 +368,13 @@ public sealed partial class WorldSceneRenderer : IDisposable
             DrawTargetTileHighlight(_geometryBatch, world, chunkWorld, tileSize, aimTileX, aimTileY);
         }
 
-        this.CollectActors(world, minX, maxX, minY, maxY);
+        this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
 
         _actors.DrawJumpDust(_geometryBatch);
+
+        // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
+        bool trample = this.Quality != GraphicsQuality.Low;
+        _trample.BeginFrame(_animTime);
 
         // Pass 3: Strict North-to-South Y-sorted drawing
         _groundSortList.Sort();
@@ -375,7 +385,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
             switch (item.Kind)
             {
                 case GroundItemKind.Prop:
-                    VectorPropRenderer.DrawGround(_geometryBatch, in item.Prop, _art, item.ShakeOffset, item.HitFlash);
+                    float swayX = this.GroundPropSwayX(in item.Prop, tileSize, trample);
+                    VectorPropRenderer.DrawGround(_geometryBatch, in item.Prop, _art, item.ShakeOffset, item.HitFlash, swayX);
                     break;
                 case GroundItemKind.LocalEntity:
                     _actors.DrawLocalEntity(_geometryBatch, world, item.Entity, in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
