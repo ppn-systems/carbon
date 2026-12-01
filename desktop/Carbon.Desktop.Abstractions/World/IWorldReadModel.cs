@@ -20,7 +20,8 @@ public interface IWorldReadModel :
     ICombatEventFeed,
     IWorldInventoryView,
     IWorldEconomyView,
-    IWorldConstructionView
+    IWorldConstructionView,
+    IWorldDyingMonsterView
 {
     /// <inheritdoc/>
     NpcCapabilities INpcCapabilityLookup.GetNpcCapabilities(ushort archetypeId) => NpcCapabilities.None;

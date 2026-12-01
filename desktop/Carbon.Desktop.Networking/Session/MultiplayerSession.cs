@@ -63,6 +63,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     private CompositeSubscription? _udpSubscriptions;
     private SessionState? _resumeState;
     private readonly ConcurrentDictionary<ulong, RemoteEntityState> _remoteEntities = new();
+    private readonly DyingMonsterBuffer _dyingMonsters = new();
     private readonly ChunkDeltaRequests _chunkRequests = new();
     private readonly ConcurrentDictionary<Guid, string> _characterNames = new();
     private readonly RemoteViewBuffer _remoteViewsA = new();
@@ -530,45 +531,7 @@ public sealed partial class MultiplayerSession : IWorldSession
                 double renderTime = Math.Max(0.0, _latestServerTime - InterpolationDelaySeconds);
                 foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _remoteEntities)
                 {
-                    RemoteEntityState s = kvp.Value;
-                    double sampleTime = s.Kind == EntityKind.Projectile ? _latestServerTime : renderTime;
-                    TransformSnapshot sampled = s.Interpolation.Count > 0
-                        ? s.Interpolation.Sample(sampleTime, maxExtrapolationSeconds: 0.1f)
-                        : new TransformSnapshot(0.0, s.Position, s.Velocity);
-                    Vector2 viewPos = s.Interpolation.Count > 0 ? sampled.Position : s.Position;
-                    Vector2 viewVel = s.Interpolation.Count > 0 ? sampled.Velocity : s.Velocity;
-                    float viewJumpHeight = s.Interpolation.Count > 0 ? sampled.JumpHeight : s.JumpHeight;
-
-                    target.Add(new RemoteEntityView(
-                        s.NetworkId,
-                        s.Kind,
-                        s.NameKey is not null && text.TryGet(s.NameKey, out string localizedName) ? localizedName : s.Name,
-                        viewPos,
-                        viewVel,
-                        s.Radius,
-                        s.CurrentHealth,
-                        s.MaxHealth,
-                        s.ArchetypeId,
-                        s.FacingDir,
-                        s.AttackAnimTimer,
-                        s.AttackAnimDuration,
-                        s.HitFlashTimer,
-                        s.EquippedHeadId,
-                        s.EquippedChestId,
-                        s.EquippedLegsId,
-                        s.EquippedFeetId,
-                        s.EquippedWeaponId,
-                        s.Level,
-                        s.LootCount,
-                        s.WeaponUpgradeLevel,
-                        s.ActiveActionKind,
-                        s.BuildAttackView(),
-                        s.LootCurrency,
-                        this.IsLootLockedForLocalPlayer(s),
-                        s.ComboStep,
-                        s.Look,
-                        s.Rank,
-                        viewJumpHeight));
+                    target.Add(this.BuildRemoteView(kvp.Value, text, renderTime));
                 }
 
                 _cachedRemoteViews = target;
@@ -577,6 +540,98 @@ public sealed partial class MultiplayerSession : IWorldSession
                 return _cachedRemoteViews;
             }
         }
+    }
+
+    /// <summary>Advances remote entities by one frame: dying monsters, spawn age and hit-flash decay.</summary>
+    /// <param name="fdt">Frame delta in seconds.</param>
+    internal void AdvanceRemoteEntityPresentation(float fdt)
+    {
+        lock (_worldGate)
+        {
+            _dyingMonsters.Advance(fdt);
+
+            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _remoteEntities)
+            {
+                RemoteEntityState rs = kvp.Value;
+                rs.SpawnAgeSeconds += fdt;
+                if (rs.AttackAnimTimer > 0f)
+                {
+                    rs.AttackAnimTimer = MathF.Max(0f, rs.AttackAnimTimer - fdt);
+                    if (rs.AttackAnimTimer <= 0f)
+                    {
+                        rs.ActiveActionKind = ActionAnimationKind.None;
+                    }
+                }
+
+                if (rs.HitFlashTimer > 0f)
+                {
+                    rs.HitFlashTimer = MathF.Max(0f, rs.HitFlashTimer - fdt);
+                }
+
+                if (rs.LootProtectionRemaining > 0f)
+                {
+                    rs.LootProtectionRemaining = MathF.Max(0f, rs.LootProtectionRemaining - fdt);
+                }
+
+                if (rs.AttackPhase != AttackPhase.None)
+                {
+                    // Advance the announced phase locally; hold the last pose until the next phase packet arrives.
+                    rs.AttackPhaseElapsed = MathF.Min(rs.AttackPhaseDuration, rs.AttackPhaseElapsed + fdt);
+                }
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public int CopyDyingMonstersTo(Span<DyingMonsterView> destination)
+    {
+        lock (_worldGate)
+        {
+            return _dyingMonsters.CopyTo(destination);
+        }
+    }
+
+    private RemoteEntityView BuildRemoteView(RemoteEntityState s, ILocalizer text, double renderTime)
+    {
+        double sampleTime = s.Kind == EntityKind.Projectile ? _latestServerTime : renderTime;
+        TransformSnapshot sampled = s.Interpolation.Count > 0
+            ? s.Interpolation.Sample(sampleTime, maxExtrapolationSeconds: 0.1f)
+            : new TransformSnapshot(0.0, s.Position, s.Velocity);
+        Vector2 viewPos = s.Interpolation.Count > 0 ? sampled.Position : s.Position;
+        Vector2 viewVel = s.Interpolation.Count > 0 ? sampled.Velocity : s.Velocity;
+        float viewJumpHeight = s.Interpolation.Count > 0 ? sampled.JumpHeight : s.JumpHeight;
+
+        return new RemoteEntityView(
+            s.NetworkId,
+            s.Kind,
+            s.NameKey is not null && text.TryGet(s.NameKey, out string localizedName) ? localizedName : s.Name,
+            viewPos,
+            viewVel,
+            s.Radius,
+            s.CurrentHealth,
+            s.MaxHealth,
+            s.ArchetypeId,
+            s.FacingDir,
+            s.AttackAnimTimer,
+            s.AttackAnimDuration,
+            s.HitFlashTimer,
+            s.EquippedHeadId,
+            s.EquippedChestId,
+            s.EquippedLegsId,
+            s.EquippedFeetId,
+            s.EquippedWeaponId,
+            s.Level,
+            s.LootCount,
+            s.WeaponUpgradeLevel,
+            s.ActiveActionKind,
+            s.BuildAttackView(),
+            s.LootCurrency,
+            this.IsLootLockedForLocalPlayer(s),
+            s.ComboStep,
+            s.Look,
+            s.Rank,
+            viewJumpHeight,
+            s.SpawnAgeSeconds);
     }
 
     /// <inheritdoc/>
@@ -773,35 +828,7 @@ public sealed partial class MultiplayerSession : IWorldSession
         lock (_worldGate)
         {
             _local.TickCooldowns(fdt);
-
-            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _remoteEntities)
-            {
-                RemoteEntityState rs = kvp.Value;
-                if (rs.AttackAnimTimer > 0f)
-                {
-                    rs.AttackAnimTimer = MathF.Max(0f, rs.AttackAnimTimer - fdt);
-                    if (rs.AttackAnimTimer <= 0f)
-                    {
-                        rs.ActiveActionKind = ActionAnimationKind.None;
-                    }
-                }
-
-                if (rs.HitFlashTimer > 0f)
-                {
-                    rs.HitFlashTimer = MathF.Max(0f, rs.HitFlashTimer - fdt);
-                }
-
-                if (rs.LootProtectionRemaining > 0f)
-                {
-                    rs.LootProtectionRemaining = MathF.Max(0f, rs.LootProtectionRemaining - fdt);
-                }
-
-                if (rs.AttackPhase != AttackPhase.None)
-                {
-                    // Advance the announced phase locally; hold the last pose until the next phase packet arrives.
-                    rs.AttackPhaseElapsed = MathF.Min(rs.AttackPhaseDuration, rs.AttackPhaseElapsed + fdt);
-                }
-            }
+            this.AdvanceRemoteEntityPresentation(fdt);
 
             _remoteViewsDirty = true;
 
