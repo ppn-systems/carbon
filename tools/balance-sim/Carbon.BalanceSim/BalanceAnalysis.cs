@@ -29,9 +29,9 @@ internal static class BalanceAnalysis
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> PendingOwnerDecision = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["gear-missed"] = "ADR-055",
-        ["gear-late"] = "ADR-055",
-        ["tier-skip"] = "ADR-055",
+        ["gear-missed"] = "ADR-056",
+        ["gear-late"] = "ADR-056",
+        ["tier-skip"] = "ADR-056",
         ["forge-grind"] = "#285",
         ["enchant-grind"] = "#285",
     };

@@ -12,7 +12,7 @@ namespace Carbon.BalanceSim.Tests;
 /// <summary>
 /// Whole-game balance (prompt #22): the simulated average character plays the shipped config from level 1 to 99. No
 /// tier is worn early, no legal build kills a same-level boss in under a minute or matches a player two tiers up, and
-/// gold never grows unbounded. Gear timing and forge/enchant hours wait on owner decisions (ADR-055, #285).
+/// gold never grows unbounded. Gear timing and forge/enchant hours wait on owner decisions (ADR-056, #285).
 /// </summary>
 public sealed class BalanceSimTests(ITestOutputHelper output)
 {
@@ -29,7 +29,7 @@ public sealed class BalanceSimTests(ITestOutputHelper output)
             output.WriteLine($"{violation.Severity} {violation.Kind} {violation.Subject}: {violation.Detail}");
         }
 
-        // Rules in PendingOwnerDecision contradict another owner target (ADR-055, #285) and stay critical in the report
+        // Rules in PendingOwnerDecision contradict another owner target (ADR-056, #285) and stay critical in the report
         // until the owner decides; every other critical rule (OP builds, early gear, inflation) must hold.
         data.Unresolved.Should().BeEmpty("the shipped config keeps the owner rules that no pending decision covers");
         data.Run.Levels.Sum(l => l.Kills).Should().BeLessThan(200_000, "the CI profile stays a bounded simulation");
