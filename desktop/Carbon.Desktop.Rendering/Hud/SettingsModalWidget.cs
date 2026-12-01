@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -24,7 +25,7 @@ internal sealed class SettingsModalWidget
     private const float MenuPanelH = 252f;
     private const float OptionsPanelW = 580f;
     private const float OptionsPanelH = 398f;
-    private const int OptionCount = 8;
+    private const int OptionCount = 10;
     private const float ControlsPanelW = 600f;
     private const float ControlsPanelH = 424f;
 
@@ -158,6 +159,12 @@ internal sealed class SettingsModalWidget
                     break;
                 case 6:
                     settings.UiScaleChoice = NextUiScaleChoice(settings.UiScaleChoice);
+                    break;
+                case 8:
+                    settings.PixelArtMode = !settings.PixelArtMode;
+                    break;
+                case 9:
+                    settings.PixelScaleChoice = NextPixelScaleChoice(settings.PixelScaleChoice);
                     break;
                 default:
                     ILocalizer localizer = GameText.Current;
@@ -342,6 +349,15 @@ internal sealed class SettingsModalWidget
         return null;
     }
 
+    /// <summary>Cycles pixel scale: Auto -&gt; 2 -&gt; 3 -&gt; 4 -&gt; Auto.</summary>
+    internal static int? NextPixelScaleChoice(int? current) => current switch
+    {
+        null => 2,
+        2 => 3,
+        3 => 4,
+        _ => null,
+    };
+
     /// <summary>Gets the localization key for UI scale <paramref name="choice"/>.</summary>
     internal static string UiScaleLabelKey(float? choice) => choice switch
     {
@@ -485,6 +501,9 @@ internal sealed class SettingsModalWidget
             case 3:
                 on = settings.ReduceFlashes;
                 return true;
+            case 8:
+                on = settings.PixelArtMode;
+                return true;
             default:
                 on = false;
                 return false;
@@ -500,6 +519,8 @@ internal sealed class SettingsModalWidget
         4 => ("settings.camera_zoom", GameText.Get(s_zoomLabels[Math.Clamp(settings.CameraZoomPreset, 0, s_zoomLabels.Length - 1)])),
         5 => ("settings.graphics_quality", GameText.Get(s_qualityLabels[Math.Clamp((int)settings.EffectiveGraphicsQuality, 0, s_qualityLabels.Length - 1)])),
         6 => ("settings.ui_scale", GameText.Get(UiScaleLabelKey(settings.UiScaleChoice))),
+        8 => ("settings.pixel_art", GameText.Get(settings.PixelArtMode ? "settings.on" : "settings.off")),
+        9 => ("settings.pixel_scale", settings.PixelScaleChoice is { } pixelScale ? pixelScale.ToString(CultureInfo.InvariantCulture) : GameText.Get("settings.ui_scale.auto")),
         _ => ("settings.language", GameText.Current.Locale.NativeName),
     };
 
