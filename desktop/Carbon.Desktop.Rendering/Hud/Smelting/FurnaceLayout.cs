@@ -18,7 +18,7 @@ public static class FurnaceLayout
     public const float PanelW = 520f;
 
     /// <summary>Window height.</summary>
-    public const float PanelH = 500f;
+    public const float PanelH = 480f;
 
     /// <summary>Bag slot edge.</summary>
     public const float BagSlot = 44f;
