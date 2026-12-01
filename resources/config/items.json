@@ -2351,7 +2351,7 @@
       "actionHint": "Enchanting | Re-rolls the rank of one chosen line at a Forge"
     },
     {
-      "id": 265,
+      "id": 300,
       "code": "resin_salve",
       "name": "Resin Salve",
       "category": "consumable",
@@ -2369,7 +2369,7 @@
       "actionHint": "Consumable | Use: +70 HP & +20 Stamina"
     },
     {
-      "id": 266,
+      "id": 301,
       "code": "venom_draught",
       "name": "Venom Draught",
       "category": "consumable",
@@ -2387,7 +2387,7 @@
       "actionHint": "Consumable | Use: +60 MP & +40 Stamina"
     },
     {
-      "id": 267,
+      "id": 302,
       "code": "silk_bandage",
       "name": "Silk Bandage",
       "category": "consumable",
@@ -2404,7 +2404,7 @@
       "actionHint": "Consumable | Use: +45 HP"
     },
     {
-      "id": 268,
+      "id": 303,
       "code": "ember_tonic",
       "name": "Ember Tonic",
       "category": "consumable",
@@ -2423,7 +2423,7 @@
       "actionHint": "Consumable | Use: +60 HP, +90 MP & +60 Stamina"
     },
     {
-      "id": 269,
+      "id": 304,
       "code": "tuskbone_ring",
       "name": "Tuskbone Ring",
       "category": "accessory",
@@ -2439,7 +2439,7 @@
       "bonusHealth": 20.0
     },
     {
-      "id": 270,
+      "id": 305,
       "code": "mothwing_pendant",
       "name": "Mothwing Pendant",
       "category": "accessory",
@@ -2455,7 +2455,7 @@
       "bonusMana": 24.0
     },
     {
-      "id": 271,
+      "id": 306,
       "code": "venomfang_ring",
       "name": "Venomfang Ring",
       "category": "accessory",
@@ -2472,7 +2472,7 @@
       "bonusHealth": 12.0
     },
     {
-      "id": 272,
+      "id": 307,
       "code": "heartwood_charm",
       "name": "Heartwood Charm",
       "category": "accessory",
@@ -2489,7 +2489,7 @@
       "bonusMana": 14.0
     },
     {
-      "id": 273,
+      "id": 308,
       "code": "shadeclaw_ring",
       "name": "Shadeclaw Ring",
       "category": "accessory",
@@ -2506,7 +2506,7 @@
       "bonusHealth": 24.0
     },
     {
-      "id": 274,
+      "id": 309,
       "code": "carapace_signet",
       "name": "Carapace Signet",
       "category": "accessory",
@@ -2523,7 +2523,7 @@
       "bonusHealth": 16.0
     },
     {
-      "id": 275,
+      "id": 310,
       "code": "cinderheart_amulet",
       "name": "Cinderheart Amulet",
       "category": "accessory",
@@ -2540,7 +2540,7 @@
       "bonusMana": 44.0
     },
     {
-      "id": 276,
+      "id": 311,
       "code": "stormeye_pendant",
       "name": "Stormeye Pendant",
       "category": "accessory",
@@ -2558,7 +2558,7 @@
       "bonusMana": 48.0
     },
     {
-      "id": 277,
+      "id": 312,
       "code": "crystal_leggings",
       "name": "Crystal Leggings",
       "category": "armor",
@@ -2577,7 +2577,7 @@
       "actionHint": "Arcane Armor | High MP & DEF"
     },
     {
-      "id": 278,
+      "id": 313,
       "code": "crystal_treads",
       "name": "Crystal Treads",
       "category": "armor",
@@ -2596,7 +2596,7 @@
       "actionHint": "Arcane Armor | High MP & DEF"
     },
     {
-      "id": 279,
+      "id": 314,
       "code": "wildhide_hood",
       "name": "Wildhide Hood",
       "category": "armor",
@@ -2615,7 +2615,7 @@
       "actionHint": "Wildhide Armor | Light, High HP"
     },
     {
-      "id": 280,
+      "id": 315,
       "code": "wildhide_jerkin",
       "name": "Wildhide Jerkin",
       "category": "armor",
@@ -2634,7 +2634,7 @@
       "actionHint": "Wildhide Armor | Light, High HP"
     },
     {
-      "id": 281,
+      "id": 316,
       "code": "wildhide_leggings",
       "name": "Wildhide Leggings",
       "category": "armor",
@@ -2653,7 +2653,7 @@
       "actionHint": "Wildhide Armor | Light, High HP"
     },
     {
-      "id": 282,
+      "id": 317,
       "code": "wildhide_boots",
       "name": "Wildhide Boots",
       "category": "armor",
@@ -2672,7 +2672,7 @@
       "actionHint": "Wildhide Armor | Light, High HP"
     },
     {
-      "id": 283,
+      "id": 318,
       "code": "chitin_warhelm",
       "name": "Chitin Warhelm",
       "category": "armor",
@@ -2690,7 +2690,7 @@
       "actionHint": "Chitin Warplate | Heavy DEF"
     },
     {
-      "id": 284,
+      "id": 319,
       "code": "chitin_cuirass",
       "name": "Chitin Cuirass",
       "category": "armor",
@@ -2708,7 +2708,7 @@
       "actionHint": "Chitin Warplate | Heavy DEF"
     },
     {
-      "id": 285,
+      "id": 320,
       "code": "chitin_greaves",
       "name": "Chitin Greaves",
       "category": "armor",
@@ -2726,7 +2726,7 @@
       "actionHint": "Chitin Warplate | Heavy DEF"
     },
     {
-      "id": 286,
+      "id": 321,
       "code": "chitin_sabatons",
       "name": "Chitin Sabatons",
       "category": "armor",
@@ -2744,7 +2744,7 @@
       "actionHint": "Chitin Warplate | Heavy DEF"
     },
     {
-      "id": 287,
+      "id": 322,
       "code": "stormscale_circlet",
       "name": "Stormscale Circlet",
       "category": "armor",
@@ -2763,7 +2763,7 @@
       "actionHint": "Stormscale Armor | High MP"
     },
     {
-      "id": 288,
+      "id": 323,
       "code": "stormscale_mantle",
       "name": "Stormscale Mantle",
       "category": "armor",
@@ -2782,7 +2782,7 @@
       "actionHint": "Stormscale Armor | High MP"
     },
     {
-      "id": 289,
+      "id": 324,
       "code": "stormscale_legguards",
       "name": "Stormscale Legguards",
       "category": "armor",
@@ -2801,7 +2801,7 @@
       "actionHint": "Stormscale Armor | High MP"
     },
     {
-      "id": 290,
+      "id": 325,
       "code": "stormscale_striders",
       "name": "Stormscale Striders",
       "category": "armor",
@@ -2820,7 +2820,7 @@
       "actionHint": "Stormscale Armor | High MP"
     },
     {
-      "id": 291,
+      "id": 326,
       "code": "emberite_saber",
       "name": "Emberite Saber",
       "category": "weapon",
@@ -2842,7 +2842,7 @@
       "capabilities": "MeleeWeapon"
     },
     {
-      "id": 292,
+      "id": 327,
       "code": "chitin_war_axe",
       "name": "Chitin War Axe",
       "category": "weapon",
@@ -2864,7 +2864,7 @@
       "capabilities": "MeleeWeapon"
     },
     {
-      "id": 293,
+      "id": 328,
       "code": "heartwood_longbow",
       "name": "Heartwood Longbow",
       "category": "weapon",
@@ -2888,7 +2888,7 @@
       "capabilities": "RangedBow"
     },
     {
-      "id": 294,
+      "id": 329,
       "code": "amberroot_staff",
       "name": "Amberroot Staff",
       "category": "weapon",
@@ -2914,7 +2914,7 @@
       "capabilities": "MagicFocus"
     },
     {
-      "id": 295,
+      "id": 330,
       "code": "starfall_greatsword",
       "name": "Starfall Greatsword",
       "category": "weapon",
@@ -2936,7 +2936,7 @@
       "capabilities": "MeleeWeapon"
     },
     {
-      "id": 296,
+      "id": 331,
       "code": "tempest_cleaver",
       "name": "Tempest Cleaver",
       "category": "weapon",
@@ -2958,7 +2958,7 @@
       "capabilities": "MeleeWeapon"
     },
     {
-      "id": 297,
+      "id": 332,
       "code": "stormcaller_bow",
       "name": "Stormcaller Bow",
       "category": "weapon",
@@ -2982,7 +2982,7 @@
       "capabilities": "RangedBow"
     },
     {
-      "id": 298,
+      "id": 333,
       "code": "stormscale_scepter",
       "name": "Stormscale Scepter",
       "category": "weapon",

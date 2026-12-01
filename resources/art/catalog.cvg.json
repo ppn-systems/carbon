@@ -1351,7 +1351,7 @@
       "file": "items/reroll_scroll.cvg.json"
     },
     {
-      "itemId": 265,
+      "itemId": 300,
       "id": "resin_salve",
       "displayName": "Resin Salve",
       "tier": 2,
@@ -1359,7 +1359,7 @@
       "file": "items/resin_salve.cvg.json"
     },
     {
-      "itemId": 266,
+      "itemId": 301,
       "id": "venom_draught",
       "displayName": "Venom Draught",
       "tier": 2,
@@ -1367,7 +1367,7 @@
       "file": "items/venom_draught.cvg.json"
     },
     {
-      "itemId": 267,
+      "itemId": 302,
       "id": "silk_bandage",
       "displayName": "Silk Bandage",
       "tier": 1,
@@ -1375,7 +1375,7 @@
       "file": "items/silk_bandage.cvg.json"
     },
     {
-      "itemId": 268,
+      "itemId": 303,
       "id": "ember_tonic",
       "displayName": "Ember Tonic",
       "tier": 4,
@@ -1383,7 +1383,7 @@
       "file": "items/ember_tonic.cvg.json"
     },
     {
-      "itemId": 269,
+      "itemId": 304,
       "id": "tuskbone_ring",
       "displayName": "Tuskbone Ring",
       "tier": 2,
@@ -1391,7 +1391,7 @@
       "file": "items/tuskbone_ring.cvg.json"
     },
     {
-      "itemId": 270,
+      "itemId": 305,
       "id": "mothwing_pendant",
       "displayName": "Mothwing Pendant",
       "tier": 2,
@@ -1399,7 +1399,7 @@
       "file": "items/mothwing_pendant.cvg.json"
     },
     {
-      "itemId": 271,
+      "itemId": 306,
       "id": "venomfang_ring",
       "displayName": "Venomfang Ring",
       "tier": 3,
@@ -1407,7 +1407,7 @@
       "file": "items/venomfang_ring.cvg.json"
     },
     {
-      "itemId": 272,
+      "itemId": 307,
       "id": "heartwood_charm",
       "displayName": "Heartwood Charm",
       "tier": 3,
@@ -1415,7 +1415,7 @@
       "file": "items/heartwood_charm.cvg.json"
     },
     {
-      "itemId": 273,
+      "itemId": 308,
       "id": "shadeclaw_ring",
       "displayName": "Shadeclaw Ring",
       "tier": 4,
@@ -1423,7 +1423,7 @@
       "file": "items/shadeclaw_ring.cvg.json"
     },
     {
-      "itemId": 274,
+      "itemId": 309,
       "id": "carapace_signet",
       "displayName": "Carapace Signet",
       "tier": 5,
@@ -1431,7 +1431,7 @@
       "file": "items/carapace_signet.cvg.json"
     },
     {
-      "itemId": 275,
+      "itemId": 310,
       "id": "cinderheart_amulet",
       "displayName": "Cinderheart Amulet",
       "tier": 5,
@@ -1439,7 +1439,7 @@
       "file": "items/cinderheart_amulet.cvg.json"
     },
     {
-      "itemId": 276,
+      "itemId": 311,
       "id": "stormeye_pendant",
       "displayName": "Stormeye Pendant",
       "tier": 6,
@@ -1447,7 +1447,7 @@
       "file": "items/stormeye_pendant.cvg.json"
     },
     {
-      "itemId": 277,
+      "itemId": 312,
       "id": "crystal_leggings",
       "displayName": "Crystal Leggings",
       "tier": 3,
@@ -1455,7 +1455,7 @@
       "file": "items/crystal_leggings.cvg.json"
     },
     {
-      "itemId": 278,
+      "itemId": 313,
       "id": "crystal_treads",
       "displayName": "Crystal Treads",
       "tier": 3,
@@ -1463,7 +1463,7 @@
       "file": "items/crystal_treads.cvg.json"
     },
     {
-      "itemId": 279,
+      "itemId": 314,
       "id": "wildhide_hood",
       "displayName": "Wildhide Hood",
       "tier": 4,
@@ -1471,7 +1471,7 @@
       "file": "items/wildhide_hood.cvg.json"
     },
     {
-      "itemId": 280,
+      "itemId": 315,
       "id": "wildhide_jerkin",
       "displayName": "Wildhide Jerkin",
       "tier": 4,
@@ -1479,7 +1479,7 @@
       "file": "items/wildhide_jerkin.cvg.json"
     },
     {
-      "itemId": 281,
+      "itemId": 316,
       "id": "wildhide_leggings",
       "displayName": "Wildhide Leggings",
       "tier": 4,
@@ -1487,7 +1487,7 @@
       "file": "items/wildhide_leggings.cvg.json"
     },
     {
-      "itemId": 282,
+      "itemId": 317,
       "id": "wildhide_boots",
       "displayName": "Wildhide Boots",
       "tier": 4,
@@ -1495,7 +1495,7 @@
       "file": "items/wildhide_boots.cvg.json"
     },
     {
-      "itemId": 283,
+      "itemId": 318,
       "id": "chitin_warhelm",
       "displayName": "Chitin Warhelm",
       "tier": 5,
@@ -1503,7 +1503,7 @@
       "file": "items/chitin_warhelm.cvg.json"
     },
     {
-      "itemId": 284,
+      "itemId": 319,
       "id": "chitin_cuirass",
       "displayName": "Chitin Cuirass",
       "tier": 5,
@@ -1511,7 +1511,7 @@
       "file": "items/chitin_cuirass.cvg.json"
     },
     {
-      "itemId": 285,
+      "itemId": 320,
       "id": "chitin_greaves",
       "displayName": "Chitin Greaves",
       "tier": 5,
@@ -1519,7 +1519,7 @@
       "file": "items/chitin_greaves.cvg.json"
     },
     {
-      "itemId": 286,
+      "itemId": 321,
       "id": "chitin_sabatons",
       "displayName": "Chitin Sabatons",
       "tier": 5,
@@ -1527,7 +1527,7 @@
       "file": "items/chitin_sabatons.cvg.json"
     },
     {
-      "itemId": 287,
+      "itemId": 322,
       "id": "stormscale_circlet",
       "displayName": "Stormscale Circlet",
       "tier": 6,
@@ -1535,7 +1535,7 @@
       "file": "items/stormscale_circlet.cvg.json"
     },
     {
-      "itemId": 288,
+      "itemId": 323,
       "id": "stormscale_mantle",
       "displayName": "Stormscale Mantle",
       "tier": 6,
@@ -1543,7 +1543,7 @@
       "file": "items/stormscale_mantle.cvg.json"
     },
     {
-      "itemId": 289,
+      "itemId": 324,
       "id": "stormscale_legguards",
       "displayName": "Stormscale Legguards",
       "tier": 6,
@@ -1551,7 +1551,7 @@
       "file": "items/stormscale_legguards.cvg.json"
     },
     {
-      "itemId": 290,
+      "itemId": 325,
       "id": "stormscale_striders",
       "displayName": "Stormscale Striders",
       "tier": 6,
@@ -1559,7 +1559,7 @@
       "file": "items/stormscale_striders.cvg.json"
     },
     {
-      "itemId": 291,
+      "itemId": 326,
       "id": "emberite_saber",
       "displayName": "Emberite Saber",
       "tier": 5,
@@ -1567,7 +1567,7 @@
       "file": "items/emberite_saber.cvg.json"
     },
     {
-      "itemId": 292,
+      "itemId": 327,
       "id": "chitin_war_axe",
       "displayName": "Chitin War Axe",
       "tier": 5,
@@ -1575,7 +1575,7 @@
       "file": "items/chitin_war_axe.cvg.json"
     },
     {
-      "itemId": 293,
+      "itemId": 328,
       "id": "heartwood_longbow",
       "displayName": "Heartwood Longbow",
       "tier": 5,
@@ -1583,7 +1583,7 @@
       "file": "items/heartwood_longbow.cvg.json"
     },
     {
-      "itemId": 294,
+      "itemId": 329,
       "id": "amberroot_staff",
       "displayName": "Amberroot Staff",
       "tier": 5,
@@ -1591,7 +1591,7 @@
       "file": "items/amberroot_staff.cvg.json"
     },
     {
-      "itemId": 295,
+      "itemId": 330,
       "id": "starfall_greatsword",
       "displayName": "Starfall Greatsword",
       "tier": 6,
@@ -1599,7 +1599,7 @@
       "file": "items/starfall_greatsword.cvg.json"
     },
     {
-      "itemId": 296,
+      "itemId": 331,
       "id": "tempest_cleaver",
       "displayName": "Tempest Cleaver",
       "tier": 6,
@@ -1607,7 +1607,7 @@
       "file": "items/tempest_cleaver.cvg.json"
     },
     {
-      "itemId": 297,
+      "itemId": 332,
       "id": "stormcaller_bow",
       "displayName": "Stormcaller Bow",
       "tier": 6,
@@ -1615,7 +1615,7 @@
       "file": "items/stormcaller_bow.cvg.json"
     },
     {
-      "itemId": 298,
+      "itemId": 333,
       "id": "stormscale_scepter",
       "displayName": "Stormscale Scepter",
       "tier": 6,
