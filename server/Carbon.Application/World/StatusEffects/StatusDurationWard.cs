@@ -7,14 +7,14 @@ namespace Carbon.Application.World.StatusEffects;
 
 /// <summary>
 /// How much shorter the poison, burn and frost statuses a monster applies to a player last (ADR-052 ward lines), as
-/// fractions <c>0..0.9</c>. <see langword="default"/> shortens nothing.
+/// fractions <c>0..0.6</c> summed over every worn piece (never immunity). <see langword="default"/> shortens nothing.
 /// </summary>
 /// <param name="Poison">Reduction of <c>poisoned</c>.</param>
 /// <param name="Burn">Reduction of <c>burning</c>.</param>
 /// <param name="Frost">Reduction of <c>frostbite</c> and <c>slowed</c>.</param>
 internal readonly record struct StatusDurationWard(float Poison, float Burn, float Frost)
 {
-    private const float MaxReduction = 0.9f;
+    private const float MaxReduction = 0.6f;
 
     /// <summary>Builds the ward of a player's enchant profile.</summary>
     /// <param name="profile">Enchant profile.</param>

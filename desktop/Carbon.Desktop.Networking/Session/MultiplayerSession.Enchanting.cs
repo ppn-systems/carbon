@@ -34,7 +34,7 @@ public sealed partial class MultiplayerSession
         }
 
         // A local pre-check only avoids pointless requests; the server re-checks everything and rolls the line (ADR-052).
-        string? missing = null;
+        // A refusal shows only on the panel (dimmed button, red cost, shake), never as a HUD sentence.
         ushort expectedItemId;
         lock (_worldGate)
         {
@@ -50,24 +50,10 @@ public sealed partial class MultiplayerSession
             long gold = action == EnchantAction.Enchant
                 ? rules.Enchantments.GetEnchantGold(tier, target.Enchantments.AppliedCount)
                 : rules.Enchantments.GetServiceGold(tier);
-            if (_inventory.CountItem(scrollItemId) < 1)
+            if (_inventory.CountItem(scrollItemId) < 1 || _local.Gold < gold)
             {
-                missing = GameText.Get("enchanting.error.missing_scroll");
+                return false;
             }
-            else if (_local.Gold < gold)
-            {
-                missing = GameText.Get("enchanting.error.not_enough_gold");
-            }
-
-            if (missing is not null)
-            {
-                _hudNotifications.Add(missing);
-            }
-        }
-
-        if (missing is not null)
-        {
-            return false;
         }
 
         ushort seq = ++_itemSeqId;
@@ -114,41 +100,22 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    /// <summary>Records a server Enchanting panel result for the HUD (result effect, notification, floating label).</summary>
+    /// <summary>
+    /// Records a server Enchanting panel result for the panel's effect (rune burst or refusal shake); a new line also
+    /// floats its name over the player. No HUD sentences (owner UI rule).
+    /// </summary>
     private void ApplyEnchantResult(EnchantResultView result)
     {
         lock (_worldGate)
         {
             _lastEnchantResult = result;
             _ = Interlocked.Increment(ref _enchantResultSerial);
-            if (!result.Succeeded)
-            {
-                _hudNotifications.Add(GameText.Get(EnchantText.ErrorKey(result.Error)));
-                return;
-            }
-
-            ItemRules rules = _items.Rules;
-            ItemSlot item = result.SlotIndex < _inventory.Capacity ? _inventory.GetSlot(result.SlotIndex) : ItemSlot.Empty;
-            string itemName = _items.GetDisplayName(item.ItemId);
-            string enchantName = rules.Enchantments.TryGet(result.EnchantId, out EnchantDefinition def)
-                ? GameText.Get(EnchantText.NameKey(def.Code))
-                : string.Empty;
-            TextArg itemArg = new("item", itemName);
-            TextArg enchantArg = new("enchant", enchantName);
-            TextArg rankArg = new("rank", EnchantmentCatalog.RomanRank(result.Rank));
-            string note = result.Action switch
-            {
-                EnchantAction.Enchant => GameText.Format("enchanting.note.added", itemArg, enchantArg, rankArg),
-                EnchantAction.Cleanse => GameText.Format("enchanting.note.cleansed", itemArg, enchantArg),
-                EnchantAction.Reroll => GameText.Format("enchanting.note.rerolled", itemArg, enchantArg, rankArg),
-                _ => string.Empty,
-            };
-            if (note.Length == 0)
+            if (!result.Succeeded || result.Action == EnchantAction.Cleanse ||
+                !_items.Rules.Enchantments.TryGet(result.EnchantId, out EnchantDefinition def))
             {
                 return;
             }
 
-            _hudNotifications.Add(note);
             Vector2 pos = _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
                 ? _simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
                 : Vector2.Zero;
@@ -157,7 +124,7 @@ public sealed partial class MultiplayerSession
                 0f,
                 IsCritical: result.Action == EnchantAction.Enchant,
                 IsHeal: true,
-                Label: result.Action == EnchantAction.Cleanse ? GameText.Get("enchanting.label.cleansed") : $"{enchantName} {EnchantmentCatalog.RomanRank(result.Rank)}"));
+                Label: string.Concat(GameText.Get(EnchantText.NameKey(def.Code)), " ", EnchantmentCatalog.RomanRank(result.Rank))));
         }
     }
 }

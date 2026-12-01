@@ -159,8 +159,8 @@
       "appliesTo": ["weapon"],
       "effect": "executeDamagePercent",
       "maxRank": 5,
-      "values": [5, 8, 11, 14, 18],
-      "budgetScale": 0.5,
+      "values": [4, 6, 8, 10, 12],
+      "budgetScale": 0.75,
       "weight": 40,
       "minItemTier": 3
     },
@@ -196,8 +196,8 @@
       "appliesTo": ["armor", "accessory"],
       "effect": "healthPerItemLevel",
       "maxRank": 5,
-      "values": [0.4, 0.6, 0.8, 1.0, 1.2],
-      "budgetScale": 5,
+      "values": [0.2, 0.3, 0.4, 0.5, 0.6],
+      "budgetScale": 10,
       "weight": 100,
       "minItemTier": 1
     },
@@ -208,8 +208,8 @@
       "appliesTo": ["armor", "accessory"],
       "effect": "manaPerItemLevel",
       "maxRank": 5,
-      "values": [0.6, 0.9, 1.2, 1.5, 1.8],
-      "budgetScale": 3.3,
+      "values": [0.3, 0.45, 0.6, 0.75, 0.9],
+      "budgetScale": 6.6,
       "weight": 80,
       "minItemTier": 1
     },

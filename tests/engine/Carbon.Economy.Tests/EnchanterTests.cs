@@ -210,37 +210,28 @@ public sealed class EnchanterTests
     public void Enchant_FullyEnchantedTierN_WeakerThanTierNPlus2()
     {
         ItemArchetype[] weapons = [.. Rules.Items.All.ToArray().Where(w => w.Category == ItemCategory.Weapon)];
-        int checkedTiers = 0;
-        for (int tier = 1; tier <= EnchantmentCatalog.TierCount - 2; tier++)
+        int comparedTiers = 0;
+        for (int tier = 1; tier <= EnchantmentCatalog.TierCount; tier++)
         {
             ItemArchetype[] atTier = [.. weapons.Where(w => Rules.GetItemTier(w.Id) == tier)];
             ItemArchetype[] twoUp = [.. weapons.Where(w => Rules.GetItemTier(w.Id) == tier + 2)];
-            if (atTier.Length == 0 || twoUp.Length == 0)
-            {
-                continue;
-            }
-
-            float weakestTwoUp = twoUp.Min(w => w.BaseDamage);
             foreach (ItemArchetype weapon in atTier)
             {
-                uint scroll = Catalog.ScrollReachesTier(Minor, tier) ? Greater : Ancient;
-                float best = 0f;
-                for (ulong seed = 1; seed <= 400; seed++)
+                // Every legal combination, not a sample: any rank (an Ancient scroll reaches V), within the line cap,
+                // the category budgets and the incompatibilities. Conditional lines count as always active. The +25%
+                // bound holds on every tier; the tier N+2 comparison where such a weapon exists.
+                float best = MaxOffensePower(weapon, tier);
+                best.Should().BeLessThan(1.25f, $"a fully enchanted {weapon.Code} (tier {tier}) stays within 25% of itself unenchanted");
+                if (twoUp.Length > 0)
                 {
-                    (InventoryContainer bag, Wallet wallet) = Kit(weapon.Code, scroll, scrolls: 6);
-                    _ = EnchantUntilRefused(bag, wallet, scroll, seed);
-                    best = MathF.Max(best, OffensePower(bag.GetSlot(TargetSlot)));
+                    (weapon.BaseDamage * best).Should().BeLessThan(twoUp.Min(w => w.BaseDamage), $"a fully enchanted {weapon.Code} (tier {tier}) stays below tier {tier + 2}");
                 }
-
-                float power = weapon.BaseDamage * best;
-                best.Should().BeLessThan(1.25f, $"a fully enchanted {weapon.Code} stays within 25% of itself unenchanted");
-                power.Should().BeLessThan(weakestTwoUp, $"a fully enchanted {weapon.Code} (tier {tier}) stays below tier {tier + 2}");
             }
 
-            checkedTiers++;
+            comparedTiers += atTier.Length > 0 && twoUp.Length > 0 ? 1 : 0;
         }
 
-        checkedTiers.Should().BeGreaterThan(0);
+        comparedTiers.Should().BeGreaterThan(0);
     }
 
     [Fact]
@@ -335,6 +326,39 @@ public sealed class EnchanterTests
         string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "config", "enchantments.json"))
             .Replace("\"maxLinesHighTier\": 4", "\"maxLinesHighTier\": 9", StringComparison.Ordinal);
         FluentActions.Invoking(() => EnchantmentCatalog.LoadFromJson(json, s_economy.Items)).Should().Throw<InvalidDataException>();
+    }
+
+    private static float MaxOffensePower(ItemArchetype weapon, int tier)
+    {
+        EnchantDefinition[] fits = [.. Catalog.All.ToArray().Where(d => EnchantmentCatalog.FitsItem(d, weapon, tier))];
+        float best = 1f;
+        void Walk(int start, ItemEnchantments lines)
+        {
+            best = MathF.Max(best, OffensePower(new ItemSlot(weapon.Id, 1, Enchantments: lines)));
+            if (lines.Count >= Catalog.GetMaxLines(tier))
+            {
+                return;
+            }
+
+            for (int i = start; i < fits.Length; i++)
+            {
+                EnchantDefinition def = fits[i];
+                if (!Catalog.CanAdd(def, in lines))
+                {
+                    continue;
+                }
+
+                float room = Catalog.GetBudget(def.Category) - Catalog.GetUsedBudget(in lines, def.Category);
+                for (byte rank = 1; rank <= def.MaxRank && def.BudgetAt(rank) <= room + 1e-4f; rank++)
+                {
+                    _ = lines.TryAppend(new EnchantLine(def.Id, rank), out ItemEnchantments next);
+                    Walk(i + 1, next);
+                }
+            }
+        }
+
+        Walk(0, default);
+        return best;
     }
 
     private static ItemArchetype ItemOf(uint itemId) =>

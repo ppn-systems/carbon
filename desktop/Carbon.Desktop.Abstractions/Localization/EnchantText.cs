@@ -2,15 +2,13 @@
 
 using System;
 using System.Text;
-using Carbon.Contracts.Common;
 using Carbon.Items.Enchanting;
 
 namespace Carbon.Desktop.Abstractions.Localization;
 
 /// <summary>
 /// Localization keys of the Enchanting system (ADR-052): <c>enchant.&lt;code&gt;.name</c> for an enchant, one
-/// <c>enchanting.effect.&lt;effect&gt;</c> template (<c>{value}</c>) per <see cref="EnchantEffect"/> and one
-/// <c>enchanting.error.&lt;error&gt;</c> message per <see cref="EnchantError"/>. Keys are built once.
+/// <c>enchanting.effect.&lt;effect&gt;</c> template (<c>{value}</c>) per <see cref="EnchantEffect"/>. Keys are built once.
 /// </summary>
 public static class EnchantText
 {
@@ -26,24 +24,6 @@ public static class EnchantText
     /// <returns>The key.</returns>
     public static string EffectKey(EnchantEffect effect) =>
         (uint)effect < (uint)s_effectKeys.Length ? s_effectKeys[(int)effect] : s_effectKeys[0];
-
-    /// <summary>Gets the message key of a refusal.</summary>
-    /// <param name="error">Refusal.</param>
-    /// <returns>The key.</returns>
-    public static string ErrorKey(EnchantError error) => error switch
-    {
-        EnchantError.ItemMismatch => "enchanting.error.item_mismatch",
-        EnchantError.NotEnchantable => "enchanting.error.not_enchantable",
-        EnchantError.ScrollTooWeak => "enchanting.error.scroll_too_weak",
-        EnchantError.LineCapReached => "enchanting.error.line_cap",
-        EnchantError.PoolExhausted => "enchanting.error.pool_exhausted",
-        EnchantError.MissingScroll => "enchanting.error.missing_scroll",
-        EnchantError.NotEnoughGold => "enchanting.error.not_enough_gold",
-        EnchantError.OutOfRange => "enchanting.error.out_of_range",
-        EnchantError.NoSuchLine => "enchanting.error.no_such_line",
-        EnchantError.None or EnchantError.InvalidRequest => "enchanting.error.invalid",
-        _ => "enchanting.error.invalid",
-    };
 
     private static string[] BuildEffectKeys()
     {

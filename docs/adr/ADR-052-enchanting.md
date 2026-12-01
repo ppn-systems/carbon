@@ -34,10 +34,13 @@ so an XP-priced table would compete with levelling. The only per-item progressio
   gold and the scroll once and rolls on `GameplayDomain.Enchant`. The pool holds the enchants that fit the item, are
   not on it, conflict with no line and whose rank I fits the category's remaining budget; one is drawn by weight and
   its rolled rank is lowered to its max rank and to the highest rank the budget still allows. A refusal spends nothing.
-- **D5 — Balance.** Budgets make a fully enchanted item at most ~15% stronger in offense (upper bound counting every
-  conditional line as active stays under +25%) and keep tier N below an unenchanted +0 tier N+2 weapon. Percent effects
-  are small by design (lifesteal ≤ 3%, reflect ≤ 5%, move speed ≤ 4%, extra drop ≤ 15%, durability loss −40% at most).
-  An item above the character's level gives no enchant bonus, like its base stats (prompt #15).
+- **D5 — Balance.** Budgets bound the enchant axis: every budget-legal line set, counting every conditional line as
+  active at once, stays under +25% offense (worst case Beast Bane V + Executioner V = x1.24; best sustained x1.13) and
+  keeps tier N below an unenchanted +0 tier N+2 weapon. Percent effects are small by design (lifesteal <= 3%, reflect
+  <= 5%, move speed <= 4%, extra drop <= 15%, durability loss -40% at most); summed over every worn piece, wards cap at
+  -60% duration and Second Wind at +30% regen. Level-scaled lines (Hale Heart, Arcane Lining) carry a `budgetScale`
+  that prices their real value. An item above the character's level gives no enchant bonus (prompt #15). This bounds
+  only the enchant axis; Forge +10 (x2.2) is the main power curve.
 - **D6 — A separate axis from Forge +N.** Enchant lines never multiply the forge multiplier into a bigger flat number:
   only Keen Edge touches damage directly (+2..6%); every other line is utility or a conditional effect. Forge +N stays
   the main power curve.
@@ -67,10 +70,11 @@ so an XP-priced table would compete with levelling. The only per-item progressio
 
 - **D11 — Enchant tab of the forge window**, not a new Enchanting Table placeable: it reuses the forge reach check, the
   gear list, the art and the input routing, so no new structure, recipe, art or placement rule. The tab is visual, with
-  no explanatory sentences: item slot, scroll slot (icon + count), the item's lines (as on the tooltip), line pips
-  (filled / empty / locked), the gold cost as a coin + number, a scroll picker (icon + count), a confirm button and a
-  pixel rune result effect. Tier, line count, category budgets, how many enchants can still roll, the cleanse/reroll
-  price and why the button is off appear only in hover tips.
+  no explanatory sentences in the panel or the HUD: item slot, scroll slot (icon + count), the item's lines (name and
+  rank), line pips (filled / empty / locked), the gold cost as a coin + number, a scroll picker (icon + count), a confirm
+  button, a pixel rune result effect with the new line's name floating up, and a shake plus red flash on a refusal.
+  Line effects, tier, budgets, how many enchants can still roll, the cleanse/reroll price and why the button is off
+  appear only in hover tips.
   Tooltips list lines as `Keen Edge III (+6% damage)`; enchanted items get a crisp pixel glint in slots, on loot drops
   and at the held weapon's tip (corner ticks at Low quality, twinkling stars from Medium, a sheen at High).
 

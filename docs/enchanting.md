@@ -15,8 +15,11 @@ conditional lines, never another big flat multiplier.
 - **No duplicates, no conflicts**: an enchant appears once per item; `incompatibleWith` pairs (banes, leech, wood/ore)
   never share an item.
 - **Required level**: an item above the character's level gives no enchant bonus, like its base stats.
-- **Balance bound** (`Enchant_FullyEnchantedTierN_WeakerThanTierNPlus2`): a fully enchanted weapon of tier N, counting
-  every conditional line as active, stays below +25% of itself and below the weakest unenchanted tier N+2 weapon.
+- **Balance bound** (`Enchant_FullyEnchantedTierN_WeakerThanTierNPlus2`): every budget-legal line set (any rank, any
+  scroll) is enumerated for every weapon. Counting every conditional line as active at once (a bane target below 25%
+  HP), the worst case is Beast Bane V + Executioner V = x1.24; best sustained is Keen Edge V + Swift Hand V + Crit Focus I
+  = x1.13. Every weapon stays below +25% of itself and below the weakest unenchanted tier N+2 weapon. This bounds the
+  enchant axis only: Forge +10 (x2.2) is the main curve and already lets a +10 tier-N weapon pass a +0 tier N+2.
 
 ## 2. Scrolls and Rank Odds
 
@@ -47,7 +50,12 @@ survives a cleanse, so cleanse-and-retry loops keep getting dearer. A cleanse or
 ## 4. Enchant Pool (29)
 
 Values are per rank I..V in the effect's unit (percent unless noted). `hale_heart` and `arcane_lining` grant
-`value x (requiredLevel + 4)` health or mana.
+`value x (requiredLevel + 4)` health or mana; their `budgetScale` is set so rank V costs ~6 points like a percent line.
+
+Summed over every worn piece, ward lines shorten a status by at most 60% (never immunity) and Second Wind adds at most
++30% stamina regeneration. Ids that differ from the prompt's examples, to stay original: `tempered_frame` (unbreaking),
+`honed_bite` (efficiency), `renewal_weave` (mending_glow), `rich_yield` (fortune_touch), `barbed_veil` (thorns_veil),
+`hale_heart` (vitality).
 
 | Id | # | Category | Applies to | Effect | Values | Budget/unit | Weight | Min tier | Incompatible |
 | :--- | ---: | :--- | :--- | :--- | :--- | ---: | ---: | ---: | :--- |
@@ -60,11 +68,11 @@ Values are per rank I..V in the effect's unit (percent unless noted). `hale_hear
 | `beast_bane` | 7 | offense | weapon | `beastBanePercent` | 4 / 6 / 8 / 10 / 12 | 0.5 | 70 | 1 | `undead_bane`, `elemental_bane` |
 | `undead_bane` | 8 | offense | weapon | `undeadBanePercent` | 4 / 6 / 8 / 10 / 12 | 0.5 | 70 | 1 | `beast_bane`, `elemental_bane` |
 | `elemental_bane` | 9 | offense | weapon | `elementalBanePercent` | 4 / 6 / 8 / 10 / 12 | 0.5 | 70 | 1 | `beast_bane`, `undead_bane` |
-| `executioner` | 10 | offense | weapon | `executeDamagePercent` | 5 / 8 / 11 / 14 / 18 | 0.5 | 40 | 3 | - |
+| `executioner` | 10 | offense | weapon | `executeDamagePercent` | 4 / 6 / 8 / 10 / 12 | 0.75 | 40 | 3 | - |
 | `long_reach` | 11 | utility | weapon (bows, staffs) | `projectileSpeedPercent` | 5 / 8 / 11 / 14 | 0.5 | 70 | 1 | - |
 | `warding` | 12 | defense | armor | `armorPercent` | 3 / 5 / 7 / 9 / 12 | 0.5 | 100 | 1 | - |
-| `hale_heart` | 13 | defense | armor, accessory | `healthPerItemLevel` | 0.4 / 0.6 / 0.8 / 1 / 1.2 | 5 | 100 | 1 | - |
-| `arcane_lining` | 14 | utility | armor, accessory | `manaPerItemLevel` | 0.6 / 0.9 / 1.2 / 1.5 / 1.8 | 3.3 | 80 | 1 | - |
+| `hale_heart` | 13 | defense | armor, accessory | `healthPerItemLevel` | 0.2 / 0.3 / 0.4 / 0.5 / 0.6 | 10 | 100 | 1 | - |
+| `arcane_lining` | 14 | utility | armor, accessory | `manaPerItemLevel` | 0.3 / 0.45 / 0.6 / 0.75 / 0.9 | 6.6 | 80 | 1 | - |
 | `barbed_veil` | 15 | defense | armor (Chest, Legs) | `thornsPercent` | 1 / 2 / 3 / 4 / 5 | 1.5 | 50 | 2 | - |
 | `swift_boots` | 16 | utility | armor (Feet) | `moveSpeedPercent` | 1 / 2 / 3 / 4 | 2.5 | 60 | 1 | - |
 | `poison_ward` | 17 | defense | armor, accessory | `poisonWardPercent` | 8 / 14 / 20 / 26 / 32 | 0.25 | 70 | 1 | - |
@@ -96,6 +104,7 @@ minute on worn and held gear.
    (ADR-026).
 3. The server sends the changed slots (`InventorySlotChanged` with `EnchantLines` / `EnchantCount`), the stats and the
    wallet, then `EnchantItemResult` (`0x40B9`); others see the held weapon's glint through `EntityEquipmentChanged`.
-4. The client (`EnchantingPanel` in the forge window) plays the rune effect and flashes the changed line; tooltips list
-   `Keen Edge III (+6% damage)`. The tab prints no explanatory text: line pips, coin + cost and icon counts, with
-   tier, budgets, pool size and refusal reasons in hover tips.
+4. The client (`EnchantingPanel` in the forge window) plays the rune effect, flashes the changed line and floats the new
+   line's name; a refusal shakes the item and flashes the button red. No HUD sentences. Line rows show name and rank
+   only; effects, tier, budgets, pool size and refusal reasons are hover tips. Item tooltips list
+   `Keen Edge III (+6% damage)`.

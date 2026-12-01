@@ -15,6 +15,9 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Seconds between two Renewal Weave repairs.</summary>
     private const float MendIntervalSeconds = 60f;
 
+    /// <summary>The most Second Wind lines summed over every worn piece can add to stamina regeneration (ADR-052).</summary>
+    private const float MaxEnchantStaminaRegen = 0.3f;
+
     /// <summary>
     /// Once a minute, each worn or held item with a Renewal Weave line (ADR-052) restores its per-minute durability, up to
     /// its maximum. A broken item (0 durability) is gone (ADR-035) and an item above the player's level gives nothing, so

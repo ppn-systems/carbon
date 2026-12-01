@@ -38,6 +38,7 @@ internal sealed class EnchantingPanel
     private const float ChoiceY = 326f;
     private const float ChoiceH = 40f;
     private const float PipStep = 20f;
+    private const float ShakeSeconds = 0.45f;
 
     private int _choice;
     private int _selectedLine = -1;
@@ -48,6 +49,9 @@ internal sealed class EnchantingPanel
     private float _time;
     private EnchantResultView _result;
     private Vector2? _mouse;
+    private float _shakeTimer;
+    private TipKey _tipKey;
+    private string[] _tipLines = [];
 
     /// <summary>Gets a value indicating whether a request is waiting for the server.</summary>
     public bool IsPending => _pendingTimer > 0f;
@@ -85,6 +89,7 @@ internal sealed class EnchantingPanel
             _seenSerial = serial;
             _result = economy.LastEnchantResult;
             _resultTimer = ResultSeconds;
+            _shakeTimer = _result.Succeeded ? 0f : ShakeSeconds;
             _pendingTimer = 0f;
             if (_result.Succeeded && _result.Action == EnchantAction.Cleanse)
             {
@@ -94,6 +99,7 @@ internal sealed class EnchantingPanel
 
         _pendingTimer = MathF.Max(0f, _pendingTimer - dt);
         _resultTimer = MathF.Max(0f, _resultTimer - dt);
+        _shakeTimer = MathF.Max(0f, _shakeTimer - dt);
     }
 
     /// <summary>Marks a request as sent (the rune circle spins until the result arrives).</summary>
@@ -256,7 +262,7 @@ internal sealed class EnchantingPanel
 
         if (!target.IsEmpty && art is not null && art.TryGetItem(target.ItemId, out CompiledItemVectorArt? itemArt))
         {
-            VectorRigRenderer.DrawItemIcon(batch, itemArt, center, 52f);
+            VectorRigRenderer.DrawItemIcon(batch, itemArt, center + new Vector2(this.ShakeX, 0f), 52f);
         }
 
         RectangleF iconBox = new(center.X - 34f, center.Y - 34f, 68f, 68f);
@@ -307,6 +313,12 @@ internal sealed class EnchantingPanel
             }
 
             this.DrawResultBurst(batch, center, k);
+        }
+
+        if (_shakeTimer > 0f)
+        {
+            RectangleF action = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
+            batch.DrawRectangle(new RectangleF(action.X + this.ShakeX - 2f, action.Y - 2f, action.Width + 4f, action.Height + 4f), UiPalette.DangerBorder.WithAlphaFactor(_shakeTimer / ShakeSeconds), 2f);
         }
 
         if (this.TryGetHoverTip(inventory, in target, ox, oy, out RectangleF tipBox, out _))
@@ -360,9 +372,7 @@ internal sealed class EnchantingPanel
                 continue;
             }
 
-            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, EnchantLineText.Name(def, lines[i].Rank), 150f, 1f), new Vector2(row.X + 8f, row.Y + 4f), RankColor(lines[i].Rank), black, 1, 1f);
-            string effect = EnchantLineText.Effect(rules, target.ItemId, def, lines[i].Rank);
-            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, effect, 168f, 1f), new Vector2(row.X + 162f, row.Y + 4f), UiPalette.TextPrimary, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, EnchantLineText.Name(def, lines[i].Rank), new Vector2(row.X + 8f, row.Y + 4f), RankColor(lines[i].Rank), black, 1, 1f);
         }
 
         for (int i = 0; i < ChoiceCount; i++)
@@ -407,6 +417,80 @@ internal sealed class EnchantingPanel
             return false;
         }
 
+        // Tips are rebuilt only when what is hovered (or its data, or the language) changes: no per-frame allocation.
+        TipKey key = new(HoverRegion(mouse, ox, oy), target.ItemId, target.Enchantments, _choice, _selectedLine, GameText.Current.Version);
+        if (key != _tipKey)
+        {
+            _tipKey = key;
+            _tipLines = key.Region == 0 ? [] : this.BuildHoverTip(inventory, in target, ox, oy, mouse);
+        }
+
+        lines = _tipLines;
+        if (lines.Length == 0)
+        {
+            return false;
+        }
+
+        const float LineHeight = 18f;
+        float width = 300f;
+        float height = 8f + (lines.Length * LineHeight);
+        float x = Math.Clamp(mouse.X + 14f, ox + 296f, ox + 662f - width);
+        float y = mouse.Y + 18f + height > oy + 460f ? mouse.Y - height - 8f : mouse.Y + 18f;
+        box = new RectangleF(MathF.Floor(x), MathF.Floor(y), width, height);
+        return true;
+    }
+
+    private float ShakeX => _shakeTimer > 0f ? MathF.Round(MathF.Sin(_shakeTimer * 70f) * 3f * (_shakeTimer / ShakeSeconds)) : 0f;
+
+    private static int? LineIndexAt(Vector2 mouse, float ox, float oy)
+    {
+        for (int i = 0; i < ItemEnchantments.MaxLines; i++)
+        {
+            if (LineRect(ox, oy, i).Contains(mouse))
+            {
+                return i;
+            }
+        }
+
+        return null;
+    }
+
+    private static int HoverRegion(Vector2 mouse, float ox, float oy)
+    {
+        RectangleF pips = new(PipCenter(ox, oy, 0).X - 8f, PipCenter(ox, oy, 0).Y - 8f, 4f * PipStep, 16f);
+        if (pips.Contains(mouse) || ForgeAnvilLayout.GetStageRect(ox, oy).Contains(mouse))
+        {
+            return 1;
+        }
+
+        if (ScrollSlotRect(ox, oy).Contains(mouse))
+        {
+            return 2;
+        }
+
+        for (int i = 0; i < ChoiceCount; i++)
+        {
+            if (ChoiceRect(ox, oy, i).Contains(mouse))
+            {
+                return 10 + i;
+            }
+        }
+
+        for (int i = 0; i < ItemEnchantments.MaxLines; i++)
+        {
+            if (LineRect(ox, oy, i).Contains(mouse))
+            {
+                return 20 + i;
+            }
+        }
+
+        return ForgeAnvilLayout.GetForgeButtonRect(ox, oy).Contains(mouse) ? 30 : 0;
+    }
+
+    private string[] BuildHoverTip(IWorldInventoryView inventory, in ItemSlot target, float ox, float oy, Vector2 mouse)
+    {
+        string[] lines = [];
+
         ItemRules rules = inventory.Items.Rules;
         EnchantmentCatalog catalog = rules.Enchantments;
         int tier = rules.GetItemTier(target.ItemId);
@@ -432,6 +516,10 @@ internal sealed class EnchantingPanel
                     : pool > 0 ? GameText.Format("enchanting.pool", new TextArg("count", pool)) : GameText.Get("enchanting.pool_empty"),
                 GameText.Format("enchanting.service_cost", new TextArg("gold", catalog.GetServiceGold(tier))),
             ];
+        }
+        else if (LineIndexAt(mouse, ox, oy) is int line && line < enchantments.Count && catalog.TryGet(enchantments[line].EnchantId, out EnchantDefinition lineDef))
+        {
+            lines = [EnchantLineText.Name(lineDef, enchantments[line].Rank), EnchantLineText.Effect(rules, target.ItemId, lineDef, enchantments[line].Rank)];
         }
         else if (ScrollSlotRect(ox, oy).Contains(mouse))
         {
@@ -462,18 +550,7 @@ internal sealed class EnchantingPanel
             }
         }
 
-        if (lines.Length == 0)
-        {
-            return false;
-        }
-
-        const float LineHeight = 18f;
-        float width = 300f;
-        float height = 8f + (lines.Length * LineHeight);
-        float x = Math.Clamp(mouse.X + 14f, ox + 296f, ox + 662f - width);
-        float y = mouse.Y + 18f + height > oy + 460f ? mouse.Y - height - 8f : mouse.Y + 18f;
-        box = new RectangleF(MathF.Floor(x), MathF.Floor(y), width, height);
-        return true;
+        return lines;
     }
 
     private void DrawTip(SpriteBatch spriteBatch, BitmapFont font, bool hasTip, RectangleF box, string[] lines)
@@ -639,4 +716,6 @@ internal sealed class EnchantingPanel
             }
         }
     }
+
+    private readonly record struct TipKey(int Region, uint ItemId, ItemEnchantments Lines, int Choice, int SelectedLine, int LanguageVersion);
 }
