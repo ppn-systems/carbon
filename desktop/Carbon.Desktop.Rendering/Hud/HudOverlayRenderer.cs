@@ -648,12 +648,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         }
 
         // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer.
-        // The panel scales about the canvas centre during open/close; the scrim and the fade veil stay full-screen.
+        // The panel scales about the canvas centre during open/close; the scrim stays full-screen and its alpha follows the transition.
         ModalTransition transition = _state.ModalTransition;
         float canvasWidth = windowWidth / _resources.UiScale.Scale;
         float canvasHeight = windowHeight / _resources.UiScale.Scale;
         Matrix4x4 panelProj = Matrix4x4.CreateScale(transition.Scale, transition.Scale, 1f, new Vector3(canvasWidth * 0.5f, canvasHeight * 0.5f, 0f)) * screenProj;
-        bool modalDrawn = _modalDispatch.RenderActiveModal(
+        _modalDispatch.RenderActiveModal(
             _state,
             this.Settings,
             world,
@@ -669,10 +669,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             viewportHeight,
             mouseScreenPos,
             _animTime);
-        if (modalDrawn)
-        {
-            HudModalRenderDispatch.DrawFadeVeil(_resources.GeometryBatch, in screenProj, viewportWidth, viewportHeight, transition.Alpha);
-        }
 
         // The death screen covers everything else while the player is dead (ADR-031).
         if ((_state.DeathPreview ?? world.LocalDeath) is DeathView death)

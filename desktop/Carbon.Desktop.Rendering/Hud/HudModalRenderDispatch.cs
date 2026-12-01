@@ -104,8 +104,8 @@ internal sealed class HudModalRenderDispatch(
     }
 
     /// <summary>
-    /// Draws the modal being shown: the open one, or the last one while its close animation plays. Returns whether a
-    /// modal was drawn, so the caller fades the backdrop only over a drawn modal.
+    /// Draws the modal being shown: the open one, or the last one while its close animation plays. The scrim's alpha
+    /// follows the transition, so the backdrop dims in on open and out on close.
     /// </summary>
     /// <param name="state">The HUD state; supplies the displayed modal kind and its data.</param>
     /// <param name="settings">The client UI settings shown by the settings window.</param>
@@ -122,8 +122,7 @@ internal sealed class HudModalRenderDispatch(
     /// <param name="viewportHeight">The window height in pixels.</param>
     /// <param name="mouseScreenPos">The mouse position in canvas coordinates, or null when the modal should not react to it.</param>
     /// <param name="animTime">Accumulated animation time in seconds.</param>
-    /// <returns>Whether a modal was drawn.</returns>
-    public bool RenderActiveModal(
+    public void RenderActiveModal(
         HudUiState state,
         UiSettings settings,
         IWorldReadModel world,
@@ -142,44 +141,44 @@ internal sealed class HudModalRenderDispatch(
     {
         if (!state.HasActiveModal && !state.ModalTransition.IsVisible)
         {
-            return false;
+            return;
         }
 
         BitmapFont hudFont = hudFonts.Ui;
         HudModalKind kind = state.DisplayedModalKind;
         if (kind == HudModalKind.Settings)
         {
-            DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, alpha: 150);
+            DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(150, state));
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
             settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos);
             settingsModal.DrawText(spriteBatch, hudFont, settings, viewportWidth, viewportHeight);
             spriteBatch.End();
-            return true;
+            return;
         }
 
         if (kind == HudModalKind.Player)
         {
-            DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, alpha: 138);
+            DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
             this.RenderPlayerModalTab(state.ActivePlayerTab, world, art, spriteBatch, geometryBatch, uiSkin, hudFonts, in screenProj, viewportWidth, viewportHeight, mouseScreenPos, animTime);
-            return true;
+            return;
         }
 
         if (kind == HudModalKind.Trade && state.DisplayedTrader is TraderView trader)
         {
             TradeModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, trader, state.TradeBasket, state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos, state.TradeStockScrollOffset);
-            return true;
+            return;
         }
 
-        // The repair window's data is cleared on close, so it is not kept through the close animation.
-        if (kind == HudModalKind.Repair && state.Repair.IsOpen)
+        RepairWindowState repairView = state.DisplayedRepair;
+        if (kind == HudModalKind.Repair && repairView.IsOpen)
         {
-            repairWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, state.Repair, viewportWidth, viewportHeight, mouseScreenPos);
-            return true;
+            repairWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, repairView, viewportWidth, viewportHeight, mouseScreenPos);
+            return;
         }
 
         if (kind == HudModalKind.Forge)
         {
-            DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, alpha: 138);
+            DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
             forgeModal.DrawSkin(spriteBatch, uiSkin, world, world, viewportWidth, viewportHeight, mouseScreenPos);
@@ -192,7 +191,7 @@ internal sealed class HudModalRenderDispatch(
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
             forgeModal.DrawText(spriteBatch, hudFont, world, world, viewportWidth, viewportHeight);
             spriteBatch.End();
-            return true;
+            return;
         }
 
         if (kind == HudModalKind.WorldMap)
@@ -207,28 +206,12 @@ internal sealed class HudModalRenderDispatch(
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
             worldMap.DrawText(spriteBatch, hudFonts, mapArchive, state.WorldMap, art, viewportWidth, viewportHeight);
             spriteBatch.End();
-            return true;
         }
-
-        return false;
     }
 
-    /// <summary>Fades the whole viewport towards the scrim colour: <paramref name="progressAlpha"/> 0 is the open state.</summary>
-    /// <param name="geometryBatch">The geometry batch the veil is drawn with.</param>
-    /// <param name="backdropProj">Unscaled full-screen projection.</param>
-    /// <param name="viewportWidth">The window width in pixels.</param>
-    /// <param name="viewportHeight">The window height in pixels.</param>
-    /// <param name="progressAlpha">The transition's eased alpha; 1 draws nothing, 0 covers the viewport.</param>
-    public static void DrawFadeVeil(GeometryBatch geometryBatch, in Matrix4x4 backdropProj, int viewportWidth, int viewportHeight, float progressAlpha)
-    {
-        if (progressAlpha >= 1f)
-        {
-            return;
-        }
-
-        byte veil = (byte)Math.Clamp(MathF.Round((1f - progressAlpha) * 255f), 0f, 255f);
-        DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, veil);
-    }
+    /// <summary>Scales a scrim's base alpha by the transition, so the backdrop dims in on open and out on close.</summary>
+    private static byte Dim(byte baseAlpha, HudUiState state) =>
+        (byte)MathF.Round(baseAlpha * Math.Clamp(state.ModalTransition.Alpha, 0f, 1f));
 
     private void RenderPlayerModalTab(
         PlayerModalTab activeTab,

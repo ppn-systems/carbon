@@ -54,6 +54,30 @@ public sealed class ModalTransitionTests
     }
 
     [Fact]
+    public void Step_CloseMidOpen_KeepsAlphaContinuous()
+    {
+        ModalTransition transition = new();
+        transition.Step(wantOpen: true, frameDt: 0.08f);
+        float alphaBeforeReverse = transition.Alpha;
+
+        transition.Step(wantOpen: false, frameDt: 0f);
+
+        transition.Alpha.Should().BeApproximately(alphaBeforeReverse, 0.0001f);
+    }
+
+    [Fact]
+    public void Step_CloseMidOpenFor30ms_StaysVisibleWithAlphaInRange()
+    {
+        ModalTransition transition = new();
+        transition.Step(wantOpen: true, frameDt: 0.08f);
+
+        transition.Step(wantOpen: false, frameDt: 0.03f);
+
+        transition.IsVisible.Should().BeTrue();
+        transition.Alpha.Should().BeInRange(0f, 1f);
+    }
+
+    [Fact]
     public void Scale_AtZeroProgress_Is092()
     {
         ModalTransition transition = new();

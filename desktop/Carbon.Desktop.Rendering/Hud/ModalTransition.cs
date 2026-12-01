@@ -35,6 +35,13 @@ public sealed class ModalTransition
     public void Step(bool wantOpen, float frameDt)
     {
         float dt = MathF.Max(0f, frameDt);
+        if (wantOpen != this.IsOpening)
+        {
+            // Reversing mid-animation: re-derive Progress so the new curve starts at the current alpha, not a jump.
+            float alpha = this.Alpha;
+            this.Progress = wantOpen ? 1f - MathF.Cbrt(1f - alpha) : MathF.Cbrt(alpha);
+        }
+
         this.IsOpening = wantOpen;
         this.Progress = wantOpen
             ? MathF.Min(1f, this.Progress + (dt / OpenSeconds))

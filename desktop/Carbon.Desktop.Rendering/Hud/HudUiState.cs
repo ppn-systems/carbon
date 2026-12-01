@@ -21,6 +21,7 @@ public sealed class HudUiState
 {
     private readonly List<SkillDefinition> _skillScratch = new(8);
     private TraderView? _lastTrader;
+    private readonly RepairWindowState _repairSnapshot = new();
 
     /// <summary>Gets or sets whether the HUD overlay is visible.</summary>
     public bool IsVisible { get; set; } = true;
@@ -89,6 +90,12 @@ public sealed class HudUiState
     /// <summary>Gets the trader stock to draw while the trade window animates out; null when no close is playing.</summary>
     public TraderView? DisplayedTrader => this.Trader ?? (this.ModalTransition.IsVisible ? _lastTrader : null);
 
+    /// <summary>
+    /// Gets the repair view to draw: the live window while it is open, otherwise the snapshot taken on the last open frame
+    /// (so the window can animate out). Input must keep using <see cref="RepairWindowState.IsOpen"/> on <see cref="Repair"/>.
+    /// </summary>
+    public RepairWindowState DisplayedRepair => this.Repair.IsOpen ? this.Repair : _repairSnapshot;
+
     /// <summary>Gets the highest-priority open modal kind, matching the dispatch's draw order.</summary>
     public HudModalKind CurrentModalKind =>
         this.ShowSettingsModal ? HudModalKind.Settings
@@ -111,6 +118,10 @@ public sealed class HudUiState
             {
                 _lastTrader = this.Trader;
             }
+
+            // The live repair state changes every frame it is drawn (BuildPlan), so copy its display fields each open frame.
+            // The copy is fixed-size, so this stays allocation-free.
+            _repairSnapshot.CopyDisplayFrom(this.Repair);
         }
 
         this.ModalTransition.Step(open, frameDt);
