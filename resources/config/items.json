@@ -740,7 +740,7 @@
         "ore",
         "demon"
       ],
-      "actionHint": "Fuel | Burns for 8 smelts; Flux for Steel"
+      "actionHint": "Fuel | 8 fuel units in a Furnace"
     },
     {
       "id": 106,

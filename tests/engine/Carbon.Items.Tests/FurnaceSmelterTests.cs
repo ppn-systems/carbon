@@ -12,7 +12,7 @@ namespace Carbon.Items.Tests;
 
 /// <summary>
 /// The furnace smelt rules (ADR-053), stepped one tick at a time against the shipped <c>recipes.json</c>: copper ore
-/// smelts 1 → 1 in 5 s on 1 fuel unit, coal burns for 8 units, steel takes coal flux and 2 units in 14 s.
+/// smelts 1 → 1 in 5 s on 1 fuel unit, coal burns for 8 units, steel is fuel-only: 2 units in 14 s.
 /// </summary>
 public sealed class FurnaceSmelterTests
 {
@@ -50,7 +50,7 @@ public sealed class FurnaceSmelterTests
     }
 
     [Fact]
-    public void Furnace_SteelTakesCoalFluxAndTwiceTheFuel()
+    public void Furnace_Steel_BurnsTwoFuelUnitsAndTakesNoCoalAsIngredient()
     {
         FurnaceState furnace = Loaded("iron_ingot", 1, "coal", 2);
 
@@ -58,8 +58,14 @@ public sealed class FurnaceSmelterTests
 
         furnace.OutputItemId.Should().Be(Id("steel_ingot"));
         furnace.OutputCount.Should().Be(1);
-        furnace.FuelCount.Should().Be(0, "one coal burned as fuel and one went into the steel as flux");
-        furnace.FuelCharge.Should().Be(6, "steel burns two smelts of the coal's eight");
+        furnace.FuelCount.Should().Be(1, "coal is only fuel: one burned, the other stays in the fuel slot");
+        furnace.FuelCharge.Should().Be(6, "steel burns two of the coal's eight units");
+
+        // Any fuel smelts steel: four planks cover two steel ingots' fuel.
+        FurnaceState planks = Loaded("iron_ingot", 2, "wood_plank", 4);
+        Run(ref planks, 2 * 14 * TickRate);
+        planks.OutputCount.Should().Be(2);
+        planks.FuelCount.Should().Be(0);
     }
 
     [Fact]

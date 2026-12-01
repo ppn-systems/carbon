@@ -38,7 +38,4 @@ public sealed record RecipeDefinition
 
     /// <summary>Gets the fuel one smelt burns, in smelts of fuel; furnace recipes only (ADR-053).</summary>
     public int FuelSmelts { get; set; } = 1;
-
-    /// <summary>Gets the flux one smelt also takes from the fuel slot (coal for steel); furnace recipes only (ADR-053).</summary>
-    public RecipeItemAmount? Flux { get; set; }
 }

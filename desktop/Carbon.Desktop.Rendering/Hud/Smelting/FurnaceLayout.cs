@@ -35,6 +35,9 @@ public static class FurnaceLayout
     public static (float Ox, float Oy) Origin(int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Floor((viewportHeight - PanelH) * 0.5f));
 
+    /// <summary>Gets the header furnace icon (hover shows the furnace name).</summary>
+    public static RectangleF HeaderIconRect(float ox, float oy) => new(ox + 21f, oy + 3f, 26f, 26f);
+
     /// <summary>Gets the close button.</summary>
     public static RectangleF CloseRect(float ox, float oy) => new(ox + PanelW - 34f, oy + 10f, 24f, 24f);
 
@@ -48,7 +51,7 @@ public static class FurnaceLayout
     public static RectangleF InputRect(float ox, float oy) => new(ox + 112f, oy + 58f, 56f, 56f);
 
     /// <summary>Gets the flame meter between the ore and fuel slots.</summary>
-    public static RectangleF FlameRect(float ox, float oy) => new(ox + 124f, oy + 120f, 32f, 32f);
+    public static RectangleF FlameRect(float ox, float oy) => new(ox + 120f, oy + 116f, 40f, 40f);
 
     /// <summary>Gets the fuel slot.</summary>
     public static RectangleF FuelRect(float ox, float oy) => new(ox + 112f, oy + 158f, 56f, 56f);

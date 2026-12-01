@@ -20,11 +20,11 @@ made.
   `InventoryService.IsCraftingStationAvailable(Furnace)` is `false`, and the crafting book hides furnace recipes. A
   placed `StructureType.Furnace = 26` (1 × 1 station, stone bricks and stone, tool tier 1) runs them.
 - **D2 — Timed smelt with fuel (data).** A furnace recipe in `recipes.json` smelts exactly one unit of one ingredient into one unit of one output (1 ore → 1 ingot; coal is fuel, not an ingredient),
-  plus `smeltSeconds`, an optional `fuelSmelts` (default 1) and an optional `flux` (`{item, qty}`). The top-level
+  plus `smeltSeconds` and an optional `fuelSmelts` (default 1). The top-level
   `fuels` table gives the smelts one unit burns: plank 1, log 2, charcoal 6, coal 8. Higher-tier ore costs more fuel units and more time per ingot (copper 1 unit / 5 s up to starfall 4 units / 32 s), all in data. A furnace has an input, a fuel and
   an output slot. When a smelt starts, the furnace burns whole fuel units until its charge covers `fuelSmelts`. The
-  smelt completes after `smeltSeconds`, and then spends the input, the charge and the flux (steel takes one coal from
-  the fuel slot). Taking the input out stops the smelt and keeps the burned charge. A full or foreign output pauses the
+  smelt completes after `smeltSeconds`, and then spends the input and the charge. Every fuel, coal included, is only
+  fuel: no recipe takes it as an ingredient. Taking the input out stops the smelt and keeps the burned charge. A full or foreign output pauses the
   furnace and loses nothing. The rules are pure and allocation-free: `FurnaceSmelter.Advance` advances one tick,
   compiled from `SmeltingTable`.
 - **D3 — Server-authoritative ticking.** `FurnaceService` keeps the set of *active* furnaces: those that can make
@@ -33,12 +33,14 @@ made.
   through their own `WorldCommandQueue`, drained on the world tick under the world lock, as trading does (ADR-017).
 - **D4 — Offline behaviour.** The tick does not depend on a player being near, online, or on the chunk being loaded. A
   furnace keeps smelting after its owner walks away or logs off, until it runs out. Progress continues across a
-  restart: the active set is rebuilt from the loaded deltas.
+  restart: the active set is rebuilt from the loaded deltas. Time the server is down is not simulated: a furnace
+  resumes where it was saved, with no catch-up for the downtime.
 - **D5 — Persistence.** The contents (`FurnaceState`: three item/count pairs, the fuel charge, the full-charge value,
   the progress ticks, and the smelting flag) live in the furnace tile's `ChunkDelta.Furnaces`. They are saved with the
   chunk (chunk delta format 8) and never replicated in chunk packets. Changing them does not bump the delta revision.
   The chunk is marked dirty when a smelt starts, completes or stops, and on every transfer. A demolished furnace spills
-  its contents as ground loot (swept every second).
+  its contents as ground loot (swept every second). Progress ticks are written into the delta every tick but saved only
+  with those events, so a crash loses at most the progress of the current smelt, never items or fuel.
 - **D6 — Lit state on the existing wire.** "Lit" is the furnace structure's `DoorState.Open`. The existing
   `MapStructureChanged` and chunk structure columns carry it, and the structure art draws its `openShapes` (a glowing
   firebox mouth). The client adds a glow and a `PointLight` (`FurnaceGlowRenderer`).
@@ -49,8 +51,8 @@ made.
   advances the progress on its own clock. Outbound packets are pooled (`PacketFactory<FurnaceStatus>.Acquire()`,
   ADR-043). Requests answer with a `MutationResult` only on failure. `WireProtocol.Version` becomes **13**. Prompt #16
   (enchanting) also plans a bump: whichever merges second takes the next free number and notes it in its own ADR.
-- **D8 — Metal ore ladder.** One metal per gear tier: copper (1), iron (2), steel (3, an iron + coal alloy at twice
-  iron's smelt time), silverthorn (4), emberite (5), starfall (6), and gold beside the ladder for jewellery. The silver
+- **D8 — Metal ore ladder.** One metal per gear tier: copper (1), iron (2), steel (3, smelted from an iron ingot,
+  fuel only, 2 units and 14 s), silverthorn (4), emberite (5), starfall (6), and gold beside the ladder for jewellery. The silver
   vein drops silverthorn ore (tier 3 vein). The gold vein drops gold ore, with a 15 % rough gem bonus (`GameplayDomain.VeinBonus`).
   `EmberiteVein = 27` (tier 4 vein; Volcanic Ashland, Red Mesa) and `StarfallVein = 28` (tier 5 vein; any land vein
   node 2500+ tiles from the origin, one in 24) are appended to `MapPropType`. New veins change generated output, so

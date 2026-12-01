@@ -5,7 +5,7 @@
   "displayName": "Silverthorn Ore",
   "tier": 4,
   "categoryLabel": "Rare Ore",
-  "accentColor": "#93C5FD",
+  "accentColor": "#5EEAD4",
   "gripX": 0.0,
   "gripY": 0.0,
   "restAngleDeg": 0.0,
@@ -51,7 +51,7 @@
           -3.8
         ]
       ],
-      "color": "#C7D6EA"
+      "color": "#BFE6D8"
     },
     {
       "kind": "polygon",
@@ -71,7 +71,7 @@
           -5.4
         ]
       ],
-      "color": "#F4F8FD"
+      "color": "#F0FBF6"
     },
     {
       "kind": "polygon",
@@ -111,7 +111,7 @@
           -2.6
         ]
       ],
-      "color": "#C7D6EA"
+      "color": "#BFE6D8"
     },
     {
       "kind": "polygon",
@@ -249,7 +249,7 @@
           -3.61
         ]
       ],
-      "color": "#C7D6EA",
+      "color": "#BFE6D8",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
@@ -275,7 +275,7 @@
           -2.94
         ]
       ],
-      "color": "#6A84A8"
+      "color": "#4F8676"
     },
     {
       "kind": "polygon",
@@ -303,7 +303,7 @@
           -3.46
         ]
       ],
-      "color": "#F4F8FD"
+      "color": "#F0FBF6"
     },
     {
       "kind": "polygon",
@@ -335,7 +335,7 @@
           0.15
         ]
       ],
-      "color": "#C7D6EA",
+      "color": "#BFE6D8",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
@@ -361,7 +361,7 @@
           1.26
         ]
       ],
-      "color": "#6A84A8"
+      "color": "#4F8676"
     },
     {
       "kind": "polygon",
@@ -389,7 +389,7 @@
           0.63
         ]
       ],
-      "color": "#F4F8FD"
+      "color": "#F0FBF6"
     },
     {
       "kind": "polygon",
@@ -421,7 +421,7 @@
           3.9
         ]
       ],
-      "color": "#C7D6EA",
+      "color": "#BFE6D8",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
@@ -447,7 +447,7 @@
           4.14
         ]
       ],
-      "color": "#6A84A8"
+      "color": "#4F8676"
     },
     {
       "kind": "polygon",
@@ -475,7 +475,7 @@
           3.91
         ]
       ],
-      "color": "#F4F8FD"
+      "color": "#F0FBF6"
     },
     {
       "kind": "ellipse",

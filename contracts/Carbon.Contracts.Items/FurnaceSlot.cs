@@ -8,7 +8,7 @@ public enum FurnaceSlot : byte
     /// <summary>The ore (or other smeltable) stack.</summary>
     Input = 0,
 
-    /// <summary>The fuel stack (and the flux of an alloy).</summary>
+    /// <summary>The fuel stack.</summary>
     Fuel = 1,
 
     /// <summary>The smelted ingots; players can only take from it.</summary>

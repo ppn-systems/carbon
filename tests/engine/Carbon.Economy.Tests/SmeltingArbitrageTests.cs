@@ -43,8 +43,7 @@ public sealed class SmeltingArbitrageTests
                 continue;
             }
 
-            double flux = recipe.FluxItemId == 0 ? 0d : CheapestStockPrice(traders, prices, recipe.FluxItemId) ?? 0d;
-            double cost = (input * recipe.InputQty) + (fuelPerSmelt * recipe.FuelSmelts) + (flux * recipe.FluxQty);
+            double cost = (input * recipe.InputQty) + (fuelPerSmelt * recipe.FuelSmelts);
             double resale = BestSellPrice(traders, prices, recipe.OutputItemId) * recipe.OutputQty;
             resale.Should().BeLessThan(cost, $"buying the input of furnace recipe {recipe.RecipeId} and selling the ingot must lose gold");
             checkedRecipes++;
@@ -80,7 +79,7 @@ public sealed class SmeltingArbitrageTests
 
         foreach (SmeltingRecipe recipe in table.Recipes)
         {
-            double inputs = (Base(recipe.InputItemId) * recipe.InputQty) + (fuelUnit * recipe.FuelSmelts) + (Base(recipe.FluxItemId) * recipe.FluxQty);
+            double inputs = (Base(recipe.InputItemId) * recipe.InputQty) + (fuelUnit * recipe.FuelSmelts);
             ((double)Base(recipe.OutputItemId) * recipe.OutputQty).Should().BeGreaterThanOrEqualTo(
                 inputs,
                 $"furnace recipe {recipe.RecipeId}: the ingot is worth at least its ore and the fuel it burns");
@@ -97,7 +96,7 @@ public sealed class SmeltingArbitrageTests
         }
     }
 
-    private static long Base(uint itemId) => itemId != 0 && ShippedConfig.Items.TryGet(itemId, out ItemCatalogEntry? item) ? item.BasePrice : 0L;
+    private static long Base(uint itemId) => ShippedConfig.Items.TryGet(itemId, out ItemCatalogEntry? item) ? item.BasePrice : 0L;
 
     // The lowest unit price any trader can roll for its stock of the item: list × (100 − variance) %.
     private static double? CheapestStockPrice(TraderCatalog traders, PriceBook prices, uint itemId)

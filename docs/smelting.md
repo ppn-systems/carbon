@@ -23,8 +23,8 @@ Build a furnace from the build palette: 10 stone bricks and 6 stone, tool tier 1
 
 - **Ore slot**: one stack of a smeltable item. The furnace smelts it one ingot at a time.
 - **Fuel slot**: one stack of fuel. When a smelt starts, the furnace burns whole fuel units until it has enough
-  charge. The flame meter shows the charge that is burned but not yet spent. Coal also acts as the **flux** for steel:
-  a steel smelt takes one more coal from the fuel slot when it completes.
+  charge. The flame meter shows the charge that is burned but not yet spent, and drains over each smelt. Every fuel,
+  coal included, is only fuel: no recipe takes it as an ingredient.
 - **Ingot slot**: the furnace adds each finished ingot here. When the slot holds another item, or one more ingot would
   pass the stack size, the furnace pauses. It loses nothing and resumes when you take the ingots.
 - **Lit**: a furnace is lit while it smelts. It glows and lights its surroundings for everyone nearby. It goes out when
@@ -56,7 +56,7 @@ One metal per gear tier. Every smelt turns **1 ore into 1 ingot**. Higher tiers 
 | :---: | :--- | ---: | ---: | :--- | :--- | :---: |
 | 1 | copper ore → copper ingot | 5 s | 1 | Copper Vein | Lush Plains, Red Mesa, Jungle, Savanna, Blossom Woods | 1 (wood pickaxe) |
 | 2 | iron ore → iron ingot | 8 s | 1 | Iron Vein | Ancient Forest, Misty Swamp, Red Mesa, Savanna | 2 (stone pickaxe) |
-| 3 | iron ingot + coal flux → steel ingot | 14 s | 2 | — (furnace alloy) | — | — |
+| 3 | iron ingot → steel ingot | 14 s | 2 | — (furnace alloy) | — | — |
 | 4 | silverthorn ore → silverthorn ingot | 18 s | 2 | Silverthorn Vein | Frozen Tundra, Alpine Peaks | 3 (crystal pickaxe) |
 | 5 | emberite ore → emberite ingot | 24 s | 3 | Emberite Vein | Volcanic Ashland, Red Mesa | 4 (silverthorn pickaxe) |
 | 6 | starfall ore → starfall ingot | 32 s | 4 | Starfall Vein | Any land biome, 2500+ tiles from the origin, rare | 5 (emberite pickaxe) |
@@ -68,7 +68,7 @@ Gold ingots go into jewellery and accessories (the blood amulet), and they sell 
 ## Data
 
 - Furnace recipes: `resources/config/recipes.json`, `"station": "furnace"`, with `smeltSeconds`, optional `fuelSmelts`
-  (default 1) and optional `flux`. A furnace recipe has exactly one ingredient and one output.
+  (default 1). A furnace recipe has exactly one ingredient and one output, one unit each.
 - Fuels: `resources/config/recipes.json → fuels`.
 - Veins and their harvest tiers: `engine/Carbon.Maps/Props/MapProp.cs`, `BiomePropTables.cs` and `BiomePropResolver.cs` (starfall band).
 - Drops: `engine/Carbon.Items/Catalog/PropHarvestCatalog.cs`.

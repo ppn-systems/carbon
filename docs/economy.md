@@ -69,7 +69,7 @@ Fuel is counted in units; one unit costs at most 2g at base (a plank, 2g, is 1 u
 | :---: | :--- | :--- | :---: | :---: | ---: | ---: | ---: |
 | 1 | copper ore (12) | copper ingot (14) | 1 | 1 | 20 | 4 | 4 |
 | 2 | iron ore (15) | iron ingot (18) | 1 | 1 | 25 | 5 | 5 |
-| 3 | iron ingot (18) + coal flux (3) | steel ingot (28) | 1 | 2 | not stocked (iron ingot) | 5 | 8 |
+| 3 | iron ingot (18) | steel ingot (28) | 1 | 2 | not stocked (iron ingot) | 5 | 8 |
 | 4 | silverthorn ore (27) | silverthorn ingot (32) | 1 | 2 | 45 | 9 | 9 |
 | 5 | emberite ore (56) | emberite ingot (66) | 1 | 3 | not stocked (mined only) | 19 | 19 |
 | 6 | starfall ore (102) | starfall ingot (120) | 1 | 4 | not stocked (mined only) | 35 | 36 |

@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Items.C2S;
 /// <summary>
 /// Client moves items between its bag and a furnace slot (ADR-053). <see cref="Take"/> false puts up to
 /// <see cref="Quantity"/> of bag slot <see cref="BagSlot"/> into <see cref="Slot"/> (only a smeltable item goes in
-/// <see cref="FurnaceSlot.Input"/>, only fuel or flux in <see cref="FurnaceSlot.Fuel"/>, nothing in
+/// <see cref="FurnaceSlot.Input"/>, only fuel in <see cref="FurnaceSlot.Fuel"/>, nothing in
 /// <see cref="FurnaceSlot.Output"/>); <see cref="Take"/> true moves up to <see cref="Quantity"/> (0 = all) of
 /// <see cref="Slot"/> into the bag. The server answers with <see cref="S2C.FurnaceStatus"/>; the bag slots arrive as
 /// <see cref="S2C.InventorySlotChanged"/>.

@@ -8,8 +8,8 @@ namespace Carbon.Items.Smelting;
 /// <summary>
 /// Advances one furnace by one world tick (ADR-053). Pure and allocation-free: the world calls it on its tick for every
 /// active furnace. A smelt starts when the input holds enough of a smeltable item, the output has room and enough fuel
-/// is burning (fuel units are burned from the fuel slot until the charge covers the smelt; a flux recipe keeps its flux
-/// in the slot). It completes after the recipe's smelt time, spending the input, the fuel charge and the flux. Taking
+/// is burning (fuel units are burned from the fuel slot until the charge covers the smelt). It completes after the
+/// recipe's smelt time, spending the input and the fuel charge. Taking
 /// the input out stops the smelt without losing the burned charge; a full output pauses it without losing anything.
 /// </summary>
 public static class FurnaceSmelter
@@ -39,7 +39,7 @@ public static class FurnaceSmelter
 
         if (!furnace.IsSmelting)
         {
-            if (!HasFlux(in furnace, in recipe) || !TryBurnFuel(ref furnace, table, recipe.FuelSmelts, recipe.FluxQty))
+            if (!TryBurnFuel(ref furnace, table, recipe.FuelSmelts))
             {
                 return FurnaceStep.NoFuel;
             }
@@ -57,21 +57,6 @@ public static class FurnaceSmelter
         if (furnace.ProgressTicks < smeltTicks)
         {
             return FurnaceStep.Smelting;
-        }
-
-        if (!HasFlux(in furnace, in recipe))
-        {
-            // The flux was taken out mid-smelt: hold at the end until it is back.
-            return FurnaceStep.NoFuel;
-        }
-
-        if (recipe.FluxItemId != 0)
-        {
-            furnace.FuelCount -= recipe.FluxQty;
-            if (furnace.FuelCount == 0)
-            {
-                furnace.FuelItemId = 0;
-            }
         }
 
         furnace.FuelCharge -= Math.Min(furnace.FuelCharge, recipe.FuelSmelts);
@@ -100,15 +85,12 @@ public static class FurnaceSmelter
         return step is FurnaceStep.Smelting or FurnaceStep.Produced;
     }
 
-    private static bool HasFlux(in FurnaceState furnace, in SmeltingRecipe recipe) =>
-        recipe.FluxItemId == 0 || (furnace.FuelItemId == recipe.FluxItemId && furnace.FuelCount >= recipe.FluxQty);
-
-    private static bool TryBurnFuel(ref FurnaceState furnace, SmeltingTable table, ushort needed, ushort reserved)
+    private static bool TryBurnFuel(ref FurnaceState furnace, SmeltingTable table, ushort needed)
     {
         while (furnace.FuelCharge < needed)
         {
             ushort smelts = table.FuelSmeltsOf(furnace.FuelItemId);
-            if (smelts == 0 || furnace.FuelCount <= reserved)
+            if (smelts == 0 || furnace.FuelCount == 0)
             {
                 return false;
             }

@@ -1500,11 +1500,7 @@
         }
       ],
       "smeltSeconds": 14,
-      "fuelSmelts": 2,
-      "flux": {
-        "item": "coal",
-        "qty": 1
-      }
+      "fuelSmelts": 2
     },
     {
       "id": 78,

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -26,33 +27,38 @@ namespace Carbon.Desktop.Rendering.Hud.Smelting;
 /// Draws the furnace window (ADR-053) from the server's last <see cref="FurnaceView"/>: the ore slot over a pixel flame
 /// meter (the burned fuel not yet spent) over the fuel slot, a pixel arrow that fills while a smelt burns (advanced on
 /// the client clock between pushes), the ingot slot, and the bag to load from. The window is purely visual: no status or
-/// recipe text, only item names in a hover tooltip. Layout lives in <see cref="FurnaceLayout"/>; the server decides
+/// recipe text and no title, only item names (and the furnace name over the header icon) in a hover tooltip. Layout lives in <see cref="FurnaceLayout"/>; the server decides
 /// everything.
 /// </summary>
 public static class FurnaceModalWidget
 {
-    // An 8 x 8 pixel flame (rows top to bottom): '.' empty, 'o' outer, 'm' middle, 'c' core.
+    // A 10 x 10 pixel flame (rows top to bottom): '.' empty, 'o' outer, 'm' middle, 'c' core, 'e' the ember bed.
     private static readonly string[] s_flame =
     [
-        "...o....",
-        "...oo...",
-        "..omo.o.",
-        "..ommoo.",
-        ".ommcmo.",
-        ".omcccmo",
-        ".omcccm.",
-        "..oooo..",
+        "....o.....",
+        "....oo....",
+        "...oomo.o.",
+        "..oommo.oo",
+        "..ommmoomo",
+        ".oommcmmo.",
+        ".omccccmo.",
+        ".omccccmo.",
+        "..ommmmo..",
+        ".eeeeeeee.",
     ];
 
     private const int ArrowCols = 22;
     private const int ArrowRows = 7;
+    private const int ArrowHeadCols = 4;
 
     private static readonly ColorRgba s_flameOuter = new(234, 88, 12, 255);
     private static readonly ColorRgba s_flameMiddle = new(251, 146, 60, 255);
     private static readonly ColorRgba s_flameCore = new(254, 240, 138, 255);
     private static readonly ColorRgba s_flameCold = new(58, 50, 46, 255);
+    private static readonly ColorRgba s_ember = new(185, 28, 28, 255);
+    private static readonly ColorRgba s_emberHot = new(249, 115, 22, 255);
+    private static readonly ColorRgba s_ash = new(82, 76, 72, 255);
     private static readonly ColorRgba s_arrowFill = new(245, 158, 11, 255);
-    private static readonly ColorRgba s_arrowShine = new(253, 230, 138, 255);
     private static readonly ColorRgba s_arrowEmpty = new(46, 52, 64, 255);
     private static readonly ColorRgba s_glow = new(249, 115, 22, 70);
 
@@ -181,8 +187,11 @@ public static class FurnaceModalWidget
     {
         if (art is not null && art.TryGetStructure((byte)Carbon.Maps.Building.Structures.StructureType.Furnace, out CompiledStructureArt? furnaceArt) && furnaceArt.Shapes.Length > 0)
         {
-            DrawStructureIcon(batch, furnace.IsLit && furnaceArt.OpenShapes.Length > 0 ? furnaceArt.OpenShapes : furnaceArt.Shapes, new Vector2(ox + 34f, oy + 16f), 26f);
+            RectangleF icon = FurnaceLayout.HeaderIconRect(ox, oy);
+            DrawStructureIcon(batch, furnace.IsLit && furnaceArt.OpenShapes.Length > 0 ? furnaceArt.OpenShapes : furnaceArt.Shapes, new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)), icon.Width);
         }
+
+        DrawCloseGlyph(batch, FurnaceLayout.CloseRect(ox, oy));
 
         if (furnace.IsLit)
         {
@@ -193,7 +202,7 @@ public static class FurnaceModalWidget
         DrawSlotItem(batch, art, FurnaceLayout.InputRect(ox, oy), furnace.InputItemId, 40f);
         DrawSlotItem(batch, art, FurnaceLayout.FuelRect(ox, oy), furnace.FuelItemId, 40f);
         DrawSlotItem(batch, art, FurnaceLayout.OutputRect(ox, oy), furnace.OutputItemId, 48f);
-        DrawFlame(batch, FurnaceLayout.FlameRect(ox, oy), furnace.IsLit ? Math.Max(flameShare, 1f / 8f) : flameShare);
+        DrawFlame(batch, FurnaceLayout.FlameRect(ox, oy), furnace.IsLit ? Math.Max(flameShare, 1f / 9f) : flameShare, furnace.IsLit || flameShare > 0f);
         DrawArrow(batch, FurnaceLayout.ArrowRect(ox, oy), furnace.ProgressAt(now));
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
@@ -238,15 +247,17 @@ public static class FurnaceModalWidget
         }
     }
 
-    // Lit cells rise from the bottom with the fuel share: a full flame is a fresh fuel unit, an empty one a cold furnace.
-    private static void DrawFlame(GeometryBatch batch, RectangleF rect, float share)
+    // Lit cells rise from the bottom with the fuel share: a full flame is a fresh fuel unit. The ember bed glows while any
+    // charge is left or a smelt burns, and turns to ash when the furnace is cold and empty.
+    private static void DrawFlame(GeometryBatch batch, RectangleF rect, float share, bool embers)
     {
         int rows = s_flame.Length;
+        int flameRows = rows - 1;
         float cell = MathF.Floor(rect.Width / s_flame[0].Length);
-        int litRows = (int)MathF.Ceiling(Math.Clamp(share, 0f, 1f) * rows);
+        int litRows = (int)MathF.Ceiling(Math.Clamp(share, 0f, 1f) * flameRows);
         for (int r = 0; r < rows; r++)
         {
-            bool lit = rows - r <= litRows;
+            bool lit = flameRows - r <= litRows;
             string line = s_flame[r];
             for (int c = 0; c < line.Length; c++)
             {
@@ -256,37 +267,67 @@ public static class FurnaceModalWidget
                     continue;
                 }
 
-                ColorRgba color = !lit ? s_flameCold : px switch
-                {
-                    'c' => s_flameCore,
-                    'm' => s_flameMiddle,
-                    _ => s_flameOuter,
-                };
+                ColorRgba color = px == 'e'
+                    ? (embers ? ((c & 1) == 0 ? s_ember : s_emberHot) : s_ash)
+                    : !lit ? s_flameCold : px switch
+                    {
+                        'c' => s_flameCore,
+                        'm' => s_flameMiddle,
+                        _ => s_flameOuter,
+                    };
                 batch.FillRectangle(new RectangleF(rect.X + (c * cell), rect.Y + (r * cell), cell, cell), color);
             }
         }
     }
 
-    // A pixel arrow (shaft and head) that fills left to right with the smelt.
+    // A two-colour pixel arrow (shaft and a 45-degree head) with a dark outline, filling left to right with the smelt.
     private static void DrawArrow(GeometryBatch batch, RectangleF rect, float progress)
     {
         float cell = MathF.Floor(rect.Width / ArrowCols);
         float top = rect.Y + MathF.Floor((rect.Height - (ArrowRows * cell)) * 0.5f);
         int filledCols = (int)MathF.Round(Math.Clamp(progress, 0f, 1f) * ArrowCols);
-        const int Mid = ArrowRows / 2;
-        for (int c = 0; c < ArrowCols; c++)
+        for (int pass = 0; pass < 2; pass++)
         {
-            for (int r = 0; r < ArrowRows; r++)
+            float grow = pass == 0 ? 2f : 0f;
+            for (int c = 0; c < ArrowCols; c++)
             {
-                bool shaft = c < ArrowCols - 7 && r >= Mid - 1 && r <= Mid + 1;
-                bool head = c >= ArrowCols - 7 && Math.Abs(r - Mid) <= (ArrowCols - 1 - c) / 2;
-                if (!shaft && !head)
+                for (int r = 0; r < ArrowRows; r++)
                 {
-                    continue;
-                }
+                    if (!IsArrowCell(c, r))
+                    {
+                        continue;
+                    }
 
-                ColorRgba color = c < filledCols ? (r == Mid - 1 || (head && r < Mid) ? s_arrowShine : s_arrowFill) : s_arrowEmpty;
-                batch.FillRectangle(new RectangleF(rect.X + (c * cell), top + (r * cell), cell, cell), color);
+                    ColorRgba color = pass == 0 ? UiPalette.TextOutline : c < filledCols ? s_arrowFill : s_arrowEmpty;
+                    batch.FillRectangle(new RectangleF(rect.X + (c * cell) - grow, top + (r * cell) - grow, cell + (2f * grow), cell + (2f * grow)), color);
+                }
+            }
+        }
+    }
+
+    private static bool IsArrowCell(int c, int r)
+    {
+        const int Mid = ArrowRows / 2;
+        return c < ArrowCols - ArrowHeadCols
+            ? Math.Abs(r - Mid) <= 1
+            : Math.Abs(r - Mid) <= ArrowCols - 1 - c;
+    }
+
+    // A pixel cross: two outlined diagonals of overlapping 3 px cells on a 2 px step.
+    private static void DrawCloseGlyph(GeometryBatch batch, RectangleF rect)
+    {
+        const int Steps = 6;
+        const float Step = 2f;
+        float x = MathF.Floor(rect.X + ((rect.Width - (Steps * Step) - 3f) * 0.5f));
+        float y = MathF.Floor(rect.Y + ((rect.Height - (Steps * Step) - 3f) * 0.5f));
+        for (int pass = 0; pass < 2; pass++)
+        {
+            float grow = pass == 0 ? 1f : 0f;
+            ColorRgba color = pass == 0 ? UiPalette.TextOutline : UiPalette.TextPrimary;
+            for (int i = 0; i <= Steps; i++)
+            {
+                batch.FillRectangle(new RectangleF(x + (i * Step) - grow, y + (i * Step) - grow, 3f + (2f * grow), 3f + (2f * grow)), color);
+                batch.FillRectangle(new RectangleF(x + ((Steps - i) * Step) - grow, y + (i * Step) - grow, 3f + (2f * grow), 3f + (2f * grow)), color);
             }
         }
     }
@@ -294,8 +335,6 @@ public static class FurnaceModalWidget
     private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse)
     {
         ColorRgba black = UiPalette.TextOutline;
-        spriteBatch.DrawOutlinedString(font, GameText.Get("furnace.title"), new Vector2(ox + 54f, oy + 13f), UiPalette.TextWarm, black, 1, 1f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "X", FurnaceLayout.CloseRect(ox, oy), UiPalette.TextPrimary, black, 1f);
 
         DrawCount(spriteBatch, font, furnace.InputCount, FurnaceLayout.InputRect(ox, oy), black);
         DrawCount(spriteBatch, font, furnace.FuelCount, FurnaceLayout.FuelRect(ox, oy), black);
@@ -308,23 +347,49 @@ public static class FurnaceModalWidget
             }
         }
 
-        // The only words in the window besides its title: the name of the item under the cursor.
-        if (dragSlot < 0 && TryGetHovered(furnace, bag, ox, oy, mouse, out uint itemId, out RectangleF slot))
+        // The only words in the window: the name of the item (or, over the header icon, the furnace) under the cursor.
+        if (TryGetHoveredName(inventory, furnace, bag, dragSlot, ox, oy, mouse, out string? name, out RectangleF card, font))
         {
-            string name = inventory.Items.GetDisplayName(itemId);
-            TextMeasureOutcome size = font.MeasureString(name, TextLayoutOptions.Default);
-            RectangleF card = TooltipRect(slot, size.Width, size.Height);
             spriteBatch.DrawOutlinedString(font, name, new Vector2(card.X + 8f, card.Y + 5f), UiPalette.TextWarm, black, 1, 1f);
         }
     }
 
     private static void DrawTooltipCard(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse)
     {
-        if (dragSlot < 0 && TryGetHovered(furnace, bag, ox, oy, mouse, out uint itemId, out RectangleF slot))
+        if (TryGetHoveredName(inventory, furnace, bag, dragSlot, ox, oy, mouse, out _, out RectangleF card, font))
         {
-            TextMeasureOutcome size = font.MeasureString(inventory.Items.GetDisplayName(itemId), TextLayoutOptions.Default);
-            skin.DrawCard(spriteBatch, TooltipRect(slot, size.Width, size.Height), UiPalette.BorderOuter, bodyAlpha: 250);
+            skin.DrawCard(spriteBatch, card, UiPalette.BorderOuter, bodyAlpha: 250);
         }
+    }
+
+    private static bool TryGetHoveredName(IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, [NotNullWhen(true)] out string? name, out RectangleF card, BitmapFont font)
+    {
+        name = null;
+        card = default;
+        if (dragSlot >= 0 || !mouse.HasValue)
+        {
+            return false;
+        }
+
+        RectangleF icon = FurnaceLayout.HeaderIconRect(ox, oy);
+        bool header = icon.Contains(mouse.Value);
+        RectangleF anchor = icon;
+        if (header)
+        {
+            name = GameText.Get("structure.furnace");
+        }
+        else if (TryGetHovered(furnace, bag, ox, oy, mouse, out uint itemId, out anchor))
+        {
+            name = inventory.Items.GetDisplayName(itemId);
+        }
+        else
+        {
+            return false;
+        }
+
+        TextMeasureOutcome size = font.MeasureString(name, TextLayoutOptions.Default);
+        card = TooltipRect(anchor, size.Width, size.Height, below: header);
+        return true;
     }
 
     private static bool TryHit(RectangleF rect, ushort id, Vector2 mouse, ref uint itemId, ref RectangleF slot)
@@ -339,11 +404,14 @@ public static class FurnaceModalWidget
         return true;
     }
 
-    private static RectangleF TooltipRect(RectangleF slot, float textWidth, float textHeight)
+    // Centred above the anchor; the header icon sits at the window's top edge, so its card goes below it, left-aligned.
+    private static RectangleF TooltipRect(RectangleF slot, float textWidth, float textHeight, bool below)
     {
         float w = MathF.Ceiling(textWidth) + 16f;
         float h = MathF.Ceiling(textHeight) + 10f;
-        return new RectangleF(MathF.Floor(slot.X + ((slot.Width - w) * 0.5f)), slot.Y - h - 4f, w, h);
+        return below
+            ? new RectangleF(slot.X, slot.Bottom + 4f, w, h)
+            : new RectangleF(MathF.Floor(slot.X + ((slot.Width - w) * 0.5f)), slot.Y - h - 4f, w, h);
     }
 
     private static bool TryGetHovered(FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, float ox, float oy, Vector2? mouse, out uint itemId, out RectangleF slot)

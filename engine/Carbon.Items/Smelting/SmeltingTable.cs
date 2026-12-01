@@ -54,9 +54,9 @@ public sealed class SmeltingTable
             RecipeDefinition d = definitions[i];
             if (d.Station != CraftingStation.Furnace)
             {
-                if (d.SmeltSeconds != 0f || d.Flux is not null)
+                if (d.SmeltSeconds != 0f)
                 {
-                    throw new InvalidDataException($"Recipe '{d.Code}' sets smeltSeconds/flux but is not a furnace recipe.");
+                    throw new InvalidDataException($"Recipe '{d.Code}' sets smeltSeconds but is not a furnace recipe.");
                 }
 
                 continue;
@@ -70,14 +70,6 @@ public sealed class SmeltingTable
             if (d.SmeltSeconds <= 0f || d.FuelSmelts <= 0 || d.FuelSmelts > ushort.MaxValue)
             {
                 throw new InvalidDataException($"Furnace recipe '{d.Code}' needs smeltSeconds > 0 and fuelSmelts > 0.");
-            }
-
-            ushort fluxId = 0;
-            ushort fluxQty = 0;
-            if (d.Flux is not null)
-            {
-                fluxId = Resolve(items, d.Code, d.Flux.Item);
-                fluxQty = Quantity(d.Code, d.Flux.Qty);
             }
 
             ushort outputId = Resolve(items, d.Code, d.Outputs[0].Item);
@@ -96,8 +88,6 @@ public sealed class SmeltingTable
                 outputQty,
                 d.SmeltSeconds,
                 (ushort)d.FuelSmelts,
-                fluxId,
-                fluxQty,
                 outputStack);
             if (!byInput.TryAdd(recipe.InputItemId, recipe))
             {
@@ -136,26 +126,10 @@ public sealed class SmeltingTable
     /// <returns>The smelts.</returns>
     public ushort FuelSmeltsOf(uint itemId) => _fuelSmelts.TryGetValue(itemId, out ushort smelts) ? smelts : (ushort)0;
 
-    /// <summary>Gets whether <paramref name="itemId"/> may go in the fuel slot: a fuel or a recipe's flux.</summary>
+    /// <summary>Gets whether <paramref name="itemId"/> may go in the fuel slot: only fuels do.</summary>
     /// <param name="itemId">The item id.</param>
-    /// <returns><see langword="true"/> for fuels and fluxes.</returns>
-    public bool AcceptsAsFuel(uint itemId)
-    {
-        if (_fuelSmelts.ContainsKey(itemId))
-        {
-            return true;
-        }
-
-        for (int i = 0; i < _recipes.Length; i++)
-        {
-            if (_recipes[i].FluxItemId == itemId)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    /// <returns><see langword="true"/> for fuels.</returns>
+    public bool AcceptsAsFuel(uint itemId) => _fuelSmelts.ContainsKey(itemId);
 
     private static ushort Resolve(ItemCatalog items, string recipeCode, string itemCode) =>
         items.TryGetByCode(itemCode, out ItemCatalogEntry? item) && item.Id <= ushort.MaxValue
