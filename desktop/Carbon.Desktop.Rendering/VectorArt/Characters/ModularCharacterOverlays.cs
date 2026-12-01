@@ -18,6 +18,12 @@ namespace Carbon.Desktop.Rendering.VectorArt.Characters;
 /// </summary>
 internal static class ModularCharacterOverlays
 {
+    /// <summary>Most shapes one eye draws (the full-detail eye).</summary>
+    internal const int MaxEyeShapes = 6;
+
+    /// <summary>Eye radius, in on-screen pixels, under which the simplified three-shape eye is drawn (#266).</summary>
+    internal const float SmallEyeMaxPixels = 4.5f;
+
     private static readonly ColorRgba s_outline = new(20, 24, 36, 255);
 
     /// <summary>Substitutes tagged semantic skin/hair/eye shape roles on modular rigs.</summary>
@@ -263,23 +269,44 @@ internal static class ModularCharacterOverlays
             ColorRgba irisColor = palette.Iris;
             float eyeH = faceStyle == 2 ? 1.15f : 1.55f;
             float browTilt = faceStyle == 1 ? 0.8f : -0.2f;
+            float pixel = OnePixel(batch);
 
+            // #266: brows in a darkened hair colour, so light hair never merges with the eye whites.
+            ColorRgba browCol = ApplyFlash(Mix(hairMain, s_outline, 0.55f), hitFlash);
             if (isSouth)
             {
-                DrawEye(batch, Transform(new Vector2(-2.5f, -26.0f), headPivot, headPose, origin, sx, sy), 1.3f * absS, eyeH * absS, irisColor, hitFlash);
-                DrawEye(batch, Transform(new Vector2(2.5f, -26.0f), headPivot, headPose, origin, sx, sy), 1.3f * absS, eyeH * absS, irisColor, hitFlash);
+                Vector2 leftEye = Transform(new Vector2(-2.5f, -26.0f), headPivot, headPose, origin, sx, sy);
+                Vector2 rightEye = Transform(new Vector2(2.5f, -26.0f), headPivot, headPose, origin, sx, sy);
+                float rx = 1.3f * absS;
+                float ry = eyeH * absS;
+                DrawEye(batch, leftEye, rx, ry, 1f, irisColor, hitFlash, pixel);
+                DrawEye(batch, rightEye, rx, ry, -1f, irisColor, hitFlash, pixel);
 
-                Vector2 bl0 = Transform(new Vector2(-3.8f, -28.0f - browTilt), headPivot, headPose, origin, sx, sy);
-                Vector2 bl1 = Transform(new Vector2(-1.2f, -27.8f + browTilt), headPivot, headPose, origin, sx, sy);
-                Vector2 br0 = Transform(new Vector2(1.2f, -27.8f + browTilt), headPivot, headPose, origin, sx, sy);
-                Vector2 br1 = Transform(new Vector2(3.8f, -28.0f - browTilt), headPivot, headPose, origin, sx, sy);
-                ColorRgba browCol = ApplyFlash(hairMain, hitFlash);
-                batch.DrawLine(bl0, bl1, browCol, MathF.Max(1f, 0.95f * absS));
-                batch.DrawLine(br0, br1, browCol, MathF.Max(1f, 0.95f * absS));
+                if (IsSmallEye(rx, ry, pixel))
+                {
+                    DrawSmallBrow(batch, leftEye, rx, ry, browCol, pixel);
+                    DrawSmallBrow(batch, rightEye, rx, ry, browCol, pixel);
+                }
+                else
+                {
+                    Vector2 bl0 = Transform(new Vector2(-3.8f, -28.0f - browTilt), headPivot, headPose, origin, sx, sy);
+                    Vector2 bl1 = Transform(new Vector2(-1.2f, -27.8f + browTilt), headPivot, headPose, origin, sx, sy);
+                    Vector2 br0 = Transform(new Vector2(1.2f, -27.8f + browTilt), headPivot, headPose, origin, sx, sy);
+                    Vector2 br1 = Transform(new Vector2(3.8f, -28.0f - browTilt), headPivot, headPose, origin, sx, sy);
+                    batch.DrawLine(bl0, bl1, browCol, MathF.Max(1f, 0.95f * absS));
+                    batch.DrawLine(br0, br1, browCol, MathF.Max(1f, 0.95f * absS));
+                }
             }
             else if (isSide)
             {
-                DrawEye(batch, Transform(new Vector2(3.5f, -26.0f), headPivot, headPose, origin, sx, sy), 1.15f * absS, eyeH * absS, irisColor, hitFlash);
+                Vector2 eye = Transform(new Vector2(3.5f, -26.0f), headPivot, headPose, origin, sx, sy);
+                float rx = 1.15f * absS;
+                float ry = eyeH * absS;
+                DrawEye(batch, eye, rx, ry, MathF.Sign(sx), irisColor, hitFlash, pixel);
+                if (IsSmallEye(rx, ry, pixel))
+                {
+                    DrawSmallBrow(batch, eye, rx, ry, browCol, pixel);
+                }
             }
         }
 
@@ -567,21 +594,100 @@ internal static class ModularCharacterOverlays
         }
     }
 
-    private static void DrawEye(GeometryBatch batch, Vector2 center, float rx, float ry, ColorRgba iris, float hitFlash)
+    /// <summary>
+    /// Builds one eye as a list of shapes (#266). Under <see cref="SmallEyeMaxPixels"/> on-screen pixels the eye is at
+    /// most three pixel-snapped rectangles (white, dark pupil toward <paramref name="lookX"/>, one specular pixel), so
+    /// idle and walk frames read the same instead of as speckle; larger eyes keep the full lash, iris and highlight detail.
+    /// </summary>
+    /// <param name="shapes">Destination; at least <see cref="MaxEyeShapes"/> long.</param>
+    /// <param name="center">Eye centre in batch units.</param>
+    /// <param name="rx">Horizontal radius in batch units.</param>
+    /// <param name="ry">Vertical radius in batch units.</param>
+    /// <param name="lookX">Side the pupil sits on: +1 right, -1 left (toward the face centre, or the facing side).</param>
+    /// <param name="iris">Iris colour.</param>
+    /// <param name="hitFlash">Hit flash amount.</param>
+    /// <param name="pixel">Size of one on-screen (or low-res) pixel in batch units.</param>
+    /// <returns>The number of shapes written.</returns>
+    internal static int BuildEye(Span<EyeShape> shapes, Vector2 center, float rx, float ry, float lookX, ColorRgba iris, float hitFlash, float pixel)
     {
-        float r = MathF.Max(rx, ry);
         ColorRgba lashCol = ApplyFlash(s_outline, hitFlash * 0.45f);
-        batch.FillCircle(center, r * 1.05f, lashCol, 10);
-        batch.FillCircle(center, r * 0.88f, ApplyFlash(new ColorRgba(248, 250, 252, 255), hitFlash), 10);
-        batch.FillCircle(center + new Vector2(0f, r * 0.06f), r * 0.62f, ApplyFlash(iris, hitFlash), 10);
-        batch.FillCircle(center + new Vector2(0f, r * 0.08f), r * 0.28f, lashCol, 8);
-        batch.DrawLine(
-            center + new Vector2(-r * 1.15f, -r * 0.78f),
-            center + new Vector2(r * 1.15f, -r * 0.78f),
-            lashCol,
-            MathF.Max(1.0f, r * 0.36f));
-        batch.FillCircle(center + new Vector2(-r * 0.26f, -r * 0.28f), MathF.Max(0.75f, r * 0.24f), ColorRgba.White, 6);
+        if (IsSmallEye(rx, ry, pixel))
+        {
+            int w = Math.Max(2, (int)MathF.Round(2f * rx / pixel));
+            int h = Math.Max(2, (int)MathF.Round(2f * ry / pixel));
+            float left = Snap(center.X - (w * pixel * 0.5f), pixel);
+            float top = Snap(center.Y - (h * pixel * 0.5f), pixel);
+            // Wide eyes centre the pupil between white columns; narrow ones push it toward lookX.
+            int pw = w >= 4 ? w - 2 : w - 1;
+            float pupilLeft = w >= 4 ? left + pixel : (lookX >= 0f ? left + pixel : left);
+            shapes[0] = EyeShape.Rect(new Vector2(left, top), new Vector2(w * pixel, h * pixel), ApplyFlash(new ColorRgba(248, 250, 252, 255), hitFlash));
+            shapes[1] = EyeShape.Rect(new Vector2(pupilLeft, top), new Vector2(pw * pixel, h * pixel), ApplyFlash(Mix(iris, s_outline, 0.45f), hitFlash));
+            if (pw < 2 || h < 3)
+            {
+                return 2;
+            }
+
+            // One catch-light pixel, top-left of the pupil on both eyes (one light direction).
+            shapes[2] = EyeShape.Rect(new Vector2(pupilLeft, top), new Vector2(pixel, pixel), ColorRgba.White);
+            return 3;
+        }
+
+        float r = MathF.Max(rx, ry);
+        shapes[0] = EyeShape.Circle(center, r * 1.05f, lashCol);
+        shapes[1] = EyeShape.Circle(center, r * 0.88f, ApplyFlash(new ColorRgba(248, 250, 252, 255), hitFlash));
+        shapes[2] = EyeShape.Circle(center + new Vector2(0f, r * 0.06f), r * 0.62f, ApplyFlash(iris, hitFlash));
+        shapes[3] = EyeShape.Circle(center + new Vector2(0f, r * 0.08f), r * 0.28f, lashCol);
+        shapes[4] = EyeShape.Line(center + new Vector2(-r * 1.15f, -r * 0.78f), center + new Vector2(r * 1.15f, -r * 0.78f), MathF.Max(1.0f, r * 0.36f), lashCol);
+        shapes[5] = EyeShape.Circle(center + new Vector2(-r * 0.26f, -r * 0.28f), MathF.Max(0.75f, r * 0.24f), ColorRgba.White);
+        return MaxEyeShapes;
     }
+
+    /// <summary>Gets whether an eye of these radii draws the simplified small eye at this pixel size.</summary>
+    internal static bool IsSmallEye(float rx, float ry, float pixel) => MathF.Max(rx, ry) / pixel < SmallEyeMaxPixels;
+
+    // One on-screen pixel in batch units: pixel-art mode sets the batch minimum line width to one low-res pixel.
+    private static float OnePixel(GeometryBatch batch) => batch.MinLineThickness > 0f ? batch.MinLineThickness : 1f;
+
+    private static void DrawEye(GeometryBatch batch, Vector2 center, float rx, float ry, float lookX, ColorRgba iris, float hitFlash, float pixel)
+    {
+        Span<EyeShape> shapes = stackalloc EyeShape[MaxEyeShapes];
+        int count = BuildEye(shapes, center, rx, ry, lookX, iris, hitFlash, pixel);
+        for (int i = 0; i < count; i++)
+        {
+            ref readonly EyeShape e = ref shapes[i];
+            switch (e.Kind)
+            {
+                case EyeShapeKind.Rect:
+                    batch.FillRectangle(new RectangleF(e.A.X, e.A.Y, e.B.X, e.B.Y), e.Color);
+                    break;
+                case EyeShapeKind.Circle:
+                    batch.FillCircle(e.A, e.Size, e.Color, 10);
+                    break;
+                case EyeShapeKind.Line:
+                default:
+                    batch.DrawLine(e.A, e.B, e.Color, e.Size);
+                    break;
+            }
+        }
+    }
+
+    // One flat row, one pixel above the eye white, a pixel wider on the outer side.
+    private static void DrawSmallBrow(GeometryBatch batch, Vector2 eye, float rx, float ry, ColorRgba color, float pixel)
+    {
+        int w = Math.Max(2, (int)MathF.Round(2f * rx / pixel));
+        int h = Math.Max(2, (int)MathF.Round(2f * ry / pixel));
+        float left = Snap(eye.X - (w * pixel * 0.5f), pixel);
+        float top = Snap(eye.Y - (h * pixel * 0.5f), pixel);
+        batch.FillRectangle(new RectangleF(left, top - (2f * pixel), w * pixel, pixel), color);
+    }
+
+    private static float Snap(float v, float pixel) => MathF.Round(v / pixel) * pixel;
+
+    private static ColorRgba Mix(ColorRgba a, ColorRgba b, float t) => new(
+        (byte)(a.R + ((b.R - a.R) * t)),
+        (byte)(a.G + ((b.G - a.G) * t)),
+        (byte)(a.B + ((b.B - a.B) * t)),
+        a.A);
 
     private static void DrawOutlinedPoly(GeometryBatch batch, Span<Vector2> pts, ColorRgba fill, ColorRgba outline, float stroke, float hitFlash)
     {

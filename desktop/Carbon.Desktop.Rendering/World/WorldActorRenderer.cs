@@ -552,9 +552,9 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
     }
 
     // Prompt #19: the local player's worn armour shows its forge sheen and enchant aura on the rig.
-    private static byte ArmorLevel(ReadOnlySpan<ItemSlot> slots, int index) =>
+    internal static byte ArmorLevel(ReadOnlySpan<ItemSlot> slots, int index) =>
         index < slots.Length ? slots[index].UpgradeLevel : (byte)0;
 
-    private static byte ArmorGlow(EnchantmentCatalog enchants, ReadOnlySpan<ItemSlot> slots, int index) =>
+    internal static byte ArmorGlow(EnchantmentCatalog enchants, ReadOnlySpan<ItemSlot> slots, int index) =>
         index < slots.Length ? enchants.GetGlow(slots[index].Enchantments).Pack() : (byte)0;
 }
