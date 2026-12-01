@@ -5,7 +5,12 @@ using System.Text.Json;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Axis-aligned bounds of an item's <c>shapes</c> array in design units (fill geometry, outlines excluded).</summary>
+/// <summary>
+/// Axis-aligned bounds of an item's <c>shapes</c> array in design units. Measures fill geometry only: outlines (which add
+/// up to ~0.7 units per side when drawn) are ignored, and polygons are measured from their points (the renderer does not
+/// apply <c>rotDeg</c> to polygons). The result is the drawn fill without the outline, so it slightly understates the
+/// on-screen size rather than overstating it.
+/// </summary>
 internal readonly record struct ItemArtBounds(float MinX, float MinY, float MaxX, float MaxY)
 {
     public float Width => this.MaxX - this.MinX;

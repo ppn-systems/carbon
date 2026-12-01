@@ -236,7 +236,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
                 CompiledItemVectorArt? itemArt = null;
                 if (art is not null && art.TryGetItem(item.ItemId, out itemArt))
                 {
-                    ItemTierBackdrop.Draw(batch, itemArt, new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f)), rect.Width);
+                    ItemTierBackdrop.Draw(batch, itemArt, new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.46f)), rect.Width);
                 }
 
                 EnhancementSlotDecor.DrawFill(batch, in rect, tierLevel, MathF.Round(3f * s));

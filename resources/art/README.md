@@ -26,10 +26,10 @@ Thư mục này chứa toàn bộ bản vẽ vector 2D khai báo bằng JSON (`.
 Icon được vẽ trong hộp thiết kế `[-10..10]` (20 đơn vị, `VectorRigRenderer.DrawItemIcon`) theo phong cách pixel-art sắc nét: silhouette đậm, tương phản sáng/tối rõ, mỗi vật liệu một bảng màu hẹp, khối highlight/shadow phẳng (không gradient).
 
 1. **Viền:** mỗi phần chính có `outlineColor` `#0F172A`, `outlineThickness` `1.0`. Khối highlight, shadow và chi tiết nhỏ không có viền.
-2. **Ánh sáng từ trên-trái:** mỗi phần chính = 1 polygon nền + 1 khối **highlight** (nền sáng thêm 25 điểm lightness HSL, đặt phía trên-trái, thụt vào ~0.75 để viền vẫn lộ) + 1 khối **shadow** (nền tối đi 25 điểm, không thấp hơn 55% lightness của nền, đặt phía dưới-phải). Phần nằm ngang lấy sáng từ trên, phần đứng lấy sáng từ trái.
+2. **Ánh sáng từ trên-trái:** mỗi phần chính = 1 polygon nền + 1 khối **highlight** (nền sáng thêm 25 điểm lightness HSL, đặt phía trên-trái, thụt vào ~0.75 để viền vẫn lộ) + 1 khối **shadow** (nền tối đi 25 điểm, đặt phía dưới-phải; với nền rất tối thì giảm bớt để shadow không lẫn vào màu viền). Phần nằm ngang lấy sáng từ trên, phần đứng lấy sáng từ trái.
 3. **Kim loại:** lưỡi kim loại có một `line` trắng `#FFFFFF` dày `0.7` dọc theo cạnh sắc.
 4. **Đá quý/tinh thể:** thêm một chấm specular trắng nhỏ (`ellipse` bán kính ~0.4–0.6, không viền) ở góc trên-trái.
-5. **Kích thước:** cạnh dài của bounding box chiếm ≥ 65% hộp thiết kế (≥ 13 đơn vị); icon không cầm tay đặt tâm ở `(0, 0)`. Vũ khí/công cụ/giáp ≥ 6 shape, vật liệu/thức ăn ≥ 4 shape.
+5. **Kích thước:** cạnh dài của bounding box (phần fill, không tính viền) chiếm ≥ 65% **hộp thiết kế 20 đơn vị** (≥ 13 đơn vị; icon không cầm tay hiện đạt ≥ 87%) và icon không cầm tay đặt tâm ở `(0, 0)`. Đây không phải tỉ lệ so với ô: widget vẽ hộp thiết kế nhỏ hơn ô (hotbar 34/54 px, túi đồ 38/56 px), nên icon chiếm tối đa ~63–68% cạnh ô. Vũ khí/công cụ/giáp ≥ 6 shape, vật liệu/thức ăn ≥ 4 shape.
 6. **Không đổi khi vẽ lại:** `itemId`, `id`, `gripX/gripY`, `restAngleDeg`, `worldScale`, `heldVisible` (vũ khí cầm tay: tay nắm tại điểm grip).
 
 | Vật liệu | Nền | Highlight | Shadow |

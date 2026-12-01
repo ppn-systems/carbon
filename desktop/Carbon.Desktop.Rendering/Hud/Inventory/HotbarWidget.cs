@@ -155,7 +155,7 @@ internal sealed class HotbarWidget
                 CompiledItemVectorArt? itemArt = null;
                 if (art is not null && art.TryGetItem(item.ItemId, out itemArt))
                 {
-                    ItemTierBackdrop.Draw(batch, itemArt, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.5f)), SlotSize);
+                    ItemTierBackdrop.Draw(batch, itemArt, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.46f)), SlotSize);
                 }
 
                 EnhancementSlotDecor.DrawFill(batch, in slotRect, tierLevel, 3f);
