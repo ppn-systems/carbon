@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "itemId": 233,
+  "id": "heartwood",
+  "displayName": "Heartwood",
+  "tier": 2,
+  "categoryLabel": "Monster Drop",
+  "accentColor": "#B45309",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 9.3,
+      "ry": 9.0,
+      "color": "#5B3415",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 7.6,
+      "ry": 7.3,
+      "color": "#B45309"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.6,
+      "y": -2.0,
+      "rx": 5.6,
+      "ry": 4.6,
+      "color": "#D98A3A"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 4.6,
+      "ry": 4.4,
+      "color": "#9A4A0E"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 2.4,
+      "ry": 2.3,
+      "color": "#F59E0B"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.6,
+      "y": -0.8,
+      "rx": 0.9,
+      "ry": 0.8,
+      "color": "#FDE68A"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.6,
+      "y": 3.4,
+      "x2": 6.2,
+      "y2": 6.0,
+      "thickness": 0.6,
+      "color": "#5B3415"
+    }
+  ]
+}

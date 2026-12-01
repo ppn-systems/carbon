@@ -84,9 +84,9 @@
           "weight": 80
         },
         {
-          "monster": "death_knight",
-          "weight": 26,
-          "nightWeight": 36
+          "monster": "thornback_boar",
+          "weight": 25,
+          "nightWeight": 15
         },
         {
           "monster": "skeleton_archer",
@@ -99,14 +99,14 @@
       "biome": "LushPlains",
       "entries": [
         {
+          "monster": "thornback_boar",
+          "weight": 75,
+          "nightWeight": 60
+        },
+        {
           "monster": "wild_slime",
           "weight": 65,
           "nightWeight": 45
-        },
-        {
-          "monster": "death_knight",
-          "weight": 28,
-          "nightWeight": 38
         },
         {
           "monster": "skeleton_archer",
@@ -118,6 +118,11 @@
     {
       "biome": "AncientForest",
       "entries": [
+        {
+          "monster": "moss_treant",
+          "weight": 70,
+          "nightWeight": 70
+        },
         {
           "monster": "wild_slime",
           "weight": 60,
@@ -132,6 +137,11 @@
           "monster": "skeleton_archer",
           "weight": 40,
           "nightWeight": 65
+        },
+        {
+          "monster": "thornback_boar",
+          "weight": 30,
+          "nightWeight": 20
         }
       ]
     },
@@ -139,23 +149,29 @@
       "biome": "BlossomWoods",
       "entries": [
         {
-          "monster": "ash_wraith",
-          "weight": 100
+          "monster": "bloom_moth",
+          "weight": 80,
+          "nightWeight": 90
+        },
+        {
+          "monster": "moss_treant",
+          "weight": 45,
+          "nightWeight": 45
         },
         {
           "monster": "wild_slime",
           "weight": 30
-        },
-        {
-          "monster": "death_knight",
-          "weight": 15,
-          "nightWeight": 24
         }
       ]
     },
     {
       "biome": "Savanna",
       "entries": [
+        {
+          "monster": "thornback_boar",
+          "weight": 70,
+          "nightWeight": 70
+        },
         {
           "monster": "wild_slime",
           "weight": 65
@@ -175,6 +191,11 @@
     {
       "biome": "MistySwamp",
       "entries": [
+        {
+          "monster": "bog_lurker",
+          "weight": 75,
+          "nightWeight": 85
+        },
         {
           "monster": "wild_slime",
           "weight": 65,
@@ -196,6 +217,11 @@
       "biome": "TropicalJungle",
       "entries": [
         {
+          "monster": "shade_panther",
+          "weight": 75,
+          "nightWeight": 90
+        },
+        {
           "monster": "wild_slime",
           "weight": 65
         },
@@ -208,12 +234,22 @@
           "monster": "orc_shaman",
           "weight": 35,
           "nightWeight": 50
+        },
+        {
+          "monster": "bloom_moth",
+          "weight": 30,
+          "nightWeight": 20
         }
       ]
     },
     {
       "biome": "DuneDesert",
       "entries": [
+        {
+          "monster": "dune_scorpion",
+          "weight": 60,
+          "nightWeight": 55
+        },
         {
           "monster": "rock_golem",
           "weight": 50
@@ -246,6 +282,11 @@
           "weight": 50
         },
         {
+          "monster": "dune_scorpion",
+          "weight": 35,
+          "nightWeight": 30
+        },
+        {
           "monster": "skeleton_archer",
           "weight": 25
         },
@@ -253,6 +294,11 @@
           "monster": "crimson_demon",
           "weight": 25,
           "nightWeight": 45
+        },
+        {
+          "monster": "cinder_salamander",
+          "weight": 20,
+          "nightWeight": 30
         },
         {
           "monster": "wild_slime",
@@ -287,8 +333,13 @@
       "biome": "AlpinePeaks",
       "entries": [
         {
+          "monster": "storm_harpy",
+          "weight": 110,
+          "nightWeight": 110
+        },
+        {
           "monster": "frost_wolf",
-          "weight": 100
+          "weight": 80
         },
         {
           "monster": "wild_slime",
@@ -304,6 +355,11 @@
     {
       "biome": "VolcanicAshland",
       "entries": [
+        {
+          "monster": "cinder_salamander",
+          "weight": 60,
+          "nightWeight": 70
+        },
         {
           "monster": "crimson_demon",
           "weight": 50,
@@ -321,6 +377,15 @@
           "monster": "death_knight",
           "weight": 15,
           "nightWeight": 25
+        }
+      ]
+    },
+    {
+      "biome": "SkyAbyss",
+      "entries": [
+        {
+          "monster": "storm_harpy",
+          "weight": 100
         }
       ]
     }

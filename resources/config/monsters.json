@@ -111,7 +111,7 @@
       "retreatRange": 90,
       "patrolRadius": 80,
       "behavior": { "role": "Caster", "preferredRange": 150, "rangeTolerance": 30, "strafeSpeedFactor": 0.25, "strafeSwitchTicks": 60, "giveUpTicks": 240, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
-      "preferredBiomes": [ "VolcanicAshland", "BlossomWoods" ],
+      "preferredBiomes": [ "VolcanicAshland" ],
       "attacks": [
         { "kind": "Spell", "minRange": 60, "maxRange": 215, "windupTicks": 22, "travelTicks": 16, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 96, "damageMultiplier": 1.6, "areaRadius": 40, "shape": "Circle", "visualVfxId": 43 },
         { "kind": "Projectile", "requiredRank": 2, "minRange": 50, "maxRange": 215, "windupTicks": 18, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 95, "damageMultiplier": 0.85, "projectileSpeed": 340, "projectileRadius": 4, "arcHeight": 6, "projectileVisual": 4, "projectileCount": 3, "spreadDegrees": 32, "visualVfxId": 8 },
@@ -230,7 +230,7 @@
       "retreatRange": 0,
       "patrolRadius": 72,
       "behavior": { "role": "Melee", "surroundRadius": 22, "pack": "slime", "assistRadius": 220, "giveUpTicks": 280, "threatSwitchMargin": 1.2, "nightAggroMultiplier": 1.35, "nightLeashMultiplier": 1.25 },
-      "preferredBiomes": [ "BeachSand", "LushPlains", "AncientForest", "MistySwamp", "TropicalJungle", "Savanna", "BlossomWoods", "DuneDesert", "RedMesa", "FrozenTundra", "AlpinePeaks", "VolcanicAshland" ],
+      "preferredBiomes": [ "AncientForest", "MistySwamp", "TropicalJungle", "Savanna", "DuneDesert", "RedMesa", "FrozenTundra", "AlpinePeaks", "VolcanicAshland" ],
       "attacks": [
         { "kind": "Spell", "maxHpFraction": 0.85, "minRange": 0, "maxRange": 96, "windupTicks": 20, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 240, "damageMultiplier": 1.35, "areaRadius": 54, "shape": "Circle", "visualVfxId": 22, "selfHealFraction": 0.06, "procEffectKey": "frostbite" },
         { "kind": "Melee", "minRange": 0, "maxRange": 28, "windupTicks": 12, "travelTicks": 3, "activeTicks": 4, "recoveryTicks": 14, "cooldownTicks": 36, "areaRadius": 30, "halfAngleDegrees": 70, "lungeDistance": 12, "visualVfxId": 3 }
@@ -404,6 +404,183 @@
         { "kind": "Spell", "minRange": 30, "maxRange": 220, "windupTicks": 32, "travelTicks": 10, "activeTicks": 1, "recoveryTicks": 22, "cooldownTicks": 140, "damageMultiplier": 2.1, "areaRadius": 76, "shape": "Circle", "visualVfxId": 39, "procEffectKey": "frostbite" },
         { "kind": "Leap", "minRange": 85, "maxRange": 200, "windupTicks": 24, "travelTicks": 12, "activeTicks": 2, "recoveryTicks": 24, "cooldownTicks": 165, "damageMultiplier": 1.9, "areaRadius": 54, "visualVfxId": 31, "procEffectKey": "slowed" },
         { "kind": "Melee", "minRange": 0, "maxRange": 48, "windupTicks": 20, "travelTicks": 4, "activeTicks": 5, "recoveryTicks": 18, "cooldownTicks": 58, "damageMultiplier": 1.5, "areaRadius": 60, "halfAngleDegrees": 120, "lungeDistance": 14, "visualVfxId": 5 }
+      ]
+    },
+    {
+      "id": "thornback_boar",
+      "minLevel": 3,
+      "maxLevel": 22,
+      "archetypeId": 118,
+      "displayName": "Thornback Boar",
+      "visualArchetype": "thornback_boar",
+      "lootTableId": "thornback_boar",
+      "radius": 9,
+      "stats": { "hp": 115, "damage": 11, "armor": 7, "speed": 150 },
+      "aggroRange": 200,
+      "leashRange": 440,
+      "engageRange": 130,
+      "retreatRange": 0,
+      "patrolRadius": 88,
+      "behavior": { "role": "Melee", "surroundRadius": 18, "pack": "boar", "assistRadius": 200, "giveUpTicks": 220, "nightAggroMultiplier": 1.2, "nightLeashMultiplier": 1.15 },
+      "preferredBiomes": [ "LushPlains", "Savanna", "AncientForest", "BeachSand" ],
+      "attacks": [
+        { "kind": "Leap", "minRange": 45, "maxRange": 125, "windupTicks": 14, "travelTicks": 10, "activeTicks": 2, "recoveryTicks": 16, "cooldownTicks": 85, "damageMultiplier": 1.45, "areaRadius": 24, "visualVfxId": 31 },
+        { "kind": "Melee", "minRange": 0, "maxRange": 24, "windupTicks": 9, "travelTicks": 3, "activeTicks": 3, "recoveryTicks": 11, "cooldownTicks": 30, "areaRadius": 24, "halfAngleDegrees": 45, "lungeDistance": 12, "procEffectKey": "bleeding" }
+      ]
+    },
+    {
+      "id": "moss_treant",
+      "minLevel": 14,
+      "maxLevel": 42,
+      "archetypeId": 119,
+      "displayName": "Moss Treant",
+      "visualArchetype": "moss_treant",
+      "lootTableId": "moss_treant",
+      "radius": 12,
+      "stats": { "hp": 270, "damage": 19, "armor": 22, "speed": 92 },
+      "aggroRange": 180,
+      "leashRange": 400,
+      "engageRange": 80,
+      "retreatRange": 0,
+      "patrolRadius": 40,
+      "behavior": { "role": "Melee", "surroundRadius": 24, "pack": "grove", "assistRadius": 180, "giveUpTicks": 320, "threatSwitchMargin": 1.3, "nightAggroMultiplier": 1.15, "nightLeashMultiplier": 1.1 },
+      "preferredBiomes": [ "AncientForest", "BlossomWoods" ],
+      "attacks": [
+        { "kind": "Spell", "minRange": 0, "maxRange": 72, "windupTicks": 26, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 18, "cooldownTicks": 150, "damageMultiplier": 1.5, "areaRadius": 52, "shape": "Circle", "visualVfxId": 41, "procEffectKey": "slowed" },
+        { "kind": "Melee", "minRange": 0, "maxRange": 32, "windupTicks": 16, "travelTicks": 3, "activeTicks": 4, "recoveryTicks": 18, "cooldownTicks": 44, "damageMultiplier": 1.15, "areaRadius": 34, "halfAngleDegrees": 85, "lungeDistance": 8, "visualVfxId": 5 }
+      ]
+    },
+    {
+      "id": "bog_lurker",
+      "minLevel": 16,
+      "maxLevel": 46,
+      "archetypeId": 120,
+      "displayName": "Bog Lurker",
+      "visualArchetype": "bog_lurker",
+      "lootTableId": "bog_lurker",
+      "radius": 10,
+      "stats": { "hp": 175, "damage": 20, "armor": 9, "speed": 150 },
+      "aggroRange": 170,
+      "leashRange": 420,
+      "engageRange": 190,
+      "retreatRange": 0,
+      "patrolRadius": 48,
+      "behavior": { "role": "Melee", "surroundRadius": 20, "giveUpTicks": 200, "nightAggroMultiplier": 1.4, "nightLeashMultiplier": 1.2 },
+      "preferredBiomes": [ "MistySwamp" ],
+      "attacks": [
+        { "kind": "Leap", "minRange": 70, "maxRange": 190, "windupTicks": 16, "travelTicks": 12, "activeTicks": 2, "recoveryTicks": 18, "cooldownTicks": 110, "damageMultiplier": 1.6, "areaRadius": 30, "visualVfxId": 33 },
+        { "kind": "Melee", "minRange": 0, "maxRange": 26, "windupTicks": 10, "travelTicks": 3, "activeTicks": 3, "recoveryTicks": 12, "cooldownTicks": 32, "areaRadius": 26, "halfAngleDegrees": 50, "lungeDistance": 10, "procEffectKey": "poisoned" }
+      ]
+    },
+    {
+      "id": "dune_scorpion",
+      "minLevel": 12,
+      "maxLevel": 44,
+      "archetypeId": 121,
+      "displayName": "Dune Scorpion",
+      "visualArchetype": "dune_scorpion",
+      "lootTableId": "dune_scorpion",
+      "radius": 10,
+      "stats": { "hp": 140, "damage": 17, "armor": 14, "speed": 138 },
+      "aggroRange": 260,
+      "leashRange": 500,
+      "engageRange": 210,
+      "retreatRange": 80,
+      "patrolRadius": 72,
+      "behavior": { "role": "Ranged", "preferredRange": 150, "rangeTolerance": 25, "strafeSpeedFactor": 0.45, "strafeSwitchTicks": 45, "pack": "scorpion", "assistRadius": 180, "giveUpTicks": 240, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
+      "preferredBiomes": [ "DuneDesert", "RedMesa" ],
+      "attacks": [
+        { "kind": "Projectile", "minRange": 40, "maxRange": 210, "windupTicks": 18, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 55, "projectileSpeed": 350, "projectileRadius": 4, "arcHeight": 14, "projectileVisual": 6, "procEffectKey": "poisoned" },
+        { "kind": "Melee", "minRange": 0, "maxRange": 24, "windupTicks": 10, "travelTicks": 2, "activeTicks": 3, "recoveryTicks": 12, "cooldownTicks": 32, "damageMultiplier": 0.9, "areaRadius": 24, "halfAngleDegrees": 40, "lungeDistance": 8 }
+      ]
+    },
+    {
+      "id": "shade_panther",
+      "minLevel": 22,
+      "maxLevel": 58,
+      "archetypeId": 122,
+      "displayName": "Shade Panther",
+      "visualArchetype": "shade_panther",
+      "lootTableId": "shade_panther",
+      "radius": 9,
+      "stats": { "hp": 190, "damage": 24, "armor": 8, "speed": 176 },
+      "aggroRange": 240,
+      "leashRange": 480,
+      "engageRange": 150,
+      "retreatRange": 0,
+      "patrolRadius": 96,
+      "behavior": { "role": "Melee", "surroundRadius": 20, "fleeHealthFraction": 0.25, "fleeTicks": 75, "giveUpTicks": 220, "nightAggroMultiplier": 1.45, "nightLeashMultiplier": 1.25 },
+      "preferredBiomes": [ "TropicalJungle" ],
+      "attacks": [
+        { "kind": "Leap", "minRange": 55, "maxRange": 150, "windupTicks": 10, "travelTicks": 9, "activeTicks": 2, "recoveryTicks": 12, "cooldownTicks": 80, "damageMultiplier": 1.4, "areaRadius": 24, "visualVfxId": 29 },
+        { "kind": "Melee", "minRange": 0, "maxRange": 26, "windupTicks": 7, "travelTicks": 3, "activeTicks": 6, "recoveryTicks": 10, "cooldownTicks": 28, "damageMultiplier": 0.8, "areaRadius": 26, "halfAngleDegrees": 55, "lungeDistance": 14, "procEffectKey": "bleeding" }
+      ]
+    },
+    {
+      "id": "bloom_moth",
+      "minLevel": 8,
+      "maxLevel": 32,
+      "archetypeId": 123,
+      "displayName": "Bloom Moth",
+      "visualArchetype": "bloom_moth",
+      "lootTableId": "bloom_moth",
+      "radius": 8,
+      "stats": { "hp": 90, "damage": 13, "armor": 3, "speed": 146 },
+      "aggroRange": 240,
+      "leashRange": 480,
+      "engageRange": 180,
+      "retreatRange": 70,
+      "patrolRadius": 96,
+      "behavior": { "role": "Caster", "preferredRange": 130, "rangeTolerance": 25, "strafeSpeedFactor": 0.4, "strafeSwitchTicks": 50, "pack": "moth", "assistRadius": 180, "giveUpTicks": 240, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
+      "preferredBiomes": [ "BlossomWoods", "TropicalJungle" ],
+      "attacks": [
+        { "kind": "Spell", "minRange": 0, "maxRange": 100, "windupTicks": 18, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 12, "cooldownTicks": 110, "damageMultiplier": 1.15, "areaRadius": 95, "halfAngleDegrees": 30, "shape": "Cone", "visualVfxId": 36, "procEffectKey": "slowed" },
+        { "kind": "Projectile", "minRange": 40, "maxRange": 180, "windupTicks": 14, "activeTicks": 1, "recoveryTicks": 12, "cooldownTicks": 42, "projectileSpeed": 330, "projectileRadius": 4, "arcHeight": 8, "projectileVisual": 4 }
+      ]
+    },
+    {
+      "id": "cinder_salamander",
+      "minLevel": 42,
+      "maxLevel": 85,
+      "archetypeId": 124,
+      "displayName": "Cinder Salamander",
+      "visualArchetype": "cinder_salamander",
+      "lootTableId": "cinder_salamander",
+      "radius": 10.5,
+      "stats": { "hp": 300, "damage": 31, "armor": 16, "speed": 140 },
+      "aggroRange": 230,
+      "leashRange": 500,
+      "engageRange": 120,
+      "retreatRange": 0,
+      "patrolRadius": 72,
+      "behavior": { "role": "Melee", "surroundRadius": 22, "pack": "salamander", "assistRadius": 200, "giveUpTicks": 280, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
+      "preferredBiomes": [ "VolcanicAshland", "RedMesa" ],
+      "attacks": [
+        { "kind": "Spell", "minRange": 0, "maxRange": 110, "windupTicks": 20, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 120, "damageMultiplier": 1.45, "areaRadius": 105, "halfAngleDegrees": 28, "shape": "Cone", "visualVfxId": 13, "procEffectKey": "burning" },
+        { "kind": "Melee", "minRange": 0, "maxRange": 30, "windupTicks": 12, "travelTicks": 3, "activeTicks": 4, "recoveryTicks": 14, "cooldownTicks": 38, "areaRadius": 32, "halfAngleDegrees": 110, "lungeDistance": 6, "visualVfxId": 8 }
+      ]
+    },
+    {
+      "id": "storm_harpy",
+      "minLevel": 36,
+      "maxLevel": 80,
+      "archetypeId": 125,
+      "displayName": "Storm Harpy",
+      "visualArchetype": "storm_harpy",
+      "lootTableId": "storm_harpy",
+      "radius": 9,
+      "stats": { "hp": 210, "damage": 28, "armor": 10, "speed": 172 },
+      "aggroRange": 290,
+      "leashRange": 540,
+      "engageRange": 230,
+      "retreatRange": 100,
+      "patrolRadius": 112,
+      "behavior": { "role": "Ranged", "preferredRange": 175, "rangeTolerance": 30, "strafeSpeedFactor": 0.6, "strafeSwitchTicks": 36, "pack": "harpy", "assistRadius": 240, "giveUpTicks": 240, "nightAggroMultiplier": 1.25, "nightLeashMultiplier": 1.2 },
+      "preferredBiomes": [ "AlpinePeaks", "SkyAbyss" ],
+      "attacks": [
+        { "kind": "Projectile", "requiredRank": 1, "minRange": 50, "maxRange": 230, "windupTicks": 20, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 100, "damageMultiplier": 0.8, "projectileSpeed": 400, "projectileRadius": 3, "arcHeight": 10, "projectileVisual": 5, "projectileCount": 3, "spreadDegrees": 28, "visualVfxId": 15 },
+        { "kind": "Projectile", "minRange": 40, "maxRange": 230, "windupTicks": 16, "activeTicks": 1, "recoveryTicks": 12, "cooldownTicks": 44, "projectileSpeed": 400, "projectileRadius": 3, "arcHeight": 10, "projectileVisual": 5 },
+        { "kind": "Leap", "minRange": 60, "maxRange": 170, "windupTicks": 14, "travelTicks": 10, "activeTicks": 2, "recoveryTicks": 16, "cooldownTicks": 120, "damageMultiplier": 1.5, "areaRadius": 28, "visualVfxId": 16 }
       ]
     }
   ]

@@ -169,6 +169,78 @@
       "level": 5,
       "accentColor": "#A855F7",
       "file": "monsters/death_knight.cvg.json"
+    },
+    {
+      "archetypeId": 118,
+      "id": "thornback_boar",
+      "title": "Thornback Boar",
+      "subtitle": "BRAMBLE CHARGER",
+      "level": 3,
+      "accentColor": "#84CC16",
+      "file": "monsters/thornback_boar.cvg.json"
+    },
+    {
+      "archetypeId": 119,
+      "id": "moss_treant",
+      "title": "Moss Treant",
+      "subtitle": "GROVE WARDEN",
+      "level": 14,
+      "accentColor": "#65A30D",
+      "file": "monsters/moss_treant.cvg.json"
+    },
+    {
+      "archetypeId": 120,
+      "id": "bog_lurker",
+      "title": "Bog Lurker",
+      "subtitle": "SWAMP AMBUSHER",
+      "level": 16,
+      "accentColor": "#A3E635",
+      "file": "monsters/bog_lurker.cvg.json"
+    },
+    {
+      "archetypeId": 121,
+      "id": "dune_scorpion",
+      "title": "Dune Scorpion",
+      "subtitle": "VENOM SPITTER",
+      "level": 12,
+      "accentColor": "#F59E0B",
+      "file": "monsters/dune_scorpion.cvg.json"
+    },
+    {
+      "archetypeId": 122,
+      "id": "shade_panther",
+      "title": "Shade Panther",
+      "subtitle": "JUNGLE STALKER",
+      "level": 22,
+      "accentColor": "#A78BFA",
+      "file": "monsters/shade_panther.cvg.json"
+    },
+    {
+      "archetypeId": 123,
+      "id": "bloom_moth",
+      "title": "Bloom Moth",
+      "subtitle": "SPORE DANCER",
+      "level": 8,
+      "accentColor": "#F472B6",
+      "file": "monsters/bloom_moth.cvg.json"
+    },
+    {
+      "archetypeId": 124,
+      "id": "cinder_salamander",
+      "title": "Cinder Salamander",
+      "subtitle": "MAGMA CRAWLER",
+      "level": 42,
+      "accentColor": "#F97316",
+      "file": "monsters/cinder_salamander.cvg.json"
+    },
+    {
+      "archetypeId": 125,
+      "id": "storm_harpy",
+      "title": "Storm Harpy",
+      "subtitle": "TEMPEST RAPTOR",
+      "level": 36,
+      "accentColor": "#38BDF8",
+      "file": "monsters/storm_harpy.cvg.json"
     }
   ],
   "npcs": [
@@ -1005,6 +1077,134 @@
       "tier": 2,
       "accentColor": "#FACC15",
       "file": "items/scroll_iron_aegis.cvg.json"
+    },
+    {
+      "itemId": 231,
+      "id": "boar_tusk",
+      "displayName": "Boar Tusk",
+      "tier": 1,
+      "accentColor": "#F5E6C8",
+      "file": "items/boar_tusk.cvg.json"
+    },
+    {
+      "itemId": 232,
+      "id": "boar_hide",
+      "displayName": "Boar Hide",
+      "tier": 1,
+      "accentColor": "#A16207",
+      "file": "items/boar_hide.cvg.json"
+    },
+    {
+      "itemId": 233,
+      "id": "heartwood",
+      "displayName": "Heartwood",
+      "tier": 2,
+      "accentColor": "#B45309",
+      "file": "items/heartwood.cvg.json"
+    },
+    {
+      "itemId": 234,
+      "id": "amber_sap",
+      "displayName": "Amber Sap",
+      "tier": 2,
+      "accentColor": "#F59E0B",
+      "file": "items/amber_sap.cvg.json"
+    },
+    {
+      "itemId": 235,
+      "id": "lurker_hide",
+      "displayName": "Lurker Hide",
+      "tier": 2,
+      "accentColor": "#4D7C0F",
+      "file": "items/lurker_hide.cvg.json"
+    },
+    {
+      "itemId": 236,
+      "id": "swamp_toxin",
+      "displayName": "Swamp Toxin",
+      "tier": 2,
+      "accentColor": "#84CC16",
+      "file": "items/swamp_toxin.cvg.json"
+    },
+    {
+      "itemId": 237,
+      "id": "chitin_plate",
+      "displayName": "Chitin Plate",
+      "tier": 2,
+      "accentColor": "#D97706",
+      "file": "items/chitin_plate.cvg.json"
+    },
+    {
+      "itemId": 238,
+      "id": "scorpion_venom",
+      "displayName": "Scorpion Venom",
+      "tier": 2,
+      "accentColor": "#A3E635",
+      "file": "items/scorpion_venom.cvg.json"
+    },
+    {
+      "itemId": 239,
+      "id": "shade_pelt",
+      "displayName": "Shade Pelt",
+      "tier": 3,
+      "accentColor": "#6D28D9",
+      "file": "items/shade_pelt.cvg.json"
+    },
+    {
+      "itemId": 240,
+      "id": "panther_claw",
+      "displayName": "Panther Claw",
+      "tier": 3,
+      "accentColor": "#E2E8F0",
+      "file": "items/panther_claw.cvg.json"
+    },
+    {
+      "itemId": 241,
+      "id": "moth_dust",
+      "displayName": "Moth Dust",
+      "tier": 1,
+      "accentColor": "#F9A8D4",
+      "file": "items/moth_dust.cvg.json"
+    },
+    {
+      "itemId": 242,
+      "id": "silk_thread",
+      "displayName": "Silk Thread",
+      "tier": 1,
+      "accentColor": "#F8FAFC",
+      "file": "items/silk_thread.cvg.json"
+    },
+    {
+      "itemId": 243,
+      "id": "salamander_scale",
+      "displayName": "Salamander Scale",
+      "tier": 4,
+      "accentColor": "#EA580C",
+      "file": "items/salamander_scale.cvg.json"
+    },
+    {
+      "itemId": 244,
+      "id": "cinder_gland",
+      "displayName": "Cinder Gland",
+      "tier": 4,
+      "accentColor": "#F97316",
+      "file": "items/cinder_gland.cvg.json"
+    },
+    {
+      "itemId": 245,
+      "id": "storm_feather",
+      "displayName": "Storm Feather",
+      "tier": 4,
+      "accentColor": "#38BDF8",
+      "file": "items/storm_feather.cvg.json"
+    },
+    {
+      "itemId": 246,
+      "id": "harpy_talon",
+      "displayName": "Harpy Talon",
+      "tier": 4,
+      "accentColor": "#CBD5E1",
+      "file": "items/harpy_talon.cvg.json"
     }
   ],
   "props": [

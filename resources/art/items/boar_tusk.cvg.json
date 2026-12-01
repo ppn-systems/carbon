@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "itemId": 231,
+  "id": "boar_tusk",
+  "displayName": "Boar Tusk",
+  "tier": 1,
+  "categoryLabel": "Monster Drop",
+  "accentColor": "#F5E6C8",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -8.6,
+          6.2
+        ],
+        [
+          -7.4,
+          9.4
+        ],
+        [
+          -2.0,
+          6.6
+        ],
+        [
+          -3.4,
+          2.8
+        ]
+      ],
+      "color": "#8A5A36",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.4,
+          2.8
+        ],
+        [
+          -2.0,
+          6.6
+        ],
+        [
+          3.2,
+          2.2
+        ],
+        [
+          1.2,
+          -1.2
+        ]
+      ],
+      "color": "#F5ECD7",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.2,
+          -1.2
+        ],
+        [
+          3.2,
+          2.2
+        ],
+        [
+          6.6,
+          -3.6
+        ],
+        [
+          5.2,
+          -5.4
+        ]
+      ],
+      "color": "#F5ECD7",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.2,
+          -5.4
+        ],
+        [
+          6.6,
+          -3.6
+        ],
+        [
+          8.4,
+          -9.4
+        ]
+      ],
+      "color": "#F5ECD7",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.6,
+          3.2
+        ],
+        [
+          -1.8,
+          4.6
+        ],
+        [
+          2.4,
+          1.2
+        ],
+        [
+          1.6,
+          0.0
+        ]
+      ],
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.8,
+          -0.6
+        ],
+        [
+          2.6,
+          0.6
+        ],
+        [
+          5.6,
+          -3.8
+        ],
+        [
+          5.2,
+          -4.4
+        ]
+      ],
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.0,
+      "y": 6.2,
+      "x2": 3.0,
+      "y2": 2.8,
+      "thickness": 0.6,
+      "color": "#C9B48A"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 3.6,
+      "y": 1.6,
+      "x2": 6.2,
+      "y2": -3.0,
+      "thickness": 0.6,
+      "color": "#C9B48A"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.0,
+      "y": 7.0,
+      "rx": 0.9,
+      "ry": 0.6,
+      "color": "#C4916A"
+    }
+  ]
+}
