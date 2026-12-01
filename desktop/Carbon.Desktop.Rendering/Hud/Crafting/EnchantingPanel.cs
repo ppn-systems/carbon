@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
@@ -34,11 +35,9 @@ internal sealed class EnchantingPanel
     private const float PendingTimeout = 5f;
     private const float LineRowY = 200f;
     private const float LineRowH = 24f;
-    private const float ChoiceY = 352f;
+    private const float ChoiceY = 326f;
     private const float ChoiceH = 40f;
-
-    private static readonly string[] s_choiceKeys =
-        ["enchanting.scroll.minor", "enchanting.scroll.greater", "enchanting.scroll.ancient", "enchanting.scroll.cleansing", "enchanting.scroll.reroll"];
+    private const float PipStep = 20f;
 
     private int _choice;
     private int _selectedLine = -1;
@@ -48,6 +47,7 @@ internal sealed class EnchantingPanel
     private float _resultTimer;
     private float _time;
     private EnchantResultView _result;
+    private Vector2? _mouse;
 
     /// <summary>Gets a value indicating whether a request is waiting for the server.</summary>
     public bool IsPending => _pendingTimer > 0f;
@@ -198,13 +198,16 @@ internal sealed class EnchantingPanel
             economy.LocalPlayerGold >= catalog.GetEnchantGold(tier, lines.AppliedCount);
     }
 
-    /// <summary>Draws the card's buttons and line rows (skin pass).</summary>
+    /// <summary>Draws the slots, line rows, scroll picker and button (skin pass); remembers the mouse for hover tips.</summary>
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView inventory, IWorldEconomyView economy, in ItemSlot target, float ox, float oy, Vector2? mouse)
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(inventory);
+        _mouse = mouse;
         RectangleF stage = ForgeAnvilLayout.GetStageRect(ox, oy);
         skin.DrawSlot(spriteBatch, in stage, new ColorRgba(22, 18, 40, 240), new ColorRgba(109, 40, 217, 255));
+        RectangleF scrollSlot = ScrollSlotRect(ox, oy);
+        skin.DrawSlot(spriteBatch, in scrollSlot, new ColorRgba(22, 18, 40, 240), new ColorRgba(167, 139, 250, 255));
 
         ItemRules rules = inventory.Items.Rules;
         int tier = rules.GetItemTier(target.ItemId);
@@ -240,11 +243,13 @@ internal sealed class EnchantingPanel
             can ? new ColorRgba(196, 181, 253, 255) : UiPalette.BorderSubtle);
     }
 
-    /// <summary>Draws the item, its glint, the rune circle and the scroll icons (geometry pass).</summary>
+    /// <summary>Draws the item, scroll, line pips, coins, glint, rune circle and hover tip box (geometry pass).</summary>
     public void DrawGeometry(GeometryBatch batch, IWorldInventoryView inventory, IVectorArtStore? art, in ItemSlot target, float ox, float oy, GraphicsQuality quality)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(inventory);
+        ItemRules rules = inventory.Items.Rules;
+        EnchantmentCatalog catalog = rules.Enchantments;
         RectangleF stage = ForgeAnvilLayout.GetStageRect(ox, oy);
         Vector2 center = new(stage.X + (stage.Width * 0.5f), stage.Y + (stage.Height * 0.5f));
         this.DrawRuneCircle(batch, center, quality);
@@ -257,8 +262,42 @@ internal sealed class EnchantingPanel
         RectangleF iconBox = new(center.X - 34f, center.Y - 34f, 68f, 68f);
         EnchantGlint.DrawSlot(batch, in iconBox, target.Enchantments.Count, 1.4f, _time, quality);
 
-        // The line that just changed flashes violet (green-gold for an enchant, red for a refusal).
-        if (_resultTimer > 0f && _result.SlotIndex >= 0)
+        // Line pips: one diamond per line the item may hold, filled for each line it has.
+        int count = target.Enchantments.Count;
+        int cap = target.IsEmpty ? 0 : catalog.GetMaxLines(rules.GetItemTier(target.ItemId));
+        for (int i = 0; i < ItemEnchantments.MaxLines; i++)
+        {
+            DrawPip(batch, PipCenter(ox, oy, i), i < count ? 2 : i < cap ? 1 : 0);
+        }
+
+        if (art is not null)
+        {
+            uint scroll = this.ResolveScroll(rules);
+            RectangleF slot = ScrollSlotRect(ox, oy);
+            if (scroll != 0U && art.TryGetItem(scroll, out CompiledItemVectorArt? pickedArt))
+            {
+                VectorRigRenderer.DrawItemIcon(batch, pickedArt, new Vector2(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f)), 30f, alpha: CountItem(inventory, scroll) > 0 ? (byte)255 : (byte)110);
+            }
+
+            if (!target.IsEmpty && art.TryGetUiIcon("coin", out CompiledItemVectorArt? coin))
+            {
+                VectorRigRenderer.DrawItemIcon(batch, coin, CostAnchor(ox, oy) + new Vector2(8f, 9f), 16f);
+                VectorRigRenderer.DrawItemIcon(batch, coin, ActionCoinAnchor(ox, oy), 16f);
+            }
+
+            for (int i = 0; i < ChoiceCount; i++)
+            {
+                uint choiceScroll = ChoiceScroll(catalog, i);
+                RectangleF btn = ChoiceRect(ox, oy, i);
+                if (choiceScroll != 0U && art.TryGetItem(choiceScroll, out CompiledItemVectorArt? scrollArt))
+                {
+                    VectorRigRenderer.DrawItemIcon(batch, scrollArt, new Vector2(btn.X + 20f, btn.Y + (btn.Height * 0.5f)), 24f);
+                }
+            }
+        }
+
+        // The line that just changed flashes violet, and pixel stars burst from the item (red sparks for a refusal).
+        if (_resultTimer > 0f)
         {
             float k = _resultTimer / ResultSeconds;
             if (_result.Succeeded && _result.Action != EnchantAction.Cleanse && _result.LineIndex < ItemEnchantments.MaxLines)
@@ -270,149 +309,230 @@ internal sealed class EnchantingPanel
             this.DrawResultBurst(batch, center, k);
         }
 
-        if (art is null)
+        if (this.TryGetHoverTip(inventory, in target, ox, oy, out RectangleF tipBox, out _))
         {
-            return;
-        }
-
-        EnchantmentCatalog catalog = inventory.Items.Rules.Enchantments;
-        for (int i = 0; i < ChoiceCount; i++)
-        {
-            uint scroll = ChoiceScroll(catalog, i);
-            RectangleF btn = ChoiceRect(ox, oy, i);
-            if (scroll != 0U && art.TryGetItem(scroll, out CompiledItemVectorArt? scrollArt))
-            {
-                VectorRigRenderer.DrawItemIcon(batch, scrollArt, new Vector2(btn.X + 15f, btn.Y + 14f), 20f);
-            }
+            batch.FillRectangle(tipBox, new ColorRgba(10, 9, 20, 244));
+            batch.DrawRectangle(tipBox, EnchantGlint.Violet, 1f);
         }
     }
 
-    /// <summary>Draws the card's text (text pass).</summary>
+    /// <summary>Draws names, numbers and the hover tip (text pass). No explanatory sentences: details live in the tip.</summary>
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, IWorldEconomyView economy, in ItemSlot target, float ox, float oy)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(economy);
         ColorRgba black = UiPalette.TextOutline;
-        ColorRgba violet = new(196, 181, 253, 255);
-        spriteBatch.DrawOutlinedString(font, GameText.Get("enchanting.title"), new Vector2(ox + 310f, oy + 52f), violet, black, 1, 1f);
         ItemRules rules = inventory.Items.Rules;
         EnchantmentCatalog catalog = rules.Enchantments;
-        if (_resultTimer > 0f)
+        bool hasTip = this.TryGetHoverTip(inventory, in target, ox, oy, out RectangleF tipBox, out string[] tip);
+        if (target.IsEmpty)
         {
-            string caption = _result.Succeeded
-                ? (catalog.TryGet(_result.EnchantId, out EnchantDefinition shown) && _result.Action != EnchantAction.Cleanse
-                    ? EnchantLineText.Name(shown, _result.Rank) + "!"
-                    : GameText.Get("enchanting.label.cleansed"))
-                : GameText.Get(EnchantText.ErrorKey(_result.Error));
-            spriteBatch.DrawOutlinedString(
-                font,
-                NineSliceUiSkin.TruncateToWidth(font, caption, 220f, 1f),
-                new Vector2(ox + 440f, oy + 52f),
-                _result.Succeeded ? new ColorRgba(250, 214, 92, 255) : UiPalette.DangerBorder,
-                black,
-                1,
-                1f);
-        }
-
-        if (target.IsEmpty || !rules.Items.TryGet(target.ItemId, out ItemArchetype? item))
-        {
-            spriteBatch.DrawOutlinedString(font, GameText.Get("forge.no_gear"), new Vector2(ox + 440f, oy + 106f), UiPalette.TextMuted, black, 1, 1f);
+            this.DrawTip(spriteBatch, font, hasTip, tipBox, tip);
             return;
         }
 
         int tier = rules.GetItemTier(target.ItemId);
         ItemEnchantments lines = target.Enchantments;
         int count = lines.Count;
-        int cap = catalog.GetMaxLines(tier);
-        spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(target.ItemId), 210f, 1.25f), new Vector2(ox + 440f, oy + 82f), UiPalette.TextPrimary, black, 1, 1.25f);
-        spriteBatch.DrawOutlinedString(
-            font,
-            string.Concat(GameText.Format("enchanting.tier", new TextArg("tier", tier)), "   ", GameText.Format("enchanting.lines", new TextArg("count", count), new TextArg("max", cap))),
-            new Vector2(ox + 440f, oy + 108f),
-            count >= cap ? UiPalette.TextWarm : UiPalette.TextMuted,
-            black,
-            1,
-            1f);
+        spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(target.ItemId), 210f, 1.25f), new Vector2(ox + 440f, oy + 80f), UiPalette.TextPrimary, black, 1, 1.25f);
 
-        long enchantGold = catalog.GetEnchantGold(tier, lines.AppliedCount);
-        long serviceGold = catalog.GetServiceGold(tier);
-        spriteBatch.DrawOutlinedString(font, GameText.Format("enchanting.next_cost", new TextArg("gold", enchantGold)), new Vector2(ox + 440f, oy + 130f), economy.LocalPlayerGold >= enchantGold ? UiPalette.TextWarm : UiPalette.DangerBorder, black, 1, 1f);
-        spriteBatch.DrawOutlinedString(font, GameText.Format("enchanting.service_cost", new TextArg("gold", serviceGold)), new Vector2(ox + 440f, oy + 152f), UiPalette.TextMuted, black, 1, 1f);
-
-        for (int i = 0; i < ItemEnchantments.MaxLines; i++)
+        uint scroll = this.ResolveScroll(rules);
+        int owned = CountItem(inventory, scroll);
+        RectangleF slot = ScrollSlotRect(ox, oy);
+        if (!Overlaps(hasTip, tipBox, slot))
         {
-            RectangleF row = LineRect(ox, oy, i);
-            if (i < count && catalog.TryGet(lines[i].EnchantId, out EnchantDefinition def))
-            {
-                spriteBatch.DrawOutlinedString(font, EnchantLineText.Name(def, lines[i].Rank), new Vector2(row.X + 8f, row.Y + 4f), RankColor(lines[i].Rank), black, 1, 1f);
-                string effect = EnchantLineText.Effect(rules, target.ItemId, def, lines[i].Rank);
-                spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, effect, 178f, 1f), new Vector2(row.X + 150f, row.Y + 4f), UiPalette.TextPrimary, black, 1, 1f);
-            }
-            else if (i < cap)
-            {
-                spriteBatch.DrawOutlinedString(font, i == 0 ? GameText.Get("enchanting.no_lines") : "-", new Vector2(row.X + 8f, row.Y + 4f), UiPalette.TextMuted, black, 1, 1f);
-            }
+            spriteBatch.DrawOutlinedString(font, owned.ToString(CultureInfo.InvariantCulture), new Vector2(slot.Right - 14f, slot.Bottom - 16f), owned > 0 ? UiPalette.TextPrimary : UiPalette.DangerBorder, black, 1, 1f);
         }
 
-        float offense = catalog.GetUsedBudget(in lines, EnchantCategory.Offense);
-        float defense = catalog.GetUsedBudget(in lines, EnchantCategory.Defense);
-        float utility = catalog.GetUsedBudget(in lines, EnchantCategory.Utility);
-        spriteBatch.DrawOutlinedString(
-            font,
-            NineSliceUiSkin.TruncateToWidth(
-                font,
-                GameText.Format(
-                    "enchanting.budget",
-                    new TextArg("offense", (int)MathF.Round(offense)),
-                    new TextArg("offense_max", (int)catalog.OffenseBudget),
-                    new TextArg("defense", (int)MathF.Round(defense)),
-                    new TextArg("defense_max", (int)catalog.DefenseBudget),
-                    new TextArg("utility", (int)MathF.Round(utility)),
-                    new TextArg("utility_max", (int)catalog.UtilityBudget)),
-                336f,
-                1f),
-            new Vector2(ox + 310f, oy + LineRowY + (4f * LineRowH) + 6f),
-            UiPalette.TextMuted,
-            black,
-            1,
-            1f);
+        long gold = this.Action == EnchantAction.Enchant ? catalog.GetEnchantGold(tier, lines.AppliedCount) : catalog.GetServiceGold(tier);
+        string goldText = gold.ToString("N0", CultureInfo.InvariantCulture);
+        ColorRgba goldColor = economy.LocalPlayerGold >= gold ? new ColorRgba(250, 214, 92, 255) : UiPalette.DangerBorder;
+        if (!Overlaps(hasTip, tipBox, new RectangleF(CostAnchor(ox, oy).X, CostAnchor(ox, oy).Y, 120f, 20f)))
+        {
+            spriteBatch.DrawOutlinedString(font, goldText, CostAnchor(ox, oy) + new Vector2(20f, 0f), goldColor, black, 1, 1.15f);
+        }
 
-        int pool = CountPool(catalog, item, tier, in lines);
-        string poolText = count >= cap
-            ? GameText.Get("enchanting.cap_reached")
-            : pool > 0 ? GameText.Format("enchanting.pool", new TextArg("count", pool)) : GameText.Get("enchanting.pool_empty");
-        spriteBatch.DrawOutlinedString(font, poolText, new Vector2(ox + 310f, oy + LineRowY + (4f * LineRowH) + 26f), pool > 0 && count < cap ? violet : UiPalette.TextWarm, black, 1, 1f);
+        for (int i = 0; i < count; i++)
+        {
+            RectangleF row = LineRect(ox, oy, i);
+            if (Overlaps(hasTip, tipBox, row) || !catalog.TryGet(lines[i].EnchantId, out EnchantDefinition def))
+            {
+                continue;
+            }
+
+            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, EnchantLineText.Name(def, lines[i].Rank), 150f, 1f), new Vector2(row.X + 8f, row.Y + 4f), RankColor(lines[i].Rank), black, 1, 1f);
+            string effect = EnchantLineText.Effect(rules, target.ItemId, def, lines[i].Rank);
+            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, effect, 168f, 1f), new Vector2(row.X + 162f, row.Y + 4f), UiPalette.TextPrimary, black, 1, 1f);
+        }
 
         for (int i = 0; i < ChoiceCount; i++)
         {
             RectangleF btn = ChoiceRect(ox, oy, i);
-            uint scroll = ChoiceScroll(catalog, i);
-            int have = CountItem(inventory, scroll);
-            bool reaches = i > 2 || catalog.ScrollReachesTier(scroll, tier);
-            spriteBatch.DrawOutlinedString(font, GameText.Format("enchanting.scroll.count", new TextArg("count", have)), new Vector2(btn.X + 30f, btn.Y + 6f), have > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 1, 1f);
-            NineSliceUiSkin.DrawCenteredText(
-                spriteBatch,
-                font,
-                NineSliceUiSkin.TruncateToWidth(font, GameText.Get(s_choiceKeys[i]), btn.Width - 6f, 1f),
-                new RectangleF(btn.X, btn.Y + 20f, btn.Width, 18f),
-                reaches ? UiPalette.TextMuted : UiPalette.DangerBorder,
-                black,
-                1f);
+            if (Overlaps(hasTip, tipBox, btn))
+            {
+                continue;
+            }
+
+            int have = CountItem(inventory, ChoiceScroll(catalog, i));
+            bool reaches = i > 2 || catalog.ScrollReachesTier(ChoiceScroll(catalog, i), tier);
+            spriteBatch.DrawOutlinedString(font, have.ToString(CultureInfo.InvariantCulture), new Vector2(btn.X + 38f, btn.Y + 12f), !reaches ? UiPalette.DangerBorder : have > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 1, 1f);
         }
 
-        string label = this.IsPending
-            ? GameText.Get("enchanting.working")
-            : this.Action switch
+        RectangleF action = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
+        if (!Overlaps(hasTip, tipBox, action))
+        {
+            string label = GameText.Get(this.Action switch
             {
-                EnchantAction.Cleanse => GameText.Get(_selectedLine >= 0 ? "enchanting.button.cleanse" : "enchanting.pick_line"),
-                EnchantAction.Reroll => GameText.Get(_selectedLine >= 0 ? "enchanting.button.reroll" : "enchanting.pick_line"),
-                EnchantAction.Enchant when count >= cap => GameText.Get("enchanting.cap_reached"),
-                EnchantAction.Enchant => !catalog.ScrollReachesTier(this.ResolveScroll(rules), tier)
-                    ? GameText.Format("enchanting.scroll.too_weak", new TextArg("tier", tier))
-                    : string.Concat(GameText.Get("enchanting.button.enchant"), "  (", enchantGold.ToString(System.Globalization.CultureInfo.InvariantCulture), "g)"),
-                _ => string.Empty,
-            };
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, ForgeAnvilLayout.GetForgeButtonRect(ox, oy), UiPalette.TextPrimary, black, 1f);
+                EnchantAction.Cleanse => "enchanting.button.cleanse",
+                EnchantAction.Reroll => "enchanting.button.reroll",
+                EnchantAction.Enchant => "enchanting.button.enchant",
+                _ => "enchanting.button.enchant",
+            });
+            bool can = !this.IsPending && this.CanSubmit(inventory, economy, in target);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, new RectangleF(action.X, action.Y, action.Width - 90f, action.Height), can ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 1f);
+            spriteBatch.DrawOutlinedString(font, goldText, ActionCoinAnchor(ox, oy) + new Vector2(12f, -8f), goldColor, black, 1, 1f);
+        }
+
+        this.DrawTip(spriteBatch, font, hasTip, tipBox, tip);
+    }
+
+    // Hover tips carry every detail the card no longer prints: line count and budgets on the item or pips, the scroll's
+    // name and reach on a scroll, and why the button is off on the button.
+    private bool TryGetHoverTip(IWorldInventoryView inventory, in ItemSlot target, float ox, float oy, out RectangleF box, out string[] lines)
+    {
+        box = default;
+        lines = [];
+        if (_mouse is not Vector2 mouse)
+        {
+            return false;
+        }
+
+        ItemRules rules = inventory.Items.Rules;
+        EnchantmentCatalog catalog = rules.Enchantments;
+        int tier = rules.GetItemTier(target.ItemId);
+        ItemEnchantments enchantments = target.Enchantments;
+        int cap = target.IsEmpty ? 0 : catalog.GetMaxLines(tier);
+        RectangleF pips = new(PipCenter(ox, oy, 0).X - 8f, PipCenter(ox, oy, 0).Y - 8f, 4f * PipStep, 16f);
+        if (!target.IsEmpty && rules.Items.TryGet(target.ItemId, out ItemArchetype? item) &&
+            (pips.Contains(mouse) || ForgeAnvilLayout.GetStageRect(ox, oy).Contains(mouse)))
+        {
+            int pool = CountPool(catalog, item, tier, in enchantments);
+            lines =
+            [
+                GameText.Format("enchanting.tier", new TextArg("tier", tier)) + "   " + GameText.Format("enchanting.lines", new TextArg("count", enchantments.Count), new TextArg("max", cap)),
+                GameText.Format(
+                    "enchanting.budget",
+                    new TextArg("offense", (int)MathF.Round(catalog.GetUsedBudget(in enchantments, EnchantCategory.Offense))),
+                    new TextArg("offense_max", (int)catalog.OffenseBudget),
+                    new TextArg("defense", (int)MathF.Round(catalog.GetUsedBudget(in enchantments, EnchantCategory.Defense))),
+                    new TextArg("defense_max", (int)catalog.DefenseBudget),
+                    new TextArg("utility", (int)MathF.Round(catalog.GetUsedBudget(in enchantments, EnchantCategory.Utility))),
+                    new TextArg("utility_max", (int)catalog.UtilityBudget)),
+                enchantments.Count >= cap ? GameText.Get("enchanting.cap_reached")
+                    : pool > 0 ? GameText.Format("enchanting.pool", new TextArg("count", pool)) : GameText.Get("enchanting.pool_empty"),
+                GameText.Format("enchanting.service_cost", new TextArg("gold", catalog.GetServiceGold(tier))),
+            ];
+        }
+        else if (ScrollSlotRect(ox, oy).Contains(mouse))
+        {
+            lines = [inventory.Items.GetDisplayName(this.ResolveScroll(rules))];
+        }
+        else
+        {
+            for (int i = 0; i < ChoiceCount && lines.Length == 0; i++)
+            {
+                if (ChoiceRect(ox, oy, i).Contains(mouse))
+                {
+                    uint scroll = ChoiceScroll(catalog, i);
+                    lines = i <= 2 && !target.IsEmpty && !catalog.ScrollReachesTier(scroll, tier)
+                        ? [inventory.Items.GetDisplayName(scroll), GameText.Format("enchanting.scroll.too_weak", new TextArg("tier", tier))]
+                        : [inventory.Items.GetDisplayName(scroll)];
+                }
+            }
+
+            if (lines.Length == 0 && ForgeAnvilLayout.GetForgeButtonRect(ox, oy).Contains(mouse) && !target.IsEmpty &&
+                this.Action == EnchantAction.Enchant && enchantments.Count >= cap)
+            {
+                lines = [GameText.Get("enchanting.cap_reached")];
+            }
+            else if (lines.Length == 0 && ForgeAnvilLayout.GetForgeButtonRect(ox, oy).Contains(mouse) &&
+                this.Action != EnchantAction.Enchant && _selectedLine < 0)
+            {
+                lines = [GameText.Get("enchanting.pick_line")];
+            }
+        }
+
+        if (lines.Length == 0)
+        {
+            return false;
+        }
+
+        const float LineHeight = 18f;
+        float width = 300f;
+        float height = 8f + (lines.Length * LineHeight);
+        float x = Math.Clamp(mouse.X + 14f, ox + 296f, ox + 662f - width);
+        float y = mouse.Y + 18f + height > oy + 460f ? mouse.Y - height - 8f : mouse.Y + 18f;
+        box = new RectangleF(MathF.Floor(x), MathF.Floor(y), width, height);
+        return true;
+    }
+
+    private void DrawTip(SpriteBatch spriteBatch, BitmapFont font, bool hasTip, RectangleF box, string[] lines)
+    {
+        if (!hasTip)
+        {
+            return;
+        }
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            spriteBatch.DrawOutlinedString(
+                font,
+                NineSliceUiSkin.TruncateToWidth(font, lines[i], box.Width - 12f, 1f),
+                new Vector2(box.X + 6f, box.Y + 4f + (i * 18f)),
+                i == 0 ? new ColorRgba(196, 181, 253, 255) : UiPalette.TextPrimary,
+                UiPalette.TextOutline,
+                1,
+                1f);
+        }
+    }
+
+    private static bool Overlaps(bool hasTip, RectangleF tip, RectangleF rect) =>
+        hasTip && tip.X < rect.Right && rect.X < tip.Right && tip.Y < rect.Bottom && rect.Y < tip.Bottom;
+
+    // A crisp pixel diamond: 2 = filled (a line), 1 = empty (room for a line), 0 = locked (beyond the cap).
+    private static void DrawPip(GeometryBatch batch, Vector2 center, int state)
+    {
+        float cx = MathF.Floor(center.X);
+        float cy = MathF.Floor(center.Y);
+        ColorRgba edge = state == 0 ? new ColorRgba(51, 55, 70, 255) : EnchantGlint.Violet;
+        for (int r = 0; r < 5; r++)
+        {
+            int half = r <= 2 ? r : 4 - r;
+            float y = cy - 5f + (r * 2f);
+            batch.FillRectangle(new RectangleF(cx - 1f - (half * 2f), y, 2f, 2f), edge);
+            batch.FillRectangle(new RectangleF(cx - 1f + (half * 2f), y, 2f, 2f), edge);
+            if (state == 2 && half > 0)
+            {
+                batch.FillRectangle(new RectangleF(cx + 1f - (half * 2f), y, (half * 4f) - 4f, 2f), r == 1 ? EnchantGlint.Core : new ColorRgba(139, 92, 246, 255));
+            }
+        }
+
+        if (state == 2)
+        {
+            batch.FillRectangle(new RectangleF(cx - 1f, cy - 1f, 2f, 2f), new ColorRgba(139, 92, 246, 255));
+        }
+    }
+
+    private static Vector2 PipCenter(float ox, float oy, int index) => new(ox + 448f + (index * PipStep), oy + 112f);
+
+    private static RectangleF ScrollSlotRect(float ox, float oy) => new(ox + 440f, oy + 132f, 48f, 48f);
+
+    private static Vector2 CostAnchor(float ox, float oy) => new(ox + 500f, oy + 146f);
+
+    private static Vector2 ActionCoinAnchor(float ox, float oy)
+    {
+        RectangleF action = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
+        return new Vector2(action.Right - 80f, action.Y + (action.Height * 0.5f));
     }
 
     /// <summary>Gets line row <paramref name="index"/>.</summary>

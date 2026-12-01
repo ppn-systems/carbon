@@ -66,8 +66,11 @@ so an XP-priced table would compete with levelling. The only per-item progressio
 ## Client
 
 - **D11 — Enchant tab of the forge window**, not a new Enchanting Table placeable: it reuses the forge reach check, the
-  gear list, the art and the input routing, so no new structure, recipe, art or placement rule. It shows the lines,
-  line cap, next cost, category budgets, how many enchants can still roll, a scroll picker and a pixel rune effect.
+  gear list, the art and the input routing, so no new structure, recipe, art or placement rule. The tab is visual, with
+  no explanatory sentences: item slot, scroll slot (icon + count), the item's lines (as on the tooltip), line pips
+  (filled / empty / locked), the gold cost as a coin + number, a scroll picker (icon + count), a confirm button and a
+  pixel rune result effect. Tier, line count, category budgets, how many enchants can still roll, the cleanse/reroll
+  price and why the button is off appear only in hover tips.
   Tooltips list lines as `Keen Edge III (+6% damage)`; enchanted items get a crisp pixel glint in slots, on loot drops
   and at the held weapon's tip (corner ticks at Low quality, twinkling stars from Medium, a sheen at High).
 

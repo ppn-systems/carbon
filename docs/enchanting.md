@@ -97,4 +97,5 @@ minute on worn and held gear.
 3. The server sends the changed slots (`InventorySlotChanged` with `EnchantLines` / `EnchantCount`), the stats and the
    wallet, then `EnchantItemResult` (`0x40B9`); others see the held weapon's glint through `EntityEquipmentChanged`.
 4. The client (`EnchantingPanel` in the forge window) plays the rune effect and flashes the changed line; tooltips list
-   `Keen Edge III (+6% damage)`.
+   `Keen Edge III (+6% damage)`. The tab prints no explanatory text: line pips, coin + cost and icon counts, with
+   tier, budgets, pool size and refusal reasons in hover tips.
