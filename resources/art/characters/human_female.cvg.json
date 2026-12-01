@@ -595,6 +595,39 @@
       "outlineThickness": 0.8
     },
     {
+      "kind": "capsule",
+      "bone": "head",
+      "facing": "south",
+      "x": -3.6,
+      "y": -26.9,
+      "x2": -4.5,
+      "y2": -27.8,
+      "thickness": 0.7,
+      "color": "$outline"
+    },
+    {
+      "kind": "capsule",
+      "bone": "head",
+      "facing": "south",
+      "x": 3.6,
+      "y": -26.9,
+      "x2": 4.5,
+      "y2": -27.8,
+      "thickness": 0.7,
+      "color": "$outline"
+    },
+    {
+      "kind": "capsule",
+      "bone": "head",
+      "facing": "side",
+      "x": 4.5,
+      "y": -26.9,
+      "x2": 5.4,
+      "y2": -27.7,
+      "thickness": 0.7,
+      "color": "$outline"
+    },
+    {
       "kind": "rect",
       "bone": "body",
       "facing": "notNorth",
@@ -880,39 +913,6 @@
       "outlineColor": "$outline",
       "outlineThickness": 0.9,
       "role": "skinShadow"
-    },
-    {
-      "kind": "capsule",
-      "bone": "head",
-      "facing": "south",
-      "x": -3.6,
-      "y": -26.9,
-      "x2": -4.5,
-      "y2": -27.8,
-      "thickness": 0.7,
-      "color": "$outline"
-    },
-    {
-      "kind": "capsule",
-      "bone": "head",
-      "facing": "south",
-      "x": 3.6,
-      "y": -26.9,
-      "x2": 4.5,
-      "y2": -27.8,
-      "thickness": 0.7,
-      "color": "$outline"
-    },
-    {
-      "kind": "capsule",
-      "bone": "head",
-      "facing": "side",
-      "x": 4.5,
-      "y": -26.9,
-      "x2": 5.4,
-      "y2": -27.7,
-      "thickness": 0.7,
-      "color": "$outline"
     }
   ]
 }
