@@ -19,7 +19,7 @@ made.
   only. All ore-to-ingot recipes move to `furnace`. A furnace recipe is never an instant craft:
   `InventoryService.IsCraftingStationAvailable(Furnace)` is `false`, and the crafting book hides furnace recipes. A
   placed `StructureType.Furnace = 26` (1 × 1 station, stone bricks and stone, tool tier 1) runs them.
-- **D2 — Timed smelt with fuel (data).** A furnace recipe in `recipes.json` has exactly one ingredient and one output,
+- **D2 — Timed smelt with fuel (data).** A furnace recipe in `recipes.json` smelts exactly one unit of one ingredient into one unit of one output (1 ore → 1 ingot; coal is fuel, not an ingredient),
   plus `smeltSeconds`, an optional `fuelSmelts` (default 1) and an optional `flux` (`{item, qty}`). The top-level
   `fuels` table gives the smelts one unit burns: plank 1, log 2, charcoal 6, coal 8. A furnace has an input, a fuel and
   an output slot. When a smelt starts, the furnace burns whole fuel units until its charge covers `fuelSmelts`. The
@@ -55,6 +55,8 @@ made.
   `EmberiteVein = 27` (tier 4 vein; Volcanic Ashland, Red Mesa) and `StarfallVein = 28` (tier 5 vein; any land vein
   node 2500+ tiles from the origin, one in 24) are appended to `MapPropType`. New veins change generated output, so
   `GeneratorVersion` becomes 30. Two pickaxes (silverthorn, harvest tier 4; emberite, harvest tier 5) close the ladder.
+  Ore base prices sit just under their ingot's, so buying ore from a trader, smelting it and selling the ingot always
+  loses gold, while an ingot never sells for less than its ore (`SmeltingArbitrageTests`).
 - **D9 — Every metal gear recipe uses ingots of its tier.** Tier 3 metal gear (orc war helm, crystal pickaxe, crystal
   hammer, crystal bow, crystal staff, crystal crown) moves from iron to steel ingots. Tier 4 (ember blade, demon
   cleaver) moves to silverthorn ingots. The blood amulet uses a gold ingot. The forge anvil structure costs iron ingots

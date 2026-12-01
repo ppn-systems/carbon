@@ -58,18 +58,23 @@ Instant server-side craft on world tick (`InventoryService.Craft` → `CraftingC
 
 ### 6.1 Smelting value (base prices, `items.json`)
 
-Traders buy at `basePrice × buyRatio` (ore broker: ores and charcoal; blacksmith: ingots), so the tier-scaled base prices below set the sell prices. One smelt of fuel costs at most 2g (a plank, 2g, burns 1 smelt; a log, 2g, burns 2; coal, 3g, burns 8). An ingot is always worth more than the ore and fuel it takes.
+Every furnace recipe smelts **1 input into 1 output**. Two rules hold, both checked by `SmeltingArbitrageTests`:
 
-| Tier | Ore (base) | Ingot (base) | Ore per ingot | Fuel per ingot (smelts) | Inputs (ore + fuel) | Ingot − inputs |
-| :---: | :--- | :--- | :---: | :---: | ---: | ---: |
-| 1 | copper ore (4) | copper ingot (14) | 2 | 1 | 8 + ≤2 | ≥ +4 |
-| 2 | iron ore (6) | iron ingot (18) | 2 | 1 | 12 + ≤2 | ≥ +4 |
-| 3 | iron ingot (18) + coal flux (3) | steel ingot (28) | 1 | 2 | 21 + ≤4 | ≥ +3 |
-| 4 | silverthorn ore (14) | silverthorn ingot (32) | 2 | 1 | 28 + ≤2 | ≥ +2 |
-| 5 | emberite ore (24) | emberite ingot (66) | 2 | 1 | 48 + ≤2 | ≥ +16 |
-| 6 | starfall ore (45) | starfall ingot (120) | 2 | 1 | 90 + ≤2 | ≥ +28 |
-| — | gold ore (20) | gold ingot (55) | 2 | 1 | 40 + ≤2 | ≥ +13 |
-| fuel | wood log (2) | charcoal (5) | 1 | 1 | 2 + ≤2 | ≥ +1 |
+- **No arbitrage.** Buying ore and fuel at the cheapest price a trader can roll (`basePrice × 2 × (100 − variance)%`), smelting it and selling the ingot to the trader that pays most (`basePrice × buyRatio`) always loses gold.
+- **Smelting never loses value.** An ingot sells for at least what its ore sells for, so a player always does better to smelt before selling. The blacksmith buys ingots at 30 %, and the ore broker buys ore at 35 %.
+
+One smelt of fuel costs at most 2g at base (a plank, 2g, burns 1 smelt; a log, 2g, burns 2; coal, 3g, burns 8).
+
+| Tier | Ore (base) | Ingot (base) | Ore per ingot | Fuel (smelts) | Cheapest ore buy (ore broker) | Ore sells for | Ingot sells for (blacksmith) |
+| :---: | :--- | :--- | :---: | :---: | ---: | ---: | ---: |
+| 1 | copper ore (12) | copper ingot (14) | 1 | 1 | 20 | 4 | 4 |
+| 2 | iron ore (15) | iron ingot (18) | 1 | 1 | 25 | 5 | 5 |
+| 3 | iron ingot (18) + coal flux (3) | steel ingot (28) | 1 | 2 | not stocked (iron ingot) | 5 | 8 |
+| 4 | silverthorn ore (27) | silverthorn ingot (32) | 1 | 1 | 45 | 9 | 9 |
+| 5 | emberite ore (56) | emberite ingot (66) | 1 | 1 | not stocked (mined only) | 19 | 19 |
+| 6 | starfall ore (102) | starfall ingot (120) | 1 | 1 | not stocked (mined only) | 35 | 36 |
+| — | gold ore (47) | gold ingot (55) | 1 | 1 | 79 | 16 | 16 |
+| fuel | wood log (2) | charcoal (5) | 1 | 1 | 3 (general store) | 0 | 1 |
 
 ## 7. Gold Sinks & Balance Simulation
 

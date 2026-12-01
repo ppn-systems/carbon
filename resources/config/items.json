@@ -114,7 +114,7 @@
       "rarity": "common",
       "tier": 1,
       "maxStack": 99,
-      "basePrice": 6,
+      "basePrice": 15,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -687,7 +687,7 @@
       "rarity": "common",
       "tier": 1,
       "maxStack": 99,
-      "basePrice": 4,
+      "basePrice": 12,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -2067,7 +2067,7 @@
       "rarity": "rare",
       "tier": 4,
       "maxStack": 99,
-      "basePrice": 14,
+      "basePrice": 27,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -2099,7 +2099,7 @@
       "rarity": "rare",
       "tier": 5,
       "maxStack": 99,
-      "basePrice": 24,
+      "basePrice": 56,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -2131,7 +2131,7 @@
       "rarity": "epic",
       "tier": 6,
       "maxStack": 99,
-      "basePrice": 45,
+      "basePrice": 102,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -2163,7 +2163,7 @@
       "rarity": "uncommon",
       "tier": 3,
       "maxStack": 99,
-      "basePrice": 20,
+      "basePrice": 47,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [

@@ -334,7 +334,7 @@ public sealed class TraderWorldTests
             TraderStockSnapshot stock = sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock;
             stock.Kind.Should().Be(TraderKind.OreBroker);
             stock.CanRepair.Should().BeFalse();
-            SellPrice(stock, ironOre).Should().Be(2, "iron_ore basePrice 6 * 35% buyback ratio = 2");
+            SellPrice(stock, ironOre).Should().Be(5, "iron_ore basePrice 15 * 35% buyback ratio = 5");
             stock.SellItemIds.Span.Contains((ushort)bread).Should().BeFalse("out-of-specialty food is excluded from sell quotes");
             stock.SellItemIds.Span.Contains((ushort)berries).Should().BeFalse();
 
@@ -346,9 +346,9 @@ public sealed class TraderWorldTests
             refuseBerries.Status.Should().Be(OpStatus.Invalid);
             TradeBatchReceipt.Unpack(refuseBerries.Revision).Should().Be(new TradeBatchReceipt(TradeBatchError.NotSellable, 0));
 
-            WorldMutationOutcome acceptOre = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, broker, [0], [(ushort)ironOre], [5], 10));
+            WorldMutationOutcome acceptOre = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, broker, [0], [(ushort)ironOre], [5], 25));
             acceptOre.Status.Should().Be(OpStatus.Ok);
-            sink.WalletSyncs.Last(w => w.ConnectionId == Conn).Gold.Should().Be(110);
+            sink.WalletSyncs.Last(w => w.ConnectionId == Conn).Gold.Should().Be(125);
             Bag(world)[0].IsEmpty.Should().BeTrue();
         }
         finally

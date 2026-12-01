@@ -10,7 +10,7 @@ namespace Carbon.Items.Tests;
 
 /// <summary>
 /// The furnace smelt rules (ADR-053), stepped one tick at a time against the shipped <c>recipes.json</c>: copper ore
-/// smelts in 6 s at 2 ore per ingot, coal burns for 8 smelts, steel takes coal flux and two smelts of fuel.
+/// smelts in 6 s at 1 ore per ingot, coal burns for 8 smelts, steel takes coal flux and two smelts of fuel.
 /// </summary>
 public sealed class FurnaceSmelterTests
 {
@@ -21,7 +21,7 @@ public sealed class FurnaceSmelterTests
     [Fact]
     public void Furnace_SmeltsOneIngotPerSmeltTime_ConsumingFuel()
     {
-        FurnaceState furnace = Loaded("copper_ore", 4, "coal", 1);
+        FurnaceState furnace = Loaded("copper_ore", 2, "coal", 1);
         int copperTicks = 6 * TickRate;
 
         for (int t = 1; t < copperTicks; t++)
@@ -36,7 +36,7 @@ public sealed class FurnaceSmelterTests
         FurnaceSmelter.Advance(ref furnace, s_table, TickRate).Should().Be(FurnaceStep.Produced);
         furnace.OutputItemId.Should().Be(Id("copper_ingot"));
         furnace.OutputCount.Should().Be(1);
-        furnace.InputCount.Should().Be(2, "one ingot takes two ore");
+        furnace.InputCount.Should().Be(1, "one ingot takes one ore");
         furnace.FuelCharge.Should().Be(7, "one smelt of the coal's charge is spent");
 
         Run(ref furnace, copperTicks);
@@ -62,17 +62,17 @@ public sealed class FurnaceSmelterTests
     [Fact]
     public void Furnace_StopsWhenFuelOrInputRunsOut()
     {
-        // Fuel runs out: one plank (1 smelt) for four ore (2 smelts).
-        FurnaceState starved = Loaded("copper_ore", 4, "wood_plank", 1);
+        // Fuel runs out: one plank (1 smelt) for two ore (2 smelts).
+        FurnaceState starved = Loaded("copper_ore", 2, "wood_plank", 1);
         Run(ref starved, 6 * TickRate);
         starved.OutputCount.Should().Be(1);
         FurnaceSmelter.Advance(ref starved, s_table, TickRate).Should().Be(FurnaceStep.NoFuel);
         starved.IsSmelting.Should().BeFalse();
-        starved.InputCount.Should().Be(2, "the ore that could not be smelted stays in the furnace");
+        starved.InputCount.Should().Be(1, "the ore that could not be smelted stays in the furnace");
         FurnaceSmelter.CanProgress(in starved, s_table).Should().BeFalse();
 
         // Input runs out: plenty of coal, one ingot's worth of ore.
-        FurnaceState emptied = Loaded("iron_ore", 2, "coal", 3);
+        FurnaceState emptied = Loaded("iron_ore", 1, "coal", 3);
         Run(ref emptied, 10 * TickRate);
         emptied.OutputCount.Should().Be(1);
         FurnaceSmelter.Advance(ref emptied, s_table, TickRate).Should().Be(FurnaceStep.Idle);
@@ -87,7 +87,7 @@ public sealed class FurnaceSmelterTests
     [Fact]
     public void Furnace_OutputFull_PausesWithoutLosingItems()
     {
-        FurnaceState furnace = Loaded("copper_ore", 4, "coal", 1);
+        FurnaceState furnace = Loaded("copper_ore", 2, "coal", 1);
         furnace.OutputItemId = Id("copper_ingot");
         furnace.OutputCount = 99;
 
@@ -97,7 +97,7 @@ public sealed class FurnaceSmelterTests
         }
 
         furnace.OutputCount.Should().Be(99, "the output never overflows its stack");
-        furnace.InputCount.Should().Be(4, "no ore is spent while paused");
+        furnace.InputCount.Should().Be(2, "no ore is spent while paused");
         furnace.FuelCount.Should().Be(1, "no fuel is burned while paused");
 
         furnace.OutputCount = 0; // the player takes the ingots
@@ -115,7 +115,7 @@ public sealed class FurnaceSmelterTests
     [Fact]
     public void Furnace_InputTakenMidSmelt_KeepsTheBurnedCharge()
     {
-        FurnaceState furnace = Loaded("copper_ore", 2, "coal", 1);
+        FurnaceState furnace = Loaded("copper_ore", 1, "coal", 1);
         Run(ref furnace, TickRate);
         furnace.IsSmelting.Should().BeTrue();
 

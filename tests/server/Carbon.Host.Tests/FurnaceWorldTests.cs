@@ -29,7 +29,7 @@ namespace Carbon.Host.Tests;
 /// <summary>
 /// Furnaces through the authoritative world (ADR-053): players load a furnace through queued transfers, the world tick
 /// smelts it whether or not anyone is near, the lit state replicates as the structure's door state, and the contents are
-/// saved with the chunk. Copper ore smelts 2 → 1 ingot in 6 s (180 ticks at 30 Hz); one coal burns for 8 smelts.
+/// saved with the chunk. Copper ore smelts 1 → 1 ingot in 6 s (180 ticks at 30 Hz); one coal burns for 8 smelts.
 /// </summary>
 public sealed class FurnaceWorldTests
 {
@@ -42,7 +42,7 @@ public sealed class FurnaceWorldTests
     public async Task Furnace_KeepsSmeltingWhilePlayerAway()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
-        await f.EnterAsync(ore: 6, coal: 1).ConfigureAwait(true);
+        await f.EnterAsync(ore: 3, coal: 1).ConfigureAwait(true);
 
         (await f.RunAsync(f.World.Smelting.SubmitFurnaceOpenAsync(Conn, f.FurnaceX, f.FurnaceY, open: true)).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
         (await f.PutAsync(FurnaceSlot.Input, OreSlot, f.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
@@ -57,7 +57,7 @@ public sealed class FurnaceWorldTests
 
         FurnaceState furnace = f.Furnace();
         furnace.OutputItemId.Should().Be((ushort)f.CopperIngot);
-        furnace.OutputCount.Should().Be(3, "six ore smelt into three ingots with nobody near");
+        furnace.OutputCount.Should().Be(3, "three ore smelt into three ingots with nobody near");
         furnace.InputCount.Should().Be(0);
         f.World.Furnaces.ActiveCount.Should().Be(0, "an empty furnace leaves the active set");
         f.Structure().DoorState.Should().Be(DoorState.Closed, "a furnace with nothing left to smelt goes out");
@@ -67,7 +67,7 @@ public sealed class FurnaceWorldTests
     public async Task Furnace_TransferRules_OnlyOreInInputOnlyFuelInFuelAndTakeToBag()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
-        await f.EnterAsync(ore: 4, coal: 1).ConfigureAwait(true);
+        await f.EnterAsync(ore: 2, coal: 1).ConfigureAwait(true);
 
         (await f.PutAsync(FurnaceSlot.Fuel, OreSlot, f.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Conflict, "ore is no fuel");
         (await f.PutAsync(FurnaceSlot.Output, OreSlot, f.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Conflict, "nothing goes into the output");
@@ -103,7 +103,7 @@ public sealed class FurnaceWorldTests
             delta!.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState loaded).Should().BeTrue("the furnace contents were saved with the chunk");
             loaded.OutputItemId.Should().Be((ushort)ingot);
             loaded.OutputCount.Should().Be(1);
-            loaded.InputCount.Should().Be(2, "the second ingot's ore was still in the furnace");
+            loaded.InputCount.Should().Be(1, "the second ingot's ore was still in the furnace");
             second.World.Furnaces.ActiveCount.Should().Be(1, "a furnace saved mid-smelt carries on after the restart");
 
             for (int i = 0; i < CopperTicks + 1; i++)
@@ -151,7 +151,7 @@ public sealed class FurnaceWorldTests
     private static async Task<(int X, int Y, uint Ingot)> RunFirstServerAsync(string dbPath)
     {
         using Fixture first = await Fixture.CreateAsync(dbPath).ConfigureAwait(true);
-        await first.EnterAsync(ore: 4, coal: 1).ConfigureAwait(true);
+        await first.EnterAsync(ore: 2, coal: 1).ConfigureAwait(true);
         (await first.PutAsync(FurnaceSlot.Input, OreSlot, first.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
         (await first.PutAsync(FurnaceSlot.Fuel, CoalSlot, first.Coal).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
         first.Step(CopperTicks + 10);

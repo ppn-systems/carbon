@@ -47,13 +47,13 @@ or click a furnace slot to take the stack back into the bag.
 
 ## Ore ladder
 
-One metal per gear tier. Times are per ingot (2 ore → 1 ingot unless noted). Fuel is in smelts.
+One metal per gear tier. Every smelt turns **1 ore into 1 ingot**. Times are per ingot, and fuel is in smelts.
 
 | Tier | Ore → Ingot | Time | Fuel | Vein | Where it spawns | Pickaxe tier |
 | :---: | :--- | ---: | ---: | :--- | :--- | :---: |
 | 1 | copper ore → copper ingot | 6 s | 1 | Copper Vein | Lush Plains, Red Mesa, Jungle, Savanna, Blossom Woods | 1 (wood pickaxe) |
 | 2 | iron ore → iron ingot | 10 s | 1 | Iron Vein | Ancient Forest, Misty Swamp, Red Mesa, Savanna | 2 (stone pickaxe) |
-| 3 | iron ingot + coal flux → steel ingot (1 → 1) | 20 s | 2 | — (furnace alloy) | — | — |
+| 3 | iron ingot + coal flux → steel ingot | 20 s | 2 | — (furnace alloy) | — | — |
 | 4 | silverthorn ore → silverthorn ingot | 14 s | 1 | Silverthorn Vein | Frozen Tundra, Alpine Peaks | 3 (crystal pickaxe) |
 | 5 | emberite ore → emberite ingot | 18 s | 1 | Emberite Vein | Volcanic Ashland, Red Mesa | 4 (silverthorn pickaxe) |
 | 6 | starfall ore → starfall ingot | 24 s | 1 | Starfall Vein | Any land biome, 2500+ tiles from the origin, rare | 5 (emberite pickaxe) |
@@ -70,4 +70,4 @@ Gold ingots go into jewellery and accessories (the blood amulet), and they sell 
 - Veins and their harvest tiers: `engine/Carbon.Maps/Props/MapProp.cs`, `BiomePropTables.cs` and `BiomePropResolver.cs` (starfall band).
 - Drops: `engine/Carbon.Items/Catalog/PropHarvestCatalog.cs`.
 - Rules: `engine/Carbon.Items/Smelting/` (`SmeltingTable`, `FurnaceSmelter`). Server: `server/Carbon.Application/World/Smelting/FurnaceService.cs`.
-- Value: [economy.md § 6.1](economy.md#61-smelting-value-base-prices-itemsjson).
+- Prices: no smelting arbitrage, and an ingot always sells for at least its ore. See [economy.md § 6.1](economy.md#61-smelting-value-base-prices-itemsjson).
