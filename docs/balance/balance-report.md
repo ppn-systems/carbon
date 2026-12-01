@@ -10,7 +10,7 @@ Player model: 18 s between fights, 75 % fighting / 15 % mining / 10 % town, 42 %
 
 15 critical (0 not covered by a pending owner decision), 16 warnings.
 
-Critical rules waiting on an owner decision (two owner targets contradict each other, `docs/balance/README.md`): `gear-missed` (ADR-055), `gear-late` (ADR-055), `tier-skip` (ADR-055), `forge-grind` (#285), `enchant-grind` (#285).
+Critical rules waiting on an owner decision (two owner targets contradict each other, `docs/balance/README.md`): `gear-missed` (ADR-056), `gear-late` (ADR-056), `tier-skip` (ADR-056), `forge-grind` (#285), `enchant-grind` (#285).
 
 | Severity | Rule | Pending | Subject | Detail |
 | --- | --- | --- | --- | --- |
@@ -22,13 +22,13 @@ Critical rules waiting on an owner decision (two owner targets contradict each o
 | Critical | enchant-grind | #285 | tier 5 | a full 4-line enchant takes 54.6 h of kill gold, target 20–40 h |
 | Critical | forge-grind | #285 | tier 3 | +0 → +10 crystal_staff takes 34.0 h of kill gold (1,486 g/h), target 40–80 h |
 | Critical | forge-grind | #285 | tier 2 | +0 → +10 iron_sword takes 9.6 h of kill gold (807 g/h), target 10–20 h |
-| Critical | gear-missed | ADR-055 | tier 1 | kit never completed, after its band (levels 1–7): the tier is skipped |
-| Critical | gear-missed | ADR-055 | tier 2 | kit never completed, after its band (levels 8–19): the tier is skipped |
-| Critical | gear-missed | ADR-055 | tier 3 | kit never completed, after its band (levels 20–34): the tier is skipped |
-| Critical | gear-missed | ADR-055 | tier 4 | kit never completed, after its band (levels 35–54): the tier is skipped |
-| Critical | gear-missed | ADR-055 | tier 5 | kit never completed, after its band (levels 55–74): the tier is skipped |
-| Critical | gear-missed | ADR-055 | tier 6 | kit never completed, after its band (levels 75–99): the tier is skipped |
-| Critical | tier-skip | ADR-055 | tier 5 | 1 slot(s) went from a lower tier straight past tier 5 |
+| Critical | gear-missed | ADR-056 | tier 1 | kit never completed, after its band (levels 1–7): the tier is skipped |
+| Critical | gear-missed | ADR-056 | tier 2 | kit never completed, after its band (levels 8–19): the tier is skipped |
+| Critical | gear-missed | ADR-056 | tier 3 | kit never completed, after its band (levels 20–34): the tier is skipped |
+| Critical | gear-missed | ADR-056 | tier 4 | kit never completed, after its band (levels 35–54): the tier is skipped |
+| Critical | gear-missed | ADR-056 | tier 5 | kit never completed, after its band (levels 55–74): the tier is skipped |
+| Critical | gear-missed | ADR-056 | tier 6 | kit never completed, after its band (levels 75–99): the tier is skipped |
+| Critical | tier-skip | ADR-056 | tier 5 | 1 slot(s) went from a lower tier straight past tier 5 |
 | Warning | dead-material |  | stone_chunk | 1,862 obtained, 0.0 % used by the simulated gear path (gear, forge, enchant, repair); its other uses are recipes the simulated player does not make |
 | Warning | dead-material |  | moth_dust | 130 obtained, 0.0 % used by the simulated gear path (gear, forge, enchant, repair); its other uses are recipes the simulated player does not make |
 | Warning | dead-material |  | arcane_dust | 165 obtained, 0.0 % used by the simulated gear path (gear, forge, enchant, repair); its other uses are recipes the simulated player does not make |
