@@ -189,6 +189,10 @@ internal sealed class WorldPostPipeline : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         GlStateCache cache = _device.StateCache;
         cache.BindFramebuffer(0);
+
+        // Never a 0 (or negative, wrapped to a huge uint) viewport, nor a 0 uViewport the shader divides by.
+        viewportWidth = Math.Max(1, viewportWidth);
+        viewportHeight = Math.Max(1, viewportHeight);
         _device.SetViewport(0, 0, (uint)viewportWidth, (uint)viewportHeight);
 
         ColorGrade g = plan.ColorGrading ? grade : ColorGrade.Identity;

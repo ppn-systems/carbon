@@ -27,6 +27,22 @@ public sealed class PixelArtModeTests
     public void AutoPixelScale_2160p_Is6() => PixelArtPolicy.AutoScale(2160).Should().Be(6);
 
     [Theory]
+    [InlineData(0, 0, 3)]
+    [InlineData(0, 720, 2)]
+    [InlineData(1280, 0, 2)]
+    [InlineData(5, 5, 6)]
+    public void SceneSize_EmptyOrTinyViewport_IsNeverZero(int width, int height, int pixelScale)
+    {
+        (int sceneWidth, int sceneHeight) = PixelArtPolicy.SceneSize(width, height, pixelScale);
+
+        sceneWidth.Should().BeGreaterThanOrEqualTo(1, "a minimized window must not request a 0-wide render target");
+        sceneHeight.Should().BeGreaterThanOrEqualTo(1);
+    }
+
+    [Fact]
+    public void AutoPixelScale_ZeroHeight_IsStillAValidScale() => PixelArtPolicy.AutoScale(0).Should().Be(PixelArtPolicy.MinimumAutoScale);
+
+    [Theory]
     [InlineData(12.37f, -5.02f, 1.95f, 3)]
     [InlineData(-400.6f, 311.9f, 0.75f, 2)]
     [InlineData(1003.333f, 77.7f, 4f, 6)]

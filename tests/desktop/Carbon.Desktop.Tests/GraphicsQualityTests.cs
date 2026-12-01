@@ -93,6 +93,16 @@ public sealed class GraphicsQualityTests
         plan.LightMapSize(1, 1).Should().Be((1u, 1u), "a tiny viewport still gets a 1x1 light map");
     }
 
+    [Theory]
+    [InlineData(GraphicsQuality.Medium)]
+    [InlineData(GraphicsQuality.High)]
+    public void PostPassPlan_ZeroViewport_LightMapIsAtLeastOnePixel(GraphicsQuality quality)
+    {
+        PostPassPlan plan = PostPassPlan.For(quality);
+
+        plan.LightMapSize(0, 0).Should().Be((1u, 1u), "a minimized window must not request a 0x0 light map");
+    }
+
     [Fact]
     public void QualityChoice_TurnedDown_SwitchesThePassesOff()
     {
