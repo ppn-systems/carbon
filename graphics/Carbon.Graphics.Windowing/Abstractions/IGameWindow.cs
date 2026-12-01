@@ -33,6 +33,12 @@ public interface IGameWindow : IDisposable
     int Height { get; }
 
     /// <summary>
+    /// Gets a value indicating whether the window is minimized (iconified). Some platforms keep a non-zero size while
+    /// minimized, so callers that skip rendering check this as well as a zero size.
+    /// </summary>
+    bool IsMinimized { get; }
+
+    /// <summary>
     /// Gets or sets the title bar caption text.
     /// </summary>
     string Title { get; set; }

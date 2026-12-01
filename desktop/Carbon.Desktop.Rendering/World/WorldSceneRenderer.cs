@@ -19,6 +19,7 @@ using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
+using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -502,7 +503,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         BitmapFont? overlayFont = fontSet?.Ui ?? font;
         if (spriteBatch is not null && overlayFont is not null)
         {
-            Matrix4x4 screenProj = Matrix4x4.CreateOrthographicOffCenter(0f, viewportWidth, viewportHeight, 0f, -1f, 1f);
+            Matrix4x4 screenProj = ScreenProjection.TopLeft(viewportWidth, viewportHeight);
             // Screen-space overlays are not world geometry: the pixel-art stroke minimum (world units) does not apply.
             _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(screenProj);
