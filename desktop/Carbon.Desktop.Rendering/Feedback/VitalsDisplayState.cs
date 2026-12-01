@@ -1,24 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Hud.Inventory;
 
 namespace Carbon.Desktop.Rendering.Feedback;
-
-/// <summary>True ratios [0..1] of the five vitals meters (HP, MP, stamina, hunger, rest) for one frame.</summary>
-internal readonly record struct VitalsRatios(float Hp, float Mp, float Stamina, float Food, float Rest)
-{
-    /// <summary>Reads the local player's true vitals ratios from <paramref name="world"/>.</summary>
-    internal static VitalsRatios From(IWorldCombatView world) => new(
-        Ratio(world.LocalPlayerHealth, world.LocalPlayerMaxHealth),
-        Ratio(world.LocalPlayerMana, world.LocalPlayerMaxMana),
-        Ratio(world.LocalPlayerStamina, world.LocalPlayerMaxStamina),
-        Ratio(world.LocalPlayerFood, world.LocalPlayerMaxFood),
-        Ratio(world.LocalPlayerRest, world.LocalPlayerMaxRest));
-
-    private static float Ratio(float value, float max) => Math.Clamp(value / MathF.Max(1f, max), 0f, 1f);
-}
 
 /// <summary>
 /// Displayed (eased) vitals meter fills and their ghost trails. Owned by <see cref="CombatFeedbackTracker"/>, which steps it
