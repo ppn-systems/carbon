@@ -553,8 +553,7 @@ public sealed partial class MultiplayerSession : IWorldSession
             foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _remoteEntities)
             {
                 RemoteEntityState rs = kvp.Value;
-                // Capped at the fade-in length so the value stops growing; the renderer only needs to know it has finished.
-                rs.SpawnAgeSeconds = MathF.Min(rs.SpawnAgeSeconds + fdt, RemoteEntityState.SpawnAgeCapSeconds);
+                rs.SpawnAgeSeconds += fdt;
                 if (rs.AttackAnimTimer > 0f)
                 {
                     rs.AttackAnimTimer = MathF.Max(0f, rs.AttackAnimTimer - fdt);

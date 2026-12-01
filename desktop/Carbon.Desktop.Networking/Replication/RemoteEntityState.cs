@@ -33,9 +33,6 @@ internal sealed class RemoteEntityState
     public float HitFlashTimer { get; set; }
     /// <summary>Seconds since this entity first entered the Area of Interest (preserved across re-entry updates).</summary>
     public float SpawnAgeSeconds { get; set; }
-
-    /// <summary>Upper bound for <see cref="SpawnAgeSeconds"/>; must be at least the renderer's fade-in length.</summary>
-    public const float SpawnAgeCapSeconds = 0.25f;
     public float Radius { get; init; }
     public float CurrentHealth { get; set; }
     public float MaxHealth { get; set; }

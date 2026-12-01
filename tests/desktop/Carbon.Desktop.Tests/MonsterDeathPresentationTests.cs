@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using System.Numerics;
-using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.World;
 using FluentAssertions;
@@ -95,44 +94,17 @@ public sealed class MonsterDeathPresentationTests
     }
 
     [Fact]
-    public void RigTiltScope_PositiveTilt_MovesTopOfRigTowardPositiveX()
+    public void RigTilt_PositiveTilt_MovesTopOfRigTowardPositiveX()
     {
-        float previous = RigTiltScope.Enter(25f * MathF.PI / 180f);
-        try
-        {
-            Vector2 top = RigTiltScope.Rotate(new Vector2(0f, -10f));
+        Vector2 top = RigTilt.Rotate(new Vector2(0f, -10f), 25f * MathF.PI / 180f);
 
-            top.X.Should().BeGreaterThan(0f);
-            top.Y.Should().BeLessThan(-9f);
-        }
-        finally
-        {
-            RigTiltScope.Exit(previous);
-        }
+        top.X.Should().BeGreaterThan(0f);
+        top.Y.Should().BeLessThan(-9f);
     }
 
     [Fact]
-    public void RigTiltScope_ZeroTilt_LeavesOffsetUnchanged()
-    {
-        float previous = RigTiltScope.Enter(0f);
-        try
-        {
-            RigTiltScope.Rotate(new Vector2(3f, -7f)).Should().Be(new Vector2(3f, -7f));
-        }
-        finally
-        {
-            RigTiltScope.Exit(previous);
-        }
-    }
-
-    [Fact]
-    public void RigTiltScope_Exit_RestoresPreviousTilt()
-    {
-        float previous = RigTiltScope.Enter(0.4f);
-        RigTiltScope.Exit(previous);
-
-        RigTiltScope.Rotate(new Vector2(0f, -10f)).Should().Be(new Vector2(0f, -10f));
-    }
+    public void RigTilt_ZeroTilt_LeavesOffsetUnchanged() =>
+        RigTilt.Rotate(new Vector2(3f, -7f), 0f).Should().Be(new Vector2(3f, -7f));
 
     [Fact]
     public void DyingMonsterPresenter_DeathTilt_FollowsFacingSign()
