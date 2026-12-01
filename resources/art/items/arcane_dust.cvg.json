@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 1,
+  "itemId": 259,
+  "id": "arcane_dust",
+  "displayName": "Arcane Dust",
+  "tier": 1,
+  "categoryLabel": "Enchanting Material",
+  "accentColor": "#A78BFA",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.0,
+          8.2
+        ],
+        [
+          -6.8,
+          3.4
+        ],
+        [
+          -2.6,
+          -0.8
+        ],
+        [
+          2.4,
+          -1.2
+        ],
+        [
+          6.9,
+          2.8
+        ],
+        [
+          9.0,
+          8.2
+        ]
+      ],
+      "color": "#7C3AED",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          9.0,
+          8.2
+        ],
+        [
+          6.9,
+          2.8
+        ],
+        [
+          4.4,
+          5.2
+        ],
+        [
+          2.0,
+          8.2
+        ]
+      ],
+      "color": "#4C1D95"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.4,
+          4.2
+        ],
+        [
+          -2.6,
+          0.2
+        ],
+        [
+          1.6,
+          -0.3
+        ],
+        [
+          -1.6,
+          2.6
+        ],
+        [
+          -5.0,
+          5.6
+        ]
+      ],
+      "color": "#A78BFA"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.4,
+          0.6
+        ],
+        [
+          0.8,
+          0.0
+        ],
+        [
+          -0.8,
+          1.6
+        ]
+      ],
+      "color": "#DDD6FE"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.8,
+      "y": 6.4,
+      "rx": 0.5,
+      "ry": 0.5,
+      "color": "#C4B5FD"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.2,
+      "y": 4.9,
+      "rx": 0.45,
+      "ry": 0.45,
+      "color": "#C4B5FD"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 5.0,
+      "y": 6.6,
+      "rx": 0.4,
+      "ry": 0.4,
+      "color": "#C4B5FD"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.0,
+          -7.6
+        ],
+        [
+          -3.27,
+          -5.0
+        ],
+        [
+          -4.0,
+          -2.4
+        ],
+        [
+          -4.73,
+          -5.0
+        ]
+      ],
+      "color": "#F5F3FF"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.6,
+          -5.0
+        ],
+        [
+          -4.0,
+          -5.73
+        ],
+        [
+          -1.4,
+          -5.0
+        ],
+        [
+          -4.0,
+          -4.27
+        ]
+      ],
+      "color": "#F5F3FF"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.6,
+          -8.5
+        ],
+        [
+          5.19,
+          -6.4
+        ],
+        [
+          4.6,
+          -4.3
+        ],
+        [
+          4.01,
+          -6.4
+        ]
+      ],
+      "color": "#E9D5FF"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.5,
+          -6.4
+        ],
+        [
+          4.6,
+          -6.99
+        ],
+        [
+          6.7,
+          -6.4
+        ],
+        [
+          4.6,
+          -5.81
+        ]
+      ],
+      "color": "#E9D5FF"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.6,
+          -9.8
+        ],
+        [
+          0.94,
+          -8.6
+        ],
+        [
+          0.6,
+          -7.4
+        ],
+        [
+          0.26,
+          -8.6
+        ]
+      ],
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.6,
+          -8.6
+        ],
+        [
+          0.6,
+          -8.94
+        ],
+        [
+          1.8,
+          -8.6
+        ],
+        [
+          0.6,
+          -8.26
+        ]
+      ],
+      "color": "#FFFFFF"
+    }
+  ],
+  "heldVisible": false
+}

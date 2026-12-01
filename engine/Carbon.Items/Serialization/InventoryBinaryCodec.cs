@@ -3,6 +3,7 @@
 using System;
 using System.Buffers.Binary;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
 
 namespace Carbon.Items.Serialization;
 
@@ -12,9 +13,11 @@ namespace Carbon.Items.Serialization;
 /// </summary>
 public static class InventoryBinaryCodec
 {
-    private const byte FormatVersion = 3;
+    private const byte FormatVersion = 4;
+    private const byte PreviousFormatVersion = 3;
     private const int HeaderBytes = 5;
-    private const int EntryBytes = 27;
+    private const int EntryBytes = 36;
+    private const int PreviousEntryBytes = 27;
 
     /// <summary>
     /// Serializes all non-empty slots in <paramref name="container"/> into a binary payload.
@@ -57,6 +60,8 @@ public static class InventoryBinaryCodec
             BinaryPrimitives.WriteInt32LittleEndian(span.Slice(offset + 18, 4), BitConverter.SingleToInt32Bits(slot.Durability));
             span[offset + 22] = slot.UpgradeLevel;
             BinaryPrimitives.WriteInt32LittleEndian(span.Slice(offset + 23, 4), BitConverter.SingleToInt32Bits(slot.FreshnessSeconds));
+            BinaryPrimitives.WriteUInt64LittleEndian(span.Slice(offset + 27, 8), slot.Enchantments.PackedLines);
+            span[offset + 35] = slot.Enchantments.AppliedCount;
             offset += EntryBytes;
         }
 
@@ -65,9 +70,10 @@ public static class InventoryBinaryCodec
 
     /// <summary>
     /// Attempts to deserialize <paramref name="data"/> into <paramref name="target"/>.
-    /// Accepts only the current format (v3); any other payload is refused, and the caller treats the record as having no
-    /// inventory (<c>CharacterPersistence.LoadInventory</c> grants the starter loadout). Non-finite or negative durability
-    /// loads as <c>0</c>, and a repeated slot index keeps its first entry.
+    /// Accepts the current format (v4, with enchant lines, ADR-052) and v3 (the same entries without enchantments, so
+    /// saves from before enchanting keep their bags); any other payload is refused, and the caller treats the record as
+    /// having no inventory (<c>CharacterPersistence.LoadInventory</c> grants the starter loadout). Non-finite or negative
+    /// durability loads as <c>0</c>, and a repeated slot index keeps its first entry.
     /// </summary>
     /// <param name="data">Raw persisted inventory bytes.</param>
     /// <param name="target">Destination container cleared and populated when valid.</param>
@@ -76,13 +82,14 @@ public static class InventoryBinaryCodec
     {
         ArgumentNullException.ThrowIfNull(target);
 
-        if (data.Length < HeaderBytes || data[0] != FormatVersion)
+        if (data.Length < HeaderBytes || (data[0] != FormatVersion && data[0] != PreviousFormatVersion))
         {
             return false;
         }
 
+        int entryBytes = data[0] == FormatVersion ? EntryBytes : PreviousEntryBytes;
         ushort entryCount = BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(3, 2));
-        if (data.Length < HeaderBytes + (entryCount * EntryBytes))
+        if (data.Length < HeaderBytes + (entryCount * entryBytes))
         {
             return false;
         }
@@ -108,12 +115,15 @@ public static class InventoryBinaryCodec
                 freshness = 0f;
             }
 
-            offset += EntryBytes;
+            ItemEnchantments enchantments = entryBytes == EntryBytes
+                ? new ItemEnchantments(BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(offset + 27, 8)), data[offset + 35])
+                : ItemEnchantments.None;
+            offset += entryBytes;
 
             // A repeated slot index keeps the first entry rather than silently overwriting it.
             if (slotIndex < target.Capacity && itemId > 0 && quantity > 0 && target.GetSlot(slotIndex).IsEmpty)
             {
-                target.SetSlot(slotIndex, new ItemSlot(itemId, quantity, instanceId, durability, upgradeLevel, freshness));
+                target.SetSlot(slotIndex, new ItemSlot(itemId, quantity, instanceId, durability, upgradeLevel, freshness, enchantments));
             }
         }
 

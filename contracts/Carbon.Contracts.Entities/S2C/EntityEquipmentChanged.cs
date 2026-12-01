@@ -52,4 +52,8 @@ public sealed partial class EntityEquipmentChanged : PacketBase<EntityEquipmentC
     /// <summary>Updated derived maximum health points (0 when unchanged).</summary>
     [SerializeOrder(8)]
     public float MaxHealth { get; set; }
+
+    /// <summary>Number of enchant lines (<c>0..4</c>) on the held weapon, for its glint (ADR-052).</summary>
+    [SerializeOrder(9)]
+    public byte WeaponEnchantLines { get; set; }
 }

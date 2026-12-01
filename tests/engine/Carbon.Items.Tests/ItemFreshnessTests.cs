@@ -12,14 +12,14 @@ public sealed class ItemFreshnessTests
     private const uint RawMeat = 121;
 
     [Fact]
-    public void InventoryBinaryCodec_V3_RoundTripsFreshness()
+    public void InventoryBinaryCodec_V4_RoundTripsFreshness()
     {
         InventoryContainer source = new(8);
         source.SetSlot(2, new ItemSlot(RawMeat, 5, FreshnessSeconds: 734.5f));
         source.SetSlot(3, new ItemSlot(4, 20));
 
         byte[] blob = InventoryBinaryCodec.Serialize(source);
-        blob[0].Should().Be(3, "the codec writes format v3");
+        blob[0].Should().Be(4, "the codec writes format v4 (ADR-052)");
 
         InventoryContainer copy = new(8);
         InventoryBinaryCodec.TryDeserializeInto(blob, copy).Should().BeTrue();

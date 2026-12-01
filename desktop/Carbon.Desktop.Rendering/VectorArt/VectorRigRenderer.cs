@@ -90,7 +90,7 @@ public static class VectorRigRenderer
         // If North-facing, draw item behind torso first; render non-cape shapes, then promote Cape back shapes on top of torso.
         if (isNorth && equippedItem is not null)
         {
-            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y);
+            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines);
         }
 
         if ((isModularHuman || hasEquippedArmor) && !isNorth && equipment.ChestId != 0)
@@ -128,7 +128,7 @@ public static class VectorRigRenderer
 
         if (!isNorth && equippedItem is not null)
         {
-            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y);
+            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines);
         }
 
         if ((overlays & RigOverlay.NightGlow) != 0)
@@ -308,7 +308,8 @@ public static class VectorRigRenderer
         float swingTimer,
         byte weaponUpgradeLevel = 0,
         float stretchX = 1f,
-        float stretchY = 1f)
+        float stretchY = 1f,
+        byte weaponEnchantLines = 0)
     {
         if (!item.IsHeldVisible && !action.IsActive)
         {
@@ -333,6 +334,18 @@ public static class VectorRigRenderer
         for (int i = 0; i < item.Shapes.Length; i++)
         {
             DrawSingleShape(batch, in item.Shapes[i], Vector2.Zero, in pose, itemCenter, itemScale, itemScale, hitFlash: 0f);
+        }
+
+        if (weaponEnchantLines > 0)
+        {
+            // ADR-052: a crisp violet pixel star at the tip of an enchanted weapon (two for three or more lines).
+            float px = MathF.Max(1f, MathF.Round(itemScale));
+            Vector2 tip = itemCenter + Rotate(new Vector2(5.5f * itemScale, -5.5f * itemScale), totalRot);
+            DrawPixelStar(batch, tip, px);
+            if (weaponEnchantLines >= 3)
+            {
+                DrawPixelStar(batch, itemCenter + Rotate(new Vector2(1.5f * itemScale, -1.5f * itemScale), totalRot), px);
+            }
         }
 
         HeroAttackTiming bowTiming = HeroAttackTiming.For(HeroAttackStyle.BowShot);
@@ -360,6 +373,18 @@ public static class VectorRigRenderer
             batch.DrawCircle(focusPos, ringRadius, new ColorRgba(item.AccentColor.R, item.AccentColor.G, item.AccentColor.B, ringAlpha), 16, 1.4f * itemScale);
             batch.FillCircle(focusPos, (2.4f + (pulse * 1.8f)) * itemScale, new ColorRgba(224, 242, 254, ringAlpha), 10);
         }
+    }
+
+    private static void DrawPixelStar(GeometryBatch batch, Vector2 center, float px)
+    {
+        float x = MathF.Floor(center.X - (px * 0.5f));
+        float y = MathF.Floor(center.Y - (px * 0.5f));
+        ColorRgba violet = new(167, 139, 250, 230);
+        batch.FillRectangle(new RectangleF(x - px, y, px, px), violet);
+        batch.FillRectangle(new RectangleF(x + px, y, px, px), violet);
+        batch.FillRectangle(new RectangleF(x, y - px, px, px), violet);
+        batch.FillRectangle(new RectangleF(x, y + px, px, px), violet);
+        batch.FillRectangle(new RectangleF(x, y, px, px), new ColorRgba(245, 243, 255, 255));
     }
 
     /// <summary>

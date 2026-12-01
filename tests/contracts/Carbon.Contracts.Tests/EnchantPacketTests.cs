@@ -1,0 +1,70 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Linq;
+using System.Reflection;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Items.S2C;
+using Nalix.Abstractions.Serialization;
+using Xunit;
+
+namespace Carbon.Contracts.Tests;
+
+/// <summary>Wire contracts of enchanting (ADR-052).</summary>
+public sealed class EnchantPacketTests
+{
+    [Fact]
+    public void WireProtocol_Version_Is14() => Assert.Equal((ushort)14, WireProtocol.Version);
+
+    [Fact]
+    public void EnchantItemRequest_CarriesNoPriceOrOutcome_AndRoundTrips()
+    {
+        // The client names the item, the action, the scroll and the line; the server prices and rolls.
+        string[] fields = [.. typeof(EnchantItemRequest)
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(static p => p.GetCustomAttribute<SerializeOrderAttribute>() is not null)
+            .OrderBy(static p => p.GetCustomAttribute<SerializeOrderAttribute>()!.Order)
+            .Select(static p => p.Name)];
+        Assert.Equal(["SlotIndex", "ExpectedItemId", "Action", "ScrollItemId", "LineIndex"], fields);
+
+        using EnchantItemRequest request = new() { SlotIndex = 36, ExpectedItemId = 17, Action = EnchantAction.Reroll, ScrollItemId = 252, LineIndex = 2 };
+        using EnchantItemRequest copy = EnchantItemRequest.Deserialize(request.Serialize());
+        Assert.Equal((ushort)36, copy.SlotIndex);
+        Assert.Equal((ushort)17, copy.ExpectedItemId);
+        Assert.Equal(EnchantAction.Reroll, copy.Action);
+        Assert.Equal((ushort)252, copy.ScrollItemId);
+        Assert.Equal((byte)2, copy.LineIndex);
+    }
+
+    [Fact]
+    public void EnchantResultAndSlotPackets_RoundTrip_KeepTheEnchantFields()
+    {
+        using EnchantItemResult result = new() { Status = OpStatus.Ok, Error = EnchantError.None, SlotIndex = 4, Action = EnchantAction.Enchant, LineIndex = 1, EnchantId = 9, Rank = 3 };
+        using EnchantItemResult resultCopy = EnchantItemResult.Deserialize(result.Serialize());
+        Assert.Equal((byte)9, resultCopy.EnchantId);
+        Assert.Equal((byte)3, resultCopy.Rank);
+        Assert.Equal((byte)1, resultCopy.LineIndex);
+
+        using InventorySlotChanged changed = new() { SlotIndex = 4, ItemId = 3, Count = 1, EnchantLines = 0x0503_0201UL, EnchantCount = 2 };
+        using InventorySlotChanged changedCopy = InventorySlotChanged.Deserialize(changed.Serialize());
+        Assert.Equal(0x0503_0201UL, changedCopy.EnchantLines);
+        Assert.Equal((byte)2, changedCopy.EnchantCount);
+
+        using EntityEquipmentChanged equipment = new() { NetworkId = 7, EquippedWeaponId = 3, WeaponEnchantLines = 3 };
+        using EntityEquipmentChanged equipmentCopy = EntityEquipmentChanged.Deserialize(equipment.Serialize());
+        Assert.Equal((byte)3, equipmentCopy.WeaponEnchantLines);
+    }
+
+    [Fact]
+    public void EnchantEnums_WireValues_AreStable()
+    {
+        Assert.Equal(0, (byte)EnchantAction.Enchant);
+        Assert.Equal(1, (byte)EnchantAction.Cleanse);
+        Assert.Equal(2, (byte)EnchantAction.Reroll);
+        Assert.Equal(10, (byte)EnchantError.NoSuchLine);
+        Assert.Equal((ushort)0x40B8, ItemOpCode.EnchantItemRequest);
+        Assert.Equal((ushort)0x40B9, ItemOpCode.EnchantItemResult);
+    }
+}

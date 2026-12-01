@@ -115,6 +115,17 @@ internal static partial class LocalizationStore
             }
         }
 
+        // enchantments.json (ADR-052): every enchant has a name, and every effect it uses an effect template.
+        using (JsonDocument enchantments = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "enchantments.json"))))
+        {
+            foreach (JsonElement enchant in enchantments.RootElement.GetProperty("enchants").EnumerateArray())
+            {
+                keys.Add($"enchant.{enchant.GetProperty("id").GetString()}.name");
+                string effect = enchant.GetProperty("effect").GetString()!;
+                keys.Add("enchanting.effect." + string.Concat(effect.Select(static (c, i) => char.IsUpper(c) && i > 0 ? "_" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString())));
+            }
+        }
+
         // races.json names every label it shows (ADR-042): races, body types, options and their choices.
         using (JsonDocument races = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "races.json"))))
         {

@@ -1107,6 +1107,60 @@
       "restAngleDeg": -82.0,
       "worldScale": 1.05,
       "heldVisible": true
+    },
+    {
+      "id": "arcane_dust",
+      "itemId": 259,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "enchant_scroll_minor",
+      "itemId": 260,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "enchant_scroll_greater",
+      "itemId": 261,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "enchant_scroll_ancient",
+      "itemId": 262,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "cleansing_scroll",
+      "itemId": 263,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "reroll_scroll",
+      "itemId": 264,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
     }
   ]
 }

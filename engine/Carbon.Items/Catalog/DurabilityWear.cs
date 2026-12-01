@@ -3,6 +3,7 @@
 using System;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Repair;
 
 namespace Carbon.Items.Catalog;
@@ -30,6 +31,8 @@ public static class DurabilityWear
             return new DurabilityWearOutcome(slot, Changed: false, Broke: false, ReachedCritical: false);
         }
 
+        // ADR-052: an Unbreaking line lowers the wear of this item (data caps it at 40%).
+        loss *= 1f - Math.Clamp(rules.Enchantments.SumEffect(in slot, EnchantEffect.DurabilityLossPercent) * 0.01f, 0f, 0.9f);
         float next = slot.Durability - loss;
         if (next <= 0f)
         {

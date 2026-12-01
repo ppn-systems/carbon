@@ -23,7 +23,8 @@ internal readonly record struct SpawnIdentity(
     ulong LootOwnerNetworkId = 0UL,
     uint LootProtectionMs = 0U,
     CharacterLook Look = default,
-    MonsterRank MonsterRank = MonsterRank.Normal)
+    MonsterRank MonsterRank = MonsterRank.Normal,
+    byte WeaponEnchantLines = 0)
 {
     /// <summary>Gets the identity used for an entity the world knows nothing more about.</summary>
     public static SpawnIdentity Unknown { get; } = new(EntityKind.Player, "Adventurer", 0, 0, 0, 0, 0, 0, 1, 0, 0);

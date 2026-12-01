@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Items.Enchanting;
 
 namespace Carbon.Items.Containers;
 
@@ -16,13 +17,15 @@ namespace Carbon.Items.Containers;
 /// Seconds until a perishable food spoils (ADR-016). <c>0</c> means not perishable, or perishable but not yet
 /// stamped by the server's spoilage tick.
 /// </param>
+/// <param name="Enchantments">Enchantment lines and the enchant counter (ADR-052); empty for items never enchanted.</param>
 public readonly record struct ItemSlot(
     uint ItemId,
     int Quantity,
     ulong InstanceId = 0,
     float Durability = 0f,
     byte UpgradeLevel = 0,
-    float FreshnessSeconds = 0f)
+    float FreshnessSeconds = 0f,
+    ItemEnchantments Enchantments = default)
 {
     /// <summary>
     /// Gets an empty item slot.
@@ -37,7 +40,7 @@ public readonly record struct ItemSlot(
     /// <summary>
     /// Gets a value indicating whether items in this slot can merge with matching <see cref="ItemId"/> entries.
     /// </summary>
-    public bool IsStackable => this.InstanceId == 0 && this.UpgradeLevel == 0;
+    public bool IsStackable => this.InstanceId == 0 && this.UpgradeLevel == 0 && this.Enchantments.IsEmpty;
 
     /// <summary>
     /// Gets a value indicating whether this slot carries a spoilage countdown.

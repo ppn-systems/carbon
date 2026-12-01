@@ -15,6 +15,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building;
 using Carbon.Simulation.ECS.Components;
@@ -79,6 +80,30 @@ public sealed class CharacterPersistenceTests
 
         loaded.Should().BeSameAs(record);
         inventory.GetSlot(3).Should().Be(new ItemSlot(4U, 7));
+    }
+
+    [Fact]
+    public void ItemSlot_EnchantRoundTrip_CodecAndPersistence()
+    {
+        // ADR-052: the enchant lines and the enchant counter survive the inventory blob and the character load.
+        _ = new ItemEnchantments(0UL, 0).TryAppend(new EnchantLine(1, 3), out ItemEnchantments one);
+        _ = one.TryAppend(new EnchantLine(27, 5), out ItemEnchantments two);
+        _ = two.RemoveAt(0).WithRank(0, 4).TryAppend(new EnchantLine(12, 2), out ItemEnchantments lines);
+        lines.Count.Should().Be(2);
+        lines.AppliedCount.Should().Be(3, "a cleanse keeps the counter");
+        ItemSlot sword = new(3U, 1, InstanceId: 77UL, Durability: 180f, UpgradeLevel: 4, Enchantments: lines);
+        InventoryContainer saved = new(PlayerInventoryLayout.TotalCapacity);
+        saved.SetSlot(PlayerInventoryLayout.HeadSlot, sword);
+        CharacterRecord record = Character() with { InventoryBlob = InventoryBinaryCodec.Serialize(saved), Flags = CharacterTraits.None };
+        InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
+
+        _ = CharacterPersistence.LoadInventory(record, inventory);
+
+        ItemSlot loaded = inventory.GetSlot(PlayerInventoryLayout.HeadSlot);
+        loaded.Should().Be(sword);
+        loaded.Enchantments[0].Should().Be(new EnchantLine(27, 4));
+        loaded.Enchantments[1].Should().Be(new EnchantLine(12, 2));
+        loaded.IsStackable.Should().BeFalse();
     }
 
     [Fact]

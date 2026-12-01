@@ -23,6 +23,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
+using Carbon.Desktop.Rendering.PostProcessing;
 
 namespace Carbon.Desktop.Rendering.Hud.Inventory;
 
@@ -147,7 +148,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
-        float animTime)
+        float animTime,
+        GraphicsQuality quality = GraphicsQuality.Medium)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
@@ -252,6 +254,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
                 }
 
                 EnhancementSlotDecor.DrawOverlay(batch, in rect, tierLevel, s, animTime);
+                EnchantGlint.DrawSlot(batch, in rect, item.Enchantments.Count, s, animTime, quality);
 
                 if (world.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? def) && def.MaxDurability > 0f)
                 {

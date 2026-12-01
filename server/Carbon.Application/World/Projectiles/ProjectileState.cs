@@ -18,4 +18,5 @@ internal readonly record struct ProjectileState(
     uint RemainingTicks,
     string? ProcEffectKey = null,
     float ProcChance = 0f,
-    byte ProcLevel = 1);
+    byte ProcLevel = 1,
+    bool IsWeaponShot = false);

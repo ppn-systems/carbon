@@ -164,7 +164,7 @@ internal sealed class StatusEffectService
     /// Applies the effects of one landed monster hit (ADR-029 D7): the heavy-hit effect when the mitigated damage reaches
     /// the configured share of max HP, and each proc of the attacker's monster type on the secret proc roll. A proc with
     /// <c>minDamageFraction</c> rolls only on a hit that heavy. The proc's level grows with the attacker's level and at
-    /// night (ADR-036 D8).
+    /// night (ADR-036 D8). The victim's <paramref name="ward"/> (ADR-052 ward lines) shortens poison, burn and frost.
     /// </summary>
     /// <returns>Whether the victim's buffer changed.</returns>
     public bool OnMonsterHit(
@@ -181,7 +181,8 @@ internal sealed class StatusEffectService
         int extraProcLevel = 0,
         string? attackProcEffectKey = null,
         float attackProcChance = 1f,
-        byte attackProcLevel = 1)
+        byte attackProcLevel = 1,
+        StatusDurationWard ward = default)
     {
         if (dealt <= 0f)
         {
@@ -203,7 +204,7 @@ internal sealed class StatusEffectService
         {
             byte baseLv = attackProcLevel > 0 ? attackProcLevel : (byte)1;
             byte attackLevel = attackProc.ClampLevel((byte)Math.Clamp(baseLv + extraProcLevel, 1, byte.MaxValue));
-            changed |= this.Apply(victim, attackProc, attacker, StatusSource.Monster, attackerArchetypeId, level: attackLevel);
+            changed |= this.Apply(victim, attackProc, attacker, StatusSource.Monster, attackerArchetypeId, WardedDuration(attackProc, 0f, ward), level: attackLevel);
         }
 
         if (!_procsByArchetype.TryGetValue(attackerArchetypeId, out MonsterProcEntry[]? procs))
@@ -223,11 +224,24 @@ internal sealed class StatusEffectService
             {
                 int rawLevel = catalog.ResolveProcLevel(proc, attackerLevel, isNight) + extraProcLevel;
                 byte level = proc.Effect.ClampLevel((byte)Math.Clamp(rawLevel, 1, byte.MaxValue));
-                changed |= this.Apply(victim, proc.Effect, attacker, StatusSource.Monster, attackerArchetypeId, proc.DurationSeconds, level: level);
+                changed |= this.Apply(victim, proc.Effect, attacker, StatusSource.Monster, attackerArchetypeId, WardedDuration(proc.Effect, proc.DurationSeconds, ward), level: level);
             }
         }
 
         return changed;
+    }
+
+    /// <summary>The duration of one application under <paramref name="ward"/>; <c>0</c> keeps the definition's duration.</summary>
+    private static float WardedDuration(StatusEffectDefinition definition, float durationSeconds, StatusDurationWard ward)
+    {
+        float scale = ward.ScaleFor(definition.Key);
+        if (scale >= 1f)
+        {
+            return durationSeconds;
+        }
+
+        float baseSeconds = durationSeconds > 0f ? durationSeconds : definition.DurationSeconds;
+        return MathF.Max(0.1f, baseSeconds * scale);
     }
 
     /// <summary>Grants the wake-up buff when the sleeper's rest reached the configured fraction.</summary>

@@ -32,6 +32,12 @@ public interface IWorldEconomyView
     /// <summary>Gets a counter that increases with every forge result, so the UI can start one outcome effect per result.</summary>
     uint ForgeResultSerial => 0U;
 
+    /// <summary>Gets the most recent Enchanting panel result (ADR-052).</summary>
+    EnchantResultView LastEnchantResult => default;
+
+    /// <summary>Gets a counter that increases with every Enchanting panel result, so the panel plays one effect per result.</summary>
+    uint EnchantResultSerial => 0U;
+
     /// <summary>
     /// Returns <see langword="true"/> when a Blacksmith NPC is within <paramref name="maxDistance"/> or an intact
     /// <c>ForgeAnvil</c> within <see cref="StationReach.StructureTiles"/> tiles, the server's reach (audit DUP-3).

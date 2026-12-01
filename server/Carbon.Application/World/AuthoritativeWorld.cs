@@ -125,6 +125,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly GroundLootService _groundLoot;
     private readonly ProjectileService _projectiles;
     private readonly MonsterCatalog _creatureCatalog;
+    private readonly EnchantStrikeHooks _enchantHooks;
+    private readonly Entity[] _thornsScratch = new Entity[1];
     private readonly CharacterProgressionService _progressionService;
     private readonly CreatureSystems _creatures;
     private readonly HashSet<long> _dirtyChunks = new();
@@ -246,7 +248,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
             () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
-        _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick);
+        _enchantHooks = new EnchantStrikeHooks(_simulation, () => _statusEffects!, _entropy, () => _currentTick, this.ResolveMonsterArchetypeLocked);
+        _enchantHooks.Configure(_itemRules, BuildArchetypeByMonsterId(_creatureCatalog));
+        _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick, _enchantHooks);
         _isPropTileBlocked = this.IsPropTileBlockedLocked;
         _isPropTileWatched = this.IsPropTileWatchedLocked;
         _isDoorBlocked = this.IsDoorTileBlockedLocked;
@@ -450,6 +454,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             _economy = economy;
             _itemRules = economy?.ItemRules ?? _itemRules;
+            _enchantHooks.Configure(_itemRules, BuildArchetypeByMonsterId(_creatureCatalog));
             _needs.Reconfigure(needsConfig, foodCatalog);
             if (races is not null)
             {
@@ -1202,7 +1207,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 look.Level,
                 0,
                 look.WeaponUpgrade,
-                Look: state.SourceCharacter.Look);
+                Look: state.SourceCharacter.Look,
+                WeaponEnchantLines: look.WeaponEnchantLines);
         }
 
         if (_actorsByNetworkId.TryGetValue(networkId, out NpcActorMeta meta))
@@ -1235,6 +1241,21 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private void RecomputeDerivedStatsLocked(PlayerState state) => _progressionService.RecomputeDerivedStats(state);
 
+    /// <summary>Gets the monster archetype of <paramref name="networkId"/> (0 when it is not a monster or NPC).</summary>
+    private ushort ResolveMonsterArchetypeLocked(ulong networkId) =>
+        _actorsByNetworkId.TryGetValue(networkId, out NpcActorMeta meta) ? meta.ArchetypeId : (ushort)0;
+
+    private static Dictionary<string, ushort> BuildArchetypeByMonsterId(MonsterCatalog catalog)
+    {
+        Dictionary<string, ushort> map = new(StringComparer.Ordinal);
+        foreach (MonsterDefinition def in catalog.Definitions)
+        {
+            map[def.Id] = def.ArchetypeId;
+        }
+
+        return map;
+    }
+
     private void EnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 worldPos)
     {
         this.CollectNearbyConnectionsAroundWorldLocked(worldPos, _aoiRecipientsScratch);
@@ -1261,7 +1282,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             look.WeaponId,
             look.WeaponUpgrade,
             look.Level,
-            look.MaxHealth));
+            look.MaxHealth,
+            look.WeaponEnchantLines));
     }
 
     private PlayerStatsSnapshot BuildPlayerStatsSnapshotLocked(PlayerState state, bool clearLevelUpPending)
@@ -1434,6 +1456,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 {
                     _debugSpawnPosition = new Vector2((spawnX + 0.5f) * this.TileSize, (spawnY + 0.5f) * this.TileSize);
                 }
+            }
+            else if (overrides.SpawnTile is (int tileX, int tileY))
+            {
+                // A hand-crafted hub (Skyhaven, ADR-050) has no biomes or villages to search, but an exact tile still works.
+                (spawnX, spawnY) = (tileX, tileY);
+                movesSpawn = true;
+                _debugSpawnPosition = new Vector2((spawnX + 0.5f) * this.TileSize, (spawnY + 0.5f) * this.TileSize);
             }
 
             _debugStartLevel = overrides.StartLevel ?? 0;

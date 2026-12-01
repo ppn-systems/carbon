@@ -60,6 +60,14 @@ public interface IWorldInventoryService
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue);
 
+    /// <summary>
+    /// Queues one Enchanting panel action at a forge (ADR-052): <paramref name="action"/> on the item in
+    /// <paramref name="slotIndex"/> with the scroll <paramref name="scrollItemId"/> (and line <paramref name="lineIndex"/>
+    /// for a cleanse or reroll). Completes after the next tick (ADR-017) with a packed <see cref="EnchantReceipt"/> in
+    /// <see cref="WorldMutationOutcome.Revision"/>.
+    /// </summary>
+    ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex);
+
     /// <summary>Gets trading with village traders (ADR-025).</summary>
     IWorldTradeService Trade { get; }
 

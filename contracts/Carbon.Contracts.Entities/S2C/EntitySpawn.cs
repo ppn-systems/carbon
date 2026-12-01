@@ -123,4 +123,8 @@ public sealed partial class EntitySpawn : PacketBase<EntitySpawn>, IPacketStatic
     /// <summary>Monster elite/boss threat rank (<see cref="MonsterRank"/>, ADR-048); <c>0</c> for normal or non-monsters.</summary>
     [SerializeOrder(25)]
     public byte MonsterRank { get; set; }
+
+    /// <summary>Number of enchant lines (<c>0..4</c>) on the equipped weapon or dropped item, for its glint (ADR-052).</summary>
+    [SerializeOrder(26)]
+    public byte WeaponEnchantLines { get; set; }
 }

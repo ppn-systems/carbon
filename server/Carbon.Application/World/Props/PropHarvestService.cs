@@ -11,6 +11,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Progression;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -37,6 +38,9 @@ internal sealed class PropHarvestService
 
     /// <summary>Item code of the sapling a felled tree or a dug-up stump may drop (ADR-040 D1).</summary>
     public const string SaplingCode = "sapling";
+
+    /// <summary>Item code of the rare find a Gatherer's Luck line rolls (ADR-052).</summary>
+    public const string ArcaneDustCode = "arcane_dust";
 
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
@@ -168,6 +172,7 @@ internal sealed class PropHarvestService
             {
                 Vector2 propDropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
                 _groundLoot.Spawn(propDropPos, in drop);
+                this.RollEnchantYield(state, rules, propDropPos, drop.ItemId, tileX, tileY);
                 ulong tick = _currentTick();
                 DeterministicRandom bonusRandom = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.VeinBonus, tick, ((ulong)(uint)tileX << 32) | (uint)tileY);
                 ItemSlot bonus = PropHarvestCatalog.ResolveBonusDrop(rules, updated.Type, bonusRandom.NextFloat());
@@ -340,11 +345,43 @@ internal sealed class PropHarvestService
         Vector2 dropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
         this.SpawnDrop(rules, dropPos, WoodLogCode, trees.YieldOf(stage));
         this.SpawnDrop(rules, dropPos + new Vector2(6f, 4f), SaplingCode, saplings);
+        if (trees.YieldOf(stage) > 0 && rules.ItemCatalog.TryGetByCode(WoodLogCode, out ItemCatalogEntry? wood))
+        {
+            this.RollEnchantYield(state, rules, dropPos, wood.Id, tileX, tileY);
+        }
 
         _ = PropHarvestCatalog.ResolveDrop(rules, existing.Type, out uint propXp);
         uint xp = stage == TreeGrowthStage.Mature ? (propXp > 0U ? propXp : 15U) : 3U;
         _grantHarvestExperience(state, xp);
         return after;
+    }
+
+    /// <summary>
+    /// Rolls the harvester's yield lines (ADR-052) for a destroyed prop: Rich Yield drops one more
+    /// <paramref name="bonusItemId"/>, Gatherer's Luck drops one Arcane Dust. Rolled on the secret key (ADR-026).
+    /// </summary>
+    private void RollEnchantYield(PlayerState state, ItemRules rules, Vector2 position, uint bonusItemId, int tileX, int tileY)
+    {
+        float bonus = state.Enchants.Fraction(EnchantEffect.BonusYieldChancePercent);
+        float rare = state.Enchants.Fraction(EnchantEffect.RareFindChancePercent);
+        if (bonus <= 0f && rare <= 0f)
+        {
+            return;
+        }
+
+        ulong tick = _currentTick();
+        DeterministicRandom random = _entropy.KeyAt(tick).CreateRandom(
+            GameplayDomain.EnchantYield, tick, state.Session.PlayerNetworkId, ((ulong)(uint)tileX << 32) | (uint)tileY);
+        if (bonusItemId != 0U && random.NextFloat() < bonus)
+        {
+            ItemSlot extra = new(bonusItemId, 1);
+            _groundLoot.Spawn(position + new Vector2(-6f, 4f), in extra);
+        }
+
+        if (random.NextFloat() < rare)
+        {
+            this.SpawnDrop(rules, position + new Vector2(0f, -6f), ArcaneDustCode, 1);
+        }
     }
 
     private void SpawnDrop(ItemRules rules, Vector2 position, string code, int quantity)

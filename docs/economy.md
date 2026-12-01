@@ -83,6 +83,7 @@ Fuel is counted in units; one unit costs at most 2g at base (a plank, 2g, is 1 u
 | **Vendor spread** | Buy 100% (`consumablePriceBands`: 100% L1–14 up to 790% L95–100); sell `floor(25%)`. |
 | **Repair** | Blacksmith fee: `ceil(basePrice × 30% × rarity% × restored/max)`, min 1g (`rarity%`: 50/100/175/300/400) + materials. Player stations charge 0g ([ADR-028](adr/ADR-028-material-repair-per-item.md)). Items at 0 durability break ([ADR-035](adr/ADR-035-items-break-at-zero-durability.md)). |
 | **Station fee** | `(flat + 10% outputs base value) × rarity%` (flat: hand/bench 0, stove 1, forge 2, alchemy 5; rarity%: 100/150/250/400/600). |
+| **Enchanting** | `baseGoldByTier[tier] x 2.8^n` per enchant (n = enchants ever applied, growth capped x200; bases 170 → 3,000 for tiers 1–6); cleanse/reroll pay the current grown cost; plus the scroll. First enchant ≈ 1–2 h of farming, a full item 20–40 h. See [Enchanting](enchanting.md) ([ADR-052](adr/ADR-052-enchanting.md)). |
 | **Death drop** | Level ≥ 10: `clamp(10% carried gold, 2×level, 30×level)` dropped in 1–5 piles (120s owner lock, 300s despawn). Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). |
 
 `EconomyBalanceSimulatorTests` (seed 2026, 20h across 25 levels) enforces net gold/h bands, **35–60% sink share** (L10+), and **inflation slope 10–40** (both land-only and with ADR-032 water creatures).

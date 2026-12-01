@@ -3,6 +3,7 @@
 using System.Text.Json.Serialization;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Progression;
 using Carbon.Items.Races;
@@ -21,6 +22,7 @@ namespace Carbon.Items.Serialization;
 [JsonSerializable(typeof(ItemCatalogDocument))]
 [JsonSerializable(typeof(RecipeCatalogDocument))]
 [JsonSerializable(typeof(EnhancementDocument))]
+[JsonSerializable(typeof(EnchantmentDocument))]
 [JsonSerializable(typeof(ProgressionConfig))]
 [JsonSerializable(typeof(RepairDocument))]
 [JsonSerializable(typeof(RaceCatalog))]

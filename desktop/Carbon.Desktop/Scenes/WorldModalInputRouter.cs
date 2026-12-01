@@ -10,6 +10,7 @@ using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -267,6 +268,14 @@ internal sealed class WorldModalInputRouter(
             !hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
         {
             hudState.ShowForgeModal = false;
+        }
+        else if (hud.TryHandleForgeEnchantClick(mouseScreen, session, windowWidth, windowHeight, out EnchantRequest enchant))
+        {
+            // The rune circle spins while the server rolls the line (ADR-052); the result effect plays when it arrives.
+            if (enchant.IsValid && session.TryEnchantItem(enchant.SlotIndex, enchant.Action, enchant.ScrollItemId, enchant.LineIndex))
+            {
+                hud.BeginEnchantPending();
+            }
         }
         else if (hud.TryHitTestForgeAnvilButton(mouseScreen, windowWidth, windowHeight))
         {
