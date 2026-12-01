@@ -35,6 +35,7 @@ namespace Carbon.Items.Definitions;
 /// <param name="AttackManaCost">Mana consumed per primary projectile shot/cast (<c>0</c> for physical weapons).</param>
 /// <param name="Capabilities">Explicit capability bitmask replacing heuristic damage-threshold checks.</param>
 /// <param name="UnlocksSkillId">Optional active skill ID unlocked once when consuming a Skill Scroll (<c>0</c> = none).</param>
+/// <param name="RequiredLevel">Minimum player level (<c>1..99</c>) to equip the item and receive its stats.</param>
 public sealed record ItemArchetype(
     uint Id,
     string Code,
@@ -63,4 +64,5 @@ public sealed record ItemArchetype(
     ToolCapabilities Capabilities = ToolCapabilities.None,
     ItemMaterial Material = ItemMaterial.None,
     float AttackSpeedBonus = 0f,
-    ushort UnlocksSkillId = 0) : IDataDefinition<uint>;
+    ushort UnlocksSkillId = 0,
+    ushort RequiredLevel = 1) : IDataDefinition<uint>;

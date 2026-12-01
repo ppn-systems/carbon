@@ -142,6 +142,7 @@ public sealed class InventorySlotCommandTests
     public void Execute_RingIntoEitherAccessorySlot_IsAcceptedAndSwapOutRequiresAFittingItem()
     {
         InventoryServiceTests.Harness h = new();
+        h.Player.Level = 8;
         ushort ring = (ushort)h.Rules.ItemCatalog.ResolveId("slime_ring");
         h.Player.Inventory.SetSlot(9, new ItemSlot(ring, 1));
         h.Player.Inventory.SetSlot(10, new ItemSlot(Logs, 3));
@@ -154,6 +155,23 @@ public sealed class InventorySlotCommandTests
             .Should().Be(OpStatus.Ok);
 
         h.Player.Inventory.GetSlot(PlayerInventoryLayout.Accessory1Slot).ItemId.Should().Be(ring);
+    }
+
+    [Fact]
+    public void Execute_EquipBelowRequiredLevel_IsInvalidAndLeavesTheItemInTheBag()
+    {
+        InventoryServiceTests.Harness h = new();
+        h.Player.Level = 7;
+        ushort helmet = (ushort)h.Rules.ItemCatalog.ResolveId("iron_helmet");
+        h.Player.Inventory.SetSlot(9, new ItemSlot(helmet, 1));
+
+        h.Inventory.Execute(h.Player, new InventorySlotCommand(InventorySlotCommandKind.Move, 9, PlayerInventoryLayout.HeadSlot), Vector2.Zero, [])
+            .Should().Be(OpStatus.Invalid);
+        h.Player.Inventory.GetSlot(9).ItemId.Should().Be(helmet);
+
+        h.Player.Level = 8;
+        h.Inventory.Execute(h.Player, new InventorySlotCommand(InventorySlotCommandKind.Move, 9, PlayerInventoryLayout.HeadSlot), Vector2.Zero, [])
+            .Should().Be(OpStatus.Ok);
     }
 
     [Theory]
@@ -293,7 +311,7 @@ public sealed class InventorySlotCommandTests
                 slot.Quantity.Should().Be(1, $"slot {i} holds a non-stackable item");
             }
 
-            PlayerInventoryLayout.CanAcceptSlotItem(h.Rules, i, in slot).Should().BeTrue($"slot {i} must accept {slot.ItemId}");
+            PlayerInventoryLayout.CanAcceptSlotItem(h.Rules, i, in slot, 99).Should().BeTrue($"slot {i} must accept {slot.ItemId}");
             if (i >= PlayerInventoryLayout.BagLimit)
             {
                 h.Rules.Items.TryGet(slot.ItemId, out ItemArchetype? def).Should().BeTrue();

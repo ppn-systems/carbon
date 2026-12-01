@@ -163,18 +163,18 @@ public sealed class InventoryOrganisationTests
         inv.SetSlot(10, new ItemSlot(s_bloodAmulet, 1));
         inv.SetSlot(11, new ItemSlot(StarterGameCatalog.LeatherCap, 1, 0, 120f));
 
-        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.Accessory2Slot, new ItemSlot(s_slimeRing, 1)).Should().BeTrue();
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 11, PlayerInventoryLayout.Accessory1Slot).Should().BeFalse("a helmet is not an accessory");
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeFalse("a ring is not a helmet");
+        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.Accessory2Slot, new ItemSlot(s_slimeRing, 1), 99).Should().BeTrue();
+        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 11, PlayerInventoryLayout.Accessory1Slot, 99).Should().BeFalse("a helmet is not an accessory");
+        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot, 99).Should().BeFalse("a ring is not a helmet");
 
-        PlayerInventoryLayout.TryQuickMove(s_rules, inv, 9, out int first).Should().BeTrue();
-        PlayerInventoryLayout.TryQuickMove(s_rules, inv, 10, out int second).Should().BeTrue();
+        PlayerInventoryLayout.TryQuickMove(s_rules, inv, 9, 99, out int first).Should().BeTrue();
+        PlayerInventoryLayout.TryQuickMove(s_rules, inv, 10, 99, out int second).Should().BeTrue();
 
         first.Should().Be(PlayerInventoryLayout.Accessory1Slot);
         second.Should().Be(PlayerInventoryLayout.Accessory2Slot, "the second accessory takes the free slot");
         inv.GetSlot(PlayerInventoryLayout.Accessory2Slot).ItemId.Should().Be(s_bloodAmulet);
 
-        PlayerInventoryLayout.TryQuickMove(s_rules, inv, PlayerInventoryLayout.Accessory1Slot, out int back).Should().BeTrue();
+        PlayerInventoryLayout.TryQuickMove(s_rules, inv, PlayerInventoryLayout.Accessory1Slot, 99, out int back).Should().BeTrue();
         back.Should().BeInRange(0, PlayerInventoryLayout.BagLimit - 1, "unequipping returns the ring to the bag");
     }
 

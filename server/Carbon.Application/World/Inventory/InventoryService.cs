@@ -373,7 +373,7 @@ internal sealed class InventoryService
         Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
         before.CopyTo(beforeSnap);
 
-        if (!PlayerInventoryLayout.TryMoveOrEquipSlot(_itemRules(), state.Inventory, fromSlot, toSlot))
+        if (!PlayerInventoryLayout.TryMoveOrEquipSlot(_itemRules(), state.Inventory, fromSlot, toSlot, state.Level))
         {
             return OpStatus.Invalid;
         }

@@ -258,6 +258,7 @@ public sealed class PlayerActionServiceTests
     public void WearArmor_ChestplateAtOneDurabilityTakesAHit_IsDestroyedAndStatsLoseItsDefense()
     {
         Harness h = new();
+        h.Player.Level = 8;
         uint chest = h.Rules.ItemCatalog.ResolveId("iron_chestplate");
         h.Player.Inventory.SetSlot(PlayerInventoryLayout.ChestSlot, new ItemSlot(chest, 1, InstanceId: 5, Durability: 0.4f));
         h.Host.RecomputeDerivedStats(h.Player);
