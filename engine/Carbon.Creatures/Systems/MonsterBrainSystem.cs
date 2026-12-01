@@ -137,7 +137,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             float dist = toTarget.Length();
 
             uint terrainMask = entities.HasCollider(entity) ? entities.GetCollider(entity).Mask : uint.MaxValue;
-            bool enraged = def.IsBoss && hpFraction <= 0.45f;
+            bool enraged = def.IsBoss && hpFraction <= BossEnrage.HealthFraction;
             float speedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrainMask) : 1f) * statusSpeedScale * (enraged ? 1.15f : 1f);
             float damageMult = enraged ? 1.18f : 1f;
             float speed = brain.MoveSpeed * speedMult;

@@ -11,7 +11,7 @@ Server-authoritative, data-driven creatures (`engine/Carbon.Creatures`, `engine/
 | PreUpdate | `AttackSystem` | Steps 4-phase attack timeline, lunge/leap velocity, hits, projectiles. |
 | Physics | `ProjectileSystem` | Swept hit tests (engine-only; server uses replicated projectiles). |
 | PostUpdate | `MonsterSpawnerSystem` | Deterministic biome/water-aware spawning around `SpawnAnchorComponent`s. |
-| PostUpdate | `BossLairSystem` | Spawns/despawns `bossLairs` (e.g. `abyss_leviathan`) in open abyss cells (ADR-032 D15). |
+| PostUpdate | `BossLairSystem` | Spawns/despawns `bossLairs` (e.g. `abyss_leviathan`) in open abyss cells (ADR-032 D15) and `landBossLairs` in their biomes (ADR-048). |
 
 `AuthoritativeWorld` builds `CreatureContent` from `ConfigRepository.Catalog` (ADR-011). Rewards: `lootTableId` in `loot.json`, kill XP in `progression.json` ([progression.md](progression.md) §5). Monster armor mitigates player hits via `100 / (100 + armor)`.
 
@@ -38,6 +38,60 @@ Server-authoritative, data-driven creatures (`engine/Carbon.Creatures`, `engine/
 | `bloom_moth` | 123 | Caster (retreat 70, L8–32) | Slowing spore cone + dust bolt; `moth_dust`, `silk_thread` |
 | `cinder_salamander` | 124 | Brawler (L42–85) | Burning flame cone + tail whip; `salamander_scale`, `cinder_gland`, `ember_shard` |
 | `storm_harpy` | 125 | Ranged kiter (retreat 100, L36–80) | Feather volley + dive leap; `storm_feather`, `harpy_talon` |
+| `elder_rootwarden` / `mire_matriarch` / `tempest_roc` | 126 / 127 / 128 | Boss brawlers (land lairs) | Forest, swamp/jungle and alpine world bosses (§2.1) |
+
+### 2.1 World bosses (prompt #14)
+
+Three original land bosses, one per region that had none. All are L1–100 (scaled by the level curve like their peers), `isBoss`, summon nothing, and use only existing attack kinds and status effects. Ticks are 30 Hz; every hit with `damageMultiplier` ≥ 2 winds up for ≥ 18 ticks (`WorldBossTests.BossAttacks_BigHits_HaveReadableWindup`).
+
+| Boss | HP / Dmg / Armor / Speed | Lair (`landBossLairs`) | Look |
+| :--- | :--- | :--- | :--- |
+| `elder_rootwarden` (126) | 3200 / 38 / 32 / 100 | `AncientForest`, `BlossomWoods` (chance 0.38) | Walking tree colossus with a split-bark amber heart and a blossoming canopy |
+| `mire_matriarch` (127) | 3000 / 40 / 26 / 108 | `MistySwamp`, `TropicalJungle` (0.38) | Bloated toad-beast with toxin sacs, fangs and a mushroom crown |
+| `tempest_roc` (128) | 2600 / 42 / 22 / 140 | `AlpinePeaks` (0.35) | Storm raptor with lightning-streaked wings and a golden crest |
+
+`tempest_roc` lairs only in `AlpinePeaks`: `SkyAbyss` is the monster-free void around the Skyhaven safe zone (see the roster table), so the lair system has no land to place it on. All lairs use the peers' activation radius 1280, respawn 54000, idle despawn 3600 and combat grace 600 ticks.
+
+**Elder Rootwarden** (`attack_spell`, `attack_cast`, `attack_leap`, `attack` clips)
+
+| Attack | Kind | Windup / Cooldown | Dmg × | Area | Effect / VFX |
+| :--- | :--- | :--- | ---: | :--- | :--- |
+| Root Eruption | Spell Circle, range 0–90 (rings itself) | 36 / 150 | 2.2 | r 86 | `slowed`; `smoke_slam_large` |
+| Thorn Volley | Projectile ×5, 50° fan, below 75% HP | 24 / 140 | 1.1 | — | `bleeding`; `spell_poison_large` |
+| Stomp | Leap 80–190 | 26 / 165 | 2.0 | r 56 | `stunned`; `shockwave_circle` |
+| Bough Sweep | Melee 120° cleave | 20 / 56 | 1.5 | r 62 | `impact_heavy_large` |
+
+**Mire Matriarch** (`attack`, `attack_spell`, `attack_leap` clips; the tongue is the `tail` bone, stretched on `scaleX`)
+
+| Attack | Kind | Windup / Cooldown | Dmg × | Area | Effect / VFX |
+| :--- | :--- | :--- | ---: | :--- | :--- |
+| Bile Geyser | Spell Circle, below 50% HP, heals 4% | 38 / 300 | 2.2 | r 90 | `poisoned`; `poison_gas_ring` |
+| Toxic Breath | Spell Cone 0–150 | 30 / 140 | 2.0 | r 140, 34° | `poisoned`; `poison_gas_burst` |
+| Belly Flop | Leap 70–220 | 30 / 170 | 2.4 | r 78 | `slowed`; `acid_pool_loop` |
+| Tongue Lash | Melee, long and narrow | 22 / 70 | 1.6 | r 96, 18° | `splatter_acid_large` |
+
+**Tempest Roc** (`attack_spell`, `attack_cast`, `attack_leap`, `attack` clips)
+
+| Attack | Kind | Windup / Cooldown | Dmg × | Area | Effect / VFX |
+| :--- | :--- | :--- | ---: | :--- | :--- |
+| Storm Call | Spell Circle, below 50% HP, heals 3% | 40 / 320 | 2.4 | r 96 | `stunned`; `two_color_storm` |
+| Lightning Strike | Spell Circle 0–280 | 30 / 110 | 2.1 | r 56 | `stunned`; `lightning_strike_large` |
+| Feather Barrage | Projectile ×7, 60° fan | 22 / 120 | 1.1 | — | `bleeding`; `blue_lightning_arc` |
+| Thunder Dive | Leap 90–240 | 28 / 150 | 2.2 | r 60 | `stunned`; `lightning_burst_large` |
+
+**Drops** (`loot.json`, `boss: true`, so the economy boss gold/diamond multipliers apply): each kill guarantees the boss's unique catalyst plus its region materials (`heartwood`/`amber_sap`, `swamp_toxin`/`lurker_hide`, `storm_feather`/`harpy_talon`).
+
+| Item (id) | Rarity / price | Used by |
+| :--- | :--- | :--- |
+| `rootwarden_heart` (247) | epic, 400 | Forge +6→+7 (×1) and +9→+10 (×2, replaces `rough_gem`); `abyssal_crown` recipe |
+| `matriarch_gland` (248) | epic, 400 | Forge +7→+8 (×1); `abyssal_crown` recipe |
+| `tempest_plume` (249) | epic, 420 | Forge +8→+9 (×1, replaces `rough_gem`); `abyssal_crown` recipe |
+
+Base prices are the highest of any monster material (`rough_gem` 150, `harpy_talon` 85) while keeping `ConfigIntegrityTests.Recipes_NeverDestroyBaseValue`: the legendary `abyssal_crown` (1800) now takes one of each catalyst in place of `rough_gem`, `ash_essence` and `stone_core`, so it needs all three world bosses. The forge kit for +7 and above needs a catalyst at each step (3 material rows, the anvil's limit).
+
+TODO(#13): the tier-6 recipes from prompt #13 will also consume these catalysts.
+
+**Animation & VFX.** Telegraphs come from `AttackTelegraphRenderer` and impact sprites from each attack's `visualVfxId` (existing `resources/vfx/` sheets; no new packs). Hurt recoil (`MonsterHurtPose`, 40% amplitude for bosses) and the death collapse (`MonsterDeathPose`) are the shared procedural poses. Below `BossEnrage.HealthFraction` (45% HP) a boss is enraged: the server brain moves 15% faster and hits 18% harder, and the client paints `RigOverlay.EnrageAura` (crimson aura, flame tongues, rising embers) from replicated health, with no wire change. See `docs/screenshots/bosses_showcase.png` and `docs/screenshots/boss_attack_phases.png` (`--showcase`).
 
 ### Biome rosters (`spawning.json`)
 

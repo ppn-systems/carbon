@@ -1058,20 +1058,20 @@
           "qty": 6
         },
         {
-          "item": "rough_gem",
-          "qty": 2
-        },
-        {
           "item": "mana_crystal",
           "qty": 6
         },
         {
-          "item": "ash_essence",
-          "qty": 4
+          "item": "rootwarden_heart",
+          "qty": 1
         },
         {
-          "item": "stone_core",
-          "qty": 2
+          "item": "matriarch_gland",
+          "qty": 1
+        },
+        {
+          "item": "tempest_plume",
+          "qty": 1
         }
       ],
       "outputs": [

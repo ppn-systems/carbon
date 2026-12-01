@@ -569,6 +569,15 @@
       "heldVisible": false
     },
     {
+      "id": "matriarch_gland",
+      "itemId": 248,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
       "id": "moth_dust",
       "itemId": 241,
       "gripX": 0.0,
@@ -629,6 +638,15 @@
       "gripY": 0.0,
       "restAngleDeg": 0.0,
       "worldScale": 0.78,
+      "heldVisible": false
+    },
+    {
+      "id": "rootwarden_heart",
+      "itemId": 247,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
       "heldVisible": false
     },
     {
@@ -913,6 +931,15 @@
     {
       "id": "swamp_toxin",
       "itemId": 236,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "tempest_plume",
+      "itemId": 249,
       "gripX": 0.0,
       "gripY": 0.0,
       "restAngleDeg": 0.0,

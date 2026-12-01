@@ -19,4 +19,7 @@ public enum RigOverlay : byte
 
     /// <summary>Elite variant: a gold crown pip above the head.</summary>
     EliteCrown = 2,
+
+    /// <summary>Enraged boss (<see cref="Carbon.Contracts.Entities.BossEnrage"/>): a pulsing crimson aura with flame tongues and rising embers.</summary>
+    EnrageAura = 4,
 }

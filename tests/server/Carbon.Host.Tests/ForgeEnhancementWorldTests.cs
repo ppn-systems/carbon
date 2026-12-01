@@ -38,6 +38,7 @@ public sealed class ForgeEnhancementWorldTests
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 200f, UpgradeLevel: 7));
         f.AddMaterials(bag, 99, 9, "mana_crystal", "iron_ingot");
+        f.AddMaterials(bag, 40, 12, "matriarch_gland");
         uint blessed = f.Economy.Items.ResolveId("blessed_forge_scroll");
         bag.SetSlot(20, new ItemSlot(blessed, 20));
         CharacterRecord smith = await f.CreateCharacterAsync("Smith", bag, gold: 100_000).ConfigureAwait(true);
@@ -118,7 +119,7 @@ public sealed class ForgeEnhancementWorldTests
 
         f.AddMaterials(bag, 198, swords, "iron_ingot");
         f.AddMaterials(bag, 297, swords + 2, "mana_crystal");
-        f.AddMaterials(bag, 100, swords + 5, "rough_gem");
+        f.AddMaterials(bag, 100, swords + 5, "rootwarden_heart");
         CharacterRecord smith = await f.CreateCharacterAsync("Seer", bag, gold: 10_000_000).ConfigureAwait(true);
         f.World.TryEnterWorld(Smith, smith).Status.Should().Be(OpStatus.Ok);
 
@@ -146,7 +147,7 @@ public sealed class ForgeEnhancementWorldTests
 
         f.AddMaterials(bag, 198, swords, "iron_ingot");
         f.AddMaterials(bag, 297, swords + 2, "mana_crystal");
-        f.AddMaterials(bag, 100, swords + 5, "rough_gem");
+        f.AddMaterials(bag, 100, swords + 5, "rootwarden_heart");
         CharacterRecord smith = await f.CreateCharacterAsync("Breaker", bag, gold: 10_000_000).ConfigureAwait(true);
         f.World.TryEnterWorld(Smith, smith).Status.Should().Be(OpStatus.Ok);
 

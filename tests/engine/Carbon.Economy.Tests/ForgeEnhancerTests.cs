@@ -330,7 +330,7 @@ public sealed class ForgeEnhancerTests
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(TargetSlot, new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 200f, UpgradeLevel: level));
         int slot = 5;
-        foreach (string code in (string[])["stone_chunk", "iron_ore", "mana_crystal", "iron_ingot", "rough_gem"])
+        foreach (string code in (string[])["stone_chunk", "iron_ore", "mana_crystal", "iron_ingot", "rough_gem", "rootwarden_heart", "matriarch_gland", "tempest_plume"])
         {
             if (materialStacks > 0)
             {

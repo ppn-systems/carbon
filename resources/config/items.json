@@ -2040,6 +2040,57 @@
         "beast",
         "harpy"
       ]
+    },
+    {
+      "id": 247,
+      "code": "rootwarden_heart",
+      "name": "Rootwarden Heart",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "wood",
+        "treant",
+        "boss"
+      ]
+    },
+    {
+      "id": 248,
+      "code": "matriarch_gland",
+      "name": "Matriarch Gland",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "lurker",
+        "boss"
+      ]
+    },
+    {
+      "id": 249,
+      "code": "tempest_plume",
+      "name": "Tempest Plume",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 420,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "harpy",
+        "boss"
+      ]
     }
   ]
 }

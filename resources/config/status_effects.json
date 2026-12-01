@@ -62,6 +62,12 @@
     { "monster": "bloom_moth", "effect": "slowed", "chance": 0.3 },
     { "monster": "cinder_salamander", "effect": "burning", "chance": 0.35, "level": 2 },
     { "monster": "storm_harpy", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
-    { "monster": "storm_harpy", "effect": "bleeding", "chance": 0.2 }
+    { "monster": "storm_harpy", "effect": "bleeding", "chance": 0.2 },
+    { "monster": "elder_rootwarden", "effect": "slowed", "chance": 0.5, "level": 2 },
+    { "monster": "elder_rootwarden", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
+    { "monster": "mire_matriarch", "effect": "poisoned", "chance": 0.6, "level": 3 },
+    { "monster": "mire_matriarch", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
+    { "monster": "tempest_roc", "effect": "stunned", "chance": 1, "minDamageFraction": 0.14 },
+    { "monster": "tempest_roc", "effect": "bleeding", "chance": 0.4, "level": 2 }
   ]
 }
