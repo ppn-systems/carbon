@@ -39,6 +39,11 @@ Every monster material has at least one meaningful use and a trader sell price; 
    - item art tests already in repo must pass for new icons.
    - regenerate `docs/screenshots/items_showcase.png` and look at it.
 
+# GRIND / PACING (owner rule — overrides softer numbers above)
+- This is an MMORPG: progression must be a long-term grind. Derive costs from the real income formulas (`economy.json` gold per kill, `loot.json` drop rates, smelting fuel/time from #18) and document hours-to-obtain per tier.
+- Targets: a full tier-N armour set + weapon ≈ 3–6 hours of play at tier 1–2, ≈ 15–30 h at tier 3–4, ≈ 50–100 h at tier 5–6 (materials + gold + smelting time). Rarer tiers must need rare drops (elite/boss/rare veins), not only common mats.
+- Add test `GearCost_HoursToObtain_MeetsGrindTargets` computing expected hours per tier from config.
+
 # CONSTRAINTS
 - Must be based on master AFTER prompts #12, #15 and #18 (smelting) are merged; tier 4/5/6 metal gear must use silverthorn/emberite/starfall ingots from #18 (also verify `RequiredLevel` exists) (verify `boar_tusk` exists in items.json; if not, stop and open an issue).
 - No wire changes; no new stat fields; no new equipment slots unless already present.
