@@ -766,7 +766,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _needs.ResetAfterDeath(entity);
             }
 
-            byte harvestTier = _inventory.ResolveHarvestTier(inventory, selectedSlot);
+            byte harvestTier = _inventory.ResolveHarvestTier(inventory, selectedSlot, startLevel);
 
             ConnectedPlayerSession session = new(
                 connectionId,

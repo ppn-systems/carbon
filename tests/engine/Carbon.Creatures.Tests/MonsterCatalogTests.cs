@@ -157,14 +157,30 @@ public sealed class MonsterCatalogTests
     }
 
     [Fact]
-    public void MonsterCatalog_SkyAbyss_HasMonsters()
+    public void MonsterCatalog_SkyAbyss_IsMonsterFree()
     {
+        // SkyAbyss is the solid void around the Skyhaven TownHub safe zone (ADR-050); monsters never spawn there.
         MonsterCatalog catalog = CreatureTestData.LoadCatalog();
         SpawningConfig config = CreatureTestData.LoadSpawning();
 
         catalog.Definitions.ToArray().Where(d => d.PreferredBiomes.Contains(BiomeType.SkyAbyss)).Select(d => d.Id)
-            .Should().Contain("storm_harpy", "the floating-isle void gets its storm harpies");
-        config.SpawnTables.Should().Contain(t => t.Biome == BiomeType.SkyAbyss && t.Entries.Count > 0);
+            .Should().BeEmpty("SkyAbyss surrounds a safe-zone town hub and is intentionally monster-free");
+        config.SpawnTables.Should().NotContain(t => t.Biome == BiomeType.SkyAbyss);
+    }
+
+    [Fact]
+    public void SpawnWeights_RedMesa_SignatureMonstersOutweighGolem()
+    {
+        SpawningConfig config = CreatureTestData.LoadSpawning();
+        SpawnTable table = config.SpawnTables.Single(t => t.Biome == BiomeType.RedMesa);
+
+        float Weight(string id) => table.Entries.Single(e => e.Monster == id).Weight;
+
+        Weight("dune_scorpion").Should().Be(45);
+        Weight("cinder_salamander").Should().Be(30);
+        Weight("rock_golem").Should().Be(25);
+        Weight("dune_scorpion").Should().BeGreaterThan(Weight("rock_golem"));
+        Weight("cinder_salamander").Should().BeGreaterThan(Weight("rock_golem"));
     }
 
     [Fact]

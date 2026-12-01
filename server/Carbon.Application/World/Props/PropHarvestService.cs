@@ -114,12 +114,15 @@ internal sealed class PropHarvestService
         int tileX,
         int tileY,
         in MapProp existing,
-        in ItemSlot activeSlot,
+        in ItemSlot heldSlot,
         bool replicateToolWear,
         out ItemSlot? toolWear)
     {
         ArgumentNullException.ThrowIfNull(state);
         ItemRules rules = _itemRules();
+
+        // Required level: an under-levelled tool strikes as bare hands, whichever path called Strike.
+        ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(rules, in heldSlot, state.Level);
         bool isTree = MapProp.IsTree(existing.Type);
         TreeGrowthRules trees = _treeRules();
         ToolTargetKind targetKind = ToToolTargetKind(existing.Category);

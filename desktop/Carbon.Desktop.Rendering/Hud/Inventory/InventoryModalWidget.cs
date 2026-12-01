@@ -114,12 +114,17 @@ internal sealed class InventoryModalWidget(HudUiState state)
             bool isEquip = s >= PlayerInventoryLayout.BagLimit;
             ItemRarity rarity = slots[s].IsEmpty || carried ? ItemRarity.Common : ItemRarityColors.GetRarity(world.Items.Rules, slots[s].ItemId);
 
+            bool underLevel = !carried &&
+                !slots[s].IsEmpty &&
+                world.Items.Rules.Items.TryGet(slots[s].ItemId, out ItemArchetype? slotDef) &&
+                slotDef.EquipSlot != EquipmentSlotKind.None &&
+                world.LocalPlayerLevel < slotDef.RequiredLevel;
             ColorRgba fill = carried
                 ? UiPalette.SlotSelectedFill
-                : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
+                : underLevel ? UiPalette.DangerFill : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
             ColorRgba border = carried
                 ? UiPalette.BorderActive
-                : rarity != ItemRarity.Common
+                : underLevel ? UiPalette.DangerBorder : rarity != ItemRarity.Common
                     ? ItemRarityColors.GetBorder(rarity)
                     : (hovered || isEquip ? UiPalette.BorderOuter : UiPalette.BorderSubtle);
             skin.DrawSlot(spriteBatch, in rect, fill, border);
@@ -450,7 +455,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
     public void DrawTopOverlayGeometry(
         GeometryBatch batch,
         GameFontSet fonts,
-        IWorldInventoryView world,
+        IWorldReadModel world,
         IVectorArtStore? art,
         int viewportWidth,
         int viewportHeight,
@@ -484,7 +489,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty && mouseScreenPos.HasValue)
         {
-            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.Foods);
+            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.LocalPlayerLevel, world.Foods);
             RectangleF tip = this.GetTooltipRect(in layout, fonts, mouseScreenPos.Value, viewportWidth, viewportHeight);
             ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, slots[hoveredSlot].ItemId);
             ColorRgba frame = rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
@@ -497,7 +502,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
     public void DrawTopOverlayText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
-        IWorldInventoryView world,
+        IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
@@ -538,7 +543,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
             return;
         }
 
-        _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.Foods);
+        _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.LocalPlayerLevel, world.Foods);
         RectangleF tip = this.GetTooltipRect(in layout, fonts, mouseScreenPos.Value, viewportWidth, viewportHeight);
         float padX = MathF.Round(10f * s);
         float minLineH = GetTooltipLineHeight(in layout);

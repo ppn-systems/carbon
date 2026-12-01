@@ -139,9 +139,12 @@ public sealed partial class AuthoritativeWorld
                     return new WorldMutationOutcome(OpStatus.Forbidden, 0);
                 }
 
-                ItemSlot activeSlot = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
-                    ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
-                    : ItemSlot.Empty;
+                ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(
+                    _itemRules,
+                    state.Session.SelectedHotbarSlot < state.Inventory.Capacity
+                        ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
+                        : ItemSlot.Empty,
+                    state.Level);
 
                 // ADR-033: the harvest key swings the held tool, so it pays the same stamina as a tick-path swing.
                 if (!_stamina.TrySpend(state, _stamina.GetSwingCost(_itemRules, in activeSlot)))

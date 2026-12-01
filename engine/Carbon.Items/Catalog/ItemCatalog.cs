@@ -62,6 +62,12 @@ public sealed class ItemCatalog : IStackSizeProvider
     /// </summary>
     public const uint MaxWireItemId = ushort.MaxValue;
 
+    /// <summary>Lowest valid <c>requiredLevel</c>.</summary>
+    public const int MinRequiredLevel = 1;
+
+    /// <summary>Highest valid <c>requiredLevel</c> (the player level cap).</summary>
+    public const int MaxRequiredLevel = 99;
+
     /// <summary>
     /// Builds a validated catalog from definitions.
     /// </summary>
@@ -110,6 +116,11 @@ public sealed class ItemCatalog : IStackSizeProvider
             if (item.AttackSpeedBonus is < 0f or > 1f || !Enum.IsDefined(item.Material))
             {
                 throw new InvalidDataException($"Item '{item.Code}' has an out-of-range attackSpeedBonus (0..1) or an unknown material.");
+            }
+
+            if (item.RequiredLevel is < MinRequiredLevel or > MaxRequiredLevel)
+            {
+                throw new InvalidDataException($"Item '{item.Code}' has requiredLevel {item.RequiredLevel}; it must be {MinRequiredLevel}..{MaxRequiredLevel}.");
             }
 
             if (item.MaxDurability > 0f && item.MaxStack != 1)
@@ -204,7 +215,8 @@ public sealed class ItemCatalog : IStackSizeProvider
             item.Capabilities,
             item.Material,
             item.AttackSpeedBonus,
-            item.UnlocksSkillId);
+            item.UnlocksSkillId,
+            (ushort)item.RequiredLevel);
     }
 
     /// <inheritdoc/>

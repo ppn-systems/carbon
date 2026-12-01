@@ -60,7 +60,7 @@ internal static class ArtShowcaseRunner
     private static readonly (ushort ArchetypeId, string AttackClip, ActionAnimationKind VfxKind, string Name, string Drop)[] s_biomeLineup =
     [
         (118, "attack_leap", ActionAnimationKind.MonsterStrike, "Thornback Boar", "Boar Hide"),
-        (119, "attack_spell", ActionAnimationKind.MonsterHeavySlam, "Moss Treant", "Heartwood"),
+        (119, "attack_spell", ActionAnimationKind.MonsterHeavySlam, "Moss Warden", "Heartwood"),
         (120, "attack_leap", ActionAnimationKind.MonsterStrike, "Bog Lurker", "Lurker Hide"),
         (121, "attack_cast", ActionAnimationKind.MonsterSpellCast, "Dune Scorpion", "Chitin Plate"),
         (122, "attack_leap", ActionAnimationKind.MonsterStrike, "Shade Panther", "Shade Pelt"),

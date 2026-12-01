@@ -181,12 +181,12 @@
     },
     {
       "archetypeId": 119,
-      "id": "moss_treant",
-      "title": "Moss Treant",
+      "id": "moss_warden",
+      "title": "Moss Warden",
       "subtitle": "GROVE WARDEN",
       "level": 14,
       "accentColor": "#65A30D",
-      "file": "monsters/moss_treant.cvg.json"
+      "file": "monsters/moss_warden.cvg.json"
     },
     {
       "archetypeId": 120,
