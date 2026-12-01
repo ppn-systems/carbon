@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Fonts;
@@ -10,6 +11,7 @@ using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.Hud.Minimap;
+using Carbon.Desktop.Rendering.Hud.PlayerTrade;
 using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Desktop.Rendering.Hud.Smelting;
 using Carbon.Desktop.Rendering.Hud.Trade;
@@ -38,6 +40,8 @@ internal sealed class HudModalRenderDispatch(
     RepairModalWidget repairWidget,
     WorldMapModalWidget worldMap)
 {
+    private readonly PlayerTradeModalWidget _playerTradeWidget = new();
+
     public bool TryHitTestCloseButton(HudUiState state, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         if (state.ShowForgeModal)
@@ -60,6 +64,12 @@ internal sealed class HudModalRenderDispatch(
         {
             (float ox, float oy) = FurnaceLayout.Origin(viewportWidth, viewportHeight);
             return FurnaceLayout.CloseRect(ox, oy).Contains(mousePos);
+        }
+
+        if (state.PlayerTrade is not null)
+        {
+            (float ox, float oy) = PlayerTradeLayout.Origin(viewportWidth, viewportHeight);
+            return PlayerTradeLayout.CloseRect(ox, oy).Contains(mousePos);
         }
 
         if (state.ShowWorldMapModal)
@@ -112,6 +122,11 @@ internal sealed class HudModalRenderDispatch(
         if (state.Furnace is not null)
         {
             return FurnaceLayout.Contains(mousePos, viewportWidth, viewportHeight);
+        }
+
+        if (state.PlayerTrade is not null)
+        {
+            return PlayerTradeLayout.Contains(mousePos, viewportWidth, viewportHeight);
         }
 
         return false;
@@ -186,6 +201,12 @@ internal sealed class HudModalRenderDispatch(
         if (kind == HudModalKind.Furnace && state.DisplayedFurnace is FurnaceView furnace)
         {
             FurnaceModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, furnace, state.FurnaceDragSlot, viewportWidth, viewportHeight, mouseScreenPos, DateTimeOffset.UtcNow, state.ModalTransition.Alpha);
+            return;
+        }
+
+        if (kind == HudModalKind.PlayerTrade && state.DisplayedPlayerTrade is PlayerTradeView playerTrade)
+        {
+            _playerTradeWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFonts, art, screenProj, world, playerTrade, viewportWidth, viewportHeight, mouseScreenPos, state.FrameTime, state.ModalTransition.Alpha);
             return;
         }
 

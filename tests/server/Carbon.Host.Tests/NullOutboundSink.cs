@@ -82,6 +82,14 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite)
+    {
+    }
+
+    public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status)
+    {
+    }
+
     public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
     {
     }

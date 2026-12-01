@@ -130,7 +130,13 @@ while IFS= read -r line || [[ -n "$line" ]]; do
         continue
     fi
 
-    if [[ "$client_env" == *CARBON_COMPANION=1* ]]; then
+    # CARBON_COMPANION_TRADE=<mode> logs in a companion that drives player-to-player trade (ADR-059) by itself.
+    if [[ "$client_env" =~ CARBON_COMPANION_TRADE=([a-z]+) ]]; then
+        trade_mode="${BASH_REMATCH[1]}"
+        client_env="${client_env//CARBON_COMPANION_TRADE=$trade_mode/}"
+        run_companion "$name" "CARBON_PLAYER_TRADE=$trade_mode CARBON_CHARACTER=${COMPANION_CHARACTER:-Bartholomewvale}"
+        sleep "${COMPANION_HEAD_START:-6}"
+    elif [[ "$client_env" == *CARBON_COMPANION=1* ]]; then
         client_env="${client_env//CARBON_COMPANION=1/}"
         run_companion "$name" "${COMPANION_ENV:-CARBON_AUTO_WALK=1,0}"
         sleep "${COMPANION_HEAD_START:-6}"

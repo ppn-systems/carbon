@@ -80,5 +80,5 @@ public sealed class ChatPacketTests
     }
 
     [Fact]
-    public void WireProtocol_Version_IsAtLeast17() => Assert.True(WireProtocol.Version >= 17); // ADR-058: chat and system notices
+    public void WireProtocol_Version_IsAtLeast17() => Assert.True(WireProtocol.Version >= 17); // ADR-058: chat and system notices (ADR-059 took 18)
 }

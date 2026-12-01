@@ -23,9 +23,8 @@ friend is online or offline, never where they are** (no world, zone, biome or po
   name) and `GuildCommand` (`0x5005`: `GuildAction` Create/Invite/Leave/Kick/Promote/Demote/TransferLeader/Disband,
   target name, guild name, tag). S2C `FriendList` (`0x5013`: names and one online byte each), `FriendPresence`
   (`0x5014`: name, online), `GuildInfo` (`0x5015`: name, tag, the recipient's rank, member names, rank bytes, online
-  bytes, the founding cost) and `GuildTagSync` (`0x5016`: replace flag, names, tags). Version 18 is taken by
-  player-to-player trade (prompt #30, PR #291); this ADR takes the next free version, 19. Whichever of the two merges
-  second keeps its number only if it is still the highest; otherwise it bumps again in its own ADR.
+  bytes, the founding cost) and `GuildTagSync` (`0x5016`: replace flag, names, tags). Version 18 is player-to-player
+  trade ([ADR-059](ADR-059-p2p-trade.md), merged first); this ADR takes the next free version, 19.
 - **D2 — Limits (`SocialLimits`).** At most 100 friends per character and 50 members per guild. A guild name is cleaned
   like a chat line (NFC, one space between words) and is 3–20 letters, digits or spaces with at least one letter
   (Vietnamese letters allowed). A tag is 2–4 ASCII letters or digits, stored upper case. Names are unique
@@ -71,9 +70,11 @@ friend is online or offline, never where they are** (no world, zone, biome or po
   column and below the target frame. Rows are a presence dot, a rank mark (crown, chevron) and a name; clicking a row
   opens a menu with only what the player's rank allows. The Guild tab shows `[TAG] Name` and `n/50`, Leave and (leader)
   Disband — the last button needs a second click within 3 s — or, outside a guild, Create with the gold cost, which
-  opens the chat line with `/gcreate ` (the chat line already handles IME and Vietnamese). The player target frame shows
-  Add friend and Invite to guild icons under the card for another player; the chat name menu gains Add friend and, for
-  officers and the leader, Invite to guild. Chat commands `/friend`, `/unfriend`, `/gcreate name TAG`, `/ginvite`,
+  opens the chat line with `/gcreate ` (the chat line already handles IME and Vietnamese). The player target frame of
+  ADR-059 (top left) gets its Whisper, Add friend and Invite to guild icons working next to Trade: Whisper opens the chat
+  line, Add friend is lit while the player is not a friend, Invite while the local rank may invite and the player is in
+  no guild (`HudOverlayRenderer.PlayerTargetActions`); a dimmed icon does nothing. The chat name menu reads Whisper,
+  Block, Trade (by the line's sender id), Add friend and, for officers and the leader, Invite to guild. Chat commands `/friend`, `/unfriend`, `/gcreate name TAG`, `/ginvite`,
   `/gleave`. The Guild chat tab is dimmed while the player is in no guild. No explanatory text in the chrome.
 
 ## Consequences

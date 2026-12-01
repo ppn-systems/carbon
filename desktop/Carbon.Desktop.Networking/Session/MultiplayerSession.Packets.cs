@@ -128,6 +128,8 @@ public sealed partial class MultiplayerSession
         tcpSubs.Add(tcp.On<WalletSync>(this.OnWalletSync));
         tcpSubs.Add(tcp.On<TraderStock>(_trading.OnStock));
         tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
+        tcpSubs.Add(tcp.On<PlayerTradeInvite>(_playerTrade.OnInvite));
+        tcpSubs.Add(tcp.On<PlayerTradeStatus>(_playerTrade.OnStatus));
         tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));
         tcpSubs.Add(tcp.On<SystemNotice>(_chat.OnSystemNotice));
         tcpSubs.Add(tcp.On<ChatSettings>(_chat.OnChatSettings));

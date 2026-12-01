@@ -7,6 +7,7 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -154,8 +155,9 @@ internal sealed class ChatPanelWidget
     /// <param name="viewportWidth">Canvas width.</param>
     /// <param name="viewportHeight">Canvas height.</param>
     /// <param name="social">Friends and guilds, for the name menu's Add friend and Invite to guild (ADR-060).</param>
+    /// <param name="trade">Player trade, for the name menu's Trade (ADR-059).</param>
     /// <returns><see langword="true"/> when the click hit the panel or its menu.</returns>
-    internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight, ISocialSession? social = null)
+    internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
@@ -163,6 +165,7 @@ internal sealed class ChatPanelWidget
         {
             int item = this.HitMenuItem(mouse, viewportWidth, viewportHeight);
             string name = _state.MenuName;
+            ulong senderId = _state.MenuSenderId;
             _state.CloseMenu();
             switch (item)
             {
@@ -173,9 +176,13 @@ internal sealed class ChatPanelWidget
                     _ = session.TrySetBlocked(name, block: true);
                     return true;
                 case 2:
-                    _ = social?.TryFriend(FriendAction.Request, name);
+                    // The server checks distance and state, and answers a refused request in chat.
+                    _ = senderId != 0UL && trade?.TryRequest(senderId) == true;
                     return true;
                 case 3:
+                    _ = social?.TryFriend(FriendAction.Request, name);
+                    return true;
+                case 4:
                     _ = social?.TryGuild(GuildAction.Invite, name);
                     return true;
                 default:
@@ -215,7 +222,7 @@ internal sealed class ChatPanelWidget
             }
             else if (row.HasName && _measureFont is not null && this.HitName(in row, in log, mouse.X))
             {
-                _state.OpenMenu(row.Line.SenderName, new Vector2(mouse.X, MathF.Max(panel.Y, mouse.Y - (MenuItemHeight * _state.MenuItemCount))));
+                _state.OpenMenu(row.Line.SenderName, new Vector2(mouse.X, MathF.Max(panel.Y, mouse.Y - (MenuItemHeight * _state.MenuItemCount))), row.Line.SenderId);
                 return true;
             }
         }
@@ -358,7 +365,8 @@ internal sealed class ChatPanelWidget
                 {
                     0 => "chat.menu.whisper",
                     1 => "chat.menu.block",
-                    2 => "social.menu.add_friend",
+                    2 => "player_trade.icon.trade",
+                    3 => "social.menu.add_friend",
                     _ => "social.menu.invite",
                 };
                 NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(key), in item, UiPalette.TextPrimary, UiPalette.TextOutline, TabScale);

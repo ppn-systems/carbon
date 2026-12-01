@@ -8,6 +8,7 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Fonts;
@@ -16,6 +17,7 @@ using Carbon.Desktop.Rendering.Hud.Chat;
 using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.Hud.Minimap;
+using Carbon.Desktop.Rendering.Hud.PlayerTrade;
 using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Desktop.Rendering.Hud.Social;
 using Carbon.Desktop.Rendering.Hud.StatusEffects;
@@ -44,6 +46,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly HudModalRenderDispatch _modalDispatch;
     private readonly IVectorArtStore? _art;
     private readonly MonsterTargetWidget _targetWidget = new();
+    private readonly RemoteEntityView[] _playerTargets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
+    private int _playerTargetCount;
     private readonly MinimapRadarWidget _minimap;
     private readonly WorldMapModalWidget _worldMap;
     private readonly DayNightClockWidget _clock = new();
@@ -196,7 +200,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public bool TryHitTestMinimap(Vector2 mousePos, int viewportWidth)
     {
         (mousePos, viewportWidth) = this.ToCanvas(mousePos, viewportWidth);
-        return _state.IsVisible && this.Settings.ShowMinimap && !_state.HasActiveModal && MinimapRadarWidget.ContainsPoint(mousePos, viewportWidth);
+        return _state.IsVisible && this.Settings.ShowMinimap && !_state.HasActiveModal && MinimapRadarWidget.ContainsPoint(mousePos, viewportWidth, _minimap.ColumnInset);
     }
 
     /// <summary>Drains pushed chat lines and advances the chat panel's idle fade (ADR-058).</summary>
@@ -213,7 +217,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     }
 
     /// <summary>Handles a left click on the chat panel; returns whether the panel used it (ADR-058).</summary>
-    public bool HandleChatClick(IChatSession session, Vector2 mouseWindowPos, int windowWidth, int windowHeight, ISocialSession? social = null)
+    public bool HandleChatClick(IChatSession session, Vector2 mouseWindowPos, int windowWidth, int windowHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null)
     {
         if (!_state.IsVisible || _state.HasActiveModal)
         {
@@ -221,12 +225,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         }
 
         (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos, windowWidth, windowHeight);
-        return _chat.HandleClick(session, mouse, width, height, social);
+        return _chat.HandleClick(session, mouse, width, height, social, trade);
     }
 
     /// <summary>
     /// Takes the latest friends and guild (ADR-060): the Social panel's rows and hover, the chat name menu's guild entry,
-    /// the dimmed Guild chat tab and the social buttons under a player target.
+    /// the dimmed Guild chat tab and the usable icons of the player target frame.
     /// </summary>
     /// <param name="social">Friends and guilds.</param>
     /// <param name="selfName">The local character's name.</param>
@@ -244,19 +248,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         SocialSnapshot snapshot = social.Snapshot;
         _state.Chat.InGuild = snapshot.InGuild;
         _state.Chat.CanInviteToGuild = snapshot.MyRank >= GuildRank.Officer;
-        string target = _targetWidget.TargetPlayerName;
-        bool targetIsMember = false;
-        for (int i = 0; i < snapshot.Members.Count && target.Length > 0; i++)
-        {
-            targetIsMember |= string.Equals(snapshot.Members[i].Name, target, StringComparison.OrdinalIgnoreCase);
-        }
-
-        _targetWidget.SetSocialActions(
-            showAddFriend: target.Length > 0 && !snapshot.IsFriend(target),
-            showInvite: target.Length > 0 && snapshot.MyRank >= GuildRank.Officer && !targetIsMember && social.GetGuildTag(target).Length == 0);
+        _state.PlayerTargetActions = _playerTargetCount > 0
+            ? PlayerTargetActions(snapshot, _playerTargets[0].Name ?? string.Empty, social.GetGuildTag(_playerTargets[0].Name ?? string.Empty))
+            : PlayerTargetWidget.TradeOnly;
     }
 
-    /// <summary>Handles a left click on the Social panel or the social buttons under a player target (ADR-060).</summary>
+    /// <summary>Handles a left click on the Social panel (ADR-060).</summary>
     /// <param name="social">Friends and guilds.</param>
     /// <param name="mouseWindowPos">Mouse in window pixels.</param>
     /// <param name="windowWidth">Window width.</param>
@@ -271,23 +268,39 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         }
 
         (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos, windowWidth, windowHeight);
-        if (_social.HandleClick(social, _state.Chat, mouse, width, height))
+        return _social.HandleClick(social, _state.Chat, mouse, width, height);
+    }
+
+    /// <summary>
+    /// Gets the player target frame icons the local player can use on <paramref name="targetName"/> (ADR-060): Trade and
+    /// Whisper always, Add friend when not a friend yet, Invite to guild when the local rank may invite and the target is
+    /// in no guild.
+    /// </summary>
+    /// <param name="snapshot">The local player's friends and guild.</param>
+    /// <param name="targetName">The focused player.</param>
+    /// <param name="targetTag">The focused player's guild tag (empty when in no guild).</param>
+    /// <returns>Bit <c>i</c> enables <see cref="PlayerTargetWidget.Icons"/>[i].</returns>
+    internal static int PlayerTargetActions(SocialSnapshot snapshot, string targetName, string targetTag)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        int mask = 0b0011;
+        if (targetName.Length > 0 && !snapshot.IsFriend(targetName))
         {
-            return true;
+            mask |= 0b0100;
         }
 
-        int action = _targetWidget.HitSocialAction(mouse, width);
-        string target = _targetWidget.TargetPlayerName;
-        if (action == 1)
+        bool member = false;
+        for (int i = 0; i < snapshot.Members.Count; i++)
         {
-            _ = social.TryFriend(FriendAction.Request, target);
-        }
-        else if (action == 2)
-        {
-            _ = social.TryGuild(GuildAction.Invite, target);
+            member |= string.Equals(snapshot.Members[i].Name, targetName, StringComparison.OrdinalIgnoreCase);
         }
 
-        return action != 0;
+        if (targetName.Length > 0 && snapshot.MyRank >= GuildRank.Officer && !member && targetTag.Length == 0)
+        {
+            mask |= 0b1000;
+        }
+
+        return mask;
     }
 
     /// <summary>Scrolls the Social panel's list when the wheel turns over it (ADR-060).</summary>
@@ -745,12 +758,21 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public Vector2 GetStatusIconCenter(int index, int viewportWidth)
     {
         (_, viewportWidth) = this.ToCanvas(Vector2.Zero, viewportWidth);
-        RectangleF icon = StatusEffectStripLayout.Icon(index, viewportWidth, this.Settings.ShowMinimap);
+        RectangleF icon = StatusEffectStripLayout.Icon(index, viewportWidth, this.Settings.ShowMinimap, _minimap.ColumnInset);
         return _resources.UiScale.ToWindow(new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)));
     }
 
     /// <summary>Opens the details of <paramref name="effectId"/> (screenshot previews).</summary>
     public void OpenStatusEffectDetails(ushort effectId) => _statusStrip.Open(effectId);
+
+    // ADR-059: while a trade request shows, its notice takes the slot above the minimap and the column moves down.
+    private void ApplyColumnInset()
+    {
+        float inset = _state.TradeInvite is not null ? TradeInviteWidget.ColumnInset : 0f;
+        _minimap.ColumnInset = inset;
+        _clock.ColumnInset = inset;
+        _statusStrip.ColumnInset = inset;
+    }
 
     /// <summary>Renders all screen-space RPG HUD widgets and active modals in strict 3-pass Z order.</summary>
     public void Render(
@@ -790,6 +812,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _resources.EnsureReady();
         _resources.ReloadFontIfLanguageChanged();
         _targetWidget.UpdateTarget(world, feedback, aimedWorldPos);
+        _playerTargetCount = PlayerTargetWidget.Resolve(world, _state.PlayerTargets, _playerTargets);
+        _state.FrameTime = DateTimeOffset.UtcNow;
+        this.ApplyColumnInset();
 
         _state.StepModalTransition(frameDt);
         Matrix4x4 screenProj = ScreenProjection.TopLeft(windowWidth / _resources.UiScale.Scale, windowHeight / _resources.UiScale.Scale);
@@ -909,6 +934,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.TargetFrame:
                 _targetWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth);
                 break;
+            case HudElement.PlayerTargetFrame:
+                PlayerTargetWidget.DrawSkin(spriteBatch, _resources.UiSkin, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions);
+                break;
+            case HudElement.TradeInvite:
+                if (_state.TradeInvite is not null)
+                {
+                    TradeInviteWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, f.BackgroundMouse);
+                }
+
+                break;
             case HudElement.Clock:
                 _clock.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
                 break;
@@ -935,7 +970,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _skillBar.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, f.ViewportHeight, hideBar: this.IsBuildPaletteVisible);
                 break;
             case HudElement.Toasts:
-                _toasts.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows));
+                _toasts.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset));
                 break;
             case HudElement.StatusEffects:
                 _statusStrip.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth);
@@ -971,6 +1006,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         {
             case HudElement.TargetFrame:
                 _targetWidget.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, _animTime);
+                break;
+            case HudElement.PlayerTargetFrame:
+                PlayerTargetWidget.DrawGeometry(_resources.GeometryBatch, _playerTargets.AsSpan(0, _playerTargetCount), _state.PlayerTargetActions);
+                break;
+            case HudElement.TradeInvite:
+                if (_state.TradeInvite is PlayerTradeInviteView inviteGeometry)
+                {
+                    TradeInviteWidget.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, inviteGeometry, _state.FrameTime);
+                }
+
                 break;
             case HudElement.Clock:
                 _clock.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
@@ -1032,6 +1077,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.TargetFrame:
                 _targetWidget.DrawText(spriteBatch, f.Fonts, _art, f.ViewportWidth);
                 break;
+            case HudElement.PlayerTargetFrame:
+                PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions);
+                break;
+            case HudElement.TradeInvite:
+                if (_state.TradeInvite is PlayerTradeInviteView inviteText)
+                {
+                    TradeInviteWidget.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, inviteText, _state.FrameTime);
+                }
+
+                break;
             case HudElement.Clock:
                 _clock.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
                 break;
@@ -1057,7 +1112,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _skillBar.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSkill, hideBar: this.IsBuildPaletteVisible);
                 break;
             case HudElement.Toasts:
-                _toasts.DrawText(spriteBatch, f.Fonts.Numeric, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows));
+                _toasts.DrawText(spriteBatch, f.Fonts.Numeric, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset));
                 break;
             case HudElement.InteractPrompt:
                 if (!_state.HasActiveModal && _state.InteractPrompt is InteractionPrompt prompt)
@@ -1117,7 +1172,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Keeps the skill bar under the minimap/clock column and the status strip (<see cref="HudLayout"/>); always returns <see langword="true"/>.</summary>
     private bool PrepareSkillBar(int viewportWidth)
     {
-        _skillBar.MinTop = HudLayout.GetSkillBarMinTop(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows);
+        _skillBar.MinTop = HudLayout.GetSkillBarMinTop(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset);
         return true;
     }
 

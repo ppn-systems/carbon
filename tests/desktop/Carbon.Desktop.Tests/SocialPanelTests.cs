@@ -6,6 +6,7 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Networking.Social;
+using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.Hud.Chat;
 using Carbon.Desktop.Rendering.Hud.Social;
 using FluentAssertions;
@@ -118,11 +119,26 @@ public sealed class SocialPanelTests
     }
 
     [Fact]
+    public void PlayerTargetFrame_EnablesFriendAndInviteOnlyWhenTheyApply()
+    {
+        SocialSnapshot member = SocialSnapshot.Empty with { Friends = [new FriendEntry("Bob", true)], GuildName = "Knights", MyRank = GuildRank.Member };
+        SocialSnapshot officer = member with { MyRank = GuildRank.Officer, Members = [new GuildMemberEntry("Cid", GuildRank.Member, true)] };
+
+        HudOverlayRenderer.PlayerTargetActions(SocialSnapshot.Empty, "Bob", string.Empty).Should().Be(0b0111, "Trade, Whisper, Add friend");
+        HudOverlayRenderer.PlayerTargetActions(member, "Bob", string.Empty).Should().Be(0b0011, "already a friend; a member cannot invite");
+        HudOverlayRenderer.PlayerTargetActions(officer, "Dax", string.Empty).Should().Be(0b1111);
+        HudOverlayRenderer.PlayerTargetActions(officer, "Dax", "XY").Should().Be(0b0111, "already in another guild");
+        HudOverlayRenderer.PlayerTargetActions(officer, "Cid", "KN").Should().Be(0b0111, "already in this guild");
+        PlayerTargetWidget.IsEnabled(0b0101, 2).Should().BeTrue();
+        PlayerTargetWidget.IsEnabled(0b0101, 1).Should().BeFalse();
+    }
+
+    [Fact]
     public void ChatNameMenu_AddsInviteOnlyForOfficersAndTheLeader()
     {
         ChatPanelState chat = new();
-        chat.MenuItemCount.Should().Be(3);
+        chat.MenuItemCount.Should().Be(4, "Whisper, Block, Trade, Add friend");
         chat.CanInviteToGuild = true;
-        chat.MenuItemCount.Should().Be(4);
+        chat.MenuItemCount.Should().Be(5);
     }
 }

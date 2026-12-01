@@ -51,6 +51,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private readonly Action<int, int> _markChunkDirty;
     private readonly Action<int, int, StructureTile> _onLitChanged;
     private readonly Action<PlayerState> _markInventoryDirty;
+    private readonly Func<ulong, bool> _isBagFrozen;
     private readonly List<long> _active = new(64);
     private readonly HashSet<long> _activeSet = new(64);
     private readonly HashSet<long> _stocked = new(64);
@@ -71,6 +72,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     /// <param name="markChunkDirty">Marks a tile's chunk for saving.</param>
     /// <param name="onLitChanged">Replicates a furnace whose lit state changed.</param>
     /// <param name="markInventoryDirty">Marks a player's inventory for saving.</param>
+    /// <param name="isBagFrozen">Whether a player's bag is frozen by an open player-to-player trade (ADR-059).</param>
     public FurnaceService(
         PlayerRegistry players,
         WorldSimulation simulation,
@@ -82,7 +84,8 @@ internal sealed class FurnaceService : IWorldSmeltingService
         GroundLootService groundLoot,
         Action<int, int> markChunkDirty,
         Action<int, int, StructureTile> onLitChanged,
-        Action<PlayerState> markInventoryDirty)
+        Action<PlayerState> markInventoryDirty,
+        Func<ulong, bool>? isBagFrozen = null)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -95,6 +98,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _markChunkDirty = markChunkDirty ?? throw new ArgumentNullException(nameof(markChunkDirty));
         _onLitChanged = onLitChanged ?? throw new ArgumentNullException(nameof(onLitChanged));
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
+        _isBagFrozen = isBagFrozen ?? (static _ => false);
         _execute = this.Execute;
     }
 
@@ -434,9 +438,9 @@ internal sealed class FurnaceService : IWorldSmeltingService
 
     private WorldMutationOutcome Execute(WorldCommand command)
     {
-        // Only the two furnace kinds are ever queued here.
-        OpStatus status = command.Kind == WorldCommandKind.FurnaceOpen
-            ? this.OpenLocked(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0)
+        // Only the two furnace kinds are ever queued here; a bag frozen by a player-to-player trade moves nothing (ADR-059).
+        OpStatus status = command.Kind == WorldCommandKind.FurnaceOpen ? this.OpenLocked(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0)
+            : _isBagFrozen(command.ConnectionId) ? OpStatus.Forbidden
             : this.TransferLocked(
                 command.ConnectionId,
                 command.TileX,

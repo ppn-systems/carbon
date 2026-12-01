@@ -146,6 +146,7 @@ public static class Program
         social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
         chat.GuildChannel = social;
         world.Presence = new PlayerPresenceFanout(chat, social);
+        world.Notices = chat;
 
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races);
         ServerGameConfig.BindHotReload(config, world);

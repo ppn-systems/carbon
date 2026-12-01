@@ -127,6 +127,26 @@ public sealed class WorldCommandExecutorTests
     }
 
     [Fact]
+    public async Task Drain_BagFrozenByATrade_RefusesBagCommandsOnly()
+    {
+        RecordingHandlers handlers = new() { Frozen = true };
+        WorldCommandExecutor executor = new(handlers);
+        WorldCommandQueue queue = new();
+
+        Task<WorldMutationOutcome> move = queue.SubmitAsync(WorldCommandKind.MoveInventorySlot, Connection, 1, 2, 0, 17).AsTask();
+        Task<WorldMutationOutcome> sort = queue.SubmitAsync(WorldCommandKind.SortInventory, Connection, 0).AsTask();
+        Task<WorldMutationOutcome> craft = queue.SubmitAsync(WorldCommandKind.CraftRecipe, Connection, 5, 1).AsTask();
+        Task<WorldMutationOutcome> hotbar = queue.SubmitAsync(WorldCommandKind.SelectHotbarSlot, Connection, 3).AsTask();
+        executor.Drain(queue);
+
+        handlers.Calls.Should().Equal(["SelectHotbarSlot 42 3"], "a bag frozen by an open trade moves nothing (ADR-059)");
+        (await move.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
+        (await sort.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
+        (await craft.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
+        (await hotbar.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
     public void Execute_UnknownKind_IsInvalidAndCallsNothing()
     {
         RecordingHandlers handlers = new();
@@ -195,6 +215,10 @@ public sealed class WorldCommandExecutorTests
         public bool Dead { get; set; }
 
         public bool IsPlayerDead(ulong connectionId) => this.Dead;
+
+        public bool IsBagFrozen(ulong connectionId) => this.Frozen;
+
+        public bool Frozen { get; set; }
 
         public OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount) =>
             this.Slot($"AllocateCharacterPoint {connectionId} {kind} {targetId} {amount}");

@@ -20,8 +20,9 @@ Press **O** (Esc closes). Two tabs:
 Captured with `tools/screenshots/capture.sh` scenarios `social_friends`, `social_guild` and `social_no_guild`
 (`CARBON_UI_PREVIEW=social|social-guild|social-none` shows sample state; nothing is sent).
 
-Other ways in: target another player and use the **Add friend** / **Invite to guild** icons under the target frame, or
-click a name in chat (Whisper, Block, Add friend, Invite to guild).
+Other ways in: target another player and use the icons of the player target frame at the top left (Trade, Whisper,
+**Add friend**, **Invite to guild**; an icon you cannot use is dimmed), or click a name in chat (Whisper, Block, Trade,
+Add friend, Invite to guild).
 
 ## Commands
 
