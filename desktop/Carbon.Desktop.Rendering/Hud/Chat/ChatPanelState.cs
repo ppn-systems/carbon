@@ -69,6 +69,18 @@ public sealed class ChatPanelState
     /// <summary>Gets whether the fee badge shows: the World fee is not zero and the World channel is in use.</summary>
     public bool ShowsWorldFee => this.WorldFee > 0 && (this.IsTyping ? this.InputChannel == ChatChannel.World : this.ActiveTab == ChatTab.World);
 
+    /// <summary>Gets or sets whether the player is in a guild (the Guild tab is dimmed otherwise; ADR-060).</summary>
+    public bool InGuild { get; set; }
+
+    /// <summary>Gets or sets whether the player's rank may invite to the guild (the name menu offers Invite; ADR-060).</summary>
+    public bool CanInviteToGuild { get; set; }
+
+    /// <summary>Gets the number of entries of the name context menu: Whisper, Block, Trade (ADR-059), Add friend and, for officers and the leader, Invite to guild (ADR-060).</summary>
+    public int MenuItemCount => this.CanInviteToGuild ? 5 : 4;
+
+    /// <summary>Gets the entity network id of the player the menu acts on (Trade needs it; 0 when unknown).</summary>
+    public ulong MenuSenderId { get; private set; }
+
     /// <summary>Gets whether the name context menu is open.</summary>
     public bool IsMenuOpen => this.MenuName.Length > 0;
 
@@ -257,9 +269,11 @@ public sealed class ChatPanelState
     /// <summary>Opens the name context menu.</summary>
     /// <param name="name">The clicked name.</param>
     /// <param name="anchor">The menu's top-left corner.</param>
-    public void OpenMenu(string name, Vector2 anchor)
+    /// <param name="senderId">The player's entity network id (0 when unknown).</param>
+    public void OpenMenu(string name, Vector2 anchor, ulong senderId = 0UL)
     {
         this.MenuName = name ?? string.Empty;
+        this.MenuSenderId = senderId;
         this.MenuAnchor = anchor;
         this.Wake();
     }

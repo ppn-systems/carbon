@@ -82,7 +82,7 @@ public sealed class ChatServiceTests
     }
 
     [Fact]
-    public async Task SubmitAsync_Guild_IsUnavailableUntilGuildsExist()
+    public async Task SubmitAsync_Guild_WithoutAGuildChannel_IsUnavailable()
     {
         Harness h = Harness.Create();
 

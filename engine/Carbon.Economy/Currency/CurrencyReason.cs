@@ -58,4 +58,7 @@ public enum CurrencyReason : byte
 
     /// <summary>Sink: diamond fee of a World chat line (ADR-058).</summary>
     ChatFee = 16,
+
+    /// <summary>Sink: gold paid to found a guild (ADR-060).</summary>
+    GuildCreate = 17,
 }

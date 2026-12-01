@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Chat;
+using Carbon.Desktop.Rendering.Hud.Social;
 using Carbon.Desktop.Rendering.Hud.Minimap;
 using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Items.Progression;
@@ -84,6 +85,13 @@ public sealed class HudUiState
 
     /// <summary>Gets the players targeted recently (ADR-059), the focused one first; at most <see cref="PlayerTargetWidget.MaxTargets"/>.</summary>
     public List<ulong> PlayerTargets { get; } = new(PlayerTargetWidget.MaxTargets);
+
+    /// <summary>
+    /// Gets or sets which player target frame icons the local player can use (bit <c>i</c> = <see cref="PlayerTargetWidget.Icons"/>[i]):
+    /// Trade and Whisper always, Add friend when the focused player is not a friend, Invite when the local rank may invite
+    /// and the focused player is in no guild (ADR-060).
+    /// </summary>
+    public int PlayerTargetActions { get; set; } = PlayerTargetWidget.TradeOnly;
 
     /// <summary>Gets or sets the client time of the frame being drawn (one clock read per frame for the trade UI).</summary>
     public DateTimeOffset FrameTime { get; set; } = DateTimeOffset.UtcNow;
@@ -194,6 +202,9 @@ public sealed class HudUiState
 
     /// <summary>Gets the chat panel's state (ADR-058).</summary>
     public ChatPanelState Chat { get; } = new();
+
+    /// <summary>Gets the Social panel's state (ADR-060).</summary>
+    public SocialPanelState Social { get; } = new();
 
     /// <summary>Gets whether the keyboard types text (a map pin name or a chat line): movement and hotkeys are off.</summary>
     public bool IsCapturingText => this.IsWorldMapInputCapturingText || this.Chat.IsTyping;

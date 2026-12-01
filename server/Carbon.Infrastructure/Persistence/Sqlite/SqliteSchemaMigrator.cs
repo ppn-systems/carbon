@@ -227,6 +227,36 @@ public sealed class SqliteSchemaMigrator : IDatabaseMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-060: friend lists (one row per side) and guilds with their members (a character is in at most one guild).
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0029_friends_guilds",
+            """
+            CREATE TABLE IF NOT EXISTS friends (
+                character_id   TEXT    NOT NULL,
+                friend_id      TEXT    NOT NULL,
+                friend_name    TEXT    NOT NULL,
+                created_at_utc INTEGER NOT NULL,
+                PRIMARY KEY (character_id, friend_id)
+            );
+            CREATE TABLE IF NOT EXISTS guilds (
+                guild_id       TEXT    NOT NULL PRIMARY KEY,
+                name           TEXT    NOT NULL,
+                name_key       TEXT    NOT NULL UNIQUE,
+                tag            TEXT    NOT NULL UNIQUE,
+                created_at_utc INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS guild_members (
+                character_id   TEXT    NOT NULL PRIMARY KEY,
+                guild_id       TEXT    NOT NULL,
+                character_name TEXT    NOT NULL,
+                rank           INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_guild_members_guild ON guild_members (guild_id);
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

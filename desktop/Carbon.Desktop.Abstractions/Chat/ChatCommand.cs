@@ -7,8 +7,10 @@ namespace Carbon.Desktop.Abstractions.Chat;
 
 /// <summary>
 /// A parsed chat input (ADR-058). Commands: <c>/w name [text]</c> (whisper), <c>/n [text]</c> (Nearby),
-/// <c>/world [text]</c>, <c>/g [text]</c> (Guild), <c>/block name</c>, <c>/unblock name</c>. A command without text
-/// switches the input channel; plain text goes to the current channel.
+/// <c>/world [text]</c>, <c>/g [text]</c> (Guild), <c>/block name</c>, <c>/unblock name</c>; friends and guilds (ADR-060):
+/// <c>/friend name</c>, <c>/unfriend name</c>, <c>/gcreate guild name TAG</c> (the last word is the tag),
+/// <c>/ginvite name</c>, <c>/gleave</c>. A command without text switches the input channel; plain text goes to the
+/// current channel.
 /// </summary>
 /// <param name="Kind">What to do.</param>
 /// <param name="Channel">Channel to send on or switch to.</param>
@@ -77,6 +79,33 @@ public readonly record struct ChatCommand(ChatCommandKind Kind, ChatChannel Chan
                         ? new ChatCommand(ChatCommandKind.Invalid, channel, string.Empty, string.Empty)
                         : new ChatCommand(kind, channel, name, string.Empty);
                 }
+
+            case "friend":
+            case "unfriend":
+            case "ginvite":
+                {
+                    string name = rest.Split(' ', 2)[0];
+                    ChatCommandKind kind = verb switch
+                    {
+                        "friend" => ChatCommandKind.Friend,
+                        "unfriend" => ChatCommandKind.Unfriend,
+                        _ => ChatCommandKind.GuildInvite,
+                    };
+                    return name.Length == 0
+                        ? new ChatCommand(ChatCommandKind.Invalid, channel, string.Empty, string.Empty)
+                        : new ChatCommand(kind, channel, name, string.Empty);
+                }
+
+            case "gcreate":
+                {
+                    int tagStart = rest.LastIndexOf(' ');
+                    return tagStart <= 0
+                        ? new ChatCommand(ChatCommandKind.Invalid, channel, string.Empty, string.Empty)
+                        : new ChatCommand(ChatCommandKind.GuildCreate, channel, rest[..tagStart].Trim(), rest[(tagStart + 1)..]);
+                }
+
+            case "gleave":
+                return new ChatCommand(ChatCommandKind.GuildLeave, channel, string.Empty, string.Empty);
 
             default:
                 return new ChatCommand(ChatCommandKind.Invalid, channel, string.Empty, text);

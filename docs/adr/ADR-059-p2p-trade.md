@@ -66,7 +66,7 @@ game to duplicate either: the design must make a dupe impossible, not unlikely.
   first with 17, and this change takes the next number. The trade band `0x40C0–0x40CF` (Items) does not overlap chat's
   Social band `0x5000–0x50FF`.
 - **D10 — Client.** Clicking another player targets them: a player target frame at the top left shows the focused
-  player and small icons (Trade; Whisper, Friend and Guild as disabled placeholders until those systems land), with the
+  player and small icons (Trade; Whisper, Friend and Guild as disabled placeholders until those systems land — wired by [ADR-060](ADR-060-friends-guilds.md) D10), with the
   other recent player targets (up to 3) as compact rows; clicking the frame cycles the focus, Esc clears the list. An
   incoming request shows as a small notice in a slot directly above the minimap (the minimap, clock and status column
   moves down by the notice's height while it shows, the `columnInset` of the `HudLayout` column helpers): a trade icon, the requester's

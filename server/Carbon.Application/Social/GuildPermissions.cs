@@ -1,0 +1,43 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Social;
+
+namespace Carbon.Application.Social;
+
+/// <summary>What each guild rank may do (ADR-060 D4). Pure rules; <see cref="SocialService"/> enforces them.</summary>
+public static class GuildPermissions
+{
+    /// <summary>Gets whether <paramref name="actor"/> may invite players.</summary>
+    /// <param name="actor">The acting member's rank.</param>
+    /// <returns><see langword="true"/> for the leader and officers.</returns>
+    public static bool CanInvite(GuildRank actor) => actor >= GuildRank.Officer;
+
+    /// <summary>Gets whether <paramref name="actor"/> may remove a member of rank <paramref name="target"/>.</summary>
+    /// <param name="actor">The acting member's rank.</param>
+    /// <param name="target">The removed member's rank.</param>
+    /// <returns><see langword="true"/> when the actor is an officer or the leader and outranks the target.</returns>
+    public static bool CanKick(GuildRank actor, GuildRank target) =>
+        actor >= GuildRank.Officer && target >= GuildRank.Member && actor > target;
+
+    /// <summary>Gets whether <paramref name="actor"/> may promote a member or demote an officer.</summary>
+    /// <param name="actor">The acting member's rank.</param>
+    /// <returns><see langword="true"/> for the leader.</returns>
+    public static bool CanChangeRanks(GuildRank actor) => actor == GuildRank.Leader;
+
+    /// <summary>Gets whether <paramref name="actor"/> may hand over the lead.</summary>
+    /// <param name="actor">The acting member's rank.</param>
+    /// <returns><see langword="true"/> for the leader.</returns>
+    public static bool CanTransferLead(GuildRank actor) => actor == GuildRank.Leader;
+
+    /// <summary>Gets whether <paramref name="actor"/> may disband the guild.</summary>
+    /// <param name="actor">The acting member's rank.</param>
+    /// <returns><see langword="true"/> for the leader.</returns>
+    public static bool CanDisband(GuildRank actor) => actor == GuildRank.Leader;
+
+    /// <summary>Gets whether a member of rank <paramref name="actor"/> may leave while <paramref name="memberCount"/> members remain.</summary>
+    /// <param name="actor">The leaving member's rank.</param>
+    /// <param name="memberCount">Members in the guild, the leaver included.</param>
+    /// <returns><see langword="false"/> for a leader with other members (hand over the lead or disband first).</returns>
+    public static bool CanLeave(GuildRank actor, int memberCount) =>
+        actor is GuildRank.Member or GuildRank.Officer || (actor == GuildRank.Leader && memberCount <= 1);
+}

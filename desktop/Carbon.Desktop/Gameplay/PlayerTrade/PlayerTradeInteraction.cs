@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
+using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -159,10 +160,31 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
 
         for (int i = 1; i < PlayerTargetWidget.Icons.Length; i++)
         {
-            if (PlayerTargetWidget.IconRect(i).Contains(mouse))
+            if (!PlayerTargetWidget.IconRect(i).Contains(mouse))
             {
-                return true; // Whisper, Friend and Guild arrive with their own systems.
+                continue;
             }
+
+            // ADR-060: Whisper opens the chat line, Add friend and Invite to guild go to the server, which answers in chat.
+            string name = _targets[0].Name ?? string.Empty;
+            if (name.Length > 0 && PlayerTargetWidget.IsEnabled(state.PlayerTargetActions, i))
+            {
+                TradeGlyph glyph = PlayerTargetWidget.Icons[i];
+                if (glyph == TradeGlyph.Whisper)
+                {
+                    state.Chat.BeginWhisper(name);
+                }
+                else if (glyph == TradeGlyph.Friend)
+                {
+                    _ = _session.Social.TryFriend(FriendAction.Request, name);
+                }
+                else if (glyph == TradeGlyph.Guild)
+                {
+                    _ = _session.Social.TryGuild(GuildAction.Invite, name);
+                }
+            }
+
+            return true;
         }
 
         for (int i = 1; i < count; i++)

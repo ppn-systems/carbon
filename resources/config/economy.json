@@ -85,6 +85,9 @@
     "lootLifetimeSeconds": 300,
     "inPlaceReviveDiamonds": 1
   },
+  "guild": {
+    "createGold": 10000
+  },
   "designTargets": {
     "killsPerHour": 120,
     "goldPerHour": [

@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Social;
 using Microsoft.Extensions.Logging;
@@ -18,11 +19,11 @@ namespace Carbon.Application.Chat;
 /// Server chat (ADR-058). Keeps the roster of online players (fed by <see cref="IPlayerPresenceObserver"/>), cleans,
 /// rate-limits and masks each line, and routes it: World to every player online, Whisper to one player by name, Nearby
 /// to the players the world tick finds within <see cref="ChatRules.NearbyRadius"/> (<see cref="INearbyPlayerQuery"/>),
-/// Guild nowhere yet. Block lists filter every recipient list. It also serves <see cref="ISystemNoticeService"/>, the
+/// Guild to the sender's online guild members (<see cref="GuildChannel"/>, ADR-060). Block lists filter every recipient list. It also serves <see cref="ISystemNoticeService"/>, the
 /// system-line API of other features. Runs on network threads and never takes the world lock; the roster is concurrent
 /// and each member's state is locked on its own gate.
 /// </summary>
-public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPresenceObserver
+public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPresenceObserver, IChatBlockList
 {
     private const int MaxPendingOffers = 4096;
 
@@ -73,6 +74,9 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     /// <summary>Gets the diamonds one World line costs (0 when there is no fee collector).</summary>
     public int WorldFee => _fees is null ? 0 : _rules.WorldFeeDiamonds;
 
+    /// <summary>Gets or sets the Guild channel's recipients (guilds, ADR-060); without one a Guild line answers <see cref="SystemNoticeKind.GuildUnavailable"/>.</summary>
+    public IGuildChannel? GuildChannel { get; set; }
+
     /// <summary>Gets the number of players in the chat roster.</summary>
     public int OnlineCount => _byConnection.Count;
 
@@ -118,11 +122,16 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             return;
         }
 
+        List<ulong>? guildRecipients = null;
         if (channel == ChatChannel.Guild)
         {
-            // ADR-058 D6: the Guild channel ships disabled until guilds exist (prompt #31).
-            this.NotifyMember(sender, SystemNoticeKind.GuildUnavailable);
-            return;
+            // ADR-060: the Guild channel reaches the sender's online guild members; a player in no guild is told so.
+            guildRecipients = new List<ulong>(16);
+            if (this.GuildChannel?.TryCollectGuildRecipients(sender.ConnectionId, guildRecipients) != true)
+            {
+                this.NotifyMember(sender, SystemNoticeKind.GuildUnavailable);
+                return;
+            }
         }
 
         ChatMember? target = null;
@@ -170,11 +179,19 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
 
             _sink.SendChatMessage([sender.ConnectionId], ChatChannel.Whisper, target.NetworkId, target.Name, line, tick, isOutgoing: true);
         }
+        else if (channel == ChatChannel.Guild)
+        {
+            this.SendToGuild(sender, guildRecipients!, line, tick);
+        }
         else
         {
             await this.SendNearbyAsync(sender, line, tick).ConfigureAwait(false);
         }
     }
+
+    /// <inheritdoc/>
+    public bool IsBlocking(ulong connectionId, string name) =>
+        _byConnection.TryGetValue(connectionId, out ChatMember? member) && member.IsBlocking(name);
 
     /// <inheritdoc/>
     public ValueTask SetBlockedAsync(ulong connectionId, string? targetName, bool block)
@@ -377,6 +394,25 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         {
             ArrayPool<ulong>.Shared.Return(recipients);
         }
+    }
+
+    private void SendToGuild(ChatMember sender, List<ulong> recipients, string line, ulong tick)
+    {
+        if (!recipients.Contains(sender.ConnectionId))
+        {
+            recipients.Add(sender.ConnectionId);
+        }
+
+        for (int i = recipients.Count - 1; i >= 0; i--)
+        {
+            if (recipients[i] != sender.ConnectionId &&
+                (!_byConnection.TryGetValue(recipients[i], out ChatMember? recipient) || recipient.IsBlocking(sender.Name)))
+            {
+                recipients.RemoveAt(i);
+            }
+        }
+
+        _sink.SendChatMessage(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(recipients), ChatChannel.Guild, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
     }
 
     private async ValueTask SendNearbyAsync(ChatMember sender, string line, ulong tick)

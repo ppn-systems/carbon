@@ -43,6 +43,15 @@ public sealed class ServerTextNeutralityTests
         // System notice arguments (ADR-058): player names, numbers, monster ids and operator announcements; the client
         // localizes the sentence from SystemNotice.Kind.
         "SystemNotice.Args",
+
+        // Friends and guilds (ADR-060): character names, and the guild name and tag the founder chose.
+        "FriendList.Names",
+        "FriendPresence.Name",
+        "GuildInfo.Name",
+        "GuildInfo.Tag",
+        "GuildInfo.MemberNames",
+        "GuildTagSync.Names",
+        "GuildTagSync.Tags",
     };
 
     [Fact]

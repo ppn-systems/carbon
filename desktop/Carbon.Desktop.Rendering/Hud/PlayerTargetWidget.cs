@@ -19,8 +19,8 @@ namespace Carbon.Desktop.Rendering.Hud;
 
 /// <summary>
 /// The player target frame at the top left (ADR-059): the focused player's name, level and health with small action
-/// icons (Trade; Whisper, Friend and Guild are placeholders until those systems land), and a compact list of the other
-/// players targeted recently. Clicking the frame cycles the focus; clicking a list row focuses that player.
+/// icons (Trade, Whisper, Add friend and Invite to guild, ADR-060; an icon the player cannot use is drawn dimmed), and
+/// a compact list of the other players targeted recently. Clicking the frame cycles the focus; clicking a list row focuses that player.
 /// </summary>
 internal static class PlayerTargetWidget
 {
@@ -37,6 +37,15 @@ internal static class PlayerTargetWidget
     private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
     private static readonly ColorRgba s_goldLight = new(254, 240, 138, 255);
     private static readonly ColorRgba s_disabled = new(84, 94, 112, 255);
+
+    /// <summary>The enabled icons when only trading is known: bit <c>i</c> is <see cref="Icons"/>[i].</summary>
+    public const int TradeOnly = 1;
+
+    /// <summary>Gets whether icon <paramref name="index"/> is enabled in <paramref name="enabledMask"/>.</summary>
+    /// <param name="enabledMask">Bit <c>i</c> enables <see cref="Icons"/>[i].</param>
+    /// <param name="index">The icon.</param>
+    /// <returns><see langword="true"/> when enabled.</returns>
+    public static bool IsEnabled(int enabledMask, int index) => (enabledMask & (1 << index)) != 0;
 
     /// <summary>The icons of the frame, left to right.</summary>
     public static ReadOnlySpan<TradeGlyph> Icons => [TradeGlyph.Trade, TradeGlyph.Whisper, TradeGlyph.Friend, TradeGlyph.Guild];
@@ -77,7 +86,7 @@ internal static class PlayerTargetWidget
     }
 
     /// <summary>Draws the frames.</summary>
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, ReadOnlySpan<RemoteEntityView> targets, Vector2? mouse)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, ReadOnlySpan<RemoteEntityView> targets, Vector2? mouse, int enabledMask = TradeOnly)
     {
         if (targets.IsEmpty)
         {
@@ -88,7 +97,7 @@ internal static class PlayerTargetWidget
         for (int i = 0; i < Icons.Length; i++)
         {
             RectangleF icon = IconRect(i);
-            bool enabled = i == 0;
+            bool enabled = IsEnabled(enabledMask, i);
             bool hover = enabled && mouse.HasValue && icon.Contains(mouse.Value);
             skin.DrawButton(spriteBatch, in icon, hover ? UiPalette.SlotHoverFill : enabled ? UiPalette.CardFill : UiPalette.SlotFill, enabled ? UiPalette.BorderActive : UiPalette.BorderSubtle);
         }
@@ -101,7 +110,7 @@ internal static class PlayerTargetWidget
     }
 
     /// <summary>Draws the health bars and icons.</summary>
-    public static void DrawGeometry(GeometryBatch batch, ReadOnlySpan<RemoteEntityView> targets)
+    public static void DrawGeometry(GeometryBatch batch, ReadOnlySpan<RemoteEntityView> targets, int enabledMask = TradeOnly)
     {
         if (targets.IsEmpty)
         {
@@ -118,7 +127,7 @@ internal static class PlayerTargetWidget
         for (int i = 0; i < Icons.Length; i++)
         {
             RectangleF icon = IconRect(i);
-            if (i == 0)
+            if (IsEnabled(enabledMask, i))
             {
                 TradeGlyphs.Draw(batch, Icons[i], icon, s_gold, s_goldLight);
             }
@@ -130,7 +139,7 @@ internal static class PlayerTargetWidget
     }
 
     /// <summary>Draws the names and levels, and the hovered icon's label.</summary>
-    public static void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, ReadOnlySpan<RemoteEntityView> targets, Vector2? mouse)
+    public static void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, ReadOnlySpan<RemoteEntityView> targets, Vector2? mouse, int enabledMask = TradeOnly)
     {
         if (targets.IsEmpty)
         {
@@ -168,7 +177,7 @@ internal static class PlayerTargetWidget
             TextMeasureOutcome size = font.MeasureString(label, TextLayoutOptions.Default);
             RectangleF card = new(icon.X, icon.Bottom + 4f, MathF.Ceiling(size.Width * 0.85f) + 14f, MathF.Ceiling(size.Height * 0.85f) + 8f);
             skin.DrawCard(spriteBatch, card, UiPalette.BorderOuter, bodyAlpha: 250);
-            spriteBatch.DrawOutlinedString(font, label, new Vector2(card.X + 7f, card.Y + 4f), i == 0 ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1, 0.85f);
+            spriteBatch.DrawOutlinedString(font, label, new Vector2(card.X + 7f, card.Y + 4f), IsEnabled(enabledMask, i) ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1, 0.85f);
         }
     }
 }

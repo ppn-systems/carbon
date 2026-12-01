@@ -35,7 +35,7 @@ public enum SystemNoticeKind : byte
     /// <summary>The player unblocked someone. Args: the name.</summary>
     Unblocked = 8,
 
-    /// <summary>The guild channel is not available yet. Args: none.</summary>
+    /// <summary>The player sent on the Guild channel but is in no guild. Args: none.</summary>
     GuildUnavailable = 9,
 
     /// <summary>Someone offers a trade; answer with Accept/Decline. Args: the offering player's name.</summary>
@@ -55,4 +55,70 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A World line was not sent: the player cannot pay its diamond fee. Args: the fee. Shown as a visual cue, not a sentence.</summary>
     InsufficientDiamonds = 15,
+
+    /// <summary>A friend request was sent. Args: the name.</summary>
+    FriendRequestSent = 16,
+
+    /// <summary>Someone became the player's friend. Args: the name.</summary>
+    FriendAdded = 17,
+
+    /// <summary>A friend was removed. Args: the name.</summary>
+    FriendRemoved = 18,
+
+    /// <summary>A friend list is full (<see cref="SocialLimits.MaxFriends"/>). Args: the name of the player whose list is full.</summary>
+    FriendListFull = 19,
+
+    /// <summary>The two players are already friends. Args: the name.</summary>
+    AlreadyFriends = 20,
+
+    /// <summary>A request or invite was declined. Args: the name of the player who declined.</summary>
+    RequestDeclined = 21,
+
+    /// <summary>Too many friend requests or guild invites in a short time; try later. Args: none.</summary>
+    TooManyRequests = 22,
+
+    /// <summary>The player founded a guild. Args: the guild name, the tag.</summary>
+    GuildCreated = 23,
+
+    /// <summary>A guild invite was sent. Args: the name.</summary>
+    GuildInviteSent = 24,
+
+    /// <summary>Someone joined the guild (sent to every member). Args: the name.</summary>
+    GuildJoined = 25,
+
+    /// <summary>Someone left the guild (sent to every member). Args: the name.</summary>
+    GuildLeft = 26,
+
+    /// <summary>Someone was removed from the guild (sent to every member and to them). Args: the name.</summary>
+    GuildKicked = 27,
+
+    /// <summary>A member's rank changed (sent to every member). Args: the name, the new <see cref="GuildRank"/> number.</summary>
+    GuildRankChanged = 28,
+
+    /// <summary>The guild has a new leader (sent to every member). Args: the name.</summary>
+    GuildLeaderChanged = 29,
+
+    /// <summary>The guild was disbanded (sent to every member). Args: the guild name.</summary>
+    GuildDisbanded = 30,
+
+    /// <summary>A guild name or tag is not valid (length, letters or a masked word). Args: none.</summary>
+    GuildNameInvalid = 31,
+
+    /// <summary>A guild name or tag is already used. Args: none.</summary>
+    GuildNameTaken = 32,
+
+    /// <summary>The guild is full (<see cref="SocialLimits.MaxGuildMembers"/>). Args: none.</summary>
+    GuildFull = 33,
+
+    /// <summary>The player's rank does not allow that guild action. Args: none.</summary>
+    GuildPermissionDenied = 34,
+
+    /// <summary>A player is already in a guild. Args: the name.</summary>
+    AlreadyInGuild = 35,
+
+    /// <summary>The player or the target is not in the player's guild. Args: none.</summary>
+    NotInGuild = 36,
+
+    /// <summary>The player cannot pay a gold cost (founding a guild). Args: the cost.</summary>
+    InsufficientGold = 37,
 }

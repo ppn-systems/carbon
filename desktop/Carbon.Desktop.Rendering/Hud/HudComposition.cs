@@ -24,6 +24,7 @@ internal static class HudComposition
         HudElement.SkillBar,
         HudElement.InteractPrompt,
         HudElement.Chat,
+        HudElement.Social,
         HudElement.Toasts,
         HudElement.StatusEffects,
     ];

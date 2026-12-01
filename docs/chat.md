@@ -11,7 +11,8 @@ after a few seconds without activity and comes back when you hover it, when a li
 - **Tabs**: All, World, Nearby, Whisper, Guild, System. A tab shows a count of lines you have not seen. Clicking
   World, Nearby or Guild also makes it the channel you type on.
 - **Scroll** the history with the mouse wheel over the panel (the last 200 lines are kept).
-- **Click a name** for a menu: Whisper, Block.
+- **Click a name** for a menu: Whisper, Block, Trade, Add friend, and Invite to guild for guild officers and the leader
+  ([friends and guilds](social.md)).
 - **Offers** (trade, friend and guild invites) show **Accept** and **Decline** under the line.
 
 | Active (typing on World: diamond fee, red when the balance cannot pay) | Idle (faded) |
@@ -34,7 +35,9 @@ combined into the precomposed letter.
 | `/w name text` | Whisper `text` to `name`. `/w name` alone switches the input line to whisper that player. |
 | `/n text` | Nearby: players around you (about 20 tiles). |
 | `/world text` | World: every player online. Costs **1 diamond** per line (shown next to the input). At most one line every 5 seconds. |
-| `/g text` | Guild (not available until guilds exist). |
+| `/g text` | Guild: your guild members online ([friends and guilds](social.md)). |
+| `/friend name`, `/unfriend name` | Send a friend request, or remove a friend. |
+| `/gcreate guild name TAG`, `/ginvite name`, `/gleave` | Found a guild (the last word is the tag), invite a player, leave your guild. |
 | `/block name`, `/unblock name` | Stop or allow that player's lines reaching you. Saved with your character. |
 
 A command without text switches the channel and keeps the input line open; plain text goes to the current channel.

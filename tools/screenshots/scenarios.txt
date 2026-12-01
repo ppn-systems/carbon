@@ -71,6 +71,10 @@ tiers_hover             | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=
 # --- chat panel (ADR-058, CARBON_UI_PREVIEW=chat|chat-idle: sample lines, input open / faded; visual only) ---
 chat_active        | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=chat
 chat_idle          | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=chat-idle
+# --- friends and guilds (ADR-060, CARBON_UI_PREVIEW=social|social-guild|social-none: sample friends and guild; visual only) ---
+social_friends     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=social
+social_guild       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=social-guild
+social_no_guild    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=social-none
 
 # --- death screen (ADR-031, CARBON_UI_PREVIEW=death: a sample slime kill; the gold drop is not shown; visual only) ---
 death_screen       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death

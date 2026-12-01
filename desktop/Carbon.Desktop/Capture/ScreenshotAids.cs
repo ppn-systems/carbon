@@ -30,6 +30,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
     private bool _openedPanel;
     private bool _breakToastShown;
     private bool _chatPreviewed;
+    private bool _socialPreviewed;
     private long _nextShatterMs;
 
     /// <summary>Pins the cursor when <c>CARBON_CAPTURE_MOUSE</c> is set, so hover states render deterministically.</summary>
@@ -127,12 +128,83 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
     }
 
+    // CARBON_UI_PREVIEW=social | social-guild | social-none (ADR-060): sample friends (online and offline) and a guild in
+    // the Social panel; "social" shows the Friends tab, "social-guild" the Guild tab with a member's menu open, "social-none"
+    // the Guild tab of a player in no guild (Create with its cost). Sample guild lines go to chat. Visual only: the sample
+    // state is fed to the client's social session as if the server had pushed it; nothing is sent.
+    private void ApplySocialPreview(HudOverlayRenderer hud, IWorldSession session, string preview, int viewportWidth)
+    {
+        if (_socialPreviewed || session.Social is not Carbon.Desktop.Networking.Social.SocialSession social)
+        {
+            return;
+        }
+
+        _socialPreviewed = true;
+        using (Carbon.Contracts.Social.S2C.FriendList friends = new()
+        {
+            Names = ["Bao", "Cid", "Linh", "Dax", "Mai", "Long", "Eve"],
+            Online = [1, 1, 0, 1, 0, 0, 1],
+        })
+        {
+            social.OnFriendList(friends);
+        }
+
+        string self = session.ActiveCharacterName;
+        bool inGuild = preview != "social-none";
+        using (Carbon.Contracts.Social.S2C.GuildInfo guild = new()
+        {
+            Name = inGuild ? "Rồng Lửa" : string.Empty,
+            Tag = inGuild ? "RL" : string.Empty,
+            MyRank = inGuild ? GuildRank.Leader : GuildRank.None,
+            MemberNames = inGuild ? [self, "Bao", "Cid", "Linh", "Mai", "Tuan"] : [],
+            MemberRanks = inGuild ? [(byte)GuildRank.Leader, (byte)GuildRank.Officer, (byte)GuildRank.Member, (byte)GuildRank.Member, (byte)GuildRank.Officer, (byte)GuildRank.Member] : [],
+            MemberOnline = inGuild ? [1, 1, 1, 0, 0, 1] : [],
+            CreateCostGold = 10_000U,
+        })
+        {
+            social.OnGuildInfo(guild);
+        }
+
+        if (inGuild)
+        {
+            using Carbon.Contracts.Social.S2C.GuildTagSync tags = new() { Replace = true, Names = [self], Tags = ["RL"] };
+            social.OnGuildTagSync(tags);
+        }
+
+        ChatPanelState chat = hud.State.Chat;
+        chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.FriendAdded, Args = ["Linh"] });
+        chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.GuildJoined, Args = ["Tuan"] });
+        chat.Add(new ChatLine { Channel = ChatChannel.Guild, SenderId = 21UL, SenderName = "Bao", Text = "Tối nay đi săn boss phía bắc nhé!" });
+        chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.FriendInvite, Args = ["Dax"], NoticeId = 2U });
+        hud.State.Social.Open(preview == "social" ? Carbon.Desktop.Rendering.Hud.Social.SocialTab.Friends : Carbon.Desktop.Rendering.Hud.Social.SocialTab.Guild);
+        if (preview == "social-guild")
+        {
+            // The member menu of "Cid" (third row): what a leader may do to a member.
+            float panelX = viewportWidth - 16f - 196f - 6f - 8f - 232f;
+            hud.State.Social.OpenMenu(
+                "Cid",
+                new Vector2(panelX + 110f, 100f + 8f + 22f + 4f + 24f + (22f * 2f) + 12f),
+                [
+                    Carbon.Desktop.Rendering.Hud.Social.SocialMenuAction.Whisper,
+                    Carbon.Desktop.Rendering.Hud.Social.SocialMenuAction.Promote,
+                    Carbon.Desktop.Rendering.Hud.Social.SocialMenuAction.MakeLeader,
+                    Carbon.Desktop.Rendering.Hud.Social.SocialMenuAction.Kick,
+                ]);
+        }
+    }
+
     private Vector2? ApplyUiPreview(HudOverlayRenderer? hud, IWorldSession session, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(session);
         if (hud is not null && options.UiPreview is { Length: > 0 } statusPreview && statusPreview.StartsWith("status-", StringComparison.Ordinal))
         {
             return ApplyStatusPreview(hud, session, statusPreview, viewportWidth);
+        }
+
+        if (hud is not null && options.UiPreview is "social" or "social-guild" or "social-none")
+        {
+            this.ApplySocialPreview(hud, session, options.UiPreview, viewportWidth);
+            return null;
         }
 
         if (hud is not null && options.UiPreview is "chat" or "chat-idle")
