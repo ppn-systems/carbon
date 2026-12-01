@@ -1,8 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Numerics;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Vertices;
 using FluentAssertions;
 using Xunit;
 
@@ -26,22 +29,35 @@ public sealed class ConvexBandClipperTests
     public void FillConvexPolygonBanded_Square_ProducesThreeSlicesWithExpectedColors()
     {
         // Arrange: a 10x10 square, top = Y 0 (screen space), bottom = Y 10. Light takes the top 30%, dark the bottom 25%.
-        Span<Vector2> light = stackalloc Vector2[ConvexBandClipper.MaxOutputVertices];
-        Span<Vector2> mid = stackalloc Vector2[ConvexBandClipper.MaxOutputVertices];
-        Span<Vector2> dark = stackalloc Vector2[ConvexBandClipper.MaxOutputVertices];
+        // Distinct pure colours so a swapped light/dark mapping would fail the assertions below.
+        ColorRgba light = new(255, 0, 0, 255);
+        ColorRgba mid = new(0, 255, 0, 255);
+        ColorRgba dark = new(0, 0, 255, 255);
+        VertexColor[] vertices = new VertexColor[64];
+        uint[] indices = new uint[64];
+        int vertexCount = 0;
+        int indexCount = 0;
 
-        // Act
-        ConvexBandClipper.Split(s_unitSquare, 0.30f, 0.25f, light, mid, dark, out int lightCount, out int midCount, out int darkCount);
+        // Act: the same call GeometryBatch.FillConvexPolygonBanded makes.
+        ConvexBandClipper.AppendBands(s_unitSquare, light, mid, dark, 0.30f, 0.25f, 0f, vertices, ref vertexCount, indices, ref indexCount);
 
-        // Assert: three non-empty slices, each lying entirely in its band. The colour mapping (light/mid/dark) is
-        // applied by FillConvexPolygonBanded to these slices in that order.
-        lightCount.Should().BeGreaterThanOrEqualTo(3);
-        midCount.Should().BeGreaterThanOrEqualTo(3);
-        darkCount.Should().BeGreaterThanOrEqualTo(3);
+        // Assert: every vertex carries one of the three band colours, and its Y lies inside that colour's band.
+        VertexColor[] written = vertices[..vertexCount];
+        written.Should().OnlyContain(v => v.Color == light.PackedValue || v.Color == mid.PackedValue || v.Color == dark.PackedValue);
 
-        light[..lightCount].ToArray().Should().OnlyContain(p => p.Y >= 0f && p.Y <= 3f + 1e-4f);
-        mid[..midCount].ToArray().Should().OnlyContain(p => p.Y >= 3f - 1e-4f && p.Y <= 7.5f + 1e-4f);
-        dark[..darkCount].ToArray().Should().OnlyContain(p => p.Y >= 7.5f - 1e-4f && p.Y <= 10f);
+        VertexColor[] lightVerts = [.. written.Where(v => v.Color == light.PackedValue)];
+        VertexColor[] midVerts = [.. written.Where(v => v.Color == mid.PackedValue)];
+        VertexColor[] darkVerts = [.. written.Where(v => v.Color == dark.PackedValue)];
+
+        lightVerts.Should().NotBeEmpty();
+        midVerts.Should().NotBeEmpty();
+        darkVerts.Should().NotBeEmpty();
+        lightVerts.Should().OnlyContain(v => v.Position.Y <= 3f + 1e-4f);
+        midVerts.Should().OnlyContain(v => v.Position.Y >= 3f - 1e-4f && v.Position.Y <= 7.5f + 1e-4f);
+        darkVerts.Should().OnlyContain(v => v.Position.Y >= 7.5f - 1e-4f);
+
+        // Each band is a triangle fan of its own vertices, so every index stays inside the vertices written.
+        indices[..indexCount].Should().OnlyContain(i => i < vertexCount);
     }
 
     [Fact]

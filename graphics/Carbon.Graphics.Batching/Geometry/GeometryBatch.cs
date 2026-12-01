@@ -349,15 +349,10 @@ public sealed class GeometryBatch : IDisposable
             throw new ArgumentOutOfRangeException(nameof(darkFrac), "The light and dark band fractions must not sum to more than 1.");
         }
 
-        Span<Vector2> lightPts = stackalloc Vector2[ConvexBandClipper.MaxOutputVertices];
-        Span<Vector2> midPts = stackalloc Vector2[ConvexBandClipper.MaxOutputVertices];
-        Span<Vector2> darkPts = stackalloc Vector2[ConvexBandClipper.MaxOutputVertices];
+        // Worst case: each of the three slices has at most n + 2 vertices and n triangles.
+        this.EnsureCapacity(3 * (points.Length + 2), 9 * (points.Length + 2));
 
-        ConvexBandClipper.Split(points, lightFrac, darkFrac, lightPts, midPts, darkPts, out int lightCount, out int midCount, out int darkCount);
-
-        this.FillConvexPolygon(lightPts[..lightCount], light, depth);
-        this.FillConvexPolygon(midPts[..midCount], mid, depth);
-        this.FillConvexPolygon(darkPts[..darkCount], dark, depth);
+        ConvexBandClipper.AppendBands(points, light, mid, dark, lightFrac, darkFrac, depth, _vertices, ref _vertexCount, _indices, ref _indexCount);
     }
 
     /// <summary>
