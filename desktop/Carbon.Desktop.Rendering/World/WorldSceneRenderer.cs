@@ -256,7 +256,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         int pixelScale = _plan.UsesOffscreenScene ? PixelArtPolicy.Resolve(this.PixelArtMode, this.PixelScaleChoice, viewportHeight) : 1;
 
         // Pixel-art mode: outlines and strokes in the world pass stay at least one low-res pixel wide (ADR-051).
-        using PixelLineFloor.Scope lineFloor = PixelLineFloor.Enter(pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, cameraRig.Camera.Zoom) : 0f);
+        // Set every frame on the world batch, which only this renderer uses; scale 1 leaves the minimum at zero.
+        _geometryBatch.MinLineThickness = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, cameraRig.Camera.Zoom) : 0f;
         WorldPostPipeline? post = _plan.UsesOffscreenScene ? this.EnsurePostPipeline() : null;
         if (post is not null)
         {

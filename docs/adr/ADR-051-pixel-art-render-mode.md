@@ -3,7 +3,7 @@
 - **Date**: 2026-12-01
 - **Status**: Accepted
 - **Amends**: [ADR-041](ADR-041-world-light-map-and-single-post-pass.md) (composite pass now reads a low-resolution scene target when pixel art is on)
-- **Scope**: `desktop/Carbon.Desktop.Rendering/PostProcessing/`, `desktop/Carbon.Desktop.Rendering/Camera/`, `desktop/Carbon.Desktop.Rendering/Hud/` (settings), `graphics/Carbon.Graphics.OpenGL/Textures/RenderTarget2D.cs`, `tests/desktop/`
+- **Scope**: `desktop/Carbon.Desktop.Rendering/PostProcessing/`, `desktop/Carbon.Desktop.Rendering/Camera/`, `desktop/Carbon.Desktop.Rendering/Hud/` (settings), `graphics/Carbon.Graphics.OpenGL/Textures/RenderTarget2D.cs`, `graphics/Carbon.Graphics.Batching/Geometry/GeometryBatch.cs`, `tests/desktop/`
 
 ## Context
 
@@ -27,10 +27,10 @@ pixel look without leaving the vector pipeline and without adding PNG assets.
 - **D3 — Camera snap.** When pixel mode is on, the world view centre (camera position plus screen shake) is snapped to
   a low-resolution pixel boundary: `snapped = round(centre × zoom / scale) × scale / zoom`. Only the view matrix
   changes, so shake also moves in whole low-resolution pixels. Simulation positions are never rounded.
-- **D6 — Minimum stroke width.** While the world pass runs in pixel mode, `PixelLineFloor` is set to one
-  low-resolution pixel in world units (`scale / zoom`). The vector rig renderer and the character outline helper clamp
-  every stroke and outline to that floor. Outside the world pass the floor is inactive, so the HUD, item icons and
-  menus are unchanged. The floor is ambient, so the 56 rig-renderer call sites keep their signatures.
+- **D6 — Minimum stroke width.** `GeometryBatch.MinLineThickness` (graphics, instance state) is set each frame on the
+  world batch to one low-resolution pixel in world units (`scale / zoom`) in pixel mode, and to zero otherwise.
+  `DrawLine` widens thinner strokes to it, and rectangles and circles are built from lines, so rig strokes, roof,
+  construction and wading outlines all keep at least one low-res pixel. No static state is used.
 - **D4 — Off means unchanged.** With `PixelArtMode = false`, or with the Low preset (which has no offscreen target), the
   scale is 1. The targets, filters, dither and camera are then exactly the ADR-041 behaviour.
 - **D5 — Settings.** `settings.ini` gains `[display] pixel_art = true|false` and `pixel_scale = auto|2|3|4`. The Options
@@ -38,9 +38,8 @@ pixel look without leaving the vector pipeline and without adding PNG assets.
 
 ## Consequences
 
-- Thin strokes are clamped to one low-resolution pixel (D6) in the vector rig renderer and character outlines. Three
-  stroke sources are **not** clamped yet and are tracked as a follow-up: baked terrain and prop meshes
-  (`VectorMeshBaker`, which bakes at tile scale), roof outlines, construction dashed outlines and wading arcs.
+- Strokes drawn through `GeometryBatch` are clamped to one low-resolution pixel (D6). Baked terrain and prop meshes
+  (`VectorMeshBaker`) are not covered: they are written to vertex buffers at bake time, so they are a follow-up.
 - Light-map lookups and the light scale are coarser: each light texel covers `2 × scale` screen pixels.
 - Screenshots and captures are taken from the composited back buffer, so they show the pixel look automatically.
 - The Low preset has no offscreen target, so pixel art has no effect there. That is intentional: Low exists for

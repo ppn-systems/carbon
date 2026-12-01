@@ -86,21 +86,6 @@ public sealed class PixelArtModeTests
     public void MinLineWidth_PixelMode_IsOneLowResPixelInWorldUnits(int pixelScale, float zoom) =>
         PixelArtPolicy.MinLineWorldWidth(pixelScale, zoom).Should().BeApproximately(pixelScale / zoom, 1e-6f);
 
-    [Fact]
-    public void PixelLineFloor_RaisesThinStrokesOnlyWhileActive()
-    {
-        float thin = 0.2f;
-        PixelLineFloor.Clamp(thin).Should().Be(thin, "no floor outside the world pass");
-
-        using (PixelLineFloor.Enter(1.5f))
-        {
-            PixelLineFloor.Clamp(thin).Should().Be(1.5f, "thin strokes rise to one low-res pixel");
-            PixelLineFloor.Clamp(2f).Should().Be(2f, "thick strokes are untouched");
-        }
-
-        PixelLineFloor.Clamp(thin).Should().Be(thin, "the floor is restored on dispose");
-    }
-
     [Theory]
     [InlineData(1920, 1080, 3, 640, 360)]
     [InlineData(1366, 768, 2, 683, 384)]
