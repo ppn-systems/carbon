@@ -350,7 +350,7 @@
           "qty": 4
         },
         {
-          "item": "iron_ingot",
+          "item": "steel_ingot",
           "qty": 2
         },
         {
@@ -372,17 +372,13 @@
     {
       "id": 27,
       "code": "copper_ingot",
-      "station": "forge",
+      "station": "furnace",
       "unlockLevel": 3,
       "skill": "smithing",
       "skillLevel": 0,
       "ingredients": [
         {
           "item": "copper_ore",
-          "qty": 2
-        },
-        {
-          "item": "coal",
           "qty": 1
         }
       ],
@@ -391,22 +387,19 @@
           "item": "copper_ingot",
           "qty": 1
         }
-      ]
+      ],
+      "smeltSeconds": 5
     },
     {
       "id": 28,
       "code": "iron_ingot",
-      "station": "forge",
+      "station": "furnace",
       "unlockLevel": 8,
       "skill": "smithing",
       "skillLevel": 5,
       "ingredients": [
         {
           "item": "iron_ore",
-          "qty": 2
-        },
-        {
-          "item": "coal",
           "qty": 1
         }
       ],
@@ -415,22 +408,19 @@
           "item": "iron_ingot",
           "qty": 1
         }
-      ]
+      ],
+      "smeltSeconds": 8
     },
     {
       "id": 29,
       "code": "smelt_crude_iron",
-      "station": "forge",
+      "station": "furnace",
       "unlockLevel": 12,
       "skill": "smithing",
       "skillLevel": 8,
       "ingredients": [
         {
           "item": "crude_iron",
-          "qty": 3
-        },
-        {
-          "item": "coal",
           "qty": 1
         }
       ],
@@ -438,12 +428,9 @@
         {
           "item": "iron_ingot",
           "qty": 1
-        },
-        {
-          "item": "iron_nails",
-          "qty": 4
         }
-      ]
+      ],
+      "smeltSeconds": 8
     },
     {
       "id": 30,
@@ -654,7 +641,7 @@
       "skillLevel": 18,
       "ingredients": [
         {
-          "item": "iron_ingot",
+          "item": "steel_ingot",
           "qty": 3
         },
         {
@@ -682,7 +669,7 @@
       "skillLevel": 20,
       "ingredients": [
         {
-          "item": "iron_ingot",
+          "item": "steel_ingot",
           "qty": 3
         },
         {
@@ -710,7 +697,7 @@
       "skillLevel": 30,
       "ingredients": [
         {
-          "item": "iron_ingot",
+          "item": "silverthorn_ingot",
           "qty": 5
         },
         {
@@ -742,7 +729,7 @@
       "skillLevel": 40,
       "ingredients": [
         {
-          "item": "iron_ingot",
+          "item": "silverthorn_ingot",
           "qty": 8
         },
         {
@@ -1030,7 +1017,7 @@
           "qty": 1
         },
         {
-          "item": "iron_ingot",
+          "item": "gold_ingot",
           "qty": 1
         }
       ],
@@ -1058,19 +1045,23 @@
           "qty": 6
         },
         {
+          "item": "rough_gem",
+          "qty": 2
+        },
+        {
           "item": "mana_crystal",
           "qty": 6
         },
         {
+          "item": "ash_essence",
+          "qty": 4
+        },
+        {
+          "item": "stone_core",
+          "qty": 2
+        },
+        {
           "item": "rootwarden_heart",
-          "qty": 1
-        },
-        {
-          "item": "matriarch_gland",
-          "qty": 1
-        },
-        {
-          "item": "tempest_plume",
           "qty": 1
         }
       ],
@@ -1094,7 +1085,7 @@
           "qty": 4
         },
         {
-          "item": "iron_ingot",
+          "item": "steel_ingot",
           "qty": 2
         }
       ],
@@ -1170,7 +1161,7 @@
           "qty": 5
         },
         {
-          "item": "iron_ingot",
+          "item": "steel_ingot",
           "qty": 2
         },
         {
@@ -1414,7 +1405,7 @@
           "qty": 3
         },
         {
-          "item": "iron_ingot",
+          "item": "steel_ingot",
           "qty": 2
         },
         {
@@ -1492,6 +1483,211 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 77,
+      "code": "steel_ingot",
+      "station": "furnace",
+      "unlockLevel": 18,
+      "skill": "smithing",
+      "skillLevel": 12,
+      "ingredients": [
+        {
+          "item": "iron_ingot",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "steel_ingot",
+          "qty": 1
+        }
+      ],
+      "smeltSeconds": 14,
+      "fuelSmelts": 2
+    },
+    {
+      "id": 78,
+      "code": "silverthorn_ingot",
+      "station": "furnace",
+      "unlockLevel": 30,
+      "skill": "smithing",
+      "skillLevel": 20,
+      "ingredients": [
+        {
+          "item": "silverthorn_ore",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "silverthorn_ingot",
+          "qty": 1
+        }
+      ],
+      "smeltSeconds": 18,
+      "fuelSmelts": 2
+    },
+    {
+      "id": 79,
+      "code": "emberite_ingot",
+      "station": "furnace",
+      "unlockLevel": 42,
+      "skill": "smithing",
+      "skillLevel": 30,
+      "ingredients": [
+        {
+          "item": "emberite_ore",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "emberite_ingot",
+          "qty": 1
+        }
+      ],
+      "smeltSeconds": 24,
+      "fuelSmelts": 3
+    },
+    {
+      "id": 80,
+      "code": "starfall_ingot",
+      "station": "furnace",
+      "unlockLevel": 55,
+      "skill": "smithing",
+      "skillLevel": 40,
+      "ingredients": [
+        {
+          "item": "starfall_ore",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "starfall_ingot",
+          "qty": 1
+        }
+      ],
+      "smeltSeconds": 32,
+      "fuelSmelts": 4
+    },
+    {
+      "id": 81,
+      "code": "gold_ingot",
+      "station": "furnace",
+      "unlockLevel": 20,
+      "skill": "smithing",
+      "skillLevel": 10,
+      "ingredients": [
+        {
+          "item": "gold_ore",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "gold_ingot",
+          "qty": 1
+        }
+      ],
+      "smeltSeconds": 12,
+      "fuelSmelts": 2
+    },
+    {
+      "id": 82,
+      "code": "charcoal",
+      "station": "furnace",
+      "unlockLevel": 2,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "wood_log",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "charcoal",
+          "qty": 1
+        }
+      ],
+      "smeltSeconds": 4
+    },
+    {
+      "id": 83,
+      "code": "silverthorn_pickaxe",
+      "station": "forge",
+      "unlockLevel": 35,
+      "skill": "smithing",
+      "skillLevel": 25,
+      "ingredients": [
+        {
+          "item": "silverthorn_ingot",
+          "qty": 3
+        },
+        {
+          "item": "wood_plank",
+          "qty": 2
+        },
+        {
+          "item": "leather",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "silverthorn_pickaxe",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 84,
+      "code": "emberite_pickaxe",
+      "station": "forge",
+      "unlockLevel": 55,
+      "skill": "smithing",
+      "skillLevel": 35,
+      "ingredients": [
+        {
+          "item": "emberite_ingot",
+          "qty": 3
+        },
+        {
+          "item": "wood_plank",
+          "qty": 2
+        },
+        {
+          "item": "leather",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "emberite_pickaxe",
+          "qty": 1
+        }
+      ]
+    }
+  ],
+  "fuels": [
+    {
+      "item": "wood_plank",
+      "smelts": 1
+    },
+    {
+      "item": "wood_log",
+      "smelts": 2
+    },
+    {
+      "item": "charcoal",
+      "smelts": 6
+    },
+    {
+      "item": "coal",
+      "smelts": 8
     }
   ]
 }

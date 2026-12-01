@@ -1235,6 +1235,102 @@
     },
     {
       "itemId": 247,
+      "id": "steel_ingot",
+      "displayName": "Steel Ingot",
+      "tier": 3,
+      "accentColor": "#64748B",
+      "file": "items/steel_ingot.cvg.json"
+    },
+    {
+      "itemId": 249,
+      "id": "silverthorn_ingot",
+      "displayName": "Silverthorn Ingot",
+      "tier": 4,
+      "accentColor": "#93C5FD",
+      "file": "items/silverthorn_ingot.cvg.json"
+    },
+    {
+      "itemId": 251,
+      "id": "emberite_ingot",
+      "displayName": "Emberite Ingot",
+      "tier": 5,
+      "accentColor": "#F97316",
+      "file": "items/emberite_ingot.cvg.json"
+    },
+    {
+      "itemId": 253,
+      "id": "starfall_ingot",
+      "displayName": "Starfall Ingot",
+      "tier": 6,
+      "accentColor": "#A78BFA",
+      "file": "items/starfall_ingot.cvg.json"
+    },
+    {
+      "itemId": 255,
+      "id": "gold_ingot",
+      "displayName": "Gold Ingot",
+      "tier": 3,
+      "accentColor": "#FACC15",
+      "file": "items/gold_ingot.cvg.json"
+    },
+    {
+      "itemId": 248,
+      "id": "silverthorn_ore",
+      "displayName": "Silverthorn Ore",
+      "tier": 4,
+      "accentColor": "#93C5FD",
+      "file": "items/silverthorn_ore.cvg.json"
+    },
+    {
+      "itemId": 250,
+      "id": "emberite_ore",
+      "displayName": "Emberite Ore",
+      "tier": 5,
+      "accentColor": "#F97316",
+      "file": "items/emberite_ore.cvg.json"
+    },
+    {
+      "itemId": 252,
+      "id": "starfall_ore",
+      "displayName": "Starfall Ore",
+      "tier": 6,
+      "accentColor": "#A78BFA",
+      "file": "items/starfall_ore.cvg.json"
+    },
+    {
+      "itemId": 254,
+      "id": "gold_ore",
+      "displayName": "Gold Ore",
+      "tier": 3,
+      "accentColor": "#FACC15",
+      "file": "items/gold_ore.cvg.json"
+    },
+    {
+      "itemId": 256,
+      "id": "charcoal",
+      "displayName": "Charcoal",
+      "tier": 1,
+      "accentColor": "#B45309",
+      "file": "items/charcoal.cvg.json"
+    },
+    {
+      "itemId": 257,
+      "id": "silverthorn_pickaxe",
+      "displayName": "Silverthorn Pickaxe",
+      "tier": 4,
+      "accentColor": "#93C5FD",
+      "file": "items/silverthorn_pickaxe.cvg.json"
+    },
+    {
+      "itemId": 258,
+      "id": "emberite_pickaxe",
+      "displayName": "Emberite Pickaxe",
+      "tier": 5,
+      "accentColor": "#F97316",
+      "file": "items/emberite_pickaxe.cvg.json"
+    },
+    {
+      "itemId": 259,
       "id": "rootwarden_heart",
       "displayName": "Rootwarden Heart",
       "tier": 5,
@@ -1242,7 +1338,7 @@
       "file": "items/rootwarden_heart.cvg.json"
     },
     {
-      "itemId": 248,
+      "itemId": 260,
       "id": "matriarch_gland",
       "displayName": "Matriarch Gland",
       "tier": 5,
@@ -1250,7 +1346,7 @@
       "file": "items/matriarch_gland.cvg.json"
     },
     {
-      "itemId": 249,
+      "itemId": 261,
       "id": "tempest_plume",
       "displayName": "Tempest Plume",
       "tier": 5,
@@ -1346,7 +1442,7 @@
     {
       "propType": 15,
       "id": "silver_vein",
-      "displayName": "Silver Vein",
+      "displayName": "Silverthorn Vein",
       "file": "props/silver_vein.cvg.json"
     },
     {
@@ -1414,6 +1510,18 @@
       "id": "fallen_branch",
       "displayName": "Fallen Branch",
       "file": "props/fallen_branch.cvg.json"
+    },
+    {
+      "propType": 27,
+      "id": "emberite_vein",
+      "displayName": "Emberite Vein",
+      "file": "props/emberite_vein.cvg.json"
+    },
+    {
+      "propType": 28,
+      "id": "starfall_vein",
+      "displayName": "Starfall Vein",
+      "file": "props/starfall_vein.cvg.json"
     }
   ],
   "biomes": [
@@ -1658,6 +1766,12 @@
       "id": "airship_balloon",
       "displayName": "Airship Balloon",
       "file": "structures/airship_balloon.cvg.json"
+    },
+    {
+      "structureType": 26,
+      "id": "furnace",
+      "displayName": "Furnace",
+      "file": "structures/furnace.cvg.json"
     }
   ],
   "uiIcons": [

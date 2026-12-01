@@ -67,7 +67,7 @@ Three original land bosses, one per region that had none. All are L1–100 (scal
 | :--- | :--- | :--- | ---: | :--- | :--- |
 | Bile Geyser | Spell Circle, below 50% HP, heals 4% | 38 / 300 | 2.2 | r 90 | `poisoned`; `poison_gas_ring` |
 | Toxic Breath | Spell Cone 0–150 | 30 / 140 | 2.0 | r 140, 34° | `poisoned`; `poison_gas_burst` |
-| Belly Flop | Leap 70–220 | 30 / 170 | 2.4 | r 78 | `slowed`; `acid_pool_loop` |
+| Belly Flop | Leap 70–220 | 30 / 170 | 2.2 | r 78 | `slowed`; `acid_pool_loop` |
 | Tongue Lash | Melee, long and narrow | 22 / 70 | 1.6 | r 96, 18° | `splatter_acid_large` |
 
 **Tempest Roc** (`attack_spell`, `attack_cast`, `attack_leap`, `attack` clips)
@@ -75,23 +75,25 @@ Three original land bosses, one per region that had none. All are L1–100 (scal
 | Attack | Kind | Windup / Cooldown | Dmg × | Area | Effect / VFX |
 | :--- | :--- | :--- | ---: | :--- | :--- |
 | Storm Call | Spell Circle, below 50% HP, heals 3% | 40 / 320 | 2.4 | r 96 | `stunned`; `two_color_storm` |
-| Lightning Strike | Spell Circle 0–280 | 30 / 110 | 2.1 | r 56 | `stunned`; `lightning_strike_large` |
+| Lightning Strike | Spell Circle 0–280 | 30 / 150 | 2.1 | r 56 | `stunned`; `lightning_strike_large` |
 | Feather Barrage | Projectile ×7, 60° fan | 22 / 120 | 1.1 | — | `bleeding`; `blue_lightning_arc` |
 | Thunder Dive | Leap 90–240 | 28 / 150 | 2.2 | r 60 | `stunned`; `lightning_burst_large` |
 
-**Drops** (`loot.json`, `boss: true`, so the economy boss gold/diamond multipliers apply): each kill guarantees the boss's unique catalyst plus its region materials (`heartwood`/`amber_sap`, `swamp_toxin`/`lurker_hide`, `storm_feather`/`harpy_talon`).
+`tempest_roc` has no Melee attack: at point-blank range only its circle spells fire (both start at range 0), which suits a flier that fights from the air.
+
+**Drops** (`loot.json`, `boss: true`, so the economy boss gold/diamond multipliers apply): each kill guarantees region materials (`heartwood`, `swamp_toxin`, `storm_feather`) like the peers; the unique catalyst is a rare roll (weight 10 of 129 per roll, `max: 1`, 3 rolls, so roughly one kill in five).
 
 | Item (id) | Rarity / price | Used by |
 | :--- | :--- | :--- |
-| `rootwarden_heart` (247) | epic, 400 | Forge +6→+7 (×1) and +9→+10 (×2, replaces `rough_gem`); `abyssal_crown` recipe |
-| `matriarch_gland` (248) | epic, 400 | Forge +7→+8 (×1); `abyssal_crown` recipe |
-| `tempest_plume` (249) | epic, 420 | Forge +8→+9 (×1, replaces `rough_gem`); `abyssal_crown` recipe |
+| `rootwarden_heart` (259) | epic, 400 | Forge +6→+7 (×1) and +9→+10 (×2, replaces `rough_gem`); `abyssal_crown` recipe (×1) |
+| `matriarch_gland` (260) | epic, 400 | Forge +7→+8 (×1) |
+| `tempest_plume` (261) | epic, 420 | Forge +8→+9 (×1, replaces `rough_gem`) |
 
-Base prices are the highest of any monster material (`rough_gem` 150, `harpy_talon` 85) while keeping `ConfigIntegrityTests.Recipes_NeverDestroyBaseValue`: the legendary `abyssal_crown` (1800) now takes one of each catalyst in place of `rough_gem`, `ash_essence` and `stone_core`, so it needs all three world bosses. The forge kit for +7 and above needs a catalyst at each step (3 material rows, the anvil's limit).
+Base prices are the highest of any monster material (`rough_gem` 150, `harpy_talon` 85) while keeping `ConfigIntegrityTests.Recipes_NeverDestroyBaseValue`: the legendary `abyssal_crown` (1800) keeps its six ingredients and adds one `rootwarden_heart` (inputs 1660). No other recipe has the value headroom for a 400-price catalyst, so `matriarch_gland` and `tempest_plume` are forge catalysts only. The forge kit for +7 and above needs a catalyst at each step (3 material rows, the anvil's limit).
 
 TODO(#13): the tier-6 recipes from prompt #13 will also consume these catalysts.
 
-**Animation & VFX.** Telegraphs come from `AttackTelegraphRenderer` and impact sprites from each attack's `visualVfxId` (existing `resources/vfx/` sheets; no new packs). Hurt recoil (`MonsterHurtPose`, 40% amplitude for bosses) and the death collapse (`MonsterDeathPose`) are the shared procedural poses. Below `BossEnrage.HealthFraction` (45% HP) a boss is enraged: the server brain moves 15% faster and hits 18% harder, and the client paints `RigOverlay.EnrageAura` (crimson aura, flame tongues, rising embers) from replicated health, with no wire change. See `docs/screenshots/bosses_showcase.png` and `docs/screenshots/boss_attack_phases.png` (`--showcase`).
+**Animation & VFX.** Telegraphs come from `AttackTelegraphRenderer` and impact sprites from each attack's `visualVfxId` (existing `resources/vfx/` sheets; no new packs). Hurt recoil (`MonsterHurtPose`, 40% amplitude for bosses) and the death collapse (`MonsterDeathPose`) are the shared procedural poses. Below `BossEnrage.HealthFraction` (45% HP) a boss (any `isBoss` monster, including the existing three) is enraged: the server brain moves 15% faster and hits 18% harder, and the client paints `RigOverlay.EnrageAura` (crimson aura, flame tongues, rising embers) from replicated health, with no wire change. See `docs/screenshots/bosses_showcase.png` and `docs/screenshots/boss_attack_phases.png` (`--showcase`).
 
 ### Biome rosters (`spawning.json`)
 

@@ -142,23 +142,22 @@ public sealed class VendorAndCheckoutTests
     public void CraftingCheckout_ChargesStationFee_AndRejectsWithoutFundsAtomically()
     {
         CraftingCheckout checkout = new(s_prices);
-        CraftingRecipe ingot = Recipe("iron_ingot");
+        CraftingRecipe ingot = Recipe("iron_nails");
         long fee = s_prices.GetCraftingFee(ingot);
         CraftContext atForge = new(CraftingStation.Forge, CharacterLevel: 20, SkillLevel: 10);
         InventoryContainer bag = new(4);
-        bag.TryAdd(new ItemSlot(Id("iron_ore"), 2));
-        bag.TryAdd(new ItemSlot(Id("coal"), 1));
+        bag.TryAdd(new ItemSlot(Id("iron_ingot"), 1));
         Wallet broke = new(1);
 
         fee.Should().BeGreaterThan(0, "forge use is a gold sink");
         checkout.TryCraft(broke, bag, ingot, atForge).Failure.Should().Be(CraftFailure.InsufficientFunds);
-        bag.CountItem(Id("iron_ore")).Should().Be(2, "nothing is consumed when the fee cannot be paid");
+        bag.CountItem(Id("iron_ingot")).Should().Be(1, "nothing is consumed when the fee cannot be paid");
 
         Wallet wallet = new(2);
         wallet.TryCredit(CurrencyKind.Gold, 100, CurrencyReason.Admin);
         checkout.TryCraft(wallet, bag, ingot, atForge).IsOk.Should().BeTrue();
         wallet.Gold.Should().Be(100 - fee);
-        bag.CountItem(Id("iron_ingot")).Should().Be(1);
-        bag.CountItem(Id("iron_ore")).Should().Be(0);
+        bag.CountItem(Id("iron_nails")).Should().Be(10);
+        bag.CountItem(Id("iron_ingot")).Should().Be(0);
     }
 }

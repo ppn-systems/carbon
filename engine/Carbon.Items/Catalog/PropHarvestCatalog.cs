@@ -8,13 +8,32 @@ using Carbon.Maps.Props;
 namespace Carbon.Items.Catalog;
 
 /// <summary>
-/// Maps each harvestable <see cref="MapPropType"/> to its themed drop: trees → wood, boulders → stone, veins → their ore,
+/// Maps each harvestable <see cref="MapPropType"/> to its themed drop: trees → wood, boulders → stone, veins → their ore (silver veins → silverthorn, gold veins → gold ore, ADR-053),
 /// crystals → mana crystal, cactus → cactus fiber, bushes → berries, dry bush and dune grass → plant fiber,
 /// loose stones → stone, fallen branches → wood. Items are resolved by code from the active
 /// <c>items.json</c> catalog (<see cref="ItemRules.ItemCatalog"/>), never from raw numeric ids.
 /// </summary>
 public static class PropHarvestCatalog
 {
+    /// <summary>Gets the chance in [0, 1] that a mined gold vein also drops one rough gem (ADR-053).</summary>
+    public const float GoldVeinGemChance = 0.15f;
+
+    /// <summary>
+    /// Resolves the low-chance bonus drop of a destroyed prop: a gold vein also yields one rough gem when
+    /// <paramref name="roll"/> (uniform in [0, 1)) is below <see cref="GoldVeinGemChance"/>.
+    /// </summary>
+    /// <param name="rules">Item tables the drop codes resolve against.</param>
+    /// <param name="propType">Destroyed prop type.</param>
+    /// <param name="roll">A uniform roll in [0, 1) from the server's gameplay entropy.</param>
+    /// <returns>The bonus stack, or <see cref="ItemSlot.Empty"/>.</returns>
+    public static ItemSlot ResolveBonusDrop(ItemRules rules, MapPropType propType, float roll)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        return propType == MapPropType.GoldVein && roll < GoldVeinGemChance && rules.ItemCatalog.TryGetByCode("rough_gem", out ItemCatalogEntry? gem)
+            ? new ItemSlot(gem.Id, 1)
+            : ItemSlot.Empty;
+    }
+
     /// <summary>Resolves the dropped item stack and XP reward for a destroyed prop.</summary>
     /// <param name="rules">Item tables the drop codes resolve against.</param>
     /// <param name="propType">Destroyed prop type.</param>
@@ -31,8 +50,11 @@ public static class PropHarvestCatalog
             MapPropType.Boulder or MapPropType.BasaltPillar => ("stone_chunk", 3, 15U),
             MapPropType.CoalDeposit => ("coal", 3, 15U),
             MapPropType.CopperVein => ("copper_ore", 2, 20U),
-            MapPropType.IronVein or MapPropType.SilverVein => ("iron_ore", 2, 20U),
-            MapPropType.GoldVein => ("rough_gem", 1, 30U),
+            MapPropType.IronVein => ("iron_ore", 2, 20U),
+            MapPropType.SilverVein => ("silverthorn_ore", 2, 34U),
+            MapPropType.GoldVein => ("gold_ore", 2, 30U),
+            MapPropType.EmberiteVein => ("emberite_ore", 2, 48U),
+            MapPropType.StarfallVein => ("starfall_ore", 2, 70U),
             MapPropType.CrystalCluster or MapPropType.GlacialCrystal => ("mana_crystal", 2, 28U),
             MapPropType.Cactus => ("cactus_fiber", 2, 10U),
             MapPropType.Bush => ("berries", 2, 10U),

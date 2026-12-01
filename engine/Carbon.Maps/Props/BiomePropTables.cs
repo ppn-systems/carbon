@@ -180,8 +180,9 @@ public static class BiomePropTables
 
         t[(int)BiomeType.RedMesa] = new(0.81f, true,
             [
-                Ore(MapPropType.CopperVein, 0.35f, 21f, 0x78350FFF, 0x2DD4BFFF),
-                Ore(MapPropType.IronVein, 0.65f, 21f, 0x334155FF, 0xEA580CFF),
+                Ore(MapPropType.CopperVein, 0.30f, 21f, 0x78350FFF, 0x2DD4BFFF),
+                Ore(MapPropType.IronVein, 0.55f, 21f, 0x334155FF, 0xEA580CFF),
+                Ore(MapPropType.EmberiteVein, 0.70f, 21f, 0x1C1917FF, 0xF97316FF),
                 Ore(MapPropType.GoldVein, 0.85f, 21f, 0x1E293BFF, 0xFACC15FF),
                 Boulder(0.95f, 20f, 0x7F1D1DFF, 0x991B1BFF),
             ],
@@ -207,8 +208,9 @@ public static class BiomePropTables
 
         t[(int)BiomeType.VolcanicAshland] = new(0.80f, true,
             [
-                Ore(MapPropType.BasaltPillar, 0.30f, 23f, 0x09090BFF, 0x27272AFF),
-                Ore(MapPropType.GoldVein, 0.60f, 21f, 0x18181BFF, 0xFACC15FF),
+                Ore(MapPropType.BasaltPillar, 0.25f, 23f, 0x09090BFF, 0x27272AFF),
+                Ore(MapPropType.EmberiteVein, 0.45f, 21f, 0x1C1917FF, 0xF97316FF),
+                Ore(MapPropType.GoldVein, 0.62f, 21f, 0x18181BFF, 0xFACC15FF),
                 Ore(MapPropType.CrystalCluster, 0.80f, 23f, 0x7E22CEFF, 0xC084FCFF),
                 Boulder(0.90f, 20f, 0x27272AFF, 0x09090BFF),
             ],

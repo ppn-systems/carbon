@@ -1210,12 +1210,6 @@
       "nothingWeight": 5,
       "guaranteed": [
         {
-          "item": "rootwarden_heart",
-          "min": 1,
-          "max": 1,
-          "minLevel": 1
-        },
-        {
           "item": "heartwood",
           "min": 4,
           "max": 7,
@@ -1239,7 +1233,7 @@
         },
         {
           "item": "rootwarden_heart",
-          "weight": 6,
+          "weight": 10,
           "min": 1,
           "max": 1,
           "minLevel": 1
@@ -1287,12 +1281,6 @@
       "nothingWeight": 5,
       "guaranteed": [
         {
-          "item": "matriarch_gland",
-          "min": 1,
-          "max": 1,
-          "minLevel": 1
-        },
-        {
           "item": "swamp_toxin",
           "min": 3,
           "max": 6,
@@ -1316,7 +1304,7 @@
         },
         {
           "item": "matriarch_gland",
-          "weight": 6,
+          "weight": 10,
           "min": 1,
           "max": 1,
           "minLevel": 1
@@ -1364,12 +1352,6 @@
       "nothingWeight": 5,
       "guaranteed": [
         {
-          "item": "tempest_plume",
-          "min": 1,
-          "max": 1,
-          "minLevel": 1
-        },
-        {
           "item": "storm_feather",
           "min": 4,
           "max": 7,
@@ -1393,7 +1375,7 @@
         },
         {
           "item": "tempest_plume",
-          "weight": 6,
+          "weight": 10,
           "min": 1,
           "max": 1,
           "minLevel": 1

@@ -36,7 +36,7 @@ public static class BuildingFoundation
     {
         StructureType.None => TerrainAffordance.None,
         StructureType.WoodFloor or StructureType.StoneFloor => TerrainAffordance.Light,
-        StructureType.WoodWall or StructureType.WoodDoor or StructureType.ForgeAnvil => TerrainAffordance.Medium,
+        StructureType.WoodWall or StructureType.WoodDoor or StructureType.ForgeAnvil or StructureType.Furnace => TerrainAffordance.Medium,
         StructureType.StoneWall or StructureType.StoneDoor or StructureType.RoofPillar => TerrainAffordance.Heavy,
         StructureType.MetalWall or StructureType.MetalDoor => TerrainAffordance.Heavy,
         StructureType.Campfire => TerrainAffordance.Light,

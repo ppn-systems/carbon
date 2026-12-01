@@ -30,7 +30,7 @@ internal static class BossShowcaseSheet
 {
     private const float FirstColX = 84f;
     private const float ColWidth = 159f;
-    private const float RigScale = 2.1f; // rigs drawn at worldHeight x RigScale so relative boss sizes stay honest
+    private const float RigScale = 1.9f; // rigs drawn at worldHeight x RigScale so relative boss sizes stay honest
 
     private static readonly string[] s_columns = ["IDLE S", "IDLE E", "IDLE N", "WALK", "SIGNATURE", "HURT", "DEATH", "ENRAGED"];
 

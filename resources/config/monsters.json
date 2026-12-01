@@ -452,7 +452,7 @@
       "attacks": [
         { "kind": "Spell", "maxHpFraction": 0.50, "minRange": 0, "maxRange": 240, "windupTicks": 38, "travelTicks": 12, "activeTicks": 1, "recoveryTicks": 24, "cooldownTicks": 300, "damageMultiplier": 2.2, "areaRadius": 90, "shape": "Circle", "visualVfxId": 37, "selfHealFraction": 0.04, "procEffectKey": "poisoned" },
         { "kind": "Spell", "minRange": 0, "maxRange": 150, "windupTicks": 30, "travelTicks": 8, "activeTicks": 1, "recoveryTicks": 22, "cooldownTicks": 140, "damageMultiplier": 2.0, "areaRadius": 140, "halfAngleDegrees": 34, "shape": "Cone", "visualVfxId": 36, "procEffectKey": "poisoned" },
-        { "kind": "Leap", "minRange": 70, "maxRange": 220, "windupTicks": 30, "travelTicks": 16, "activeTicks": 2, "recoveryTicks": 30, "cooldownTicks": 170, "damageMultiplier": 2.4, "areaRadius": 78, "visualVfxId": 35, "procEffectKey": "slowed" },
+        { "kind": "Leap", "minRange": 70, "maxRange": 220, "windupTicks": 30, "travelTicks": 16, "activeTicks": 2, "recoveryTicks": 30, "cooldownTicks": 170, "damageMultiplier": 2.2, "areaRadius": 78, "visualVfxId": 35, "procEffectKey": "slowed" },
         { "kind": "Melee", "minRange": 0, "maxRange": 96, "windupTicks": 22, "travelTicks": 4, "activeTicks": 4, "recoveryTicks": 20, "cooldownTicks": 70, "damageMultiplier": 1.6, "areaRadius": 96, "halfAngleDegrees": 18, "visualVfxId": 33 }
       ]
     },
@@ -476,7 +476,7 @@
       "preferredBiomes": [ "AlpinePeaks" ],
       "attacks": [
         { "kind": "Spell", "maxHpFraction": 0.50, "minRange": 0, "maxRange": 260, "windupTicks": 40, "travelTicks": 10, "activeTicks": 1, "recoveryTicks": 26, "cooldownTicks": 320, "damageMultiplier": 2.4, "areaRadius": 96, "shape": "Circle", "visualVfxId": 40, "selfHealFraction": 0.03, "procEffectKey": "stunned" },
-        { "kind": "Spell", "minRange": 0, "maxRange": 280, "windupTicks": 30, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 18, "cooldownTicks": 110, "damageMultiplier": 2.1, "areaRadius": 56, "shape": "Circle", "visualVfxId": 17, "procEffectKey": "stunned" },
+        { "kind": "Spell", "minRange": 0, "maxRange": 280, "windupTicks": 30, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 18, "cooldownTicks": 150, "damageMultiplier": 2.1, "areaRadius": 56, "shape": "Circle", "visualVfxId": 17, "procEffectKey": "stunned" },
         { "kind": "Projectile", "minRange": 60, "maxRange": 240, "windupTicks": 22, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 120, "damageMultiplier": 1.1, "projectileSpeed": 380, "projectileRadius": 5, "arcHeight": 6, "projectileVisual": 3, "projectileCount": 7, "spreadDegrees": 60, "visualVfxId": 45, "procEffectKey": "bleeding" },
         { "kind": "Leap", "minRange": 90, "maxRange": 240, "windupTicks": 28, "travelTicks": 12, "activeTicks": 2, "recoveryTicks": 24, "cooldownTicks": 150, "damageMultiplier": 2.2, "areaRadius": 60, "visualVfxId": 16, "procEffectKey": "stunned" }
       ]

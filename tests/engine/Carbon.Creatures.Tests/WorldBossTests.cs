@@ -59,7 +59,9 @@ public sealed class WorldBossTests
             JsonElement table = lootTables[boss.LootTableId];
             table.GetProperty("boss").GetBoolean().Should().BeTrue($"{id} uses the boss loot multipliers");
             table.GetProperty("guaranteed").EnumerateArray().Select(e => e.GetProperty("item").GetString())
-                .Should().Contain(uniqueItem, $"{id} always drops its signature item");
+                .Should().NotContain(uniqueItem, $"{uniqueItem} is a rare catalyst, not a per-kill guarantee");
+            JsonElement unique = table.GetProperty("entries").EnumerateArray().Single(e => e.GetProperty("item").GetString() == uniqueItem);
+            unique.GetProperty("max").GetInt32().Should().Be(1, $"{id} drops at most one {uniqueItem} per roll");
         }
     }
 
@@ -78,10 +80,11 @@ public sealed class WorldBossTests
             item.GetProperty("vendorBuyable").GetBoolean().Should().BeFalse($"{uniqueItem} only comes from {id}");
             item.GetProperty("basePrice").GetInt32().Should().BeGreaterThanOrEqualTo(400, $"{uniqueItem} sells above every regular monster material (rough_gem 150)");
 
-            recipeIngredients.Should().Contain(uniqueItem, $"{uniqueItem} is consumed by at least one recipe");
-            forgeLevels.Should().ContainKey(uniqueItem, $"{uniqueItem} is a forge catalyst");
+            forgeLevels.Should().ContainKey(uniqueItem, $"{uniqueItem} is a forge catalyst (upgrade path)");
             forgeLevels[uniqueItem].Should().BeGreaterThanOrEqualTo(6, $"{uniqueItem} gates high forge levels (+7..+10)");
         }
+
+        recipeIngredients.Should().Contain("rootwarden_heart", "the legendary abyssal_crown recipe takes one Rootwarden Heart");
     }
 
     [Fact]

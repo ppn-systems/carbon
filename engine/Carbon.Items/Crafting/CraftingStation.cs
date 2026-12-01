@@ -13,12 +13,15 @@ public enum CraftingStation : byte
     /// <summary>Carpentry and general assembly bench.</summary>
     Workbench = 1,
 
-    /// <summary>Smelting furnace and anvil.</summary>
+    /// <summary>Anvil: forges gear from ingots. Smelting moved to <see cref="Furnace"/> (ADR-053).</summary>
     Forge = 2,
 
     /// <summary>Cooking stove / campfire.</summary>
     Stove = 3,
 
     /// <summary>Alchemy table for potions and enchanted gear.</summary>
-    Alchemy = 4
+    Alchemy = 4,
+
+    /// <summary>Furnace: smelts one ore stack into ingots over time, burning fuel (ADR-053). Never an instant craft.</summary>
+    Furnace = 5
 }

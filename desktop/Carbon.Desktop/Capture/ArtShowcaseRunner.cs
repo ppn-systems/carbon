@@ -261,7 +261,7 @@ internal static class ArtShowcaseRunner
             RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_attackLineup, "MONSTER ATTACK PHASE TIMELINES", Path.Combine(outputDir, "monsters_attack_phases.bmp"));
             using (SpriteVfxLibrary vfx = SpriteVfxLibrary.Load(window.Device))
             {
-                RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_bossAttackLineup, "WORLD BOSS ATTACK PATTERNS, TELEGRAPHS AND IMPACT VFX", Path.Combine(outputDir, "boss_attack_phases.bmp"), rowHeight: 53f, rigHeight: 50f, vfx, s_bossAttackVfx);
+                RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_bossAttackLineup, "WORLD BOSS ATTACK PATTERNS, TELEGRAPHS AND IMPACT VFX", Path.Combine(outputDir, "boss_attack_phases.bmp"), rowHeight: 52f, rigHeight: 42f, vfx, s_bossAttackVfx);
                 BossShowcaseSheet.Render(window, geom, sprites, font, art, vfx, ortho, Path.Combine(outputDir, "bosses_showcase.bmp"));
             }
 
@@ -379,7 +379,7 @@ internal static class ArtShowcaseRunner
     {
         const float FirstColX = 250f;
         const float ColWidth = 146f;
-        float firstRowY = rowHeight < 68f ? 72f : 84f;
+        float firstRowY = rowHeight < 68f ? 86f : 84f;
 
         window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
         window.Device.Clear(ClearBufferMask.ColorBufferBit);

@@ -307,7 +307,7 @@ public sealed class PropDomainTests
                     isNearWater: false,
                     tileSize: 32f,
                     seed,
-                    out MapProp prop) && prop.Type is MapPropType.CopperVein or MapPropType.IronVein or MapPropType.GoldVein)
+                    out MapProp prop) && prop.Type is MapPropType.CopperVein or MapPropType.IronVein or MapPropType.EmberiteVein or MapPropType.GoldVein)
                 {
                     barrenOreCount++;
                 }
@@ -331,7 +331,7 @@ public sealed class PropDomainTests
                     isNearWater: false,
                     tileSize: 32f,
                     seed,
-                    out MapProp prop) && prop.Type is MapPropType.CopperVein or MapPropType.IronVein or MapPropType.GoldVein)
+                    out MapProp prop) && prop.Type is MapPropType.CopperVein or MapPropType.IronVein or MapPropType.EmberiteVein or MapPropType.GoldVein)
                 {
                     veinOreCount++;
                 }

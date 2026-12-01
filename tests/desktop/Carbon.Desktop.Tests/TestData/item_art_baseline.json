@@ -173,6 +173,15 @@
       "heldVisible": false
     },
     {
+      "id": "charcoal",
+      "itemId": 256,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
       "id": "chitin_plate",
       "itemId": 237,
       "gripX": 0.0,
@@ -362,8 +371,53 @@
       "heldVisible": false
     },
     {
+      "id": "emberite_ingot",
+      "itemId": 251,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "emberite_ore",
+      "itemId": 250,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "emberite_pickaxe",
+      "itemId": 258,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -82.0,
+      "worldScale": 1.06,
+      "heldVisible": true
+    },
+    {
       "id": "forge_ward_scroll",
       "itemId": 205,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "gold_ingot",
+      "itemId": 255,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "gold_ore",
+      "itemId": 254,
       "gripX": 0.0,
       "gripY": 0.0,
       "restAngleDeg": 0.0,
@@ -570,7 +624,7 @@
     },
     {
       "id": "matriarch_gland",
-      "itemId": 248,
+      "itemId": 260,
       "gripX": 0.0,
       "gripY": 0.0,
       "restAngleDeg": 0.0,
@@ -642,7 +696,7 @@
     },
     {
       "id": "rootwarden_heart",
-      "itemId": 247,
+      "itemId": 259,
       "gripX": 0.0,
       "gripY": 0.0,
       "restAngleDeg": 0.0,
@@ -812,6 +866,33 @@
       "heldVisible": false
     },
     {
+      "id": "silverthorn_ingot",
+      "itemId": 249,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "silverthorn_ore",
+      "itemId": 248,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "silverthorn_pickaxe",
+      "itemId": 257,
+      "gripX": -4.5,
+      "gripY": 4.5,
+      "restAngleDeg": -82.0,
+      "worldScale": 1.06,
+      "heldVisible": true
+    },
+    {
       "id": "slime_core",
       "itemId": 141,
       "gripX": 0.0,
@@ -859,6 +940,33 @@
     {
       "id": "small_health_potion",
       "itemId": 160,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "starfall_ingot",
+      "itemId": 253,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "starfall_ore",
+      "itemId": 252,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "steel_ingot",
+      "itemId": 247,
       "gripX": 0.0,
       "gripY": 0.0,
       "restAngleDeg": 0.0,
@@ -939,7 +1047,7 @@
     },
     {
       "id": "tempest_plume",
-      "itemId": 249,
+      "itemId": 261,
       "gripX": 0.0,
       "gripY": 0.0,
       "restAngleDeg": 0.0,
