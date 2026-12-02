@@ -33,6 +33,12 @@ public interface IGameWindow : IDisposable
     int Height { get; }
 
     /// <summary>
+    /// Gets a value indicating whether the window is minimized (iconified). Some platforms keep a non-zero size while
+    /// minimized, so callers that skip rendering check this as well as a zero size.
+    /// </summary>
+    bool IsMinimized { get; }
+
+    /// <summary>
     /// Gets or sets the title bar caption text.
     /// </summary>
     string Title { get; set; }
@@ -71,6 +77,9 @@ public interface IGameWindow : IDisposable
     /// Occurs when the window is about to close.
     /// </summary>
     event Action<IGameWindow>? Closing;
+
+    /// <summary>Raised when the window gains (<see langword="true"/>) or loses input focus (used to mute audio, ADR-057).</summary>
+    event Action<IGameWindow, bool>? FocusChanged;
 
     /// <summary>
     /// Starts the native message loop and blocks until the window is closed.

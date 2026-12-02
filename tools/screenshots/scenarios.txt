@@ -68,6 +68,14 @@ inventory_destroy  | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI
 inventory_tiers         | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3+1,3+3,3+4,3+6,3+7,3+8,3+9,3+10,18+5,21+10,187+9,31+10,24+2 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=inventory
 tiers_hover             | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3+1,3+3,3+4,3+6,3+7,3+8,3+9,3+10,18+5,21+10,187+9,31+10,24+2 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=inventory-tooltip:15
 
+# --- chat panel (ADR-058, CARBON_UI_PREVIEW=chat|chat-idle: sample lines, input open / faded; visual only) ---
+chat_active        | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=chat
+chat_idle          | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=chat-idle
+# --- friends and guilds (ADR-060, CARBON_UI_PREVIEW=social|social-guild|social-none: sample friends and guild; visual only) ---
+social_friends     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=social
+social_guild       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=social-guild
+social_no_guild    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=social-none
+
 # --- death screen (ADR-031, CARBON_UI_PREVIEW=death: a sample slime kill; the gold drop is not shown; visual only) ---
 death_screen       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death
 death_screen_night | CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death
@@ -181,3 +189,7 @@ creator_female     | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=characters CARBO
 furnace_window     | CARBON_DEBUG_FURNACE=1 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=102x20,6x14,248x6,250x4,252x2,254x5,105x12,256x10,4x15,247x3,249x2,251x2,253x1,255x2 | CARBON_OPEN_FURNACE=1 CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=414,136
 furnace_night      | CARBON_DEBUG_FURNACE=1 CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high
 armour_fx_remote    | CARBON_DEBUG_SPAWN_OFFSET=13,23 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:3 | CARBON_WEATHER=clear CARBON_COMPANION=1
+
+# --- player-to-player trade (ADR-059): a companion asks the player to trade; the request notice on the minimap with the player target frame, then the trade window with both offers locked and the partner's +8 sword hovered ---
+p2p_req            | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=target CARBON_CHARACTER=Aria
+p2p_win            | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=accept CARBON_CHARACTER=Aria CARBON_CAPTURE_MOUSE=832,181

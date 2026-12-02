@@ -16,16 +16,20 @@ using Carbon.Desktop.Capture;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Gameplay.Enchanting;
 using Carbon.Desktop.Gameplay.Repair;
+using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Smelting;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Rendering.Audio;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Chat;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -48,6 +52,8 @@ namespace Carbon.Desktop.Scenes;
 public sealed class WorldGameplayScene : GameScene
 {
     private readonly MenuFlow _flow;
+    private readonly WorldSoundProbe _soundProbe = new();
+    private WorldSoundDirector? _sound;
     private readonly IWorldSession _session;
     private readonly AutoAttackDriver _autoAttack = new();
     private readonly DesktopOptions _options;
@@ -64,6 +70,7 @@ public sealed class WorldGameplayScene : GameScene
     private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
     private TradeInteraction? _trade;
     private FurnaceInteraction? _furnace;
+    private PlayerTradeInteraction? _playerTrade;
     private RepairInteraction? _repair;
     private EnchantCaptureDriver? _enchantCapture;
     private GameplayHotkeyRouter? _hotkeys;
@@ -80,6 +87,7 @@ public sealed class WorldGameplayScene : GameScene
     private readonly Func<Vector2, Vector2> _worldToScreen;
     private Carbon.Graphics.Windowing.Abstractions.IInputState? _boundTextInput;
     private bool _forgePreviewStarted;
+    private float _chatBackspaceHeld;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorldGameplayScene"/> class.
@@ -119,9 +127,21 @@ public sealed class WorldGameplayScene : GameScene
         _worldRenderer = new WorldSceneRenderer(context.Device, _options);
         _hudState = new HudUiState();
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
+        if (_flow.Audio is not null)
+        {
+            _sound = new WorldSoundDirector(_flow.Audio);
+            _worldRenderer.SoundSink = _sound;
+            _hudRenderer.ForgeVfx.SfxCue += _sound.OnForgeCue;
+            _hudRenderer.AudioDevices = _flow.Audio.OutputDevices;
+        }
         _inventoryInput.AttachHud(_hudRenderer);
         _repair = new RepairInteraction(_session, _hudState, _options, _flow.Ui);
         _furnace = new FurnaceInteraction(_session, _hudRenderer, _options);
+        _playerTrade = new PlayerTradeInteraction(_session, _hudRenderer, _options);
+        if (_sound is not null)
+        {
+            _playerTrade.SfxCue += _sound.OnPlayerTradeCue;
+        }
         _enchantCapture = new EnchantCaptureDriver(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
@@ -223,6 +243,7 @@ public sealed class WorldGameplayScene : GameScene
         _hotkeys!.RouteEscape(in input);
         _trade?.Sync(_frameCount);
         _furnace?.Sync(_frameCount);
+        _playerTrade?.Sync(_frameCount);
         _repair?.Update((float)dt, _frameCount);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
@@ -230,8 +251,15 @@ public sealed class WorldGameplayScene : GameScene
         if (_hudState.ShowSettingsModal)
         {
             _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
+            _flow.Audio?.Apply(_hudRenderer.Settings);
             _session.Update(dt, Vector2.Zero, sprint: false);
             return;
+        }
+
+        bool chatUsedClick = this.RouteChatInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
+        if (input.LeftClickPressed && _hudState.HasActiveModal)
+        {
+            _flow.Audio?.Click();
         }
 
         _hotkeys!.RouteToggles(in input);
@@ -250,7 +278,7 @@ public sealed class WorldGameplayScene : GameScene
 
         _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
-        if (!_hudState.IsWorldMapInputCapturingText &&
+        if (!_hudState.IsCapturingText &&
             input.NumberSlotPressed is byte slotIdx &&
             !_inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
         {
@@ -287,29 +315,33 @@ public sealed class WorldGameplayScene : GameScene
         {
             _furnace?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
         }
+        else if (_hudState.PlayerTrade is not null)
+        {
+            _playerTrade?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
+        }
         else if (_hudState.ShowWorldMapModal)
         {
             _modalRouter.HandleWorldMapModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
-        else
+        else if (!_hudState.Chat.IsTyping && !chatUsedClick && _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true)
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
         }
 
         _modalRouter.HandleCarriedDrop(in input);
 
-        if (!_hudState.IsWorldMapInputCapturingText && input.ToggleDebugPressed)
+        if (!_hudState.IsCapturingText && input.ToggleDebugPressed)
         {
             _worldRenderer.ShowDebugOverlay = !_worldRenderer.ShowDebugOverlay;
             Console.WriteLine($"[Debug] Solid collision overlay: {(_worldRenderer.ShowDebugOverlay ? "ON" : "OFF")}");
         }
 
-        if (!_hudState.IsWorldMapInputCapturingText && input.ScreenshotPressed)
+        if (!_hudState.IsCapturingText && input.ScreenshotPressed)
         {
             AutoCapture.Capture(context.Window, _options.ScreenshotPath);
         }
 
-        if (!_hudState.IsWorldMapInputCapturingText && input.ZoomMultiplier.HasValue)
+        if (!_hudState.IsCapturingText && input.ZoomMultiplier.HasValue)
         {
             _cameraRig.AdjustZoom(input.ZoomMultiplier.Value);
         }
@@ -319,11 +351,11 @@ public sealed class WorldGameplayScene : GameScene
             _autoAttack.Update((float)dt, _options.AutoAttackSeconds, _session, _session);
         }
 
-        Vector2 move = _hudState.IsWorldMapInputCapturingText
+        Vector2 move = _hudState.IsCapturingText
             ? Vector2.Zero
             : (_options.AutoWalk is (float awx, float awy) ? new Vector2(awx, awy) : input.MoveDirection);
-        bool sprint = !_hudState.IsWorldMapInputCapturingText && input.Sprint;
-        bool jump = !_hudState.IsWorldMapInputCapturingText &&
+        bool sprint = !_hudState.IsCapturingText && input.Sprint;
+        bool jump = !_hudState.IsCapturingText &&
             (input.JumpPressed || string.Equals(_options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase));
         _session.Update(dt, move, sprint, jump);
 
@@ -340,6 +372,11 @@ public sealed class WorldGameplayScene : GameScene
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
         _cameraRig.Update(playerPos, inside, in room, rateDt);
+        if (_sound is not null)
+        {
+            WorldSoundFrame soundFrame = _soundProbe.Read(_session, _hudState, _camera.Position, move, sprint, _worldRenderer.NightFactor > 0.5f, _worldRenderer.RainIntensity);
+            _sound.Update(in soundFrame, _session.RemoteEntities, (float)dt);
+        }
     }
 
     /// <inheritdoc/>
@@ -357,6 +394,8 @@ public sealed class WorldGameplayScene : GameScene
         _worldRenderer.EnsureWorldBound(_session);
         _worldRenderer.Feel = new ImpactFeelOptions(_hudRenderer.Settings.ScreenShake, _hudRenderer.Settings.ReduceFlashes);
         _worldRenderer.QualityChoice = _hudRenderer.Settings.GraphicsQuality; // cosmetic only (ADR-041)
+        _worldRenderer.PixelArtMode = _hudRenderer.Settings.PixelArtMode; // cosmetic only (ADR-051)
+        _worldRenderer.PixelScaleChoice = _hudRenderer.Settings.PixelScaleChoice;
         _worldRenderer.Render(
             _session,
             _cameraRig,
@@ -401,7 +440,7 @@ public sealed class WorldGameplayScene : GameScene
             context,
             _frameCount,
             _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
-            _furnace?.IsCaptureWaiting(_frameCount) == true || _enchantCapture?.IsCaptureWaiting(_frameCount) == true);
+            _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true || _enchantCapture?.IsCaptureWaiting(_frameCount) == true);
 
         GLEnum glError = context.Device.Gl.GetError();
         if (glError != GLEnum.NoError)
@@ -506,6 +545,7 @@ public sealed class WorldGameplayScene : GameScene
         for (int i = 0; i < _notificationsScratch.Count; i++)
         {
             _hudRenderer!.PushNotification(_notificationsScratch[i]);
+            _sound?.OnNotification();
         }
     }
 
@@ -544,8 +584,7 @@ public sealed class WorldGameplayScene : GameScene
         float seconds = 0f;
         bool frozen = parts.Length == 2 && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
         _hudState.ShowForgeModal = true;
-        _hudRenderer!.ForgeVfx.SfxCue += static cue => Console.WriteLine($"[ForgeSfx] {cue}");
-        _hudRenderer.ForgeVfx.Preview(outcome, seconds, frozen);
+        _hudRenderer!.ForgeVfx.Preview(outcome, seconds, frozen);
         Console.WriteLine($"[ForgePreview] {outcome} {(frozen ? $"frozen at {seconds.ToString(CultureInfo.InvariantCulture)} s" : "playing")}");
     }
 
@@ -570,5 +609,52 @@ public sealed class WorldGameplayScene : GameScene
         {
             _ = _hudRenderer?.AppendWorldMapPinChar(ch);
         }
+        else if (_hudState.Chat.IsTyping)
+        {
+            _ = _hudState.Chat.AppendChar(ch);
+        }
+    }
+
+    /// <summary>
+    /// Chat input (ADR-058): drains pushed lines, Enter opens the input line and sends it, Backspace deletes (held: repeats),
+    /// and clicks on the panel (tabs, names, offers) are used before the world sees them. The Social panel and the social
+    /// buttons under a player target (ADR-060) take their clicks first.
+    /// </summary>
+    /// <returns><see langword="true"/> when the chat panel used this frame's left click.</returns>
+    private bool RouteChatInput(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
+    {
+        ChatPanelState chat = _hudState.Chat;
+        _hudRenderer!.UpdateChat(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight);
+        _hudRenderer.UpdateSocial(_session.Social, _session.ActiveCharacterName, dt, input.MouseScreenPosition, windowWidth, windowHeight);
+        bool usedClick = input.LeftClickPressed &&
+            (_hudRenderer.HandleSocialClick(_session.Social, input.MouseScreenPosition, windowWidth, windowHeight) ||
+             _hudRenderer.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _session.Social, _session.PlayerTrade));
+        if (chat.IsTyping)
+        {
+            if (input.ConfirmPressed)
+            {
+                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _session.Social);
+            }
+            else if (input.BackspacePressed)
+            {
+                _chatBackspaceHeld = 0f;
+                _ = chat.Backspace();
+            }
+            else if (input.BackspaceDown)
+            {
+                _chatBackspaceHeld += dt;
+                if (_chatBackspaceHeld >= 0.36f)
+                {
+                    _chatBackspaceHeld -= 0.055f;
+                    _ = chat.Backspace();
+                }
+            }
+        }
+        else if (input.ConfirmPressed && !_hudState.HasActiveModal && !_hudState.IsWorldMapInputCapturingText && _session.LocalDeath is null)
+        {
+            chat.BeginTyping();
+        }
+
+        return usedClick;
     }
 }

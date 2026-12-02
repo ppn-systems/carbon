@@ -7,6 +7,7 @@
         <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Entities\Carbon.Contracts.Entities.csproj" />
         <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Identity\Carbon.Contracts.Identity.csproj" />
         <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Items\Carbon.Contracts.Items.csproj" />
+        <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Social\Carbon.Contracts.Social.csproj" />
         <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Maps\Carbon.Contracts.Maps.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Abstractions\Carbon.Desktop.Abstractions.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Networking\Carbon.Desktop.Networking.csproj" />
@@ -26,6 +27,7 @@
         <ProjectReference Include="..\..\..\engine\Carbon.Simulation\Carbon.Simulation.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Survival\Carbon.Survival.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Animation\Carbon.Graphics.Animation.csproj" />
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Audio\Carbon.Graphics.Audio.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Assets\Carbon.Graphics.Assets.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Fonts\Carbon.Graphics.Fonts.csproj" />

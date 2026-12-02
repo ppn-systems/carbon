@@ -216,6 +216,9 @@ internal sealed class RecordingWorldSession : IWorldSession
     public IRepairSession Repair => Unused<IRepairSession>();
 
     public global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession Smelting => Unused<global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession>();
+    public global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession PlayerTrade => Unused<global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession>();
+    public global::Carbon.Desktop.Abstractions.Chat.IChatSession Chat => Unused<global::Carbon.Desktop.Abstractions.Chat.IChatSession>();
+    public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social => Unused<global::Carbon.Desktop.Abstractions.Social.ISocialSession>();
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk) => throw NotUsed();
     public bool TryPlaceStructure(int tileX, int tileY, Carbon.Maps.Building.Structures.StructureType structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
     public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, Carbon.Maps.Building.Structures.StructureType structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();

@@ -59,4 +59,7 @@ internal interface IWorldCommandHandlers
 
     /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>
     bool IsPlayerDead(ulong connectionId);
+
+    /// <summary>Gets whether the player's bag is frozen by an open player-to-player trade (ADR-059).</summary>
+    bool IsBagFrozen(ulong connectionId);
 }

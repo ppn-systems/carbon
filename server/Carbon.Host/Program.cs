@@ -4,7 +4,9 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Application.Chat;
 using Carbon.Application.Identity;
+using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Infrastructure.Config;
@@ -31,7 +33,7 @@ public static class Program
     /// Config documents the server uses but never sends to clients: drop rates, price tunables and spawn rules are
     /// server decisions a client has no reason to see.
     /// </summary>
-    private static readonly string[] s_serverOnlyDocuments = ["economy", "loot", "spawning", "traders"];
+    private static readonly string[] s_serverOnlyDocuments = ["chat", "economy", "loot", "spawning", "traders"];
 
     /// <summary>Boots migrations, initializes the authoritative world, and runs listeners until shutdown.</summary>
     public static async Task<int> Main(string[] args)
@@ -118,6 +120,34 @@ public static class Program
             instance.LoadBuildPermissions(await stores.BuildPermissions.LoadAllAsync().ConfigureAwait(false));
         }
 
+        // ADR-058: chat routes outside the world lock; the world answers Nearby lookups on its tick and feeds the roster.
+        ChatRules chatRules = ChatRules.LoadFromFileOrDefault(System.IO.Path.Combine(config.Directory, "chat.json"));
+        ChatService chat = new(
+            chatRules,
+            outboundSink,
+            world,
+            stores.ChatModeration,
+            () => world.CurrentTick,
+            logger: logger,
+            fees: world);
+
+        // ADR-060: friends and guilds route outside the world lock too; guilds are loaded once and kept in memory, and
+        // the Guild chat channel asks them for its recipients. The founding cost comes from economy.json.
+        using SocialService social = new(
+            new SocialRules(),
+            outboundSink,
+            chat,
+            new ChatProfanityMask(chatRules.MaskedWords),
+            stores.Social,
+            () => world.DefaultWorld.GuildCreateGold,
+            blocks: chat,
+            gold: world,
+            logger: logger);
+        social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
+        chat.GuildChannel = social;
+        world.Presence = new PlayerPresenceFanout(chat, social);
+        world.Notices = chat;
+
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races);
         ServerGameConfig.BindHotReload(config, world);
         using AuthService authService = new(stores.Accounts, stores.Characters, hasher, time: null, () => world.DefaultWorld.ItemRules, () => world.DefaultWorld.Progression, stores.RememberTokens, () => world.DefaultWorld.Races)
@@ -164,7 +194,7 @@ public static class Program
 
         // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
-        NetworkApplication app = Startup.Build(options, authService, world, transportRegistry, logger, config, cts.Token);
+        NetworkApplication app = Startup.Build(options, authService, world, transportRegistry, logger, config, cts.Token, chat, social);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.

@@ -27,6 +27,22 @@ public sealed class PixelArtModeTests
     public void AutoPixelScale_2160p_Is6() => PixelArtPolicy.AutoScale(2160).Should().Be(6);
 
     [Theory]
+    [InlineData(0, 0, 3)]
+    [InlineData(0, 720, 2)]
+    [InlineData(1280, 0, 2)]
+    [InlineData(5, 5, 6)]
+    public void SceneSize_EmptyOrTinyViewport_IsNeverZero(int width, int height, int pixelScale)
+    {
+        (int sceneWidth, int sceneHeight) = PixelArtPolicy.SceneSize(width, height, pixelScale);
+
+        sceneWidth.Should().BeGreaterThanOrEqualTo(1, "a minimized window must not request a 0-wide render target");
+        sceneHeight.Should().BeGreaterThanOrEqualTo(1);
+    }
+
+    [Fact]
+    public void AutoPixelScale_ZeroHeight_IsStillAValidScale() => PixelArtPolicy.AutoScale(0).Should().Be(PixelArtPolicy.MinimumAutoScale);
+
+    [Theory]
     [InlineData(12.37f, -5.02f, 1.95f, 3)]
     [InlineData(-400.6f, 311.9f, 0.75f, 2)]
     [InlineData(1003.333f, 77.7f, 4f, 6)]
@@ -46,36 +62,107 @@ public sealed class PixelArtModeTests
     [Theory]
     [InlineData(12.37f, -5.02f, 1.95f)]
     [InlineData(-400.6f, 311.9f, 0.75f)]
-    public void CameraSnap_ScaleOne_TranslationUnchanged(float x, float y, float zoom)
+    public void CameraSnap_Off_TranslationUnchanged(float x, float y, float zoom)
     {
         Vector2 position = new(x, y);
 
         PixelCameraSnap.SnapPosition(position, zoom, pixelScale: 1).Should().Be(position);
+        PixelArtPolicy.Resolve(enabled: false, choice: 3, windowHeight: 1080).Should().Be(1, "pixel mode off renders at full resolution");
     }
 
     [Fact]
-    public void UiSettings_LegacyPixelKeys_AreIgnored_AndPixelModeStaysOn()
+    public void UiSettings_PixelArtMode_DefaultsTrue_AndRoundTrips()
     {
+        new UiSettings().PixelArtMode.Should().BeTrue("pixel art is on by default (ADR-051)");
+        new UiSettings().PixelScaleChoice.Should().BeNull("the scale is auto by default");
+
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            File.WriteAllText(path, "[display]\nshow_minimap = false\npixel_art = false\npixel_scale = 4\n");
+            new UiSettings { PixelArtMode = false, PixelScaleChoice = 4 }.Save(path);
+
+            string text = File.ReadAllText(path);
+            text.Should().Contain("pixel_art = false");
+            text.Should().Contain("pixel_scale = 4");
 
             UiSettings loaded = UiSettings.LoadOrDefault(path);
-            loaded.ShowMinimap.Should().BeFalse("other keys in an old file still load");
-
-            loaded.Save(path);
-            string text = File.ReadAllText(path);
-            text.Should().NotContain("pixel_art");
-            text.Should().NotContain("pixel_scale");
-
-            // Pixel mode has no setting any more: the scale is always the Auto one (ADR-051).
-            PixelArtPolicy.AutoScale(1080).Should().BeGreaterThan(1);
+            loaded.PixelArtMode.Should().BeFalse();
+            loaded.PixelScaleChoice.Should().Be(4);
         }
         finally
         {
             File.Delete(path);
         }
+    }
+
+    [Fact]
+    public void UiSettings_FileWithoutPixelKeys_LoadsDefaults()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
+        try
+        {
+            File.WriteAllText(path, "[display]\nshow_minimap = true\n");
+
+            UiSettings loaded = UiSettings.LoadOrDefault(path);
+            loaded.PixelArtMode.Should().BeTrue();
+            loaded.PixelScaleChoice.Should().BeNull();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void UiSettings_UnknownPixelScale_FallsBackToAuto()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
+        try
+        {
+            File.WriteAllText(path, "[display]\npixel_scale = 7\n");
+
+            UiSettings.LoadOrDefault(path).PixelScaleChoice.Should().BeNull();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData("auto", true, null)]
+    [InlineData("2", true, 2)]
+    [InlineData("3", true, 3)]
+    [InlineData("4", true, 4)]
+    [InlineData(" 4 ", true, 4)]
+    [InlineData("5", false, null)]
+    [InlineData("garbage", false, null)]
+    [InlineData(null, false, null)]
+    public void TryParseScale_ParsesKnownValues(string? text, bool ok, int? expected)
+    {
+        PixelArtPolicy.TryParseScale(text, out int? choice).Should().Be(ok);
+        choice.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Resolve_Enabled_UsesAutoOrChoice()
+    {
+        PixelArtPolicy.Resolve(enabled: true, choice: null, windowHeight: 1080).Should().Be(PixelArtPolicy.AutoScale(1080));
+        PixelArtPolicy.Resolve(enabled: true, choice: 4, windowHeight: 1080).Should().Be(4);
+    }
+
+    [Fact]
+    public void NextPixelScaleChoice_CyclesAuto234()
+    {
+        int? choice = null;
+        int?[] seen = new int?[4];
+        for (int i = 0; i < seen.Length; i++)
+        {
+            choice = SettingsModalWidget.NextPixelScaleChoice(choice);
+            seen[i] = choice;
+        }
+
+        seen.Should().Equal(2, 3, 4, null);
     }
 
     [Theory]

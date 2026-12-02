@@ -58,25 +58,25 @@ internal static class StatusEffectStripLayout
     }
 
     /// <summary>Gets the rectangle of icon <paramref name="index"/>: 0 is the rightmost of the first row, rows fill right to left.</summary>
-    public static RectangleF Icon(int index, int viewportWidth, bool showMinimap)
+    public static RectangleF Icon(int index, int viewportWidth, bool showMinimap, float columnInset = 0f)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         int perRow = Math.Max(1, IconsPerRow(viewportWidth));
         int row = index / perRow;
         int column = index % perRow;
-        RectangleF strip = HudLayout.GetStatusStripRect(viewportWidth, showMinimap, row + 1);
+        RectangleF strip = HudLayout.GetStatusStripRect(viewportWidth, showMinimap, row + 1, columnInset);
         float x = strip.X + strip.Width - Inset - ((column + 1) * IconSize) - (column * Gap);
         float y = strip.Y + (row * HudLayout.StatusRowHeight) + ((HudLayout.StatusRowHeight - IconSize) * 0.5f);
         return new RectangleF(x, y, IconSize, IconSize);
     }
 
     /// <summary>Gets the index of the icon under <paramref name="point"/>, or -1.</summary>
-    public static int HitTest(Vector2 point, int count, int viewportWidth, bool showMinimap)
+    public static int HitTest(Vector2 point, int count, int viewportWidth, bool showMinimap, float columnInset = 0f)
     {
         int shown = Math.Min(count, Capacity(viewportWidth));
         for (int i = 0; i < shown; i++)
         {
-            if (Icon(i, viewportWidth, showMinimap).Contains(point))
+            if (Icon(i, viewportWidth, showMinimap, columnInset).Contains(point))
             {
                 return i;
             }
@@ -89,10 +89,10 @@ internal static class StatusEffectStripLayout
     /// Gets the hover tooltip box: to the left of the strip, level with the hovered icon's row, so it never covers the
     /// minimap, the clock or the other icons.
     /// </summary>
-    public static RectangleF Tooltip(float width, int hoveredIndex, int viewportWidth, bool showMinimap)
+    public static RectangleF Tooltip(float width, int hoveredIndex, int viewportWidth, bool showMinimap, float columnInset = 0f)
     {
-        RectangleF icon = Icon(Math.Max(0, hoveredIndex), viewportWidth, showMinimap);
-        RectangleF strip = HudLayout.GetStatusStripRect(viewportWidth, showMinimap, 1);
+        RectangleF icon = Icon(Math.Max(0, hoveredIndex), viewportWidth, showMinimap, columnInset);
+        RectangleF strip = HudLayout.GetStatusStripRect(viewportWidth, showMinimap, 1, columnInset);
         float x = MathF.Max(8f, strip.X - PanelGap - width);
         return new RectangleF(x, icon.Y + ((IconSize - TooltipHeight) * 0.5f), width, TooltipHeight);
     }
@@ -101,9 +101,9 @@ internal static class StatusEffectStripLayout
     /// Gets the details panel rectangle: to the left of the strip from its top row, and below the top-centre target card
     /// when a narrow window would make them meet.
     /// </summary>
-    public static RectangleF Panel(float height, int viewportWidth, bool showMinimap)
+    public static RectangleF Panel(float height, int viewportWidth, bool showMinimap, float columnInset = 0f)
     {
-        RectangleF strip = HudLayout.GetStatusStripRect(viewportWidth, showMinimap, 1);
+        RectangleF strip = HudLayout.GetStatusStripRect(viewportWidth, showMinimap, 1, columnInset);
         float x = MathF.Max(8f, strip.X - PanelGap - PanelWidth);
         float y = strip.Y;
         if (x < (viewportWidth * 0.5f) + TargetCardHalfWidth + PanelGap)

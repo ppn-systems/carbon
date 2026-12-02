@@ -21,6 +21,7 @@ using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
+using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -150,6 +151,10 @@ public sealed class CharacterSelectScene : GameScene
 
         this.AttachInput(context.Input);
         _flow.Backdrop.Resume();
+        _flow.PlayMenuMusic();
+        _enterWorldButton.Sounds = _flow.Audio;
+        _openCreatorButton.Sounds = _flow.Audio;
+        _logoutButton.Sounds = _flow.Audio;
         _requests.LoadRoster();
     }
 
@@ -310,7 +315,7 @@ public sealed class CharacterSelectScene : GameScene
         width = _flow.Ui.CanvasWidth;
         height = _flow.Ui.CanvasHeight;
         this.LayoutControls(width, height);
-        Matrix4x4 proj = Matrix4x4.CreateOrthographicOffCenter(0f, windowWidth / this.UiScale, windowHeight / this.UiScale, 0f, -1f, 1f);
+        Matrix4x4 proj = ScreenProjection.TopLeft(windowWidth / this.UiScale, windowHeight / this.UiScale);
 
         const float totalW = 920f;
         const float totalH = 580f;

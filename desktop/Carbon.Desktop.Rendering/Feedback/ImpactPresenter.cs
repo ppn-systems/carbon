@@ -38,6 +38,9 @@ public sealed class ImpactPresenter
     /// <summary>Gets the current camera trauma (tests and diagnostics).</summary>
     public float Trauma => _shake.Trauma;
 
+    /// <summary>Gets or sets the audio sink told about every strike at contact (ADR-057), or <see langword="null"/>.</summary>
+    public IWorldSoundSink? SoundSink { get; set; }
+
     /// <summary>Gets whether a hit-stop is holding the local swing right now.</summary>
     public bool IsFrozen => _hitStopRemaining > 0f;
 
@@ -174,6 +177,7 @@ public sealed class ImpactPresenter
 
     private void Present(in StrikeImpactEvent hit, in ActionState action, Vector2 swingDirection, IImpactParticleSink? particles)
     {
+        this.SoundSink?.OnStrikeContact(in hit);
         float share = hit.DefenderMaxHealth > 0f ? Math.Clamp(hit.Damage / hit.DefenderMaxHealth, 0f, 1f) : 0.1f;
         if (hit.IsLocalAttacker)
         {

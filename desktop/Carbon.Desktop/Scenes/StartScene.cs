@@ -78,6 +78,12 @@ internal sealed class StartScene : MenuScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Enter(context);
+        this.AttachSounds(_quitButton);
+        foreach (MenuButton button in _buttons.Values)
+        {
+            this.AttachSounds(button);
+        }
+
         if (_autoStarted)
         {
             return;

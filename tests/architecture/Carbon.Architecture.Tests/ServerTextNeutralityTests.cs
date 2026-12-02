@@ -30,9 +30,28 @@ public sealed class ServerTextNeutralityTests
         // Names players chose.
         "CharacterSummary.Name",
         "EnhancementAnnouncement.PlayerName",
+        "PlayerTradeInvite.RequesterName",
+        "PlayerTradeStatus.PartnerName",
 
         // Player names; for monsters, NPCs and loot only the English fallback, since the client localizes those from ArchetypeId.
         "EntitySpawn.Name",
+
+        // Chat (ADR-058): the sender's chosen name and the line the player typed, relayed as-is (cleaned and masked).
+        "ChatMessage.SenderName",
+        "ChatMessage.Text",
+
+        // System notice arguments (ADR-058): player names, numbers, monster ids and operator announcements; the client
+        // localizes the sentence from SystemNotice.Kind.
+        "SystemNotice.Args",
+
+        // Friends and guilds (ADR-060): character names, and the guild name and tag the founder chose.
+        "FriendList.Names",
+        "FriendPresence.Name",
+        "GuildInfo.Name",
+        "GuildInfo.Tag",
+        "GuildInfo.MemberNames",
+        "GuildTagSync.Names",
+        "GuildTagSync.Tags",
     };
 
     [Fact]

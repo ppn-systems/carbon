@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// <summary>
 /// The world scene's window hotkeys (moved out of <c>WorldGameplayScene.Update</c>): the Escape cascade (dialog, status
 /// details, settings, windows, locked target, then the settings menu) and the keys that toggle the HUD, minimap, rest,
-/// target cycling, the player-window tabs, the forge and the repair window.
+/// target cycling, the player-window tabs, the forge, the repair window and the Social panel (ADR-060).
 /// </summary>
 internal sealed class GameplayHotkeyRouter
 {
@@ -46,7 +46,25 @@ internal sealed class GameplayHotkeyRouter
     {
         if (input.EscapePressed)
         {
-            if (_hud.InventoryDialog.IsOpen)
+            if (_state.Chat.IsTyping)
+            {
+                // ADR-058: Esc cancels the chat line first.
+                _state.Chat.CancelTyping();
+            }
+            else if (_state.Chat.IsMenuOpen)
+            {
+                _state.Chat.CloseMenu();
+            }
+            else if (_state.Social.IsMenuOpen)
+            {
+                _state.Social.CloseMenu();
+            }
+            else if (_state.Social.IsOpen)
+            {
+                // ADR-060: Esc closes the Social panel before the windows behind it.
+                _state.Social.Close();
+            }
+            else if (_hud.InventoryDialog.IsOpen)
             {
                 _hud.InventoryDialog.Close();
             }
@@ -93,6 +111,10 @@ internal sealed class GameplayHotkeyRouter
             {
                 _session.SetLockedTarget(0UL);
             }
+            else if (_state.PlayerTargets.Count > 0)
+            {
+                _state.PlayerTargets.Clear();
+            }
             else
             {
                 _hud.OpenSettings(SettingsPage.Menu);
@@ -104,7 +126,7 @@ internal sealed class GameplayHotkeyRouter
     /// <param name="input">This frame's input.</param>
     public void RouteToggles(in DesktopInputFrame input)
     {
-        if (_state.IsWorldMapInputCapturingText)
+        if (_state.IsCapturingText)
         {
             return;
         }
@@ -171,6 +193,11 @@ internal sealed class GameplayHotkeyRouter
         if (input.ToggleBuildPalettePressed && !_state.HasActiveModal)
         {
             _state.BuildPalette.Toggle();
+        }
+
+        if (input.ToggleSocialPressed && !_state.HasActiveModal)
+        {
+            _state.Social.Toggle();
         }
     }
 }

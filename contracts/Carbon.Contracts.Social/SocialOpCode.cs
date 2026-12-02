@@ -1,0 +1,57 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Contracts.Social;
+
+/// <summary>
+/// Carbon social opcodes: chat and system notices (ADR-058), friends and guilds (ADR-060).
+/// <para>Range <c>0x5000–0x50FF</c> (Social band) is reserved for the Social module.</para>
+/// </summary>
+/// <remarks>
+/// Opcode layout within the Social range:
+/// <list type="table">
+///   <item><term>0x5001–0x500F</term><description>C2S — chat send, block list, notice answers, friend and guild commands</description></item>
+///   <item><term>0x5010–0x501F</term><description>S2C — chat lines, system notices, friend list, guild info and tags</description></item>
+/// </list>
+/// </remarks>
+public static class SocialOpCode
+{
+    // ── C2S: Client → Server (0x5001–0x500F) ────────────────────────────────
+
+    /// <summary>The player sends one chat line on a channel.</summary>
+    public const ushort ChatSend = 0x5001;
+
+    /// <summary>The player blocks or unblocks another player by name.</summary>
+    public const ushort ChatBlock = 0x5002;
+
+    /// <summary>The player accepts or declines a system notice that offers a choice (trade, friend or guild invite).</summary>
+    public const ushort SystemNoticeAnswer = 0x5003;
+
+    /// <summary>The player asks someone to be friends or removes a friend (ADR-060).</summary>
+    public const ushort FriendCommand = 0x5004;
+
+    /// <summary>The player creates, joins, manages or leaves a guild (ADR-060).</summary>
+    public const ushort GuildCommand = 0x5005;
+
+    // ── S2C: Server → Client (0x5010–0x501F) ────────────────────────────────
+
+    /// <summary>One chat line delivered to a recipient.</summary>
+    public const ushort ChatMessage = 0x5010;
+
+    /// <summary>One system line, localized on the client from its kind and arguments.</summary>
+    public const ushort SystemNotice = 0x5011;
+
+    /// <summary>Chat settings the client shows before sending (the World line's diamond fee).</summary>
+    public const ushort ChatSettings = 0x5012;
+
+    /// <summary>The player's friend list with online flags (ADR-060).</summary>
+    public const ushort FriendList = 0x5013;
+
+    /// <summary>One friend came online or went offline (ADR-060).</summary>
+    public const ushort FriendPresence = 0x5014;
+
+    /// <summary>The player's guild and member list (ADR-060).</summary>
+    public const ushort GuildInfo = 0x5015;
+
+    /// <summary>Guild tags drawn before player names (ADR-060).</summary>
+    public const ushort GuildTagSync = 0x5016;
+}

@@ -1,0 +1,31 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Abstractions.World;
+
+namespace Carbon.Application.World;
+
+/// <summary>Passes player presence to several observers in order (chat roster, ADR-058; friends and guilds, ADR-060).</summary>
+/// <param name="observers">The observers.</param>
+public sealed class PlayerPresenceFanout(params IPlayerPresenceObserver[] observers) : IPlayerPresenceObserver
+{
+    private readonly IPlayerPresenceObserver[] _observers = observers ?? throw new ArgumentNullException(nameof(observers));
+
+    /// <inheritdoc/>
+    public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId)
+    {
+        for (int i = 0; i < _observers.Length; i++)
+        {
+            _observers[i].OnPlayerEntered(connectionId, characterId, characterName, networkId);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void OnPlayerLeft(ulong connectionId)
+    {
+        for (int i = 0; i < _observers.Length; i++)
+        {
+            _observers[i].OnPlayerLeft(connectionId);
+        }
+    }
+}

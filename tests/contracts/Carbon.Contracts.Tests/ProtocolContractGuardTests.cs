@@ -17,6 +17,7 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps;
+using Carbon.Contracts.Social;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Xunit;
@@ -33,6 +34,7 @@ public sealed class ProtocolContractGuardTests
         typeof(MapOpCode).Assembly,
         typeof(EntityOpCode).Assembly,
         typeof(ItemOpCode).Assembly,
+        typeof(SocialOpCode).Assembly,
     ];
 
     public static TheoryData<Type, ushort, ushort> ModuleBands => new()
@@ -42,6 +44,7 @@ public sealed class ProtocolContractGuardTests
         { typeof(MapOpCode), 0x1100, 0x11FF },
         { typeof(EntityOpCode), 0x1200, 0x12FF },
         { typeof(ItemOpCode), 0x4000, 0x40FF },
+        { typeof(SocialOpCode), 0x5000, 0x50FF },
     };
 
     [Fact]

@@ -10,9 +10,12 @@ public enum SettingsPage : byte
     /// <summary>Top-level pause menu (<c>Back to Game</c>, <c>Options</c>, <c>Controls</c>, <c>Back to Title</c>).</summary>
     Menu = 0,
 
-    /// <summary>Display, audio, and accessibility options page.</summary>
+    /// <summary>Display and accessibility options page.</summary>
     Options = 1,
 
     /// <summary>Keybindings and controls reference page.</summary>
     Controls = 2,
+
+    /// <summary>Volume sliders, music and mute switches, output device (ADR-057).</summary>
+    Audio = 3,
 }

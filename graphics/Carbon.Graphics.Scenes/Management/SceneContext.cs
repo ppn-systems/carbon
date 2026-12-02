@@ -55,6 +55,12 @@ public sealed class SceneContext
     public int WindowHeight => this.Window.Height;
 
     /// <summary>
+    /// Gets a value indicating whether a frame can be drawn: the window is not minimized and its framebuffer is not
+    /// empty. While this is false nothing is rendered (scenes keep updating, so networking and simulation tick on).
+    /// </summary>
+    public bool CanRender => !this.Window.IsMinimized && this.Window.Width > 0 && this.Window.Height > 0;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="SceneContext"/> class.
     /// </summary>
     /// <param name="window">The client game window.</param>

@@ -1,0 +1,183 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Hud.PlayerTrade;
+using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
+using Carbon.Graphics.Fonts.Rendering;
+
+namespace Carbon.Desktop.Rendering.Hud;
+
+/// <summary>
+/// The player target frame at the top left (ADR-059): the focused player's name, level and health with small action
+/// icons (Trade, Whisper, Add friend and Invite to guild, ADR-060; an icon the player cannot use is drawn dimmed), and
+/// a compact list of the other players targeted recently. Clicking the frame cycles the focus; clicking a list row focuses that player.
+/// </summary>
+internal static class PlayerTargetWidget
+{
+    /// <summary>Most players kept in the target list.</summary>
+    public const int MaxTargets = 3;
+
+    private const float X = 16f;
+    private const float Y = 8f;
+    private const float CardW = 232f;
+    private const float CardH = 74f;
+    private const float IconSize = 26f;
+    private const float RowH = 22f;
+
+    private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
+    private static readonly ColorRgba s_goldLight = new(254, 240, 138, 255);
+    private static readonly ColorRgba s_disabled = new(84, 94, 112, 255);
+
+    /// <summary>The enabled icons when only trading is known: bit <c>i</c> is <see cref="Icons"/>[i].</summary>
+    public const int TradeOnly = 1;
+
+    /// <summary>Gets whether icon <paramref name="index"/> is enabled in <paramref name="enabledMask"/>.</summary>
+    /// <param name="enabledMask">Bit <c>i</c> enables <see cref="Icons"/>[i].</param>
+    /// <param name="index">The icon.</param>
+    /// <returns><see langword="true"/> when enabled.</returns>
+    public static bool IsEnabled(int enabledMask, int index) => (enabledMask & (1 << index)) != 0;
+
+    /// <summary>The icons of the frame, left to right.</summary>
+    public static ReadOnlySpan<TradeGlyph> Icons => [TradeGlyph.Trade, TradeGlyph.Whisper, TradeGlyph.Friend, TradeGlyph.Guild];
+
+    /// <summary>Gets the focused player's card.</summary>
+    public static RectangleF CardRect() => new(X, Y, CardW, CardH);
+
+    /// <summary>Gets action icon <paramref name="index"/> (see <see cref="Icons"/>).</summary>
+    public static RectangleF IconRect(int index) => new(X + 10f + (index * (IconSize + 6f)), Y + CardH - IconSize - 8f, IconSize, IconSize);
+
+    /// <summary>Gets the list row of the <paramref name="index"/>-th other target.</summary>
+    public static RectangleF RowRect(int index) => new(X, Y + CardH + 4f + (index * (RowH + 3f)), CardW, RowH);
+
+    /// <summary>Resolves the targeted players still in view, focused first.</summary>
+    /// <param name="world">The world (remote entities).</param>
+    /// <param name="targets">Targeted network ids, focused first.</param>
+    /// <param name="resolved">Receives the views.</param>
+    /// <returns>How many were resolved.</returns>
+    public static int Resolve(IWorldReadModel world, IReadOnlyList<ulong> targets, Span<RemoteEntityView> resolved)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(targets);
+        int count = 0;
+        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        for (int t = 0; t < targets.Count && count < resolved.Length; t++)
+        {
+            for (int i = 0; i < remotes.Count; i++)
+            {
+                if (remotes[i].NetworkId == targets[t] && remotes[i].Kind == EntityKind.Player)
+                {
+                    resolved[count++] = remotes[i];
+                    break;
+                }
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>Draws the frames.</summary>
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, ReadOnlySpan<RemoteEntityView> targets, Vector2? mouse, int enabledMask = TradeOnly)
+    {
+        if (targets.IsEmpty)
+        {
+            return;
+        }
+
+        skin.DrawPanel(spriteBatch, UiPanelStyle.OrnateHighlight, CardRect(), UiPalette.WindowFill, UiPalette.BorderOuter);
+        for (int i = 0; i < Icons.Length; i++)
+        {
+            RectangleF icon = IconRect(i);
+            bool enabled = IsEnabled(enabledMask, i);
+            bool hover = enabled && mouse.HasValue && icon.Contains(mouse.Value);
+            skin.DrawButton(spriteBatch, in icon, hover ? UiPalette.SlotHoverFill : enabled ? UiPalette.CardFill : UiPalette.SlotFill, enabled ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+        }
+
+        for (int i = 1; i < targets.Length; i++)
+        {
+            RectangleF row = RowRect(i - 1);
+            skin.DrawInset(spriteBatch, in row, mouse.HasValue && row.Contains(mouse.Value) ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
+        }
+    }
+
+    /// <summary>Draws the health bars and icons.</summary>
+    public static void DrawGeometry(GeometryBatch batch, ReadOnlySpan<RemoteEntityView> targets, int enabledMask = TradeOnly)
+    {
+        if (targets.IsEmpty)
+        {
+            return;
+        }
+
+        RemoteEntityView focus = targets[0];
+        RectangleF bar = new(X + 10f, Y + 28f, CardW - 20f, 6f);
+        float ratio = Math.Clamp(focus.CurrentHealth / MathF.Max(1f, focus.MaxHealth), 0f, 1f);
+        batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), new ColorRgba(8, 10, 14, 245));
+        batch.FillRectangle(bar, UiPalette.SlotFill);
+        batch.FillRectangle(new RectangleF(bar.X, bar.Y, bar.Width * ratio, bar.Height), UiPalette.HpFill);
+
+        for (int i = 0; i < Icons.Length; i++)
+        {
+            RectangleF icon = IconRect(i);
+            if (IsEnabled(enabledMask, i))
+            {
+                TradeGlyphs.Draw(batch, Icons[i], icon, s_gold, s_goldLight);
+            }
+            else
+            {
+                TradeGlyphs.Draw(batch, Icons[i], icon, s_disabled, s_disabled);
+            }
+        }
+    }
+
+    /// <summary>Draws the names and levels, and the hovered icon's label.</summary>
+    public static void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, ReadOnlySpan<RemoteEntityView> targets, Vector2? mouse, int enabledMask = TradeOnly)
+    {
+        if (targets.IsEmpty)
+        {
+            return;
+        }
+
+        ColorRgba black = UiPalette.TextOutline;
+        RemoteEntityView focus = targets[0];
+        spriteBatch.DrawOutlinedString(font, focus.Name, new Vector2(X + 10f, Y + 6f), UiPalette.TextWarm, black, 1, 0.9f);
+        string level = GameText.Format("player_trade.level", new TextArg("level", focus.Level.ToString(CultureInfo.InvariantCulture)));
+        float lw = font.MeasureString(level, TextLayoutOptions.Default).Width * 0.8f;
+        spriteBatch.DrawOutlinedString(font, level, new Vector2(X + CardW - 10f - lw, Y + 8f), UiPalette.TextMuted, black, 1, 0.8f);
+        for (int i = 1; i < targets.Length; i++)
+        {
+            RectangleF row = RowRect(i - 1);
+            spriteBatch.DrawOutlinedString(font, targets[i].Name, new Vector2(row.X + 8f, row.Y + 3f), UiPalette.TextPrimary, black, 1, 0.8f);
+        }
+
+        // The icons speak for themselves; hovering one names it.
+        for (int i = 0; mouse.HasValue && i < Icons.Length; i++)
+        {
+            RectangleF icon = IconRect(i);
+            if (!icon.Contains(mouse.Value))
+            {
+                continue;
+            }
+
+            string label = GameText.Get(i switch
+            {
+                0 => "player_trade.icon.trade",
+                1 => "player_trade.icon.whisper",
+                2 => "player_trade.icon.friend",
+                _ => "player_trade.icon.guild",
+            });
+            TextMeasureOutcome size = font.MeasureString(label, TextLayoutOptions.Default);
+            RectangleF card = new(icon.X, icon.Bottom + 4f, MathF.Ceiling(size.Width * 0.85f) + 14f, MathF.Ceiling(size.Height * 0.85f) + 8f);
+            skin.DrawCard(spriteBatch, card, UiPalette.BorderOuter, bodyAlpha: 250);
+            spriteBatch.DrawOutlinedString(font, label, new Vector2(card.X + 7f, card.Y + 4f), IsEnabled(enabledMask, i) ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1, 0.85f);
+        }
+    }
+}

@@ -93,7 +93,8 @@ internal static class DesktopInputController
             ToggleBuildPalettePressed: keyboard.IsKeyPressed(Key.B),
             RotateBlueprintPressed: keyboard.IsKeyPressed(Key.R),
             BackspacePressed: keyboard.IsKeyPressed(Key.Backspace),
-            BackspaceDown: keyboard.IsKeyDown(Key.Backspace));
+            BackspaceDown: keyboard.IsKeyDown(Key.Backspace),
+            ToggleSocialPressed: keyboard.IsKeyPressed(Key.O));
     }
 
     private static byte? PollNumberKey(in KeyboardSnapshot keyboard)

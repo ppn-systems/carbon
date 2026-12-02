@@ -56,6 +56,9 @@ public sealed class GameWindow : IGameWindow
     public int Height => _silkWindow.Size.Y;
 
     /// <inheritdoc/>
+    public bool IsMinimized => _silkWindow.WindowState == WindowState.Minimized;
+
+    /// <inheritdoc/>
     public string Title
     {
         get => _silkWindow.Title;
@@ -87,6 +90,9 @@ public sealed class GameWindow : IGameWindow
     /// <inheritdoc/>
     public event Action<IGameWindow>? Closing;
 
+    /// <inheritdoc/>
+    public event Action<IGameWindow, bool>? FocusChanged;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="GameWindow"/> class with custom or default settings.
     /// </summary>
@@ -99,7 +105,13 @@ public sealed class GameWindow : IGameWindow
         options.Title = config.Title;
         options.Size = new Vector2D<int>(config.Width, config.Height);
         options.VSync = config.IsVSyncEnabled;
-        options.API = new GraphicsAPI(ContextAPI.OpenGL, ContextProfile.Core, ContextFlags.Default, new APIVersion(3, 3));
+#if DEBUG
+        // A debug context so KHR_debug reports every failing GL call with its stack (GlDebugOutput).
+        const ContextFlags contextFlags = ContextFlags.Debug;
+#else
+        const ContextFlags contextFlags = ContextFlags.Default;
+#endif
+        options.API = new GraphicsAPI(ContextAPI.OpenGL, ContextProfile.Core, contextFlags, new APIVersion(3, 3));
         options.Samples = config.Samples;
 
         if (config.TargetFps > 0.0)
@@ -130,6 +142,7 @@ public sealed class GameWindow : IGameWindow
         _silkWindow.Render += this.OnRender;
         _silkWindow.Resize += this.OnResize;
         _silkWindow.Closing += this.OnClosing;
+        _silkWindow.FocusChanged += this.OnFocusChanged;
     }
 
     /// <inheritdoc/>
@@ -165,6 +178,9 @@ public sealed class GameWindow : IGameWindow
 
         GL gl = GL.GetApi(_silkWindow);
         _device = new GraphicsDevice(gl);
+#if DEBUG
+        _ = GlDebugOutput.TryEnable(gl);
+#endif
 
         Silk.NET.Input.IInputContext silkInput = _silkWindow.CreateInput();
         _inputState = new InputState(silkInput);
@@ -189,6 +205,8 @@ public sealed class GameWindow : IGameWindow
         this.Resize?.Invoke(this, size.X, size.Y);
     }
 
+    private void OnFocusChanged(bool focused) => this.FocusChanged?.Invoke(this, focused);
+
     private void OnClosing() => this.Closing?.Invoke(this);
 
     /// <summary>
@@ -208,6 +226,7 @@ public sealed class GameWindow : IGameWindow
         _silkWindow.Render -= this.OnRender;
         _silkWindow.Resize -= this.OnResize;
         _silkWindow.Closing -= this.OnClosing;
+        _silkWindow.FocusChanged -= this.OnFocusChanged;
 
         _inputState?.Dispose();
         _device?.Dispose();

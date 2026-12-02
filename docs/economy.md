@@ -48,6 +48,12 @@ trivial    = 0 (no pity)
 - **Soft pity (`LootPityState`)**: +1 ppm per eligible kill after 10,000 dry kills; guaranteed at 30,000; resets on drop.
 - Normal targets: ~0.011–0.035 diamonds/h (L1–100). Tested via 1,000,000-kill Monte Carlo in `EconomySimulationTests`.
 
+**Diamond sinks**: the in-place revive (ADR-031, `InPlaceRevive`) and the **World chat fee** (ADR-058 D11, `ChatFee`):
+each World line costs `worldFeeDiamonds` (`chat.json`, default 1), charged on the world tick only when the line is
+sent. A line refused for any other reason (empty, too long, rate limit, mute) costs nothing; Nearby, Whisper and Guild
+lines are free. With diamonds as rare as above, World stays for occasional announcements (trades, groups) rather than
+conversation.
+
 ## 6. Crafting (`Carbon.Items.Crafting`)
 
 Instant server-side craft on world tick (`InventoryService.Craft` → `CraftingCheckout.TryCraft`), staged atomically on `InventoryDraft`:
@@ -84,6 +90,7 @@ Fuel is counted in units; one unit costs at most 2g at base (a plank, 2g, is 1 u
 | **Repair** | Blacksmith fee: `ceil(basePrice × 30% × rarity% × restored/max)`, min 1g (`rarity%`: 50/100/175/300/400) + materials. Player stations charge 0g ([ADR-028](adr/ADR-028-material-repair-per-item.md)). Items at 0 durability break ([ADR-035](adr/ADR-035-items-break-at-zero-durability.md)). |
 | **Station fee** | `(flat + 10% outputs base value) × rarity%` (flat: hand/bench 0, stove 1, forge 2, alchemy 5; rarity%: 100/150/250/400/600). |
 | **Enchanting** | `baseGoldByTier[tier] x 2.8^n` per enchant (n = enchants ever applied, growth capped x200; bases 170 → 3,000 for tiers 1–6); cleanse/reroll pay the current grown cost; plus the scroll. First enchant ≈ 1–2 h of farming, a full item 20–40 h. See [Enchanting](enchanting.md) ([ADR-052](adr/ADR-052-enchanting.md)). |
+| **Guild founding** | `guild.createGold` (default 10,000) once per guild, charged on the world tick after the name and tag were accepted (`CurrencyReason.GuildCreate`, [ADR-060](adr/ADR-060-friends-guilds.md)). |
 | **Death drop** | Level ≥ 10: `clamp(10% carried gold, 2×level, 30×level)` dropped in 1–5 piles (120s owner lock, 300s despawn). Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). |
 
 `EconomyBalanceSimulatorTests` (seed 2026, 20h across 25 levels) enforces net gold/h bands, **35–60% sink share** (L10+), and **inflation slope 10–40** (both land-only and with ADR-032 water creatures).

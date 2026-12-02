@@ -68,13 +68,16 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     public void InvalidateChunk(int chunkX, int chunkY) => _cache.Invalidate(chunkX, chunkY);
 
     /// <summary>Returns whether <paramref name="mousePos"/> is over the map.</summary>
-    public static bool ContainsPoint(Vector2 mousePos, int viewportWidth) => HudLayout.GetMinimapMapRect(viewportWidth).Contains(mousePos);
+    public static bool ContainsPoint(Vector2 mousePos, int viewportWidth, float columnInset = 0f) => HudLayout.GetMinimapMapRect(viewportWidth, columnInset).Contains(mousePos);
+
+    /// <summary>Gets or sets how far the column is pushed down for a notice above the minimap (<see cref="HudLayout.GetMinimapFrameRect"/>).</summary>
+    public float ColumnInset { get; set; }
 
     /// <summary>Zooms in (<paramref name="steps"/> &gt; 0) or out when the cursor is over the map.</summary>
     /// <returns>Whether the map consumed the wheel.</returns>
     public bool TryZoom(Vector2 mousePos, int steps, int viewportWidth)
     {
-        if (steps == 0 || !ContainsPoint(mousePos, viewportWidth))
+        if (steps == 0 || !ContainsPoint(mousePos, viewportWidth, this.ColumnInset))
         {
             return false;
         }
@@ -129,8 +132,8 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(world);
-        RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth);
-        RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth);
+        RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth, this.ColumnInset);
+        RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         skin.DrawCard(spriteBatch, in frame, UiPalette.BorderOuter, bodyAlpha: 236);
         skin.DrawInset(spriteBatch, in map, s_mapBackground, UiPalette.BorderSubtle);
 
@@ -196,7 +199,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(npcs);
-        RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth);
+        RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         _iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, npcs, lockedTargetNetworkId, in _view, world.ChunkWorld.TileSize, _icons);
 
         CompiledItemVectorArt? village = null;
@@ -329,8 +332,8 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     {
         ArgumentNullException.ThrowIfNull(fonts);
         ArgumentNullException.ThrowIfNull(world);
-        RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth);
-        RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth);
+        RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth, this.ColumnInset);
+        RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         ColorRgba outline = UiPalette.TextOutline;
         RectangleF northBox = new(map.X + (map.Width * 0.5f) - 9f, map.Y - 7f, 18f, 18f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Ui, GameText.Get("minimap.north"), in northBox, UiPalette.TextWarm, outline, 0.85f);

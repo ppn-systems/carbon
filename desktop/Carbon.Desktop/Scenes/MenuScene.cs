@@ -10,6 +10,7 @@ using Carbon.Desktop.Menu.Widgets;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching;
+using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -120,6 +121,17 @@ internal abstract class MenuScene : GameScene
         _boundInput.CharacterReceived += this.ReceiveCharacter;
         _transition.Restart();
         this.Flow.Backdrop.Resume();
+        this.Flow.PlayMenuMusic();
+    }
+
+    /// <summary>Gives <paramref name="buttons"/> the hover/click sounds (ADR-057).</summary>
+    /// <param name="buttons">Buttons of this screen.</param>
+    protected void AttachSounds(params ReadOnlySpan<MenuButton?> buttons)
+    {
+        foreach (MenuButton? button in buttons)
+        {
+            button?.Sounds = this.Flow.Audio;
+        }
     }
 
     /// <inheritdoc/>
@@ -180,7 +192,7 @@ internal abstract class MenuScene : GameScene
         this.ApplyScale(width, height);
         RectangleF card = this.Layout(this.CanvasWidth, this.CanvasHeight);
         this.PanelBounds = card;
-        Matrix4x4 proj = Matrix4x4.CreateOrthographicOffCenter(0f, width / this.UiScale, height / this.UiScale, 0f, -1f, 1f);
+        Matrix4x4 proj = ScreenProjection.TopLeft(width / this.UiScale, height / this.UiScale);
         int canvasWidth = this.CanvasWidth;
         int canvasHeight = this.CanvasHeight;
 

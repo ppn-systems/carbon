@@ -6,14 +6,17 @@ using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
+using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Items.Enchanting;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Contracts.Social;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Scaling;
@@ -60,6 +63,10 @@ public sealed partial class AuthoritativeWorld
             _trade.DrainLocked();
             _furnaces.DrainLocked();
             _furnaces.TickLocked(_currentTick);
+            _playerTrade.DrainLocked();
+            _playerTrade.TickLocked();
+            this.DrainNearbyLookupsLocked();
+            this.DrainFeeChargesLocked();
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
@@ -400,7 +407,36 @@ public sealed partial class AuthoritativeWorld
         throw new AggregateException("Persistence flush failed for more than one store; the failed rows stay dirty for the next flush.", failures);
     }
 
-    private void DispatchPendingTickOutputs() => _outbound.Dispatch(_outboundSink);
+    private void DispatchPendingTickOutputs()
+    {
+        _outbound.Dispatch(_outboundSink);
+        this.MirrorTradeRequestsInChat();
+    }
+
+    /// <summary>
+    /// ADR-059 D10: each trade request sent this tick also lands in the invited player's chat as an Accept/Decline line
+    /// (ADR-058 D9). Runs after the dispatch, outside the world lock; the answer is queued like a click on the notice.
+    /// </summary>
+    private void MirrorTradeRequestsInChat()
+    {
+        ISystemNoticeService? notices = this.Notices;
+        while (_playerTrade.TakeChatOffer(out PlayerTradeService.ChatOffer offer))
+        {
+            if (notices is null)
+            {
+                continue;
+            }
+
+            ulong target = offer.TargetConnectionId;
+            ulong requester = offer.RequesterNetworkId;
+            _ = notices.Offer(
+                target,
+                SystemNoticeKind.TradeInvite,
+                TimeSpan.FromSeconds(PlayerTradeService.RequestTimeoutSeconds),
+                accept => _ = _playerTrade.SubmitTradeRespondAsync(target, requester, accept).AsTask(),
+                offer.RequesterName);
+        }
+    }
 
     private void ProcessMonsterStructureInteractionsLocked()
     {
