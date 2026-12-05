@@ -15,6 +15,7 @@ using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -502,11 +503,15 @@ internal sealed class ForgeAnvilModalWidget
             string name = world.Items.GetDisplayName(item.ItemId);
             string rowLabel = NineSliceUiSkin.TruncateToWidth(font, upg > 0 ? _gearRowLabels[i].Get((name, upg), static k => $"{k.Name} +{k.Level}") : name, 190f, 1f);
             spriteBatch.DrawOutlinedString(font, rowLabel, new Vector2(row.X + 46f, ry), UiPalette.TextPrimary, black, 1, 1f);
+            float tagX = row.X + 46f;
             if (upg > 0)
             {
-                spriteBatch.DrawOutlinedString(font, EnhancementTierStyles.Badge(upg), new Vector2(row.X + 24f, ry + 18f), EnhancementTierStyles.Get(upg).Accent, black, 1, 1f);
+                string badge = EnhancementTierStyles.Badge(upg);
+                spriteBatch.DrawOutlinedString(font, badge, new Vector2(row.X + 24f, ry + 18f), EnhancementTierStyles.Get(upg).Accent, black, 1, 1f);
+                tagX = MathF.Max(tagX, row.X + 24f + font.MeasureString(badge, TextLayoutOptions.Default).Width + UiMetrics.Space1);
             }
-            spriteBatch.DrawOutlinedString(font, tag, new Vector2(row.X + 46f, ry + 20f), UiPalette.TextMuted, black, 1, 1f);
+
+            spriteBatch.DrawOutlinedString(font, tag, new Vector2(tagX, ry + 20f), UiPalette.TextMuted, black, 1, 1f);
         }
     }
 
