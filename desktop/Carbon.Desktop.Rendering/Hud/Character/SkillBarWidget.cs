@@ -173,21 +173,21 @@ internal sealed class SkillBarWidget
             // Cooldown dim overlay + rising progress veil (or shared cast-lock GCD sweep across other skills)
             if (cd > 0.02f && spec.CooldownSeconds > 0.1f)
             {
-                batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), new ColorRgba(8, 10, 16, 145));
+                batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), UiPalette.CooldownDim);
                 float frac = Math.Clamp(cd / spec.CooldownSeconds, 0f, 1f);
                 float maskH = (SlotSize - 4f) * frac;
-                batch.FillRectangle(new RectangleF(sx + 2f, sy + SlotSize - 2f - maskH, SlotSize - 4f, maskH), new ColorRgba(12, 16, 26, 185));
+                batch.FillRectangle(new RectangleF(sx + 2f, sy + SlotSize - 2f - maskH, SlotSize - 4f, maskH), UiPalette.CooldownVeil);
             }
             else if (gcdRem > 0.02f)
             {
-                batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), new ColorRgba(8, 10, 16, 125));
+                batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), UiPalette.UnreadyDim);
                 float frac = Math.Clamp(gcdRem / gcdDur, 0f, 1f);
                 float maskH = (SlotSize - 4f) * frac;
-                batch.FillRectangle(new RectangleF(sx + 2f, sy + SlotSize - 2f - maskH, SlotSize - 4f, maskH), new ColorRgba(56, 189, 248, 55));
+                batch.FillRectangle(new RectangleF(sx + 2f, sy + SlotSize - 2f - maskH, SlotSize - 4f, maskH), UiPalette.CastLockVeil);
             }
             else if (!ready)
             {
-                batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), new ColorRgba(10, 12, 22, 130));
+                batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), UiPalette.UnreadyDim);
             }
         }
 

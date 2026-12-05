@@ -151,6 +151,27 @@ public static class UiPalette
     /// <summary>Unread-count pill behind chat tab badges.</summary>
     public static readonly ColorRgba BadgeFill = new(150, 40, 46, 240);
 
+    /// <summary>Warm fill of a primary crafting action (forge button, Enhance tab, a locked trade).</summary>
+    public static readonly ColorRgba AccentFill = new(62, 54, 38, 240);
+
+    /// <summary>Hovered or engaged <see cref="AccentFill"/>.</summary>
+    public static readonly ColorRgba AccentHoverFill = new(92, 80, 52, 245);
+
+    /// <summary>Gold amounts and coin accents.</summary>
+    public static readonly ColorRgba GoldText = new(250, 204, 21, 255);
+
+    /// <summary>Dim over a skill slot while its own cooldown runs.</summary>
+    public static readonly ColorRgba CooldownDim = new(8, 10, 16, 145);
+
+    /// <summary>The cooldown veil that drains from the top of a skill slot.</summary>
+    public static readonly ColorRgba CooldownVeil = new(12, 16, 26, 185);
+
+    /// <summary>The shared cast-lock (GCD) veil over the other skill slots.</summary>
+    public static readonly ColorRgba CastLockVeil = new(56, 189, 248, 55);
+
+    /// <summary>Dim over a skill slot that cannot be cast (cast lock, mana or stamina).</summary>
+    public static readonly ColorRgba UnreadyDim = new(10, 12, 22, 128);
+
     /// <summary>Gets the nameplate/frame tint and localization badge key for a monster rank (ADR-048).</summary>
     public static (ColorRgba Accent, string TitleKey) ResolveMonsterRankAppearance(MonsterRank rank) => rank switch
     {
