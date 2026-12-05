@@ -387,7 +387,7 @@ internal sealed class BuildPaletteWidget
                 if (!HasRequiredHammer(inventory, def.ToolTier))
                 {
                     byte requiredTier = ItemRules.RequiredBuildToolTier(def.ToolTier);
-                    string needHammer = NineSliceUiSkin.TruncateToWidth(font, GameText.Format("build.palette.need_hammer", new TextArg("tier", requiredTier)), slotRect.Width - 6f, 0.72f);
+                    string needHammer = NineSliceUiSkin.TruncateToWidth(font, GameText.Format("build.palette.need_hammer", new TextArg("tier", requiredTier)), slotRect.Width - 6f, UiMetrics.CaptionScale);
                     NineSliceUiSkin.DrawCenteredText(spriteBatch, font, needHammer, new RectangleF(slotRect.X, slotRect.Y + slotRect.Height - 16f, slotRect.Width, 14f), UiPalette.DangerBorder, UiPalette.TextOutline, 0.72f);
                 }
             }

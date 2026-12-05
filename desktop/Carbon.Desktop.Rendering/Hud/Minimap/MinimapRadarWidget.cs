@@ -376,7 +376,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ReadOnlySpan<char> distText = FormatDistance(distTiles, GameText.Get("world_map.distance_unit"), distBuf);
         if (!distText.IsEmpty)
         {
-            spriteBatch.DrawOutlinedString(fonts.Numeric, distText, new Vector2(banner.X + 30f, banner.Y + 18f), MapPinGlyphs.GetPinColor(target.Icon), outline, 1, 0.72f);
+            spriteBatch.DrawOutlinedString(fonts.NumericCaption, distText, new Vector2(banner.X + 30f, banner.Y + 18f), MapPinGlyphs.GetPinColor(target.Icon), outline, 1, 1f);
         }
     }
 

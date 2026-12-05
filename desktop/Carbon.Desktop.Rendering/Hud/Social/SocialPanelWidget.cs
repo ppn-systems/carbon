@@ -26,7 +26,7 @@ namespace Carbon.Desktop.Rendering.Hud.Social;
 internal sealed class SocialPanelWidget
 {
     private const float TextScale = 0.85f;
-    private const float SmallScale = 0.72f;
+    private const float SmallScale = UiMetrics.CaptionScale;
     private const float DotRadius = 3.5f;
 
     private static readonly ColorRgba s_online = new(74, 222, 128, 255);

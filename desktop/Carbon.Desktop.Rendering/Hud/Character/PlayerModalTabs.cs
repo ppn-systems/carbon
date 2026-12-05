@@ -62,7 +62,7 @@ internal static class PlayerModalTabs
     {
         float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / basePanelW) : 1f;
         float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / basePanelH) : 1f;
-        float scale = Math.Clamp(MathF.Min(fitW, fitH), 0.72f, 1.0f);
+        float scale = Math.Clamp(MathF.Min(fitW, fitH), UiMetrics.CaptionScale, 1.0f);
         const float textScale = 1.0f;
         const float titleScale = 1.15f;
 
@@ -101,7 +101,7 @@ internal static class PlayerModalTabs
 
         float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / unscaledPanelW) : 1f;
         float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / unscaledPanelH) : 1f;
-        float scale = Math.Clamp(MathF.Min(fitW, fitH), 0.72f, 1.0f);
+        float scale = Math.Clamp(MathF.Min(fitW, fitH), UiMetrics.CaptionScale, 1.0f);
         const float textScale = 1.0f;
         const float titleScale = 1.15f;
 
@@ -147,7 +147,7 @@ internal static class PlayerModalTabs
 
         float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / unscaledPanelW) : 1f;
         float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / unscaledPanelH) : 1f;
-        float scale = Math.Clamp(MathF.Min(fitW, fitH), 0.72f, 1.35f);
+        float scale = Math.Clamp(MathF.Min(fitW, fitH), UiMetrics.CaptionScale, 1.35f);
         float textScale = scale >= 1.18f ? 1.25f : 1.0f;
         float titleScale = textScale * 1.25f;
 

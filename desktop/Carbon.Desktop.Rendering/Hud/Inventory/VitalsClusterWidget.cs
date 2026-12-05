@@ -100,6 +100,7 @@ internal sealed class VitalsClusterWidget
     public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
+        BitmapFont captionFont,
         IWorldCombatView world,
         float startX,
         float totalWidth,
@@ -107,12 +108,11 @@ internal sealed class VitalsClusterWidget
     {
         VitalsRects r = VitalsRects.Compute(startX, totalWidth, barsY);
         const float valueScale = UiMetrics.BodyScale;
-        const float sideScale = UiMetrics.CaptionScale;
         ColorRgba black = UiPalette.TextOutline;
 
         bool unspent = world.LocalUnspentStatPoints > 0;
         string lvText = _levelLabel.Format(unspent ? "hud.level_unspent" : "hud.level", new TextArg("level", world.LocalPlayerLevel));
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, lvText, r.Badge, unspent ? UiPalette.TextWarm : UiPalette.TextPrimary, black, sideScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, lvText, r.Badge, unspent ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
 
         Span<char> hpBuffer = stackalloc char[24];
         ReadOnlySpan<char> hpText = FormatCompactRatio(hpBuffer, (int)MathF.Ceiling(world.LocalPlayerHealth), (int)MathF.Ceiling(world.LocalPlayerMaxHealth));
@@ -125,11 +125,11 @@ internal sealed class VitalsClusterWidget
         // The stamina bar is too thin for numbers; only the exhausted state is spelled out, centred on it.
         if (world.LocalPlayerStaminaExhausted)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("stamina.exhausted"), r.Stamina, UiPalette.TextPrimary, black, sideScale);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, GameText.Get("stamina.exhausted"), r.Stamina, UiPalette.TextPrimary, black, 1f);
         }
 
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.BuildHungerLabel(world), r.Food, UiPalette.TextPrimary, black, sideScale);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.BuildRestLabel(world), r.Rest, UiPalette.TextPrimary, black, sideScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, this.BuildHungerLabel(world), r.Food, UiPalette.TextPrimary, black, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, this.BuildRestLabel(world), r.Rest, UiPalette.TextPrimary, black, 1f);
     }
 
     internal static ReadOnlySpan<char> FormatCompactRatio(Span<char> buffer, int current, int max)

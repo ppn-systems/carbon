@@ -265,7 +265,7 @@ internal sealed class HotbarWidget
         float barsY = xpY - VitalsClusterWidget.RowHeight;
         ColorRgba black = UiPalette.TextOutline;
 
-        _vitals.DrawText(spriteBatch, numericFont, combat, startX, TotalWidth, barsY);
+        _vitals.DrawText(spriteBatch, numericFont, fonts.NumericCaption, combat, startX, TotalWidth, barsY);
         if (hideHotbarSlots)
         {
             return;
@@ -284,7 +284,7 @@ internal sealed class HotbarWidget
             ItemSlot item = slots[i];
             RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);
             Span<char> key = [(char)('1' + i)];
-            spriteBatch.DrawOutlinedString(numericFont, key, new Vector2(sx + UiMetrics.Space1, sy + 2f), active ? UiPalette.TextWarm : UiPalette.KeyHintText, black, 1, UiMetrics.CaptionScale);
+            spriteBatch.DrawOutlinedString(fonts.NumericCaption, key, new Vector2(sx + UiMetrics.Space1, sy + 2f), active ? UiPalette.TextWarm : UiPalette.KeyHintText, black, 1, 1f);
             EnhancementSlotDecor.DrawBadgeText(spriteBatch, numericFont, in slotRect, ItemEnhancementPolicy.GetUpgradeLevel(in item), 1f, 0.8f);
 
             if (!item.IsEmpty && item.Quantity > 1)

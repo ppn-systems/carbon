@@ -236,7 +236,7 @@ internal sealed class CharacterSheetModalWidget
                 ts);
             TextLayoutOptions descWrap = new(textW, wordWrap: true);
             spriteBatch.DrawOutlinedString(
-                numericFont,
+                fonts.Caption,
                 _preview.DescribePerPoint(attr),
                 new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(32f * s)),
                 in descWrap,
