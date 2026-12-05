@@ -166,6 +166,101 @@ internal sealed class CharacterProgressionService
     }
 
     /// <summary>
+    /// Spends skill points on up to <paramref name="requested"/> ranks of a skill (ADR-048): an active skill must first be
+    /// unlocked by its scroll, a passive mastery unlocks with points once the player reaches its level.
+    /// </summary>
+    /// <param name="state">Player.</param>
+    /// <param name="skillId">Skill to raise.</param>
+    /// <param name="requested">Ranks wanted; raising stops at the first rank the player cannot afford.</param>
+    /// <returns>The outcome.</returns>
+    public OpStatus TryAllocateSkill(PlayerState state, ushort skillId, int requested)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        CharacterProgressionState prog = state.Progression;
+        if (!SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef))
+        {
+            return OpStatus.Invalid;
+        }
+
+        if (!SkillCatalog.CanRaceAccessSkill(
+            skillDef,
+            state.SourceCharacter.Look.RaceId,
+            state.Level,
+            state.SourceCharacter.Class,
+            state.SourceCharacter.Flags,
+            prog.UnlockedSkillMask))
+        {
+            return OpStatus.Forbidden;
+        }
+
+        ushort unspentSkills = CharacterProgressionPolicy.GetUnspentSkillPoints(state.Level, prog);
+        byte curRank = prog.GetSkillRank(skillId);
+        if (curRank == 0)
+        {
+            if (!skillDef.IsPassive || state.Level < skillDef.MinLevel)
+            {
+                // ADR-048: active skills require a Skill Scroll at Rank 0->1; passive masteries unlock with SP once level-eligible.
+                return OpStatus.Forbidden;
+            }
+        }
+
+        if (curRank >= skillDef.MaxRank)
+        {
+            return OpStatus.Conflict;
+        }
+
+        ushort remainingSp = unspentSkills;
+        byte nextRank = curRank;
+        for (int step = 0; step < requested && nextRank < skillDef.MaxRank; step++)
+        {
+            if (!CharacterProgressionPolicy.CanUpgradeSkill(skillDef, nextRank, state.Level, remainingSp, out int stepCost))
+            {
+                break;
+            }
+
+            remainingSp = (ushort)(remainingSp - stepCost);
+            nextRank++;
+        }
+
+        if (nextRank == curRank)
+        {
+            return OpStatus.Conflict;
+        }
+
+        prog.SetSkillRank(skillId, nextRank);
+        state.IsStatsDirty = true;
+        _markCharacterDirty(state);
+        return OpStatus.Ok;
+    }
+
+    /// <summary>Assigns a learned active skill to a skill bar slot, or clears the slot with skill id 0 (ADR-048).</summary>
+    /// <param name="state">Player.</param>
+    /// <param name="slotIndex">Bar slot, already checked to be below <see cref="CharacterProgressionState.MaxEquippedSkillSlots"/>.</param>
+    /// <param name="skillId">Active skill to equip, or 0 to clear.</param>
+    /// <returns>The outcome.</returns>
+    public OpStatus TryEquipSkill(PlayerState state, byte slotIndex, ushort skillId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (skillId != 0)
+        {
+            if (!SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? equipDef) || equipDef.IsPassive)
+            {
+                return OpStatus.Invalid;
+            }
+
+            if (state.Progression.GetSkillRank(skillId) == 0)
+            {
+                return OpStatus.Forbidden;
+            }
+        }
+
+        state.Progression.SetEquippedSkill(slotIndex, skillId);
+        state.IsStatsDirty = true;
+        _markCharacterDirty(state);
+        return OpStatus.Ok;
+    }
+
+    /// <summary>
     /// Refunds every attribute point (ADR-021 D6). Free through <c>respec.freeThroughLevel</c>, otherwise the gold price
     /// is debited first; a player who cannot pay, or has nothing allocated, gets <see cref="OpStatus.Conflict"/> and no change.
     /// </summary>

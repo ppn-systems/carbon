@@ -92,7 +92,7 @@ public sealed partial class AuthoritativeWorld
                 }
                 else
                 {
-                    statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+                    statsSnap = _statsSnapshots.Build(state, clearLevelUpPending: false);
                     cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
                     look = EquipmentLook.Of(state, _itemRules.Enchantments);
                     if (equipmentVisible)

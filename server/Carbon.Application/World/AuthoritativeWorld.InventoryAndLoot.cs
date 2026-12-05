@@ -124,7 +124,7 @@ public sealed partial class AuthoritativeWorld
                 }
                 else
                 {
-                    statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+                    statsSnap = _statsSnapshots.Build(state, clearLevelUpPending: false);
                     cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
                     look = EquipmentLook.Of(state, _itemRules.Enchantments);
                     recipientCount = this.SnapshotNearbyRecipientsLocked(state, recipientStack, out recipientRented);
@@ -236,7 +236,7 @@ public sealed partial class AuthoritativeWorld
                 }
                 else
                 {
-                    statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: true);
+                    statsSnap = _statsSnapshots.Build(state, clearLevelUpPending: true);
                     cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
                     slotCount = CopyScratch(_mutationSlotScratch, slotStack, out slotRented);
                     dispatchImmediate = true;
@@ -388,7 +388,7 @@ public sealed partial class AuthoritativeWorld
                 }
                 else
                 {
-                    statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: true);
+                    statsSnap = _statsSnapshots.Build(state, clearLevelUpPending: true);
                     cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
                     look = EquipmentLook.Of(state, _itemRules.Enchantments);
                     if (equipmentVisible)
@@ -551,7 +551,7 @@ public sealed partial class AuthoritativeWorld
                 {
                     if (statsChanged)
                     {
-                        statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+                        statsSnap = _statsSnapshots.Build(state, clearLevelUpPending: false);
                         cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
                         hasStats = true;
                     }
