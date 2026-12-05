@@ -20,7 +20,7 @@ public sealed class CraftingModalLayoutTests
     public void GetIngredientRect_EveryIngredientOfEveryRecipe_GetsItsOwnRowAboveTheCraftButtons(int width, int height)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(width, height);
-        float buttonTop = CraftingModalWidget.GetCraft1ButtonRect(in layout).Y;
+        float buttonTop = CraftingModalLayout.GetCraft1ButtonRect(in layout).Y;
         int maxIngredients = 0;
         foreach (CraftingRecipe recipe in ItemRules.LoadShippedDefaults().Recipes.All)
         {
@@ -34,7 +34,7 @@ public sealed class CraftingModalLayoutTests
             float previousBottom = float.MinValue;
             for (int i = 0; i < count; i++)
             {
-                RectangleF row = CraftingModalWidget.GetIngredientRect(in layout, i, count);
+                RectangleF row = CraftingModalLayout.GetIngredientRect(in layout, i, count);
                 row.Height.Should().BeGreaterThan(0f);
                 row.Y.Should().BeGreaterThanOrEqualTo(previousBottom, $"row {i}/{count} must not overlap the previous row at {width}x{height}");
                 (row.Y + row.Height).Should().BeLessThanOrEqualTo(buttonTop, $"row {i}/{count} must stay above the craft buttons at {width}x{height}");
@@ -47,8 +47,8 @@ public sealed class CraftingModalLayoutTests
     public void GetIngredientRect_FewIngredients_KeepNaturalRowHeight()
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1920, 1080);
-        RectangleF one = CraftingModalWidget.GetIngredientRect(in layout, 0, 1);
-        RectangleF three = CraftingModalWidget.GetIngredientRect(in layout, 0, 3);
+        RectangleF one = CraftingModalLayout.GetIngredientRect(in layout, 0, 1);
+        RectangleF three = CraftingModalLayout.GetIngredientRect(in layout, 0, 3);
         three.Height.Should().Be(one.Height, "rows only shrink when they would not fit");
     }
 
