@@ -99,8 +99,8 @@ public sealed class HudModalPriorityTests : IDisposable
         using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), Single(winner), uiSettings: new UiSettings());
         foreach (Vector2 point in Grid())
         {
-            _hud.TryHitTestModalCloseButton(point, Width, Height).Should().Be(
-                alone.TryHitTestModalCloseButton(point, Width, Height),
+            _hud.Input.TryHitTestModalCloseButton(point, Width, Height).Should().Be(
+                alone.Input.TryHitTestModalCloseButton(point, Width, Height),
                 $"{a}+{b} at {point}: the close button belongs to {winner}");
         }
     }
@@ -116,8 +116,8 @@ public sealed class HudModalPriorityTests : IDisposable
         using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), Single(winner), uiSettings: new UiSettings());
         foreach (Vector2 point in Grid())
         {
-            _hud.IsPointInActiveModal(point, Width, Height).Should().Be(
-                alone.IsPointInActiveModal(point, Width, Height),
+            _hud.Input.IsPointInActiveModal(point, Width, Height).Should().Be(
+                alone.Input.IsPointInActiveModal(point, Width, Height),
                 $"{a}+{b} at {point}: the window under the cursor is {winner}");
         }
     }
@@ -133,8 +133,8 @@ public sealed class HudModalPriorityTests : IDisposable
             bool anyInside = false;
             foreach (Vector2 point in Grid())
             {
-                anyClose |= hud.TryHitTestModalCloseButton(point, Width, Height);
-                anyInside |= hud.IsPointInActiveModal(point, Width, Height);
+                anyClose |= hud.Input.TryHitTestModalCloseButton(point, Width, Height);
+                anyInside |= hud.Input.IsPointInActiveModal(point, Width, Height);
             }
 
             anyClose.Should().BeFalse($"{kind} closes through its own chrome, not the shared close hit-test");

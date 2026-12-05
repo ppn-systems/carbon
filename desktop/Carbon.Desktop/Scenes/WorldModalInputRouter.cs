@@ -40,14 +40,14 @@ internal sealed class WorldModalInputRouter(
         {
             if (input.ConfirmPressed)
             {
-                hud.ConfirmWorldMapPinName();
+                hud.Input.ConfirmWorldMapPinName();
             }
 
             if (input.BackspacePressed)
             {
                 _backspaceHoldTime = 0f;
                 _backspaceRepeatTime = 0f;
-                _ = hud.BackspaceWorldMapPinName();
+                _ = hud.Input.BackspaceWorldMapPinName();
             }
             else if (input.BackspaceDown)
             {
@@ -58,7 +58,7 @@ internal sealed class WorldModalInputRouter(
                     if (_backspaceRepeatTime >= 0.055f)
                     {
                         _backspaceRepeatTime = 0f;
-                        _ = hud.BackspaceWorldMapPinName();
+                        _ = hud.Input.BackspaceWorldMapPinName();
                     }
                 }
             }
@@ -74,7 +74,7 @@ internal sealed class WorldModalInputRouter(
             _backspaceRepeatTime = 0f;
         }
 
-        _ = hud.HandleWorldMapInput(
+        _ = hud.Input.HandleWorldMapInput(
             session,
             input.MouseScreenPosition,
             input.LeftClickPressed,
@@ -92,13 +92,13 @@ internal sealed class WorldModalInputRouter(
         }
 
         Vector2 mouseScreen = input.MouseScreenPosition;
-        if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+        if (!hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
         {
             hudState.ShowSettingsModal = false;
             return;
         }
 
-        SettingsModalAction act = hud.HandleSettingsClick(mouseScreen, windowWidth, windowHeight);
+        SettingsModalAction act = hud.Input.HandleSettingsClick(mouseScreen, windowWidth, windowHeight);
         if (act == SettingsModalAction.Resume)
         {
             hudState.ShowSettingsModal = false;
@@ -126,29 +126,29 @@ internal sealed class WorldModalInputRouter(
         }
         else if (hudState.ShowPlayerModal && hudState.ActivePlayerTab == PlayerModalTab.Crafting)
         {
-            hud.ScrollCrafting(scrollSlotDelta);
+            hud.Input.ScrollCrafting(scrollSlotDelta);
         }
         else if (hudState.ShowForgeModal)
         {
-            hud.ScrollForge(scrollSlotDelta);
+            hud.Input.ScrollForge(scrollSlotDelta);
         }
         else if (hudState.Trader is { } trader)
         {
-            hud.ScrollTradeStock(scrollSlotDelta, trader.ItemIds.Length);
+            hud.Input.ScrollTradeStock(scrollSlotDelta, trader.ItemIds.Length);
         }
         else if (hudState.ShowWorldMapModal)
         {
-            _ = hud.HandleWorldMapScroll(-scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
+            _ = hud.Input.HandleWorldMapScroll(-scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
         }
-        else if (hud.HandleChatScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
+        else if (hud.Input.HandleChatScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
         {
             // The wheel over the chat panel scrolls its history (ADR-058).
         }
-        else if (hud.HandleSocialScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
+        else if (hud.Input.HandleSocialScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
         {
             // The wheel over the Social panel scrolls its list (ADR-060).
         }
-        else if (hud.TryZoomMinimap(mouseScreenPosition, -scrollSlotDelta, windowWidth))
+        else if (hud.Input.TryZoomMinimap(mouseScreenPosition, -scrollSlotDelta, windowWidth))
         {
             // The wheel over the minimap zooms it instead of cycling the hotbar.
         }
@@ -172,14 +172,14 @@ internal sealed class WorldModalInputRouter(
         if (hudState.ActivePlayerTab == PlayerModalTab.Inventory)
         {
             if (input.LeftClickPressed &&
-                hud.TryHitTestInventoryCharacterDetailsButton(mouseScreen, windowWidth, windowHeight))
+                hud.Input.TryHitTestInventoryCharacterDetailsButton(mouseScreen, windowWidth, windowHeight))
             {
                 inventoryInput.ResetDragState();
                 hudState.ReturnToInventoryOnClose = true;
                 hudState.ActivePlayerTab = PlayerModalTab.Character;
             }
             else if (input.LeftClickPressed &&
-                     hud.TryHitTestInventorySkillsButton(mouseScreen, windowWidth, windowHeight))
+                     hud.Input.TryHitTestInventorySkillsButton(mouseScreen, windowWidth, windowHeight))
             {
                 if (hudState.HasAccessibleClassSkills(session))
                 {
@@ -201,16 +201,16 @@ internal sealed class WorldModalInputRouter(
         {
             if (input.LeftClickPressed)
             {
-                if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+                if (!hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
                 {
                     CloseOrReturnFromPopupTab(hudState);
                 }
-                else if (hud.TryHitTestCharacterBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
+                else if (hud.Input.TryHitTestCharacterBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
                 {
                     hudState.ReturnToInventoryOnClose = false;
                     hudState.ActivePlayerTab = PlayerModalTab.Inventory;
                 }
-                else if (hud.TryHitTestCharacterStatPlus(mouseScreen, windowWidth, windowHeight, out PrimaryAttributeId statTarget))
+                else if (hud.Input.TryHitTestCharacterStatPlus(mouseScreen, windowWidth, windowHeight, out PrimaryAttributeId statTarget))
                 {
                     _ = session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)statTarget, input.ShiftHeld ? (byte)5 : (byte)1); // Shift: 5 (server clamps)
                 }
@@ -220,27 +220,27 @@ internal sealed class WorldModalInputRouter(
         {
             if (input.LeftClickPressed)
             {
-                if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+                if (!hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
                 {
                     CloseOrReturnFromPopupTab(hudState);
                 }
-                else if (hud.TryHitTestSkillsBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
+                else if (hud.Input.TryHitTestSkillsBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
                 {
                     hudState.ReturnToInventoryOnClose = false;
                     hudState.ActivePlayerTab = PlayerModalTab.Inventory;
                 }
-                else if (hud.TryHitTestSkillUpgrade(session, mouseScreen, windowWidth, windowHeight, out ushort skillId))
+                else if (hud.Input.TryHitTestSkillUpgrade(session, mouseScreen, windowWidth, windowHeight, out ushort skillId))
                 {
                     _ = session.TryAllocateCharacterPoint(PointAllocationKind.Skill, skillId, 1);
                 }
-                else if (hud.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: false, out byte slotIndex, out ushort assignId))
+                else if (hud.Input.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: false, out byte slotIndex, out ushort assignId))
                 {
                     _ = session.TryEquipSkillSlot(slotIndex, assignId);
                 }
             }
             else if (input.RightClickPressed &&
-                     hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight) &&
-                     hud.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: true, out byte clearSlot, out ushort clearId))
+                     hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight) &&
+                     hud.Input.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: true, out byte clearSlot, out ushort clearId))
             {
                 _ = session.TryEquipSkillSlot(clearSlot, clearId);
             }
@@ -249,11 +249,11 @@ internal sealed class WorldModalInputRouter(
         {
             if (input.LeftClickPressed)
             {
-                if (!hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+                if (!hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
                 {
                     hudState.ShowPlayerModal = false;
                 }
-                else if (hud.TryHandleCraftingClick(mouseScreen, session, windowWidth, windowHeight, out ushort recId, out ushort recQty) &&
+                else if (hud.Input.TryHandleCraftingClick(mouseScreen, session, windowWidth, windowHeight, out ushort recId, out ushort recQty) &&
                          recId != 0 && recQty != 0)
                 {
                     _ = session.TryCraftRecipe(recId, recQty);
@@ -272,12 +272,12 @@ internal sealed class WorldModalInputRouter(
         }
 
         Vector2 mouseScreen = input.MouseScreenPosition;
-        if (hud.TryHitTestModalCloseButton(mouseScreen, windowWidth, windowHeight) ||
-            !hud.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+        if (hud.Input.TryHitTestModalCloseButton(mouseScreen, windowWidth, windowHeight) ||
+            !hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
         {
             hudState.ShowForgeModal = false;
         }
-        else if (hud.TryHandleForgeEnchantClick(mouseScreen, session, windowWidth, windowHeight, out EnchantRequest enchant))
+        else if (hud.Input.TryHandleForgeEnchantClick(mouseScreen, session, windowWidth, windowHeight, out EnchantRequest enchant))
         {
             // The rune circle spins while the server rolls the line (ADR-052); the result effect plays when it arrives.
             if (enchant.IsValid && session.TryEnchantItem(enchant.SlotIndex, enchant.Action, enchant.ScrollItemId, enchant.LineIndex))
@@ -285,7 +285,7 @@ internal sealed class WorldModalInputRouter(
                 hud.BeginEnchantPending();
             }
         }
-        else if (hud.TryHitTestForgeAnvilButton(mouseScreen, windowWidth, windowHeight))
+        else if (hud.Input.TryHitTestForgeAnvilButton(mouseScreen, windowWidth, windowHeight))
         {
             int targetGear = hud.ResolveForgeTargetSlot(session);
             if (targetGear >= 0 && !hud.ForgeVfx.IsActive &&
@@ -297,7 +297,7 @@ internal sealed class WorldModalInputRouter(
         }
         else
         {
-            _ = hud.TrySelectForgeGear(mouseScreen, session, windowWidth, windowHeight);
+            _ = hud.Input.TrySelectForgeGear(mouseScreen, session, windowWidth, windowHeight);
         }
     }
 

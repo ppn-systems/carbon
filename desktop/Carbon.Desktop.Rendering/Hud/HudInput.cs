@@ -1,0 +1,563 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Chat;
+using Carbon.Desktop.Rendering.Hud.Crafting;
+using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Desktop.Rendering.Hud.Minimap;
+using Carbon.Desktop.Rendering.Hud.Social;
+using Carbon.Desktop.Rendering.Hud.StatusEffects;
+using Carbon.Desktop.Rendering.Hud.Trade;
+using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Graphics.Batching.Common;
+
+namespace Carbon.Desktop.Rendering.Hud;
+
+/// <summary>
+/// The HUD's pointer and keyboard entry points: hit-tests, clicks, scrolls and text input over the same widget instances
+/// <see cref="HudOverlayRenderer"/> draws. Every method takes the mouse and the viewport in window pixels and maps them
+/// onto the UI-scale canvas itself, and answers only while the HUD (and, where it applies, the right window) is shown.
+/// Built by the renderer and reached through <see cref="HudOverlayRenderer.Input"/>.
+/// </summary>
+public sealed class HudInput
+{
+    private readonly HudUiState _state;
+    private readonly UiSettings _settings;
+    private readonly HudResourceSet _resources;
+    private readonly IVectorArtStore? _art;
+    private readonly WorldExplorationTracker _exploration;
+    private readonly HudModalRenderDispatch _modalDispatch;
+    private readonly MinimapRadarWidget _minimap;
+    private readonly WorldMapModalWidget _worldMap;
+    private readonly HotbarWidget _hotbar;
+    private readonly SkillBarWidget _skillBar;
+    private readonly InventoryModalWidget _bagModal;
+    private readonly CharacterSheetModalWidget _characterModal;
+    private readonly CraftingModalWidget _craftModal;
+    private readonly ClassSkillsModalWidget _skillsModal;
+    private readonly ForgeAnvilModalWidget _forgeModal;
+    private readonly SettingsModalWidget _settingsModal;
+    private readonly BuildPaletteWidget _buildPalette;
+    private readonly StatusEffectStripWidget _statusStrip;
+    private readonly ChatPanelWidget _chat;
+    private readonly SocialPanelWidget _social;
+
+    internal HudInput(
+        HudUiState state,
+        UiSettings settings,
+        HudResourceSet resources,
+        IVectorArtStore? art,
+        WorldExplorationTracker exploration,
+        HudModalRenderDispatch modalDispatch,
+        MinimapRadarWidget minimap,
+        WorldMapModalWidget worldMap,
+        HotbarWidget hotbar,
+        SkillBarWidget skillBar,
+        InventoryModalWidget bagModal,
+        CharacterSheetModalWidget characterModal,
+        CraftingModalWidget craftModal,
+        ClassSkillsModalWidget skillsModal,
+        ForgeAnvilModalWidget forgeModal,
+        SettingsModalWidget settingsModal,
+        BuildPaletteWidget buildPalette,
+        StatusEffectStripWidget statusStrip,
+        ChatPanelWidget chat,
+        SocialPanelWidget social)
+    {
+        _state = state;
+        _settings = settings;
+        _resources = resources;
+        _art = art;
+        _exploration = exploration;
+        _modalDispatch = modalDispatch;
+        _minimap = minimap;
+        _worldMap = worldMap;
+        _hotbar = hotbar;
+        _skillBar = skillBar;
+        _bagModal = bagModal;
+        _characterModal = characterModal;
+        _craftModal = craftModal;
+        _skillsModal = skillsModal;
+        _forgeModal = forgeModal;
+        _settingsModal = settingsModal;
+        _buildPalette = buildPalette;
+        _statusStrip = statusStrip;
+        _chat = chat;
+        _social = social;
+    }
+
+    private bool IsBuildPaletteVisible => _state.BuildPalette.IsOpen && !_state.HasActiveModal;
+
+    /// <summary>Returns the death screen's Return to Spawn button rectangle (ADR-031), in window pixels.</summary>
+    public RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight) =>
+        this.MapCanvasRectToWindow(DeathScreenWidget.GetRespawnButtonRect, viewportWidth, viewportHeight);
+
+    /// <summary>Returns the death screen's in-place 1-Diamond revive button rectangle, in window pixels.</summary>
+    public RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight) =>
+        this.MapCanvasRectToWindow(DeathScreenWidget.GetReviveInPlaceButtonRect, viewportWidth, viewportHeight);
+
+    private RectangleF MapCanvasRectToWindow(Func<int, int, RectangleF> rectProvider, int viewportWidth, int viewportHeight)
+    {
+        (_, viewportWidth, viewportHeight) = this.ToCanvas(Vector2.Zero, viewportWidth, viewportHeight);
+        RectangleF canvas = rectProvider(viewportWidth, viewportHeight);
+        float scale = _resources.UiScale.Scale;
+        return new RectangleF(canvas.X * scale, canvas.Y * scale, canvas.Width * scale, canvas.Height * scale);
+    }
+
+    /// <summary>Returns whether <paramref name="mousePos"/> clicks on the visible radar minimap.</summary>
+    public bool TryHitTestMinimap(Vector2 mousePos, int viewportWidth)
+    {
+        (mousePos, viewportWidth) = this.ToCanvas(mousePos, viewportWidth);
+        return _state.IsVisible && _settings.ShowMinimap && !_state.HasActiveModal && MinimapRadarWidget.ContainsPoint(mousePos, viewportWidth, _minimap.ColumnInset);
+    }
+
+    /// <summary>Handles a left click on the chat panel; returns whether the panel used it (ADR-058).</summary>
+    public bool HandleChatClick(IChatSession session, Vector2 mouseWindowPos, int windowWidth, int windowHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null)
+    {
+        if (!_state.IsVisible || _state.HasActiveModal)
+        {
+            return false;
+        }
+
+        (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos, windowWidth, windowHeight);
+        return _chat.HandleClick(session, mouse, width, height, social, trade);
+    }
+
+    /// <summary>Handles a left click on the Social panel (ADR-060).</summary>
+    /// <param name="social">Friends and guilds.</param>
+    /// <param name="mouseWindowPos">Mouse in window pixels.</param>
+    /// <param name="windowWidth">Window width.</param>
+    /// <param name="windowHeight">Window height.</param>
+    /// <returns><see langword="true"/> when the click was used.</returns>
+    public bool HandleSocialClick(ISocialSession social, Vector2 mouseWindowPos, int windowWidth, int windowHeight)
+    {
+        ArgumentNullException.ThrowIfNull(social);
+        if (!_state.IsVisible || _state.HasActiveModal)
+        {
+            return false;
+        }
+
+        (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos, windowWidth, windowHeight);
+        return _social.HandleClick(social, _state.Chat, mouse, width, height);
+    }
+
+    /// <summary>Scrolls the Social panel's list when the wheel turns over it (ADR-060).</summary>
+    public bool HandleSocialScroll(int slotDelta, Vector2 mouseWindowPos, int windowWidth, int windowHeight)
+    {
+        if (!_state.IsVisible || _state.HasActiveModal)
+        {
+            return false;
+        }
+
+        (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos, windowWidth, windowHeight);
+        return _social.HandleScroll(slotDelta, mouse, width, height);
+    }
+
+    /// <summary>Scrolls the chat log when the wheel turns over it; returns whether it did (ADR-058).</summary>
+    public bool HandleChatScroll(int slotDelta, Vector2 mouseWindowPos, int windowWidth, int windowHeight)
+    {
+        if (!_state.IsVisible || _state.HasActiveModal)
+        {
+            return false;
+        }
+
+        (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos, windowWidth, windowHeight);
+        return _chat.HandleScroll(slotDelta, mouse, width, height);
+    }
+
+    /// <summary>Handles clicking the active HUD navigation banner: <c>[X]</c> stops navigation; the banner body centers the World Map on the target.</summary>
+    public bool TryHandleMinimapNavigationBannerClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth) = this.ToCanvas(mousePos, viewportWidth);
+        if (!_state.IsVisible || _state.HasActiveModal || !_exploration.Archive.TryGetActiveTarget(out MapNavigationTarget target))
+        {
+            return false;
+        }
+
+        if (MinimapRadarWidget.GetNavigationCloseRect(viewportWidth, _settings.ShowMinimap).Contains(mousePos))
+        {
+            _exploration.Archive.ClearActiveNavigation();
+            return true;
+        }
+
+        if (MinimapRadarWidget.GetNavigationBannerRect(viewportWidth, _settings.ShowMinimap).Contains(mousePos))
+        {
+            this.OpenWorldMapModal(world);
+            _state.WorldMap.CenterOnTile(target.TileX, target.TileY);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Opens the expanded World Map modal centered on the local player.</summary>
+    public void OpenWorldMapModal(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        _state.CloseAllModals();
+        _exploration.Archive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
+        if (world.IsReady)
+        {
+            _exploration.Archive.RecordAroundPlayer(world.ChunkWorld, _art, world.LocalPlayerInterpolatedPosition, 0f);
+            float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
+            Vector2 pt = world.LocalPlayerInterpolatedPosition / tileSize;
+            _state.WorldMap.CenterOnTile(pt.X, pt.Y);
+        }
+
+        _state.ShowWorldMapModal = true;
+    }
+
+    /// <summary>Processes mouse clicks and drag-panning inside the World Map modal.</summary>
+    public bool HandleWorldMapInput(
+        IWorldReadModel world,
+        Vector2 mousePos,
+        bool leftClickPressed,
+        bool leftMouseDown,
+        bool rightClickPressed,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (!_state.IsVisible || !_state.ShowWorldMapModal || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        if (!_worldMap.HandleInput(mousePos, leftClickPressed, leftMouseDown, rightClickPressed, _state.WorldMap, _exploration.Archive, world, viewportWidth, viewportHeight))
+        {
+            _state.ShowWorldMapModal = false;
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Handles scroll-wheel zooming or pin-list scrolling inside the World Map modal.</summary>
+    public bool HandleWorldMapScroll(int delta, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        if (!_state.IsVisible || !_state.ShowWorldMapModal || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return WorldMapModalWidget.HandleScrollWheel(delta, mousePos, _state.WorldMap, _exploration.Archive, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Appends a typed character to the World Map pin-name editor.</summary>
+    public bool AppendWorldMapPinChar(char ch)
+    {
+        if (!_state.IsWorldMapInputCapturingText || !_state.WorldMap.AppendChar(ch))
+        {
+            return false;
+        }
+
+        WorldMapModalWidget.SyncDraftNameLive(_state.WorldMap, _exploration.Archive);
+        return true;
+    }
+
+    /// <summary>Removes one character from the World Map pin-name editor.</summary>
+    public bool BackspaceWorldMapPinName()
+    {
+        if (!_state.IsWorldMapInputCapturingText || !_state.WorldMap.Backspace())
+        {
+            return false;
+        }
+
+        WorldMapModalWidget.SyncDraftNameLive(_state.WorldMap, _exploration.Archive);
+        return true;
+    }
+
+    /// <summary>Commits the active World Map pin name draft and leaves text focus.</summary>
+    public void ConfirmWorldMapPinName()
+    {
+        WorldMapModalWidget.CommitOrRevertDraftName(_state.WorldMap, _exploration.Archive);
+        _state.WorldMap.IsEditingPinName = false;
+    }
+
+    /// <summary>Zooms the minimap when the cursor is over it; returns whether the wheel was consumed.</summary>
+    /// <param name="mousePos">Cursor position.</param>
+    /// <param name="steps">Positive to zoom in.</param>
+    /// <param name="viewportWidth">Viewport width.</param>
+    public bool TryZoomMinimap(Vector2 mousePos, int steps, int viewportWidth)
+    {
+        (mousePos, viewportWidth) = this.ToCanvas(mousePos, viewportWidth);
+        return _state.IsVisible && _settings.ShowMinimap && !_state.HasActiveModal && _minimap.TryZoom(mousePos, steps, viewportWidth);
+    }
+
+    /// <summary>Scrolls the Crafting Workshop recipe list up or down.</summary>
+    public void ScrollCrafting(int delta) => _craftModal.Scroll(delta);
+
+    /// <summary>Scrolls the Blacksmith Forge Anvil gear list up or down.</summary>
+    public void ScrollForge(int delta) => _forgeModal.Scroll(delta);
+
+    /// <summary>Scrolls the active trader's stock list up or down.</summary>
+    public void ScrollTradeStock(int delta, int totalItems)
+    {
+        int maxScroll = Math.Max(0, totalItems - TradeModalWidget.MaxStockRows);
+        _state.TradeStockScrollOffset = Math.Clamp(_state.TradeStockScrollOffset + delta, 0, maxScroll);
+    }
+
+    /// <summary>Hit-tests screen-space pointer coordinates against the 9 hotbar slots.</summary>
+    public bool TryHitTestHotbar(Vector2 mousePos, int viewportWidth, int viewportHeight, out byte slotIndex)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        slotIndex = 0;
+        return _state.IsVisible && !this.IsBuildPaletteVisible && viewportWidth > 0 && viewportHeight > 0 &&
+            _hotbar.TryHitTestHotbar(mousePos, viewportWidth, viewportHeight, out slotIndex);
+    }
+
+    /// <summary>Returns whether <paramref name="mousePos"/> lies inside the open Architect Build Palette.</summary>
+    public bool IsOverBuildPalette(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && !_state.HasActiveModal &&
+            _buildPalette.ContainsPoint(mousePos, _state.BuildPalette, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests and applies clicks inside the Architect Build Palette.</summary>
+    public bool TryHandleBuildPaletteClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && !_state.HasActiveModal &&
+            _buildPalette.TryHandleClick(mousePos, world, _state.BuildPalette, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests clicks inside the Crafting window.</summary>
+    public bool TryHandleCraftingClick(
+        Vector2 mousePos,
+        IWorldReadModel world,
+        int viewportWidth,
+        int viewportHeight,
+        out ushort craftRecipeId,
+        out ushort craftQuantity)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        craftRecipeId = 0;
+        craftQuantity = 0;
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Crafting && viewportWidth > 0 && viewportHeight > 0 &&
+            _craftModal.TryHandleClick(mousePos, world, viewportWidth, viewportHeight, out craftRecipeId, out craftQuantity);
+    }
+
+    /// <summary>Steps back inside the Pause/Options hierarchy on Escape; returns false when the root menu should close.</summary>
+    public bool HandleSettingsEscape() => _settingsModal.HandleEscape();
+
+    /// <summary>Hit-tests clicks inside the System Settings &amp; Controls modal.</summary>
+    public SettingsModalAction HandleSettingsClick(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        SettingsModalAction action = _state.IsVisible && _state.ShowSettingsModal && viewportWidth > 0 && viewportHeight > 0
+            ? _settingsModal.HandleClick(mousePos, _settings, viewportWidth, viewportHeight)
+            : SettingsModalAction.None;
+        _resources.UiScale.Choice = _settings.UiScaleChoice; // a new UI scale applies at once, in the world and back in the menus
+        return action;
+    }
+
+    /// <summary>Hit-tests unlock/rank-up buttons inside the Class Skills tab.</summary>
+    public bool TryHitTestSkillUpgrade(
+        IWorldReadModel world,
+        Vector2 mousePos,
+        int viewportWidth,
+        int viewportHeight,
+        out ushort skillId)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        skillId = 0;
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Skills && viewportWidth > 0 && viewportHeight > 0 &&
+            _skillsModal.TryHitTestUpgradeButton(world, mousePos, viewportWidth, viewportHeight, out skillId);
+    }
+
+    /// <summary>Handles skill selection or active bar slot assignment inside the Skills modal (ADR-048).</summary>
+    public bool TryHandleSkillBarAssignment(
+        IWorldReadModel world,
+        Vector2 mousePos,
+        int viewportWidth,
+        int viewportHeight,
+        bool isRightClick,
+        out byte slotIndex,
+        out ushort skillId)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        slotIndex = 0;
+        skillId = 0;
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Skills && viewportWidth > 0 && viewportHeight > 0 &&
+            _skillsModal.TryHandleBarAssignmentClick(world, mousePos, viewportWidth, viewportHeight, isRightClick, out slotIndex, out skillId);
+    }
+
+    /// <summary>Hit-tests the header <c>Back to Inventory</c> button inside the Character Info modal.</summary>
+    public bool TryHitTestCharacterBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
+            _characterModal.TryHitTestBackToInventoryButton(mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests the header <c>Back to Inventory</c> button inside the Class Skills modal.</summary>
+    public bool TryHitTestSkillsBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Skills && viewportWidth > 0 && viewportHeight > 0 &&
+            _skillsModal.TryHitTestBackToInventoryButton(mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests <c>+</c> attribute allocation buttons inside the Character Info tab.</summary>
+    public bool TryHitTestCharacterStatPlus(Vector2 mousePos, int viewportWidth, int viewportHeight, out PrimaryAttributeId attribute)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        attribute = PrimaryAttributeId.Vitality;
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
+            _characterModal.TryHitTestStatPlusButton(mousePos, viewportWidth, viewportHeight, out attribute);
+    }
+
+    /// <summary>Returns whether <paramref name="mousePos"/> hits the close button of whichever modal is open.</summary>
+    public bool TryHitTestModalCloseButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        if (!_state.IsVisible || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        return _modalDispatch.TryHitTestCloseButton(_state, mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Returns whether <paramref name="mousePos"/> falls inside the currently open modal window (including top tabs).</summary>
+    public bool IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        if (!_state.IsVisible || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        return _modalDispatch.IsPointInActiveModal(_state, mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests screen-space coordinates against the 5-slot active skill bar above vitals.</summary>
+    public bool TryHitTestSkill(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        skillId = 0;
+        return _state.IsVisible && viewportWidth > 0 && viewportHeight > 0 &&
+            this.PrepareSkillBar(viewportWidth) &&
+            _skillBar.TryHitTestSkill(world, mousePos, viewportWidth, viewportHeight, out skillId, hideBar: this.IsBuildPaletteVisible);
+    }
+
+    /// <summary>Hit-tests the inventory dialog's buttons.</summary>
+    public InventoryDialogButton HitTestInventoryDialog(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _bagModal.HitTestDialog(mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests the inventory's Potentials popup button.</summary>
+    public bool TryHitTestInventoryCharacterDetailsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Inventory &&
+            _bagModal.TryHitTestCharacterDetailsButton(mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests the inventory's Skills popup button.</summary>
+    public bool TryHitTestInventorySkillsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Inventory &&
+            _bagModal.TryHitTestSkillsButton(mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests screen-space coordinates against any of the 42 slots in the Inventory tab.</summary>
+    public bool TryHitTestInventorySlot(Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort slotIndex)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        slotIndex = 0;
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Inventory && viewportWidth > 0 && viewportHeight > 0 &&
+            _bagModal.TryHitTestSlot(mousePos, viewportWidth, viewportHeight, out slotIndex);
+    }
+
+    /// <summary>Hit-tests gear row selection inside the Blacksmith Forge Anvil modal.</summary>
+    public bool TrySelectForgeGear(Vector2 mousePos, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
+            _forgeModal.TrySelectGearAt(mousePos, world, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Returns whether <paramref name="mousePos"/> hits the Forge Enhance action button inside the Forge Anvil modal.</summary>
+    public bool TryHitTestForgeAnvilButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
+            _forgeModal.TryHitTestForgeButton(mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>
+    /// Routes a click to the forge window's Enchant tab (ADR-052). Returns whether it was consumed; <paramref name="request"/>
+    /// is the action to send when the player pressed the action button on a valid action.
+    /// </summary>
+    public bool TryHandleForgeEnchantClick(Vector2 mousePos, IWorldReadModel world, int viewportWidth, int viewportHeight, out EnchantRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        request = default;
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
+            _forgeModal.TryHandleEnchantClick(mousePos, world, viewportWidth, viewportHeight, out request);
+    }
+
+    /// <summary>Gets a value indicating whether the status effect details panel is open (ADR-029).</summary>
+    public bool IsStatusEffectDetailsOpen => _statusStrip.IsPanelOpen;
+
+    /// <summary>
+    /// Routes a left click to the top-right status strip: an icon opens its details, and any click closes an open panel.
+    /// </summary>
+    /// <returns>Whether the strip consumed the click.</returns>
+    public bool TryHandleStatusStripClick(IWorldReadModel world, Vector2 mouseScreenPos, int viewportWidth)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mouseScreenPos, viewportWidth) = this.ToCanvas(mouseScreenPos, viewportWidth);
+        _statusStrip.ShowMinimap = _settings.ShowMinimap;
+        return _statusStrip.HandleClick(mouseScreenPos, world.LocalStatusEffects, viewportWidth);
+    }
+
+    /// <summary>Gets whether <paramref name="mouseScreenPos"/> is over a status icon or the open details panel.</summary>
+    public bool IsOverStatusStrip(IWorldReadModel world, Vector2 mouseScreenPos, int viewportWidth)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mouseScreenPos, viewportWidth) = this.ToCanvas(mouseScreenPos, viewportWidth);
+        _statusStrip.ShowMinimap = _settings.ShowMinimap;
+        return _statusStrip.IsOver(mouseScreenPos, world.LocalStatusEffects, viewportWidth);
+    }
+
+    /// <summary>Closes the status effect details panel; returns whether it was open (Esc).</summary>
+    public bool CloseStatusEffectDetails() => _statusStrip.Close();
+
+    /// <summary>Maps a window-pixel point and window size onto the UI-scale canvas.</summary>
+    private (Vector2 Point, int Width, int Height) ToCanvas(Vector2 windowPoint, int windowWidth, int windowHeight) =>
+        _resources.ToCanvas(windowPoint, windowWidth, windowHeight);
+
+    /// <summary>Maps a window-pixel point and window width onto the canvas, with the window height last seen (width-only callers).</summary>
+    private (Vector2 Point, int Width) ToCanvas(Vector2 windowPoint, int windowWidth) =>
+        _resources.ToCanvas(windowPoint, windowWidth);
+
+    /// <summary>Keeps the skill bar under the minimap/clock column and the status strip (<see cref="HudLayout"/>); always returns <see langword="true"/>.</summary>
+    private bool PrepareSkillBar(int viewportWidth)
+    {
+        _skillBar.MinTop = HudLayout.GetSkillBarMinTop(viewportWidth, _settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset);
+        return true;
+    }
+}

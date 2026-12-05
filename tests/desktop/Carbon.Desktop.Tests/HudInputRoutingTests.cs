@@ -37,11 +37,11 @@ public sealed class HudInputRoutingTests : IDisposable
     [Fact]
     public void TryHitTestHotbar_HiddenHud_HitsNothing()
     {
-        List<Vector2> hits = Hits(p => _hud.TryHitTestHotbar(p, Width, Height, out _));
+        List<Vector2> hits = Hits(p => _hud.Input.TryHitTestHotbar(p, Width, Height, out _));
         hits.Should().NotBeEmpty("the hotbar is on screen");
 
         _state.IsVisible = false;
-        hits.FindAll(p => _hud.TryHitTestHotbar(p, Width, Height, out _)).Should().BeEmpty();
+        hits.FindAll(p => _hud.Input.TryHitTestHotbar(p, Width, Height, out _)).Should().BeEmpty();
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class HudInputRoutingTests : IDisposable
         List<byte> slots = new();
         foreach (Vector2 p in Grid())
         {
-            if (_hud.TryHitTestHotbar(p, Width, Height, out byte slot) && !slots.Contains(slot))
+            if (_hud.Input.TryHitTestHotbar(p, Width, Height, out byte slot) && !slots.Contains(slot))
             {
                 slots.Add(slot);
             }
@@ -62,14 +62,14 @@ public sealed class HudInputRoutingTests : IDisposable
     [Fact]
     public void TryHitTestMinimap_ModalOpenOrHidden_HitsNothing()
     {
-        List<Vector2> hits = Hits(p => _hud.TryHitTestMinimap(p, Width));
+        List<Vector2> hits = Hits(p => _hud.Input.TryHitTestMinimap(p, Width));
         hits.Should().NotBeEmpty("the minimap is on screen");
 
         _state.ShowForgeModal = true;
-        hits.FindAll(p => _hud.TryHitTestMinimap(p, Width)).Should().BeEmpty("a modal covers the HUD");
+        hits.FindAll(p => _hud.Input.TryHitTestMinimap(p, Width)).Should().BeEmpty("a modal covers the HUD");
         _state.ShowForgeModal = false;
         _state.IsVisible = false;
-        hits.FindAll(p => _hud.TryHitTestMinimap(p, Width)).Should().BeEmpty();
+        hits.FindAll(p => _hud.Input.TryHitTestMinimap(p, Width)).Should().BeEmpty();
     }
 
     [Fact]
@@ -77,39 +77,39 @@ public sealed class HudInputRoutingTests : IDisposable
     {
         _state.ShowPlayerModal = true;
         _state.ActivePlayerTab = PlayerModalTab.Inventory;
-        List<Vector2> hits = Hits(p => _hud.TryHitTestInventorySlot(p, Width, Height, out _));
+        List<Vector2> hits = Hits(p => _hud.Input.TryHitTestInventorySlot(p, Width, Height, out _));
         hits.Should().NotBeEmpty();
 
         _state.ActivePlayerTab = PlayerModalTab.Character;
-        hits.FindAll(p => _hud.TryHitTestInventorySlot(p, Width, Height, out _)).Should().BeEmpty();
+        hits.FindAll(p => _hud.Input.TryHitTestInventorySlot(p, Width, Height, out _)).Should().BeEmpty();
         _state.ActivePlayerTab = PlayerModalTab.Inventory;
         _state.IsVisible = false;
-        hits.FindAll(p => _hud.TryHitTestInventorySlot(p, Width, Height, out _)).Should().BeEmpty();
+        hits.FindAll(p => _hud.Input.TryHitTestInventorySlot(p, Width, Height, out _)).Should().BeEmpty();
     }
 
     [Fact]
     public void TryHitTestForgeAnvilButton_OnlyWhileTheForgeIsOpen()
     {
         _state.ShowForgeModal = true;
-        List<Vector2> hits = Hits(p => _hud.TryHitTestForgeAnvilButton(p, Width, Height));
+        List<Vector2> hits = Hits(p => _hud.Input.TryHitTestForgeAnvilButton(p, Width, Height));
         hits.Should().NotBeEmpty();
 
         _state.ShowForgeModal = false;
-        hits.FindAll(p => _hud.TryHitTestForgeAnvilButton(p, Width, Height)).Should().BeEmpty();
+        hits.FindAll(p => _hud.Input.TryHitTestForgeAnvilButton(p, Width, Height)).Should().BeEmpty();
     }
 
     [Fact]
     public void ModalHitTests_HiddenHud_HitNothing()
     {
         _state.ShowForgeModal = true;
-        List<Vector2> close = Hits(p => _hud.TryHitTestModalCloseButton(p, Width, Height));
-        List<Vector2> inside = Hits(p => _hud.IsPointInActiveModal(p, Width, Height));
+        List<Vector2> close = Hits(p => _hud.Input.TryHitTestModalCloseButton(p, Width, Height));
+        List<Vector2> inside = Hits(p => _hud.Input.IsPointInActiveModal(p, Width, Height));
         close.Should().NotBeEmpty();
         inside.Should().NotBeEmpty();
 
         _state.IsVisible = false;
-        close.FindAll(p => _hud.TryHitTestModalCloseButton(p, Width, Height)).Should().BeEmpty();
-        inside.FindAll(p => _hud.IsPointInActiveModal(p, Width, Height)).Should().BeEmpty();
+        close.FindAll(p => _hud.Input.TryHitTestModalCloseButton(p, Width, Height)).Should().BeEmpty();
+        inside.FindAll(p => _hud.Input.IsPointInActiveModal(p, Width, Height)).Should().BeEmpty();
     }
 
     [Fact]
@@ -118,8 +118,8 @@ public sealed class HudInputRoutingTests : IDisposable
         _state.ShowPlayerModal = true;
         foreach (Vector2 p in Grid())
         {
-            _hud.TryHitTestInventorySlot(p * 2f, Width * 2, Height * 2, out ushort large).Should().Be(
-                _hud.TryHitTestInventorySlot(p, Width, Height, out ushort small), $"slot hit at {p}");
+            _hud.Input.TryHitTestInventorySlot(p * 2f, Width * 2, Height * 2, out ushort large).Should().Be(
+                _hud.Input.TryHitTestInventorySlot(p, Width, Height, out ushort small), $"slot hit at {p}");
             large.Should().Be(small);
         }
     }

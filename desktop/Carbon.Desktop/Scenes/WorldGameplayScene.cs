@@ -607,7 +607,7 @@ public sealed class WorldGameplayScene : GameScene
     {
         if (_hudState.IsWorldMapInputCapturingText)
         {
-            _ = _hudRenderer?.AppendWorldMapPinChar(ch);
+            _ = _hudRenderer?.Input.AppendWorldMapPinChar(ch);
         }
         else if (_hudState.Chat.IsTyping)
         {
@@ -627,8 +627,8 @@ public sealed class WorldGameplayScene : GameScene
         _hudRenderer!.UpdateChat(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight);
         _hudRenderer.UpdateSocial(_session.Social, _session.ActiveCharacterName, dt, input.MouseScreenPosition, windowWidth, windowHeight);
         bool usedClick = input.LeftClickPressed &&
-            (_hudRenderer.HandleSocialClick(_session.Social, input.MouseScreenPosition, windowWidth, windowHeight) ||
-             _hudRenderer.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _session.Social, _session.PlayerTrade));
+            (_hudRenderer.Input.HandleSocialClick(_session.Social, input.MouseScreenPosition, windowWidth, windowHeight) ||
+             _hudRenderer.Input.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _session.Social, _session.PlayerTrade));
         if (chat.IsTyping)
         {
             if (input.ConfirmPressed)

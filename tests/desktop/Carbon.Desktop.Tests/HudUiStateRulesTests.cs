@@ -218,18 +218,18 @@ public sealed class HudUiStateRulesTests : IDisposable
     {
         Vector2 overMap = PointOverMinimap();
         _hud.Settings.ShowMinimap = true;
-        _hud.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeTrue();
+        _hud.Input.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeTrue();
 
         _state.ShowForgeModal = true;
-        _hud.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a window takes the wheel");
+        _hud.Input.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a window takes the wheel");
         _state.ShowForgeModal = false;
 
         _state.IsVisible = false;
-        _hud.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden HUD takes nothing");
+        _hud.Input.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden HUD takes nothing");
         _state.IsVisible = true;
 
         _hud.Settings.ShowMinimap = false;
-        _hud.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden minimap takes nothing");
+        _hud.Input.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden minimap takes nothing");
     }
 
     [Fact]
