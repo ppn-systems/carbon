@@ -127,6 +127,12 @@ public static class UiPalette
     /// <summary>Faint lower bevel line of an empty socket.</summary>
     public static readonly ColorRgba SocketBevelLight = new(150, 164, 186, 40);
 
+    /// <summary>Border of an empty bag socket: quieter than a filled one so the grid does not read as a heavy mesh.</summary>
+    public static readonly ColorRgba SocketEmptyBorder = new(50, 58, 72, 180);
+
+    /// <summary>Silhouette of an empty equipment socket (helmet, chest, legs, boots).</summary>
+    public static readonly ColorRgba SocketSilhouette = new(100, 112, 132, 150);
+
     /// <summary>Muted slot key hint (hotbar 1..9).</summary>
     public static readonly ColorRgba KeyHintText = new(176, 186, 202, 210);
 

@@ -129,7 +129,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
                 ? UiPalette.BorderActive
                 : underLevel ? UiPalette.DangerBorder : rarity != ItemRarity.Common
                     ? ItemRarityColors.GetBorder(rarity)
-                    : (hovered || isEquip ? UiPalette.BorderOuter : UiPalette.BorderSubtle);
+                    : (hovered || isEquip ? UiPalette.BorderOuter : slots[s].IsEmpty ? UiPalette.SocketEmptyBorder : UiPalette.BorderSubtle);
             skin.DrawSlot(spriteBatch, in rect, fill, border);
         }
 
@@ -265,7 +265,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
                     ColorRgba dCol = DurabilityBarStyle.GetFill(world.Items.Rules.Repair, item.Durability, effMax);
                     float barW = rect.Width - (barInset * 2f);
                     float barY = rect.Bottom - barH - MathF.Round(3f * s);
-                    batch.FillRectangle(new RectangleF(rect.X + barInset, barY, barW, barH), new ColorRgba(8, 10, 14, 240));
+                    batch.FillRectangle(new RectangleF(rect.X + barInset, barY, barW, barH), UiPalette.BarRim);
                     batch.FillRectangle(new RectangleF(rect.X + barInset, barY, MathF.Max(2f, barW * frac), barH), dCol);
                 }
             }
@@ -625,7 +625,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         float cx = rect.X + (rect.Width * 0.5f);
         float cy = rect.Y + (rect.Height * 0.5f);
         float u = rect.Width / 46f;
-        ColorRgba ghost = new(76, 86, 102, 115);
+        ColorRgba ghost = UiPalette.SocketSilhouette;
 
         if (armorIndex is < 0 or >= 4)
         {

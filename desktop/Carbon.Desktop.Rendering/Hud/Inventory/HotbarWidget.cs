@@ -39,7 +39,7 @@ internal sealed class HotbarWidget
     internal const float IconCenterShare = 0.46f;
 
     /// <summary>Thickness of the wear (durability) bar, which runs along the slot's bottom edge below the icon.</summary>
-    internal const float WearBarHeight = 2f;
+    internal const float WearBarHeight = 3f;
 
     private const float WearBarInset = 8f;
     private const float WearBarBottomMargin = 2f;
@@ -201,7 +201,7 @@ internal sealed class HotbarWidget
                     float frac = Math.Clamp(item.Durability / effMaxDur, 0f, 1f);
                     ColorRgba durColor = DurabilityBarStyle.GetFill(inventory.Items.Rules.Repair, item.Durability, effMaxDur);
                     RectangleF bar = DurabilityBarRect(sx, sy);
-                    batch.FillRectangle(in bar, new ColorRgba(8, 10, 14, 240));
+                    batch.FillRectangle(in bar, UiPalette.BarRim);
                     batch.FillRectangle(new RectangleF(bar.X, bar.Y, MathF.Max(1f, MathF.Round(bar.Width * frac)), bar.Height), durColor);
                 }
             }
