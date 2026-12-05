@@ -136,6 +136,9 @@ public static class UiPalette
     /// <summary>Muted slot key hint (hotbar 1..9).</summary>
     public static readonly ColorRgba KeyHintText = new(176, 186, 202, 210);
 
+    /// <summary>Mana cost text on skill slots.</summary>
+    public static readonly ColorRgba ManaText = new(125, 211, 252, 235);
+
     /// <summary>Diamond (premium currency) text accent.</summary>
     public static readonly ColorRgba DiamondText = new(103, 232, 249, 255);
 

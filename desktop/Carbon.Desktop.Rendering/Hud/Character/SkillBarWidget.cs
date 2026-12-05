@@ -281,7 +281,7 @@ internal sealed class SkillBarWidget
                     fonts.NumericCaption,
                     mpSpan,
                     new Vector2(sx + SlotSize - mpW - 2.5f, sy + SlotSize - 15f),
-                    new ColorRgba(125, 211, 252, 235),
+                    UiPalette.ManaText,
                     black,
                     1,
                     1f);
