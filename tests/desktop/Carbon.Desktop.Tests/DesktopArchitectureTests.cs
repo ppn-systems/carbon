@@ -49,7 +49,7 @@ public sealed class DesktopArchitectureTests
         ];
         foreach (Assembly assembly in renamedAssemblies)
         {
-            Type[] types = [.. assembly.GetTypes().Where(static t => !t.Name.StartsWith('<'))];
+            Type[] types = [.. assembly.GetTypes().Where(static t => !t.Name.StartsWith('<') && !IsCoverageInstrumentation(t))];
             types.Select(static t => t.Name)
                 .Should().NotContain(
                     name => name.Contains("Nalix", StringComparison.Ordinal) || name.Contains("Client", StringComparison.Ordinal),
@@ -79,7 +79,7 @@ public sealed class DesktopArchitectureTests
         string? artRoot = VectorArtValidator.TryFindArtRootDirectory();
         string repoRoot = DesktopTestPaths.FindRepoRoot(artRoot!);
 
-        Type[] abstractionTypes = [.. typeof(IWorldSession).Assembly.GetTypes().Where(static t => !t.Name.StartsWith('<'))];
+        Type[] abstractionTypes = [.. typeof(IWorldSession).Assembly.GetTypes().Where(static t => !t.Name.StartsWith('<') && !IsCoverageInstrumentation(t))];
         abstractionTypes.Select(static t => t.Namespace ?? string.Empty)
             .Should().AllSatisfy(ns => ns.Should().StartWith("Carbon.Desktop.Abstractions."));
         Directory.GetFiles(Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Abstractions"), "*.cs", SearchOption.TopDirectoryOnly)
@@ -119,4 +119,8 @@ public sealed class DesktopArchitectureTests
         craftWidgetSource.Should().NotContain("CanCraftFromSpan", "crafting eligibility logic belongs in PlayerInventoryLayout");
         craftWidgetSource.Should().NotContain("CountBagItem", "bag counting logic belongs in PlayerInventoryLayout");
     }
+
+    // Coverlet (CI "XPlat Code Coverage") injects Coverlet.Core.Instrumentation.Tracker.* types into instrumented assemblies.
+    private static bool IsCoverageInstrumentation(Type type) =>
+        type.Namespace?.StartsWith("Coverlet.", StringComparison.Ordinal) == true;
 }
