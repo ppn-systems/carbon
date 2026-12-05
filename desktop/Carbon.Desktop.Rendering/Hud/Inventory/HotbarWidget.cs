@@ -150,7 +150,7 @@ internal sealed class HotbarWidget
         float xpY = hideHotbarSlots
             ? viewportHeight - BuildPaletteWidget.DockedTopFromBottom - 13f
             : hotbarY - 15f;
-        float barsY = xpY - 24f;
+        float barsY = xpY - VitalsClusterWidget.RowHeight;
 
         VitalsClusterWidget.DrawGeometry(batch, combat, feedback, startX, TotalWidth, barsY, xpY);
         if (hideHotbarSlots)
@@ -175,6 +175,7 @@ internal sealed class HotbarWidget
             }
 
             ItemSlot item = slots[i];
+            DrawSlotState(batch, sx, sy, active, item.IsEmpty);
             if (!item.IsEmpty)
             {
                 RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);
@@ -223,6 +224,27 @@ internal sealed class HotbarWidget
         return hoveredSlot;
     }
 
+    /// <summary>
+    /// The selected slot gets a 2-unit brass ring and a warm wash so it reads at a glance; an empty slot a faint inner
+    /// bevel so it reads as a socket rather than a hole.
+    /// </summary>
+    private static void DrawSlotState(GeometryBatch batch, float sx, float sy, bool active, bool empty)
+    {
+        RectangleF slot = new(sx, sy, SlotSize, SlotSize);
+        if (active)
+        {
+            batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), UiPalette.SelectedSlotWash);
+            batch.DrawRectangle(new RectangleF(sx - 1f, sy - 1f, SlotSize + 2f, SlotSize + 2f), UiPalette.BorderActive, 2f);
+            return;
+        }
+
+        if (empty)
+        {
+            batch.FillRectangle(new RectangleF(slot.X + 3f, slot.Y + 3f, slot.Width - 6f, 1f), UiPalette.BarShade);
+            batch.FillRectangle(new RectangleF(slot.X + 3f, slot.Bottom - 4f, slot.Width - 6f, 1f), UiPalette.SocketBevelLight);
+        }
+    }
+
     public void DrawText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
@@ -240,7 +262,7 @@ internal sealed class HotbarWidget
         float xpY = hideHotbarSlots
             ? viewportHeight - BuildPaletteWidget.DockedTopFromBottom - 13f
             : hotbarY - 15f;
-        float barsY = xpY - 24f;
+        float barsY = xpY - VitalsClusterWidget.RowHeight;
         ColorRgba black = UiPalette.TextOutline;
 
         _vitals.DrawText(spriteBatch, numericFont, combat, startX, TotalWidth, barsY);
@@ -261,6 +283,8 @@ internal sealed class HotbarWidget
 
             ItemSlot item = slots[i];
             RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);
+            Span<char> key = [(char)('1' + i)];
+            spriteBatch.DrawOutlinedString(numericFont, key, new Vector2(sx + UiMetrics.Space1, sy + 2f), active ? UiPalette.TextWarm : UiPalette.KeyHintText, black, 1, UiMetrics.CaptionScale);
             EnhancementSlotDecor.DrawBadgeText(spriteBatch, numericFont, in slotRect, ItemEnhancementPolicy.GetUpgradeLevel(in item), 1f, 0.8f);
 
             if (!item.IsEmpty && item.Quantity > 1)
