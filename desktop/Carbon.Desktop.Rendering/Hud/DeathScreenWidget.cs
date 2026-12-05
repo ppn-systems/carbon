@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Rendering.Hud;
 
 /// <summary>
 /// The death screen (ADR-031): darkens and drains colour from the world, then shows the localized "You died" title,
-/// the killer or cause, and a Respawn button (Enter also respawns). The gold the server drops at the death spot is not
+/// the killer or cause, and a Respawn button, centred over a red vignette (Enter also respawns). The gold the server drops at the death spot is not
 /// mentioned. The server alone decides the death and the respawn; this only draws <see cref="DeathView"/>.
 /// </summary>
 internal sealed class DeathScreenWidget
@@ -32,9 +32,9 @@ internal sealed class DeathScreenWidget
     private const float ButtonBottomMargin = 20f;
 
     private static readonly ColorRgba s_veil = new(18, 18, 22, 168);
-    private static readonly ColorRgba s_bloodTint = new(70, 8, 12, 64);
+    private static readonly ColorRgba s_vignetteCenter = new(70, 8, 12, 0);
+    private static readonly ColorRgba s_vignetteEdge = new(46, 4, 8, 210);
     private static readonly ColorRgba s_title = new(232, 86, 86, 255);
-    private static readonly ColorRgba s_diamondText = new(103, 232, 249, 255);
     private static readonly ColorRgba s_diamondFill = new(22, 58, 74, 240);
     private static readonly ColorRgba s_diamondHoverFill = new(28, 78, 102, 248);
     private static readonly ColorRgba s_diamondBorder = new(56, 189, 248, 235);
@@ -62,7 +62,10 @@ internal sealed class DeathScreenWidget
         ArgumentNullException.ThrowIfNull(batch);
         RectangleF screen = new(0f, 0f, viewportWidth, viewportHeight);
         batch.FillRectangle(screen, s_veil);
-        batch.FillRectangle(screen, s_bloodTint);
+
+        // A red vignette darkening toward the edges keeps the eye on the centred dialog; the circle reaches every corner.
+        Vector2 center = new(viewportWidth * 0.5f, viewportHeight * 0.5f);
+        batch.FillRadialGradient(center, center.Length(), s_vignetteCenter, s_vignetteEdge, 48);
     }
 
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, bool pending, int viewportWidth, int viewportHeight, Vector2? mouse, long diamonds = 0L)
@@ -79,8 +82,9 @@ internal sealed class DeathScreenWidget
         RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
         bool canAfford = !pending && diamonds >= 1L;
         bool hoverRevive = canAfford && mouse is Vector2 m2 && reviveBtn.Contains(in m2);
-        ColorRgba reviveFill = !canAfford ? UiPalette.CardFill : (hoverRevive ? s_diamondHoverFill : s_diamondFill);
-        ColorRgba reviveBorder = diamonds >= 1L && !pending ? s_diamondBorder : UiPalette.BorderSubtle;
+        ColorRgba reviveFill = !canAfford ? UiPalette.SlotFill : (hoverRevive ? s_diamondHoverFill : s_diamondFill);
+        // Disabled reads as disabled: no border and a flat recessed fill.
+        ColorRgba reviveBorder = canAfford ? s_diamondBorder : reviveFill;
         skin.DrawButton(spriteBatch, in reviveBtn, reviveFill, reviveBorder);
     }
 
@@ -91,15 +95,15 @@ internal sealed class DeathScreenWidget
         DeathScreenText text = this.GetText(in death, pending, diamonds);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Title, new RectangleF(x, y + 12f, PanelWidth, 42f), s_title, outline, 2f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Cause, new RectangleF(x, y + 60f, PanelWidth, 24f), UiPalette.TextPrimary, outline, 1f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.DiamondsLine, new RectangleF(x, y + 90f, PanelWidth, 24f), diamonds >= 1L ? s_diamondText : UiPalette.TextMuted, outline, 0.9f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.DiamondsLine, new RectangleF(x, y + 90f, PanelWidth, 24f), diamonds >= 1L ? UiPalette.DiamondText : UiPalette.TextMuted, outline, 0.9f);
 
         RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Button, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 4f, spawnBtn.Width - 8f, 24f), UiPalette.TextPrimary, outline, 0.95f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.SpawnSubtext, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 26f, spawnBtn.Width - 8f, 20f), UiPalette.TextMuted, outline, 0.8f);
 
         RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
-        ColorRgba reviveTitleColor = diamonds >= 1L && !pending ? UiPalette.TextPrimary : UiPalette.TextMuted;
-        ColorRgba reviveCostColor = diamonds >= 1L && !pending ? s_diamondText : UiPalette.TextMuted;
+        ColorRgba reviveTitleColor = diamonds >= 1L && !pending ? UiPalette.TextPrimary : UiPalette.TextDisabled;
+        ColorRgba reviveCostColor = diamonds >= 1L && !pending ? UiPalette.DiamondText : UiPalette.TextDisabled;
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereButton, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 4f, reviveBtn.Width - 8f, 24f), reviveTitleColor, outline, 0.95f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereSubtext, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 26f, reviveBtn.Width - 8f, 20f), reviveCostColor, outline, 0.8f);
     }
@@ -115,7 +119,7 @@ internal sealed class DeathScreenWidget
         _diamondsText.Format("death.your_diamonds", new TextArg("count", diamonds)));
 
     private static (float X, float Y) Origin(int viewportWidth, int viewportHeight) =>
-        (MathF.Floor((viewportWidth - PanelWidth) * 0.5f), MathF.Floor((viewportHeight - PanelHeight) * 0.14f));
+        (MathF.Floor((viewportWidth - PanelWidth) * 0.5f), MathF.Floor((viewportHeight - PanelHeight) * 0.5f));
 
     internal string DescribeCause(in DeathView death) => death.Cause switch
     {
