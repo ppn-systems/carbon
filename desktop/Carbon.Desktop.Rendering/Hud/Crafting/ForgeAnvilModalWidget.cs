@@ -256,7 +256,7 @@ internal sealed class ForgeAnvilModalWidget
 
         RectangleF closeBtn = ForgeAnvilLayout.GetCloseButtonRect(ox, oy);
         bool hoverClose = mouseScreenPos.HasValue && closeBtn.Contains(mouseScreenPos.Value);
-        skin.DrawButton(spriteBatch, in closeBtn, hoverClose ? new ColorRgba(158, 46, 52, 245) : UiPalette.DangerFill, UiPalette.DangerBorder);
+        skin.DrawButton(spriteBatch, in closeBtn, hoverClose ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
 
         if (_eligibleScratch.Count > ForgeAnvilLayout.MaxVisibleGearRows)
         {
@@ -343,6 +343,7 @@ internal sealed class ForgeAnvilModalWidget
         GraphicsQuality quality = GraphicsQuality.Medium)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
+        UiGlyphs.DrawClose(batch, ForgeAnvilLayout.GetCloseButtonRect(ox, oy), UiPalette.TextPrimary);
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
         this.CollectEligibleSlots(world.Items.Rules, slots);
@@ -473,9 +474,6 @@ internal sealed class ForgeAnvilModalWidget
             black,
             1,
             1f);
-
-        RectangleF closeBtn = ForgeAnvilLayout.GetCloseButtonRect(ox, oy);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "X", in closeBtn, UiPalette.TextPrimary, black, 1f);
 
         spriteBatch.DrawOutlinedString(font, GameText.Format("forge.gear_count", new TextArg("count", _eligibleScratch.Count)), new Vector2(ox + 26f, oy + 52f), UiPalette.TextMuted, black, 1, 1f);
         if (_eligibleScratch.Count > ForgeAnvilLayout.MaxVisibleGearRows)

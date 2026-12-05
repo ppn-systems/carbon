@@ -259,6 +259,7 @@ internal sealed class ClassSkillsModalWidget
         world.CopyEquippedSkillSlots(_equippedSlots);
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
+        PlayerModalTabs.DrawBackToInventoryGeometry(batch, in layout);
 
         for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {

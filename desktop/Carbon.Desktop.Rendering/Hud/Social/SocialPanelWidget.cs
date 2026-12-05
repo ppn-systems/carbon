@@ -264,9 +264,7 @@ internal sealed class SocialPanelWidget
 
         RectangleF panel = SocialPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
         RectangleF close = SocialPanelLayout.GetCloseRect(in panel);
-        Vector2 c = new(close.X + (close.Width * 0.5f), close.Y + (close.Height * 0.5f));
-        batch.DrawLine(c + new Vector2(-4f, -4f), c + new Vector2(4f, 4f), UiPalette.TextMuted, 2f);
-        batch.DrawLine(c + new Vector2(-4f, 4f), c + new Vector2(4f, -4f), UiPalette.TextMuted, 2f);
+        UiGlyphs.DrawClose(batch, in close, UiPalette.TextPrimary);
 
         RectangleF list = SocialPanelLayout.GetListRect(in panel, this.HasHeader);
         int visible = SocialPanelLayout.VisibleRows(in list);

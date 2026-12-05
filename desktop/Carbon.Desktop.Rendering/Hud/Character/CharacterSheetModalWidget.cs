@@ -110,6 +110,12 @@ internal sealed class CharacterSheetModalWidget
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
+        PlayerModalTabs.DrawBackToInventoryGeometry(batch, in layout);
+        ColorRgba plusColor = world.LocalUnspentStatPoints > 0 ? UiPalette.TextPrimary : UiPalette.TextDisabled;
+        for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
+        {
+            UiGlyphs.DrawPlus(batch, GetStatPlusRect(in layout, i), plusColor);
+        }
 
         // XP meter under the top identity strip
         RectangleF xpTrack = GetXpTrackRect(in layout);
@@ -243,8 +249,7 @@ internal sealed class CharacterSheetModalWidget
                 UiPalette.TextMuted,
                 black,
                 1,
-                0.76f * ts);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, "+", in plusRect, unspentAp > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, black, layout.TitleScale);
+                MathF.Max(1f, ts));
         }
     }
 

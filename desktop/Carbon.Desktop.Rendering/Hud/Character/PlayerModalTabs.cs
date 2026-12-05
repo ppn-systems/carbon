@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
@@ -266,6 +267,14 @@ internal static class PlayerModalTabs
             in backBtn,
             backHover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
             backHover ? UiPalette.BorderActive : UiPalette.BorderOuter);
+    }
+
+    /// <summary>Draws the back chevron at the left of the back-to-bag button.</summary>
+    public static void DrawBackToInventoryGeometry(GeometryBatch batch, in PlayerModalLayout layout)
+    {
+        RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
+        float size = MathF.Round(backBtn.Height * 0.42f);
+        UiGlyphs.DrawChevron(batch, new Vector2(backBtn.X + MathF.Round(14f * layout.Scale), backBtn.Y + (backBtn.Height * 0.5f)), size, pointsLeft: true, UiPalette.TextPrimary);
     }
 
     public static void DrawBackToInventoryText(

@@ -85,6 +85,9 @@ public static class UiPalette
     /// <summary>Muted crimson fill for close/danger buttons.</summary>
     public static readonly ColorRgba DangerFill = new(126, 36, 42, 238);
 
+    /// <summary>Hovered muted crimson fill for close/danger buttons.</summary>
+    public static readonly ColorRgba DangerHoverFill = new(158, 46, 52, 245);
+
     /// <summary>Muted crimson border for close/danger buttons.</summary>
     public static readonly ColorRgba DangerBorder = new(188, 76, 82, 240);
 

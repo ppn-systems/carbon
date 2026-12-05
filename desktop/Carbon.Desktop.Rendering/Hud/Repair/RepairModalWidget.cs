@@ -101,7 +101,7 @@ public sealed class RepairModalWidget
 
         RectangleF close = RepairLayout.CloseRect(ox, oy);
         bool hoverClose = mouse.HasValue && close.Contains(mouse.Value);
-        skin.DrawButton(spriteBatch, in close, hoverClose ? new ColorRgba(158, 46, 52, 245) : UiPalette.DangerFill, UiPalette.DangerBorder);
+        skin.DrawButton(spriteBatch, in close, hoverClose ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
 
         if (state.Damaged.Count > RepairLayout.MaxRows)
         {
@@ -148,6 +148,7 @@ public sealed class RepairModalWidget
         float ox,
         float oy)
     {
+        UiGlyphs.DrawClose(batch, RepairLayout.CloseRect(ox, oy), UiPalette.TextPrimary);
         if (art is not null && art.TryGetUiIcon("repair", out CompiledItemVectorArt? titleIcon))
         {
             VectorRigRenderer.DrawItemIcon(batch, titleIcon, new Vector2(ox + 30f, oy + 22f), 20f);
@@ -258,7 +259,6 @@ public sealed class RepairModalWidget
             black,
             1,
             1f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "X", RepairLayout.CloseRect(ox, oy), UiPalette.TextPrimary, black, 1f);
 
         spriteBatch.DrawOutlinedString(font, GameText.Format("repair.list_count", new TextArg("count", state.Damaged.Count)), new Vector2(ox + 26f, oy + 52f), UiPalette.TextMuted, black, 1, 1f);
         if (state.Damaged.Count > RepairLayout.MaxRows)

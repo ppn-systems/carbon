@@ -291,6 +291,12 @@ internal sealed class BuildPaletteWidget
         int viewportWidth,
         int viewportHeight)
     {
+        if (state.IsOpen && viewportWidth > 0 && viewportHeight > 0)
+        {
+            RectangleF frame = ComputePanelBounds(viewportWidth, viewportHeight);
+            UiGlyphs.DrawClose(batch, new RectangleF(frame.X + frame.Width - CloseButtonSize - 8f, frame.Y + 8f, CloseButtonSize, CloseButtonSize), UiPalette.TextPrimary);
+        }
+
         if (!state.IsOpen || state.IsOrdersTabSelected || construction.StructureDefinitions is not { } catalog || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return;
@@ -342,8 +348,6 @@ internal sealed class BuildPaletteWidget
 
         RectangleF panel = ComputePanelBounds(viewportWidth, viewportHeight);
 
-        RectangleF closeRect = new(panel.X + panel.Width - CloseButtonSize - 8f, panel.Y + 8f, CloseButtonSize, CloseButtonSize);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "X", in closeRect, UiPalette.TextPrimary, UiPalette.TextOutline, 0.95f);
 
         float tabsLeft = panel.X + 10f;
         float tabsY = panel.Y + 8f;
