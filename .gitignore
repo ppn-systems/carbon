@@ -66,3 +66,6 @@ resources/thirdparty/
 
 # Local agent worktrees
 .claude/worktrees/
+
+# Local deploy secrets
+deploy/.env
