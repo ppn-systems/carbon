@@ -115,7 +115,7 @@ public sealed partial class AuthoritativeWorld
                 }
                 else
                 {
-                    statsSnap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+                    statsSnap = _statsSnapshots.Build(state, clearLevelUpPending: false);
                     cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
                     slotCount = CopyScratch(_mutationSlotScratch, slotStack, out slotRented);
                     dispatchImmediate = true;
