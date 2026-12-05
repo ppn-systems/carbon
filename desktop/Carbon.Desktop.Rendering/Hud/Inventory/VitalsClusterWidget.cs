@@ -30,12 +30,12 @@ internal sealed class VitalsClusterWidget
     internal const float RowHeight = 30f;
 
     /// <summary>Height of the XP strip.</summary>
-    internal const float XpBarHeight = 6f;
+    internal const float ProgressStripHeight = 6f;
 
     private const float BadgeWidth = 50f;
     private const float MainBarHeight = 17f;
-    private const float StaminaBarHeight = 7f;
-    private const float StaminaGap = 3f;
+    private const float ThinBarHeight = 7f;
+    private const float ThinBarGap = 3f;
     private const float SideBarHeight = 17f;
 
     public static void DrawGeometry(
@@ -240,19 +240,19 @@ internal sealed class VitalsClusterWidget
     private static void DrawXpBar(GeometryBatch batch, float startX, float totalWidth, float xpY, float ratio)
     {
         float xpRatio = Math.Clamp(ratio, 0f, 1f);
-        RectangleF track = new(startX, xpY, totalWidth, XpBarHeight);
+        RectangleF track = new(startX, xpY, totalWidth, ProgressStripHeight);
         batch.FillRectangle(new RectangleF(track.X - 1f, track.Y - 1f, track.Width + 2f, track.Height + 2f), UiPalette.BarRim);
         batch.FillRectangle(track, UiPalette.BarTrack);
         if (xpRatio > 0.004f)
         {
-            batch.FillRectangle(new RectangleF(startX, xpY, totalWidth * xpRatio, XpBarHeight), UiPalette.XpFill);
+            batch.FillRectangle(new RectangleF(startX, xpY, totalWidth * xpRatio, ProgressStripHeight), UiPalette.XpFill);
             batch.FillRectangle(new RectangleF(startX, xpY, totalWidth * xpRatio, 2f), UiPalette.BarHighlight);
         }
 
         for (int i = 1; i < 10; i++)
         {
             float x = MathF.Floor(startX + (totalWidth * i * 0.1f));
-            batch.FillRectangle(new RectangleF(x, xpY + 1f, 1f, XpBarHeight - 2f), UiPalette.XpTick);
+            batch.FillRectangle(new RectangleF(x, xpY + 1f, 1f, ProgressStripHeight - 2f), UiPalette.XpTick);
         }
 
         batch.DrawRectangle(track, UiPalette.BorderSubtle, 1f);
@@ -331,12 +331,12 @@ internal sealed class VitalsClusterWidget
             float mpX = barsX + hpW + gap;
             float foodX = mpX + mpW + gap;
             float restX = startX + totalWidth - sideW;
-            float sideY = barsY + MathF.Floor((MainBarHeight + StaminaGap + StaminaBarHeight - SideBarHeight) * 0.5f);
+            float sideY = barsY + MathF.Floor((MainBarHeight + ThinBarGap + ThinBarHeight - SideBarHeight) * 0.5f);
             return new VitalsRects(
                 new RectangleF(startX, barsY + 2f, BadgeWidth, RowHeight - 6f),
                 new RectangleF(barsX, barsY, hpW, MainBarHeight),
                 new RectangleF(mpX, barsY, mpW, MainBarHeight),
-                new RectangleF(barsX, barsY + MainBarHeight + StaminaGap, hpW + gap + mpW, StaminaBarHeight),
+                new RectangleF(barsX, barsY + MainBarHeight + ThinBarGap, hpW + gap + mpW, ThinBarHeight),
                 new RectangleF(foodX, sideY, sideW, SideBarHeight),
                 new RectangleF(restX, sideY, sideW, SideBarHeight));
         }
