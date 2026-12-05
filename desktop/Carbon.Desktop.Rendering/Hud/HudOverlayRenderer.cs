@@ -357,7 +357,62 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _statusStrip.ColumnInset = inset;
     }
 
-    /// <summary>Renders all screen-space RPG HUD widgets and active modals in strict 3-pass Z order.</summary>
+    /// <summary>
+    /// Advances the HUD's per-frame model once, before <see cref="Render"/>: the animation clock, forge, toasts, exploration,
+    /// target frames, the trade clock, the column inset, the modal transition and the status strip / skill bar layout.
+    /// Does nothing while the HUD is hidden, the world is not ready or the window is empty (as <see cref="Render"/>).
+    /// </summary>
+    /// <param name="world">The world read model.</param>
+    /// <param name="windowWidth">Window width in pixels.</param>
+    /// <param name="windowHeight">Window height in pixels.</param>
+    /// <param name="frameDt">Frame seconds.</param>
+    /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>
+    /// <param name="feedback">Combat feedback that picks the monster target, if any.</param>
+    /// <param name="aimedWorldPos">The aimed world position that picks the monster target, if any.</param>
+    public void Update(
+        IWorldReadModel world,
+        int windowWidth,
+        int windowHeight,
+        float frameDt,
+        Vector2? mouseWindowPos = null,
+        CombatFeedbackTracker? feedback = null,
+        Vector2? aimedWorldPos = null)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (!_state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
+        {
+            return;
+        }
+
+        _resources.UiScale.Resize(windowWidth, windowHeight);
+        int viewportWidth = _resources.UiScale.CanvasWidth;
+        Vector2? mouseScreenPos = mouseWindowPos is { } mouseWindow ? _resources.UiScale.ToCanvas(mouseWindow) : null;
+
+        _animTime += frameDt;
+        _forgeModal.Update(frameDt, world);
+        _toasts.Step(frameDt);
+        _exploration.TrackWorldTransition(world);
+
+        _resources.EnsureReady();
+        _resources.ReloadFontIfLanguageChanged();
+        _targetWidget.UpdateTarget(world, feedback, aimedWorldPos);
+        _playerTargetCount = PlayerTargetWidget.Resolve(world, _state.PlayerTargets, _playerTargets);
+        _state.FrameTime = DateTimeOffset.UtcNow;
+        this.ApplyColumnInset();
+
+        _state.StepModalTransition(frameDt);
+        Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
+        // The death screen goes on top (ADR-031): while dead the strip draws nothing and takes no clicks.
+        _statusStrip.IsSuppressed = (_state.DeathPreview ?? world.LocalDeath) is not null;
+        _statusStrip.ShowMinimap = this.Settings.ShowMinimap;
+        _statusStrip.Prepare(world, _resources.ActiveHudFontSet.Ui, bgMouse, viewportWidth);
+        _ = this.PrepareSkillBar(viewportWidth); // After the strip: the skill bar starts under its last row.
+    }
+
+    /// <summary>
+    /// Renders all screen-space RPG HUD widgets and active modals in strict 3-pass Z order. Call <see cref="Update"/> first
+    /// in the same frame; this only draws (and steps the airship cutscene after drawing its frame).
+    /// </summary>
     public void Render(
         IWorldReadModel world,
         SpriteBatch spriteBatch,
@@ -366,7 +421,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         float frameDt,
         Vector2? mouseWindowPos = null,
         CombatFeedbackTracker? feedback = null,
-        Vector2? aimedWorldPos = null,
         Vector2? playerWindowPos = null,
         float timeOfDayHour = 12f,
         float nightFactor = 0f,
@@ -387,29 +441,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? mouseScreenPos = mouseWindowPos is { } mouseWindow ? _resources.UiScale.ToCanvas(mouseWindow) : null;
         Vector2? playerCanvasPos = playerWindowPos is { } playerWin ? _resources.UiScale.ToCanvas(playerWin) : null;
 
-        _animTime += frameDt;
-        _forgeModal.Update(frameDt, world);
-        _toasts.Step(frameDt);
-        _exploration.TrackWorldTransition(world);
-
-        _resources.EnsureReady();
-        _resources.ReloadFontIfLanguageChanged();
-        _targetWidget.UpdateTarget(world, feedback, aimedWorldPos);
-        _playerTargetCount = PlayerTargetWidget.Resolve(world, _state.PlayerTargets, _playerTargets);
-        _state.FrameTime = DateTimeOffset.UtcNow;
-        this.ApplyColumnInset();
-
-        _state.StepModalTransition(frameDt);
         Matrix4x4 screenProj = ScreenProjection.TopLeft(windowWidth / _resources.UiScale.Scale, windowHeight / _resources.UiScale.Scale);
         _resources.UiSkin.PixelScale = _resources.UiScale.Scale;
         GameFontSet hudFonts = _resources.ActiveHudFontSet;
         BitmapFont hudFont = hudFonts.Ui;
         Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
-        // The death screen goes on top (ADR-031): while dead the strip draws nothing and takes no clicks.
-        _statusStrip.IsSuppressed = (_state.DeathPreview ?? world.LocalDeath) is not null;
-        _statusStrip.ShowMinimap = this.Settings.ShowMinimap;
-        _statusStrip.Prepare(world, hudFont, bgMouse, viewportWidth);
-        _ = this.PrepareSkillBar(viewportWidth); // After the strip: the skill bar starts under its last row.
 
         _resources.GeometryBatch.Begin(screenProj);
         _vignette.DrawGeometry(_resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime);
