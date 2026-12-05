@@ -29,7 +29,6 @@ internal sealed class ChatPanelWidget
 {
     internal const float TextScale = 0.9f;
     private const float TabScale = 0.8f;
-    private const float TabSmallScale = UiMetrics.CaptionScale;
     private const float BadgeHeight = 12f;
     private const float MenuWidth = 112f;
     private const float MenuItemHeight = 20f;
@@ -312,8 +311,8 @@ internal sealed class ChatPanelWidget
         VectorRigRenderer.DrawItemIcon(batch, diamond, new Vector2(badge.X + (FeeIconSize * 0.5f), badge.Y + (badge.Height * 0.5f)), FeeIconSize);
     }
 
-    /// <summary>Draws the tab labels, the log, the input line and the menu.</summary>
-    internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, int viewportHeight, long diamonds = long.MaxValue)
+    /// <summary>Draws the tab labels, the log, the input line and the menu; a tab label too long for the UI font uses the condensed caption font at scale 1.</summary>
+    internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, BitmapFont captionFont, int viewportWidth, int viewportHeight, long diamonds = long.MaxValue)
     {
         RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
         if (panel.Width <= 0f || panel.Height <= 0f)
@@ -324,7 +323,7 @@ internal sealed class ChatPanelWidget
         float act = _state.Activity;
         if (act > 0.01f)
         {
-            this.DrawTabs(spriteBatch, font, in panel, act);
+            this.DrawTabs(spriteBatch, font, captionFont, in panel, act);
         }
 
         RectangleF log = ChatPanelLayout.GetLogRect(in panel);
@@ -548,7 +547,7 @@ internal sealed class ChatPanelWidget
         return new RectangleF(x, y, MenuWidth, height);
     }
 
-    private void DrawTabs(SpriteBatch spriteBatch, BitmapFont font, in RectangleF panel, float act)
+    private void DrawTabs(SpriteBatch spriteBatch, BitmapFont font, BitmapFont captionFont, in RectangleF panel, float act)
     {
         Span<char> digits = stackalloc char[4];
         for (int t = 0; t < ChatTabs.Count; t++)
@@ -557,11 +556,13 @@ internal sealed class ChatPanelWidget
             RectangleF rect = ChatPanelLayout.GetTabRect(in panel, tab);
             bool muted = tab == ChatTab.Guild && !_state.InGuild;
             ColorRgba color = tab == _state.ActiveTab ? UiPalette.TextWarm : muted ? UiPalette.TextMuted : UiPalette.TextPrimary;
-            // A long label (e.g. Vietnamese "Hệ thống") shrinks before it is cut.
+            // A long label (e.g. Vietnamese "Hệ thống") switches to the condensed 12 px caption font before it is cut.
             string full = ChatLineFormatter.TabLabel(tab);
-            float scale = font.MeasureString(full, TextLayoutOptions.Default, TabScale).Width <= rect.Width - 4f ? TabScale : TabSmallScale;
-            string label = NineSliceUiSkin.TruncateToWidth(font, full, rect.Width - 4f, scale);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in rect, Fade(color, act), Fade(UiPalette.TextOutline, act), scale);
+            bool fits = font.MeasureString(full, TextLayoutOptions.Default, TabScale).Width <= rect.Width - 4f;
+            BitmapFont tabFont = fits ? font : captionFont;
+            float scale = fits ? TabScale : 1f;
+            string label = NineSliceUiSkin.TruncateToWidth(tabFont, full, rect.Width - 4f, scale);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, tabFont, label, in rect, Fade(color, act), Fade(UiPalette.TextOutline, act), scale);
 
             int unread = _state.Log.Unread(tab);
             if (unread > 0 && Math.Min(unread, 99).TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))

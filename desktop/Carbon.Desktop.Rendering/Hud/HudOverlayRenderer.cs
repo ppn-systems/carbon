@@ -752,7 +752,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _oxygenBar.DrawText(spriteBatch, f.Fonts.Ui, in breath, f.ViewportWidth, f.ViewportHeight);
                 break;
             case HudElement.Chat:
-                _chat.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
+                _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
                 break;
             case HudElement.Social:
                 _social.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
