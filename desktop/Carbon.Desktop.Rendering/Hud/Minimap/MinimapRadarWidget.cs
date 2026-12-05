@@ -34,9 +34,13 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     internal const int MaxBakesPerFrame = 3;
 
     private const int MaxIcons = 160;
+    private const float TwilightHours = 2f;
+    private const float NorthBadgeInset = 10f;
 
     private static readonly ColorRgba s_mapBackground = new(14, 20, 30, 255);
     private static readonly ColorRgba s_mapBorder = new(148, 163, 184, 235);
+    private static readonly ColorRgba s_nightTint = new(118, 130, 172, 255);
+    private static readonly ColorRgba s_innerShadow = new(0, 0, 0, 70);
     private static readonly ColorRgba s_playerFill = new(255, 255, 255, 255);
     private static readonly ColorRgba s_arrowOutline = new(15, 23, 42, 255);
     private static readonly ColorRgba s_otherPlayer = new(56, 189, 248, 255);
@@ -160,6 +164,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         float maxTx = minTx + (_view.RadiusTiles * 2f);
         float maxTy = minTy + (_view.RadiusTiles * 2f);
         float ppt = _view.PixelsPerTile;
+        ColorRgba tint = GetDaylightTint(world.AuthoritativeTimeHour);
         for (int cy = range.MinY; cy <= range.MaxY; cy++)
         {
             for (int cx = range.MinX; cx <= range.MaxX; cx++)
@@ -181,7 +186,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
                 }
 
                 RectangleF source = new((slotX * Chunk2D.Size) + (x0 - tx0), (slotY * Chunk2D.Size) + (y0 - ty0), x1 - x0, y1 - y0);
-                spriteBatch.Draw(_atlas, _view.Project(x0, y0), source, ColorRgba.White, 0f, Vector2.Zero, new Vector2(ppt, ppt));
+                spriteBatch.Draw(_atlas, _view.Project(x0, y0), source, tint, 0f, Vector2.Zero, new Vector2(ppt, ppt));
             }
         }
     }
@@ -285,11 +290,45 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
 
         DrawPlayerArrow(batch, map.Center, world.LocalFacingDirection);
 
-        // Draw border before the north pill so the top frame stroke does not cut across the "N"/"B" badge.
+        // A soft inner shadow sinks the map into its frame; the border goes on before the north pill so the top frame
+        // stroke does not cut across the "N"/"B" badge, which sits inside the map rather than on the frame.
+        for (int i = 0; i < 3; i++)
+        {
+            float inset = i + 1f;
+            ColorRgba shade = s_innerShadow with { A = (byte)(s_innerShadow.A >> i) };
+            batch.DrawRectangle(new RectangleF(map.X + inset, map.Y + inset, map.Width - (2f * inset), map.Height - (2f * inset)), shade, 1f);
+        }
+
         batch.DrawRectangle(in map, s_mapBorder, 1f);
-        Vector2 north = new(map.X + (map.Width * 0.5f), map.Y + 2f);
+        Vector2 north = new(map.X + (map.Width * 0.5f), map.Y + NorthBadgeInset);
         batch.FillCircle(north, 9f, s_northBadge, 14);
         batch.DrawCircle(north, 9f, UiPalette.TextWarm, 14, 1.2f);
+    }
+
+    /// <summary>
+    /// Gets the terrain tint for the world hour: white through the day, cool and dim at night, blended over the dawn
+    /// (<c>5..7</c>) and dusk (<c>17..19</c>) hours. Without an authoritative hour the map stays full bright.
+    /// </summary>
+    internal static ColorRgba GetDaylightTint(float? hour)
+    {
+        if (hour is not float h)
+        {
+            return ColorRgba.White;
+        }
+
+        h = WorldClock.Wrap(h);
+        float daylight = h switch
+        {
+            >= WorldClock.DayStartHour and <= WorldClock.DuskStartHour => 1f,
+            > WorldClock.DuskStartHour and < WorldClock.DuskStartHour + TwilightHours => 1f - ((h - WorldClock.DuskStartHour) / TwilightHours),
+            > WorldClock.DayStartHour - TwilightHours and < WorldClock.DayStartHour => (h - (WorldClock.DayStartHour - TwilightHours)) / TwilightHours,
+            _ => 0f,
+        };
+        return new ColorRgba(
+            (byte)MathF.Round(s_nightTint.R + ((255 - s_nightTint.R) * daylight)),
+            (byte)MathF.Round(s_nightTint.G + ((255 - s_nightTint.G) * daylight)),
+            (byte)MathF.Round(s_nightTint.B + ((255 - s_nightTint.B) * daylight)),
+            255);
     }
 
     /// <summary>Draws the HUD navigation banner compass &amp; player-orbiting guide arrow regardless of minimap toggle.</summary>
@@ -335,7 +374,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth, this.ColumnInset);
         RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         ColorRgba outline = UiPalette.TextOutline;
-        RectangleF northBox = new(map.X + (map.Width * 0.5f) - 9f, map.Y - 7f, 18f, 18f);
+        RectangleF northBox = new(map.X + (map.Width * 0.5f) - 9f, map.Y + NorthBadgeInset - 9f, 18f, 18f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Ui, GameText.Get("minimap.north"), in northBox, UiPalette.TextWarm, outline, 0.85f);
 
         float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
@@ -347,7 +386,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         if (!coords.IsEmpty)
         {
             RectangleF footerBox = new(map.X, map.Bottom + 1f, map.Width, frame.Bottom - map.Bottom - 2f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Numeric, coords, in footerBox, UiPalette.TextMuted, outline);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.NumericCaption, coords, in footerBox, UiPalette.TextMuted, outline);
         }
     }
 
