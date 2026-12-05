@@ -1,0 +1,27 @@
+# Carbon Benchmarks
+
+BenchmarkDotNet micro-benchmarks for hot paths ([ADR-061](../../docs/adr/ADR-061-benchmarkdotnet-for-hot-path-benchmarks.md)).
+CI only builds this project; run it locally, on an idle machine, in Release.
+
+```bash
+# list benchmarks
+dotnet run -c Release --project tools/benchmarks/Carbon.Benchmarks -- --list flat
+
+# run all, or filter by class/method
+dotnet run -c Release --project tools/benchmarks/Carbon.Benchmarks -- --filter '*'
+dotnet run -c Release --project tools/benchmarks/Carbon.Benchmarks -- --filter '*SpatialHashGrid*'
+
+# quick smoke run (one iteration each, numbers are not meaningful)
+dotnet run -c Release --project tools/benchmarks/Carbon.Benchmarks -- --filter '*' --job dry
+```
+
+Reports land in `BenchmarkDotNet.Artifacts/` under the working directory. For a hot-path change, run the affected
+benchmark on `master` and on your branch and put both tables in the PR.
+
+| Class | Hot path |
+| :--- | :--- |
+| `MovementSystemBenchmarks` | `MovementSystem.Update`, one fixed tick |
+| `SpatialHashGridBenchmarks` | `SpatialHashGrid2D` AoI queries and cross-cell updates |
+| `EntityDeltaBatchBenchmarks` | `EntityDeltaBatch` serialize / deserialize |
+
+Add a benchmark as an unsealed public class with `[MemoryDiagnoser]`, using public APIs only.
