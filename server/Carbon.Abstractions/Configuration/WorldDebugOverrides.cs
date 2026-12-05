@@ -28,6 +28,20 @@ public sealed record WorldDebugOverrides
     /// </summary>
     public string? SpawnPoi { get; init; }
 
+    /// <summary>
+    /// Gets the id of the world every character enters (e.g. <c>overworld</c>), if any. When unset, a biome, point of
+    /// interest or offset override implies <c>overworld</c> (the hand-crafted starter hub has none of them); see
+    /// <see cref="EntryWorldId"/>.
+    /// </summary>
+    public string? SpawnWorld { get; init; }
+
+    /// <summary>
+    /// Gets the world the spawn overrides apply to and every character enters, or <see langword="null"/> for the starter
+    /// default world.
+    /// </summary>
+    public string? EntryWorldId => this.SpawnWorld ??
+        (this.SpawnBiome is not null || this.SpawnPoi is not null || this.SpawnOffset != default ? "overworld" : null);
+
     /// <summary>Gets the offset, in tiles, applied to the resolved spawn tile.</summary>
     public (int X, int Y) SpawnOffset { get; init; }
 
@@ -93,7 +107,7 @@ public sealed record WorldDebugOverrides
     public byte ArmorFxLines { get; init; }
 
     /// <summary>Gets a value indicating whether any override is set.</summary>
-    public bool IsActive => this.SpawnTile.HasValue || this.SpawnBiome is not null || this.SpawnPoi is not null || this.StartHour.HasValue ||
+    public bool IsActive => this.SpawnTile.HasValue || this.SpawnBiome is not null || this.SpawnPoi is not null || this.SpawnWorld is not null || this.StartHour.HasValue ||
         this.SpawnOffset != default || this.StartLevel.HasValue || this.UseForgeKit || this.StarterItems.Count > 0 || this.UseWornGear || this.WornGearPercents.Count > 0 || this.ArmorFxLevel > 0 || this.ArmorFxLines > 0 ||
         this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace;
 }

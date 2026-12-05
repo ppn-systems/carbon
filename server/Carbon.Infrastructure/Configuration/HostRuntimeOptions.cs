@@ -304,7 +304,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
 
     /// <summary>
     /// Parses the developer-only <c>CARBON_DEBUG_SPAWN_TILE</c> (<c>x,y</c>), <c>CARBON_DEBUG_SPAWN_BIOME</c>
-    /// (biome name), <c>CARBON_DEBUG_SPAWN_POI</c> (point of interest type), <c>CARBON_DEBUG_SPAWN_OFFSET</c> (<c>dx,dy</c> tiles),
+    /// (biome name), <c>CARBON_DEBUG_SPAWN_POI</c> (point of interest type), <c>CARBON_DEBUG_SPAWN_WORLD</c> (world id), <c>CARBON_DEBUG_SPAWN_OFFSET</c> (<c>dx,dy</c> tiles),
     /// <c>CARBON_DEBUG_START_HOUR</c> and <c>CARBON_DEBUG_START_LEVEL</c> variables. Release builds ignore them and always return
     /// no overrides.
     /// </summary>
@@ -325,6 +325,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             SpawnTile = TryParsePair(readEnv("CARBON_DEBUG_SPAWN_TILE")),
             SpawnBiome = readEnv("CARBON_DEBUG_SPAWN_BIOME") is { Length: > 0 } biome ? biome.Trim() : null,
             SpawnPoi = readEnv("CARBON_DEBUG_SPAWN_POI") is { Length: > 0 } poi ? poi.Trim() : null,
+            SpawnWorld = readEnv("CARBON_DEBUG_SPAWN_WORLD") is { Length: > 0 } spawnWorld ? spawnWorld.Trim() : null,
             SpawnOffset = TryParsePair(readEnv("CARBON_DEBUG_SPAWN_OFFSET")) ?? default,
             StartHour = startHour,
             StartLevel = ushort.TryParse(readEnv("CARBON_DEBUG_START_LEVEL"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort lv) && lv > 1

@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Combat.Statuses.Config;
@@ -41,6 +42,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
     private readonly WorldDirectorySmeltingRouter _smeltingRouter;
     private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
     private readonly string _defaultWorldId;
+    private string? _debugEntryWorldId;
 
     /// <summary>Initializes a new <see cref="WorldDirectory"/> from a catalog and per-template dependency builder.</summary>
     public WorldDirectory(
@@ -74,6 +76,26 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
         _tradeRouter = new WorldDirectoryTradeRouter(this);
         _smeltingRouter = new WorldDirectorySmeltingRouter(this);
         _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
+    }
+
+    /// <summary>
+    /// Applies developer-only overrides to the world they target (<see cref="WorldDebugOverrides.EntryWorldId"/>, else the
+    /// starter default) and makes every character enter that world. Call once at boot, before players connect.
+    /// </summary>
+    /// <param name="overrides">The overrides read from the host configuration.</param>
+    /// <returns>A one-line description of what was applied, for the boot log.</returns>
+    /// <exception cref="ArgumentException">The world id is unknown, or the world rejects the overrides.</exception>
+    public string ApplyDebugOverrides(WorldDebugOverrides overrides)
+    {
+        ArgumentNullException.ThrowIfNull(overrides);
+        string worldId = overrides.EntryWorldId ?? _defaultWorldId;
+        if (!_worlds.TryGetValue(worldId, out AuthoritativeWorld? target))
+        {
+            throw new ArgumentException($"Unknown debug spawn world '{worldId}'.", nameof(overrides));
+        }
+
+        _debugEntryWorldId = target.WorldId;
+        return $"world={target.WorldId}, {target.ApplyDebugOverrides(overrides)}";
     }
 
     /// <summary>Gets the starter default world instance (typically <c>"skyhaven"</c>).</summary>
@@ -172,9 +194,9 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
     {
         ArgumentNullException.ThrowIfNull(character);
 
-        string targetId = !string.IsNullOrWhiteSpace(character.WorldId) && _worlds.ContainsKey(character.WorldId)
+        string targetId = _debugEntryWorldId ?? (!string.IsNullOrWhiteSpace(character.WorldId) && _worlds.ContainsKey(character.WorldId)
             ? character.WorldId
-            : _defaultWorldId;
+            : _defaultWorldId);
 
         if (_connectionWorld.TryGetValue(connectionId, out string? previousId)
             && !string.Equals(previousId, targetId, StringComparison.OrdinalIgnoreCase)
