@@ -47,7 +47,12 @@ internal sealed class HotbarWidget
     private const float Gap = 5f;
     private const float TotalWidth = (SlotCount * SlotSize) + ((SlotCount - 1) * Gap); // 526px
 
+    /// <summary>Rate of the selection ring's exponential slide toward the selected slot (per second).</summary>
+    internal const float SelectionSlideRate = 22f;
+
     private readonly VitalsClusterWidget _vitals = new();
+    private float _selectionX = float.NaN;
+    private float _lastAnimTime;
     private readonly HotbarItemTooltip _tooltip = new();
 
     public void DrawSkin(
@@ -176,6 +181,11 @@ internal sealed class HotbarWidget
 
             ItemSlot item = slots[i];
             DrawSlotState(batch, sx, sy, active, item.IsEmpty);
+            if (active)
+            {
+                this.DrawSelectionRing(batch, sx, sy, animTime);
+            }
+
             if (!item.IsEmpty)
             {
                 RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);
@@ -234,7 +244,6 @@ internal sealed class HotbarWidget
         if (active)
         {
             batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), UiPalette.SelectedSlotWash);
-            batch.DrawRectangle(new RectangleF(sx - 1f, sy - 1f, SlotSize + 2f, SlotSize + 2f), UiPalette.BorderActive, 2f);
             return;
         }
 
@@ -243,6 +252,31 @@ internal sealed class HotbarWidget
             batch.FillRectangle(new RectangleF(slot.X + 3f, slot.Y + 3f, slot.Width - 6f, 1f), UiPalette.BarShade);
             batch.FillRectangle(new RectangleF(slot.X + 3f, slot.Bottom - 4f, slot.Width - 6f, 1f), UiPalette.SocketBevelLight);
         }
+    }
+
+    /// <summary>Moves <paramref name="current"/> toward <paramref name="target"/> with frame-rate independent exponential easing.</summary>
+    /// <param name="current">Current position (<see cref="float.NaN"/> before the first frame snaps to the target).</param>
+    /// <param name="target">Target position.</param>
+    /// <param name="dt">Elapsed seconds.</param>
+    /// <returns>The eased position, snapped once within half a unit.</returns>
+    internal static float StepSelection(float current, float target, float dt)
+    {
+        if (float.IsNaN(current))
+        {
+            return target;
+        }
+
+        float next = current + ((target - current) * (1f - MathF.Exp(-SelectionSlideRate * Math.Clamp(dt, 0f, 0.1f))));
+        return MathF.Abs(target - next) < 0.5f ? target : next;
+    }
+
+    /// <summary>The 2-unit brass selection ring, sliding from the previous slot to the selected one.</summary>
+    private void DrawSelectionRing(GeometryBatch batch, float sx, float sy, float animTime)
+    {
+        _selectionX = StepSelection(_selectionX, sx, animTime - _lastAnimTime);
+        _lastAnimTime = animTime;
+        float x = MathF.Round(_selectionX);
+        batch.DrawRectangle(new RectangleF(x - 1f, sy - 1f, SlotSize + 2f, SlotSize + 2f), UiPalette.BorderActive, 2f);
     }
 
     public void DrawText(
