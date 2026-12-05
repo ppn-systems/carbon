@@ -20,9 +20,9 @@ internal static class EnchantingLayout
     internal const float ChoiceH = 40f;
     internal const float PipStep = 20f;
 
-    internal static Vector2 PipCenter(float ox, float oy, int index) => new(ox + 448f + (index * PipStep), oy + 112f);
+    internal static Vector2 PipCenter(float ox, float oy, int index) => new(ox + ForgeAnvilLayout.InfoX + 8f + (index * PipStep), oy + 112f);
 
-    internal static RectangleF ScrollSlotRect(float ox, float oy) => new(ox + 440f, oy + 132f, 48f, 48f);
+    internal static RectangleF ScrollSlotRect(float ox, float oy) => new(ox + ForgeAnvilLayout.InfoX, oy + 132f, 48f, 48f);
 
     internal static Vector2 CostAnchor(float ox, float oy) => new(ox + 500f, oy + 146f);
 
@@ -33,13 +33,13 @@ internal static class EnchantingLayout
     }
 
     /// <summary>Gets line row <paramref name="index"/>.</summary>
-    internal static RectangleF LineRect(float ox, float oy, int index) => new(ox + 310f, oy + LineRowY + (index * LineRowH), 336f, LineRowH - 2f);
+    internal static RectangleF LineRect(float ox, float oy, int index) => new(ox + ForgeAnvilLayout.ColumnX, oy + LineRowY + (index * LineRowH), ForgeAnvilLayout.ColumnW, LineRowH - 2f);
 
     /// <summary>Gets scroll choice button <paramref name="index"/>.</summary>
     internal static RectangleF ChoiceRect(float ox, float oy, int index)
     {
-        float w = (336f - ((ChoiceCount - 1) * 6f)) / ChoiceCount;
-        return new RectangleF(ox + 310f + (index * (w + 6f)), oy + ChoiceY, w, ChoiceH);
+        float w = (ForgeAnvilLayout.ColumnW - ((ChoiceCount - 1) * 6f)) / ChoiceCount;
+        return new RectangleF(ox + ForgeAnvilLayout.ColumnX + (index * (w + 6f)), oy + ChoiceY, w, ChoiceH);
     }
 
     /// <summary>Gets the hover/click area around the upgrade pips.</summary>

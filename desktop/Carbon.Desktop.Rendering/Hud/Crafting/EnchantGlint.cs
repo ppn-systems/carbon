@@ -22,6 +22,15 @@ internal static class EnchantGlint
     /// <summary>Corner tick shade.</summary>
     internal static readonly ColorRgba Deep = new(109, 40, 217, 255);
 
+    /// <summary>Light violet of enchant titles and the ready Enchant button rim.</summary>
+    internal static readonly ColorRgba Lavender = new(196, 181, 253, 255);
+
+    /// <summary>Fill of the picked scroll, the active Enchant tab and the Enchant button.</summary>
+    internal static readonly ColorRgba Wash = new(52, 36, 92, 245);
+
+    /// <summary>Hovered <see cref="Wash"/>.</summary>
+    internal static readonly ColorRgba WashHover = new(92, 64, 150, 245);
+
     /// <summary>Draws a pixel four-point star centred on <paramref name="center"/> with arms of <paramref name="arm"/> blocks.</summary>
     /// <param name="batch">Geometry batch.</param>
     /// <param name="center">Centre in pixels.</param>

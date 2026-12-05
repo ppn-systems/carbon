@@ -205,9 +205,9 @@ internal sealed class EnchantingPanel
         ArgumentNullException.ThrowIfNull(inventory);
         _mouse = mouse;
         RectangleF stage = ForgeAnvilLayout.GetStageRect(ox, oy);
-        skin.DrawSlot(spriteBatch, in stage, new ColorRgba(22, 18, 40, 240), new ColorRgba(109, 40, 217, 255));
+        skin.DrawSlot(spriteBatch, in stage, UiPalette.SlotFill, EnchantGlint.Deep);
         RectangleF scrollSlot = ScrollSlotRect(ox, oy);
-        skin.DrawSlot(spriteBatch, in scrollSlot, new ColorRgba(22, 18, 40, 240), new ColorRgba(167, 139, 250, 255));
+        skin.DrawSlot(spriteBatch, in scrollSlot, UiPalette.SlotFill, EnchantGlint.Violet);
 
         ItemRules rules = inventory.Items.Rules;
         int tier = rules.GetItemTier(target.ItemId);
@@ -217,7 +217,7 @@ internal sealed class EnchantingPanel
         {
             RectangleF row = LineRect(ox, oy, i);
             bool selected = i == _selectedLine && i < count && this.Action != EnchantAction.Enchant;
-            ColorRgba fill = i < count ? UiPalette.SlotFill : i < cap ? new ColorRgba(16, 18, 26, 220) : new ColorRgba(10, 10, 14, 200);
+            ColorRgba fill = i < count ? UiPalette.SlotFill : i < cap ? UiPalette.CardFill : UiPalette.BarTrack;
             skin.DrawSlot(spriteBatch, in row, selected ? UiPalette.SlotSelectedFill : fill, selected ? UiPalette.BorderActive : UiPalette.BorderSubtle);
         }
 
@@ -229,8 +229,8 @@ internal sealed class EnchantingPanel
             skin.DrawButton(
                 spriteBatch,
                 in btn,
-                picked ? new ColorRgba(52, 36, 92, 245) : UiPalette.SlotFill,
-                picked && owned ? new ColorRgba(167, 139, 250, 255) : UiPalette.BorderSubtle);
+                picked ? EnchantGlint.Wash : UiPalette.SlotFill,
+                picked && owned ? EnchantGlint.Violet : UiPalette.BorderSubtle);
         }
 
         RectangleF action = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
@@ -239,8 +239,8 @@ internal sealed class EnchantingPanel
         skin.DrawButton(
             spriteBatch,
             in action,
-            can ? (hover ? new ColorRgba(92, 64, 150, 245) : new ColorRgba(66, 44, 112, 240)) : UiPalette.SlotFill,
-            can ? new ColorRgba(196, 181, 253, 255) : UiPalette.BorderSubtle);
+            can ? (hover ? EnchantGlint.WashHover : EnchantGlint.Wash) : UiPalette.SlotFill,
+            can ? EnchantGlint.Lavender : UiPalette.BorderSubtle);
     }
 
     /// <summary>Draws the item, scroll, line pips, coins, glint, rune circle and hover tip box (geometry pass).</summary>
@@ -317,7 +317,7 @@ internal sealed class EnchantingPanel
 
         if (this.TryGetHoverTip(inventory, in target, ox, oy, out RectangleF tipBox, out _))
         {
-            batch.FillRectangle(tipBox, new ColorRgba(10, 9, 20, 244));
+            batch.FillRectangle(tipBox, UiPalette.WindowFill);
             batch.DrawRectangle(tipBox, EnchantGlint.Violet, 1f);
         }
     }
@@ -340,7 +340,7 @@ internal sealed class EnchantingPanel
         int tier = rules.GetItemTier(target.ItemId);
         ItemEnchantments lines = target.Enchantments;
         int count = lines.Count;
-        spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(target.ItemId), 210f, 1.25f), new Vector2(ox + 440f, oy + 80f), UiPalette.TextPrimary, black, 1, 1.25f);
+        spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(target.ItemId), 210f, 1.25f), new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 80f), UiPalette.TextPrimary, black, 1, 1.25f);
 
         uint scroll = this.ResolveScroll(rules);
         int owned = CountItem(inventory, scroll);
@@ -352,7 +352,7 @@ internal sealed class EnchantingPanel
 
         long gold = this.Action == EnchantAction.Enchant ? catalog.GetEnchantGold(tier, lines.AppliedCount) : catalog.GetServiceGold(tier, lines.AppliedCount);
         string goldText = gold.ToString("N0", CultureInfo.InvariantCulture);
-        ColorRgba goldColor = economy.LocalPlayerGold >= gold ? new ColorRgba(250, 214, 92, 255) : UiPalette.DangerBorder;
+        ColorRgba goldColor = economy.LocalPlayerGold >= gold ? UiPalette.GoldText : UiPalette.DangerBorder;
         if (!Overlaps(hasTip, tipBox, new RectangleF(CostAnchor(ox, oy).X, CostAnchor(ox, oy).Y, 120f, 20f)))
         {
             spriteBatch.DrawOutlinedString(font, goldText, CostAnchor(ox, oy) + new Vector2(20f, 0f), goldColor, black, 1, 1.15f);
@@ -428,8 +428,9 @@ internal sealed class EnchantingPanel
         const float LineHeight = 18f;
         float width = 300f;
         float height = 8f + (lines.Length * LineHeight);
-        float x = Math.Clamp(mouse.X + 14f, ox + 296f, ox + 662f - width);
-        float y = mouse.Y + 18f + height > oy + 460f ? mouse.Y - height - 8f : mouse.Y + 18f;
+        RectangleF card = ForgeAnvilLayout.GetDetailCardRect(ox, oy);
+        float x = Math.Clamp(mouse.X + 14f, card.X + 6f, card.Right - 6f - width);
+        float y = mouse.Y + 18f + height > card.Bottom - 4f ? mouse.Y - height - 8f : mouse.Y + 18f;
         box = new RectangleF(MathF.Floor(x), MathF.Floor(y), width, height);
         return true;
     }
@@ -560,7 +561,7 @@ internal sealed class EnchantingPanel
                 font,
                 NineSliceUiSkin.TruncateToWidth(font, lines[i], box.Width - 12f, 1f),
                 new Vector2(box.X + 6f, box.Y + 4f + (i * 18f)),
-                i == 0 ? new ColorRgba(196, 181, 253, 255) : UiPalette.TextPrimary,
+                i == 0 ? EnchantGlint.Lavender : UiPalette.TextPrimary,
                 UiPalette.TextOutline,
                 1,
                 1f);
@@ -575,7 +576,7 @@ internal sealed class EnchantingPanel
     {
         float cx = MathF.Floor(center.X);
         float cy = MathF.Floor(center.Y);
-        ColorRgba edge = state == 0 ? new ColorRgba(51, 55, 70, 255) : EnchantGlint.Violet;
+        ColorRgba edge = state == 0 ? UiPalette.BorderSubtle : EnchantGlint.Violet;
         for (int r = 0; r < 5; r++)
         {
             int half = r <= 2 ? r : 4 - r;
@@ -584,13 +585,13 @@ internal sealed class EnchantingPanel
             batch.FillRectangle(new RectangleF(cx - 1f + (half * 2f), y, 2f, 2f), edge);
             if (state == 2 && half > 0)
             {
-                batch.FillRectangle(new RectangleF(cx + 1f - (half * 2f), y, (half * 4f) - 4f, 2f), r == 1 ? EnchantGlint.Core : new ColorRgba(139, 92, 246, 255));
+                batch.FillRectangle(new RectangleF(cx + 1f - (half * 2f), y, (half * 4f) - 4f, 2f), r == 1 ? EnchantGlint.Core : EnchantGlint.Deep);
             }
         }
 
         if (state == 2)
         {
-            batch.FillRectangle(new RectangleF(cx - 1f, cy - 1f, 2f, 2f), new ColorRgba(139, 92, 246, 255));
+            batch.FillRectangle(new RectangleF(cx - 1f, cy - 1f, 2f, 2f), EnchantGlint.Deep);
         }
     }
 
@@ -641,9 +642,9 @@ internal sealed class EnchantingPanel
 
     private static ColorRgba RankColor(byte rank) => rank switch
     {
-        5 => new ColorRgba(250, 204, 21, 255),
+        5 => UiPalette.GoldText,
         4 => new ColorRgba(244, 114, 182, 255),
-        3 => new ColorRgba(196, 181, 253, 255),
+        3 => EnchantGlint.Lavender,
         2 => new ColorRgba(147, 197, 253, 255),
         _ => new ColorRgba(203, 213, 225, 255),
     };

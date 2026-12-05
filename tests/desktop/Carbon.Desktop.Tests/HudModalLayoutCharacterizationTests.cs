@@ -191,6 +191,17 @@ public sealed class HudModalLayoutCharacterizationTests
     }
 
     [Fact]
+    public void ForgeAnvilLayout_CardsAndDetailColumn_MatchThePreExtractionWidgetOffsets()
+    {
+        Expect(ForgeAnvilLayout.GetListCardRect(10f, 20f), 26f, 64f, 264f, 420f);
+        Expect(ForgeAnvilLayout.GetDetailCardRect(10f, 20f), 300f, 64f, 378f, 420f);
+        Expect(ForgeAnvilLayout.GetOutcomeBarRect(10f, 20f), 320f, 322f, 336f, 12f);
+        Expect(ForgeAnvilLayout.GetForgeButtonRect(10f, 20f), 320f, 424f, 336f, 40f);
+        Expect(ForgeAnvilLayout.GetProtectionRect(10f, 20f, 0, 2), 434f, 382f, 108f, 26f);
+        ForgeAnvilLayout.GetGearIconCenter(10f, 20f, 3).Should().Be(new Vector2(58f, 276f));
+    }
+
+    [Fact]
     public void InventoryModalLayout_Wallet_MatchesThePreExtractionWidget()
     {
         InventoryModalLayout.GetWalletGeometry(PlayerModalTabs.ComputeCompactLayout(1280, 720)).Should().Be((new Vector2(604f, 194f), new Vector2(759f, 194f), 16f));
