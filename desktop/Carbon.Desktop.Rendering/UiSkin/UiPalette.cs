@@ -97,6 +97,48 @@ public static class UiPalette
     /// <summary>Muted forest border for confirm/positive buttons.</summary>
     public static readonly ColorRgba ConfirmBorder = new(96, 168, 128, 245);
 
+    /// <summary>Dark recessed track behind meter fills.</summary>
+    public static readonly ColorRgba BarTrack = new(6, 8, 12, 235);
+
+    /// <summary>Near-black rim drawn one unit outside meters so they read on bright ground.</summary>
+    public static readonly ColorRgba BarRim = new(8, 10, 14, 245);
+
+    /// <summary>Soft top highlight laid over meter fills.</summary>
+    public static readonly ColorRgba BarHighlight = new(255, 255, 255, 56);
+
+    /// <summary>Soft bottom shade laid over meter fills.</summary>
+    public static readonly ColorRgba BarShade = new(0, 0, 0, 64);
+
+    /// <summary>Progress strip drawn over a meter (meal progress while eating).</summary>
+    public static readonly ColorRgba ProgressOverlay = new(255, 255, 255, 200);
+
+    /// <summary>Cool glow on the rest meter while sitting or sleeping.</summary>
+    public static readonly ColorRgba RestModeGlow = new(200, 220, 255, 170);
+
+    /// <summary>Tick marks dividing the XP bar into tenths.</summary>
+    public static readonly ColorRgba XpTick = new(120, 132, 150, 90);
+
+    /// <summary>Warm wash over the upper half of the selected hotbar slot.</summary>
+    public static readonly ColorRgba SelectedSlotWash = new(212, 186, 130, 22);
+
+    /// <summary>Faint lower bevel line of an empty socket.</summary>
+    public static readonly ColorRgba SocketBevelLight = new(150, 164, 186, 40);
+
+    /// <summary>Muted slot key hint (hotbar 1..9).</summary>
+    public static readonly ColorRgba KeyHintText = new(176, 186, 202, 210);
+
+    /// <summary>Diamond (premium currency) text accent.</summary>
+    public static readonly ColorRgba DiamondText = new(103, 232, 249, 255);
+
+    /// <summary>Warning text that something cannot be afforded or done.</summary>
+    public static readonly ColorRgba DangerText = new(240, 82, 82, 255);
+
+    /// <summary>Text of a disabled button or entry.</summary>
+    public static readonly ColorRgba TextDisabled = new(152, 163, 180, 128);
+
+    /// <summary>Unread-count pill behind chat tab badges.</summary>
+    public static readonly ColorRgba BadgeFill = new(150, 40, 46, 240);
+
     /// <summary>Gets the nameplate/frame tint and localization badge key for a monster rank (ADR-048).</summary>
     public static (ColorRgba Accent, string TitleKey) ResolveMonsterRankAppearance(MonsterRank rank) => rank switch
     {
