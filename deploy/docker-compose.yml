@@ -5,9 +5,9 @@ services:
     environment:
       POSTGRES_DB: carbon
       POSTGRES_USER: carbon
-      POSTGRES_PASSWORD: carbon_dev_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env (see deploy/.env.example)}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - carbon_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -26,7 +26,7 @@ services:
         condition: service_healthy
     environment:
       CARBON_DB_PROVIDER: postgres
-      CARBON_DB_CONNECTION: Host=postgres;Port=5432;Database=carbon;Username=carbon;Password=carbon_dev_password
+      CARBON_DB_CONNECTION: Host=postgres;Port=5432;Database=carbon;Username=carbon;Password=${POSTGRES_PASSWORD}
       CARBON_WORLD_SEED: "1337"
       CARBON_TICK_RATE: "30"
       CARBON_TCP_PORT: "57207"
