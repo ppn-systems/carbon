@@ -92,6 +92,7 @@ public sealed partial class MultiplayerSession : IWorldSession
 
     private readonly ChatSession _chat;
     private readonly SocialSession _social;
+    private readonly GameplayCommandSender _commands;
     private readonly LocalPlayerState _local = new();
     private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
     private readonly PredictionReconciler _reconciler = new(128);
@@ -215,6 +216,7 @@ public sealed partial class MultiplayerSession : IWorldSession
         _furnace = new FurnaceSession(() => this.IsReady ? _tcpSession : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
         _chat = new ChatSession(() => this.IsReady ? _tcpSession : null);
         _social = new SocialSession(() => this.IsReady ? _tcpSession : null);
+        _commands = new GameplayCommandSender(this);
     }
 
     /// <inheritdoc/>

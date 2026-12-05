@@ -47,7 +47,7 @@ using Carbon.Simulation.World;
 
 namespace Carbon.Desktop.Networking.Session;
 
-public sealed partial class MultiplayerSession
+public sealed partial class MultiplayerSession : IGameplayPacketTransport
 {
     private async Task<TcpSession> EnsureTcpConnectedAsync(string host, ushort tcpPort, CancellationToken ct)
     {
@@ -794,6 +794,13 @@ public sealed partial class MultiplayerSession
         }
     }
 
+    /// <inheritdoc/>
+    ValueTask IGameplayPacketTransport.SendTcpAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet) => this.SendTcpPacketAsync(packet);
+
+    /// <inheritdoc/>
+    ValueTask IGameplayPacketTransport.SendGameplayAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet, DeliveryMethod deliveryMethod, byte channel) =>
+        this.SendGameplayPacketAsync(packet, deliveryMethod, channel);
+
     private void RequestMissingChunkDeltasAround(Vector2 pos)
     {
         if (_tcpSession is not { IsConnected: true } || _chunkWorld is null)
@@ -1053,7 +1060,7 @@ public sealed partial class MultiplayerSession
                 }
                 else if (SkillCatalog.Skills.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef))
                 {
-                    caster.ActiveActionKind = MapSkillAnimKind(skillDef.AnimArchetype);
+                    caster.ActiveActionKind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
                     Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : caster.FacingDir;
                     SkillSpec remoteSpec = skillDef.EvaluateRank(Math.Max((byte)1, pkt.SkillRank));
                     this.EmitSkillVfxLocked(
@@ -1158,35 +1165,6 @@ public sealed partial class MultiplayerSession
     /// <summary>Seconds the red hit vignette fades over (visual only) after the local player is hit.</summary>
     private const float HitVignetteFadeSeconds = 0.45f;
 
-    /// <summary>
-    /// Gets whether the session flashes a hit's defender as soon as the hit arrives. The local player's own hits are left
-    /// to the impact presentation, which flashes the target when the swing makes contact (docs/art/combat-animation.md §3.1).
-    /// </summary>
-    internal static bool FlashesDefenderOnArrival(ulong attackerNetworkId, ulong localNetworkId) => attackerNetworkId != localNetworkId;
-
-    /// <summary>Gets the impact-presentation event for a <c>CombatHit</c>, or <see langword="null"/> when it dealt no damage (a dodge or a heal).</summary>
-    internal static StrikeImpactEvent? ToStrikeImpact(
-        ulong attackerNetworkId,
-        ulong defenderNetworkId,
-        ulong localNetworkId,
-        Vector2 worldPosition,
-        float damage,
-        float defenderMaxHealth,
-        bool isCritical,
-        bool isKilled) =>
-        damage > 0f
-            ? new StrikeImpactEvent(
-                attackerNetworkId,
-                defenderNetworkId,
-                worldPosition,
-                damage,
-                defenderMaxHealth,
-                isCritical,
-                isKilled,
-                attackerNetworkId == localNetworkId,
-                defenderNetworkId == localNetworkId)
-            : null;
-
     private void OnCombatHit(CombatHit pkt)
     {
         lock (_worldGate)
@@ -1220,7 +1198,7 @@ public sealed partial class MultiplayerSession
             {
                 defenderState.CurrentHealth = pkt.RemainingHealth;
                 worldPos = defenderState.Position;
-                if (pkt.Damage > 0f && FlashesDefenderOnArrival(pkt.AttackerNetworkId, _localNetworkId))
+                if (pkt.Damage > 0f && CombatPacketViews.FlashesDefenderOnArrival(pkt.AttackerNetworkId, _localNetworkId))
                 {
                     defenderState.HitFlashTimer = 0.16f;
                 }
@@ -1242,14 +1220,14 @@ public sealed partial class MultiplayerSession
 
                 ActionAnimationKind attackerKind = attackerState.Kind == EntityKind.Monster
                     ? ActionAnimationKind.MonsterStrike
-                    : ResolveActionKind(_items.Rules.Items.TryGet(attackerState.EquippedWeaponId, out ItemArchetype? attackerWeapon) ? attackerWeapon : null);
+                    : ActionAnimationRules.ResolveActionKind(_items.Rules.Items.TryGet(attackerState.EquippedWeaponId, out ItemArchetype? attackerWeapon) ? attackerWeapon : null);
                 attackerState.StartSwing(attackerKind, 0.30f, _comboClock);
             }
 
             float defenderMax = pkt.DefenderNetworkId == _localNetworkId
                 ? _local.MaxHealth
                 : _remoteEntities.TryGetValue(pkt.DefenderNetworkId, out RemoteEntityState? hitState) ? hitState.MaxHealth : 0f;
-            if (ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _localNetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
+            if (CombatPacketViews.ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _localNetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
             {
                 _strikeImpactEvents.Add(strike);
             }
@@ -1281,44 +1259,10 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    /// <summary>
-    /// Converts a <c>StatusEffectSync</c> into local entries (ADR-029 D9). A missing or zero level reads as I (ADR-036 D4).
-    /// </summary>
-    internal static LocalStatusEffect[] ToLocalStatusEffects(StatusEffectSync pkt)
-    {
-        ReadOnlySpan<ushort> effectIds = pkt.EffectIds.Span;
-        ReadOnlySpan<byte> stacks = pkt.Stacks.Span;
-        ReadOnlySpan<uint> remainingMs = pkt.RemainingMs.Span;
-        ReadOnlySpan<uint> durationMs = pkt.DurationMs.Span;
-        ReadOnlySpan<float> magnitudes = pkt.Magnitudes.Span;
-        ReadOnlySpan<byte> sourceKinds = pkt.SourceKinds.Span;
-        ReadOnlySpan<ushort> sourceIds = pkt.SourceIds.Span;
-        ReadOnlySpan<byte> levels = pkt.Levels.Span;
-
-        int count = Math.Min(
-            effectIds.Length,
-            Math.Min(Math.Min(stacks.Length, remainingMs.Length), Math.Min(Math.Min(durationMs.Length, magnitudes.Length), Math.Min(sourceKinds.Length, sourceIds.Length))));
-        LocalStatusEffect[] effects = new LocalStatusEffect[count];
-        for (int i = 0; i < count; i++)
-        {
-            effects[i] = new LocalStatusEffect(
-                effectIds[i],
-                stacks[i],
-                remainingMs[i] / 1000f,
-                durationMs[i] / 1000f,
-                magnitudes[i],
-                sourceKinds[i],
-                sourceIds[i],
-                i < levels.Length && levels[i] > 0 ? levels[i] : (byte)1);
-        }
-
-        return effects;
-    }
-
     /// <summary>Replaces the local status effect list (ADR-029 D9); sent by the server only when it changes.</summary>
     private void OnStatusEffectSync(StatusEffectSync pkt)
     {
-        LocalStatusEffect[] effects = ToLocalStatusEffects(pkt);
+        LocalStatusEffect[] effects = CombatPacketViews.ToLocalStatusEffects(pkt);
         lock (_worldGate)
         {
             _localStatusEffects = effects;
