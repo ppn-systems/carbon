@@ -43,6 +43,11 @@ internal sealed class InventoryModalWidget(HudUiState state)
     private readonly CharacterStatsPreview _statsPreview = new();
     private readonly InventoryDialogRenderer _dialog = new();
     private readonly List<SkillDefinition> _skillScratch = new(8);
+    private readonly CachedLabel<int>[] _slotQuantities = CachedLabel<int>.Rows(PlayerInventoryLayout.TotalCapacity);
+    private readonly CachedLabel<int> _carriedQuantity = new();
+    private readonly CachedLabel<(string Hero, int Level, int Version)> _summaryHeader = new();
+    private readonly CachedText _vitals = new();
+    private readonly CachedLabel<(int Attack, int Defense, float Crit, int Version)> _summaryStats = new();
 
     /// <summary>Gets the split/confirm dialog state shown on top of the bag.</summary>
     public InventoryDialogState Dialog => _dialog.State;
@@ -303,7 +308,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
                 if (item.Quantity > 1)
                 {
-                    string qTxt = $"{item.Quantity}";
+                    string qTxt = _slotQuantities[idx].Get(item.Quantity, static q => $"{q}");
                     TextMeasureOutcome qSize = numericFont.MeasureString(qTxt, TextLayoutOptions.Default, layout.TextScale);
                     spriteBatch.DrawOutlinedString(
                         numericFont,
@@ -330,7 +335,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         // Row 1: Hero + Level
         string hero = string.IsNullOrWhiteSpace(world.ActiveCharacterName) ? GameText.Get("character.hero") : world.ActiveCharacterName;
-        string header = $"{hero}  ·  {GameText.Format("hud.level", new TextArg("level", world.LocalPlayerLevel))}";
+        string header = _summaryHeader.Get((hero, world.LocalPlayerLevel, GameText.Current.Version), static k => $"{k.Hero}  ·  {GameText.Format("hud.level", new TextArg("level", k.Level))}");
         spriteBatch.DrawOutlinedString(
             uiFont,
             NineSliceUiSkin.TruncateToWidth(uiFont, header, maxBodyW, ts),
@@ -350,7 +355,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         spriteBatch.DrawOutlinedString(numericFont, FormatBalance(world.LocalPlayerDiamonds, diamondBuf), new Vector2(diamondCenter.X + textOffsetX, diamondCenter.Y - textOffsetY), s_diamondText, black, 1, ts);
 
         // Row 3: Vitals
-        string vitals = GameText.Format(
+        string vitals = _vitals.Format(
             "character.vitals",
             new TextArg("hp", (long)MathF.Ceiling(world.LocalPlayerHealth)),
             new TextArg("max_hp", (long)MathF.Ceiling(world.LocalPlayerMaxHealth)),
@@ -369,9 +374,11 @@ internal sealed class InventoryModalWidget(HudUiState state)
         DerivedCharacterStats now = _statsPreview.Current;
         string statsText = _statsPreview.Config is null
             ? GameText.Get("character.syncing")
-            : string.Create(
-                CultureInfo.InvariantCulture,
-                $"{GameText.Format("inventory.stat.atk", new TextArg("value", (int)MathF.Round(now.AttackMultiplier * 100f)))} · {GameText.Format("inventory.stat.def", new TextArg("value", (int)MathF.Round(now.Defense)))} · {GameText.Format("inventory.stat.crit", new TextArg("value", (now.CritChance * 100f).ToString("0.#", CultureInfo.InvariantCulture)))}");
+            : _summaryStats.Get(
+                ((int)MathF.Round(now.AttackMultiplier * 100f), (int)MathF.Round(now.Defense), now.CritChance, GameText.Current.Version),
+                static k => string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{GameText.Format("inventory.stat.atk", new TextArg("value", k.Attack))} · {GameText.Format("inventory.stat.def", new TextArg("value", k.Defense))} · {GameText.Format("inventory.stat.crit", new TextArg("value", (k.Crit * 100f).ToString("0.#", CultureInfo.InvariantCulture)))}"));
         spriteBatch.DrawOutlinedString(
             numericFont,
             NineSliceUiSkin.TruncateToWidth(numericFont, statsText, maxBodyW, ts),
@@ -528,7 +535,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         {
             if (this.CarriedSlot < slots.Length && slots[this.CarriedSlot].Quantity > 1)
             {
-                string qty = $"{slots[this.CarriedSlot].Quantity}";
+                string qty = _carriedQuantity.Get(slots[this.CarriedSlot].Quantity, static q => $"{q}");
                 spriteBatch.DrawOutlinedString(
                     fonts.Numeric,
                     qty,

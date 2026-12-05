@@ -34,6 +34,10 @@ namespace Carbon.Desktop.Rendering.Hud.Crafting;
 internal sealed class ForgeAnvilModalWidget
 {
     private readonly List<ushort> _eligibleScratch = new(24);
+    private readonly CachedLabel<(string Name, byte Level)>[] _gearRowLabels = CachedLabel<(string Name, byte Level)>.Rows(ForgeAnvilLayout.MaxVisibleGearRows);
+    private readonly CachedLabel<(string Name, byte Level)> _targetTitle = new();
+    private readonly CachedLabel<(byte Level, int Now, int Next)> _targetStep = new();
+    private readonly CachedLabel<(string Name, int Have, int Need)>[] _materialLabels = CachedLabel<(string Name, int Have, int Need)>.Rows(ForgeAnvilLayout.MaxMaterialRows);
     private int _selectedSlot = -1;
     private int _scrollOffset;
     private int _protectionChoice = -1;
@@ -497,7 +501,7 @@ internal sealed class ForgeAnvilModalWidget
             float ry = oy + 82f + (i * (ForgeAnvilLayout.RowH + 4f));
             string tag = sIdx >= PlayerInventoryLayout.BagLimit ? GameText.Get("forge.tag.equipped") : (sIdx < 9 ? GameText.Format("forge.tag.slot", new TextArg("slot", sIdx + 1)) : GameText.Get("forge.tag.bag"));
             string name = world.Items.GetDisplayName(item.ItemId);
-            string rowLabel = NineSliceUiSkin.TruncateToWidth(font, upg > 0 ? $"{name} +{upg}" : name, 190f, 1f);
+            string rowLabel = NineSliceUiSkin.TruncateToWidth(font, upg > 0 ? _gearRowLabels[i].Get((name, upg), static k => $"{k.Name} +{k.Level}") : name, 190f, 1f);
             spriteBatch.DrawOutlinedString(font, rowLabel, new Vector2(ox + 72f, ry), UiPalette.TextPrimary, black, 1, 1f);
             if (upg > 0)
             {
@@ -551,7 +555,7 @@ internal sealed class ForgeAnvilModalWidget
         }
 
         byte curLv = ItemEnhancementPolicy.GetUpgradeLevel(in target);
-        spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, $"{inventory.Items.GetDisplayName(target.ItemId)} (+{curLv})", 210f, 1.25f), new Vector2(ox + 440f, oy + 86f), UiPalette.TextPrimary, black, 1, 1.25f);
+        spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, _targetTitle.Get((inventory.Items.GetDisplayName(target.ItemId), curLv), static k => $"{k.Name} (+{k.Level})"), 210f, 1.25f), new Vector2(ox + 440f, oy + 86f), UiPalette.TextPrimary, black, 1, 1.25f);
 
         if (ItemEnhancementPolicy.TryGetStep(inventory.Items.Rules, in target, out EnhancementStep? step))
         {
@@ -559,7 +563,7 @@ internal sealed class ForgeAnvilModalWidget
             float multNext = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, (byte)(curLv + 1));
             spriteBatch.DrawOutlinedString(
                 font,
-                $"+{curLv} -> +{curLv + 1}  ({(int)(multNow * 100)}% -> {(int)(multNext * 100)}%)",
+                _targetStep.Get((curLv, (int)(multNow * 100), (int)(multNext * 100)), static k => $"+{k.Level} -> +{k.Level + 1}  ({k.Now}% -> {k.Next}%)"),
                 new Vector2(ox + 440f, oy + 116f),
                 UiPalette.TextMuted,
                 black,
@@ -585,7 +589,7 @@ internal sealed class ForgeAnvilModalWidget
                 int have = CountItemInSpan(slots, materials[i].ItemId);
                 spriteBatch.DrawOutlinedString(
                     font,
-                    $"{inventory.Items.GetDisplayName(materials[i].ItemId)}: {have}/{materials[i].Quantity}",
+                    _materialLabels[i].Get((inventory.Items.GetDisplayName(materials[i].ItemId), have, materials[i].Quantity), static k => $"{k.Name}: {k.Have}/{k.Need}"),
                     new Vector2(ox + 344f, oy + ForgeAnvilLayout.MaterialRowY + (i * ForgeAnvilLayout.MaterialRowH)),
                     have >= materials[i].Quantity ? UiPalette.ConfirmBorder : UiPalette.DangerBorder,
                     black,
