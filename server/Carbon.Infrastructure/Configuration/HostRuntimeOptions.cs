@@ -319,7 +319,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             ? h
             : null;
 
-        (byte Level, byte Lines) armorFx = ParseArmorFx(readEnv("CARBON_DEBUG_ARMOR_FX"));
+        (byte armorFxLevel, byte armorFxLines) = ParseArmorFx(readEnv("CARBON_DEBUG_ARMOR_FX"));
         return new WorldDebugOverrides
         {
             SpawnTile = TryParsePair(readEnv("CARBON_DEBUG_SPAWN_TILE")),
@@ -334,8 +334,8 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             StarterItems = ParseStarterItems(readEnv("CARBON_DEBUG_STARTER_ITEMS")),
             UseWornGear = string.Equals(readEnv("CARBON_DEBUG_WORN_GEAR"), "1", StringComparison.Ordinal),
             WornGearPercents = ParseWornGearPercents(readEnv("CARBON_DEBUG_WORN_GEAR")),
-            ArmorFxLevel = armorFx.Level,
-            ArmorFxLines = armorFx.Lines,
+            ArmorFxLevel = armorFxLevel,
+            ArmorFxLines = armorFxLines,
             StatusEffects = readEnv("CARBON_DEBUG_STATUS_EFFECTS")?.Trim() ?? string.Empty,
             UseTreeStages = string.Equals(readEnv("CARBON_DEBUG_TREE_STAGES"), "1", StringComparison.Ordinal),
             UsePlantedGrove = string.Equals(readEnv("CARBON_DEBUG_PLANTED_GROVE"), "1", StringComparison.Ordinal),
