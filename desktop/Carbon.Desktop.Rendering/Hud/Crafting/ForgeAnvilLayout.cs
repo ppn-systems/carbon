@@ -30,6 +30,10 @@ internal static class ForgeAnvilLayout
 
     internal static RectangleF GetScrollDownRect(float ox, float oy) => new(ox + 254f, oy + 50f, 18f, 18f);
 
+    /// <summary>Visible gear list row <paramref name="visibleIndex"/>.</summary>
+    internal static RectangleF GetGearRowRect(float ox, float oy, int visibleIndex) =>
+        new(ox + 26f, oy + 76f + (visibleIndex * (RowH + 4f)), 244f, RowH);
+
     internal static RectangleF GetStageRect(float ox, float oy) => new(ox + 306f, oy + 74f, 120f, 112f);
 
     /// <summary>Protection picker button <paramref name="index"/> (<c>-1</c> = no scroll) of <paramref name="count"/> scrolls.</summary>

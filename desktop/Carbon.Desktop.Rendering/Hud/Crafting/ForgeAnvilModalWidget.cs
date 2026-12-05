@@ -193,7 +193,7 @@ internal sealed class ForgeAnvilModalWidget
 
         for (int i = 0; i < ForgeAnvilLayout.MaxVisibleGearRows && (_scrollOffset + i) < _eligibleScratch.Count; i++)
         {
-            RectangleF row = new(ox + 26f, oy + 76f + (i * (ForgeAnvilLayout.RowH + 4f)), 244f, ForgeAnvilLayout.RowH);
+            RectangleF row = ForgeAnvilLayout.GetGearRowRect(ox, oy, i);
             if (row.Contains(mousePos))
             {
                 _selectedSlot = _eligibleScratch[_scrollOffset + i];
@@ -275,7 +275,7 @@ internal sealed class ForgeAnvilModalWidget
         {
             ushort sIdx = _eligibleScratch[_scrollOffset + i];
             bool sel = sIdx == activeSlot;
-            RectangleF row = new(ox + 26f, oy + 76f + (i * (ForgeAnvilLayout.RowH + 4f)), 244f, ForgeAnvilLayout.RowH);
+            RectangleF row = ForgeAnvilLayout.GetGearRowRect(ox, oy, i);
             skin.DrawSlot(
                 spriteBatch,
                 in row,

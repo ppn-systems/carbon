@@ -206,7 +206,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         // Wallet icons on Row 2 inside the summary card
         if (art is not null)
         {
-            (Vector2 coinCenter, Vector2 diamondCenter, float walletIconSize) = GetWalletGeometry(in layout);
+            (Vector2 coinCenter, Vector2 diamondCenter, float walletIconSize) = InventoryModalLayout.GetWalletGeometry(in layout);
             if (art.TryGetUiIcon("coin", out CompiledItemVectorArt? coin))
             {
                 VectorRigRenderer.DrawItemIcon(batch, coin, coinCenter, walletIconSize);
@@ -346,7 +346,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
             ts);
 
         // Row 2: Gold & Diamonds
-        (Vector2 coinCenter, Vector2 diamondCenter, float walletIconSize) = GetWalletGeometry(in layout);
+        (Vector2 coinCenter, Vector2 diamondCenter, float walletIconSize) = InventoryModalLayout.GetWalletGeometry(in layout);
         float textOffsetX = (walletIconSize * 0.5f) + MathF.Round(5f * s);
         float textOffsetY = MathF.Round(8f * ts);
         Span<char> goldBuf = stackalloc char[32];
@@ -445,18 +445,6 @@ internal sealed class InventoryModalWidget(HudUiState state)
             enabled ? UiPalette.TextPrimary : UiPalette.TextMuted,
             UiPalette.TextOutline,
             textScale);
-    }
-
-    private static (Vector2 CoinCenter, Vector2 DiamondCenter, float IconSize) GetWalletGeometry(in PlayerModalLayout layout)
-    {
-        float s = layout.Scale;
-        RectangleF card = InventoryModalLayout.GetSummaryCardRect(in layout);
-        float pad = MathF.Round(10f * s);
-        float iconSize = MathF.Round(16f * s);
-        float y = card.Y + MathF.Round(42f * s);
-        float coinX = card.X + pad;
-        float diamondX = card.X + MathF.Round(card.Width * 0.52f);
-        return (new Vector2(coinX + (iconSize * 0.5f), y), new Vector2(diamondX + (iconSize * 0.5f), y), iconSize);
     }
 
     /// <summary>Formats <paramref name="value"/> as <c>N0</c> (invariant) into <paramref name="buffer"/>; 32 chars fit any long.</summary>
