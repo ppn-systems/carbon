@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
@@ -150,7 +150,7 @@ public sealed class StatusEffectLevelTests
             Levels = new byte[] { 2, 0 },
         };
 
-        LocalStatusEffect[] effects = MultiplayerSession.ToLocalStatusEffects(sync);
+        LocalStatusEffect[] effects = CombatPacketViews.ToLocalStatusEffects(sync);
 
         effects.Select(static e => e.Level).Should().Equal([2, 1, 1], "level 0 and a short array both mean I");
         (effects[0].EffectId, effects[0].Stacks, effects[0].RemainingSeconds).Should().Be((1, 2, 8f));

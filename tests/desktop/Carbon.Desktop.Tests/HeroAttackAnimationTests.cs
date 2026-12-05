@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Items.Catalog;
@@ -168,7 +168,7 @@ public sealed class HeroAttackAnimationTests
         ItemRules rules = ItemRules.LoadShippedDefaults();
         ItemArchetype? archetype = itemId != 0U && rules.Items.TryGet(itemId, out ItemArchetype? def) ? def : null;
 
-        MultiplayerSession.ResolveActionKind(archetype).Should().Be(expected);
+        ActionAnimationRules.ResolveActionKind(archetype).Should().Be(expected);
     }
 
     [Theory]
@@ -176,7 +176,7 @@ public sealed class HeroAttackAnimationTests
     [InlineData(ActionAnimationKind.SwordSlash, 2, HeroAttackStyle.Thrust)]
     [InlineData(ActionAnimationKind.PickaxeMine, 0, HeroAttackStyle.Overhead)]
     public void ResolveActionDuration_HeroAttack_LastsItsTiming(ActionAnimationKind kind, byte combo, HeroAttackStyle style) =>
-        MultiplayerSession.ResolveActionDuration(kind, combo).Should().BeApproximately(HeroAttackTiming.For(style).Total, 1e-5f);
+        ActionAnimationRules.ResolveActionDuration(kind, combo).Should().BeApproximately(HeroAttackTiming.For(style).Total, 1e-5f);
 
     [Fact]
     public void KeyframeEasing_Out_LeavesTheKeyFasterThanSmoothstep()

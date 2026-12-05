@@ -1,0 +1,30 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Items.Progression;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+public sealed class ActionAnimationRulesTests
+{
+    [Theory]
+    [InlineData(SkillAnimArchetype.SpinSlash, ActionAnimationKind.SpinSlash)]
+    [InlineData(SkillAnimArchetype.ArcaneWave, ActionAnimationKind.ArcaneWave)]
+    [InlineData(SkillAnimArchetype.LightningStrike, ActionAnimationKind.LightningStrike)]
+    [InlineData(SkillAnimArchetype.GuardAegis, ActionAnimationKind.GuardAegis)]
+    [InlineData(SkillAnimArchetype.BladeEdge, ActionAnimationKind.SelfAura)]
+    [InlineData(SkillAnimArchetype.SelfAura, ActionAnimationKind.SelfAura)]
+    public void MapSkillAnimKind_SkillArchetype_PicksAnimation(SkillAnimArchetype anim, ActionAnimationKind expected) =>
+        ActionAnimationRules.MapSkillAnimKind(anim).Should().Be(expected, "weapon-family skill archetypes fall back to the aura cast");
+
+    [Theory]
+    [InlineData(ActionAnimationKind.ConsumeItem, 0.24f)]
+    [InlineData(ActionAnimationKind.EarthSlam, 0.46f)]
+    [InlineData(ActionAnimationKind.SpinSlash, 0.42f)]
+    [InlineData(ActionAnimationKind.GuardAegis, 0.48f)]
+    public void ResolveActionDuration_NonHeroAttack_KeepsFixedLength(ActionAnimationKind kind, float expected) =>
+        ActionAnimationRules.ResolveActionDuration(kind, 0).Should().BeApproximately(expected, 1e-6f, "skills and item use have no hero attack timing");
+}
