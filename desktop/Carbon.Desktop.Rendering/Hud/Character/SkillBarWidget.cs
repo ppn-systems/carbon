@@ -276,15 +276,15 @@ internal sealed class SkillBarWidget
             else
             {
                 ReadOnlySpan<char> mpSpan = FormatManaCostSpan(in spec, labelBuf);
-                float mpW = numericFont.MeasureString(mpSpan, scale: 0.68f).Width;
+                float mpW = fonts.NumericCaption.MeasureString(mpSpan, scale: 1f).Width;
                 spriteBatch.DrawOutlinedString(
-                    numericFont,
+                    fonts.NumericCaption,
                     mpSpan,
                     new Vector2(sx + SlotSize - mpW - 2.5f, sy + SlotSize - 15f),
-                    new ColorRgba(125, 211, 252, 235),
+                    UiPalette.ManaText,
                     black,
                     1,
-                    0.68f);
+                    1f);
             }
         }
 

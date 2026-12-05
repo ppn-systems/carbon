@@ -364,7 +364,7 @@ internal sealed class WorldMapModalWidget : IDisposable
                 }
 
                 RectangleF labelBox = new(pp.X - 60f, pp.Y + 9f, 120f, 14f);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, pin.Name, in labelBox, UiPalette.TextPrimary, outline, 0.72f);
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, pin.Name, in labelBox, UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
             }
         }
 

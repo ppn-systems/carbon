@@ -454,6 +454,7 @@ public static class TradeModalWidget
         TradeBasket basket,
         IVectorArtStore? art)
     {
+        UiGlyphs.DrawClose(batch, layout.CloseButton, UiPalette.TextPrimary);
         CompiledItemVectorArt? coin = null;
         _ = art?.TryGetUiIcon("coin", out coin);
 
@@ -552,7 +553,6 @@ public static class TradeModalWidget
         int seconds = trader.SecondsUntilRestock(DateTimeOffset.UtcNow);
         string restock = GameText.Format("trade.restock_in", new TextArg("time", DurationTextFormatter.FormatClock(seconds)));
         spriteBatch.DrawOutlinedString(font, restock, new Vector2(layout.Ox + PanelW - 60f - Width(font, restock, 1f), layout.Oy + 14f), UiPalette.TextMuted, black, 1, 1f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "X", layout.CloseButton, UiPalette.TextPrimary, black, 1f);
     }
 
     private static void DrawStockText(

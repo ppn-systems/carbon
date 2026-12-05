@@ -30,6 +30,8 @@ internal sealed class StatusEffectStripWidget
     private const int MaxIcons = 12;
     private const float PanelPadding = 12f;
     private const float LineHeight = 18f;
+    private const float CountdownPlateHeight = 12f;
+    private const float TooltipTextInset = 12f;
 
     private static readonly ColorRgba s_debuffFrame = new(220, 80, 70, 255);
     private static readonly ColorRgba s_buffFrame = new(110, 200, 120, 255);
@@ -55,6 +57,7 @@ internal sealed class StatusEffectStripWidget
     private int _hovered = -1;
     private RectangleF _panel;
     private RectangleF _tooltipBox;
+    private ColorRgba _tooltipAccent;
     private string? _tooltipText;
     private string _panelTitle = string.Empty;
     private float _descriptionHeight;
@@ -257,12 +260,20 @@ internal sealed class StatusEffectStripWidget
             if (effects[i].IsTimed)
             {
                 DrawRing(batch, center, (rect.Width * 0.5f) - 1.5f, effects[i].RemainingFraction);
+
+                // A dark plate under the countdown keeps it legible over the icon art.
+                batch.FillRectangle(new RectangleF(rect.X + 2f, rect.Bottom - CountdownPlateHeight - 2f, rect.Width - 4f, CountdownPlateHeight), UiPalette.BarShade);
             }
 
             if (i == _hovered || effects[i].EffectId == this.SelectedEffectId)
             {
                 batch.DrawRectangle(rect, s_ring, 1f);
             }
+        }
+
+        if (!this.IsPanelOpen && _tooltipText is not null)
+        {
+            batch.FillRectangle(new RectangleF(_tooltipBox.X + 3f, _tooltipBox.Y + 4f, 3f, _tooltipBox.Height - 8f), _tooltipAccent);
         }
     }
 
@@ -272,6 +283,7 @@ internal sealed class StatusEffectStripWidget
         ArgumentNullException.ThrowIfNull(world);
         BitmapFont numericFont = fonts.Numeric;
         BitmapFont uiFont = fonts.Ui;
+        BitmapFont captionFont = fonts.NumericCaption;
         IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
         StatusEffectCatalog catalog = world.StatusEffectDefinitions;
         ColorRgba outline = UiPalette.TextOutline;
@@ -285,27 +297,29 @@ internal sealed class StatusEffectStripWidget
             {
                 _ = effect.Stacks.TryFormat(stack, out int written, provider: System.Globalization.CultureInfo.InvariantCulture);
                 ReadOnlySpan<char> stackSpan = stack[..written];
-                float stackW = numericFont.MeasureString(stackSpan, TextLayoutOptions.Default, 0.72f).Width;
-                spriteBatch.DrawOutlinedString(numericFont, stackSpan, new Vector2(rect.X + rect.Width - stackW - 2f, rect.Y + 1f), UiPalette.TextPrimary, outline, 1, 0.72f);
+                float stackW = captionFont.MeasureString(stackSpan, TextLayoutOptions.Default, 1f).Width;
+                spriteBatch.DrawOutlinedString(captionFont, stackSpan, new Vector2(rect.X + rect.Width - stackW - 2f, rect.Y + 1f), UiPalette.TextPrimary, outline, 1, 1f);
             }
 
             if (this.IconNumeral(in effect) is { } numeral)
             {
                 // Top left: the stack count keeps the top right and the countdown the bottom left.
-                spriteBatch.DrawOutlinedString(numericFont, numeral, new Vector2(rect.X + 2f, rect.Y + 1f), s_ring, outline, 1, 0.70f);
+                spriteBatch.DrawOutlinedString(captionFont, numeral, new Vector2(rect.X + 2f, rect.Y + 1f), s_ring, outline, 1, 1f);
             }
 
             if (effect.IsTimed)
             {
                 string countdown = DurationTextFormatter.FormatShort(_countdowns[i], effect.RemainingSeconds);
                 // The next row (or the toasts) sits right under each icon, so the countdown goes inside it, bottom left.
-                spriteBatch.DrawOutlinedString(numericFont, countdown, new Vector2(rect.X + 2f, rect.Y + rect.Height - 11f), UiPalette.TextPrimary, outline, 1, 0.68f);
+                float countdownW = captionFont.MeasureString(countdown, TextLayoutOptions.Default, 1f).Width;
+                float countdownY = rect.Bottom - CountdownPlateHeight - 2f + MathF.Floor((CountdownPlateHeight - captionFont.LineHeight) * 0.5f);
+                spriteBatch.DrawOutlinedString(captionFont, countdown, new Vector2(MathF.Floor(rect.X + ((rect.Width - countdownW) * 0.5f)), countdownY), UiPalette.TextPrimary, outline, 1, 1f);
             }
         }
 
         if (!this.IsPanelOpen && _tooltipText is not null)
         {
-            spriteBatch.DrawOutlinedString(numericFont, _tooltipText, new Vector2(_tooltipBox.X + 8f, _tooltipBox.Y + 5f), UiPalette.TextPrimary, outline, 1, 1f);
+            spriteBatch.DrawOutlinedString(numericFont, _tooltipText, new Vector2(_tooltipBox.X + TooltipTextInset, _tooltipBox.Y + 5f), UiPalette.TextPrimary, outline, 1, 1f);
         }
 
         if (this.IsPanelOpen && catalog.TryGet(this.SelectedEffectId, out StatusEffectDefinition def))
@@ -441,7 +455,8 @@ internal sealed class StatusEffectStripWidget
         _tooltipText = effect.IsTimed
             ? _tooltip.Format("status_effects.tooltip", new TextArg("name", name), new TextArg("time", DurationTextFormatter.Format(_tooltipTime, effect.RemainingSeconds)))
             : _tooltip.Format("status_effects.tooltip_untimed", new TextArg("name", name));
-        float width = font.MeasureString(_tooltipText, TextLayoutOptions.Default, 1f).Width + 16f;
+        _tooltipAccent = def.Category == StatusCategory.Buff ? s_buffFrame : s_debuffFrame;
+        float width = font.MeasureString(_tooltipText, TextLayoutOptions.Default, 1f).Width + TooltipTextInset + UiMetrics.Space2;
         _tooltipBox = StatusEffectStripLayout.Tooltip(width, _hovered, viewportWidth, this.ShowMinimap, this.ColumnInset);
     }
 

@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;
@@ -163,6 +164,8 @@ public static class GameFontLoader
         BitmapFont? ownedArcane = null;
         BitmapFont? ownedNumeric = null;
         BitmapFont? ownedTitle = null;
+        BitmapFont? ownedCaption = null;
+        BitmapFont? ownedNumericCaption = null;
         try
         {
             ownedUi = LoadFont(device, active, GameFontRole.Ui, uiScale);
@@ -182,22 +185,58 @@ public static class GameFontLoader
                 ownedTitle = displayTitle;
             }
 
-            GameFontSet result = new(ownedUi, display, arcane, numeric, displayTitle);
+            BitmapFont caption = (ownedCaption = LoadCaptionFont(device, active, GameFontRole.Ui, uiScale)) ?? ownedUi;
+            BitmapFont numericCaption = StacksEqual(active.NumericFonts, active.Fonts)
+                ? caption
+                : (ownedNumericCaption = LoadCaptionFont(device, active, GameFontRole.Numeric, uiScale)) ?? numeric;
+
+            GameFontSet result = new(ownedUi, display, arcane, numeric, displayTitle, caption, numericCaption);
             ownedUi = null;
             ownedDisplay = null;
             ownedArcane = null;
             ownedNumeric = null;
             ownedTitle = null;
+            ownedCaption = null;
+            ownedNumericCaption = null;
             return result;
         }
         finally
         {
+            ownedNumericCaption?.Dispose();
+            ownedCaption?.Dispose();
             ownedTitle?.Dispose();
             ownedNumeric?.Dispose();
             ownedArcane?.Dispose();
             ownedDisplay?.Dispose();
             ownedUi?.Dispose();
         }
+    }
+
+    /// <summary>
+    /// Bakes <paramref name="role"/>'s stack at the caption pixel size (<see cref="UiMetrics.CaptionScale"/> of its
+    /// configured size), so captions drawn at scale 1 are rasterized for their own size rather than minified.
+    /// </summary>
+    private static BitmapFont? LoadCaptionFont(IGraphicsDevice device, LocaleInfo active, GameFontRole role, float uiScale)
+    {
+        string? fontsDir = TryFindFontsDirectory();
+        if (fontsDir is null)
+        {
+            return null;
+        }
+
+        List<FontFaceSource> faces = LoadFaces(active, role, fontsDir);
+        if (faces.Count == 0)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < faces.Count; i++)
+        {
+            FontFaceSource face = faces[i];
+            faces[i] = new FontFaceSource(face.Name, face.Data, MathF.Round(face.PixelSize * UiMetrics.CaptionScale));
+        }
+
+        return TrueTypeFontLoader.CreateFromTrueType($"{active.Code}:{role}:caption", device, faces, UnicodeGlyphRanges.LatinFull, uiScale);
     }
 
     private static BitmapFont? LoadDisplayTitleFont(IGraphicsDevice device, LocaleInfo active, float uiScale)

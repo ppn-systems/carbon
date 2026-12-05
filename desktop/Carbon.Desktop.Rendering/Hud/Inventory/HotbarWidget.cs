@@ -39,7 +39,7 @@ internal sealed class HotbarWidget
     internal const float IconCenterShare = 0.46f;
 
     /// <summary>Thickness of the wear (durability) bar, which runs along the slot's bottom edge below the icon.</summary>
-    internal const float WearBarHeight = 2f;
+    internal const float WearBarHeight = 3f;
 
     private const float WearBarInset = 8f;
     private const float WearBarBottomMargin = 2f;
@@ -47,7 +47,12 @@ internal sealed class HotbarWidget
     private const float Gap = 5f;
     private const float TotalWidth = (SlotCount * SlotSize) + ((SlotCount - 1) * Gap); // 526px
 
+    /// <summary>Rate of the selection ring's exponential slide toward the selected slot (per second).</summary>
+    internal const float SelectionSlideRate = 22f;
+
     private readonly VitalsClusterWidget _vitals = new();
+    private float _selectionX = float.NaN;
+    private float _lastAnimTime;
     private readonly HotbarItemTooltip _tooltip = new();
 
     public void DrawSkin(
@@ -150,7 +155,7 @@ internal sealed class HotbarWidget
         float xpY = hideHotbarSlots
             ? viewportHeight - BuildPaletteWidget.DockedTopFromBottom - 13f
             : hotbarY - 15f;
-        float barsY = xpY - 24f;
+        float barsY = xpY - VitalsClusterWidget.RowHeight;
 
         VitalsClusterWidget.DrawGeometry(batch, combat, feedback, startX, TotalWidth, barsY, xpY);
         if (hideHotbarSlots)
@@ -175,6 +180,12 @@ internal sealed class HotbarWidget
             }
 
             ItemSlot item = slots[i];
+            DrawSlotState(batch, sx, sy, active, item.IsEmpty);
+            if (active)
+            {
+                this.DrawSelectionRing(batch, sx, sy, animTime);
+            }
+
             if (!item.IsEmpty)
             {
                 RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);
@@ -200,7 +211,7 @@ internal sealed class HotbarWidget
                     float frac = Math.Clamp(item.Durability / effMaxDur, 0f, 1f);
                     ColorRgba durColor = DurabilityBarStyle.GetFill(inventory.Items.Rules.Repair, item.Durability, effMaxDur);
                     RectangleF bar = DurabilityBarRect(sx, sy);
-                    batch.FillRectangle(in bar, new ColorRgba(8, 10, 14, 240));
+                    batch.FillRectangle(in bar, UiPalette.BarRim);
                     batch.FillRectangle(new RectangleF(bar.X, bar.Y, MathF.Max(1f, MathF.Round(bar.Width * frac)), bar.Height), durColor);
                 }
             }
@@ -223,6 +234,51 @@ internal sealed class HotbarWidget
         return hoveredSlot;
     }
 
+    /// <summary>
+    /// The selected slot gets a 2-unit brass ring and a warm wash so it reads at a glance; an empty slot a faint inner
+    /// bevel so it reads as a socket rather than a hole.
+    /// </summary>
+    private static void DrawSlotState(GeometryBatch batch, float sx, float sy, bool active, bool empty)
+    {
+        RectangleF slot = new(sx, sy, SlotSize, SlotSize);
+        if (active)
+        {
+            batch.FillRectangle(new RectangleF(sx + 2f, sy + 2f, SlotSize - 4f, SlotSize - 4f), UiPalette.SelectedSlotWash);
+            return;
+        }
+
+        if (empty)
+        {
+            batch.FillRectangle(new RectangleF(slot.X + 3f, slot.Y + 3f, slot.Width - 6f, 1f), UiPalette.BarShade);
+            batch.FillRectangle(new RectangleF(slot.X + 3f, slot.Bottom - 4f, slot.Width - 6f, 1f), UiPalette.SocketBevelLight);
+        }
+    }
+
+    /// <summary>Moves <paramref name="current"/> toward <paramref name="target"/> with frame-rate independent exponential easing.</summary>
+    /// <param name="current">Current position (<see cref="float.NaN"/> before the first frame snaps to the target).</param>
+    /// <param name="target">Target position.</param>
+    /// <param name="dt">Elapsed seconds.</param>
+    /// <returns>The eased position, snapped once within half a unit.</returns>
+    internal static float StepSelection(float current, float target, float dt)
+    {
+        if (float.IsNaN(current))
+        {
+            return target;
+        }
+
+        float next = current + ((target - current) * (1f - MathF.Exp(-SelectionSlideRate * Math.Clamp(dt, 0f, 0.1f))));
+        return MathF.Abs(target - next) < 0.5f ? target : next;
+    }
+
+    /// <summary>The 2-unit brass selection ring, sliding from the previous slot to the selected one.</summary>
+    private void DrawSelectionRing(GeometryBatch batch, float sx, float sy, float animTime)
+    {
+        _selectionX = StepSelection(_selectionX, sx, animTime - _lastAnimTime);
+        _lastAnimTime = animTime;
+        float x = MathF.Round(_selectionX);
+        batch.DrawRectangle(new RectangleF(x - 1f, sy - 1f, SlotSize + 2f, SlotSize + 2f), UiPalette.BorderActive, 2f);
+    }
+
     public void DrawText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
@@ -240,10 +296,10 @@ internal sealed class HotbarWidget
         float xpY = hideHotbarSlots
             ? viewportHeight - BuildPaletteWidget.DockedTopFromBottom - 13f
             : hotbarY - 15f;
-        float barsY = xpY - 24f;
+        float barsY = xpY - VitalsClusterWidget.RowHeight;
         ColorRgba black = UiPalette.TextOutline;
 
-        _vitals.DrawText(spriteBatch, numericFont, combat, startX, TotalWidth, barsY);
+        _vitals.DrawText(spriteBatch, numericFont, fonts.NumericCaption, combat, startX, TotalWidth, barsY);
         if (hideHotbarSlots)
         {
             return;
@@ -261,6 +317,8 @@ internal sealed class HotbarWidget
 
             ItemSlot item = slots[i];
             RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);
+            Span<char> key = [(char)('1' + i)];
+            spriteBatch.DrawOutlinedString(fonts.NumericCaption, key, new Vector2(sx + UiMetrics.Space1, sy + 2f), active ? UiPalette.TextWarm : UiPalette.KeyHintText, black, 1, 1f);
             EnhancementSlotDecor.DrawBadgeText(spriteBatch, numericFont, in slotRect, ItemEnhancementPolicy.GetUpgradeLevel(in item), 1f, 0.8f);
 
             if (!item.IsEmpty && item.Quantity > 1)

@@ -29,20 +29,18 @@ internal sealed class ChatPanelWidget
 {
     internal const float TextScale = 0.9f;
     private const float TabScale = 0.8f;
-    private const float TabSmallScale = 0.66f;
+    private const float TabSmallScale = UiMetrics.CaptionScale;
+    private const float BadgeHeight = 12f;
     private const float MenuWidth = 112f;
     private const float MenuItemHeight = 20f;
     private const float OfferButtonWidth = 76f;
     private const float OfferButtonGap = 6f;
     private const int WheelRows = 3;
     private const float FeeIconSize = 14f;
-    private const float IdleBackingAlpha = 0.3f;
     private const float FeeBadgeWidth = 34f;
 
     private static readonly ColorRgba s_panelFill = new(10, 12, 18, 150);
     private static readonly ColorRgba s_panelBorder = new(114, 126, 144, 170);
-    private static readonly ColorRgba s_feeColor = new(103, 232, 249, 255);
-    private static readonly ColorRgba s_feeShort = new(240, 82, 82, 255);
 
     private readonly ChatPanelState _state;
     private readonly List<ChatRow> _rows = new(256);
@@ -261,10 +259,10 @@ internal sealed class ChatPanelWidget
         this.EnsureRows(font, ChatPanelLayout.GetLogRect(in panel).Width);
         float act = _state.Activity;
 
-        // Idle, a faint backing stays behind the text so it reads on bright ground; the frame and tabs fade out.
-        skin.DrawInset(spriteBatch, panel, Fade(s_panelFill, MathF.Max(act, IdleBackingAlpha)), Fade(s_panelBorder, act));
+        // Idle, no box is drawn: the outlined lines stand on their own and the frame and tabs fade out.
         if (act > 0.01f)
         {
+            skin.DrawInset(spriteBatch, panel, Fade(s_panelFill, act), Fade(s_panelBorder, act));
             for (int t = 0; t < ChatTabs.Count; t++)
             {
                 ChatTab tab = (ChatTab)t;
@@ -304,6 +302,7 @@ internal sealed class ChatPanelWidget
     /// <summary>Draws the diamond icon of the World fee badge.</summary>
     internal void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, int viewportWidth, int viewportHeight)
     {
+        this.DrawBadgePills(batch, viewportWidth, viewportHeight);
         if (!_state.ShowsWorldFee || art is null || !art.TryGetUiIcon("diamond", out CompiledItemVectorArt? diamond))
         {
             return;
@@ -458,7 +457,7 @@ internal sealed class ChatPanelWidget
 
         // Red while the refusal flashes (blinking) or while the balance cannot pay; diamond cyan otherwise.
         bool flashing = _state.FeeRefusalSeconds > 0f && ((int)(_state.FeeRefusalSeconds * 6f) & 1) == 0;
-        ColorRgba color = flashing || diamonds < _state.WorldFee ? s_feeShort : s_feeColor;
+        ColorRgba color = flashing || diamonds < _state.WorldFee ? UiPalette.DangerText : UiPalette.DiamondText;
         float y = badge.Y + MathF.Floor((badge.Height - (font.LineHeight * TextScale)) * 0.5f);
         spriteBatch.DrawOutlinedString(font, digits[..written], new Vector2(badge.X + FeeIconSize + 2f, y), color, UiPalette.TextOutline, 1, TextScale);
     }
@@ -568,9 +567,46 @@ internal sealed class ChatPanelWidget
             if (unread > 0 && Math.Min(unread, 99).TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))
             {
                 ReadOnlySpan<char> badge = digits[..written];
-                float w = font.MeasureString(badge, TextLayoutOptions.Default, 0.65f).Width;
-                spriteBatch.DrawOutlinedString(font, badge, new Vector2(rect.Right - w - 1f, rect.Y - 4f), ChatLineFormatter.SystemColor, UiPalette.TextOutline, 1, 0.65f);
+                float w = font.MeasureString(badge, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
+                RectangleF pill = GetBadgeRect(in rect, w);
+                float y = pill.Y + MathF.Floor((pill.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f);
+                spriteBatch.DrawOutlinedString(font, badge, new Vector2(MathF.Floor(pill.X + ((pill.Width - w) * 0.5f)), y), Fade(UiPalette.TextPrimary, act), Fade(UiPalette.TextOutline, act), 1, UiMetrics.CaptionScale);
             }
+        }
+    }
+
+    /// <summary>Gets the unread pill over a tab's top-right corner, kept inside the tab so it never reaches the next one.</summary>
+    internal static RectangleF GetBadgeRect(in RectangleF tab, float textWidth)
+    {
+        float w = MathF.Min(tab.Width * 0.5f, MathF.Max(BadgeHeight, MathF.Ceiling(textWidth) + 6f));
+        return new RectangleF(tab.Right - w - 1f, tab.Y - (BadgeHeight * 0.5f) - 1f, w, BadgeHeight);
+    }
+
+    private void DrawBadgePills(GeometryBatch batch, int viewportWidth, int viewportHeight)
+    {
+        float act = _state.Activity;
+        if (act <= 0.01f || _measureFont is null)
+        {
+            return;
+        }
+
+        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        Span<char> digits = stackalloc char[4];
+        for (int t = 0; t < ChatTabs.Count; t++)
+        {
+            int unread = _state.Log.Unread((ChatTab)t);
+            if (unread <= 0 || !Math.Min(unread, 99).TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))
+            {
+                continue;
+            }
+
+            float w = _measureFont.MeasureString(digits[..written], TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
+            RectangleF pill = GetBadgeRect(ChatPanelLayout.GetTabRect(in panel, (ChatTab)t), w);
+            float r = pill.Height * 0.5f;
+            ColorRgba fill = Fade(UiPalette.BadgeFill, act);
+            batch.FillCircle(new Vector2(pill.X + r, pill.Y + r), r, fill, 12);
+            batch.FillCircle(new Vector2(pill.Right - r, pill.Y + r), r, fill, 12);
+            batch.FillRectangle(new RectangleF(pill.X + r, pill.Y, MathF.Max(0f, pill.Width - (2f * r)), pill.Height), fill);
         }
     }
 
