@@ -7,7 +7,7 @@ using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
@@ -223,15 +223,15 @@ public sealed class ImpactFeelTests
 
         presenter.Trauma.Should().Be(0f, "other players' hits do not shake this camera");
         presenter.FlashFor(Slime).Should().Be(0f, "the session flashes hits it did not deal");
-        MultiplayerSession.FlashesDefenderOnArrival(99UL, Hero).Should().BeTrue();
-        MultiplayerSession.FlashesDefenderOnArrival(Hero, Hero).Should().BeFalse("the local hero's hits flash at contact instead");
+        CombatPacketViews.FlashesDefenderOnArrival(99UL, Hero).Should().BeTrue();
+        CombatPacketViews.FlashesDefenderOnArrival(Hero, Hero).Should().BeFalse("the local hero's hits flash at contact instead");
     }
 
     [Fact]
     public void ToStrikeImpact_OnlyDamagingHits()
     {
-        MultiplayerSession.ToStrikeImpact(Hero, Slime, Hero, Vector2.Zero, 0f, 50f, false, false).Should().BeNull("a dodge has no impact");
-        StrikeImpactEvent? hit = MultiplayerSession.ToStrikeImpact(Hero, Slime, Hero, Vector2.Zero, 12f, 50f, true, false);
+        CombatPacketViews.ToStrikeImpact(Hero, Slime, Hero, Vector2.Zero, 0f, 50f, false, false).Should().BeNull("a dodge has no impact");
+        StrikeImpactEvent? hit = CombatPacketViews.ToStrikeImpact(Hero, Slime, Hero, Vector2.Zero, 12f, 50f, true, false);
         hit.Should().NotBeNull();
         hit!.Value.IsLocalAttacker.Should().BeTrue();
         hit.Value.IsLocalVictim.Should().BeFalse();

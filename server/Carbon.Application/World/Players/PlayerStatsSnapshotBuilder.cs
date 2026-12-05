@@ -1,0 +1,119 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using Carbon.Abstractions.World;
+using Carbon.Application.World.Actions;
+using Carbon.Application.World.Needs;
+using Carbon.Application.World.Progression;
+using Carbon.Combat.Cooldowns;
+using Carbon.Contracts.Entities;
+using Carbon.Items.Progression;
+using Carbon.Items.Serialization;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
+
+namespace Carbon.Application.World.Players;
+
+/// <summary>
+/// Builds what a player's stats sync carries: vitals, level, unspent points, progression, needs, and the cooldowns still
+/// running. Called only under the world lock.
+/// </summary>
+internal sealed class PlayerStatsSnapshotBuilder
+{
+    private readonly WorldSimulation _simulation;
+    private readonly CharacterProgressionService _progression;
+    private readonly NeedsService _needs;
+    private readonly Func<ulong> _currentTick;
+    private readonly ushort _tickRate;
+
+    /// <summary>Initializes a new instance of the <see cref="PlayerStatsSnapshotBuilder"/> class.</summary>
+    /// <param name="simulation">World simulation (health components and cooldown trackers).</param>
+    /// <param name="progression">Progression tuning (XP curve and stat point budget).</param>
+    /// <param name="needs">Survival needs (their snapshot rides along).</param>
+    /// <param name="currentTick">Returns the current tick (cooldowns remaining).</param>
+    /// <param name="tickRate">Fixed simulation tick rate (ticks to seconds).</param>
+    public PlayerStatsSnapshotBuilder(WorldSimulation simulation, CharacterProgressionService progression, NeedsService needs, Func<ulong> currentTick, ushort tickRate)
+    {
+        _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
+        _progression = progression ?? throw new ArgumentNullException(nameof(progression));
+        _needs = needs ?? throw new ArgumentNullException(nameof(needs));
+        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _tickRate = tickRate;
+    }
+
+    /// <summary>Builds the stats snapshot of <paramref name="state"/>.</summary>
+    /// <param name="state">Player.</param>
+    /// <param name="clearLevelUpPending">Whether reading the pending level-up flag also clears it.</param>
+    /// <returns>The snapshot.</returns>
+    public PlayerStatsSnapshot Build(PlayerState state, bool clearLevelUpPending)
+    {
+        HealthComponent hp = _simulation.Entities.HasHealth(state.Entity)
+            ? _simulation.Entities.GetHealth(state.Entity)
+            : new HealthComponent(100f, state.Stats.MaxHealth);
+        uint xpNext = _progression.Config.GetXpToNextLevel(state.Level);
+        bool leveledUp = state.HasLeveledUpPending;
+        if (clearLevelUpPending)
+        {
+            state.HasLeveledUpPending = false;
+        }
+
+        ushort unspentStats = _progression.Config.GetUnspentStatPoints(state.Level, state.Progression);
+        ushort unspentSkills = CharacterProgressionPolicy.GetUnspentSkillPoints(state.Level, state.Progression);
+        byte[] progBlob = CharacterProgressionBinaryCodec.GetOrSerializeShared(state.Progression);
+
+        return new PlayerStatsSnapshot(
+            state.Level,
+            state.Experience,
+            xpNext,
+            hp.Current,
+            hp.Max,
+            state.CurrentMana,
+            state.Stats.MaxMana,
+            state.CurrentStamina,
+            state.Stats.MaxStamina,
+            state.Stats.Defense,
+            leveledUp,
+            state.SourceCharacter.Flags,
+            state.Progression.UnlockedSkillMask,
+            unspentStats,
+            unspentSkills,
+            progBlob,
+            _needs.BuildSnapshot(state.Entity, state.RestMode),
+            state.Progression.GetOrSerializeEquippedSkillsShared());
+    }
+
+    /// <summary>Appends the action lock and every skill cooldown still running on <paramref name="state"/> to <paramref name="sink"/>.</summary>
+    /// <param name="state">Player.</param>
+    /// <param name="sink">Receives the running cooldowns.</param>
+    public void CollectCooldowns(PlayerState state, List<CooldownEntry> sink)
+    {
+        if (!_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(state.Entity, out CooldownTracker? tracker))
+        {
+            return;
+        }
+
+        float lockRem = this.GetCooldownSecondsRemaining(tracker, PlayerActionService.ActionLockAbilityId);
+        if (lockRem > 0f)
+        {
+            sink.Add(new CooldownEntry(AbilityInputEncoding.ActionLockCooldownId, lockRem));
+        }
+
+        ReadOnlySpan<SkillDefinition> skills = SkillCatalog.Skills.All;
+        for (int i = 0; i < skills.Length; i++)
+        {
+            ushort sid = skills[i].Id;
+            float rem = this.GetCooldownSecondsRemaining(tracker, PlayerActionService.SkillAbilityIdBase + sid);
+            if (rem > 0f)
+            {
+                sink.Add(new CooldownEntry(sid, rem));
+            }
+        }
+    }
+
+    private float GetCooldownSecondsRemaining(CooldownTracker tracker, uint abilityId)
+    {
+        uint remTicks = tracker.GetRemainingTicks(abilityId, _currentTick());
+        return remTicks > 0U ? (float)remTicks / _tickRate : 0f;
+    }
+}

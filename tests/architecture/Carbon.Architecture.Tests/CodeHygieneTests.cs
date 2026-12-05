@@ -121,6 +121,10 @@ public sealed class CodeHygieneTests
         }
     }
 
+    // Coverlet (CI "XPlat Code Coverage") injects Coverlet.Core.Instrumentation.Tracker.* types with static hit counters.
+    private static bool IsCoverageInstrumentation(Type type) =>
+        type.Namespace?.StartsWith("Coverlet.", StringComparison.Ordinal) == true;
+
     internal static bool IsCompilerOrToolGenerated(Type type)
     {
         for (Type? cursor = type; cursor is not null; cursor = cursor.DeclaringType)
@@ -130,6 +134,7 @@ public sealed class CodeHygieneTests
                 cursor.IsDefined(typeof(GeneratedCodeAttribute), false) ||
                 typeof(JsonSerializerContext).IsAssignableFrom(cursor) ||
                 cursor.Name.StartsWith('<') ||
+                IsCoverageInstrumentation(cursor) ||
                 IsGeneratedPacketRegistry(cursor))
             {
                 return true;

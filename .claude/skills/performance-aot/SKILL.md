@@ -40,5 +40,5 @@ Carbon is designed for high-throughput, low-latency MMORPG gameplay across dedic
 ## Measuring & Verification
 
 - Never optimize based on guesswork. Measure before and after with benchmarks.
-- Use `BenchmarkDotNet` for micro-benchmarks on serialization, math, and ECS iterations.
+- Use `BenchmarkDotNet` for micro-benchmarks on serialization, math, and ECS iterations — add them to `tools/benchmarks/Carbon.Benchmarks` (how to run: `tools/benchmarks/README.md`, ADR-061).
 - Leverage `Nalix.Observability` metrics (in `library/`) to track tick duration (p50, p95, p99), GC collections (Gen 0/1/2), and network throughput.

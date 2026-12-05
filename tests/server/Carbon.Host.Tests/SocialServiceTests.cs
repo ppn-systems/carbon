@@ -345,6 +345,90 @@ public sealed class SocialServiceTests
         restarted.SocialSink.Tags.First(t => t.Replace && t.Recipients.SequenceEqual([Cid])).Names.Should().BeEquivalentTo(["Ann", "Bob"]);
     }
 
+    [Fact]
+    public async Task FriendCommand_ToSelfUnknownOrNone_IsRefused()
+    {
+        Harness h = Harness.Create();
+
+        await h.Social.FriendAsync(Ann, FriendAction.Request, "ann").ConfigureAwait(true);
+        h.ExpectNotice(Ann, SystemNoticeKind.MessageRejected);
+
+        await h.Social.FriendAsync(Ann, FriendAction.Request, "Zed").ConfigureAwait(true);
+        h.ExpectNotice(Ann, SystemNoticeKind.PlayerNotFound, "Zed");
+
+        await h.Social.FriendAsync(Ann, FriendAction.Remove, "Bob").ConfigureAwait(true);
+        h.ExpectNotice(Ann, SystemNoticeKind.PlayerNotFound, "Bob");
+
+        await h.Social.FriendAsync(Ann, FriendAction.None, "Bob").ConfigureAwait(true);
+        h.ExpectNotice(Ann, SystemNoticeKind.MessageRejected);
+        h.ChatSink.Notices.Should().NotContain(n => n.Kind == SystemNoticeKind.FriendInvite);
+    }
+
+    [Fact]
+    public async Task RemoveFriend_TellsBothSides_WhoWasRemoved()
+    {
+        Harness h = Harness.Create();
+        await h.MakeFriendsAsync(Ann, Bob).ConfigureAwait(true);
+
+        await h.Social.FriendAsync(Ann, FriendAction.Remove, "bob").ConfigureAwait(true);
+
+        h.ExpectNotice(Ann, SystemNoticeKind.FriendRemoved, "Bob");
+        h.ExpectNotice(Bob, SystemNoticeKind.FriendRemoved, "Ann");
+    }
+
+    [Fact]
+    public async Task GuildInvite_ByAMemberOrOfAGuildedPlayer_IsRefused()
+    {
+        Harness h = Harness.Create();
+        await h.Social.GuildAsync(Ann, GuildAction.Invite, "Bob", null, null).ConfigureAwait(true);
+        h.ExpectNotice(Ann, SystemNoticeKind.NotInGuild);
+
+        await h.CreateGuildAsync(Ann).ConfigureAwait(true);
+        await h.JoinAsync(Ann, Bob).ConfigureAwait(true);
+
+        await h.Social.GuildAsync(Bob, GuildAction.Invite, "Cid", null, null).ConfigureAwait(true);
+        h.ExpectNotice(Bob, SystemNoticeKind.GuildPermissionDenied);
+
+        await h.Social.GuildAsync(Ann, GuildAction.Invite, "Bob", null, null).ConfigureAwait(true);
+        h.ExpectNotice(Ann, SystemNoticeKind.AlreadyInGuild, "Bob");
+
+        await h.Social.GuildAsync(Cid, GuildAction.None, null, null, null).ConfigureAwait(true);
+        h.ExpectNotice(Cid, SystemNoticeKind.MessageRejected);
+    }
+
+    [Fact]
+    public async Task Leave_ByTheOnlyMember_DisbandsTheGuild_AndClearsTheTag()
+    {
+        Harness h = Harness.Create();
+        await h.Social.GuildAsync(Ann, GuildAction.Leave, null, null, null).ConfigureAwait(true);
+        h.ExpectNotice(Ann, SystemNoticeKind.NotInGuild);
+
+        await h.CreateGuildAsync(Ann).ConfigureAwait(true);
+        await h.Social.GuildAsync(Ann, GuildAction.Leave, null, null, null).ConfigureAwait(true);
+
+        h.ExpectNotice(Ann, SystemNoticeKind.GuildDisbanded, "Knights");
+        h.SocialSink.LastGuildInfo(Ann).Name.Should().BeEmpty();
+        h.SocialSink.Tags.Last().Should().BeEquivalentTo(new SentTags([Ann, Bob, Cid], false, ["Ann"], [string.Empty]));
+        h.Social.GuildCount.Should().Be(0);
+        await h.Social.FlushAsync().ConfigureAwait(true);
+        (await h.Store.LoadGuildsAsync().ConfigureAwait(true)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task OnPlayerLeft_ShowsTheMemberOffline_ToTheRestOfTheGuild()
+    {
+        Harness h = Harness.Create();
+        await h.CreateGuildAsync(Ann).ConfigureAwait(true);
+        await h.JoinAsync(Ann, Bob).ConfigureAwait(true);
+
+        h.Leave(Bob);
+
+        GuildInfoView info = h.SocialSink.LastGuildInfo(Ann);
+        info.MemberNames.Should().Equal("Ann", "Bob");
+        info.MemberOnline.Should().Equal(1, 0);
+        h.Social.TryCollectGuildRecipients(Bob, []).Should().BeFalse("a player who left has no guild channel");
+    }
+
     private sealed record SentFriendList(string[] Names, byte[] Online);
 
     private sealed record SentPresence(ulong[] Recipients, string Name, bool Online);

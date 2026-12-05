@@ -53,7 +53,7 @@ rm -rf artifacts
 for step in "${STEPS[@]}"; do
     echo "verify: $step"
     # shellcheck disable=SC2086 # each step is a plain dotnet command line from ci.yml
-    if ! $step -warnaserror -v quiet -nologo; then
+    if ! eval "$step -warnaserror -v quiet -nologo"; then
         echo "verify: FAILED at: $step" >&2
         exit 1
     fi

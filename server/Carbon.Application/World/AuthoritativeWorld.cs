@@ -40,8 +40,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures;
-using Carbon.Economy.Currency;
-using Carbon.Economy.Loot;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -89,9 +87,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private const uint PlayerLayer = 1U;
     private const uint MonsterLayer = 2U;
     private const uint NpcLayer = 4U;
-    private const int PlayerInventoryCapacity = PlayerInventoryLayout.TotalCapacity;
     private const uint AttackAbilityId = PlayerActionService.AttackAbilityId;
-    private const uint SkillAbilityIdBase = PlayerActionService.SkillAbilityIdBase;
 
     private readonly Lock _gate = new();
     private readonly ILogger _logger;
@@ -136,6 +132,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly GameplayEntropy _entropy;
     private readonly StatusEffectService _statusEffects;
     private readonly OxygenService _oxygen;
+    private readonly PlayerStatsSnapshotBuilder _statsSnapshots;
+    private readonly PlayerEntryService _playerEntry;
 
     // Reusable scratch buffers (zero per-tick heap allocations under steady state).
     // Outbound replication, staged under _gate during the tick and dispatched after it (OutboundTickBuffer).
@@ -313,6 +311,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _entropy);
         _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, _creatureCatalog, _entropy);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound);
+        _playerEntry = new PlayerEntryService(_simulation, () => _itemRules, () => _economy, () => _races, _progressionService, _needs, _statusEffects, _inventory, _commerce);
+        _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate);
         _persistence = new CharacterPersistence(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger);
@@ -330,7 +330,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.ReplicateFurnaceLitLocked,
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
             _playerTrade.IsBagFrozen);
-        _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, this.ResolveSpawnIdentityLocked);
+        _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, () => _itemRules, this.TickRate).Resolve);
     }
 
     /// <summary>
@@ -760,68 +760,17 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _creatures.Spawner.RequestScan();
             }
 
-            InventoryContainer inventory = new(PlayerInventoryCapacity);
-            character = CharacterPersistence.LoadInventory(character, inventory);
-            _ = CharacterPersistence.ClampDurability(_itemRules, inventory);
-
-            ushort startLevel = (ushort)Math.Min(Math.Max(Math.Max((ushort)1, character.Level), _debugStartLevel), _progressionService.Config.MaxLevel);
-            byte selectedSlot = character.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? character.SelectedHotbarSlot : (byte)0;
-            CharacterProgressionState startProg = CharacterPersistence.LoadProgression(character);
-            bool refunded = _progressionService.RefundIfOverBudget(startLevel, startProg);
-
-            StatBlock? raceModifiers = _races.GetStatModifiers(character.Look);
-            DerivedCharacterStats stats = CharacterStatCalculator.Compute(_itemRules, _progressionService.Config, startLevel, inventory, selectedSlot, startProg, raceModifiers);
-            float startHp = diedBeforeLogout ? stats.MaxHealth : MathF.Min(stats.MaxHealth, MathF.Max(1f, character.CurrentHealth));
-            _simulation.Entities.SetHealth(entity, new HealthComponent(startHp, stats.MaxHealth));
-            _simulation.Entities.SetComponent(entity, _needs.Restore(character));
-            _statusEffects.Restore(entity, character.StatusEffects, _needs.Config);
-            if (_debugStatusEffects.Length > 0)
-            {
-                _statusEffects.Restore(entity, _debugStatusEffects, _needs.Config, persistedOnly: false);
-            }
-
-            _statusEffects.MirrorPoisonIntoNeeds(entity);
-            if (diedBeforeLogout)
-            {
-                _statusEffects.Clear(entity);
-                _needs.ResetAfterDeath(entity);
-            }
-
-            byte harvestTier = _inventory.ResolveHarvestTier(inventory, selectedSlot, startLevel);
-
-            ConnectedPlayerSession session = new(
+            PlayerState playerState = _playerEntry.Admit(
                 connectionId,
-                character.AccountId,
-                character.Id,
-                character.Name,
                 networkId,
-                selectedSlot,
-                harvestTier);
-
-            float startMana = diedBeforeLogout ? stats.MaxMana : Math.Clamp(character.CurrentMana, 0f, stats.MaxMana);
-            float startStamina = diedBeforeLogout ? stats.MaxStamina : Math.Clamp(character.CurrentStamina, 0f, stats.MaxStamina);
-
-            PlayerState playerState = new(session, entity, character, inventory)
-            {
-                RaceModifiers = raceModifiers,
-                Level = startLevel,
-                Experience = character.Experience,
-                Stats = stats,
-                CurrentMana = startMana,
-                CurrentStamina = startStamina,
-                IsStatsDirty = true,
-                LastSavedPosition = spawnPos,
-                Wallet = _economy is null
-                    ? new Wallet(networkId)
-                    : new Wallet(networkId, _economy.Config.Currencies.GoldCap, _economy.Config.Currencies.DiamondCap),
-                LootPity = new LootPityState(Math.Max(0, character.DiamondPity)),
-            };
-            playerState.Wallet.Restore(
-                Math.Clamp(character.Gold, 0L, playerState.Wallet.GoldCap),
-                Math.Clamp(character.Diamonds, 0L, playerState.Wallet.DiamondCap),
-                character.WalletSequence);
-            _commerce.QueueWalletSync(playerState);
-            startProg.CopyTo(playerState.Progression);
+                entity,
+                ref character,
+                spawnPos,
+                diedBeforeLogout,
+                _debugStartLevel,
+                _debugStatusEffects,
+                out bool refunded,
+                out float startHp);
 
             _players.Add(playerState);
             _replication.Track(connectionId);
@@ -842,17 +791,17 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _currentTick,
                 this.TickRate,
                 character.Look,
-                selectedSlot,
-                startLevel,
+                playerState.Session.SelectedHotbarSlot,
+                playerState.Level,
                 character.Experience,
-                _progressionService.Config.GetXpToNextLevel(startLevel),
+                _progressionService.Config.GetXpToNextLevel(playerState.Level),
                 startHp,
-                stats.MaxHealth,
-                startMana,
-                stats.MaxMana,
-                startStamina,
-                stats.MaxStamina,
-                stats.Defense,
+                playerState.Stats.MaxHealth,
+                playerState.CurrentMana,
+                playerState.Stats.MaxMana,
+                playerState.CurrentStamina,
+                playerState.Stats.MaxStamina,
+                playerState.Stats.Defense,
                 (byte)character.Class,
                 character.Flags,
                 (ulong)playerState.Progression.UnlockedSkillMask,
@@ -978,74 +927,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     return OpStatus.Forbidden;
                 }
 
-                CharacterProgressionState prog = state.Progression;
-                if (kind == PointAllocationKind.Attribute)
+                OpStatus allocStatus = kind switch
                 {
-                    OpStatus allocStatus = _progressionService.TryAllocateAttribute(state, (PrimaryAttributeId)targetId, requested);
-                    if (allocStatus != OpStatus.Ok)
-                    {
-                        return allocStatus;
-                    }
-                }
-                else if (kind == PointAllocationKind.Skill)
+                    PointAllocationKind.Attribute => _progressionService.TryAllocateAttribute(state, (PrimaryAttributeId)targetId, requested),
+                    PointAllocationKind.Skill => _progressionService.TryAllocateSkill(state, targetId, requested),
+                    _ => OpStatus.Invalid,
+                };
+                if (allocStatus != OpStatus.Ok)
                 {
-                    if (!SkillCatalog.Skills.TryGet(targetId, out SkillDefinition? skillDef))
-                    {
-                        return OpStatus.Invalid;
-                    }
-
-                    if (!SkillCatalog.CanRaceAccessSkill(
-                        skillDef,
-                        state.SourceCharacter.Look.RaceId,
-                        state.Level,
-                        state.SourceCharacter.Class,
-                        state.SourceCharacter.Flags,
-                        prog.UnlockedSkillMask))
-                    {
-                        return OpStatus.Forbidden;
-                    }
-
-                    ushort unspentSkills = CharacterProgressionPolicy.GetUnspentSkillPoints(state.Level, prog);
-                    byte curRank = prog.GetSkillRank(targetId);
-                    if (curRank == 0)
-                    {
-                        if (!skillDef.IsPassive || state.Level < skillDef.MinLevel)
-                        {
-                            // ADR-048: active skills require a Skill Scroll at Rank 0->1; passive masteries unlock with SP once level-eligible.
-                            return OpStatus.Forbidden;
-                        }
-                    }
-
-                    if (curRank >= skillDef.MaxRank)
-                    {
-                        return OpStatus.Conflict;
-                    }
-
-                    ushort remainingSp = unspentSkills;
-                    byte nextRank = curRank;
-                    for (int step = 0; step < requested && nextRank < skillDef.MaxRank; step++)
-                    {
-                        if (!CharacterProgressionPolicy.CanUpgradeSkill(skillDef, nextRank, state.Level, remainingSp, out int stepCost))
-                        {
-                            break;
-                        }
-
-                        remainingSp = (ushort)(remainingSp - stepCost);
-                        nextRank++;
-                    }
-
-                    if (nextRank == curRank)
-                    {
-                        return OpStatus.Conflict;
-                    }
-
-                    prog.SetSkillRank(targetId, nextRank);
-                    state.IsStatsDirty = true;
-                    this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
-                }
-                else
-                {
-                    return OpStatus.Invalid;
+                    return allocStatus;
                 }
 
                 this.QueueStatsSyncLocked(state, ref immediateSync, cooldownStack, ref cooldownRented, ref cooldownCount, ref dispatchImmediate);
@@ -1090,22 +980,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     return OpStatus.Forbidden;
                 }
 
-                if (skillId != 0)
+                OpStatus equipStatus = _progressionService.TryEquipSkill(state, slotIndex, skillId);
+                if (equipStatus != OpStatus.Ok)
                 {
-                    if (!SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? equipDef) || equipDef.IsPassive)
-                    {
-                        return OpStatus.Invalid;
-                    }
-
-                    if (state.Progression.GetSkillRank(skillId) == 0)
-                    {
-                        return OpStatus.Forbidden;
-                    }
+                    return equipStatus;
                 }
-
-                state.Progression.SetEquippedSkill(slotIndex, skillId);
-                state.IsStatsDirty = true;
-                this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
 
                 this.QueueStatsSyncLocked(state, ref immediateSync, cooldownStack, ref cooldownRented, ref cooldownCount, ref dispatchImmediate);
             }
@@ -1207,57 +1086,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private void MarkCharacterDirtyLocked(PlayerState state, bool inventoryChanged = true) =>
         _persistence.MarkDirty(state, inventoryChanged);
 
-    /// <summary>Resolves what a replicated entity is: a player (name, look, gear), an NPC, a loot stack or a projectile.</summary>
-    private SpawnIdentity ResolveSpawnIdentityLocked(ulong networkId)
-    {
-        if (_players.TryGetByNetworkId(networkId, out PlayerState? state))
-        {
-            EquipmentLook look = EquipmentLook.Of(state, _itemRules.Enchantments);
-            return new SpawnIdentity(
-                EntityKind.Player,
-                state.Session.CharacterName,
-                0,
-                look.HeadId,
-                look.ChestId,
-                look.LegsId,
-                look.FeetId,
-                look.WeaponId,
-                look.Level,
-                0,
-                look.WeaponUpgrade,
-                Look: state.SourceCharacter.Look,
-                WeaponEnchantLines: look.WeaponEnchantLines,
-                ArmorFx: look.ArmorFx);
-        }
-
-        if (_actorsByNetworkId.TryGetValue(networkId, out NpcActorMeta meta))
-        {
-            return SpawnIdentity.Unknown with
-            {
-                Kind = meta.Kind,
-                Name = meta.Name,
-                Archetype = meta.ArchetypeId,
-                HeadId = meta.HeadId,
-                ChestId = meta.ChestId,
-                LegsId = meta.LegsId,
-                FeetId = meta.FeetId,
-                WeaponId = meta.WeaponId,
-                Level = meta.Level,
-                WeaponUpgrade = meta.WeaponUpgrade,
-                MonsterRank = meta.Rank,
-            };
-        }
-
-        if (_groundLoot.TryGetSpawnIdentity(networkId, this.TickRate, out SpawnIdentity lootIdentity))
-        {
-            return lootIdentity;
-        }
-
-        return _projectiles.TryGet(networkId, out ProjectileState projMeta)
-            ? SpawnIdentity.Unknown with { Kind = EntityKind.Projectile, Name = string.Empty, Archetype = projMeta.VisualArchetype }
-            : SpawnIdentity.Unknown;
-    }
-
     private void RecomputeDerivedStatsLocked(PlayerState state) => _progressionService.RecomputeDerivedStats(state);
 
     /// <summary>Gets the monster archetype of <paramref name="networkId"/> (0 when it is not a monster or NPC).</summary>
@@ -1321,72 +1149,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             look.ArmorFx));
     }
 
-    private PlayerStatsSnapshot BuildPlayerStatsSnapshotLocked(PlayerState state, bool clearLevelUpPending)
-    {
-        HealthComponent hp = _simulation.Entities.HasHealth(state.Entity)
-            ? _simulation.Entities.GetHealth(state.Entity)
-            : new HealthComponent(100f, state.Stats.MaxHealth);
-        uint xpNext = _progressionService.Config.GetXpToNextLevel(state.Level);
-        bool leveledUp = state.HasLeveledUpPending;
-        if (clearLevelUpPending)
-        {
-            state.HasLeveledUpPending = false;
-        }
-
-        ushort unspentStats = _progressionService.Config.GetUnspentStatPoints(state.Level, state.Progression);
-        ushort unspentSkills = CharacterProgressionPolicy.GetUnspentSkillPoints(state.Level, state.Progression);
-        byte[] progBlob = CharacterProgressionBinaryCodec.GetOrSerializeShared(state.Progression);
-
-        return new PlayerStatsSnapshot(
-            state.Level,
-            state.Experience,
-            xpNext,
-            hp.Current,
-            hp.Max,
-            state.CurrentMana,
-            state.Stats.MaxMana,
-            state.CurrentStamina,
-            state.Stats.MaxStamina,
-            state.Stats.Defense,
-            leveledUp,
-            state.SourceCharacter.Flags,
-            state.Progression.UnlockedSkillMask,
-            unspentStats,
-            unspentSkills,
-            progBlob,
-            _needs.BuildSnapshot(state.Entity, state.RestMode),
-            state.Progression.GetOrSerializeEquippedSkillsShared());
-    }
-
-    private void CollectCooldownsLocked(PlayerState state, List<CooldownEntry> sink)
-    {
-        if (!_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(state.Entity, out CooldownTracker? tracker))
-        {
-            return;
-        }
-
-        float lockRem = this.GetCooldownSecondsRemaining(tracker, PlayerActionService.ActionLockAbilityId);
-        if (lockRem > 0f)
-        {
-            sink.Add(new CooldownEntry(AbilityInputEncoding.ActionLockCooldownId, lockRem));
-        }
-
-        ReadOnlySpan<SkillDefinition> skills = SkillCatalog.Skills.All;
-        for (int i = 0; i < skills.Length; i++)
-        {
-            ushort sid = skills[i].Id;
-            float rem = this.GetCooldownSecondsRemaining(tracker, SkillAbilityIdBase + sid);
-            if (rem > 0f)
-            {
-                sink.Add(new CooldownEntry(sid, rem));
-            }
-        }
-    }
-
     private int SnapshotCooldownsLocked(PlayerState state, Span<CooldownEntry> stackBuffer, out CooldownEntry[]? rented)
     {
         _immediateCooldownScratch.Clear();
-        this.CollectCooldownsLocked(state, _immediateCooldownScratch);
+        _statsSnapshots.CollectCooldowns(state, _immediateCooldownScratch);
         return CopyScratch(_immediateCooldownScratch, stackBuffer, out rented);
     }
 
@@ -1413,7 +1179,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private void EnqueueStatsSyncLocked(PlayerState state, bool leveledUp)
     {
-        PlayerStatsSnapshot snap = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: leveledUp);
+        PlayerStatsSnapshot snap = _statsSnapshots.Build(state, clearLevelUpPending: leveledUp);
         if (leveledUp)
         {
             snap = snap with { LeveledUp = true };
@@ -1421,15 +1187,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         int cooldownOffset = _outbound.Pending.CooldownEntries.Count;
-        this.CollectCooldownsLocked(state, _outbound.Pending.CooldownEntries);
+        _statsSnapshots.CollectCooldowns(state, _outbound.Pending.CooldownEntries);
         int cooldownCount = _outbound.Pending.CooldownEntries.Count - cooldownOffset;
         _outbound.Pending.StatsSyncs.Add(new OutboundStatsSync(state.Session.ConnectionId, snap, cooldownOffset, cooldownCount));
-    }
-
-    private float GetCooldownSecondsRemaining(CooldownTracker tracker, uint abilityId)
-    {
-        uint remTicks = tracker.GetRemainingTicks(abilityId, _currentTick);
-        return remTicks > 0U ? (float)remTicks / this.TickRate : 0f;
     }
 
     private bool IsCooldownReadyLocked(Entity entity, uint abilityId) =>
@@ -1588,7 +1348,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             return;
         }
 
-        immediateSync = this.BuildPlayerStatsSnapshotLocked(state, clearLevelUpPending: false);
+        immediateSync = _statsSnapshots.Build(state, clearLevelUpPending: false);
         cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
         dispatchImmediate = true;
     }

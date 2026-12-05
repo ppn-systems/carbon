@@ -69,3 +69,6 @@ resources/thirdparty/
 
 # Local deploy secrets
 deploy/.env
+
+# BenchmarkDotNet reports (tools/benchmarks)
+BenchmarkDotNet.Artifacts/
