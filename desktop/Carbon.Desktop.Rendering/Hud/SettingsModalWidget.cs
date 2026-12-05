@@ -11,6 +11,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using static Carbon.Desktop.Rendering.Hud.SettingsModalLayout;
 
 namespace Carbon.Desktop.Rendering.Hud;
 
@@ -21,13 +22,7 @@ namespace Carbon.Desktop.Rendering.Hud;
 /// </summary>
 internal sealed class SettingsModalWidget
 {
-    private const float MenuPanelW = 440f;
-    private const float MenuPanelH = 252f;
-    private const float OptionsPanelW = 580f;
-    private const float OptionsPanelH = 398f;
     private const int OptionCount = 10;
-    private const float ControlsPanelW = 600f;
-    private const float ControlsPanelH = 424f;
     private const int AudioOptionCount = 10;
     private const int AudioSliderCount = 5;
     private const float SliderPadX = 14f;
@@ -357,10 +352,6 @@ internal sealed class SettingsModalWidget
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page), UiPalette.TextPrimary, black, 1f);
     }
 
-    /// <summary>Gets an option button rectangle in row <paramref name="row"/> (<c>0..3</c>), col <paramref name="col"/> (<c>0..1</c>).</summary>
-    internal static RectangleF GetOptionButtonRect(float ox, float oy, int row, int col) =>
-        new(ox + 20f + (col * 278f), oy + 58f + (row * 52f), 262f, 42f);
-
     /// <summary>Cycles UI scale: Auto -&gt; 1 -&gt; 1.25 -&gt; 1.5 -&gt; 2 -&gt; Auto.</summary>
     internal static float? NextUiScaleChoice(float? current)
     {
@@ -444,36 +435,8 @@ internal sealed class SettingsModalWidget
         return GetDoneButtonRect(ox, oy, w, controlsPage ? SettingsPage.Controls : SettingsPage.Options);
     }
 
-    private (float Ox, float Oy, float Width, float Height) ComputeFrame(int viewportWidth, int viewportHeight)
-    {
-        (float w, float h) = _page switch
-        {
-            SettingsPage.Options or SettingsPage.Audio => (OptionsPanelW, OptionsPanelH),
-            SettingsPage.Controls => (ControlsPanelW, ControlsPanelH),
-            SettingsPage.Menu or _ => (MenuPanelW, MenuPanelH),
-        };
-        (float ox, float oy) = OriginFor(w, h, viewportWidth, viewportHeight);
-        return (ox, oy, w, h);
-    }
-
-    private static (float Ox, float Oy) OriginFor(float w, float h, int viewportWidth, int viewportHeight) =>
-        (MathF.Floor((viewportWidth - w) * 0.5f), MathF.Floor((viewportHeight - h) * 0.5f));
-
-    private static RectangleF GetMenuBackToGameRect(float ox, float oy) => new(ox + 40f, oy + 62f, 360f, 44f);
-
-    private static RectangleF GetMenuOptionsRect(float ox, float oy) => new(ox + 40f, oy + 118f, 112f, 44f);
-
-    private static RectangleF GetMenuAudioRect(float ox, float oy) => new(ox + 164f, oy + 118f, 112f, 44f);
-
-    private static RectangleF GetMenuControlsRect(float ox, float oy) => new(ox + 288f, oy + 118f, 112f, 44f);
-
-    private static RectangleF GetMenuReturnToTitleRect(float ox, float oy) => new(ox + 40f, oy + 174f, 360f, 44f);
-
-    private static RectangleF GetDoneButtonRect(float ox, float oy, float panelW, SettingsPage page)
-    {
-        float y = page == SettingsPage.Controls ? oy + 362f : oy + 334f;
-        return new(ox + MathF.Floor((panelW - 240f) * 0.5f), y, 240f, 40f);
-    }
+    private (float Ox, float Oy, float Width, float Height) ComputeFrame(int viewportWidth, int viewportHeight) =>
+        Frame(_page, viewportWidth, viewportHeight);
 
     private static void DrawNeutralMenuButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouseScreenPos)
     {

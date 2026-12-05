@@ -28,6 +28,8 @@ namespace Carbon.Desktop.Rendering.Hud.Inventory;
 internal sealed class HotbarItemTooltip
 {
     private readonly CachedText _tooltipStats = new();
+    private readonly CachedLabel<(string Name, byte Level)> _title = new();
+    private readonly CachedLabel<int> _quantity = new();
 
     public static float ComputeTopY(
         IWorldCombatView combat,
@@ -115,7 +117,7 @@ internal sealed class HotbarItemTooltip
         ColorRgba black = UiPalette.TextOutline;
 
         string name = world.Items.GetDisplayName(item.ItemId);
-        string titleName = upgradeLevel > 0 ? $"{name} +{upgradeLevel}" : name;
+        string titleName = upgradeLevel > 0 ? _title.Get((name, upgradeLevel), static k => $"{k.Name} +{k.Level}") : name;
         spriteBatch.DrawOutlinedString(
             font,
             NineSliceUiSkin.TruncateToWidth(font, titleName, cardW - 62f, 1f),
@@ -146,7 +148,7 @@ internal sealed class HotbarItemTooltip
                     new TextArg("count", item.Quantity),
                     new TextArg("max", def.MaxStackSize)),
             }
-            : $"x{item.Quantity}";
+            : _quantity.Get(item.Quantity, static q => $"x{q}");
 
         if (world.Foods is not null && world.Foods.TryGet(world.Items, item.ItemId, out FoodDefinition? food))
         {

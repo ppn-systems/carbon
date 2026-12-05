@@ -315,7 +315,7 @@ public sealed class UiScaleTests : IDisposable
 
         for (int idx = 0; idx < options.Length; idx++)
         {
-            RectangleF button = SettingsModalWidget.GetOptionButtonRect(0f, 0f, idx / 2, idx % 2);
+            RectangleF button = SettingsModalLayout.GetOptionButtonRect(0f, 0f, idx / 2, idx % 2);
             strings.TryGetValue(options[idx].LabelKey, out string label).Should().BeTrue(options[idx].LabelKey);
             float labelW = font.MeasureString(label, TextLayoutOptions.Default, 1f).Width;
             foreach (string valueKey in options[idx].ValueKeys)
@@ -335,8 +335,8 @@ public sealed class UiScaleTests : IDisposable
         }
 
         choice.Should().BeNull("cycling UI scale wraps back to Auto");
-        RectangleF leftTile = SettingsModalWidget.GetOptionButtonRect(0f, 0f, 3, 0);
-        RectangleF rightTile = SettingsModalWidget.GetOptionButtonRect(0f, 0f, 3, 1);
+        RectangleF leftTile = SettingsModalLayout.GetOptionButtonRect(0f, 0f, 3, 0);
+        RectangleF rightTile = SettingsModalLayout.GetOptionButtonRect(0f, 0f, 3, 1);
         rightTile.X.Should().BeGreaterThanOrEqualTo(leftTile.Right + 12f);
     }
 

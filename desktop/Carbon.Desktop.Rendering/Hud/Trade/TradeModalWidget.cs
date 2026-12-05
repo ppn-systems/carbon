@@ -19,6 +19,7 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using static Carbon.Desktop.Rendering.Hud.Trade.TradeModalLayout;
 
 namespace Carbon.Desktop.Rendering.Hud.Trade;
 
@@ -36,27 +37,10 @@ namespace Carbon.Desktop.Rendering.Hud.Trade;
 /// </summary>
 public static class TradeModalWidget
 {
-    /// <summary>Most stock rows shown at once before scrolling.</summary>
-    public const int MaxStockRows = 8;
-
     /// <summary>Basket or cart lines shown at once (the rest are summarized as "+N more").</summary>
     public const int VisibleLines = 3;
 
-    private const float PanelW = 760f;
-    private const float PanelH = 652f;
-    private const float RowH = 40f;
-    private const float RowGap = 3f;
-    private const float Cell = 50f;
-    private const int BagColumns = 6;
-    private const float ButtonW = 112f;
-    private const float ButtonH = 28f;
     private const float TopCardH = 404f;
-    private const float BasketY = 456f;
-    private const float BasketH = 148f;
-    private const float LineH = 23f;
-    private const float LineStep = 25f;
-    private const float ActionW = 90f;
-    private const float ClearW = 64f;
 
     private static readonly ColorRgba s_gold = new(251, 191, 36, 255);
     private static readonly ColorRgba s_soldOut = new(148, 64, 64, 255);
@@ -67,31 +51,6 @@ public static class TradeModalWidget
     private static readonly ColorRgba s_gaugeFill = new(16, 185, 129, 230);
     private static readonly ColorRgba s_scrollTrackFill = new(12, 16, 26, 220);
     private static readonly ColorRgba s_bagDimOverlay = new(8, 10, 14, 140);
-
-    private readonly record struct TradeModalLayout(
-        float Ox,
-        float Oy,
-        int TotalStock,
-        int ScrollOffset,
-        int VisibleStock,
-        RectangleF CartCard,
-        RectangleF SellCard,
-        RectangleF CloseButton,
-        RectangleF RepairButton,
-        RectangleF EnhanceButton,
-        RectangleF ScrollUpButton,
-        RectangleF ScrollDownButton,
-        RectangleF ScrollTrack,
-        RectangleF ScrollThumb)
-    {
-        public bool HasScrollbar => this.TotalStock > MaxStockRows;
-
-        public RectangleF StockRow(int visibleIndex) =>
-            new(this.Ox + 24f, this.Oy + 74f + (visibleIndex * (RowH + RowGap)), 360f, RowH);
-
-        public RectangleF BagCell(int bagSlot) =>
-            new(this.Ox + 432f + (bagSlot % BagColumns * (Cell + 1f)), this.Oy + 74f + (bagSlot / BagColumns * (Cell + 1f)), Cell, Cell);
-    }
 
     private readonly record struct BasketCardSpec(
         RectangleF Card,
@@ -216,40 +175,6 @@ public static class TradeModalWidget
             VectorRigRenderer.DrawItemIcon(geometryBatch, icon, mouse.Value, 28f);
             geometryBatch.End();
         }
-    }
-
-    private static TradeModalLayout BuildLayout(int viewportWidth, int viewportHeight, int totalStock, int stockScrollOffset)
-    {
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
-        int scroll = ClampScroll(stockScrollOffset, totalStock);
-        int visible = Math.Min(MaxStockRows, Math.Max(0, totalStock - scroll));
-
-        RectangleF scrollUp = new(ox + 388f, oy + 74f, 16f, 18f);
-        RectangleF scrollDown = new(ox + 388f, oy + 74f + ((MaxStockRows - 1) * (RowH + RowGap)) + RowH - 18f, 16f, 18f);
-        float trackTop = scrollUp.Bottom + 4f;
-        float trackH = Math.Max(16f, scrollDown.Y - 4f - trackTop);
-        RectangleF scrollTrack = new(scrollUp.X + 5f, trackTop, 6f, trackH);
-
-        int maxScroll = Math.Max(0, totalStock - MaxStockRows);
-        float thumbH = totalStock > 0 ? Math.Max(18f, trackH * (MaxStockRows / (float)totalStock)) : trackH;
-        float frac = maxScroll > 0 ? scroll / (float)maxScroll : 0f;
-        RectangleF scrollThumb = new(scrollTrack.X, trackTop + ((trackH - thumbH) * frac), scrollTrack.Width, thumbH);
-
-        return new TradeModalLayout(
-            ox,
-            oy,
-            totalStock,
-            scroll,
-            visible,
-            new RectangleF(ox + 16f, oy + BasketY, 396f, BasketH),
-            new RectangleF(ox + 422f, oy + BasketY, 322f, BasketH),
-            CloseRect(ox, oy),
-            new RectangleF(ox + PanelW - 24f - (ButtonW * 2f), oy + PanelH - 44f, ButtonW, ButtonH),
-            new RectangleF(ox + PanelW - 16f - ButtonW, oy + PanelH - 44f, ButtonW, ButtonH),
-            scrollUp,
-            scrollDown,
-            scrollTrack,
-            scrollThumb);
     }
 
     private static bool TryHitTestFooter(Vector2 mouse, TraderView trader, in TradeModalLayout layout, out TradeWindowHit hit)
@@ -733,25 +658,4 @@ public static class TradeModalWidget
 
     private static float Width(BitmapFont font, string text, float scale) =>
         font.MeasureString(text, TextLayoutOptions.Default, scale).Width;
-
-    private static (float X, float Y) Origin(int viewportWidth, int viewportHeight) =>
-        (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Max(0f, MathF.Floor((viewportHeight - PanelH) * 0.5f)));
-
-    private static int ClampScroll(int scrollOffset, int totalStock)
-    {
-        int maxScroll = Math.Max(0, totalStock - MaxStockRows);
-        return Math.Clamp(scrollOffset, 0, maxScroll);
-    }
-
-    private static RectangleF CloseRect(float ox, float oy) => new(ox + PanelW - 34f, oy + 10f, 24f, 24f);
-
-    private static RectangleF LineRect(RectangleF card, int index) => new(card.X + 8f, card.Y + 26f + (index * LineStep), card.Width - 16f, LineH);
-
-    private static RectangleF MinusRect(RectangleF line) => new(line.Right - 130f, line.Y + 2f, 20f, LineH - 4f);
-
-    private static RectangleF PlusRect(RectangleF line) => new(line.Right - 76f, line.Y + 2f, 20f, LineH - 4f);
-
-    private static RectangleF ActionRect(RectangleF card) => new(card.Right - 10f - ActionW, card.Bottom - 32f, ActionW, 24f);
-
-    private static RectangleF ClearRect(RectangleF card) => new(card.Right - 16f - ActionW - ClearW, card.Bottom - 32f, ClearW, 24f);
 }

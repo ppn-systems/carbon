@@ -18,6 +18,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
+using static Carbon.Desktop.Rendering.Hud.Crafting.EnchantingLayout;
 
 namespace Carbon.Desktop.Rendering.Hud.Crafting;
 
@@ -29,16 +30,8 @@ namespace Carbon.Desktop.Rendering.Hud.Crafting;
 /// </summary>
 internal sealed class EnchantingPanel
 {
-    /// <summary>Number of scroll choices.</summary>
-    internal const int ChoiceCount = 5;
-
     private const float ResultSeconds = 1.6f;
     private const float PendingTimeout = 5f;
-    private const float LineRowY = 200f;
-    private const float LineRowH = 24f;
-    private const float ChoiceY = 326f;
-    private const float ChoiceH = 40f;
-    private const float PipStep = 20f;
     private const float ShakeSeconds = 0.45f;
 
     private int _choice;
@@ -458,7 +451,7 @@ internal sealed class EnchantingPanel
 
     private static int HoverRegion(Vector2 mouse, float ox, float oy)
     {
-        RectangleF pips = new(PipCenter(ox, oy, 0).X - 8f, PipCenter(ox, oy, 0).Y - 8f, 4f * PipStep, 16f);
+        RectangleF pips = PipsRect(ox, oy);
         if (pips.Contains(mouse) || ForgeAnvilLayout.GetStageRect(ox, oy).Contains(mouse))
         {
             return 1;
@@ -497,7 +490,7 @@ internal sealed class EnchantingPanel
         int tier = rules.GetItemTier(target.ItemId);
         ItemEnchantments enchantments = target.Enchantments;
         int cap = target.IsEmpty ? 0 : catalog.GetMaxLines(tier);
-        RectangleF pips = new(PipCenter(ox, oy, 0).X - 8f, PipCenter(ox, oy, 0).Y - 8f, 4f * PipStep, 16f);
+        RectangleF pips = PipsRect(ox, oy);
         if (!target.IsEmpty && rules.Items.TryGet(target.ItemId, out ItemArchetype? item) &&
             (pips.Contains(mouse) || ForgeAnvilLayout.GetStageRect(ox, oy).Contains(mouse)))
         {
@@ -599,28 +592,6 @@ internal sealed class EnchantingPanel
         {
             batch.FillRectangle(new RectangleF(cx - 1f, cy - 1f, 2f, 2f), new ColorRgba(139, 92, 246, 255));
         }
-    }
-
-    private static Vector2 PipCenter(float ox, float oy, int index) => new(ox + 448f + (index * PipStep), oy + 112f);
-
-    private static RectangleF ScrollSlotRect(float ox, float oy) => new(ox + 440f, oy + 132f, 48f, 48f);
-
-    private static Vector2 CostAnchor(float ox, float oy) => new(ox + 500f, oy + 146f);
-
-    private static Vector2 ActionCoinAnchor(float ox, float oy)
-    {
-        RectangleF action = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
-        return new Vector2(action.Right - 80f, action.Y + (action.Height * 0.5f));
-    }
-
-    /// <summary>Gets line row <paramref name="index"/>.</summary>
-    internal static RectangleF LineRect(float ox, float oy, int index) => new(ox + 310f, oy + LineRowY + (index * LineRowH), 336f, LineRowH - 2f);
-
-    /// <summary>Gets scroll choice button <paramref name="index"/>.</summary>
-    internal static RectangleF ChoiceRect(float ox, float oy, int index)
-    {
-        float w = (336f - ((ChoiceCount - 1) * 6f)) / ChoiceCount;
-        return new RectangleF(ox + 310f + (index * (w + 6f)), oy + ChoiceY, w, ChoiceH);
     }
 
     private static int CountItem(IWorldInventoryView inventory, uint itemId)

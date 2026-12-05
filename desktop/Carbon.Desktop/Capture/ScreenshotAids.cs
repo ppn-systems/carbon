@@ -267,7 +267,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         Vector2 centre = hud.GetStatusIconCenter(index, viewportWidth);
         if (preview.StartsWith("status-details", StringComparison.Ordinal))
         {
-            if (!hud.IsStatusEffectDetailsOpen)
+            if (!hud.Input.IsStatusEffectDetailsOpen)
             {
                 hud.OpenStatusEffectDetails(session.LocalStatusEffects[index].EffectId);
             }

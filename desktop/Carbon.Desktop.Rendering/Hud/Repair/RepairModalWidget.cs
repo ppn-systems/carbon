@@ -34,6 +34,9 @@ public sealed class RepairModalWidget
     private static readonly ColorRgba s_barGain = new(74, 222, 128, 150);
     private static readonly ColorRgba s_barFlash = new(240, 253, 244, 255);
 
+    private readonly CachedText[] _rowSlotTags = NewTagCaches(RepairLayout.MaxRows);
+    private readonly CachedLabel<(string Tag, long Durability, long Max)>[] _rowDurability = CachedLabel<(string Tag, long Durability, long Max)>.Rows(RepairLayout.MaxRows);
+
     /// <summary>Gets whether <paramref name="mouse"/> is inside the window.</summary>
     public static bool ContainsPoint(Vector2 mouse, int viewportWidth, int viewportHeight)
     {
@@ -276,9 +279,10 @@ public sealed class RepairModalWidget
             string name = NineSliceUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(item.ItemId), 150f, 1f);
             spriteBatch.DrawOutlinedString(font, name, new Vector2(row.X + 46f, row.Y + 5f), UiPalette.TextPrimary, black, 1, 1f);
             string tag = s >= PlayerInventoryLayout.BagLimit ? GameText.Get("repair.tag.equipped")
-                : s < PlayerInventoryLayout.HotbarCount ? GameText.Format("repair.tag.slot", new TextArg("slot", s + 1))
+                : s < PlayerInventoryLayout.HotbarCount ? _rowSlotTags[i].Format("repair.tag.slot", new TextArg("slot", s + 1))
                 : GameText.Get("repair.tag.bag");
-            spriteBatch.DrawOutlinedString(font, $"{tag}  {Whole(item.Durability)}/{Whole(max)}", new Vector2(row.X + 46f, row.Y + 21f), UiPalette.TextMuted, black, 1, 1f);
+            string durability = _rowDurability[i].Get((tag, Whole(item.Durability), Whole(max)), static k => $"{k.Tag}  {k.Durability}/{k.Max}");
+            spriteBatch.DrawOutlinedString(font, durability, new Vector2(row.X + 46f, row.Y + 21f), UiPalette.TextMuted, black, 1, 1f);
         }
 
         if (state.Damaged.Count == 0)
@@ -386,6 +390,17 @@ public sealed class RepairModalWidget
         table.TryQuote(in item, 1, RepairVenue.Station, out RepairQuote quote) == RepairError.None ? quote.MaxDurability : 0f;
 
     private static long Whole(float value) => (long)MathF.Round(value);
+
+    private static CachedText[] NewTagCaches(int count)
+    {
+        CachedText[] caches = new CachedText[count];
+        for (int i = 0; i < count; i++)
+        {
+            caches[i] = new CachedText();
+        }
+
+        return caches;
+    }
 
     private static void DrawAnvilStructureIcon(GeometryBatch batch, IVectorArtStore? art, Vector2 center, float sizePx)
     {
