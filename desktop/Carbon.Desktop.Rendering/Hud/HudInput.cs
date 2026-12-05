@@ -303,7 +303,7 @@ public sealed class HudInput
     /// <summary>Scrolls the active trader's stock list up or down.</summary>
     public void ScrollTradeStock(int delta, int totalItems)
     {
-        int maxScroll = Math.Max(0, totalItems - TradeModalWidget.MaxStockRows);
+        int maxScroll = Math.Max(0, totalItems - TradeModalLayout.MaxStockRows);
         _state.TradeStockScrollOffset = Math.Clamp(_state.TradeStockScrollOffset + delta, 0, maxScroll);
     }
 

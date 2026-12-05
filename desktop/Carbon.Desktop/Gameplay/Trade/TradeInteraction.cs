@@ -72,7 +72,7 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
         }
         else
         {
-            int maxScroll = Math.Max(0, active.ItemIds.Length - TradeModalWidget.MaxStockRows);
+            int maxScroll = Math.Max(0, active.ItemIds.Length - TradeModalLayout.MaxStockRows);
             _hud.State.TradeStockScrollOffset = Math.Clamp(_hud.State.TradeStockScrollOffset, 0, maxScroll);
         }
 
