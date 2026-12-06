@@ -49,10 +49,10 @@ internal sealed class HeroStagePreview(bool enableMotion)
         _turnRightBtn.IsEnabled = enabled;
     }
 
-    public void Layout(float ox, float oy)
+    public void Layout(Vector2 origin)
     {
-        _turnLeftBtn.Bounds = new RectangleF(ox + 324f, oy + 472f, 112f, 32f);
-        _turnRightBtn.Bounds = new RectangleF(ox + 448f, oy + 472f, 112f, 32f);
+        _turnLeftBtn.Bounds = CharacterSelectLayout.GetTurnButtonRect(origin, right: false);
+        _turnRightBtn.Bounds = CharacterSelectLayout.GetTurnButtonRect(origin, right: true);
     }
 
     public void Update(Vector2 mousePos, bool leftDown, bool leftPressed, float dt, bool allowKeyboardTurn, bool qPressed, bool ePressed)
