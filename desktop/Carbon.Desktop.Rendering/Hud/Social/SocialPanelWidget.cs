@@ -21,13 +21,17 @@ namespace Carbon.Desktop.Rendering.Hud.Social;
 /// The Social panel (ADR-060): one compact card with two tabs, Friends and Guild. Rows are a presence dot, a rank mark
 /// and a name; clicking a name opens a menu with what the player may do to them. The Guild tab shows the guild's tag,
 /// name and size, and Leave / Disband (two clicks to confirm), or a Create button with the gold cost when the player is
-/// in no guild (it opens the chat line with <c>/gcreate </c>). No explanatory text.
+/// in no guild (it opens the chat line with <c>/gcreate </c>). An empty list shows a short muted line on what to do.
 /// </summary>
 internal sealed class SocialPanelWidget
 {
     private const float TextScale = 0.85f;
     private const float SmallScale = UiMetrics.CaptionScale;
     private const float DotRadius = 3.5f;
+
+    private string? _emptyKey;
+    private int _emptyVersion = -1;
+    private string[] _emptyLines = [];
 
     private static readonly ColorRgba s_online = new(74, 222, 128, 255);
     private static readonly ColorRgba s_offline = new(100, 110, 125, 255);
@@ -346,6 +350,11 @@ internal sealed class SocialPanelWidget
             spriteBatch.DrawOutlinedString(font, label, new Vector2(row.X + nameX, row.Y + 3f), color, outline, 1, TextScale);
         }
 
+        if (this.RowCount == 0)
+        {
+            this.DrawEmptyState(spriteBatch, font, in list, outline);
+        }
+
         int buttons = this.FooterButtons;
         for (int i = 0; i < buttons; i++)
         {
@@ -463,6 +472,35 @@ internal sealed class SocialPanelWidget
         }
     }
 
+    /// <summary>Gets the Create button label: the cost grouped like every other gold amount (invariant, <c>10,000</c>).</summary>
+    internal static string CreateLabel(long costGold) =>
+        GameText.Format("social.guild.create", new TextArg("cost", costGold.ToString("N0", CultureInfo.InvariantCulture)));
+
+    /// <summary>Gets the localization key of the line an empty list shows on <paramref name="tab"/>.</summary>
+    internal static string EmptyStateKey(SocialTab tab) => tab == SocialTab.Friends ? "social.empty.friends" : "social.empty.guild";
+
+    // The empty list's hint, split on its line breaks once per key and language.
+    private void DrawEmptyState(SpriteBatch spriteBatch, BitmapFont font, in RectangleF list, ColorRgba outline)
+    {
+        string key = EmptyStateKey(_state.ActiveTab);
+        int version = GameText.Current.Version;
+        if (!string.Equals(key, _emptyKey, StringComparison.Ordinal) || version != _emptyVersion)
+        {
+            _emptyKey = key;
+            _emptyVersion = version;
+            _emptyLines = GameText.Get(key).Split('\n');
+        }
+
+        float y = list.Y + 10f;
+        for (int i = 0; i < _emptyLines.Length; i++)
+        {
+            string line = NineSliceUiSkin.TruncateToWidth(font, _emptyLines[i], list.Width - 12f, SmallScale);
+            float w = font.MeasureString(line, TextLayoutOptions.Default, SmallScale).Width;
+            spriteBatch.DrawOutlinedString(font, line, new Vector2(MathF.Floor(list.X + ((list.Width - w) * 0.5f)), y), UiPalette.TextMuted, outline, 1, SmallScale);
+            y += 16f;
+        }
+    }
+
     private (ColorRgba Fill, ColorRgba Border) FooterColors(int index)
     {
         if (!_snapshot.InGuild)
@@ -478,7 +516,7 @@ internal sealed class SocialPanelWidget
     {
         if (!_snapshot.InGuild)
         {
-            return GameText.Format("social.guild.create", new TextArg("cost", _snapshot.CreateCostGold.ToString("N0", CultureInfo.CurrentCulture)));
+            return CreateLabel(_snapshot.CreateCostGold);
         }
 
         bool disband = _snapshot.MyRank == GuildRank.Leader && index == 1;
