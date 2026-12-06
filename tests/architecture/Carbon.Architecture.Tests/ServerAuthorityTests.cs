@@ -60,7 +60,6 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Actions.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Auth.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|CharacterProgressionPolicy",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|WorldActorCatalog",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldActorCatalog",
@@ -84,6 +83,10 @@ public sealed partial class ServerAuthorityTests
         // in InventoryModalWidget (allowlisted above) and now live in the cached tooltip builder. Same calls. Audit
         // SA-1: sync the enhancement curve from the server and drop both entries.
         "desktop/Carbon.Desktop.Rendering/Hud/Inventory/ItemTooltipBuilder.cs|ItemEnhancementPolicy",
+
+        // MOVED, not new: the InventorySlotChanged handling (upgrade level on the pushed slot, forge message on a level
+        // rise) moved from MultiplayerSession.Packets.cs into InventorySlotApplier.cs. Same calls.
+        "desktop/Carbon.Desktop.Networking/Player/InventorySlotApplier.cs|ItemEnhancementPolicy",
     };
 
     /// <summary>
