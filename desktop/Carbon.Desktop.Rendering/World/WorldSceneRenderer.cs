@@ -494,6 +494,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
 
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
+        _atmosphere.CollectPlayerLantern(_lights, playerPos);
         if (post is not null)
         {
             // ADR-041: lights into the half-res light map (cleared to the ambient), then one composite to the back buffer.

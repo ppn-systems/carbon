@@ -106,4 +106,22 @@ public sealed class AtmosphereClockTests
         atmosphere.Hour.Should().BeApproximately(7f, 1e-3f, "60 s of a 1440 s day is one hour");
         atmosphere.AnimationTime.Should().BeApproximately(60f, 1e-3f);
     }
+
+    [Fact]
+    public void CollectPlayerLantern_NightButNotNoon_AddsAWarmLightAtThePlayer()
+    {
+        Atmosphere night = new(23f, 1440f, forcedRain: false);
+        WorldSceneRenderer.AdvanceAtmosphere(night, 23f, 1f / 60f, 1f);
+        Atmosphere noon = new(12f, 1440f, forcedRain: false);
+        WorldSceneRenderer.AdvanceAtmosphere(noon, 12f, 1f / 60f, 1f);
+        List<PointLight> nightLights = new();
+        List<PointLight> noonLights = new();
+
+        night.CollectPlayerLantern(nightLights, new Vector2(100f, 100f));
+        noon.CollectPlayerLantern(noonLights, new Vector2(100f, 100f));
+
+        nightLights.Should().ContainSingle("the hero carries a lantern at night");
+        Vector2.Distance(nightLights[0].Position, new Vector2(100f, 100f)).Should().BeLessThan(32f);
+        noonLights.Should().BeEmpty("no lantern by day");
+    }
 }
