@@ -3,7 +3,7 @@
 namespace Carbon.Desktop.Rendering.VectorArt.Animation;
 
 /// <summary>
-/// Per-draw animation layers composed over a rig's base clip (ADR-062): the previous clip's pose fading out after a clip
+/// Per-draw animation layers composed over a rig's base clip (ADR-063): the previous clip's pose fading out after a clip
 /// switch, the additive hurt pose after a hit, spring lag on the Cape and Tail bones, and a procedural forward lean for rigs that move faster than their walk without a <c>run</c> clip. A default value adds nothing, so callers that do not track actors draw the base clip alone.
 /// </summary>
 public readonly struct RigPoseLayers

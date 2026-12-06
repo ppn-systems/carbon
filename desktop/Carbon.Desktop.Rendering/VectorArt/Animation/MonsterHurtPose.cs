@@ -7,7 +7,7 @@ namespace Carbon.Desktop.Rendering.VectorArt.Animation;
 
 /// <summary>
 /// Procedural hurt recoil: a short knock-back along the facing axis plus a squash that springs back (monsters), and the
-/// bone-level hurt pose added over the clip by the additive hurt layer (every rig, ADR-062). Pure and allocation-free;
+/// bone-level hurt pose added over the clip by the additive hurt layer (every rig, ADR-063). Pure and allocation-free;
 /// the caller decides the direction and the amplitude.
 /// </summary>
 internal static class MonsterHurtPose

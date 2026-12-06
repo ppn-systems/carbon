@@ -27,7 +27,7 @@ public sealed class RigDetailTests
     //  - Keyframes: first 16 hex chars of SHA-256 over the raw "animations" JSON text ("-" when borrowed), so any
     //    keyframe edit (time, bone delta, rotation, scale, easing) fails the test.
     // The biome signature rigs (archetypes 118-125, prompt #12) and the world boss rigs (126-128, prompt #14) were captured
-    // when they were added. The round 4 animation pass (ADR-062: stride lengths, gaits, attack body mechanics, new clips)
+    // when they were added. The round 4 animation pass (ADR-063: stride lengths, gaits, attack body mechanics, new clips)
     // re-captured Keyframes and Clips on purpose; bones and sizes are unchanged.
     private static readonly Dictionary<string, RigBaseline> s_baseline = new(StringComparer.Ordinal)
     {

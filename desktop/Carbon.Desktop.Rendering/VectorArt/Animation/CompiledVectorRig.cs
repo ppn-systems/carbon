@@ -125,10 +125,10 @@ public sealed class CompiledVectorRig
     /// </summary>
     public float TorsoWidthScale { get; init; } = 1f;
 
-    /// <summary>Gets the Cape bone spring (<c>secondary.cape</c>; disabled when unset, ADR-062).</summary>
+    /// <summary>Gets the Cape bone spring (<c>secondary.cape</c>; disabled when unset, ADR-063).</summary>
     public SecondaryMotionConfig CapeSpring { get; init; }
 
-    /// <summary>Gets the Tail bone spring (<c>secondary.tail</c>; disabled when unset, ADR-062).</summary>
+    /// <summary>Gets the Tail bone spring (<c>secondary.tail</c>; disabled when unset, ADR-063).</summary>
     public SecondaryMotionConfig TailSpring { get; init; }
 
     /// <summary>Gets the clip this monster plays for a melee attack (<c>meleeClip</c>), or <see langword="null"/> for <c>attack</c>.</summary>

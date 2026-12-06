@@ -9,7 +9,7 @@ using Carbon.Desktop.Rendering.VectorArt.Animation;
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
-/// Client-only per-actor animation state (ADR-062): remembers each actor's last clip so a clip switch cross-fades from the
+/// Client-only per-actor animation state (ADR-063): remembers each actor's last clip so a clip switch cross-fades from the
 /// previous pose over the new clip's <see cref="CompiledVectorAnimation.BlendInSeconds"/>, and advances each actor's walk
 /// phase by the distance it moved (<see cref="Locomote"/>), so feet do not slide at any speed. State lives in a dictionary of
 /// structs keyed by network id, so steady-state frames do not allocate; actors not seen for a while are pruned.

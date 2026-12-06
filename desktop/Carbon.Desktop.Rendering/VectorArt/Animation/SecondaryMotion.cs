@@ -3,7 +3,7 @@
 namespace Carbon.Desktop.Rendering.VectorArt.Animation;
 
 /// <summary>
-/// Damped angular spring for secondary motion on the Cape and Tail bones (ADR-062): the bone lags behind movement and
+/// Damped angular spring for secondary motion on the Cape and Tail bones (ADR-063): the bone lags behind movement and
 /// overshoots when the actor stops. It integrates in fixed <see cref="SubStepSeconds"/> steps with the remainder carried
 /// to the next frame, so the result does not depend on the frame rate.
 /// </summary>

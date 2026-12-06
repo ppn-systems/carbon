@@ -11,7 +11,7 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Animation layering model (ADR-062): clip cross-fade, and the layers composed over it.</summary>
+/// <summary>Animation layering model (ADR-063): clip cross-fade, and the layers composed over it.</summary>
 public sealed class AnimationLayeringTests
 {
     private const int Bones = (int)VectorBoneId.Count;

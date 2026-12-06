@@ -49,7 +49,7 @@ internal static class HeroAttackFilmstrip
         ("Arcane Staff", ActionAnimationKind.StaffCast, 25U, 0, 0),
     ];
 
-    // Skill actions (ADR-062: the rig's skillClips table): item ids are 3 Iron Sword, 24 Hunting Bow, 25 Arcane Staff.
+    // Skill actions (ADR-063: the rig's skillClips table): item ids are 3 Iron Sword, 24 Hunting Bow, 25 Arcane Staff.
     private static readonly (string Label, ActionAnimationKind Kind, uint ItemId, byte Combo, byte Upgrade)[] s_skillRows =
     [
         ("Spin Slash", ActionAnimationKind.SpinSlash, 3U, 0, 0),

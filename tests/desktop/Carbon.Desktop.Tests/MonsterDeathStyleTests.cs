@@ -9,7 +9,7 @@ using Carbon.Desktop.Rendering.VectorArt.Animation;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Per-rig death styles (ADR-062): each style reshapes the shared flash and fade timeline.</summary>
+/// <summary>Per-rig death styles (ADR-063): each style reshapes the shared flash and fade timeline.</summary>
 public sealed class MonsterDeathStyleTests
 {
     private const float Late = DyingMonsterView.DeathDurationSeconds * 0.95f;

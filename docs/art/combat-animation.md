@@ -32,5 +32,6 @@ Every attack splits into **anticipation** (≤120 ms, shorter than monster teleg
 
 ## 4. Tooling
 
-- `tools/screenshots/filmstrip.sh [out_dir]` → renders `hero_attacks.png` offline.
+- `tools/screenshots/filmstrip.sh [out_dir]` → renders `hero_attacks.png` offline, plus `hero_skills.png` and the `anim_*.png` pages (transitions, locomotion, walk cycles, hurt, death, jump, secondary motion).
+- Clip switches cross-fade, hits add a hurt pose and capes and tails spring on top of the clip; the layer order and the rig fields are in [ADR-063](../adr/ADR-063-rig-animation-layering-model.md).
 - `combat_fists` / `combat_sword` scenarios with `CARBON_FRAME_STATS=1200` measure steady-state CPU/alloc/draws.
