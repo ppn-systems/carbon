@@ -359,7 +359,7 @@ public sealed partial class MultiplayerSession
             return (false, GameText.Format("auth.enter_failed", new TextArg("status", enter.Status.ToString())));
         }
 
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             _combatEvents.Clear();
             _propImpactEvents.Clear();
@@ -532,7 +532,7 @@ public sealed partial class MultiplayerSession
 
     private async Task FetchInventorySnapshotAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             _inventoryLoaded = false;
             _inventory.Clear();
@@ -559,7 +559,7 @@ public sealed partial class MultiplayerSession
                     FreshnessSeconds: item.FreshnessSeconds,
                     Enchantments: new ItemEnchantments(item.EnchantLines, item.EnchantCount));
                 ItemSlot hydrated = ItemEnhancementPolicy.WithUpgradeLevel(in rawSlot, item.UpgradeLevel);
-                lock (_worldGate)
+                lock (_world.Gate)
                 {
                     _inventory.SetSlot(item.SlotIndex, in hydrated);
                 }
@@ -567,7 +567,7 @@ public sealed partial class MultiplayerSession
         }
         finally
         {
-            lock (_worldGate)
+            lock (_world.Gate)
             {
                 _inventoryLoaded = true;
             }

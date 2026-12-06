@@ -88,38 +88,38 @@ public sealed partial class MultiplayerSession
         float frequency,
         Vector2 initialPos)
     {
-        _worldId = string.IsNullOrWhiteSpace(worldId) ? "skyhaven" : worldId;
-        _worldKind = worldKind;
-        _generatorKind = string.IsNullOrWhiteSpace(generatorKind) ? "skyhaven" : generatorKind;
-        _worldSeed = worldSeed;
+        _world.Id = string.IsNullOrWhiteSpace(worldId) ? "skyhaven" : worldId;
+        _world.Kind = worldKind;
+        _world.GeneratorKind = string.IsNullOrWhiteSpace(generatorKind) ? "skyhaven" : generatorKind;
+        _world.Seed = worldSeed;
 
-        Carbon.Maps.Generators.IWorldGenerator generator = this.CreateZoneGenerator(_generatorKind, worldSeed, frequency, _tileSize);
-        _chunkWorld = new ChunkWorld2D(generator, _tileSize, frequency) { WaterRules = _waterRules.Current };
-        if (string.Equals(_generatorKind, "skyhaven", StringComparison.OrdinalIgnoreCase))
+        Carbon.Maps.Generators.IWorldGenerator generator = this.CreateZoneGenerator(_world.GeneratorKind, worldSeed, frequency, _tileSize);
+        _world.ChunkWorld = new ChunkWorld2D(generator, _tileSize, frequency) { WaterRules = _waterRules.Current };
+        if (string.Equals(_world.GeneratorKind, "skyhaven", StringComparison.OrdinalIgnoreCase))
         {
-            Carbon.Maps.Worlds.SkyhavenLayout.MaterializeSkyhaven(_chunkWorld, generator.Structures);
+            Carbon.Maps.Worlds.SkyhavenLayout.MaterializeSkyhaven(_world.ChunkWorld, generator.Structures);
         }
         else
         {
-            Carbon.Maps.Worlds.SkyhavenLayout.MaterializeOverworldSpawnBalloon(_chunkWorld, generator.Structures, _chunkWorld.SpawnTile);
+            Carbon.Maps.Worlds.SkyhavenLayout.MaterializeOverworldSpawnBalloon(_world.ChunkWorld, generator.Structures, _world.ChunkWorld.SpawnTile);
         }
 
         _construction.ClearLocked();
-        _chunkWorld.UpdateAroundPosition(initialPos, chunkRadius: 4, evictionRadius: 8);
-        _simulation = new WorldSimulation(_tickRate, _tileSize)
+        _world.ChunkWorld.UpdateAroundPosition(initialPos, chunkRadius: 4, evictionRadius: 8);
+        _world.Simulation = new WorldSimulation(_tickRate, _tileSize)
         {
-            WorldPhysics = _chunkWorld,
+            WorldPhysics = _world.ChunkWorld,
         };
-        _localPlayer = _simulation.SpawnNetworkEntity(_localNetworkId, initialPos, radius: 7f);
+        _localPlayer = _world.Simulation.SpawnNetworkEntity(_localNetworkId, initialPos, radius: 7f);
         this.MakeLocalPlayerSwimmer();
-        _simulation.Entities.SetVelocity(_localPlayer, new Velocity2D(0f, 0f, 5f));
+        _world.Simulation.Entities.SetVelocity(_localPlayer, new Velocity2D(0f, 0f, 5f));
     }
 
     /// <inheritdoc/>
     public void CopyConstructionMarkers(List<ConstructionMarker> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             _construction.CopyMarkersLocked(destination);
         }
@@ -141,14 +141,14 @@ public sealed partial class MultiplayerSession
         IReadOnlyList<RemoteEntityView> remotes = this.RemoteEntities;
         Vector2 local = this.LocalPlayerInterpolatedPosition;
 
-        lock (_worldGate)
+        lock (_world.Gate)
         {
-            if (_chunkWorld is null)
+            if (_world.ChunkWorld is null)
             {
                 return BuildOutcomeCode.NotFound;
             }
 
-            return _construction.PreviewLocked(_chunkWorld, catalog, remotes, local, _tileSize, tileX, tileY, type, rotation);
+            return _construction.PreviewLocked(_world.ChunkWorld, catalog, remotes, local, _tileSize, tileX, tileY, type, rotation);
         }
     }
 
@@ -169,14 +169,14 @@ public sealed partial class MultiplayerSession
         this.PostWorldMutation(WorldInboxEvent.ForConstructionMarker(marker));
     }
 
-    private void ApplyConstructionMarker(ConstructionMarker marker)
+    void IWorldInboxHandler.ApplyConstructionMarker(ConstructionMarker marker)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
-            _construction.ApplyMarkerLocked(in marker, _chunkWorld, _structures.Current);
+            _construction.ApplyMarkerLocked(in marker, _world.ChunkWorld, _structures.Current);
         }
     }
 
     /// <summary>Refreshes site markers from a chunk delta just imported under the world lock.</summary>
-    private void OnChunkDeltaImportedLocked(ChunkDelta delta) => _construction.OnChunkDeltaImportedLocked(delta, _structures.Current);
+    void IWorldInboxHandler.OnChunkDeltaImportedLocked(ChunkDelta delta) => _construction.OnChunkDeltaImportedLocked(delta, _structures.Current);
 }

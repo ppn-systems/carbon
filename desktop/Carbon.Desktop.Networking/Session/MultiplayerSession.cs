@@ -54,7 +54,7 @@ namespace Carbon.Desktop.Networking.Session;
 /// low-latency movement/combat state over Authenticated UDP (<see cref="DatagramSession"/>),
 /// with automatic TCP fallback, background UDP auto-reconnect, prediction reconciliation, and snapshot interpolation.
 /// </summary>
-public sealed partial class MultiplayerSession : IWorldSession
+public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandler
 {
     private const double InterpolationDelaySeconds = 0.065;
     private const float IdleKeepAliveSeconds = 2.5f;
@@ -66,8 +66,6 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly SyncedProgressionConfig _progression = new();
     private readonly SyncedRaceCatalog _races = new();
     private readonly EntityNameKeys _entityNames;
-    private readonly ConcurrentDictionary<ulong, RemoteEntityState> _remoteEntities = new();
-    private readonly DyingMonsterBuffer _dyingMonsters = new();
     private readonly ChunkDeltaRequests _chunkRequests = new();
     private readonly ConcurrentDictionary<Guid, string> _characterNames = new();
     private readonly RemoteViewBuffer _remoteViewsA = new();
@@ -77,7 +75,6 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly List<StrikeImpactEvent> _strikeImpactEvents = new(16);
     private readonly List<ItemBreakEvent> _itemBreakEvents = new(4);
     private readonly List<WorldVfxEvent> _vfxEvents = new(32);
-    private readonly List<(int ChunkX, int ChunkY)> _dirtyChunks = new(16);
     private readonly List<string> _hudNotifications = new(16);
     private readonly MapMutationApplier _mapMutations;
     private readonly TraderSession _trading;
@@ -98,14 +95,9 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly SessionTransport _connection;
     private readonly Action _onConnectionLost;
     private readonly Func<Task> _fullReconnect;
-    private readonly Lock _worldGate = new();
+    private readonly ReplicatedWorld _world = new();
     private int _disposedFlag;
 
-    /// <summary>
-    /// World mutations received on network threads, applied on the main thread at the start of <see cref="Update"/> so
-    /// the renderer never reads <see cref="ChunkWorld"/> while a packet is changing it (audit TS-2).
-    /// </summary>
-    private readonly ConcurrentQueue<WorldInboxEvent> _worldInbox = new();
     private IReadOnlyList<RemoteEntityView> _cachedRemoteViews = [];
     private bool _remoteViewsDirty = true;
     private int _remoteViewsTextVersion;
@@ -113,14 +105,8 @@ public sealed partial class MultiplayerSession : IWorldSession
     private Guid _activeCharacterId;
     private string _activeCharacterName = string.Empty;
 
-    private ChunkWorld2D? _chunkWorld;
-    private WorldSimulation? _simulation;
     private Entity _localPlayer = Entity.Null;
     private ulong _localNetworkId;
-    private ulong _worldSeed;
-    private string _worldId = "skyhaven";
-    private WorldKind _worldKind = WorldKind.TownHub;
-    private string _generatorKind = "skyhaven";
     private float _tileSize = 32f;
     private ushort _tickRate = 30;
     private uint _clientTick;
@@ -189,25 +175,25 @@ public sealed partial class MultiplayerSession : IWorldSession
         _fullReconnect = this.ReconnectFullSessionBackgroundAsync;
         _config = this.CreateConfigSync();
         _entityNames = new EntityNameKeys(_items);
-        _mapMutations = new MapMutationApplier(_dirtyChunks, _propImpactEvents, _combatEvents, _hudNotifications);
-        _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
+        _mapMutations = new MapMutationApplier(_world.DirtyChunks, _propImpactEvents, _combatEvents, _hudNotifications);
+        _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(text); } });
         _death = new DeathSession(this.SendRespawnRequestAsync, id => _entityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
-        _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
+        _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(text); } });
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
-        _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
+        _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(text); } });
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);
         _commands = new GameplayCommandSender(this);
-        _forge = new ForgeSession(() => _connection.Tcp, _worldGate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
+        _forge = new ForgeSession(() => _connection.Tcp, _world.Gate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
     }
 
     /// <inheritdoc/>
     public ChunkWorld2D ChunkWorld =>
-        _chunkWorld ?? throw new InvalidOperationException("Multiplayer session has not completed EnterWorld.");
+        _world.ChunkWorld ?? throw new InvalidOperationException("Multiplayer session has not completed EnterWorld.");
 
     /// <inheritdoc/>
     public WorldSimulation Simulation =>
-        _simulation ?? throw new InvalidOperationException("Multiplayer session has not completed EnterWorld.");
+        _world.Simulation ?? throw new InvalidOperationException("Multiplayer session has not completed EnterWorld.");
 
     /// <inheritdoc/>
     public Entity LocalPlayer => _localPlayer;
@@ -217,10 +203,10 @@ public sealed partial class MultiplayerSession : IWorldSession
     {
         get
         {
-            lock (_worldGate)
+            lock (_world.Gate)
             {
-                return _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
-                    ? _simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
+                return _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
+                    ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
                     : Vector2.Zero;
             }
         }
@@ -231,10 +217,10 @@ public sealed partial class MultiplayerSession : IWorldSession
     {
         get
         {
-            lock (_worldGate)
+            lock (_world.Gate)
             {
-                return _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
-                    ? _simulation.GetInterpolatedJumpHeight(_localPlayer)
+                return _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
+                    ? _world.Simulation.GetInterpolatedJumpHeight(_localPlayer)
                     : 0f;
             }
         }
@@ -311,7 +297,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     {
         get
         {
-            lock (_worldGate)
+            lock (_world.Gate)
             {
                 return _local.Progression.UnlockedSkillMask;
             }
@@ -321,7 +307,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public float GetSkillCooldown(ushort skillId)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             return _local.SkillCooldowns.TryGetValue(skillId, out float cd) ? cd : 0f;
         }
@@ -332,7 +318,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     {
         get
         {
-            lock (_worldGate)
+            lock (_world.Gate)
             {
                 return _local.SkillActionLockRemaining;
             }
@@ -344,7 +330,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     {
         get
         {
-            lock (_worldGate)
+            lock (_world.Gate)
             {
                 return _local.SkillActionLockDuration;
             }
@@ -360,7 +346,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public ushort GetAttributePoints(PrimaryAttributeId attribute)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             return _local.Progression.GetAttribute(attribute);
         }
@@ -369,7 +355,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public byte GetSkillRank(ushort skillId)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             return _local.Progression.GetSkillRank(skillId);
         }
@@ -381,7 +367,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public void CopyEquippedSkillSlots(Span<ushort> destination)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             _local.Progression.CopyEquippedSkills(destination);
         }
@@ -443,7 +429,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     {
         get
         {
-            lock (_worldGate)
+            lock (_world.Gate)
             {
                 return _forge.LastEnchantResultLocked;
             }
@@ -456,7 +442,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public void CopyInventorySlots(Span<ItemSlot> destination)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             ReadOnlySpan<ItemSlot> source = _inventory.Slots;
             int count = Math.Min(destination.Length, source.Length);
@@ -467,16 +453,16 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx)
     {
-        if (!this.IsReady || _chunkWorld is null)
+        if (!this.IsReady || _world.ChunkWorld is null)
         {
             return false;
         }
 
         Vector2 playerPos = this.LocalPlayerInterpolatedPosition;
         float maxDistSq = maxDistance * maxDistance;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
-            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _remoteEntities)
+            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
             {
                 RemoteEntityState s = kvp.Value;
                 if (s.Kind == EntityKind.Npc &&
@@ -487,7 +473,7 @@ public sealed partial class MultiplayerSession : IWorldSession
                 }
             }
 
-            return IsAnvilInReach(_chunkWorld.Buildings, playerPos, _tileSize);
+            return IsAnvilInReach(_world.ChunkWorld.Buildings, playerPos, _tileSize);
         }
     }
 
@@ -499,17 +485,17 @@ public sealed partial class MultiplayerSession : IWorldSession
     public int GetRepairStationTier(RepairVenue venue)
     {
         RepairTable table = _items.Rules.Repair;
-        if (!this.IsReady || _chunkWorld is null || venue == RepairVenue.None)
+        if (!this.IsReady || _world.ChunkWorld is null || venue == RepairVenue.None)
         {
             return 0;
         }
 
         Vector2 playerPos = this.LocalPlayerInterpolatedPosition;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             if (venue == RepairVenue.Blacksmith)
             {
-                foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _remoteEntities)
+                foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
                 {
                     RemoteEntityState s = kvp.Value;
                     if (s.Kind == EntityKind.Npc &&
@@ -531,7 +517,7 @@ public sealed partial class MultiplayerSession : IWorldSession
             {
                 for (int dx = -reach; dx <= reach; dx++)
                 {
-                    if (_chunkWorld.Buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && !st.IsDestroyed)
+                    if (_world.ChunkWorld.Buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && !st.IsDestroyed)
                     {
                         int tier = st.Type == StructureType.ForgeAnvil ? table.ForgeAnvilTier
                             : st.Type == StructureType.Workbench ? table.WorkbenchTier
@@ -550,7 +536,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     {
         get
         {
-            lock (_worldGate)
+            lock (_world.Gate)
             {
                 ILocalizer text = GameText.Current;
                 if (!_remoteViewsDirty && _remoteViewsTextVersion == text.Version)
@@ -562,7 +548,7 @@ public sealed partial class MultiplayerSession : IWorldSession
                 RemoteViewBuffer target = ReferenceEquals(_cachedRemoteViews, _remoteViewsA) ? _remoteViewsB : _remoteViewsA;
                 target.Clear();
                 double renderTime = Math.Max(0.0, _latestServerTime - InterpolationDelaySeconds);
-                foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _remoteEntities)
+                foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
                 {
                     target.Add(this.BuildRemoteView(kvp.Value, text, renderTime));
                 }
@@ -579,11 +565,11 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <param name="fdt">Frame delta in seconds.</param>
     internal void AdvanceRemoteEntityPresentation(float fdt)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
-            _dyingMonsters.Advance(fdt);
+            _world.DyingMonsters.Advance(fdt);
 
-            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _remoteEntities)
+            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
             {
                 RemoteEntityState rs = kvp.Value;
                 rs.SpawnAgeSeconds += fdt;
@@ -618,9 +604,9 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public int CopyDyingMonstersTo(Span<DyingMonsterView> destination)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
-            return _dyingMonsters.CopyTo(destination);
+            return _world.DyingMonsters.CopyTo(destination);
         }
     }
 
@@ -683,9 +669,9 @@ public sealed partial class MultiplayerSession : IWorldSession
     {
         get
         {
-            lock (_worldGate)
+            lock (_world.Gate)
             {
-                return _chunkWorld is not null && _simulation is not null && _simulation.Entities.IsAlive(_localPlayer);
+                return _world.ChunkWorld is not null && _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer);
             }
         }
     }
@@ -693,10 +679,10 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public ChunkWorld2D? TryGetChunkWorld()
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
-            return _chunkWorld is not null && _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
-                ? _chunkWorld
+            return _world.ChunkWorld is not null && _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
+                ? _world.ChunkWorld
                 : null;
         }
     }
@@ -714,16 +700,16 @@ public sealed partial class MultiplayerSession : IWorldSession
             : GameText.Get("net.status_online");
 
     /// <inheritdoc/>
-    public ulong WorldSeed => _worldSeed;
+    public ulong WorldSeed => _world.Seed;
 
     /// <inheritdoc/>
-    public string WorldId => _worldId;
+    public string WorldId => _world.Id;
 
     /// <inheritdoc/>
-    public WorldKind WorldKind => _worldKind;
+    public WorldKind WorldKind => _world.Kind;
 
     /// <summary>Gets the active terrain generator key (ADR-050).</summary>
-    public string GeneratorKind => _generatorKind;
+    public string GeneratorKind => _world.GeneratorKind;
 
     /// <inheritdoc/>
     public float? AuthoritativeTimeHour =>
@@ -744,7 +730,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// </summary>
     private void AgePerishableSlots(float dt)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             for (int i = 0; i < _inventory.Capacity; i++)
             {
@@ -757,53 +743,10 @@ public sealed partial class MultiplayerSession : IWorldSession
         }
     }
 
-    /// <summary>Queues a world mutation from a network thread; it runs on the main thread in <see cref="Update"/>.</summary>
-    private void PostWorldMutation(in WorldInboxEvent evt) => _worldInbox.Enqueue(evt);
+    private void PostWorldMutation(in WorldInboxEvent evt) => _world.Post(in evt);
 
     /// <summary>Applies queued network world mutations on the calling (main) thread, under the world lock.</summary>
-    private void DrainWorldInbox()
-    {
-        if (_worldInbox.IsEmpty)
-        {
-            return;
-        }
-
-        lock (_worldGate)
-        {
-            while (_worldInbox.TryDequeue(out WorldInboxEvent evt))
-            {
-                switch (evt.Kind)
-                {
-                    case WorldInboxEventKind.RebuildForRejoin:
-                        this.RebuildWorldForRejoin(evt.RejoinPosition, evt.WorldSeed, evt.Frequency);
-                        break;
-                    case WorldInboxEventKind.ImportChunkDelta:
-                        if (_chunkWorld is not null && evt.Delta is not null)
-                        {
-                            _chunkWorld.ImportDelta(evt.Delta);
-                            this.OnChunkDeltaImportedLocked(evt.Delta);
-                        }
-
-                        _dirtyChunks.Add((evt.TileX, evt.TileY));
-                        break;
-                    case WorldInboxEventKind.MapPropChanged:
-                        this.ApplyMapPropChanged(evt.TileX, evt.TileY, evt.Durability, evt.IsDestroyed, evt.GrowthStage);
-                        break;
-                    case WorldInboxEventKind.MapStructureChanged:
-                        this.ApplyMapStructureChanged(evt.TileX, evt.TileY, evt.StructureType, evt.DoorState);
-                        break;
-                    case WorldInboxEventKind.ConstructionMarker:
-                        this.ApplyConstructionMarker(evt.Marker);
-                        break;
-                    case WorldInboxEventKind.ZoneTransfer:
-                        this.ApplyZoneTransfer(in evt);
-                        break;
-                    default:
-                        break;
-                }
-            }
-        }
-    }
+    private void DrainWorldInbox() => _world.Drain(this);
 
     /// <inheritdoc/>
     public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false)
@@ -857,7 +800,7 @@ public sealed partial class MultiplayerSession : IWorldSession
                 : ActionState.None;
         }
 
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             _local.TickCooldowns(fdt);
             this.AdvanceRemoteEntityPresentation(fdt);
@@ -865,7 +808,7 @@ public sealed partial class MultiplayerSession : IWorldSession
             _remoteViewsDirty = true;
 
             if (_lockedTargetNetworkId != 0UL &&
-                (!_remoteEntities.TryGetValue(_lockedTargetNetworkId, out RemoteEntityState? lockedState) ||
+                (!_world.RemoteEntities.TryGetValue(_lockedTargetNetworkId, out RemoteEntityState? lockedState) ||
                  lockedState.CurrentHealth <= 0f))
             {
                 _lockedTargetNetworkId = 0UL;
@@ -874,32 +817,32 @@ public sealed partial class MultiplayerSession : IWorldSession
 
         _idleKeepAliveTimer += fdt;
 
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             _visualOffset = VisualErrorSmoother.Decay(_visualOffset, fdt);
 
-            if (_hasServerReconcile && _simulation!.Entities.IsAlive(_localPlayer))
+            if (_hasServerReconcile && _world.Simulation!.Entities.IsAlive(_localPlayer))
             {
                 ReconciliationOutcome result = _reconciler.Reconcile(
                     _pendingServerAckTick,
                     _pendingServerReconcile,
                     _pendingServerVelocity,
-                    _simulation,
+                    _world.Simulation,
                     _localPlayer,
                     errorThreshold: 2.0f);
 
                 if (result.WasCorrected)
                 {
-                    _simulation.Entities.GetTransform(_localPlayer).Position = result.CorrectedPosition;
+                    _world.Simulation.Entities.GetTransform(_localPlayer).Position = result.CorrectedPosition;
                     _visualOffset += result.VisualErrorOffset;
                 }
                 else
                 {
-                    ref Transform2D tr = ref _simulation.Entities.GetTransform(_localPlayer);
+                    ref Transform2D tr = ref _world.Simulation.Entities.GetTransform(_localPlayer);
                     float driftSq = Vector2.DistanceSquared(tr.Position, _pendingServerReconcile);
                     if (driftSq > (_tileSize * _tileSize * 4f))
                     {
-                        _simulation.EnqueueCommand(SimulationCommand.Teleport(_localPlayer, _pendingServerReconcile));
+                        _world.Simulation.EnqueueCommand(SimulationCommand.Teleport(_localPlayer, _pendingServerReconcile));
                     }
                 }
 
@@ -915,17 +858,17 @@ public sealed partial class MultiplayerSession : IWorldSession
 
             _local.RegenerateMana(fdt, manaRegenPerSecond);
 
-            int plannedTicks = _simulation!.Clock.PeekStepCount(dt);
+            int plannedTicks = _world.Simulation!.Clock.PeekStepCount(dt);
             if (plannedTicks > 0)
             {
                 bool jumpThisTick = _pendingJumpThisTick;
                 _pendingJumpThisTick = false;
 
-                JumpComponent preJump = _simulation.Entities.TryGetComponent(_localPlayer, out JumpComponent existingJump)
+                JumpComponent preJump = _world.Simulation.Entities.TryGetComponent(_localPlayer, out JumpComponent existingJump)
                     ? existingJump
                     : default;
-                uint preMask = _simulation.Entities.HasCollider(_localPlayer)
-                    ? _simulation.Entities.GetCollider(_localPlayer).Mask
+                uint preMask = _world.Simulation.Entities.HasCollider(_localPlayer)
+                    ? _world.Simulation.Entities.GetCollider(_localPlayer).Mask
                     : uint.MaxValue;
 
                 if (isMoving && !_currentAction.IsActive)
@@ -935,15 +878,15 @@ public sealed partial class MultiplayerSession : IWorldSession
 
                 if (isMoving || jumpThisTick)
                 {
-                    _simulation.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, speed, _clientTick, jumpThisTick));
+                    _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, speed, _clientTick, jumpThisTick));
                 }
 
-                int ticks = _simulation.Update(dt);
+                int ticks = _world.Simulation.Update(dt);
                 if (ticks > 0)
                 {
-                    Vector2 postPos = _simulation.Entities.GetTransform(_localPlayer).Position;
-                    Vector2 postVel = _simulation.Entities.HasVelocity(_localPlayer)
-                        ? _simulation.Entities.GetVelocity(_localPlayer).Linear
+                    Vector2 postPos = _world.Simulation.Entities.GetTransform(_localPlayer).Position;
+                    Vector2 postVel = _world.Simulation.Entities.HasVelocity(_localPlayer)
+                        ? _world.Simulation.Entities.GetVelocity(_localPlayer).Linear
                         : Vector2.Zero;
 
                     for (int t = 0; t < ticks; t++)
@@ -977,11 +920,11 @@ public sealed partial class MultiplayerSession : IWorldSession
                     _localFacingDir = Vector2.Normalize(moveDir);
                 }
 
-                _ = _simulation.Update(dt);
+                _ = _world.Simulation.Update(dt);
             }
 
-            Vector2 pos = _simulation.Entities.GetTransform(_localPlayer).Position;
-            _chunkWorld!.UpdateAroundPosition(pos, chunkRadius: 4, evictionRadius: 7);
+            Vector2 pos = _world.Simulation.Entities.GetTransform(_localPlayer).Position;
+            _world.ChunkWorld!.UpdateAroundPosition(pos, chunkRadius: 4, evictionRadius: 7);
             this.RequestMissingChunkDeltasAround(pos);
         }
     }
@@ -1103,29 +1046,27 @@ public sealed partial class MultiplayerSession : IWorldSession
     private void ClearWorldState()
     {
         _death.Reset();
-        lock (_worldGate)
+        lock (_world.Gate)
         {
-            while (_worldInbox.TryDequeue(out _))
-            {
-            }
+            _world.DiscardPending();
 
-            _remoteEntities.Clear();
+            _world.RemoteEntities.Clear();
             _chunkRequests.Reset();
             _combatEvents.Clear();
             _propImpactEvents.Clear();
             _strikeImpactEvents.Clear();
             _itemBreakEvents.Clear();
-            _dirtyChunks.Clear();
+            _world.DirtyChunks.Clear();
             _hudNotifications.Clear();
             _inventory.Clear();
             _inventoryLoaded = false;
             _reconciler.Clear();
-            _chunkWorld = null;
+            _world.ChunkWorld = null;
             _construction.ClearLocked();
-            _simulation = null;
+            _world.Simulation = null;
             _localPlayer = Entity.Null;
             _localNetworkId = 0UL;
-            _worldSeed = 0UL;
+            _world.Seed = 0UL;
             _hasServerReconcile = false;
             _pendingJumpThisTick = false;
             _wasMovingLastTick = false;

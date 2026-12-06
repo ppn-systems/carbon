@@ -70,7 +70,7 @@ public sealed partial class MultiplayerSession
 
     private void FlashStaminaRefusal(string messageKey)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             _stamina.StartFlash();
             _hudNotifications.Add(GameText.Get(messageKey));
@@ -79,7 +79,7 @@ public sealed partial class MultiplayerSession
 
     private void OnStaminaStatusSync(StaminaStatusSync pkt)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             _stamina.OnStatusSync(pkt.Exhausted, pkt.RefusalCount);
         }

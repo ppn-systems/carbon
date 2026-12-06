@@ -27,7 +27,7 @@ public sealed partial class MultiplayerSession
         // A local pre-check only avoids pointless requests; the server re-checks everything and rolls the line (ADR-052).
         // A refusal shows only on the panel (dimmed button, red cost, shake), never as a HUD sentence.
         ushort expectedItemId;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             ItemRules rules = _items.Rules;
             ItemSlot target = _inventory.GetSlot(slotIndex);
@@ -63,8 +63,8 @@ public sealed partial class MultiplayerSession
             return;
         }
 
-        Vector2 pos = _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
-            ? _simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
+        Vector2 pos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
+            ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
             : Vector2.Zero;
         _combatEvents.Add(new CombatFeedbackEvent(
             pos + new Vector2(0f, -16f),

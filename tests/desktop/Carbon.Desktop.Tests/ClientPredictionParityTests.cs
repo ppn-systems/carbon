@@ -113,13 +113,12 @@ public sealed class ClientPredictionParityTests
         Entity player = sim.SpawnEntity(new System.Numerics.Vector2(57f, 48f), radius: 7f);
         sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f));
 
-        typeof(MultiplayerSession).GetField("_simulation", Private)!.SetValue(session, sim);
+        ReplicatedWorld world = (ReplicatedWorld)typeof(MultiplayerSession).GetField("_world", Private)!.GetValue(session)!;
+        world.Simulation = sim;
         typeof(MultiplayerSession).GetField("_localPlayer", Private)!.SetValue(session, player);
-        typeof(MultiplayerSession).GetField("_chunkWorld", Private)!.SetValue(
-            session,
-            new Carbon.Maps.Streaming.ChunkWorld2D(
-                new Carbon.Maps.Generators.ProceduralWorldGenerator(1337UL),
-                tileSize: 32f));
+        world.ChunkWorld = new Carbon.Maps.Streaming.ChunkWorld2D(
+            new Carbon.Maps.Generators.ProceduralWorldGenerator(1337UL),
+            tileSize: 32f);
 
         // Frame 1 (60 Hz = 16.67ms): accumulator hasn't reached 33.3ms (0 ticks), so jump must stay latched.
         session.Update(1.0 / 60.0, System.Numerics.Vector2.UnitX, sprint: false, jump: true);

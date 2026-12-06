@@ -59,9 +59,9 @@ public sealed partial class MultiplayerSession
         _ = _stamina.Config.Apply(catalog);
         _ = _races.Apply(catalog);
         _ = _structures.Apply(catalog);
-        if (_waterRules.Apply(catalog) && _chunkWorld is not null)
+        if (_waterRules.Apply(catalog) && _world.ChunkWorld is not null)
         {
-            _chunkWorld.WaterRules = _waterRules.Current;
+            _world.ChunkWorld.WaterRules = _waterRules.Current;
         }
     }
 }
