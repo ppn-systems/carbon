@@ -182,6 +182,7 @@ public sealed class PropHarvestServiceTests
                 TileSize,
                 (_, _, _) => this.RegrowDelayTicks,
                 () => PropRegrowthRules.LoadEmbedded().Trees,
+                PropHarvestTable.LoadEmbedded,
                 30,
                 TestGameplayEntropy.Create(Seed),
                 () => this.Rules,

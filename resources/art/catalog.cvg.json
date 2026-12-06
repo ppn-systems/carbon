@@ -1672,6 +1672,22 @@
       "tier": 6,
       "accentColor": "#38BDF8",
       "file": "items/stormscale_scepter.cvg.json"
+    },
+    {
+      "itemId": 334,
+      "id": "wild_mushroom",
+      "displayName": "Wild Mushroom",
+      "tier": 0,
+      "accentColor": "#F97316",
+      "file": "items/wild_mushroom.cvg.json"
+    },
+    {
+      "itemId": 335,
+      "id": "glowcap",
+      "displayName": "Glowcap",
+      "tier": 2,
+      "accentColor": "#22D3EE",
+      "file": "items/glowcap.cvg.json"
     }
   ],
   "props": [

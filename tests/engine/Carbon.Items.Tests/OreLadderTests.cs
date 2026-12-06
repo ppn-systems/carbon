@@ -20,6 +20,7 @@ namespace Carbon.Items.Tests;
 public sealed class OreLadderTests
 {
     private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
+    private static readonly PropHarvestTable s_harvest = PropHarvestTable.LoadEmbedded();
 
     // Vein → its ore, in ladder order (steel is a furnace alloy, gold is the jewellery metal beside the ladder).
     private static readonly (MapPropType Vein, string Ore)[] s_ladder =
@@ -34,7 +35,7 @@ public sealed class OreLadderTests
     [Fact]
     public void PropHarvest_SilverVein_DropsSilverthornOre()
     {
-        ItemSlot drop = PropHarvestCatalog.ResolveDrop(s_rules, MapPropType.SilverVein, out uint xp);
+        ItemSlot drop = PropHarvestCatalog.ResolveDrop(s_rules, s_harvest, MapPropType.SilverVein, out uint xp);
 
         drop.ItemId.Should().Be(s_rules.ItemCatalog.ResolveId("silverthorn_ore"), "silver veins no longer drop iron ore");
         drop.Quantity.Should().BePositive();
@@ -44,13 +45,13 @@ public sealed class OreLadderTests
     [Fact]
     public void PropHarvest_GoldVein_DropsGoldOre()
     {
-        ItemSlot drop = PropHarvestCatalog.ResolveDrop(s_rules, MapPropType.GoldVein, out _);
+        ItemSlot drop = PropHarvestCatalog.ResolveDrop(s_rules, s_harvest, MapPropType.GoldVein, out _);
         drop.ItemId.Should().Be(s_rules.ItemCatalog.ResolveId("gold_ore"), "gold veins drop gold ore instead of rough gems");
 
         uint gem = s_rules.ItemCatalog.ResolveId("rough_gem");
-        PropHarvestCatalog.ResolveBonusDrop(s_rules, MapPropType.GoldVein, roll: 0.01f).ItemId.Should().Be(gem, "a low roll keeps the rough gem as a bonus");
-        PropHarvestCatalog.ResolveBonusDrop(s_rules, MapPropType.GoldVein, roll: 0.99f).IsEmpty.Should().BeTrue("most gold veins give no gem");
-        PropHarvestCatalog.ResolveBonusDrop(s_rules, MapPropType.IronVein, roll: 0f).IsEmpty.Should().BeTrue("only gold veins carry the gem bonus");
+        PropHarvestCatalog.ResolveBonusDrop(s_rules, s_harvest, MapPropType.GoldVein, roll: 0.01f).ItemId.Should().Be(gem, "a low roll keeps the rough gem as a bonus");
+        PropHarvestCatalog.ResolveBonusDrop(s_rules, s_harvest, MapPropType.GoldVein, roll: 0.99f).IsEmpty.Should().BeTrue("most gold veins give no gem");
+        PropHarvestCatalog.ResolveBonusDrop(s_rules, s_harvest, MapPropType.IronVein, roll: 0f).IsEmpty.Should().BeTrue("only gold veins carry the gem bonus");
     }
 
     [Fact]
@@ -58,7 +59,7 @@ public sealed class OreLadderTests
     {
         foreach ((MapPropType vein, string ore) in s_ladder)
         {
-            PropHarvestCatalog.ResolveDrop(s_rules, vein, out _).ItemId.Should().Be(s_rules.ItemCatalog.ResolveId(ore), $"{vein} drops {ore}");
+            PropHarvestCatalog.ResolveDrop(s_rules, s_harvest, vein, out _).ItemId.Should().Be(s_rules.ItemCatalog.ResolveId(ore), $"{vein} drops {ore}");
             s_rules.RecipeCatalog.Smelting.TryGetByInput(s_rules.ItemCatalog.ResolveId(ore), out _).Should().BeTrue($"{ore} smelts at a furnace");
         }
 

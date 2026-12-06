@@ -3057,6 +3057,40 @@
       "projectileArchetype": 2,
       "attackManaCost": 8.0,
       "capabilities": "MagicFocus"
+    },
+    {
+      "id": 334,
+      "code": "wild_mushroom",
+      "name": "Wild Mushroom",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "plant"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Food | Use: +5 HP"
+    },
+    {
+      "id": 335,
+      "code": "glowcap",
+      "name": "Glowcap",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 50,
+      "basePrice": 20,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "plant",
+        "potion"
+      ]
     }
   ]
 }

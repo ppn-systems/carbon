@@ -3314,6 +3314,58 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 125,
+      "code": "mushroom_stew",
+      "station": "stove",
+      "unlockLevel": 4,
+      "skill": "cooking",
+      "skillLevel": 3,
+      "ingredients": [
+        {
+          "item": "wild_mushroom",
+          "qty": 3
+        },
+        {
+          "item": "bread",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stew",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 126,
+      "code": "glowcap_tonic",
+      "station": "alchemy",
+      "unlockLevel": 8,
+      "skill": "alchemy",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "glowcap",
+          "qty": 1
+        },
+        {
+          "item": "mana_crystal",
+          "qty": 1
+        },
+        {
+          "item": "bone_dust",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "mana_tonic",
+          "qty": 3
+        }
+      ]
     }
   ],
   "fuels": [
