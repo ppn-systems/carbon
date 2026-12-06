@@ -1688,6 +1688,54 @@
       "tier": 2,
       "accentColor": "#22D3EE",
       "file": "items/glowcap.cvg.json"
+    },
+    {
+      "itemId": 337,
+      "id": "pearl",
+      "displayName": "Pearl",
+      "tier": 3,
+      "accentColor": "#E0F2FE",
+      "file": "items/pearl.cvg.json"
+    },
+    {
+      "itemId": 336,
+      "id": "crab_shell",
+      "displayName": "Crab Shell",
+      "tier": 1,
+      "accentColor": "#F97316",
+      "file": "items/crab_shell.cvg.json"
+    },
+    {
+      "itemId": 338,
+      "id": "eel_skin",
+      "displayName": "Eel Skin",
+      "tier": 2,
+      "accentColor": "#2DD4BF",
+      "file": "items/eel_skin.cvg.json"
+    },
+    {
+      "itemId": 339,
+      "id": "frost_heart",
+      "displayName": "Frost Heart",
+      "tier": 5,
+      "accentColor": "#38BDF8",
+      "file": "items/frost_heart.cvg.json"
+    },
+    {
+      "itemId": 340,
+      "id": "leviathan_scale",
+      "displayName": "Leviathan Scale",
+      "tier": 5,
+      "accentColor": "#14B8A6",
+      "file": "items/leviathan_scale.cvg.json"
+    },
+    {
+      "itemId": 341,
+      "id": "overlord_horn",
+      "displayName": "Overlord Horn",
+      "tier": 5,
+      "accentColor": "#DC2626",
+      "file": "items/overlord_horn.cvg.json"
     }
   ],
   "props": [

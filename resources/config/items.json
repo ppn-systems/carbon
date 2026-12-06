@@ -3092,6 +3092,100 @@
         "plant",
         "potion"
       ]
+    },
+    {
+      "id": 336,
+      "code": "crab_shell",
+      "name": "Crab Shell",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 3,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": 337,
+      "code": "pearl",
+      "name": "Pearl",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 40,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": 338,
+      "code": "eel_skin",
+      "name": "Eel Skin",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 8,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": 339,
+      "code": "frost_heart",
+      "name": "Frost Heart",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "water",
+        "frost",
+        "boss"
+      ]
+    },
+    {
+      "id": 340,
+      "code": "leviathan_scale",
+      "name": "Leviathan Scale",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "water",
+        "boss"
+      ]
+    },
+    {
+      "id": 341,
+      "code": "overlord_horn",
+      "name": "Overlord Horn",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 420,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "demon",
+        "boss"
+      ]
     }
   ]
 }

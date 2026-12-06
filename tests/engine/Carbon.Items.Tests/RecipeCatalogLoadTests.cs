@@ -23,7 +23,7 @@ public sealed class RecipeCatalogLoadTests
     {
         RecipeCatalog catalog = RecipeCatalog.LoadFromJson(s_recipesJson, s_rules.ItemCatalog);
 
-        catalog.Count.Should().Be(108);
+        catalog.Count.Should().Be(120);
         catalog.TryGetByCode("wood_plank", out CraftingRecipe? plank).Should().BeTrue();
         plank!.Station.Should().Be(CraftingStation.None);
         plank.Skill.Should().Be(CraftingSkill.Carpentry);

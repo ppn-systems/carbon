@@ -732,18 +732,18 @@
           "minLevel": 3
         },
         {
-          "item": "mana_crystal",
-          "weight": 12,
-          "min": 2,
-          "max": 3,
+          "item": "pearl",
+          "weight": 4,
+          "min": 1,
+          "max": 1,
           "minLevel": 30
         },
         {
-          "item": "slime_core",
-          "weight": 8,
+          "item": "crab_shell",
+          "weight": 20,
           "min": 1,
           "max": 2,
-          "minLevel": 45
+          "minLevel": 1
         },
         {
           "item": "greater_health_potion",
@@ -935,18 +935,11 @@
           "minLevel": 1
         },
         {
-          "item": "leather",
+          "item": "eel_skin",
           "weight": 25,
           "min": 1,
           "max": 3,
           "minLevel": 1
-        },
-        {
-          "item": "slime_core",
-          "weight": 8,
-          "min": 1,
-          "max": 2,
-          "minLevel": 45
         },
         {
           "item": "greater_health_potion",
@@ -1033,6 +1026,13 @@
           "minLevel": 1
         },
         {
+          "item": "leviathan_scale",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
           "item": "enchant_scroll_greater",
           "weight": 4,
           "min": 1,
@@ -1107,6 +1107,13 @@
           "weight": 20,
           "min": 1,
           "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "overlord_horn",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
           "minLevel": 1
         },
         {
@@ -1194,10 +1201,10 @@
           "minLevel": 1
         },
         {
-          "item": "slime_core",
-          "weight": 14,
+          "item": "frost_heart",
+          "weight": 10,
           "min": 1,
-          "max": 2,
+          "max": 1,
           "minLevel": 1
         },
         {
