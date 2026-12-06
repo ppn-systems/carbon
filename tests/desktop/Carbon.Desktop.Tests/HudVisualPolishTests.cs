@@ -86,7 +86,7 @@ public sealed class HudVisualPolishTests
         ColorRgba night = MinimapRadarWidget.GetDaylightTint(0f);
         night.R.Should().Be(night.G, "a neutral dim keeps warm sand warm instead of greying it");
         night.G.Should().Be(night.B);
-        MinimapRadarWidget.GetNightWash(0f).A.Should().BeInRange(60, 110, "night moves the map about a third of the way to blue");
+        MinimapRadarWidget.GetNightWash(0f).A.Should().BeInRange(40, 90, "night moves the map a fifth of the way to blue");
         MinimapRadarWidget.GetNightWash(12f).A.Should().Be(0, "no wash by day");
     }
 

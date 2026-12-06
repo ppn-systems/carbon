@@ -36,8 +36,8 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private const int MaxIcons = 160;
     private const float TwilightHours = 2f;
     private const float NorthBadgeInset = 10f;
-    private const float NightDim = 0.22f;
-    private const float NightWashAlpha = 0.35f;
+    private const float NightDim = 0.3f;
+    private const float NightWashAlpha = 0.22f;
 
     private static readonly ColorRgba s_mapBackground = new(14, 20, 30, 255);
     private static readonly ColorRgba s_mapBorder = new(148, 163, 184, 235);
@@ -325,7 +325,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     }
 
     /// <summary>
-    /// Gets the translucent night-blue wash drawn over the map: the map colour moves about a third of the way toward
+    /// Gets the translucent night-blue wash drawn over the map: the map colour moves about a fifth of the way toward
     /// night blue at midnight instead of being multiplied by it, which turned warm sand grey.
     /// </summary>
     internal static ColorRgba GetNightWash(float? hour) =>
