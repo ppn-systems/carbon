@@ -41,4 +41,7 @@ internal sealed class CvgEntityRigDto
 
     /// <summary>Optional tremble amplitude, in world units, over the last part of an attack wind-up.</summary>
     public float WindupTremble { get; set; }
+
+    /// <summary>Optional clip per skill action (lower_snake action kind, e.g. <c>spin_slash</c>) on character rigs.</summary>
+    public Dictionary<string, string>? SkillClips { get; set; }
 }

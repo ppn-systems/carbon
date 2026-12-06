@@ -103,7 +103,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
         bool downed = previewDowned || world.LocalDeath is not null;
         bool moving = velocity.LengthSquared() > 9f;
-        string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(action, world.AttackSwingTimer, moving);
+        string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.AttackSwingTimer, moving);
         bool isNorm = downed || action.IsActive || world.AttackSwingTimer > 0f;
         RestMode restMode = downed || wade.IsWading ? RestMode.None : world.LocalPlayerRestMode;
         string? restClip = !isNorm && !moving ? ActorClipResolver.RestClip(restMode) : null;
@@ -357,7 +357,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                         facing,
                         remote.EquippedWeaponId,
                         remote.ComboStep);
-                    clip = ActorClipResolver.ResolveRemotePlayerAttackClip(remote.ActiveActionKind, remote.ComboStep);
+                    clip = ActorClipResolver.ResolveRemotePlayerAttackClip(rig, remote.ActiveActionKind, remote.ComboStep);
                     norm = true;
                     eval = remoteAction.Progress;
                 }
@@ -577,8 +577,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
 
     public static string? RestClip(RestMode mode) => ActorClipResolver.RestClip(mode);
 
-    public static string ResolveCharacterClip(ActionState action, float attackSwingTimer, bool moving) =>
-        ActorClipResolver.ResolveCharacterClip(action, attackSwingTimer, moving);
+    public static string ResolveCharacterClip(CompiledVectorRig? rig, ActionState action, float attackSwingTimer, bool moving) =>
+        ActorClipResolver.ResolveCharacterClip(rig, action, attackSwingTimer, moving);
 
     public static float? ReleaseVfxProgress(ActionAnimationKind kind, byte comboStep, float progress) =>
         ActorClipResolver.ReleaseVfxProgress(kind, comboStep, progress);

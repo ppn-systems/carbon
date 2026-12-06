@@ -30,8 +30,13 @@ internal static class ActorClipResolver
         RestMode.None or _ => null,
     };
 
-    public static string ResolveCharacterClip(ActionState action, float attackSwingTimer, bool moving)
+    public static string ResolveCharacterClip(CompiledVectorRig? rig, ActionState action, float attackSwingTimer, bool moving)
     {
+        if (action.IsActive && SkillClip(rig, action.Kind) is string skillClip)
+        {
+            return skillClip;
+        }
+
         if (action.IsActive && HeroAttackPose.ClipName(HeroAttackTiming.StyleOf(action.Kind, action.ComboStep), action.Kind) is string attackClip)
         {
             return attackClip;
@@ -68,8 +73,8 @@ internal static class ActorClipResolver
         return attackSwingTimer > 0f ? "slash" : (moving ? "walk" : "idle");
     }
 
-    public static string ResolveRemotePlayerAttackClip(ActionAnimationKind kind, byte comboStep) =>
-        HeroAttackPose.ClipName(HeroAttackTiming.StyleOf(kind, comboStep), kind) ?? kind switch
+    public static string ResolveRemotePlayerAttackClip(CompiledVectorRig? rig, ActionAnimationKind kind, byte comboStep) =>
+        SkillClip(rig, kind) ?? HeroAttackPose.ClipName(HeroAttackTiming.StyleOf(kind, comboStep), kind) ?? kind switch
         {
             ActionAnimationKind.AxeChop => "chop",
             ActionAnimationKind.PickaxeMine => "mine",
@@ -95,6 +100,10 @@ internal static class ActorClipResolver
             or ActionAnimationKind.ShadowDash
             or _ => "slash",
         };
+
+    // A rig's skillClips table names the clip of each skill; skills it does not list fall back to the generic clips.
+    private static string? SkillClip(CompiledVectorRig? rig, ActionAnimationKind kind) =>
+        rig is not null && rig.SkillClips.TryGetValue(kind, out string? clip) ? clip : null;
 
     public static string ResolveMonsterFallbackClip(ActionAnimationKind kind) => kind switch
     {

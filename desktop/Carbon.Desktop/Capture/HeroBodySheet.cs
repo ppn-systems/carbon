@@ -129,7 +129,7 @@ internal static class HeroBodySheet
                 }
 
                 ActionState action = kind == ActionAnimationKind.None ? default : new(kind, 1f, 1f - t, Vector2.UnitX, itemId, 0);
-                string shown = clip ?? WorldSceneRenderer.ResolveCharacterClip(action, 0f, moving: false);
+                string shown = clip ?? WorldSceneRenderer.ResolveCharacterClip(rig, action, 0f, moving: false);
                 bool normalized = clip is null or "downed";
                 VectorRigRenderer.DrawEntityRig(
                     geom,

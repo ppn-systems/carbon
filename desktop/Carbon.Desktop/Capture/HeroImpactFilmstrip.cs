@@ -101,7 +101,7 @@ internal static class HeroImpactFilmstrip
                     hero,
                     heroFoot + WorldSceneRenderer.AttackLean(in shown),
                     Direction8.East,
-                    WorldSceneRenderer.ResolveCharacterClip(shown, 0f, moving: false),
+                    WorldSceneRenderer.ResolveCharacterClip(hero, shown, 0f, moving: false),
                     shown.Progress,
                     isNormalized: true,
                     equippedItem: item,

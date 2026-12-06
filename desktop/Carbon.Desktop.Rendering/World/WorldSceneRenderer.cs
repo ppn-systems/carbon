@@ -17,6 +17,7 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
@@ -585,8 +586,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     internal static string? RestClip(RestMode mode) => WorldActorRenderer.RestClip(mode);
 
     /// <summary>Gets the hero rig clip for the local player's action (<c>base_hero.cvg.json</c>).</summary>
-    public static string ResolveCharacterClip(ActionState action, float attackSwingTimer, bool moving) =>
-        WorldActorRenderer.ResolveCharacterClip(action, attackSwingTimer, moving);
+    public static string ResolveCharacterClip(CompiledVectorRig? rig, ActionState action, float attackSwingTimer, bool moving) =>
+        WorldActorRenderer.ResolveCharacterClip(rig, action, attackSwingTimer, moving);
 
     /// <summary>Gets the progress to play an action's body-centred VFX at, or <see langword="null"/> to skip it.</summary>
     public static float? ReleaseVfxProgress(ActionAnimationKind kind, byte comboStep, float progress) =>

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Graphics.Batching.Common;
 
@@ -135,6 +136,9 @@ public sealed class CompiledVectorRig
 
     /// <summary>Gets the tremble amplitude, in world units, over the end of an attack wind-up (<c>windupTremble</c>; 0 for none).</summary>
     public float WindupTremble { get; init; }
+
+    /// <summary>Gets the clip each skill action plays on this character rig (<c>skillClips</c>); empty when unset.</summary>
+    public Dictionary<ActionAnimationKind, string> SkillClips { get; init; } = [];
 
     /// <summary>Gets how a killed monster with this rig leaves the world (<c>deathStyle</c>).</summary>
     public MonsterDeathStyle DeathStyle { get; init; }

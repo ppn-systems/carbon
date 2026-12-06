@@ -17,6 +17,7 @@ Thư mục này chứa toàn bộ bản vẽ vector 2D khai báo bằng JSON (`.
   `"secondary": { "cape": {...}, "tail": {...} }` ở cấp rig gắn lò xo cho xương `cape`/`tail` (`stiffness`, `damping`, `velocityGain` rad trên mỗi đơn vị/giây, dấu chọn phía vung): áo choàng và đuôi trễ theo chuyển động và vung tiếp khi dừng lại.
   Rig quái có thể khai báo `deathStyle`: `collapse` (mặc định, sụp xuống và nghiêng), `splat` (bẹp thành vũng), `dissolve` (mảnh dần và bay lên), `topple` (đổ nghiêng sang một bên).
   Rig quái có thể khai báo `meleeClip` (clip đòn cận chiến, mặc định `attack`) và `windupTremble` (biên độ rung, đơn vị thế giới, trong 20 % cuối pha chuẩn bị đòn).
+  Rig nhân vật có thể khai báo `skillClips`: map từ loại hành động kỹ năng (lower_snake, ví dụ `spin_slash`, `volley_shot`) sang tên clip; kỹ năng không có trong map dùng clip chung `slash` hoặc `cast`.
 - `monsters/*.cvg.json`: 7 quái vật kèm keyframe animation `idle`, `walk`, `attack`.
 - `npcs/*.cvg.json`: 4 NPC kèm animation.
 - `items/*.cvg.json`: 32 vật phẩm, công cụ, vũ khí, tài nguyên và trang bị.

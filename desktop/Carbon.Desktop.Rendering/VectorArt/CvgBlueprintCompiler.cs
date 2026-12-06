@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Text.Json;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.VectorArt.Biomes;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
@@ -80,6 +81,7 @@ internal static class CvgBlueprintCompiler
                 ? dto.MeleeClip
                 : throw new InvalidDataException($"Rig '{dto.Id}' meleeClip '{dto.MeleeClip}' names no clip in {filePath}"),
             WindupTremble = MathF.Max(0f, dto.WindupTremble),
+            SkillClips = CompileSkillClips(dto, anims, filePath),
             DeathStyle = MonsterDeathPose.TryParseStyle(dto.DeathStyle, out MonsterDeathStyle deathStyle)
                 ? deathStyle
                 : throw new InvalidDataException($"Rig '{dto.Id}' deathStyle '{dto.DeathStyle}' must be collapse, splat, dissolve or topple in {filePath}"),
@@ -87,6 +89,46 @@ internal static class CvgBlueprintCompiler
                 ? dto.TorsoWidthScale
                 : throw new InvalidDataException($"Rig '{dto.Id}' torsoWidthScale must be in (0.5, 1.5] in {filePath}"),
         };
+    }
+
+    private static Dictionary<ActionAnimationKind, string> CompileSkillClips(CvgEntityRigDto dto, Dictionary<string, CompiledVectorAnimation> anims, string filePath)
+    {
+        Dictionary<ActionAnimationKind, string> map = [];
+        if (dto.SkillClips is null)
+        {
+            return map;
+        }
+
+        foreach ((string id, string clip) in dto.SkillClips)
+        {
+            if (!Enum.TryParse(id.Replace("_", string.Empty, StringComparison.Ordinal), ignoreCase: true, out ActionAnimationKind kind) ||
+                !Enum.IsDefined(kind) || !string.Equals(ToSnakeCase(kind.ToString()), id, StringComparison.Ordinal))
+            {
+                throw new InvalidDataException($"Rig '{dto.Id}' skillClips key '{id}' is not a lower_snake action kind in {filePath}");
+            }
+
+            map[kind] = anims.ContainsKey(clip)
+                ? clip
+                : throw new InvalidDataException($"Rig '{dto.Id}' skillClips '{id}' names no clip '{clip}' in {filePath}");
+        }
+
+        return map;
+    }
+
+    private static string ToSnakeCase(string pascal)
+    {
+        System.Text.StringBuilder builder = new(pascal.Length + 4);
+        for (int i = 0; i < pascal.Length; i++)
+        {
+            if (char.IsUpper(pascal[i]) && i > 0)
+            {
+                _ = builder.Append('_');
+            }
+
+            _ = builder.Append(char.ToLowerInvariant(pascal[i]));
+        }
+
+        return builder.ToString();
     }
 
     private static SecondaryMotionConfig CompileSpring(CvgSpringDto? dto) =>

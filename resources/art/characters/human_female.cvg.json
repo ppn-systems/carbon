@@ -3,6 +3,7 @@
   "id": "human_female",
   "designHeight": 34.0,
   "worldHeight": 35.0,
+  "skillClips": { "spin_slash": "spin_slash", "earth_slam": "earth_slam", "shadow_dash": "shadow_dash", "volley_shot": "volley", "flame_burst": "flame_burst", "lightning_strike": "lightning_strike", "guard_aegis": "guard_aegis" },
   "secondary": { "cape": { "stiffness": 140, "damping": 14, "velocityGain": -0.0011 } },
   "headTopOffset": 31.0,
   "accentColor": "#38BDF8",
