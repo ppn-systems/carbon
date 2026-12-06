@@ -47,6 +47,9 @@ internal sealed class AudioCueDocument
     [JsonPropertyName("maxDistance")]
     public float MaxDistance { get; set; } = 720f;
 
+    [JsonPropertyName("duckDb")]
+    public float DuckDb { get; set; }
+
     [JsonPropertyName("stream")]
     public bool Stream { get; set; }
 }

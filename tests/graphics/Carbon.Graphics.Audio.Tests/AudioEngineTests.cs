@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using System.Numerics;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;
+using Carbon.Graphics.Audio.Mixing;
 using Carbon.Graphics.Audio.Voices;
 using Carbon.Testing;
 using FluentAssertions;
@@ -225,6 +226,46 @@ public sealed class AudioEngineTests
 
         engine.SfxLoadScale.Should().Be(1f);
         backend.LastGain.Should().BeApproximately(1f, 1e-5f);
+    }
+
+    [Fact]
+    public void Play_DuckingCue_DipsMusicForTheClipThenRecovers()
+    {
+        using FakeAudioBackend backend = new();
+        AudioCatalog catalog = new(
+        [
+            new AudioCue { Id = "sting", Files = Files("sting.ogg"), DuckDecibels = -6f },
+            new AudioCue { Id = "music_a", Files = Files("a.ogg"), Bus = AudioBus.Music, Stream = true },
+        ]);
+        using AudioEngine engine = new(backend, catalog, new LongClipAssetSource(seconds: 0.5f));
+        engine.LoadClips();
+        engine.Mix.SetVolumePercent(AudioBus.Music, 100);
+        engine.PlayMusic("music_a", fadeSeconds: 0.05f);
+        engine.Update(0.1f);
+        backend.StreamGain[0].Should().BeApproximately(1f, 1e-4f);
+
+        _ = engine.Play("sting");
+        engine.Update(0.1f);
+        float floor = VolumeMath.DecibelsToLinear(-6f);
+        engine.DuckLevel.Should().BeApproximately(floor, 1e-4f, "the attack is shorter than one frame here");
+        backend.StreamGain[0].Should().BeApproximately(floor, 1e-4f);
+        engine.Update(0.3f);
+        engine.DuckLevel.Should().BeApproximately(floor, 1e-4f, "held while the 0.5 s clip plays");
+
+        engine.Update(0.2f);
+        engine.Update(AudioEngine.DuckReleaseSeconds);
+        engine.DuckLevel.Should().Be(1f, "released after the clip ends");
+    }
+
+    [Fact]
+    public void Play_CueWithoutDuck_LeavesMusicAlone()
+    {
+        using FakeAudioBackend backend = new();
+        using AudioEngine engine = new(backend, Catalog(), new FakeAssetSource());
+        engine.LoadClips();
+        _ = engine.Play("ui");
+        engine.Update(0.1f);
+        engine.DuckLevel.Should().Be(1f);
     }
 
     [Fact]

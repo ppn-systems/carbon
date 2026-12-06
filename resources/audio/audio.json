@@ -211,7 +211,8 @@
       "cooldownMs": 4000,
       "priority": 90,
       "spatial": true,
-      "maxDistance": 1400
+      "maxDistance": 1400,
+      "duckDb": -6
     },
     {
       "id": "combat_boss_enrage",
@@ -227,7 +228,8 @@
       "cooldownMs": 5000,
       "priority": 90,
       "spatial": true,
-      "maxDistance": 1400
+      "maxDistance": 1400,
+      "duckDb": -6
     },
     {
       "id": "combat_projectile_launch",
@@ -403,7 +405,8 @@
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 0,
-      "priority": 100
+      "priority": 100,
+      "duckDb": -6
     },
     {
       "id": "combat_level_up",
@@ -417,7 +420,8 @@
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 0,
-      "priority": 100
+      "priority": 100,
+      "duckDb": -8
     },
     {
       "id": "step_grass",
@@ -832,7 +836,8 @@
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 0,
-      "priority": 80
+      "priority": 80,
+      "duckDb": -6
     },
     {
       "id": "forge_no_change",
@@ -917,7 +922,8 @@
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 0,
-      "priority": 80
+      "priority": 80,
+      "duckDb": -6
     },
     {
       "id": "enchant_fail",
@@ -1017,7 +1023,8 @@
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 500,
-      "priority": 90
+      "priority": 90,
+      "duckDb": -4
     },
     {
       "id": "airship_travel",
@@ -1031,7 +1038,8 @@
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 500,
-      "priority": 90
+      "priority": 90,
+      "duckDb": -4
     },
     {
       "id": "ui_click",

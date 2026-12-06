@@ -80,6 +80,18 @@ public sealed class AudioCatalogTests
     }
 
     [Fact]
+    public void Parse_DuckDb_ReadsNegativeAndClampsPositiveToZero()
+    {
+        AudioCatalog catalog = AudioCatalog.Parse(
+            """{ "cues": [ { "id": "a", "files": ["a.ogg"], "duckDb": -6 }, { "id": "b", "files": ["b.ogg"], "duckDb": 3 } ] }""");
+
+        catalog.TryGet("a", out AudioCue a).Should().BeTrue();
+        a.DuckDecibels.Should().Be(-6f);
+        catalog.TryGet("b", out AudioCue b).Should().BeTrue();
+        b.DuckDecibels.Should().Be(0f, "ducking only ever lowers music");
+    }
+
+    [Fact]
     public void Parse_UnknownBus_Throws()
     {
         Action act = () => AudioCatalog.Parse("""{ "cues": [ { "id": "x", "files": ["a.ogg"], "bus": "loud" } ] }""");

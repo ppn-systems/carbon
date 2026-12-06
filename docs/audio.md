@@ -22,6 +22,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 - **Mute all** silences every bus.
 - **Music** off silences only the music bus.
 - **Mute in background** silences everything while the window has no focus. It is on by default.
+- **Ducking:** a cue with `duckDb` (negative) lowers the music and ambience by that many dB while its clip plays. The dip takes 50 ms to reach and 0.6 s to recover. Overlapping ducks use the deepest dip and the latest end. The shipped cues use it for level-up (−8), boss roar and enrage, forge and enchant success, and player death (−6), and for portal and airship travel (−4).
 - **Combat music** off keeps exploration music during fights.
 - **Output** cycles from Default through each listed device. The change is applied live.
 

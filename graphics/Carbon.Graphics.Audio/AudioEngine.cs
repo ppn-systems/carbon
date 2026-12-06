@@ -36,6 +36,12 @@ public sealed class AudioEngine : IDisposable
     private readonly IAudioAssetSource _assets;
     private readonly VoicePool _pool;
     private readonly CueCooldowns _cooldowns;
+    /// <summary>Seconds for music and ambience to dip to a ducking cue's level.</summary>
+    public const float DuckAttackSeconds = 0.05f;
+
+    /// <summary>Seconds for music and ambience to recover after the ducking cue ends.</summary>
+    public const float DuckReleaseSeconds = 0.6f;
+
     private readonly VoiceState[] _voiceState;
     private readonly float[] _voiceLoad;
     private readonly float[] _voicePan;
@@ -49,6 +55,10 @@ public sealed class AudioEngine : IDisposable
     private int[] _backendClip = [];
     private double _clock;
     private float _sfxScale = 1f;
+    private float[] _clipSeconds = [];
+    private float _duck = 1f;
+    private float _duckFloor = 1f;
+    private double _duckUntil;
 
     /// <summary>Initializes a new instance of the <see cref="AudioEngine"/> class.</summary>
     /// <param name="backend">Output backend (owned: disposed with the engine).</param>
@@ -92,6 +102,9 @@ public sealed class AudioEngine : IDisposable
 
     /// <summary>Gets the factor applied to every SFX voice by the <see cref="MaxSfxLoad"/> cap (1 when under it).</summary>
     public float SfxLoadScale => _sfxScale;
+
+    /// <summary>Gets the current linear gain applied to music and ambience by ducking cues (1 when none plays).</summary>
+    public float DuckLevel => _duck;
 
     /// <summary>Gets the voice pool capacity.</summary>
     public int VoiceCapacity => _pool.Capacity;
@@ -242,8 +255,9 @@ public sealed class AudioEngine : IDisposable
             }
         }
 
-        _music.Update(step, this.Mix.GetGain(AudioBus.Music));
-        _ambience.Update(step, this.Mix.GetGain(AudioBus.Ambience));
+        this.UpdateDuck(step);
+        _music.Update(step, this.Mix.GetGain(AudioBus.Music) * _duck);
+        _ambience.Update(step, this.Mix.GetGain(AudioBus.Ambience) * _duck);
     }
 
     /// <summary>
@@ -277,10 +291,12 @@ public sealed class AudioEngine : IDisposable
     private void UploadClips()
     {
         _backendClip = new int[_clipData.Count];
+        _clipSeconds = new float[_clipData.Count];
         for (int i = 0; i < _clipData.Count; i++)
         {
             PcmClip clip = _clipData[i];
             _backendClip[i] = _backend.LoadClip(clip.Samples, clip.Channels, clip.SampleRate);
+            _clipSeconds[i] = clip.Samples.Length / (float)Math.Max(1, clip.Channels * clip.SampleRate);
         }
     }
 
@@ -330,6 +346,12 @@ public sealed class AudioEngine : IDisposable
         (float gain, float pan) = this.Resolve(cue, in state);
         int backendClip = (uint)clip < (uint)_backendClip.Length ? _backendClip[clip] : -1;
         _backend.PlayVoice(slot, backendClip, gain, pitch, pan, cue.Loop);
+        if (cue.DuckDecibels < 0f && (uint)clip < (uint)_clipSeconds.Length)
+        {
+            _duckFloor = MathF.Min(_duckFloor, VolumeMath.DecibelsToLinear(cue.DuckDecibels));
+            _duckUntil = Math.Max(_duckUntil, _clock + (_clipSeconds[clip] / MathF.Max(0.1f, pitch)));
+        }
+
         return new AudioVoiceHandle(slot + 1, _pool.GenerationAt(slot));
     }
 
@@ -337,6 +359,18 @@ public sealed class AudioEngine : IDisposable
     {
         (float load, float pan) = this.Load(in state, cue.MaxDistance);
         return (load * this.BusGain(cue.Bus), pan);
+    }
+
+    private void UpdateDuck(float step)
+    {
+        if (_clock >= _duckUntil)
+        {
+            _duckFloor = 1f;
+        }
+
+        _duck = _duckFloor < _duck
+            ? MathF.Max(_duckFloor, _duck - (step / DuckAttackSeconds))
+            : MathF.Min(_duckFloor, _duck + (step / DuckReleaseSeconds));
     }
 
     private float BusGain(AudioBus bus) => bus == AudioBus.Sfx ? this.Mix.GetGain(bus) * _sfxScale : this.Mix.GetGain(bus);
