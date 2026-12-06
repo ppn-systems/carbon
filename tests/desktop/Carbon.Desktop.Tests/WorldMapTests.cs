@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.IO;
 using System.Numerics;
 using Carbon.Contracts.Entities;
@@ -11,6 +12,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Landmarks;
 using FluentAssertions;
 using Xunit;
 
@@ -126,6 +128,33 @@ public sealed class WorldMapTests
         archive.ClearDeathMarker();
         archive.LastDeathTile.Should().BeNull();
         archive.TryGetActiveTarget(out _).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(700, 500)]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    public void Layout_LegendCard_FitsInsideTheMapAboveTheStatusStrip(int width, int height)
+    {
+        WorldMapLayout layout = WorldMapLayout.Compute(width, height);
+
+        layout.LegendCard.X.Should().BeGreaterThanOrEqualTo(layout.MapViewport.X);
+        layout.LegendCard.Right.Should().BeLessThanOrEqualTo(layout.MapViewport.Right);
+        layout.LegendCard.Y.Should().BeGreaterThan(layout.LegendButton.Bottom);
+        layout.LegendCard.Bottom.Should().BeLessThan(layout.MapStatusStrip.Y, "the legend must not cover the cursor readout");
+        layout.GetLegendGlyphCenter(WorldMapLayout.LegendRowCount - 1).Y.Should().BeLessThan(layout.LegendCard.Bottom);
+    }
+
+    [Fact]
+    public void LandmarkNameKey_GivesEachSettlementStyleItsOwnName()
+    {
+        PointOfInterestType[] kinds =
+        [
+            PointOfInterestType.RiverVillage, PointOfInterestType.DesertVillage, PointOfInterestType.SnowVillage,
+            PointOfInterestType.SwampVillage, PointOfInterestType.MountainShrine,
+        ];
+
+        kinds.Select(WorldMapModalWidget.LandmarkNameKey).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]

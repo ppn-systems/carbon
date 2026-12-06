@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.Hud.Minimap;
@@ -13,6 +14,8 @@ internal readonly struct WorldMapLayout
     public const int PinIconCount = 5;
     public const float PinRowHeight = 32f;
     public const float PinRowGap = 4f;
+    public const int LegendRowCount = 9;
+    public const float LegendRowHeight = 17f;
 
     public readonly int VisiblePinRows;
 
@@ -38,6 +41,12 @@ internal readonly struct WorldMapLayout
 
     public readonly RectangleF MapViewport;
     public readonly RectangleF MapStatusStrip;
+
+    /// <summary>Gets the legend toggle in the top-left corner of the map.</summary>
+    public readonly RectangleF LegendButton;
+
+    /// <summary>Gets the legend card under the toggle.</summary>
+    public readonly RectangleF LegendCard;
 
     public readonly RectangleF Sidebar;
     public readonly RectangleF InspectorCard;
@@ -97,6 +106,8 @@ internal readonly struct WorldMapLayout
 
         MapViewport = new RectangleF(winX + padX, bodyY, mapW, bodyH);
         MapStatusStrip = new RectangleF(MapViewport.X + 4f, MapViewport.Bottom - 26f, MapViewport.Width - 8f, 22f);
+        LegendButton = new RectangleF(MapViewport.X + 6f, MapViewport.Y + 6f, 72f, 22f);
+        LegendCard = new RectangleF(MapViewport.X + 6f, LegendButton.Bottom + 4f, 150f, 10f + (LegendRowCount * LegendRowHeight));
 
         Sidebar = new RectangleF(MapViewport.Right + 10f, bodyY, sidebarW, bodyH);
         const float inspectorH = 166f;
@@ -125,6 +136,10 @@ internal readonly struct WorldMapLayout
         PinListArea = new RectangleF(PinListCard.X + 8f, PinListCard.Y + 26f, PinListCard.Width - 16f, PinListCard.Height - 32f);
         this.VisiblePinRows = Math.Max(1, (int)MathF.Floor((PinListArea.Height + PinRowGap) / (PinRowHeight + PinRowGap)));
     }
+
+    /// <summary>Gets the centre of the glyph in legend row <paramref name="row"/>.</summary>
+    public Vector2 GetLegendGlyphCenter(int row) =>
+        new(LegendCard.X + 14f, LegendCard.Y + 5f + (row * LegendRowHeight) + (LegendRowHeight * 0.5f));
 
     public static WorldMapLayout Compute(int viewportWidth, int viewportHeight) =>
         new(viewportWidth, viewportHeight);
