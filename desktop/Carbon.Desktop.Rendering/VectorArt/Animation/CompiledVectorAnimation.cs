@@ -8,13 +8,23 @@ namespace Carbon.Desktop.Rendering.VectorArt.Animation;
 public sealed class CompiledVectorAnimation
 {
     /// <summary>Initializes a compiled animation track.</summary>
-    public CompiledVectorAnimation(float duration, bool loop, CompiledKeyframe[] keyframes, AttackPhaseMarks? phaseMarks = null)
+    public CompiledVectorAnimation(float duration, bool loop, CompiledKeyframe[] keyframes, AttackPhaseMarks? phaseMarks = null, float? blendInSeconds = null)
     {
+        this.BlendInSeconds = MathF.Max(0f, blendInSeconds ?? (loop ? DefaultLoopBlendInSeconds : DefaultOneShotBlendInSeconds));
         this.Duration = MathF.Max(0.05f, duration);
         this.Loop = loop;
         this.Keyframes = keyframes;
         this.PhaseMarks = phaseMarks ?? AttackPhaseMarks.Default;
     }
+
+    /// <summary>Cross-fade into a looping clip when <c>blendIn</c> is not set (idle, walk, swim).</summary>
+    public const float DefaultLoopBlendInSeconds = 0.1f;
+
+    /// <summary>Cross-fade into a one-shot clip when <c>blendIn</c> is not set; short so attack contact frames stay on time.</summary>
+    public const float DefaultOneShotBlendInSeconds = 0.04f;
+
+    /// <summary>Seconds over which the previous clip's pose fades out when this clip starts (<c>blendIn</c>, ADR-062).</summary>
+    public float BlendInSeconds { get; }
 
     /// <summary>Normalized clip times at which each server attack phase ends (attack clips only).</summary>
     public AttackPhaseMarks PhaseMarks { get; }

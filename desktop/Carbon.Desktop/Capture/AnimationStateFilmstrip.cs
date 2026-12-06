@@ -82,6 +82,64 @@ internal static class AnimationStateFilmstrip
         RenderHurt(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_hurt.bmp"));
         RenderDeath(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_death.bmp"));
         RenderJump(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_jump.bmp"));
+        RenderTransitions(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_transitions.bmp"));
+    }
+
+    // (from clip, to clip, label): each transition is drawn twice, as a hard cut and through ActorAnimStateTracker.
+    private static readonly (string From, string To, string Label)[] s_transitions =
+    [
+        ("idle", "walk", "idle > walk"),
+        ("walk", "slash_fore", "walk > slash"),
+        ("slash_fore", "idle", "slash > idle"),
+    ];
+
+    private const int SwitchColumn = 2;
+    private const float TransitionDt = 1f / 30f;
+
+    private static void RenderTransitions(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
+    {
+        if (art.DefaultCharacterRig is not { } hero)
+        {
+            return;
+        }
+
+        BeginPage(window, geom, ortho, s_transitions.Length * 2);
+        for (int row = 0; row < s_transitions.Length * 2; row++)
+        {
+            (string from, string to, _) = s_transitions[row / 2];
+            bool blended = row % 2 == 1;
+            ActorAnimStateTracker tracker = new();
+            for (int col = 0; col < Columns; col++)
+            {
+                float t = col * TransitionDt;
+                bool switched = col >= SwitchColumn;
+                string clip = switched ? to : from;
+                (float time, bool norm) = TransitionClipTime(hero, clip, switched ? t - (SwitchColumn * TransitionDt) : t, ending: !switched);
+                RigPoseLayers layers = tracker.Update(1UL, hero, clip, time, norm, t);
+                Vector2 foot = CellFoot(row, col);
+                geom.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
+                VectorRigRenderer.DrawEntityRig(geom, hero, foot, Direction8.East, clip, time, norm, targetHeightOverride: RigHeight,
+                    layers: blended ? layers : default);
+            }
+        }
+
+        geom.End();
+        DrawLabels(window, sprites, font, ortho, "CLIP TRANSITIONS AT 30 FPS: HARD CUT VS CROSS-FADE (SWITCH AT FRAME 2)", s_transitions.Length * 2,
+            row => s_transitions[row / 2].Label + (row % 2 == 1 ? ", fade" : ", cut"),
+            col => string.Create(CultureInfo.InvariantCulture, $"frame {col}"), path);
+    }
+
+    // One-shot clips (attacks) play normalized over their own duration; an attack that is the clip being left is shown
+    // finishing, so it reaches its last pose on the switch frame.
+    private static (float Time, bool Normalized) TransitionClipTime(CompiledVectorRig rig, string clip, float t, bool ending)
+    {
+        if (!rig.TryGetAnimation(clip, out CompiledVectorAnimation? anim) || anim.Loop)
+        {
+            return (0.3f + t, false);
+        }
+
+        float progress = ending ? 1f - ((SwitchColumn - 1) * TransitionDt / anim.Duration) + (t / anim.Duration) : t / anim.Duration;
+        return (Math.Clamp(progress, 0f, 1f), true);
     }
 
     private static float HurtAge(int col) => col * 0.025f;

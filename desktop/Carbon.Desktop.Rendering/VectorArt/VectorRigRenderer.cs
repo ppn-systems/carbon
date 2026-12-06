@@ -51,7 +51,8 @@ public static class VectorRigRenderer
         float opacity = 1f,
         float squashY = 1f,
         float tilt = 0f,
-        Vector2? extraStretch = null)
+        Vector2? extraStretch = null,
+        RigPoseLayers layers = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
@@ -77,6 +78,13 @@ public static class VectorRigRenderer
 
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
         rig.EvaluatePose(clipName, "idle", timeOrNormalizedProgress, isNormalized, bones);
+        if (layers.HasCrossFade)
+        {
+            Span<BonePose> from = stackalloc BonePose[(int)VectorBoneId.Count];
+            CompiledVectorRig.SampleClip(layers.FromClip!, layers.FromTime, layers.FromIsNormalized, from);
+            CompiledVectorRig.BlendFrom(bones, from, layers.FromWeight);
+        }
+
         if (tilt != 0f)
         {
             for (int b = 0; b < bones.Length; b++)

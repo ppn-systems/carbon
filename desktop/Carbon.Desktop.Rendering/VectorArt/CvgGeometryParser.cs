@@ -115,7 +115,7 @@ internal static class CvgGeometryParser
             AttackPhaseMarks? marks = src.PhaseMarks is null
                 ? null
                 : AttackPhaseMarks.Create(src.PhaseMarks.WindupEnd, src.PhaseMarks.TravelEnd, src.PhaseMarks.ActiveEnd);
-            dict[kvp.Key] = new CompiledVectorAnimation(src.Duration, src.Loop, frames, marks);
+            dict[kvp.Key] = new CompiledVectorAnimation(src.Duration, src.Loop, frames, marks, src.BlendIn);
         }
 
         return dict;

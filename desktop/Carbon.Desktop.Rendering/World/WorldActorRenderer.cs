@@ -42,10 +42,15 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
     private readonly JumpMotionTracker _jumpMotion = new();
     private readonly JumpDustEffect _jumpDust = new();
     private readonly DyingMonsterPresenter _dyingMonsters = new();
+    private readonly ActorAnimStateTracker _animStates = new();
     private float _slowTrailTime;
 
-    /// <summary>Advances transient ground jump particles once per render frame.</summary>
-    public void BeginFrame(float dt) => _jumpDust.Update(dt);
+    /// <summary>Advances transient ground jump particles and drops animation state of actors that left view, once per render frame.</summary>
+    public void BeginFrame(float dt, float animTime)
+    {
+        _jumpDust.Update(dt);
+        _animStates.Prune(animTime);
+    }
 
     /// <summary>Draws active takeoff and landing dust rings and puffs on the ground plane.</summary>
     public void DrawJumpDust(GeometryBatch batch) => _jumpDust.Draw(batch);
@@ -197,7 +202,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 loadout,
                 art,
                 overlayTime: animTime,
-                jumpPose: jumpPose);
+                jumpPose: jumpPose,
+                layers: _animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime));
             if (!downed && restClip is null)
             {
                 WeaponTrailRenderer.Draw(batch, rig, equipped, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
@@ -451,7 +457,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     overlayTime: animTime + (remote.NetworkId % 11 * 0.37f),
                     jumpPose: jumpPose,
                     opacity: spawnOpacity,
-                    extraStretch: hurtSquash);
+                    extraStretch: hurtSquash,
+                    layers: _animStates.Update(remote.NetworkId, rig, clip, eval, norm, animTime));
                 if (remoteAction.IsActive)
                 {
                     WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);

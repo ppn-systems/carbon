@@ -139,6 +139,14 @@ public sealed class CompiledVectorRig
     public bool TryGetAnimation(string clipName, [NotNullWhen(true)] out CompiledVectorAnimation? animation) =>
         _animations.TryGetValue(clipName, out animation);
 
+    /// <summary>Looks up <paramref name="clipName"/>, or <paramref name="fallbackClipName"/> when the rig lacks it.</summary>
+    /// <param name="clipName">Preferred clip.</param>
+    /// <param name="fallbackClipName">Fallback clip.</param>
+    /// <param name="animation">The resolved clip.</param>
+    /// <returns><see langword="true"/> when either clip exists.</returns>
+    public bool TryResolveClip(string clipName, string fallbackClipName, [NotNullWhen(true)] out CompiledVectorAnimation? animation) =>
+        _animations.TryGetValue(clipName, out animation) || _animations.TryGetValue(fallbackClipName, out animation);
+
     /// <summary>
     /// Evaluates interpolated bone transforms into caller-provided <paramref name="outBones"/> (<c>stackalloc</c>) with zero allocations.
     /// </summary>
@@ -149,15 +157,30 @@ public sealed class CompiledVectorRig
         bool isNormalized,
         Span<BonePose> outBones)
     {
+        if (!this.TryResolveClip(clipName, fallbackClipName, out CompiledVectorAnimation? anim))
+        {
+            for (int b = 0; b < outBones.Length; b++)
+            {
+                outBones[b] = BonePose.Identity;
+            }
+
+            return;
+        }
+
+        SampleClip(anim, timeOrNormalizedProgress, isNormalized, outBones);
+    }
+
+    /// <summary>Samples <paramref name="anim"/> into <paramref name="outBones"/> with zero allocations.</summary>
+    /// <param name="anim">Clip.</param>
+    /// <param name="timeOrNormalizedProgress">Seconds, or normalized progress when <paramref name="isNormalized"/>.</param>
+    /// <param name="isNormalized">Whether the time is normalized.</param>
+    /// <param name="outBones">Pose output, indexed by <see cref="VectorBoneId"/>.</param>
+    public static void SampleClip(CompiledVectorAnimation anim, float timeOrNormalizedProgress, bool isNormalized, Span<BonePose> outBones)
+    {
+        ArgumentNullException.ThrowIfNull(anim);
         for (int b = 0; b < outBones.Length; b++)
         {
             outBones[b] = BonePose.Identity;
-        }
-
-        if (!_animations.TryGetValue(clipName, out CompiledVectorAnimation? anim) &&
-            !_animations.TryGetValue(fallbackClipName, out anim))
-        {
-            return;
         }
 
         if (anim.Keyframes.Length == 0)
@@ -165,26 +188,7 @@ public sealed class CompiledVectorRig
             return;
         }
 
-        float normT;
-        if (isNormalized)
-        {
-            normT = Math.Clamp(timeOrNormalizedProgress, 0f, 1f);
-        }
-        else if (anim.Loop)
-        {
-            float m = timeOrNormalizedProgress % anim.Duration;
-            if (m < 0f)
-            {
-                m += anim.Duration;
-            }
-
-            normT = m / anim.Duration;
-        }
-        else
-        {
-            normT = Math.Clamp(timeOrNormalizedProgress / anim.Duration, 0f, 1f);
-        }
-
+        float normT = NormalizedTime(anim, timeOrNormalizedProgress, isNormalized);
         CompiledKeyframe[] kfs = anim.Keyframes;
         if (kfs.Length == 1 || normT <= kfs[0].Time)
         {
@@ -212,23 +216,68 @@ public sealed class CompiledVectorRig
                 int count = Math.Min(outBones.Length, (int)VectorBoneId.Count);
                 for (int boneIdx = 0; boneIdx < count; boneIdx++)
                 {
-                    BonePose ba = a.Bones[boneIdx];
-                    BonePose bb = b.Bones[boneIdx];
-                    outBones[boneIdx] = new BonePose
-                    {
-                        Dx = ba.Dx + ((bb.Dx - ba.Dx) * alpha),
-                        Dy = ba.Dy + ((bb.Dy - ba.Dy) * alpha),
-                        RotRad = ba.RotRad + ((bb.RotRad - ba.RotRad) * alpha),
-                        ScaleX = ba.ScaleX + ((bb.ScaleX - ba.ScaleX) * alpha),
-                        ScaleY = ba.ScaleY + ((bb.ScaleY - ba.ScaleY) * alpha),
-                    };
+                    outBones[boneIdx] = Lerp(a.Bones[boneIdx], b.Bones[boneIdx], alpha);
                 }
 
                 return;
             }
         }
-        return;
     }
+
+    /// <summary>Gets the normalized <c>[0..1]</c> clip time for a time in seconds or a normalized progress.</summary>
+    /// <param name="anim">Clip.</param>
+    /// <param name="timeOrNormalizedProgress">Seconds, or normalized progress when <paramref name="isNormalized"/>.</param>
+    /// <param name="isNormalized">Whether the time is normalized.</param>
+    /// <returns>Normalized clip time.</returns>
+    public static float NormalizedTime(CompiledVectorAnimation anim, float timeOrNormalizedProgress, bool isNormalized)
+    {
+        ArgumentNullException.ThrowIfNull(anim);
+        if (isNormalized)
+        {
+            return Math.Clamp(timeOrNormalizedProgress, 0f, 1f);
+        }
+
+        if (anim.Loop)
+        {
+            float m = timeOrNormalizedProgress % anim.Duration;
+            if (m < 0f)
+            {
+                m += anim.Duration;
+            }
+
+            return m / anim.Duration;
+        }
+
+        return Math.Clamp(timeOrNormalizedProgress / anim.Duration, 0f, 1f);
+    }
+
+    /// <summary>
+    /// Cross-fades <paramref name="from"/> into <paramref name="bones"/> in place: weight 1 gives <paramref name="from"/>,
+    /// weight 0 leaves <paramref name="bones"/> unchanged.
+    /// </summary>
+    /// <param name="bones">Current pose, overwritten with the blend.</param>
+    /// <param name="from">Previous pose.</param>
+    /// <param name="fromWeight">Weight of the previous pose <c>[0..1]</c>.</param>
+    public static void BlendFrom(Span<BonePose> bones, ReadOnlySpan<BonePose> from, float fromWeight)
+    {
+        float w = Math.Clamp(fromWeight, 0f, 1f);
+        int count = Math.Min(bones.Length, from.Length);
+        for (int i = 0; i < count; i++)
+        {
+            float tilt = bones[i].TiltRadians;
+            bones[i] = Lerp(bones[i], from[i], w);
+            bones[i].TiltRadians = tilt;
+        }
+    }
+
+    private static BonePose Lerp(in BonePose a, in BonePose b, float t) => new()
+    {
+        Dx = a.Dx + ((b.Dx - a.Dx) * t),
+        Dy = a.Dy + ((b.Dy - a.Dy) * t),
+        RotRad = a.RotRad + ((b.RotRad - a.RotRad) * t),
+        ScaleX = a.ScaleX + ((b.ScaleX - a.ScaleX) * t),
+        ScaleY = a.ScaleY + ((b.ScaleY - a.ScaleY) * t),
+    };
 
     private static Vector4 ComputePortraitBounds(CompiledVectorShape[] shapes, VectorFacingFilter targetFacing, float designHeight)
     {
