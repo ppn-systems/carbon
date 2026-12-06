@@ -66,21 +66,12 @@ internal sealed partial class ChunkGeometryBaker
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
 
-                // Ground: a colour per corner (blended with the neighbours) and the tile's own at the centre.
-                BiomeSurfaceStyle style = this.StyleOf(tile.Biome, art);
+                // Ground: a colour per corner (blended with the neighbours). The centre is the corners' average, the
+                // bilinear value there, so no tile shows a diamond; per-tile variety comes from the decals.
                 Vector3 nw = this.CornerGround(lx, ly, in tile, art);
                 Vector3 ne = this.CornerGround(lx + 1, ly, in tile, art);
                 Vector3 se = this.CornerGround(lx + 1, ly + 1, in tile, art);
                 Vector3 sw = this.CornerGround(lx, ly + 1, in tile, art);
-
-                // The centre is the tile's own ground pulled halfway towards its corners, so a gradient tile
-                // shows no diamond where its corners differ from it.
-                TerrainSurface.Field centre = TerrainSurface.Sample(wtx + 0.5f, wty + 0.5f);
-                Vector3 own = TerrainSurface.Ground(style, tile.HeightLevel, in centre);
-                if (TerrainSurface.IsWater(tile.Biome))
-                {
-                    own *= TerrainSurface.WaterDepthShade(WaterDepth.Of(tile));
-                }
 
                 builder.AddGradientRectangle(
                     new RectangleF(tileWorldX, tileWorldY, tileSize, tileSize),
@@ -88,7 +79,7 @@ internal sealed partial class ChunkGeometryBaker
                     TerrainSurface.ToColor(ne),
                     TerrainSurface.ToColor(se),
                     TerrainSurface.ToColor(sw),
-                    TerrainSurface.ToColor(Vector3.Lerp(own, (nw + ne + se + sw) * 0.25f, 0.5f)));
+                    TerrainSurface.ToColor((nw + ne + se + sw) * 0.25f));
 
                 // Every water tile on the shoreline gets lapping foam; about one open-water tile in ten gets a ripple.
                 if (TerrainSurface.IsWater(tile.Biome))
