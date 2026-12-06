@@ -35,6 +35,14 @@ public sealed class CaptureSubjectTests
     }
 
     [Fact]
+    public void IsCaptureWaiting_PlayerDied_StopsWaitingEvenWithAMonsterMidScreen()
+    {
+        CaptureSubject subject = new("monster");
+
+        subject.IsCaptureWaiting(30, [Monster(new Vector2(5000f, 0f))], s_dry, p => p, 1280, 720, playerDead: true).Should().BeFalse("a death ends the wait");
+    }
+
+    [Fact]
     public void IsCaptureWaiting_SwimSubjectOnLand_Waits()
     {
         CaptureSubject subject = new("swim");

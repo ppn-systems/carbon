@@ -43,8 +43,9 @@ internal sealed class CaptureSubject(string subject)
     /// <param name="worldToScreen">Maps a world position to window pixels.</param>
     /// <param name="width">Window width in pixels.</param>
     /// <param name="height">Window height in pixels.</param>
+    /// <param name="playerDead">Whether the player is downed (the death screen would cover the subject).</param>
     /// <returns><see langword="true"/> while the subject is not framed and the wait has not run out.</returns>
-    public bool IsCaptureWaiting(int frame, IReadOnlyList<RemoteEntityView> world, WaterView water, Func<Vector2, Vector2> worldToScreen, int width, int height)
+    public bool IsCaptureWaiting(int frame, IReadOnlyList<RemoteEntityView> world, WaterView water, Func<Vector2, Vector2> worldToScreen, int width, int height, bool playerDead = false)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(worldToScreen);
@@ -60,6 +61,13 @@ internal sealed class CaptureSubject(string subject)
             "dive" => water.SwimState == SwimState.Diving ? 1 : 0,
             _ => -1,
         };
+        if (playerDead)
+        {
+            _reported = true;
+            Console.WriteLine($"[Subject] MISSING {_subject}: the player died at frame {frame}");
+            return false;
+        }
+
         if (framed != 0 || frame >= MaxWaitFrames)
         {
             _reported = true;

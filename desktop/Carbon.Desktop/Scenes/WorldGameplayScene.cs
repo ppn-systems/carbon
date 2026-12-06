@@ -444,7 +444,7 @@ public sealed class WorldGameplayScene : GameScene
             _frameCount,
             _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
             _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true || _enchantCapture?.IsCaptureWaiting(_frameCount) == true ||
-            _captureSubject.IsCaptureWaiting(_frameCount, _session.RemoteEntities, _session.LocalWater, _worldToScreen, context.WindowWidth, context.WindowHeight));
+            _captureSubject.IsCaptureWaiting(_frameCount, _session.RemoteEntities, _session.LocalWater, _worldToScreen, context.WindowWidth, context.WindowHeight, _session.LocalDeath is not null));
 
         GLEnum glError = context.Device.Gl.GetError();
         if (glError != GLEnum.NoError)
