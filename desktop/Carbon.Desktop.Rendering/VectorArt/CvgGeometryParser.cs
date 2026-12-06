@@ -115,7 +115,12 @@ internal static class CvgGeometryParser
             AttackPhaseMarks? marks = src.PhaseMarks is null
                 ? null
                 : AttackPhaseMarks.Create(src.PhaseMarks.WindupEnd, src.PhaseMarks.TravelEnd, src.PhaseMarks.ActiveEnd);
-            dict[kvp.Key] = new CompiledVectorAnimation(src.Duration, src.Loop, frames, marks);
+            if (src.Wrist is not null && src.Wrist.Length != HeroAttackPose.WristKeyCount)
+            {
+                throw new InvalidDataException($"Clip '{kvp.Key}' wrist must list {HeroAttackPose.WristKeyCount} angles (apex, cock, impact, follow-through, settle)");
+            }
+
+            dict[kvp.Key] = new CompiledVectorAnimation(src.Duration, src.Loop, frames, marks, src.BlendIn, src.StrideLength, src.Wrist);
         }
 
         return dict;

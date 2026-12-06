@@ -140,7 +140,7 @@ public static class WeaponTrailRenderer
         ArgumentNullException.ThrowIfNull(rig);
         weapon = null;
         HeroAttackStyle style = action.IsActive ? HeroAttackTiming.StyleOf(action.Kind, action.ComboStep) : HeroAttackStyle.None;
-        if (style is HeroAttackStyle.None or HeroAttackStyle.BowShot || HeroAttackPose.ClipName(style) is not string clip)
+        if (style is HeroAttackStyle.None or HeroAttackStyle.BowShot || HeroAttackPose.ClipName(style, action.Kind) is not string clip)
         {
             return 0f;
         }

@@ -55,9 +55,12 @@ internal static class EquippedItemPose
         float swingOffset;
         float thrustFactor = 0f;
         HeroAttackStyle style = action.IsActive ? HeroAttackTiming.StyleOf(action.Kind, action.ComboStep) : HeroAttackStyle.None;
-        float wristDeg = HeroAttackPose.WristDegrees(style, action.Progress, out float swingWeight);
+        ReadOnlySpan<float> wristKeys = HeroAttackPose.ClipName(style, action.Kind) is string attackClip && rig.TryGetAnimation(attackClip, out CompiledVectorAnimation? attackAnim)
+            ? attackAnim.WristKeys
+            : default;
+        float wristDeg = HeroAttackPose.WristDegrees(style, wristKeys, action.Progress, out float swingWeight);
 
-        if (HeroAttackPose.HasWristCurve(style))
+        if (wristKeys.Length == HeroAttackPose.WristKeyCount)
         {
             // The item is locked to the hand: its tip points along the arm turned by the wrist curve (rig space, mirrored
             // with the rig), blended from the rest pose around the swing (docs/art/combat-animation.md §3.3).

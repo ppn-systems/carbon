@@ -1,0 +1,28 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Desktop.Rendering.VectorArt.Animation;
+
+/// <summary>
+/// Per-draw animation layers composed over a rig's base clip (ADR-062): the previous clip's pose fading out after a clip
+/// switch, and a procedural forward lean for rigs that move faster than their walk without a <c>run</c> clip. A default value adds nothing, so callers that do not track actors draw the base clip alone.
+/// </summary>
+public readonly struct RigPoseLayers
+{
+    /// <summary>Gets the clip that was playing before the switch, or <see langword="null"/> for none.</summary>
+    public CompiledVectorAnimation? FromClip { get; init; }
+
+    /// <summary>Gets the time at which <see cref="FromClip"/> is held while it fades out.</summary>
+    public float FromTime { get; init; }
+
+    /// <summary>Gets whether <see cref="FromTime"/> is normalized.</summary>
+    public bool FromIsNormalized { get; init; }
+
+    /// <summary>Gets the weight of <see cref="FromClip"/> <c>[0..1]</c>; 0 shows the base clip alone.</summary>
+    public float FromWeight { get; init; }
+
+    /// <summary>Gets the procedural run lean <c>[0..1]</c> (side views only; 0 for none).</summary>
+    public float RunLean { get; init; }
+
+    /// <summary>Gets whether a previous pose is still fading out.</summary>
+    public bool HasCrossFade => this.FromClip is not null && this.FromWeight > 0f;
+}

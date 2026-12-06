@@ -22,6 +22,7 @@ namespace Carbon.Desktop.Rendering.VectorArt;
 public static class VectorRigRenderer
 {
     private const int EllipsePts = 12;
+    private const float MaxRunLeanRadians = 0.14f;
     private static readonly Vector2[] s_unitCircle = BuildUnitCircle(EllipsePts);
 
     /// <summary>
@@ -51,7 +52,8 @@ public static class VectorRigRenderer
         float opacity = 1f,
         float squashY = 1f,
         float tilt = 0f,
-        Vector2? extraStretch = null)
+        Vector2? extraStretch = null,
+        RigPoseLayers layers = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
@@ -77,11 +79,20 @@ public static class VectorRigRenderer
 
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
         rig.EvaluatePose(clipName, "idle", timeOrNormalizedProgress, isNormalized, bones);
-        if (tilt != 0f)
+        if (layers.HasCrossFade)
+        {
+            Span<BonePose> from = stackalloc BonePose[(int)VectorBoneId.Count];
+            CompiledVectorRig.SampleClip(layers.FromClip!, layers.FromTime, layers.FromIsNormalized, from);
+            CompiledVectorRig.BlendFrom(bones, from, layers.FromWeight);
+        }
+
+        // A fast rig without a run clip leans into the motion about its feet (side views; mirrored rigs lean west).
+        float lean = isSide && layers.RunLean > 0f ? layers.RunLean * MaxRunLeanRadians * (mirrorX ? 1f : -1f) : 0f;
+        if (tilt + lean != 0f)
         {
             for (int b = 0; b < bones.Length; b++)
             {
-                bones[b].TiltRadians = tilt;
+                bones[b].TiltRadians = tilt + lean;
             }
         }
 

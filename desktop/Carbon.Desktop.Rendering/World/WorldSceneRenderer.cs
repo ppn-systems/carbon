@@ -261,7 +261,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
         _impact.Update(world, frameDt, this.Feel, _feedback);
-        _actors.BeginFrame(frameDt);
+        _actors.BeginFrame(frameDt, _animTime);
         if (_vfxLibrary is not null)
         {
             _vfxLayer.Update(world, _vfxLibrary, frameDt);

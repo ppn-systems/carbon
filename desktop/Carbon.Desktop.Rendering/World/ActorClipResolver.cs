@@ -32,7 +32,7 @@ internal static class ActorClipResolver
 
     public static string ResolveCharacterClip(ActionState action, float attackSwingTimer, bool moving)
     {
-        if (action.IsActive && HeroAttackPose.ClipName(HeroAttackTiming.StyleOf(action.Kind, action.ComboStep)) is string attackClip)
+        if (action.IsActive && HeroAttackPose.ClipName(HeroAttackTiming.StyleOf(action.Kind, action.ComboStep), action.Kind) is string attackClip)
         {
             return attackClip;
         }
@@ -69,7 +69,7 @@ internal static class ActorClipResolver
     }
 
     public static string ResolveRemotePlayerAttackClip(ActionAnimationKind kind, byte comboStep) =>
-        HeroAttackPose.ClipName(HeroAttackTiming.StyleOf(kind, comboStep)) ?? kind switch
+        HeroAttackPose.ClipName(HeroAttackTiming.StyleOf(kind, comboStep), kind) ?? kind switch
         {
             ActionAnimationKind.AxeChop => "chop",
             ActionAnimationKind.PickaxeMine => "mine",

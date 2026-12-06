@@ -2003,24 +2003,26 @@
     },
     "walk": {
       "duration": 0.46,
+      "strideLength": 79,
       "loop": true,
       "tracks": [
         {
           "t": 0.0,
+          "ease": "out",
           "bones": {
             "body": {
-              "dy": -0.8,
+              "dy": -0.08,
               "rotDeg": -3.0
             },
             "head": {
-              "dy": -0.8,
+              "dy": -0.08,
               "rotDeg": -3.0
             },
             "headgear": {
-              "dy": -0.8
+              "dy": -0.08
             },
             "tail": {
-              "dy": -0.8
+              "dy": -0.08
             },
             "armBack": {
               "dy": -0.8,
@@ -2031,7 +2033,7 @@
               "rotDeg": 8.0
             },
             "aura": {
-              "dy": -0.8
+              "dy": -0.08
             },
             "legLeft": {
               "rotDeg": -22.0
@@ -2042,21 +2044,60 @@
           }
         },
         {
+          "t": 0.25,
+          "bones": {
+            "tail": {
+              "dy": -1.54
+            },
+            "head": {
+              "rotDeg": 0.0,
+              "dy": -1.54
+            },
+            "headgear": {
+              "dy": -1.54
+            },
+            "armFront": {
+              "rotDeg": 0.0,
+              "dy": -0.1
+            },
+            "aura": {
+              "dy": -1.54
+            },
+            "legLeft": {
+              "rotDeg": 0.0,
+              "dy": -0.72
+            },
+            "legRight": {
+              "rotDeg": 0.0,
+              "dy": -0.72
+            },
+            "body": {
+              "rotDeg": 0.0,
+              "dy": -1.54
+            },
+            "armBack": {
+              "rotDeg": 0.0,
+              "dy": -0.1
+            }
+          }
+        },
+        {
           "t": 0.5,
+          "ease": "out",
           "bones": {
             "body": {
-              "dy": 0.6,
+              "dy": 1.32,
               "rotDeg": 3.0
             },
             "head": {
-              "dy": 0.6,
+              "dy": 1.32,
               "rotDeg": 3.0
             },
             "headgear": {
-              "dy": 0.6
+              "dy": 1.32
             },
             "tail": {
-              "dy": 0.6
+              "dy": 1.32
             },
             "armBack": {
               "dy": 0.6,
@@ -2067,7 +2108,7 @@
               "rotDeg": -6.0
             },
             "aura": {
-              "dy": 0.6
+              "dy": 1.32
             },
             "legLeft": {
               "rotDeg": 22.0
@@ -2078,21 +2119,60 @@
           }
         },
         {
+          "t": 0.75,
+          "bones": {
+            "tail": {
+              "dy": -1.54
+            },
+            "head": {
+              "rotDeg": 0.0,
+              "dy": -1.54
+            },
+            "headgear": {
+              "dy": -1.54
+            },
+            "armFront": {
+              "rotDeg": 0.0,
+              "dy": -0.1
+            },
+            "aura": {
+              "dy": -1.54
+            },
+            "legLeft": {
+              "rotDeg": 0.0,
+              "dy": -0.72
+            },
+            "legRight": {
+              "rotDeg": 0.0,
+              "dy": -0.72
+            },
+            "body": {
+              "rotDeg": 0.0,
+              "dy": -1.54
+            },
+            "armBack": {
+              "rotDeg": 0.0,
+              "dy": -0.1
+            }
+          }
+        },
+        {
           "t": 1.0,
+          "ease": "out",
           "bones": {
             "body": {
-              "dy": -0.8,
+              "dy": -0.08,
               "rotDeg": -3.0
             },
             "head": {
-              "dy": -0.8,
+              "dy": -0.08,
               "rotDeg": -3.0
             },
             "headgear": {
-              "dy": -0.8
+              "dy": -0.08
             },
             "tail": {
-              "dy": -0.8
+              "dy": -0.08
             },
             "armBack": {
               "dy": -0.8,
@@ -2103,7 +2183,7 @@
               "rotDeg": 8.0
             },
             "aura": {
-              "dy": -0.8
+              "dy": -0.08
             },
             "legLeft": {
               "rotDeg": -22.0
