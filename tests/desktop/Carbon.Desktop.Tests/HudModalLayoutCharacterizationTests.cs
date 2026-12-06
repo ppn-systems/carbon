@@ -176,11 +176,11 @@ public sealed class HudModalLayoutCharacterizationTests
         Expect(SettingsModalLayout.GetMenuReturnToTitleRect(10f, 20f), 50f, 194f, 360f, 44f);
         Expect(SettingsModalLayout.GetOptionButtonRect(10f, 20f, 3, 1), 308f, 234f, 262f, 42f);
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 580f, SettingsPage.Options), 180f, 354f, 240f, 40f);
-        Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 580f, SettingsPage.Controls), 180f, 382f, 240f, 40f);
+        Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 580f, SettingsPage.Controls), 180f, 486f, 240f, 40f);
         SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720).Should().Be((420f, 234f, 440f, 252f));
         SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Should().Be((350f, 161f, 580f, 398f));
         SettingsModalLayout.Frame(SettingsPage.Audio, 1280, 720).Should().Be((350f, 161f, 580f, 398f));
-        SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720).Should().Be((340f, 148f, 600f, 424f));
+        SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720).Should().Be((340f, 100f, 600f, 520f));
     }
 
     [Fact]
