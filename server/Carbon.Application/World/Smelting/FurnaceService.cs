@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -315,7 +314,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
 
         _modified.Clear();
-        InventoryService.CollectModifiedSlots(before, bag.Slots, _modified);
+        InventorySlotRules.CollectModifiedSlots(before, bag.Slots, _modified);
         for (int i = 0; i < _modified.Count; i++)
         {
             _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, _modified[i].SlotIndex, _modified[i].Slot));

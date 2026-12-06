@@ -9,7 +9,6 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 
 namespace Carbon.Application.World;
@@ -161,7 +160,7 @@ public sealed partial class AuthoritativeWorld
         _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot left);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, slotIndex, left));
         this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
-        _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+        _flusher.MarkTileDirty(tileX, tileY);
         (int offset, int count) = this.AppendTileRecipientsLocked(tileX, tileY);
         if (count > 0)
         {

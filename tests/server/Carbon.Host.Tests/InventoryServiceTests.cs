@@ -35,7 +35,7 @@ public sealed class InventoryServiceTests
         h.Player.Inventory.SetSlot(0, new ItemSlot(StackableItemId, 3));
         List<(ushort SlotIndex, ItemSlot Slot)> modified = [];
 
-        h.Inventory.Move(h.Player, 0, 5, modified).Should().Be(OpStatus.Ok);
+        InventorySlotRules.Move(h.Rules, h.Player.Inventory, 0, 5, h.Player.Level, modified).Should().Be(OpStatus.Ok);
 
         h.Player.Inventory.GetSlot(5).Should().Be(new ItemSlot(StackableItemId, 3));
         h.Player.Inventory.GetSlot(0).IsEmpty.Should().BeTrue();
@@ -47,7 +47,7 @@ public sealed class InventoryServiceTests
     {
         Harness h = new();
 
-        h.Inventory.Move(h.Player, 0, ushort.MaxValue, []).Should().Be(OpStatus.Invalid);
+        InventorySlotRules.Move(h.Rules, h.Player.Inventory, 0, ushort.MaxValue, h.Player.Level, []).Should().Be(OpStatus.Invalid);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class InventoryServiceTests
         Harness h = new();
         h.GroundLoot.Spawn(new Vector2(10f, 0f), new ItemSlot(StackableItemId, 4));
 
-        h.Inventory.TryPickup(h.Player, h.LastLootNetworkId, 36f * 36f).Should().BeTrue();
+        h.Pickup.TryPickup(h.Player, h.LastLootNetworkId, 36f * 36f).Should().BeTrue();
 
         h.Player.Inventory.CountItem(StackableItemId).Should().Be(4);
         h.Outbound.Pending.SlotChanges.Should().NotBeEmpty();
@@ -121,7 +121,7 @@ public sealed class InventoryServiceTests
         Harness h = new();
         h.GroundLoot.Spawn(new Vector2(500f, 0f), new ItemSlot(StackableItemId, 4));
 
-        h.Inventory.TryPickup(h.Player, h.LastLootNetworkId, 36f * 36f).Should().BeFalse();
+        h.Pickup.TryPickup(h.Player, h.LastLootNetworkId, 36f * 36f).Should().BeFalse();
 
         h.Player.Inventory.CountItem(StackableItemId).Should().Be(0);
         h.DirtyMarks.Should().Be(0);
@@ -135,7 +135,7 @@ public sealed class InventoryServiceTests
         Harness h = new();
         h.Buildings.ForcePlaceStructure(tilesAway, 0, StructureType.ForgeAnvil);
 
-        h.Inventory.IsNearForgeStation(new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().Be(expected);
+        h.Inventory.Venues.IsNearForgeStation(new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().Be(expected);
     }
 
     [Theory]
@@ -148,7 +148,7 @@ public sealed class InventoryServiceTests
         Harness h = new();
         h.Buildings.ForcePlaceStructure(0, -tilesAway, built);
 
-        h.Inventory.IsCraftingStationAvailable(station, new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().Be(expected);
+        h.Inventory.Venues.IsCraftingStationAvailable(station, new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().Be(expected);
     }
 
     [Theory]
@@ -161,7 +161,7 @@ public sealed class InventoryServiceTests
         h.GroundLoot.Spawn(new Vector2(distance, 0f), new ItemSlot(StackableItemId, 4));
         h.Tick = now;
 
-        h.Inventory.CollectNearbyGroundLoot(h.Player, Vector2.Zero);
+        h.Pickup.CollectNearbyGroundLoot(h.Player, Vector2.Zero);
 
         h.Player.Inventory.CountItem(StackableItemId).Should().Be(expected ? 4 : 0);
     }
@@ -183,8 +183,8 @@ public sealed class InventoryServiceTests
         Harness h = new();
         h.Buildings.ForcePlaceStructure(4, 0, StructureType.ForgeAnvil);
 
-        h.Inventory.IsNearForgeStation(new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().BeTrue();
-        h.Inventory.IsNearForgeStation(new Vector2(20f * TileSize, 0f)).Should().BeFalse();
+        h.Inventory.Venues.IsNearForgeStation(new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().BeTrue();
+        h.Inventory.Venues.IsNearForgeStation(new Vector2(20f * TileSize, 0f)).Should().BeFalse();
     }
 
     [Fact]
@@ -280,6 +280,7 @@ public sealed class InventoryServiceTests
                 this.GroundLoot,
                 this.Outbound,
                 _ => this.DirtyMarks++);
+            this.Pickup = new GroundLootPickup(this.Simulation, this.GroundLoot, () => this.Rules, () => this.Tick, this.Outbound, _ => this.DirtyMarks++);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -306,6 +307,8 @@ public sealed class InventoryServiceTests
         public GroundLootService GroundLoot { get; }
 
         public InventoryService Inventory { get; }
+
+        public GroundLootPickup Pickup { get; }
 
         public PlayerState Player { get; }
 

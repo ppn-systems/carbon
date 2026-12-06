@@ -29,7 +29,7 @@ public sealed class AuthServiceDebugStarterItemsTests
         characters.TryCreateAsync(Arg.Any<CharacterRecord>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(true));
         using AuthService auth = new(Substitute.For<IAccountStore>(), characters, Substitute.For<IPasswordHasher>())
         {
-            DebugStarterItems = [new DebugStarterItem(StarterGameCatalog.IronSword, 1, 9), new DebugStarterItem(StarterGameCatalog.WoodLog, 40, 0)],
+            DebugKit = new DebugStarterKit { StarterItems = [new DebugStarterItem(StarterGameCatalog.IronSword, 1, 9), new DebugStarterItem(StarterGameCatalog.WoodLog, 40, 0)] },
         };
 
         CharacterCreateOutcome result = await auth.CreateCharacterAsync(Guid.NewGuid(), "Tester", TestLooks.Human, 0f, 0f).ConfigureAwait(true);

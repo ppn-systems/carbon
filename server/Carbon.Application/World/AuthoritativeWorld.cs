@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
@@ -99,6 +97,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly IWorldGenerator _generator;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
+    private readonly BuildPermissionBook _permissions;
+    private readonly DoorSystem _doors;
     private readonly InventoryService _inventory;
     private readonly EconomyService _commerce;
     private readonly CombatService _combat;
@@ -109,8 +109,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldSimulation _simulation;
     private readonly AoiReplicator _replication;
     private readonly IChunkDeltaStore _chunkDeltaStore;
-    private readonly ICharacterStore _characterStore;
-    private readonly IBuildPermissionStore? _buildPermissionStore;
     private readonly IWorldOutboundSink _outboundSink;
     private readonly TimeProvider _time;
     private readonly NeedsService _needs;
@@ -121,14 +119,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly PlayerRegistry _players = new();
     private readonly Dictionary<ulong, NpcActorMeta> _actorsByNetworkId = new();
     private readonly GroundLootService _groundLoot;
+    private readonly GroundLootPickup _lootPickup;
     private readonly ProjectileService _projectiles;
     private readonly MonsterCatalog _creatureCatalog;
     private readonly EnchantStrikeHooks _enchantHooks;
     private readonly Entity[] _thornsScratch = new Entity[1];
     private readonly CharacterProgressionService _progressionService;
     private readonly CreatureSystems _creatures;
-    private readonly HashSet<long> _dirtyChunks = new();
     private readonly CharacterPersistence _persistence;
+    private readonly WorldPersistenceFlusher _flusher;
     private readonly GameplayEntropy _entropy;
     private readonly StatusEffectService _statusEffects;
     private readonly OxygenService _oxygen;
@@ -143,12 +142,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _spoiledSlotsScratch = new(8);
     private readonly List<CooldownEntry> _immediateCooldownScratch = new(16);
     private readonly List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> _respawnedPropsScratch = new(16);
-    private readonly List<DoorActor> _doorActorsScratch = new(8);
-    private readonly List<(ulong OwnerId, ulong GuestId, bool Allow)> _pendingPermissionWrites = [];
     private readonly List<ulong> _killedByTrapScratch = new(4);
     private readonly Func<int, int, bool> _isPropTileBlocked;
     private readonly Func<int, int, bool> _isPropTileWatched;
-    private readonly Func<int, int, bool> _isDoorBlocked;
     private PropRegrowthRules _propRegrowth;
     private RaceCatalog _races = RaceCatalog.LoadShippedDefaults();
     private readonly Entity[] _combatHitScratch = new Entity[32];
@@ -188,8 +184,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _entropy = dependencies.Entropy ?? GameplayEntropy.CreateEphemeral(this.TickRate);
 
         _chunkDeltaStore = dependencies.ChunkDeltaStore;
-        _characterStore = dependencies.CharacterStore;
-        _buildPermissionStore = dependencies.BuildPermissions;
         _outboundSink = dependencies.OutboundSink;
         _time = dependencies.Time ?? TimeProvider.System;
         _economy = dependencies.Economy;
@@ -197,6 +191,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         StructureCatalog structures = dependencies.StructureCatalog ?? StructureCatalog.LoadEmbedded();
         (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures);
+        _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId);
 
         _playerMaterials = new PlayerMaterialAdapter(this);
         _simulation = new WorldSimulation(this.TickRate, this.TileSize)
@@ -229,9 +224,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.TileSize,
             () => _itemRules,
             _outbound,
-            _dirtyChunks,
+            _flusher.DirtyChunks,
             this.AppendTileRecipientsLocked,
             (pos, item) => this.SpawnGroundLootLocked(pos, in item));
+        _permissions = new BuildPermissionBook(_construction.Permissions, _flusher);
+        _doors = new DoorSystem(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, this.IsLivingEntityOnTileLocked, this.TileSize);
         _inventory = new InventoryService(
             _simulation,
             _chunkWorld.Buildings,
@@ -245,6 +242,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
             this.TickRate);
+        _lootPickup = new GroundLootPickup(
+            _simulation,
+            _groundLoot,
+            () => _itemRules,
+            () => _currentTick,
+            _outbound,
+            state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true));
         _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
             () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
@@ -253,7 +257,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick, _enchantHooks);
         _isPropTileBlocked = this.IsPropTileBlockedLocked;
         _isPropTileWatched = this.IsPropTileWatchedLocked;
-        _isDoorBlocked = this.IsDoorTileBlockedLocked;
         _props = new PropHarvestService(
             _simulation,
             _chunkWorld,
@@ -267,7 +270,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _groundLoot,
             _construction,
             _outbound,
-            _dirtyChunks,
+            _flusher.DirtyChunks,
             this.AppendTileRecipientsLocked,
             this.IsWithinInteractRangeLocked,
             this.DegradeActiveSlotDurabilityLocked,
@@ -277,7 +280,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             });
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
-        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _dirtyChunks);
+        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks);
         if (this.WorldKind == WorldKind.TownHub)
         {
             _settlements.SpawnSkyhavenHub();
@@ -316,7 +319,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _persistence = new CharacterPersistence(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger);
-        _trade = new TradeService(_gate, _entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, _playerTrade.IsBagFrozen);
+        _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, _playerTrade.IsBagFrozen);
         _furnaces = new FurnaceService(
             _players,
             _simulation,
@@ -326,7 +329,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _itemRules,
             _outbound,
             _groundLoot,
-            (x, y) => _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y))),
+            _flusher.MarkTileDirty,
             this.ReplicateFurnaceLitLocked,
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
             _playerTrade.IsBagFrozen);
@@ -659,9 +662,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public async Task InitializeFromStoreAsync(CancellationToken ct = default)
     {
         IReadOnlyList<PersistedChunkDelta> deltas = await _chunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false);
-        await _trade.LoadAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<PersistedTraderSales> sales = await _trade.ReadSalesAsync(ct).ConfigureAwait(false);
         lock (_gate)
         {
+            _trade.ImportSalesLocked(sales);
             for (int i = 0; i < deltas.Count; i++)
             {
                 if (!string.Equals(deltas[i].WorldId, this.WorldId, StringComparison.OrdinalIgnoreCase))
@@ -911,9 +915,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         int requested = Math.Clamp((int)amount, 1, 10);
         PlayerStatsSnapshot immediateSync = default;
-        Span<CooldownEntry> cooldownStack = stackalloc CooldownEntry[StackCooldownCap];
-        CooldownEntry[]? cooldownRented = null;
-        int cooldownCount = 0;
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
         bool dispatchImmediate = false;
 
         try
@@ -938,18 +940,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     return allocStatus;
                 }
 
-                this.QueueStatsSyncLocked(state, ref immediateSync, cooldownStack, ref cooldownRented, ref cooldownCount, ref dispatchImmediate);
+                this.QueueStatsSyncLocked(state, ref immediateSync, ref cooldownBuffer, ref dispatchImmediate);
             }
 
-            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownStack, cooldownRented, cooldownCount);
+            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownBuffer.Items);
             return OpStatus.Ok;
         }
         finally
         {
-            if (cooldownRented is not null)
-            {
-                ArrayPool<CooldownEntry>.Shared.Return(cooldownRented);
-            }
+            cooldownBuffer.Dispose();
         }
     }
 
@@ -964,9 +963,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         PlayerStatsSnapshot immediateSync = default;
-        Span<CooldownEntry> cooldownStack = stackalloc CooldownEntry[StackCooldownCap];
-        CooldownEntry[]? cooldownRented = null;
-        int cooldownCount = 0;
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
         bool dispatchImmediate = false;
 
         try
@@ -986,18 +983,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     return equipStatus;
                 }
 
-                this.QueueStatsSyncLocked(state, ref immediateSync, cooldownStack, ref cooldownRented, ref cooldownCount, ref dispatchImmediate);
+                this.QueueStatsSyncLocked(state, ref immediateSync, ref cooldownBuffer, ref dispatchImmediate);
             }
 
-            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownStack, cooldownRented, cooldownCount);
+            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownBuffer.Items);
             return OpStatus.Ok;
         }
         finally
         {
-            if (cooldownRented is not null)
-            {
-                ArrayPool<CooldownEntry>.Shared.Return(cooldownRented);
-            }
+            cooldownBuffer.Dispose();
         }
     }
 
@@ -1149,32 +1143,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             look.ArmorFx));
     }
 
-    private int SnapshotCooldownsLocked(PlayerState state, Span<CooldownEntry> stackBuffer, out CooldownEntry[]? rented)
+    private void SnapshotCooldownsLocked(PlayerState state, ref PostLockBuffer<CooldownEntry> buffer)
     {
         _immediateCooldownScratch.Clear();
         _statsSnapshots.CollectCooldowns(state, _immediateCooldownScratch);
-        return CopyScratch(_immediateCooldownScratch, stackBuffer, out rented);
-    }
-
-    private static int CopyScratch<T>(List<T> source, Span<T> stackBuffer, out T[]? rented)
-    {
-        int count = source.Count;
-        if (count == 0)
-        {
-            rented = null;
-            return 0;
-        }
-
-        if (count <= stackBuffer.Length)
-        {
-            CollectionsMarshal.AsSpan(source).CopyTo(stackBuffer);
-            rented = null;
-            return count;
-        }
-
-        rented = ArrayPool<T>.Shared.Rent(count);
-        CollectionsMarshal.AsSpan(source).CopyTo(rented);
-        return count;
+        buffer.CopyFrom(_immediateCooldownScratch);
     }
 
     private void EnqueueStatsSyncLocked(PlayerState state, bool leveledUp)
@@ -1200,9 +1173,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _simulation.Entities.GetAttachmentStore<CooldownTracker>()
             .GetOrAdd(entity, static () => new CooldownTracker())
             .StartCooldown(abilityId, _currentTick, durationTicks);
-
-    private static (int X, int Y) UnpackKey(long key) =>
-        ((int)(key >> 32), (int)(uint)key);
 
     // Debug overrides (folded from AuthoritativeWorld.DebugOverrides.cs):
     // Developer-only overrides for the screenshot review tool: a forced spawn tile and a start hour. They come
@@ -1337,9 +1307,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private void QueueStatsSyncLocked(
         PlayerState state,
         ref PlayerStatsSnapshot immediateSync,
-        Span<CooldownEntry> cooldownStack,
-        ref CooldownEntry[]? cooldownRented,
-        ref int cooldownCount,
+        ref PostLockBuffer<CooldownEntry> cooldowns,
         ref bool dispatchImmediate)
     {
         if (_isTickDraining)
@@ -1349,7 +1317,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         immediateSync = _statsSnapshots.Build(state, clearLevelUpPending: false);
-        cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
+        this.SnapshotCooldownsLocked(state, ref cooldowns);
         dispatchImmediate = true;
     }
 
@@ -1357,18 +1325,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ulong connectionId,
         bool dispatchImmediate,
         in PlayerStatsSnapshot immediateSync,
-        Span<CooldownEntry> cooldownStack,
-        CooldownEntry[]? cooldownRented,
-        int cooldownCount)
+        ReadOnlySpan<CooldownEntry> cooldowns)
     {
         if (!dispatchImmediate)
         {
             return;
         }
 
-        ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
-            ? cooldownRented.AsSpan(0, cooldownCount)
-            : cooldownStack[..cooldownCount];
         IPlayerStateSink playerSink = _outboundSink;
         playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
     }

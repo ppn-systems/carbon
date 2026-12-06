@@ -35,7 +35,7 @@ public sealed class RememberTokenTests
         AuthOutcome outcome = await auth.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
 
         issued.Token.IsZero.Should().BeFalse("the token is 32 random bytes");
-        issued.ExpiresAtUtc.Should().Be(h.Time.GetUtcNow() + AuthService.RememberTokenLifetime);
+        issued.ExpiresAtUtc.Should().Be(h.Time.GetUtcNow() + RememberTokenIssuer.RememberTokenLifetime);
         outcome.Status.Should().Be(AuthStatus.Ok, "a freshly issued token signs in");
         outcome.AccountId.Should().Be(h.Account.Id);
     }
@@ -77,7 +77,7 @@ public sealed class RememberTokenTests
         using AuthService auth = h.CreateService();
         RememberTokenIssue issued = await auth.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
 
-        h.Time.Advance(AuthService.RememberTokenLifetime);
+        h.Time.Advance(RememberTokenIssuer.RememberTokenLifetime);
         AuthOutcome outcome = await auth.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.InvalidCredentials, "an expired token must type the password again");
@@ -133,12 +133,12 @@ public sealed class RememberTokenTests
         Harness h = new();
         using AuthService auth = h.CreateService();
         RememberTokenIssue oldest = await auth.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
-        for (int i = 0; i < AuthService.MaxRememberTokensPerAccount; i++)
+        for (int i = 0; i < RememberTokenIssuer.MaxRememberTokensPerAccount; i++)
         {
             _ = await auth.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
         }
 
-        h.Tokens.Count.Should().Be(AuthService.MaxRememberTokensPerAccount, "asking again and again must not grow the table");
+        h.Tokens.Count.Should().Be(RememberTokenIssuer.MaxRememberTokensPerAccount, "asking again and again must not grow the table");
         (await auth.LoginWithRememberTokenAsync(oldest.Token, WireProtocol.Version).ConfigureAwait(true))
             .Status.Should().Be(AuthStatus.InvalidCredentials, "the oldest device is forgotten first");
     }
@@ -194,7 +194,7 @@ public sealed class RememberTokenTests
             AuthOutcome registered = await auth.RegisterAsync("many_devices", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
             RememberTokenIssue oldest = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
             RememberTokenIssue newest = oldest;
-            for (int i = 0; i < AuthService.MaxRememberTokensPerAccount; i++)
+            for (int i = 0; i < RememberTokenIssuer.MaxRememberTokensPerAccount; i++)
             {
                 newest = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
             }

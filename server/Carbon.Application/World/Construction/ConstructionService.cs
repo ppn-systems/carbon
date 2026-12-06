@@ -256,16 +256,6 @@ internal sealed class ConstructionService
     /// <summary>Temporarily suppresses auto-open after a player manually closes a door.</summary>
     public void SuppressDoorAutoOpen(int tileX, int tileY) => _doorAutomation.SuppressAutoOpen(tileX, tileY);
 
-    /// <summary>Loads persisted shared build/door permission pairs on world startup (ADR-046 D3).</summary>
-    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants)
-    {
-        ArgumentNullException.ThrowIfNull(grants);
-        for (int i = 0; i < grants.Count; i++)
-        {
-            _permissions.Grant(grants[i].OwnerId, grants[i].GuestId);
-        }
-    }
-
     /// <summary>Marks or clears an open-sky no-roof zone at the tile after ownership verification (ADR-046).</summary>
     public BuildOutcomeCode SetNoRoof(in BuildActor actor, int tileX, int tileY, bool noRoof)
     {

@@ -60,27 +60,46 @@ internal sealed class AiStateMachine
         float leashRadius = brain.LeashRadius * leashMult;
         float leashSq = leashRadius * leashRadius;
 
+        AiStepContext context = new()
+        {
+            World = world,
+            Entities = entities,
+            Physics = physics,
+            Entity = aiEntity,
+            Position = pos,
+            EntityRadius = entityRadius,
+            Terrain = ref terrain,
+            Tactics = ref tactics,
+            AggroMultiplier = aggroMult,
+            LeashRadiusSquared = leashSq,
+            TickIndex = tickIndex,
+            DeltaTime = deltaTime,
+            AggroScratch = aggroScratch,
+            NeighborScratch = neighborScratch,
+            Budget = ref budget,
+        };
+
         switch (brain.State)
         {
             case AiState.Idle:
             case AiState.Patrol:
-                this.StepIdleOrPatrol(world, entities, physics, threatStore, aiEntity, pos, entityRadius, ref brain, in terrain, in tactics, aggroMult, tickIndex, aggroScratch);
+                this.StepIdleOrPatrol(in context, threatStore, ref brain);
                 break;
 
             case AiState.Chase:
-                this.StepChase(world, entities, physics, threatStore, pathStore, aiEntity, pos, entityRadius, ref brain, in terrain, in tactics, aggroMult, leashSq, tickIndex, aggroScratch, neighborScratch, ref budget);
+                this.StepChase(in context, threatStore, pathStore, ref brain);
                 break;
 
             case AiState.Attack:
-                this.StepAttackState(world, entities, threatStore, pathStore, aiEntity, pos, entityRadius, ref brain, in terrain, in tactics, aggroMult, leashSq, tickIndex, aggroScratch);
+                this.StepAttackState(in context, threatStore, pathStore, ref brain);
                 break;
 
             case AiState.Flee:
-                this.StepFlee(world, entities, physics, threatStore, pathStore, aiEntity, pos, ref brain, in terrain, leashSq);
+                this.StepFlee(in context, threatStore, pathStore, ref brain);
                 break;
 
             case AiState.ReturnHome:
-                this.StepReturnHome(world, entities, physics, threatStore, pathStore, aiEntity, pos, entityRadius, ref brain, in terrain, deltaTime, ref budget);
+                this.StepReturnHome(in context, threatStore, pathStore, ref brain);
                 break;
 
             default:
@@ -115,22 +134,17 @@ internal sealed class AiStateMachine
         }
     }
 
-    private void StepIdleOrPatrol(
-        WorldSimulation world,
-        EntityRegistry entities,
-        IWorldPhysics2D? physics,
-        EntityAttachmentStore<ThreatTable> threatStore,
-        Entity aiEntity,
-        Vector2 pos,
-        float entityRadius,
-        ref AiBrainComponent brain,
-        in AiActorTerrain terrain,
-        in AiTacticsComponent tactics,
-        float aggroMult,
-        ulong tickIndex,
-        Span<Entity> aggroScratch)
+    private void StepIdleOrPatrol(in AiStepContext context, EntityAttachmentStore<ThreatTable> threatStore, ref AiBrainComponent brain)
     {
-        Entity target = _targetSelector.SelectTarget(world, entities, threatStore, aiEntity, pos, in brain, in tactics, in terrain, aggroMult, tickIndex, aggroScratch);
+        WorldSimulation world = context.World;
+        Entity aiEntity = context.Entity;
+        Vector2 pos = context.Position;
+        ref readonly AiActorTerrain terrain = ref context.Terrain;
+        ref readonly AiTacticsComponent tactics = ref context.Tactics;
+        float aggroMult = context.AggroMultiplier;
+        ulong tickIndex = context.TickIndex;
+        Span<Entity> aggroScratch = context.AggroScratch;
+        Entity target = _targetSelector.SelectTarget(world, context.Entities, threatStore, aiEntity, pos, in brain, in tactics, in terrain, aggroMult, tickIndex, aggroScratch);
         if (target.IsValid)
         {
             brain = brain with
@@ -146,7 +160,7 @@ internal sealed class AiStateMachine
         }
         else if (brain.State == AiState.Patrol && brain.PatrolRadius > 0f && brain.MoveSpeed > 0f)
         {
-            this.StepPatrol(world, physics, aiEntity, pos, entityRadius, ref brain, in terrain, tickIndex);
+            this.StepPatrol(world, context.Physics, aiEntity, pos, context.EntityRadius, ref brain, in terrain, tickIndex);
         }
         else
         {
@@ -196,24 +210,22 @@ internal sealed class AiStateMachine
     }
 
     private void StepChase(
-        WorldSimulation world,
-        EntityRegistry entities,
-        IWorldPhysics2D? physics,
+        in AiStepContext context,
         EntityAttachmentStore<ThreatTable> threatStore,
         EntityAttachmentStore<PathWaypointBuffer> pathStore,
-        Entity aiEntity,
-        Vector2 pos,
-        float entityRadius,
-        ref AiBrainComponent brain,
-        in AiActorTerrain terrain,
-        in AiTacticsComponent tactics,
-        float aggroMult,
-        float leashSq,
-        ulong tickIndex,
-        Span<Entity> aggroScratch,
-        Span<Entity> neighborScratch,
-        ref AiPathBudget budget)
+        ref AiBrainComponent brain)
     {
+        WorldSimulation world = context.World;
+        EntityRegistry entities = context.Entities;
+        IWorldPhysics2D? physics = context.Physics;
+        Entity aiEntity = context.Entity;
+        Vector2 pos = context.Position;
+        float entityRadius = context.EntityRadius;
+        ref readonly AiActorTerrain terrain = ref context.Terrain;
+        ref readonly AiTacticsComponent tactics = ref context.Tactics;
+        float aggroMult = context.AggroMultiplier;
+        float leashSq = context.LeashRadiusSquared;
+        ulong tickIndex = context.TickIndex;
         Entity selected = AiTargetSelector.SelectThreatTarget(entities, threatStore, aiEntity, brain.TargetEntity, in tactics, tickIndex);
         if (selected.IsValid && selected != brain.TargetEntity)
         {
@@ -228,7 +240,7 @@ internal sealed class AiStateMachine
             return;
         }
 
-        if (TryBeginFlee(world, aiEntity, pos, in tactics, aggroMult, aggroScratch, ref brain))
+        if (TryBeginFlee(world, aiEntity, pos, in tactics, aggroMult, context.AggroScratch, ref brain))
         {
             return;
         }
@@ -271,8 +283,8 @@ internal sealed class AiStateMachine
                 in tactics,
                 distSq,
                 toTarget,
-                neighborScratch,
-                ref budget);
+                context.NeighborScratch,
+                ref context.Budget);
             if (brain.StuckTicks >= 35 && moveDir != Vector2.Zero)
             {
                 brain = brain with { RepathCooldownTicks = 0 };
@@ -287,22 +299,16 @@ internal sealed class AiStateMachine
     }
 
     private void StepAttackState(
-        WorldSimulation world,
-        EntityRegistry entities,
+        in AiStepContext context,
         EntityAttachmentStore<ThreatTable> threatStore,
         EntityAttachmentStore<PathWaypointBuffer> pathStore,
-        Entity aiEntity,
-        Vector2 pos,
-        float entityRadius,
-        ref AiBrainComponent brain,
-        in AiActorTerrain terrain,
-        in AiTacticsComponent tactics,
-        float aggroMult,
-        float leashSq,
-        ulong tickIndex,
-        Span<Entity> aggroScratch)
+        ref AiBrainComponent brain)
     {
-        Entity activeThreat = AiTargetSelector.SelectThreatTarget(entities, threatStore, aiEntity, brain.TargetEntity, in tactics, tickIndex);
+        WorldSimulation world = context.World;
+        Entity aiEntity = context.Entity;
+        Vector2 pos = context.Position;
+        ref readonly AiTacticsComponent tactics = ref context.Tactics;
+        Entity activeThreat = AiTargetSelector.SelectThreatTarget(context.Entities, threatStore, aiEntity, brain.TargetEntity, in tactics, context.TickIndex);
         if (activeThreat.IsValid && activeThreat != brain.TargetEntity)
         {
             brain = brain with
@@ -316,33 +322,34 @@ internal sealed class AiStateMachine
             return;
         }
 
-        if (!AiTargetSelector.IsValidLivingTarget(entities, brain.TargetEntity) ||
-            Vector2.DistanceSquared(pos, brain.HomePosition) > leashSq)
+        if (!AiTargetSelector.IsValidLivingTarget(context.Entities, brain.TargetEntity) ||
+            Vector2.DistanceSquared(pos, brain.HomePosition) > context.LeashRadiusSquared)
         {
             BeginReturnHome(world, aiEntity, threatStore, pathStore, ref brain);
             return;
         }
 
-        if (TryBeginFlee(world, aiEntity, pos, in tactics, aggroMult, aggroScratch, ref brain))
+        if (TryBeginFlee(world, aiEntity, pos, in tactics, context.AggroMultiplier, context.AggroScratch, ref brain))
         {
             return;
         }
 
-        this.StepAttack(world, aiEntity, pos, entityRadius, in terrain, ref brain);
+        this.StepAttack(world, aiEntity, pos, context.EntityRadius, in context.Terrain, ref brain);
     }
 
     private void StepFlee(
-        WorldSimulation world,
-        EntityRegistry entities,
-        IWorldPhysics2D? physics,
+        in AiStepContext context,
         EntityAttachmentStore<ThreatTable> threatStore,
         EntityAttachmentStore<PathWaypointBuffer> pathStore,
-        Entity aiEntity,
-        Vector2 pos,
-        ref AiBrainComponent brain,
-        in AiActorTerrain terrain,
-        float leashSq)
+        ref AiBrainComponent brain)
     {
+        WorldSimulation world = context.World;
+        EntityRegistry entities = context.Entities;
+        IWorldPhysics2D? physics = context.Physics;
+        Entity aiEntity = context.Entity;
+        Vector2 pos = context.Position;
+        ref readonly AiActorTerrain terrain = ref context.Terrain;
+        float leashSq = context.LeashRadiusSquared;
         if (Vector2.DistanceSquared(pos, brain.HomePosition) > leashSq || !AiTargetSelector.IsValidLivingTarget(entities, brain.TargetEntity))
         {
             BeginReturnHome(world, aiEntity, threatStore, pathStore, ref brain);
@@ -371,19 +378,19 @@ internal sealed class AiStateMachine
     }
 
     private void StepReturnHome(
-        WorldSimulation world,
-        EntityRegistry entities,
-        IWorldPhysics2D? physics,
+        in AiStepContext context,
         EntityAttachmentStore<ThreatTable> threatStore,
         EntityAttachmentStore<PathWaypointBuffer> pathStore,
-        Entity aiEntity,
-        Vector2 pos,
-        float entityRadius,
-        ref AiBrainComponent brain,
-        in AiActorTerrain terrain,
-        float deltaTime,
-        ref AiPathBudget budget)
+        ref AiBrainComponent brain)
     {
+        WorldSimulation world = context.World;
+        EntityRegistry entities = context.Entities;
+        IWorldPhysics2D? physics = context.Physics;
+        Entity aiEntity = context.Entity;
+        Vector2 pos = context.Position;
+        float entityRadius = context.EntityRadius;
+        ref readonly AiActorTerrain terrain = ref context.Terrain;
+        float deltaTime = context.DeltaTime;
         Vector2 toHome = brain.HomePosition - pos;
         float homeDistSq = toHome.LengthSquared();
         if (homeDistSq <= 64f)
@@ -475,7 +482,7 @@ internal sealed class AiStateMachine
             ref brain,
             homeDistSq,
             toHome,
-            ref budget);
+            ref context.Budget);
         this.ApplyMoveVelocity(world, aiEntity, pos, entityRadius, in terrain, dirHome * (brain.MoveSpeed * speedMult));
     }
 
