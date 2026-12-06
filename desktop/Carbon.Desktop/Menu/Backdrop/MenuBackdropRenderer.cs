@@ -13,6 +13,9 @@ namespace Carbon.Desktop.Menu.Backdrop;
 /// </summary>
 internal static class MenuBackdropRenderer
 {
+    private static readonly ColorRgba s_moonGlow = new(150, 172, 232, 46);
+    private static readonly ColorRgba s_fog = new(150, 170, 204, 255);
+
     /// <summary>Draws the sky gradient, stars and ridge silhouettes at <paramref name="alpha"/> (1 = opaque).</summary>
     public static void DrawSky(GeometryBatch batch, int viewportWidth, int viewportHeight, float elapsed, float alpha)
     {
@@ -46,6 +49,24 @@ internal static class MenuBackdropRenderer
         batch.FillRectangle(new RectangleF(0f, viewportHeight - 54f, viewportWidth, 54f), new ColorRgba(9, 17, 26, 255).WithAlphaFactor(alpha));
     }
 
+    /// <summary>
+    /// Draws the light and air over the backdrop: a cool moon glow high on the right and two banks of low fog drifting
+    /// at different speeds (the nearer one faster), so the forest reads in depth.
+    /// </summary>
+    public static void DrawAtmosphere(GeometryBatch batch, int viewportWidth, int viewportHeight, float elapsed)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        if (viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return;
+        }
+
+        Vector2 moon = new(viewportWidth * 0.8f, viewportHeight * 0.16f);
+        batch.FillRadialGradient(moon, viewportHeight * 0.42f, s_moonGlow, s_moonGlow.WithAlpha(0), 32);
+        DrawFogBank(batch, viewportWidth, viewportHeight * 0.74f, viewportHeight * 0.12f, elapsed * 6f, 26);
+        DrawFogBank(batch, viewportWidth, viewportHeight * 0.88f, viewportHeight * 0.14f, elapsed * 13f, 34);
+    }
+
     /// <summary>Draws slowly drifting fireflies over the whole backdrop.</summary>
     public static void DrawFireflies(GeometryBatch batch, int viewportWidth, int viewportHeight, float elapsed)
     {
@@ -66,6 +87,19 @@ internal static class MenuBackdropRenderer
             Vector2 centre = new(px, py);
             batch.FillCircle(centre, 4f, color.WithAlphaFactor(glow * 0.18f), segments: 10);
             batch.FillRectangle(new RectangleF(px - 1f, py - 1f, 2f, 2f), color.WithAlphaFactor(glow));
+        }
+    }
+
+    // Five wide, flat puffs that wrap around the screen as they drift right.
+    private static void DrawFogBank(GeometryBatch batch, int width, float y, float radius, float scroll, byte alpha)
+    {
+        float span = width + (radius * 4f);
+        for (int i = 0; i < 5; i++)
+        {
+            float x = (((i * span / 5f) + scroll) % span) - (radius * 2f);
+            float wobble = MathF.Sin((scroll * 0.01f) + (i * 1.9f)) * radius * 0.15f;
+            ColorRgba fog = s_fog.WithAlpha(alpha);
+            batch.FillRadialGradient(new Vector2(x, y + wobble), radius * 3.2f, fog, s_fog.WithAlpha(0), 24, 0.3f);
         }
     }
 

@@ -134,6 +134,7 @@ internal sealed class MenuBackdrop : IDisposable
         }
 
         DrawGrade(geometry, width, height, this.Clock.NightAmount, _fade);
+        MenuBackdropRenderer.DrawAtmosphere(geometry, width, height, time);
         MenuBackdropRenderer.DrawFireflies(geometry, width, height, time);
         geometry.End();
     }
