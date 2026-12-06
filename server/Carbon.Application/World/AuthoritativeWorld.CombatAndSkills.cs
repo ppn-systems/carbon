@@ -33,42 +33,13 @@ public sealed partial class AuthoritativeWorld
         bool weaponStrike = false) =>
         _combat.ApplyMonsterHits(attacker, attackerPos, aimDir, _combatHitScratch.AsSpan(0, hitCount), damage, isCritical, knockbackSpeed, weaponStrike);
 
-    /// <summary>A player killed a monster: drop its loot (economy loot table, else its catalog drops) and grant experience.</summary>
+    /// <summary>A player killed a monster: drop its loot.json table loot and grant experience.</summary>
     private void OnMonsterKilledLocked(PlayerState attacker, ulong monsterNetworkId, Vector2 position)
     {
         if (_actorsByNetworkId.Remove(monsterNetworkId, out NpcActorMeta meta))
         {
             string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
-            if (!_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position))
-            {
-                DeterministicRandom dropRandom = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick, monsterNetworkId);
-                MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(meta.ArchetypeId);
-                bool isBossFallback = spec.ArchetypeId is WorldActorCatalog.SlimeKing or WorldActorCatalog.OrcWarlord
-                    or WorldActorCatalog.AbyssLeviathan or WorldActorCatalog.CrimsonOverlord or WorldActorCatalog.GlacialTitan;
-                if (_commerce.ShouldDropFallbackLoot(attacker.Level, meta.Level, isBossFallback, ref dropRandom))
-                {
-                    ItemSlot loot = new(meta.DropItemId, Math.Max(1, meta.DropQuantity));
-                    this.SpawnGroundLootLocked(position, in loot);
-
-                    float roll = dropRandom.NextFloat();
-                    if (spec.SecondaryDropItemId != 0U && spec.SecondaryDropQuantity > 0 && roll < spec.SecondaryDropChance)
-                    {
-                        ItemSlot secondaryLoot = new(spec.SecondaryDropItemId, spec.SecondaryDropQuantity);
-                        this.SpawnGroundLootLocked(position + new Vector2(10f, 4f), in secondaryLoot);
-                    }
-
-                    float rareRoll = dropRandom.NextFloat();
-                    if (spec.RareDropItemId != 0U && rareRoll < spec.RareDropChance)
-                    {
-                        float dur = _itemRules.Items.TryGet(spec.RareDropItemId, out ItemArchetype? rareDef)
-                            ? rareDef.MaxDurability
-                            : 0f;
-                        ItemSlot rareLoot = new(spec.RareDropItemId, 1, 0, dur);
-                        this.SpawnGroundLootLocked(position + new Vector2(-10f, 6f), in rareLoot);
-                    }
-                }
-            }
-            else
+            if (_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position))
             {
                 // ADR-048: Elite, Champion, and Mythic monsters grant bonus loot table rolls.
                 int bonusRolls = Carbon.Creatures.Scaling.MonsterRankPolicy.GetBonusLootRolls(meta.Rank);

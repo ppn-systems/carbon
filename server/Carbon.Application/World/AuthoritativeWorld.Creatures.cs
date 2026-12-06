@@ -83,8 +83,6 @@ public sealed partial class AuthoritativeWorld
             }
             _ = _simulation.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(evt.Monster, static () => new ThreatTable());
 
-            // Loot is rolled from loot.json (def.LootTableId); the catalog drop only backs worlds without an economy.
-            MonsterArchetypeSpec legacyDrop = WorldActorCatalog.GetMonsterSpec(def.ArchetypeId);
             HealthComponent hp = _simulation.Entities.GetHealth(evt.Monster);
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(evt.Monster);
             MonsterComponent monster = _simulation.Entities.GetComponent<MonsterComponent>(evt.Monster);
@@ -145,8 +143,6 @@ public sealed partial class AuthoritativeWorld
                 def.Radius,
                 monster.Damage,
                 0U,
-                legacyDrop.DropItemId,
-                legacyDrop.DropMinQuantity,
                 scaledExp,
                 brain.AttackRange,
                 LootTableId: def.LootTableId,

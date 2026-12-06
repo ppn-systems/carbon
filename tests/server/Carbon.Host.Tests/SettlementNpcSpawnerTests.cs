@@ -284,7 +284,7 @@ public sealed class SettlementNpcSpawnerTests
     }
 
     private static NpcActorMeta Meta(EntityKind kind, float attackRange) => new(
-        kind, 3, "Test", 2, new Vector2(64f, 64f), 120f, 50f, 9f, 5f, 0U, 1U, 1, 10U, attackRange);
+        kind, 3, "Test", 2, new Vector2(64f, 64f), 120f, 50f, 9f, 5f, 0U, 10U, attackRange);
 
     private sealed class Harness
     {
