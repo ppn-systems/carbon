@@ -221,6 +221,13 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             return null;
         }
 
+        if (hud is not null && string.Equals(options.UiPreview, "level-up", StringComparison.Ordinal))
+        {
+            // Level-up banner review: held on screen for the character's current level (visual only).
+            hud.PreviewLevelUp(session);
+            return null;
+        }
+
         if (hud is not null && options.UiPreview is "offline" or "reconnecting" or "signed-out")
         {
             // Server link banner review: the session stays connected, only the banner's state is replaced.

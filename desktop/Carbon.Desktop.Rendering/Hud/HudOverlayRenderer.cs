@@ -68,6 +68,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ToastFeedWidget _toasts = new();
     private readonly ConnectionBannerWidget _connectionBanner = new();
     private readonly OnboardingHintWidget _onboardingWidget = new();
+    private readonly LevelUpBannerWidget _levelUp = new();
     private readonly OnboardingTracker _onboarding;
     private ushort _lastSeenLevel;
     private readonly StatusEffectStripWidget _statusStrip = new();
@@ -312,6 +313,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets the first-session hints (signals, previews and the screenshot hold-back).</summary>
     public OnboardingTracker Onboarding => _onboarding;
+
+    /// <summary>Holds the level-up banner on screen for the current level (screenshot previews).</summary>
+    public void PreviewLevelUp(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        _levelUp.Show(world.LocalPlayerLevel, hold: true);
+    }
 
     /// <summary>Gets the server link state the banner shows (the preview's, else the session's as of the last <see cref="Update"/>).</summary>
     public SessionLinkState LinkState => _connectionBanner.State;
@@ -634,6 +642,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Social:
                 _social.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, f.ViewportHeight);
                 break;
+            case HudElement.LevelUpBanner:
+                _levelUp.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, f.World.LocalUnspentStatPoints, f.World.LocalUnspentSkillPoints);
+                break;
             case HudElement.OnboardingHint:
                 if (this.IsOnboardingVisible(f.World) && _onboarding.Current is OnboardingHint hintSkin)
                 {
@@ -720,6 +731,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Toasts:
             case HudElement.ConnectionBanner:
             case HudElement.OnboardingHint:
+            case HudElement.LevelUpBanner:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
             default:
@@ -789,6 +801,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 WaterView breath = f.World.LocalWater;
                 _oxygenBar.DrawText(spriteBatch, f.Fonts.Ui, in breath, f.ViewportWidth, f.ViewportHeight);
                 break;
+            case HudElement.LevelUpBanner:
+                _levelUp.DrawText(spriteBatch, f.Font, f.ViewportWidth, f.World.LocalUnspentStatPoints, f.World.LocalUnspentSkillPoints);
+                break;
             case HudElement.OnboardingHint:
                 if (this.IsOnboardingVisible(f.World) && _onboarding.Current is OnboardingHint hintText)
                 {
@@ -851,7 +866,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         if (_lastSeenLevel != 0 && level > _lastSeenLevel)
         {
             _onboarding.Signal(OnboardingTrigger.LevelUp);
+            _levelUp.Show(level);
         }
+
+        _levelUp.Step(frameDt);
 
         _lastSeenLevel = level;
         if (!_onboarding.HasFired(OnboardingTrigger.ItemInBag) && HasAnyItem(world))

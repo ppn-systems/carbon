@@ -568,17 +568,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     Label: GameText.Format("hud.xp_gain", new TextArg("amount", xpGain))));
             }
 
-            if (pkt.LeveledUp)
-            {
-                string msg = GameText.Format("hud.level_up", new TextArg("level", _local.Level));
-                _combatEvents.Add(new CombatFeedbackEvent(
-                    localPos + new Vector2(0f, -34f),
-                    _local.Level,
-                    IsCritical: true,
-                    IsHeal: true,
-                    Label: msg));
-                _hudNotifications.Add(HudNotice.Success(msg));
-            }
+            // A level-up shows as the HUD's level banner (it watches LocalPlayerLevel), not as a combat number or a toast.
         }
     }
 

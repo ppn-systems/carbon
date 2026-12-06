@@ -203,3 +203,5 @@ link_signed_out    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI
 # --- first-session hints (CARBON_UI_PREVIEW=onboarding:N: hint N of resources/ui/onboarding.json; screenshot runs otherwise show none) ---
 onboarding_move    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=onboarding:0
 onboarding_bag     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=onboarding:3
+# --- level-up banner (CARBON_UI_PREVIEW=level-up: held for the current level; level 25 has points to spend) ---
+levelup_banner     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=25 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=level-up
