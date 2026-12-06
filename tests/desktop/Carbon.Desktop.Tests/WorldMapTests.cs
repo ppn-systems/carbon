@@ -145,6 +145,31 @@ public sealed class WorldMapTests
         layout.GetLegendGlyphCenter(WorldMapLayout.LegendRowCount - 1).Y.Should().BeLessThan(layout.LegendCard.Bottom);
     }
 
+    [Theory]
+    [InlineData(0.08f)]
+    [InlineData(0.5f)]
+    [InlineData(2f)]
+    [InlineData(9f)]
+    public void ScaleBarTiles_DrawsAPowerOfTwoBetween60And140Pixels(float pixelsPerTile)
+    {
+        int tiles = WorldMapModalWidget.ScaleBarTiles(pixelsPerTile);
+
+        (tiles & (tiles - 1)).Should().Be(0, "scale lengths are powers of two");
+        (tiles * pixelsPerTile).Should().BeInRange(60f, 140f);
+    }
+
+    [Fact]
+    public void ClampToRim_PutsAFarPointOnTheCircleInItsDirectionAndKeepsNearOnes()
+    {
+        MinimapView view = new(0f, 0f, 32f, new RectangleF(100f, 100f, 200f, 200f));
+        Vector2 centre = new(200f, 200f);
+
+        Vector2 far = MinimapIconCollector.ClampToRim(in view, new Vector2(900f, 200f));
+        far.Y.Should().BeApproximately(200f, 0.01f);
+        (far - centre).Length().Should().BeApproximately(100f - MinimapIconCollector.RimHintInset, 0.01f);
+        MinimapIconCollector.ClampToRim(in view, new Vector2(210f, 190f)).Should().Be(new Vector2(210f, 190f));
+    }
+
     [Fact]
     public void LandmarkNameKey_GivesEachSettlementStyleItsOwnName()
     {

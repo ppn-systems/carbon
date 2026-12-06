@@ -226,7 +226,7 @@ internal sealed class HudModalRenderDispatch(
                 geometryBatch.End();
 
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                worldMap.DrawText(spriteBatch, hudFonts, mapArchive, state.WorldMap, art, viewportWidth, viewportHeight);
+                worldMap.DrawText(spriteBatch, hudFonts, world, mapArchive, state.WorldMap, art, viewportWidth, viewportHeight);
                 spriteBatch.End();
                 break;
 

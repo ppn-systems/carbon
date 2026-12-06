@@ -17,6 +17,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 
 namespace Carbon.Desktop.Rendering.Hud.Minimap;
@@ -43,6 +44,16 @@ internal sealed class WorldMapModalWidget : IDisposable
 
     // Village and shrine names show from this zoom on (about 400 tiles across a 480-pixel map).
     private const float VillageLabelMinPixelsPerTile = 0.6f;
+
+    private static readonly ColorRgba s_scaleBar = new(236, 228, 208, 255);
+
+    private static readonly string[] s_zoneKeys =
+    [
+        "world_map.zone_heartland",
+        "world_map.zone_frontier",
+        "world_map.zone_outer_wilds",
+        "world_map.zone_endgame",
+    ];
 
     private static readonly string[] s_legendKeys =
     [
@@ -340,6 +351,12 @@ internal sealed class WorldMapModalWidget : IDisposable
             DrawLegendGlyphs(batch, in layout);
         }
 
+        RectangleF scale = ScaleBarRect(in layout, ScaleBarTiles(view.PixelsPerTile) * view.PixelsPerTile);
+        batch.FillRectangle(new RectangleF(scale.X - 1f, scale.Y - 1f, scale.Width + 2f, scale.Height + 2f), s_playerArrowOutline);
+        batch.FillRectangle(in scale, s_scaleBar);
+        batch.FillRectangle(new RectangleF(scale.X - 1f, scale.Y - 5f, 2f, scale.Height + 6f), s_scaleBar);
+        batch.FillRectangle(new RectangleF(scale.Right - 1f, scale.Y - 5f, 2f, scale.Height + 6f), s_scaleBar);
+
         WorldMapSidebarRenderer.DrawGeometry(batch, archive, state, in layout, animTime);
     }
 
@@ -424,6 +441,7 @@ internal sealed class WorldMapModalWidget : IDisposable
     public void DrawText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
+        IWorldTerrainView world,
         ExploredMapArchive archive,
         WorldMapUiState state,
         IVectorArtStore? art,
@@ -519,11 +537,18 @@ internal sealed class WorldMapModalWidget : IDisposable
             string biomeText = exploredBiome
                 ? (art?.GetBiomeDisplayName((byte)biome) ?? biome.ToString())
                 : GameText.Get("world_map.unexplored");
-            cursorInfo = GameText.Format(
-                "world_map.cursor_readout",
-                new TextArg("x", itx),
-                new TextArg("y", ity),
-                new TextArg("biome", biomeText));
+            cursorInfo = world.ChunkWorld.Generator is ProceduralWorldGenerator
+                ? GameText.Format(
+                    "world_map.cursor_readout_zone",
+                    new TextArg("x", itx),
+                    new TextArg("y", ity),
+                    new TextArg("biome", biomeText),
+                    new TextArg("zone", GameText.Get(s_zoneKeys[Math.Min(WorldProgression.GetZoneTier(world.WorldSeed, itx, ity), (byte)(s_zoneKeys.Length - 1))])))
+                : GameText.Format(
+                    "world_map.cursor_readout",
+                    new TextArg("x", itx),
+                    new TextArg("y", ity),
+                    new TextArg("biome", biomeText));
             if (exploredBiome)
             {
                 cursorFont = displayFont;
@@ -534,8 +559,29 @@ internal sealed class WorldMapModalWidget : IDisposable
             spriteBatch.DrawOutlinedString(cursorFont, cursorInfo, new Vector2(layout.MapStatusStrip.X + 8f, layout.MapStatusStrip.Y + 4f), UiPalette.TextMuted, outline, 1, 0.78f);
         }
 
+        int scaleTiles = ScaleBarTiles(view.PixelsPerTile);
+        RectangleF scaleLabel = ScaleBarRect(in layout, scaleTiles * view.PixelsPerTile);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, GameText.Format("world_map.scale_bar", new TextArg("count", scaleTiles)),
+            new RectangleF(scaleLabel.X, scaleLabel.Y - 16f, scaleLabel.Width, 14f), UiPalette.TextPrimary, outline, 0.72f);
+
         WorldMapSidebarRenderer.DrawText(spriteBatch, font, numericFont, archive, state, in layout);
     }
+
+    /// <summary>Picks the scale-bar length in tiles: the power of two that draws between 60 and 140 pixels.</summary>
+    internal static int ScaleBarTiles(float pixelsPerTile)
+    {
+        int tiles = 8;
+        while (tiles < 4096 && tiles * pixelsPerTile < 60f)
+        {
+            tiles *= 2;
+        }
+
+        return tiles;
+    }
+
+    // The scale bar sits in the map's bottom-right corner, just above the status strip.
+    private static RectangleF ScaleBarRect(in WorldMapLayout layout, float lengthPx) =>
+        new(layout.MapStatusStrip.Right - lengthPx - 10f, layout.MapStatusStrip.Y - 8f, lengthPx, 4f);
 
     public void Dispose()
     {
