@@ -440,7 +440,7 @@ public sealed partial class AuthoritativeWorld
 
                 int cx = Chunk2D.ToChunkCoord(tileX);
                 int cy = Chunk2D.ToChunkCoord(tileY);
-                _ = _dirtyChunks.Add(Chunk2D.PackKey(cx, cy));
+                _ = _flusher.DirtyChunks.Add(Chunk2D.PackKey(cx, cy));
                 if (_chunkWorld.TryGetDelta(cx, cy, out ChunkDelta? delta) && delta is not null)
                 {
                     revision = delta.Revision;
@@ -562,7 +562,7 @@ public sealed partial class AuthoritativeWorld
                 _ = _construction.Permissions.Revoke(ownerId, guestId);
             }
 
-            _pendingPermissionWrites.Add((ownerId, guestId, allow));
+            _flusher.QueuePermissionWrite(ownerId, guestId, allow);
             return OpStatus.Ok;
         }
     }
@@ -722,7 +722,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Sends a furnace whose lit state changed to the players near it (ADR-053). Call under the world lock.</summary>
     private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated)
     {
-        _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+        _flusher.MarkTileDirty(tileX, tileY);
         (int offset, int count) = this.AppendTileRecipientsLocked(tileX, tileY);
         if (count > 0)
         {

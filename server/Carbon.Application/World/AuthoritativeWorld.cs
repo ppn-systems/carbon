@@ -109,8 +109,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldSimulation _simulation;
     private readonly AoiReplicator _replication;
     private readonly IChunkDeltaStore _chunkDeltaStore;
-    private readonly ICharacterStore _characterStore;
-    private readonly IBuildPermissionStore? _buildPermissionStore;
     private readonly IWorldOutboundSink _outboundSink;
     private readonly TimeProvider _time;
     private readonly NeedsService _needs;
@@ -127,8 +125,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Entity[] _thornsScratch = new Entity[1];
     private readonly CharacterProgressionService _progressionService;
     private readonly CreatureSystems _creatures;
-    private readonly HashSet<long> _dirtyChunks = new();
     private readonly CharacterPersistence _persistence;
+    private readonly WorldPersistenceFlusher _flusher;
     private readonly GameplayEntropy _entropy;
     private readonly StatusEffectService _statusEffects;
     private readonly OxygenService _oxygen;
@@ -144,7 +142,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly List<CooldownEntry> _immediateCooldownScratch = new(16);
     private readonly List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> _respawnedPropsScratch = new(16);
     private readonly List<DoorActor> _doorActorsScratch = new(8);
-    private readonly List<(ulong OwnerId, ulong GuestId, bool Allow)> _pendingPermissionWrites = [];
     private readonly List<ulong> _killedByTrapScratch = new(4);
     private readonly Func<int, int, bool> _isPropTileBlocked;
     private readonly Func<int, int, bool> _isPropTileWatched;
@@ -188,8 +185,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _entropy = dependencies.Entropy ?? GameplayEntropy.CreateEphemeral(this.TickRate);
 
         _chunkDeltaStore = dependencies.ChunkDeltaStore;
-        _characterStore = dependencies.CharacterStore;
-        _buildPermissionStore = dependencies.BuildPermissions;
         _outboundSink = dependencies.OutboundSink;
         _time = dependencies.Time ?? TimeProvider.System;
         _economy = dependencies.Economy;
@@ -197,6 +192,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         StructureCatalog structures = dependencies.StructureCatalog ?? StructureCatalog.LoadEmbedded();
         (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures);
+        _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId);
 
         _playerMaterials = new PlayerMaterialAdapter(this);
         _simulation = new WorldSimulation(this.TickRate, this.TileSize)
@@ -229,7 +225,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.TileSize,
             () => _itemRules,
             _outbound,
-            _dirtyChunks,
+            _flusher.DirtyChunks,
             this.AppendTileRecipientsLocked,
             (pos, item) => this.SpawnGroundLootLocked(pos, in item));
         _inventory = new InventoryService(
@@ -267,7 +263,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _groundLoot,
             _construction,
             _outbound,
-            _dirtyChunks,
+            _flusher.DirtyChunks,
             this.AppendTileRecipientsLocked,
             this.IsWithinInteractRangeLocked,
             this.DegradeActiveSlotDurabilityLocked,
@@ -277,7 +273,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             });
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
-        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _dirtyChunks);
+        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks);
         if (this.WorldKind == WorldKind.TownHub)
         {
             _settlements.SpawnSkyhavenHub();
@@ -326,7 +322,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _itemRules,
             _outbound,
             _groundLoot,
-            (x, y) => _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y))),
+            _flusher.MarkTileDirty,
             this.ReplicateFurnaceLitLocked,
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
             _playerTrade.IsBagFrozen);
@@ -1200,9 +1196,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _simulation.Entities.GetAttachmentStore<CooldownTracker>()
             .GetOrAdd(entity, static () => new CooldownTracker())
             .StartCooldown(abilityId, _currentTick, durationTicks);
-
-    private static (int X, int Y) UnpackKey(long key) =>
-        ((int)(key >> 32), (int)(uint)key);
 
     // Debug overrides (folded from AuthoritativeWorld.DebugOverrides.cs):
     // Developer-only overrides for the screenshot review tool: a forced spawn tile and a start hour. They come

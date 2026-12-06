@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Threading;
 using System;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Persistence;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
@@ -22,11 +22,9 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures.Scaling;
 using Carbon.Items.Progression;
 using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
-using Carbon.Maps.Streaming;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
@@ -175,7 +173,7 @@ public sealed partial class AuthoritativeWorld
                     for (int i = 0; i < _respawnedPropsScratch.Count; i++)
                     {
                         (int rtx, int rty, _, float durability, TreeGrowthStage stage) = _respawnedPropsScratch[i];
-                        _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(rtx), Chunk2D.ToChunkCoord(rty)));
+                        _flusher.MarkTileDirty(rtx, rty);
                         (int offset, int count) = this.AppendTileRecipientsLocked(rtx, rty);
                         if (count > 0)
                         {
@@ -288,109 +286,22 @@ public sealed partial class AuthoritativeWorld
             (failures ??= []).Add(ex);
         }
 
-        List<PersistedChunkDelta> chunkBatch = [];
-        List<CharacterRecord> characterBatch = [];
-        List<(ulong OwnerId, ulong GuestId, bool Allow)> permissionBatch = [];
         DateTimeOffset now = _time.GetUtcNow();
-
+        WorldPersistenceFlusher.FlushBatch batch;
         lock (_gate)
         {
-            if (_dirtyChunks.Count > 0)
-            {
-                foreach (long key in _dirtyChunks)
-                {
-                    (int cx, int cy) = UnpackKey(key);
-                    if (_chunkWorld.TryGetDelta(cx, cy, out ChunkDelta? delta) && delta is not null)
-                    {
-                        chunkBatch.Add(new PersistedChunkDelta(
-                            cx,
-                            cy,
-                            delta.Revision,
-                            delta.GeneratorVersion,
-                            delta.Serialize(_currentTick),
-                            now,
-                            this.WorldId));
-                    }
-                }
-
-                _dirtyChunks.Clear();
-            }
-
-            _persistence.CollectBatch(_players.Values, characterBatch);
-            if (_pendingPermissionWrites.Count > 0)
-            {
-                permissionBatch.AddRange(_pendingPermissionWrites);
-                _pendingPermissionWrites.Clear();
-            }
+            batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, now);
         }
 
-        if (chunkBatch.Count > 0)
+        await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
+        lock (_gate)
         {
-            try
-            {
-                await _chunkDeltaStore.SaveBatchAsync(chunkBatch, ct).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                lock (_gate)
-                {
-                    for (int i = 0; i < chunkBatch.Count; i++)
-                    {
-                        _ = _dirtyChunks.Add(Chunk2D.PackKey(chunkBatch[i].ChunkX, chunkBatch[i].ChunkY));
-                    }
-                }
-
-                (failures ??= []).Add(ex);
-            }
+            _flusher.CompleteLocked(_persistence, batch);
         }
 
-        if (characterBatch.Count > 0)
+        if (batch.Failures.Count > 0)
         {
-            try
-            {
-                await _characterStore.SaveBatchAsync(characterBatch, ct).ConfigureAwait(false);
-                lock (_gate)
-                {
-                    _persistence.Release(characterBatch);
-                }
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                lock (_gate)
-                {
-                    _persistence.Requeue(characterBatch);
-                }
-
-                (failures ??= []).Add(ex);
-            }
-        }
-
-        if (_buildPermissionStore is not null && permissionBatch.Count > 0)
-        {
-            for (int i = 0; i < permissionBatch.Count; i++)
-            {
-                (ulong ownerId, ulong guestId, bool allow) = permissionBatch[i];
-                try
-                {
-                    if (allow)
-                    {
-                        await _buildPermissionStore.GrantAsync(ownerId, guestId, ct).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        await _buildPermissionStore.RevokeAsync(ownerId, guestId, ct).ConfigureAwait(false);
-                    }
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    lock (_gate)
-                    {
-                        _pendingPermissionWrites.Add((ownerId, guestId, allow));
-                    }
-
-                    (failures ??= []).Add(ex);
-                }
-            }
+            (failures ??= []).AddRange(batch.Failures);
         }
 
         if (failures is null)
