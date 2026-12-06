@@ -26,9 +26,6 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
@@ -349,37 +346,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
 
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
-        int aimTileX = int.MinValue;
-        int aimTileY = int.MinValue;
-        bool hasAimTile = false;
-        if (aimedWorldPosition.HasValue)
-        {
-            if (buildPalette is { HasActiveTool: true })
-            {
-                aimTileX = (int)MathF.Floor(aimedWorldPosition.Value.X / tileSize);
-                aimTileY = (int)MathF.Floor(aimedWorldPosition.Value.Y / tileSize);
-                Vector2 aimCenter = new((aimTileX + 0.5f) * tileSize, (aimTileY + 0.5f) * tileSize);
-                float reachPx = world.BuildReachTiles * tileSize;
-                hasAimTile = Vector2.DistanceSquared(playerPos, aimCenter) <= (reachPx * reachPx);
-            }
-            else
-            {
-                Span<ItemSlot> hSlots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-                world.CopyInventorySlots(hSlots);
-                ItemSlot held = world.SelectedHotbarSlot < hSlots.Length ? hSlots[world.SelectedHotbarSlot] : ItemSlot.Empty;
-                if (!held.IsEmpty && world.Items.Rules.Items.TryGet(held.ItemId, out ItemArchetype? heldArchetype) &&
-                    heldArchetype.Category is ItemCategory.Placeable or ItemCategory.Tool)
-                {
-                    aimTileX = (int)MathF.Floor(aimedWorldPosition.Value.X / tileSize);
-                    aimTileY = (int)MathF.Floor(aimedWorldPosition.Value.Y / tileSize);
-                    Vector2 aimCenter = new((aimTileX + 0.5f) * tileSize, (aimTileY + 0.5f) * tileSize);
-                    float reachPx = heldArchetype.Category == ItemCategory.Placeable ? world.BuildReachTiles * tileSize : ToolReach.Px;
-                    hasAimTile = Vector2.DistanceSquared(playerPos, aimCenter) <= (reachPx * reachPx);
-                }
-            }
-        }
+        PlacementPreview aim = PlacementPreview.Resolve(world, aimedWorldPosition, buildPalette, playerPos, tileSize);
 
-        this.CollectVisibleObjects(chunkWorld, tileSize, minX, maxX, minY, maxY, playerPos, hasAimTile, aimTileX, aimTileY);
+        this.CollectVisibleObjects(chunkWorld, tileSize, minX, maxX, minY, maxY, playerPos, aim.HasTile, aim.TileX, aim.TileY);
         _construction.BeginFrame(world);
 
         // Sun shadows of the trees, on the ground under everything that stands (docs/art/graphics-quality.md).
@@ -398,9 +367,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
             VectorPropRenderer.DrawDestroyedRemnant(_geometryBatch, in remnant, _art);
         }
 
-        if (hasAimTile && !_construction.TryDrawPlacementGhost(_geometryBatch, world, _art, tileSize, aimTileX, aimTileY, buildPalette))
+        if (aim.HasTile && !_construction.TryDrawPlacementGhost(_geometryBatch, world, _art, tileSize, aim.TileX, aim.TileY, buildPalette))
         {
-            DrawTargetTileHighlight(_geometryBatch, world, chunkWorld, tileSize, aimTileX, aimTileY);
+            DrawTargetTileHighlight(_geometryBatch, world, chunkWorld, tileSize, aim.TileX, aim.TileY);
         }
 
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
