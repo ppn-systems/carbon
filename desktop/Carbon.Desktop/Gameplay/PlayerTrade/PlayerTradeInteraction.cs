@@ -99,7 +99,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             _lastEndSeen = at;
             if (result != PlayerTradeResult.None)
             {
-                _hud.PushNotification(GameText.Get(ResultKey(result)));
+                _hud.PushNotification(GameText.Get(ResultKey(result)), result == PlayerTradeResult.Completed ? NoticeTone.Success : NoticeTone.Warning);
                 this.SfxCue?.Invoke(result == PlayerTradeResult.Completed ? PlayerTradeSfxCue.Completed : PlayerTradeSfxCue.Ended);
             }
         }

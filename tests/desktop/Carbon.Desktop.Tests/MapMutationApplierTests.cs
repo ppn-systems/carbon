@@ -1,11 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -32,7 +34,7 @@ public sealed class MapMutationApplierTests
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunks = [];
     private readonly List<PropImpactEvent> _impacts = [];
     private readonly List<CombatFeedbackEvent> _combat = [];
-    private readonly List<string> _hud = [];
+    private readonly List<HudNotice> _hud = [];
     private readonly SyncedItemCatalog _items = new();
     private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
     private readonly ChunkWorld2D _world;
@@ -165,7 +167,7 @@ public sealed class MapMutationApplierTests
         CombatFeedbackEvent warning = _combat.Should().ContainSingle().Subject;
         warning.Label.Should().Be(expected);
         warning.Amount.Should().Be(0f);
-        _hud.Should().Equal(expected);
+        _hud.Select(n => n.Text).Should().Equal(expected);
     }
 
     [Fact]
@@ -178,7 +180,7 @@ public sealed class MapMutationApplierTests
 
         this.ApplyProp(x, y, prop.Destructibility.CurrentDurability, isDestroyed: false);
 
-        _hud.Should().Equal(ToolWarningText.Describe(ToolStrikeOutcome.InsufficientTier, tier));
+        _hud.Select(n => n.Text).Should().Equal(ToolWarningText.Describe(ToolStrikeOutcome.InsufficientTier, tier));
         _impacts.Should().ContainSingle().Which.WasTierBlocked.Should().BeTrue();
     }
 
@@ -191,7 +193,7 @@ public sealed class MapMutationApplierTests
         this.ApplyProp(x, y, prop.Destructibility.CurrentDurability - 5f, isDestroyed: false);
 
         _combat.Should().ContainSingle().Which.Amount.Should().BeApproximately(5f, 0.001f);
-        _hud.Should().Equal(ToolWarningText.Describe(ToolStrikeOutcome.SwordMisuseOnWood, prop.Destructibility.HarvestTier));
+        _hud.Select(n => n.Text).Should().Equal(ToolWarningText.Describe(ToolStrikeOutcome.SwordMisuseOnWood, prop.Destructibility.HarvestTier));
     }
 
     [Fact]

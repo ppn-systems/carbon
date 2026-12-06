@@ -306,7 +306,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _exploration.UpdateExploration(world, _art, _toasts, frameDt);
 
     /// <summary>Queues a brief fading notification toast on the right edge of the HUD.</summary>
-    public void PushNotification(string message) => _toasts.Push(message);
+    /// <param name="message">The localized line.</param>
+    /// <param name="tone">How the toast reads (its colours and how long it stays).</param>
+    public void PushNotification(string message, NoticeTone tone = NoticeTone.Info) => _toasts.Push(message, tone);
 
     /// <summary>Gets the first-session hints (signals, previews and the screenshot hold-back).</summary>
     public OnboardingTracker Onboarding => _onboarding;
@@ -767,7 +769,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _skillBar.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSkill, hideBar: this.IsBuildPaletteVisible);
                 break;
             case HudElement.Toasts:
-                _toasts.DrawText(spriteBatch, f.Fonts.Numeric, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset));
+                _toasts.DrawText(spriteBatch, f.Font, f.Fonts.Numeric, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset));
                 break;
             case HudElement.InteractPrompt:
                 if (!_state.HasActiveModal && _state.InteractPrompt is InteractionPrompt prompt)

@@ -53,5 +53,5 @@ public interface IWorldEconomyView
     int GetRepairStationTier(RepairVenue venue) => 0;
 
     /// <summary>Drains recent loot, craft, or warning toast notifications for the HUD feed.</summary>
-    void DrainHudNotifications(List<string> destination);
+    void DrainHudNotifications(List<HudNotice> destination);
 }

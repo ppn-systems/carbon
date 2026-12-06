@@ -62,7 +62,7 @@ public sealed class WorldGameplayScene : GameScene
     private readonly WorldSceneTelemetry _telemetry = new();
 
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunksScratch = new(16);
-    private readonly List<string> _notificationsScratch = new(16);
+    private readonly List<HudNotice> _notificationsScratch = new(16);
 
     private CameraRig2D? _cameraRig;
     private WorldSceneRenderer? _worldRenderer;
@@ -487,7 +487,7 @@ public sealed class WorldGameplayScene : GameScene
 
         if (!_session.IsNearForgeStation())
         {
-            _hudRenderer.PushNotification(GameText.Get("forge.need_station"));
+            _hudRenderer.PushNotification(GameText.Get("forge.need_station"), NoticeTone.Warning);
             return false;
         }
 
@@ -558,7 +558,7 @@ public sealed class WorldGameplayScene : GameScene
         _session.DrainHudNotifications(_notificationsScratch);
         for (int i = 0; i < _notificationsScratch.Count; i++)
         {
-            _hudRenderer!.PushNotification(_notificationsScratch[i]);
+            _hudRenderer!.PushNotification(_notificationsScratch[i].Text, _notificationsScratch[i].Tone);
             _sound?.OnNotification();
         }
     }

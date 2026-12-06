@@ -189,7 +189,7 @@ internal sealed class WorldModalInputRouter(
                 }
                 else
                 {
-                    hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"));
+                    hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"), Abstractions.World.NoticeTone.Warning);
                 }
             }
             else

@@ -67,7 +67,7 @@ internal sealed class InventoryInputController
                     {
                         if (!_hud.InventoryDialog.OpenSplit(clickedSlot, in invSlots[clickedSlot]))
                         {
-                            _hud.PushNotification(GameText.Get("inventory.split.needs_stack"));
+                            _hud.PushNotification(GameText.Get("inventory.split.needs_stack"), NoticeTone.Warning);
                         }
                     }
                     else if (input.ShiftHeld)

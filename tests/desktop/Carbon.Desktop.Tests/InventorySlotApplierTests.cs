@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -21,7 +23,7 @@ public sealed class InventorySlotApplierTests
     private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
     private readonly SyncedItemCatalog _items = new();
     private readonly List<CombatFeedbackEvent> _combat = [];
-    private readonly List<string> _hud = [];
+    private readonly List<HudNotice> _hud = [];
 
     [Fact]
     public void Apply_BeforeInventoryLoaded_WritesSlotWithoutFeedback()
@@ -44,7 +46,7 @@ public sealed class InventorySlotApplierTests
         this.Apply(3, ItemId, 5, loaded: true);
 
         string expected = "+3 " + _items.GetDisplayName(ItemId);
-        _hud.Should().Equal(expected);
+        _hud.Select(n => n.Text).Should().Equal(expected);
         _combat.Should().ContainSingle();
         _combat[0].Label.Should().Be(expected);
         _combat[0].WorldPosition.Should().Be(s_player + new Vector2(0f, -12f));
@@ -57,7 +59,8 @@ public sealed class InventorySlotApplierTests
     {
         this.Apply(3, ItemId, 5, loaded: true);
 
-        _hud.Should().Equal("+5 " + _items.GetDisplayName(ItemId));
+        _hud.Select(n => n.Text).Should().Equal("+5 " + _items.GetDisplayName(ItemId));
+        _hud[0].Tone.Should().Be(NoticeTone.Success, "a pickup is good news");
         _combat.Should().ContainSingle().Which.Amount.Should().Be(5f);
     }
 
@@ -85,7 +88,7 @@ public sealed class InventorySlotApplierTests
         _combat.Should().ContainSingle();
         _combat[0].WorldPosition.Should().Be(s_player + new Vector2(0f, -14f));
         _combat[0].IsCritical.Should().BeTrue();
-        _combat[0].Label.Should().Be(_hud[0]);
+        _combat[0].Label.Should().Be(_hud[0].Text);
     }
 
     [Fact]

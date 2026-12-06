@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.World;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
@@ -111,7 +112,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             _cachedRemoteViews = [];
             _remoteViewsDirty = true;
             _lockedTargetNetworkId = 0UL;
-            _hudNotifications.Add(GameText.Get("net.connection_lost"));
+            _hudNotifications.Add(HudNotice.Error(GameText.Get("net.connection_lost")));
         }
     }
 
@@ -164,7 +165,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                         Volatile.Write(ref _signedOutFlag, 1);
                         lock (_world.Gate)
                         {
-                            _hudNotifications.Add(GameText.Get("net.reconnect_auth_rejected"));
+                            _hudNotifications.Add(HudNotice.Error(GameText.Get("net.reconnect_auth_rejected")));
                         }
 
                         return;
@@ -228,7 +229,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 _connection.MarkTcpRestored();
                 lock (_world.Gate)
                 {
-                    _hudNotifications.Add(GameText.Get("net.reconnected"));
+                    _hudNotifications.Add(HudNotice.Success(GameText.Get("net.reconnected")));
                 }
             }
         }
@@ -528,11 +529,11 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             string who = string.IsNullOrWhiteSpace(pkt.PlayerName) ? GameText.Get("forge.announce.someone") : pkt.PlayerName;
             if (pkt.Outcome is EnhancementOutcome.Success or EnhancementOutcome.Destroyed)
             {
-                _hudNotifications.Add(GameText.Format(
+                _hudNotifications.Add(HudNotice.Info(GameText.Format(
                     pkt.Outcome == EnhancementOutcome.Success ? "forge.announce.success" : "forge.announce.destroyed",
                     new TextArg("player", who),
                     new TextArg("item", item),
-                    new TextArg("level", pkt.Level)));
+                    new TextArg("level", pkt.Level))));
             }
         }
     }
@@ -576,7 +577,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     IsCritical: true,
                     IsHeal: true,
                     Label: msg));
-                _hudNotifications.Add(msg);
+                _hudNotifications.Add(HudNotice.Success(msg));
             }
         }
     }

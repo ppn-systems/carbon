@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -30,7 +31,8 @@ public sealed class ItemBreakFeedbackTests
 
         string expected = GameText.Format("durability.broke", new TextArg("item", "Iron Sword"));
         expected.Should().Contain("Iron Sword").And.NotBe("durability.broke", "the key must exist in the locale files");
-        b.Hud.Should().Equal(expected);
+        b.Hud.Select(n => n.Text).Should().Equal(expected);
+        b.Hud.Should().OnlyContain(n => n.Tone == NoticeTone.Error);
         b.Combat.Should().ContainSingle().Which.Label.Should().Be(expected);
         b.Breaks.Should().Equal(new ItemBreakEvent(s_player, StarterGameCatalog.IronSword, 4));
     }
@@ -44,7 +46,8 @@ public sealed class ItemBreakFeedbackTests
 
         string expected = GameText.Format("durability.about_to_break", new TextArg("item", "Wood Axe"));
         expected.Should().Contain("Wood Axe").And.NotBe("durability.about_to_break");
-        b.Hud.Should().Equal(expected);
+        b.Hud.Select(n => n.Text).Should().Equal(expected);
+        b.Hud.Should().OnlyContain(n => n.Tone == NoticeTone.Warning);
         b.Combat.Should().BeEmpty();
         b.Breaks.Should().BeEmpty("only a break shatters the item");
     }
@@ -64,7 +67,7 @@ public sealed class ItemBreakFeedbackTests
 
     private sealed class Buffers
     {
-        public List<string> Hud { get; } = [];
+        public List<HudNotice> Hud { get; } = [];
 
         public List<CombatFeedbackEvent> Combat { get; } = [];
 

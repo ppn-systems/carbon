@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -31,7 +32,7 @@ internal static class DurabilityAlertFeedback
         byte upgradeLevel,
         string itemName,
         Vector2 playerPosition,
-        List<string> hudNotifications,
+        List<HudNotice> hudNotifications,
         List<CombatFeedbackEvent> combatEvents,
         List<ItemBreakEvent> breakEvents)
     {
@@ -43,12 +44,12 @@ internal static class DurabilityAlertFeedback
         {
             case DurabilityAlertKind.Broke:
                 string broke = GameText.Format("durability.broke", item);
-                hudNotifications.Add(broke);
+                hudNotifications.Add(HudNotice.Error(broke));
                 combatEvents.Add(new CombatFeedbackEvent(playerPosition + new Vector2(0f, -14f), 0f, IsCritical: true, IsHeal: false, Label: broke));
                 breakEvents.Add(new ItemBreakEvent(playerPosition, itemId, upgradeLevel));
                 break;
             case DurabilityAlertKind.AboutToBreak:
-                hudNotifications.Add(GameText.Format("durability.about_to_break", item));
+                hudNotifications.Add(HudNotice.Warning(GameText.Format("durability.about_to_break", item)));
                 break;
             case DurabilityAlertKind.None:
             default:

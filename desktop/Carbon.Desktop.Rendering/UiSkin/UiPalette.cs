@@ -157,6 +157,9 @@ public static class UiPalette
     /// <summary>Hovered or engaged <see cref="AccentFill"/>.</summary>
     public static readonly ColorRgba AccentHoverFill = new(92, 80, 52, 245);
 
+    /// <summary>Text of a notice that something good happened (pickups, successful crafts).</summary>
+    public static readonly ColorRgba SuccessText = new(168, 226, 186, 255);
+
     /// <summary>Gold amounts and coin accents.</summary>
     public static readonly ColorRgba GoldText = new(250, 204, 21, 255);
 

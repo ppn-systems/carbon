@@ -85,7 +85,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         if (!_breakToastShown)
         {
             _breakToastShown = true;
-            hud.PushNotification(GameText.Format("durability.broke", new TextArg("item", session.Items.GetDisplayName(item.ItemId))));
+            hud.PushNotification(GameText.Format("durability.broke", new TextArg("item", session.Items.GetDisplayName(item.ItemId))), NoticeTone.Error);
         }
 
         long now = Environment.TickCount64;

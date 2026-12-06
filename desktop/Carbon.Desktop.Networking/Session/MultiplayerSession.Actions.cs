@@ -104,7 +104,7 @@ public sealed partial class MultiplayerSession
                 {
                     lock (_world.Gate)
                     {
-                        _hudNotifications.Add(GameText.Get("hud.skills.scroll_already_unlocked"));
+                        _hudNotifications.Add(HudNotice.Warning(GameText.Get("hud.skills.scroll_already_unlocked")));
                     }
 
                     return false;
@@ -117,7 +117,7 @@ public sealed partial class MultiplayerSession
                 {
                     lock (_world.Gate)
                     {
-                        _hudNotifications.Add(GameText.Format("hud.skills.req_level", new TextArg("level", scrollSkill?.MinLevel ?? 1)));
+                        _hudNotifications.Add(HudNotice.Warning(GameText.Format("hud.skills.req_level", new TextArg("level", scrollSkill?.MinLevel ?? 1))));
                     }
 
                     return false;
@@ -136,7 +136,7 @@ public sealed partial class MultiplayerSession
             {
                 lock (_world.Gate)
                 {
-                    _hudNotifications.Add(GameText.Get("hud.vitals_full"));
+                    _hudNotifications.Add(HudNotice.Info(GameText.Get("hud.vitals_full")));
                 }
 
                 return false;
@@ -160,7 +160,7 @@ public sealed partial class MultiplayerSession
         {
             lock (_world.Gate)
             {
-                _hudNotifications.Add(GameText.Get("hud.not_enough_mana"));
+                _hudNotifications.Add(HudNotice.Warning(GameText.Get("hud.not_enough_mana")));
             }
 
             return false;
@@ -262,7 +262,7 @@ public sealed partial class MultiplayerSession
         {
             lock (_world.Gate)
             {
-                _hudNotifications.Add(GameText.Get("hud.skill_locked"));
+                _hudNotifications.Add(HudNotice.Warning(GameText.Get("hud.skill_locked")));
             }
 
             return false;
@@ -280,7 +280,7 @@ public sealed partial class MultiplayerSession
         {
             lock (_world.Gate)
             {
-                _hudNotifications.Add(GameText.Get("hud.not_enough_mana"));
+                _hudNotifications.Add(HudNotice.Warning(GameText.Get("hud.not_enough_mana")));
             }
 
             return false;
@@ -517,7 +517,7 @@ public sealed partial class MultiplayerSession
 
             if (missing is not null)
             {
-                _hudNotifications.Add(missing);
+                _hudNotifications.Add(HudNotice.Warning(missing));
             }
         }
 
@@ -536,10 +536,10 @@ public sealed partial class MultiplayerSession
     {
         if (status != OpStatus.Ok)
         {
-            _hudNotifications.Add(
+            _hudNotifications.Add(HudNotice.Warning(
                 GameText.Get(status == OpStatus.Conflict ? "forge.missing_costs"
                 : status == OpStatus.OutOfRange ? "forge.out_of_range"
-                : "forge.refused"));
+                : "forge.refused")));
             return;
         }
 
@@ -561,7 +561,15 @@ public sealed partial class MultiplayerSession
 
         TextArg itemArg = new("item", name);
         TextArg levelArg = new("level", newLevel);
-        _hudNotifications.Add(GameText.Format(note, itemArg, levelArg));
+        NoticeTone noteTone = outcome switch
+        {
+            EnhancementOutcome.Success => NoticeTone.Success,
+            EnhancementOutcome.Downgrade => NoticeTone.Warning,
+            EnhancementOutcome.Destroyed => NoticeTone.Error,
+            EnhancementOutcome.NoChange or EnhancementOutcome.None => NoticeTone.Info,
+            _ => NoticeTone.Info,
+        };
+        _hudNotifications.Add(new HudNotice(GameText.Format(note, itemArg, levelArg), noteTone));
         Vector2 pos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
             ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
             : Vector2.Zero;
@@ -624,7 +632,7 @@ public sealed partial class MultiplayerSession
             expectedItemId = (ushort)source.ItemId;
             if (target < 0)
             {
-                _hudNotifications.Add(GameText.Get("inventory.split.no_space"));
+                _hudNotifications.Add(HudNotice.Warning(GameText.Get("inventory.split.no_space")));
                 return false;
             }
         }
@@ -1028,7 +1036,7 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public void DrainHudNotifications(List<string> destination)
+    public void DrainHudNotifications(List<HudNotice> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
         lock (_world.Gate)
