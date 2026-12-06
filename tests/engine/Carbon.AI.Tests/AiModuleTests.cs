@@ -269,6 +269,32 @@ public sealed class AiModuleTests
     }
 
     [Fact]
+    public void ReturnHome_WhileWalkingHome_RegainsOneEighthOfMaxHealthPerSecond()
+    {
+        WorldSimulation world = new(tickRate: 30);
+        world.RegisterSystem(new AiBehaviorSystem());
+
+        Entity mob = world.SpawnEntity(new Vector2(1000f, 0f), radius: 8f);
+        world.Entities.SetHealth(mob, new HealthComponent(20f, 100f));
+        world.Entities.SetComponent(mob, new AiBrainComponent(
+            AiState.ReturnHome,
+            HomePosition: Vector2.Zero,
+            AggroRadius: 160f,
+            AttackRange: 20f,
+            LeashRadius: 240f,
+            MoveSpeed: 120f,
+            LastProgressPosition: new Vector2(1000f, 0f)));
+
+        for (int i = 0; i < 30; i++)
+        {
+            _ = world.Update(1.0 / 30.0);
+        }
+
+        world.Entities.GetComponent<AiBrainComponent>(mob).State.Should().Be(AiState.ReturnHome, "home is still far away");
+        world.Entities.GetHealth(mob).Current.Should().BeApproximately(32.5f, 0.5f, "a leashed monster regains 12.5% of max health per second, so running away no longer resets the fight");
+    }
+
+    [Fact]
     public void ReturnHome_WhenStuckFor120Ticks_ResetsToHomeAndHeals()
     {
         WorldSimulation world = new(tickRate: 30);

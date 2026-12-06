@@ -22,6 +22,9 @@ internal sealed class AiStateMachine
     private const float FleeProbeDistance = 28f;
     private const uint PatrolDefaultWaitTicks = 20;
 
+    /// <summary>Share of max health a leashed monster regains per second while walking home.</summary>
+    private const float LeashRegenFractionPerSecond = 0.125f;
+
     private readonly AiTargetSelector _targetSelector;
     private readonly AiNavigationSteerer _steerer;
 
@@ -430,7 +433,7 @@ internal sealed class AiStateMachine
             ref HealthComponent hp = ref entities.GetHealth(aiEntity);
             if (hp.Current < hp.Max)
             {
-                float healed = MathF.Min(hp.Max, hp.Current + (hp.Max * 0.25f * deltaTime));
+                float healed = MathF.Min(hp.Max, hp.Current + (hp.Max * LeashRegenFractionPerSecond * deltaTime));
                 hp = new HealthComponent(healed, hp.Max);
                 world.MarkDirty(aiEntity, EntityDirtyMask.Health);
             }
