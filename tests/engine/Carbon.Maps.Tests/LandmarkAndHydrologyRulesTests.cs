@@ -59,6 +59,48 @@ public sealed class LandmarkAndHydrologyRulesTests
         Assert.True(villages > 0, "A 2000x2000 tile area should hold at least one river village.");
     }
 
+    [Theory]
+    [InlineData(1337UL)]
+    [InlineData(2UL)]
+    public void GetSite_PointsOfInterestInNeighbouringSites_AreAtLeastMinSpacingApart(ulong seed)
+    {
+        ProceduralWorldGenerator generator = SharedGenerators.ForSeed(seed);
+        const int Half = 4;
+        int placed = 0;
+        for (int sy = -Half; sy < Half; sy++)
+        {
+            for (int sx = -Half; sx < Half; sx++)
+            {
+                PointOfInterest a = generator.Landmarks.GetSite(sx, sy);
+                if (a.Type == PointOfInterestType.None)
+                {
+                    continue;
+                }
+
+                placed++;
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        PointOfInterest b = generator.Landmarks.GetSite(sx + dx, sy + dy);
+                        if ((dx == 0 && dy == 0) || b.Type == PointOfInterestType.None)
+                        {
+                            continue;
+                        }
+
+                        long ddx = a.TileX - b.TileX;
+                        long ddy = a.TileY - b.TileY;
+                        Assert.True(
+                            (ddx * ddx) + (ddy * ddy) >= (long)PointOfInterestResolver.MinSpacing * PointOfInterestResolver.MinSpacing,
+                            $"{a.Type} at {a.TileX},{a.TileY} and {b.Type} at {b.TileX},{b.TileY} are closer than {PointOfInterestResolver.MinSpacing} tiles");
+                    }
+                }
+            }
+        }
+
+        Assert.True(placed >= 10, $"only {placed} points of interest in 64 sites");
+    }
+
     [Fact]
     public void GenerateChunk_PointOfInterestFootprint_HasNoNaturalProps()
     {

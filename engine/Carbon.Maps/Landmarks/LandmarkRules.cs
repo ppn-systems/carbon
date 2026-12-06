@@ -16,8 +16,9 @@ public static class LandmarkRules
     public static ImmutableArray<LandmarkRule> All { get; } =
     [
         // Biome villages: each climate builds a spacious, high-quality settlement safely back from rivers.
-        new(PointOfInterestType.SwampVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 22f, Biomes = [BiomeType.MistySwamp] },
-        new(PointOfInterestType.DesertVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 22f, Biomes = [BiomeType.DuneDesert, BiomeType.RedMesa] },
+        // Stilt houses also stand in the steaming jungle, and desert folk settle farther from scarce water.
+        new(PointOfInterestType.SwampVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 22f, Biomes = [BiomeType.MistySwamp, BiomeType.TropicalJungle] },
+        new(PointOfInterestType.DesertVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 40f, Biomes = [BiomeType.DuneDesert, BiomeType.RedMesa] },
         new(PointOfInterestType.SnowVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 22f, Biomes = [BiomeType.FrozenTundra] },
 
         // Village: flat fertile lowland, near water but outside the flood zone.
