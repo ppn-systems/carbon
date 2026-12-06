@@ -4,7 +4,6 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System;
 using Carbon.Abstractions.World;
@@ -408,7 +407,7 @@ public sealed partial class AuthoritativeWorld
         Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
         ulong[]? recipientRented = null;
         int recipientCount = 0;
-        uint revision = 0;
+        uint revision;
         StructureTile updated;
         bool dispatchImmediate = false;
 
@@ -421,29 +420,9 @@ public sealed partial class AuthoritativeWorld
                     return failure;
                 }
 
-                if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) ||
-                    existing.Category != StructureCategory.Door)
+                if (!_doors.TryToggleLocked(tileX, tileY, out updated, out revision))
                 {
                     return new WorldMutationOutcome(OpStatus.NotFound, 0);
-                }
-
-                DoorState targetState = existing.DoorState == DoorState.HoldOpen ? DoorState.Closed : DoorState.HoldOpen;
-                if (!_chunkWorld.Buildings.SetDoorState(tileX, tileY, targetState, out updated))
-                {
-                    return new WorldMutationOutcome(OpStatus.NotFound, 0);
-                }
-
-                if (targetState == DoorState.Closed)
-                {
-                    _construction.SuppressDoorAutoOpen(tileX, tileY);
-                }
-
-                int cx = Chunk2D.ToChunkCoord(tileX);
-                int cy = Chunk2D.ToChunkCoord(tileY);
-                _ = _flusher.DirtyChunks.Add(Chunk2D.PackKey(cx, cy));
-                if (_chunkWorld.TryGetDelta(cx, cy, out ChunkDelta? delta) && delta is not null)
-                {
-                    revision = delta.Revision;
                 }
 
                 if (_isTickDraining)
@@ -525,45 +504,7 @@ public sealed partial class AuthoritativeWorld
 
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? ownerState) ||
-                ownerState.IsDead)
-            {
-                return OpStatus.Forbidden;
-            }
-
-            PlayerState? guestState = null;
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-            {
-                if (string.Equals(kvp.Value.SourceCharacter.Name, targetCharacterName, StringComparison.OrdinalIgnoreCase))
-                {
-                    guestState = kvp.Value;
-                    break;
-                }
-            }
-
-            if (guestState is null)
-            {
-                return OpStatus.NotFound;
-            }
-
-            if (guestState.SourceCharacter.Id == ownerState.SourceCharacter.Id)
-            {
-                return OpStatus.Invalid;
-            }
-
-            ulong ownerId = ConstructionService.OwnerIdOf(ownerState.SourceCharacter.Id);
-            ulong guestId = ConstructionService.OwnerIdOf(guestState.SourceCharacter.Id);
-            if (allow)
-            {
-                _construction.Permissions.Grant(ownerId, guestId);
-            }
-            else
-            {
-                _ = _construction.Permissions.Revoke(ownerId, guestId);
-            }
-
-            _flusher.QueuePermissionWrite(ownerId, guestId, allow);
-            return OpStatus.Ok;
+            return _permissions.UpdateLocked(_players, connectionId, targetCharacterName, allow);
         }
     }
 
@@ -857,7 +798,7 @@ public sealed partial class AuthoritativeWorld
         ArgumentNullException.ThrowIfNull(grants);
         lock (_gate)
         {
-            _construction.LoadBuildPermissions(grants);
+            _permissions.LoadLocked(grants);
         }
     }
 
@@ -947,33 +888,6 @@ public sealed partial class AuthoritativeWorld
                 _stamina.DrainWork(state, dt);
             }
         }
-    }
-
-    private bool IsDoorTileBlockedLocked(int tileX, int tileY) =>
-        this.IsLivingEntityOnTileLocked(tileX, tileY) || _groundLoot.HasLootAtTile(tileX, tileY, this.TileSize);
-
-    private void StepAutoDoorsLocked()
-    {
-        _doorActorsScratch.Clear();
-        float invTile = 1f / this.TileSize;
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-        {
-            PlayerState state = kvp.Value;
-            if (state.IsDead || !_simulation.Entities.IsAlive(state.Entity) || !_simulation.Entities.HasTransform(state.Entity))
-            {
-                continue;
-            }
-
-            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-            _doorActorsScratch.Add(new DoorActor(
-                ConstructionService.OwnerIdOf(state.SourceCharacter.Id),
-                (int)MathF.Floor(pos.X * invTile),
-                (int)MathF.Floor(pos.Y * invTile),
-                pos.X,
-                pos.Y));
-        }
-
-        _construction.StepDoors(CollectionsMarshal.AsSpan(_doorActorsScratch), _isDoorBlocked);
     }
 
     /// <summary>

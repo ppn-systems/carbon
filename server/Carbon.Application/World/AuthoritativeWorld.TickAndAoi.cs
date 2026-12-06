@@ -162,7 +162,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             this.ProcessBuildJobsLocked(dt);
-            this.StepAutoDoorsLocked();
+            _doors.StepAutoDoorsLocked();
             this.ProcessMonsterStructureInteractionsLocked();
             this.ProcessDespawnedEntitiesLocked();
 
