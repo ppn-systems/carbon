@@ -22,7 +22,7 @@ namespace Carbon.Desktop.Networking.Session;
 /// UDP gate (UDP binding). It knows nothing about the world: packets go to the subscription callbacks, and the session
 /// runs the world side of a reconnect.
 /// </summary>
-internal sealed class ClientConnection : IAsyncDisposable
+internal sealed class SessionTransport : IAsyncDisposable
 {
     private readonly string? _serverPublicKeyHex;
     private readonly Action<TcpSession, CompositeSubscription> _subscribeTcp;
@@ -58,7 +58,7 @@ internal sealed class ClientConnection : IAsyncDisposable
     /// <param name="isReady">Whether the session has entered a world.</param>
     /// <param name="isDisposed">Whether the session is disposed.</param>
     /// <param name="disposeToken">Cancelled when the session is disposed.</param>
-    public ClientConnection(
+    public SessionTransport(
         string? serverPublicKeyHex,
         Action<TcpSession, CompositeSubscription> subscribeTcp,
         Action<DatagramSession, CompositeSubscription> subscribeUdp,

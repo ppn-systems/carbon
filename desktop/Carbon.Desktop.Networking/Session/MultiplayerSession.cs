@@ -95,7 +95,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly PredictionReconciler _reconciler = new(128);
     private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
     private readonly CancellationTokenSource _disposeCts = new();
-    private readonly ClientConnection _connection;
+    private readonly SessionTransport _connection;
     private readonly Action _onConnectionLost;
     private readonly Func<Task> _fullReconnect;
     private readonly Lock _worldGate = new();
@@ -178,7 +178,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     public MultiplayerSession(DesktopOptions options)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        _connection = new ClientConnection(
+        _connection = new SessionTransport(
             options.ServerPublicKeyHex,
             this.SubscribeTcp,
             this.SubscribeUdp,

@@ -14,9 +14,9 @@ namespace Carbon.Desktop.Tests;
 /// "connection lost" per drop, a first try after 1 s, one reconnect in flight at a time, then 1.5 s / 3 s / 5 s / 8 s
 /// backoff. Runs without sockets (no TCP session means "disconnected").
 /// </summary>
-public sealed class ClientConnectionTests : IAsyncDisposable
+public sealed class SessionTransportTests : IAsyncDisposable
 {
-    private readonly ClientConnection _connection = new(null, (_, _) => { }, (_, _) => { }, () => true, () => false, CancellationToken.None);
+    private readonly SessionTransport _connection = new(null, (_, _) => { }, (_, _) => { }, () => true, () => false, CancellationToken.None);
     private int _lost;
     private int _reconnects;
     private readonly TaskCompletionSource _hangingReconnect = new();
