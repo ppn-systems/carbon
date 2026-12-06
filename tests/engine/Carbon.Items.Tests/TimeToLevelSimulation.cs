@@ -38,11 +38,11 @@ internal static class TimeToLevelSimulation
     /// <summary>Server walk speed in world units per second (AuthoritativeWorld.BaseWalkSpeed).</summary>
     public const float WalkSpeed = 250f;
 
-    /// <summary>Monsters per 1280x720 screen in a populated area by day and at night (PR #67 density budget).</summary>
-    public const float DayMonstersPerScreen = 3f;
+    /// <summary>Monsters per 1280x720 screen in a populated area by day and at night (PR #67 density budget, raised 1.5× by the round-4 owner density decision).</summary>
+    public const float DayMonstersPerScreen = 4.5f;
 
     /// <summary>Night density (PR #67).</summary>
-    public const float NightMonstersPerScreen = 5f;
+    public const float NightMonstersPerScreen = 7.5f;
 
     /// <summary>Screen area in world units.</summary>
     public const float ScreenArea = 1280f * 720f;

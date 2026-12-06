@@ -24,7 +24,7 @@ Data-driven character growth, combat mitigation, and experience curve ([ADR-021]
 | Crit Chance / Damage | 0% (+weapon) / ×1.50 | — | 50% / ×2.50 | §4.1 |
 | Attack / Move Speed | ×1.00 / ×1.00 | — | ×1.50 / ×1.25 | Attack speed divides 0.5s base cooldown |
 | Evasion Rating | 0 | — | 30% dodge | §4.4 |
-| HP / MP Regen | 3/s / 6/s | +0.25/s / +0.1/s | — | HP regen +1% max HP/s out of combat (6s) |
+| HP / MP Regen | 3/s / 6/s | +0.25/s / +0.1/s | — | HP regen +0.5% max HP/s out of combat (6s) |
 
 ## 3. Attribute Points per Level
 
@@ -49,7 +49,7 @@ Monsters with any `Spell` attack (`ash_wraith`, `orc_shaman`) deal magical damag
 ## 5. Experience Curve & Time-to-Level Targets
 
 ```
-base = clamp(0.45 × monsterMaxHp + 4 × monsterLevel, 25, 4000) × 2 (elite) × 1.35 (night)
+base = clamp(0.61 × monsterMaxHp + 5.4 × monsterLevel, 25, 5400) × 2 (elite) × 1.35 (night)
 xp   = base × levelDifference(monsterLevel − playerLevel)
 ```
 `levelDifference`: `1.0` within 5 levels below player, `−10%` per level beyond (floor `10%`), `+5%` per level above (cap `+25%`).

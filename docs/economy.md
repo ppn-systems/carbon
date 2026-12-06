@@ -91,7 +91,7 @@ Fuel is counted in units; one unit costs at most 2g at base (a plank, 2g, is 1 u
 | **Station fee** | `(flat + 10% outputs base value) × rarity%` (flat: hand/bench 0, stove 1, forge 2, alchemy 5; rarity%: 100/150/250/400/600). |
 | **Enchanting** | `baseGoldByTier[tier] x 2.8^n` per enchant (n = enchants ever applied, growth capped x200; bases 170 → 3,000 for tiers 1–6); cleanse/reroll pay the current grown cost; plus the scroll. First enchant ≈ 1–2 h of farming, a full item 20–40 h. See [Enchanting](enchanting.md) ([ADR-052](adr/ADR-052-enchanting.md)). |
 | **Guild founding** | `guild.createGold` (default 10,000) once per guild, charged on the world tick after the name and tag were accepted (`CurrencyReason.GuildCreate`, [ADR-060](adr/ADR-060-friends-guilds.md)). |
-| **Death drop** | Level ≥ 10: `clamp(10% carried gold, 2×level, 30×level)` dropped in 1–5 piles (120s owner lock, 300s despawn). Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). |
+| **Death drop** | Every level (`minLevel` 1): `clamp(10% carried gold, 2×level, 30×level)` dropped in 1–5 piles (120s owner lock, 300s despawn). Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). |
 
 `EconomyBalanceSimulatorTests` (seed 2026, 20h across 25 levels) enforces net gold/h bands, **35–60% sink share** (L10+), and **inflation slope 10–40** (both land-only and with ADR-032 water creatures).
 

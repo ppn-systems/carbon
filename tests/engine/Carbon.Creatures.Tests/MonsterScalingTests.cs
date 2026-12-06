@@ -95,8 +95,8 @@ public sealed class MonsterScalingTests
     }
 
     [Theory]
-    [InlineData(false, 3.5)]
-    [InlineData(true, 5.5)]
+    [InlineData(false, 5.0)]
+    [InlineData(true, 8.0)]
     public void ShippedConfig_SpawnDensity_StaysWithinScreenBudget(bool isNight, double maxPerScreen)
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();

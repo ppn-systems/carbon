@@ -5,7 +5,7 @@
   "activationRadiusCells": 2,
   "minSpawnDistanceFromAnchor": 384,
   "placementAttempts": 6,
-  "baseCellCap": 2,
+  "baseCellCap": 3,
   "spawnIntervalTicks": 300,
   "respawnDelayTicks": 1800,
   "scanIntervalTicks": 15,

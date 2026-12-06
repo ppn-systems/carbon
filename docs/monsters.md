@@ -144,5 +144,5 @@ Every attack uses `Windup → Travel → Active → Recovery` (0-tick phases ski
 - `heartland` (0–200 tiles): L1→8 · `frontier` (200–1000): L8→25 · `outer_wilds` (1000–2500): L25→50 · `endgame` (2500–5000): L50→80 · beyond: +1 per 2000 units (max 100).
 - **Stat multiplier**: `min(cap, (1 + perLevel × (level - 1)) ^ exponent)` — HP (`0.14`, `1.15`, ×40), Damage (`0.10`, `1.05`, ×25; non-boss base damage was raised ×1.7 in round 4), Armor (`0.08`, `1.0`, ×10), Speed (`0.005`, `1.0`, ×1.3).
 - **Night** (`19:00–05:00` server time): ×1.3 HP/damage/armor, ×1.5 cell density, 12% elite chance (vs 2% day), `nightWeight` tables. Applied on spawn.
-- **Spawner rules**: 768-unit cells (cap 2 day / 3 night, ~3 / ~5 monsters per 1280×720 screen), `safeZoneRadius` 480 (15 tiles), `minSpawnDistanceFromAnchor` 384 (12 tiles), seeded with server epoch subkey ([ADR-026](adr/ADR-026-server-secret-gameplay-entropy.md)).
+- **Spawner rules**: 768-unit cells (cap 3 day / 5 night, ~4.5 / ~7.5 monsters per 1280×720 screen), `safeZoneRadius` 480 (15 tiles), `minSpawnDistanceFromAnchor` 384 (12 tiles), seeded with server epoch subkey ([ADR-026](adr/ADR-026-server-secret-gameplay-entropy.md)).
 - **Validation**: `MonsterCatalog.FromJson` and `SpawningConfig.FromJson` fail fast on unknown fields, invalid bands, or biome/habitat mismatches (`tests/engine/Carbon.Creatures.Tests`).
