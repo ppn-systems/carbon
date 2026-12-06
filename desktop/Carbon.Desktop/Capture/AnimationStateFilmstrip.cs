@@ -84,6 +84,76 @@ internal static class AnimationStateFilmstrip
         RenderJump(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_jump.bmp"));
         RenderTransitions(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_transitions.bmp"));
         RenderLocomotion(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_locomotion.bmp"));
+        RenderWalkCycles(window, geom, sprites, font, art, ortho, outputDir);
+    }
+
+    private const int WalkRowsPerPage = 14;
+    private const float WalkRowHeight = 46f;
+    private const float WalkColWidth = 132f;
+
+    // Every monster rig's walk loop at 8 equal phases (anim_walk_cycles_1.bmp, _2.bmp), side view at one sheet height.
+    private static void RenderWalkCycles(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string outputDir)
+    {
+        // Monster rig ids are 101..199 in catalog.cvg.json (NPCs start at 201).
+        // Unknown ids resolve to a fallback rig, so each rig is listed once.
+        System.Collections.Generic.List<ushort> found = [];
+        System.Collections.Generic.HashSet<CompiledVectorRig> seen = [];
+        for (ushort id = 101; id < 200; id++)
+        {
+            if (art.TryGetMonster(id, out CompiledVectorRig? candidate) && seen.Add(candidate))
+            {
+                found.Add(id);
+            }
+        }
+
+        ushort[] ids = [.. found];
+        ColorRgba black = new(0, 0, 0, 255);
+        ColorRgba gold = new(250, 204, 21, 255);
+        ColorRgba white = new(241, 245, 249, 255);
+        ColorRgba cyan = new(125, 211, 252, 255);
+        for (int page = 0; page * WalkRowsPerPage < ids.Length; page++)
+        {
+            int first = page * WalkRowsPerPage;
+            int rows = Math.Min(WalkRowsPerPage, ids.Length - first);
+            window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
+            window.Device.Clear(ClearBufferMask.ColorBufferBit);
+            geom.Begin(ortho);
+            for (int row = 0; row < rows; row++)
+            {
+                if (!art.TryGetMonster(ids[first + row], out CompiledVectorRig? rig) || !rig.TryGetAnimation("walk", out CompiledVectorAnimation? walk))
+                {
+                    continue;
+                }
+
+                for (int col = 0; col < Columns; col++)
+                {
+                    float x = LabelWidth + (col * WalkColWidth);
+                    float y = FirstRowY + (row * WalkRowHeight);
+                    geom.FillRectangle(new RectangleF(x + 2f, y + 2f, WalkColWidth - 4f, WalkRowHeight - 4f), new ColorRgba(20, 26, 38, 255));
+                    Vector2 foot = new(x + (WalkColWidth * 0.5f), y + WalkRowHeight - 6f);
+                    geom.DrawLine(foot - new Vector2(30f, 0f), foot + new Vector2(30f, 0f), new ColorRgba(71, 85, 105, 255), 1f);
+                    VectorRigRenderer.DrawEntityRig(geom, rig, foot, Direction8.East, "walk", col * walk.Duration / Columns, isNormalized: false,
+                        targetHeightOverride: WalkRowHeight - 10f);
+                }
+            }
+
+            geom.End();
+            sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+            sprites.DrawOutlinedString(font, $"MONSTER WALK CYCLES, 8 PHASES PER LOOP ({page + 1}/{(ids.Length + WalkRowsPerPage - 1) / WalkRowsPerPage})", new Vector2(16f, 14f), gold, black, 1, 1.1f);
+            for (int col = 0; col < Columns; col++)
+            {
+                sprites.DrawOutlinedString(font, $"{col}/8", new Vector2(LabelWidth + (col * WalkColWidth) + 8f, FirstRowY - 18f), cyan, black, 1, 0.8f);
+            }
+
+            for (int row = 0; row < rows; row++)
+            {
+                string name = art.TryGetMonster(ids[first + row], out CompiledVectorRig? rig) ? rig.Title : "-";
+                sprites.DrawOutlinedString(font, name, new Vector2(12f, FirstRowY + (row * WalkRowHeight) + 14f), white, black, 1, 0.8f);
+            }
+
+            sprites.End();
+            ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, System.IO.Path.Combine(outputDir, $"anim_walk_cycles_{page + 1}.bmp"));
+        }
     }
 
     // (rig id or 0 for the hero, speed in world units per second, label): MovementSystem walks at 250 and sprints at 450.

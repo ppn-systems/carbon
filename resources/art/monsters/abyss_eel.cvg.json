@@ -673,49 +673,119 @@
       "tracks": [
         {
           "t": 0.0,
+          "ease": "out",
           "bones": {
             "tail": {
               "rotDeg": -10.0,
-              "dy": 1.0
+              "dy": 1.44
             },
             "body": {
-              "dy": -0.6,
+              "dy": -0.16,
               "rotDeg": 3.0
             },
             "head": {
-              "rotDeg": -5.0
+              "rotDeg": -5.0,
+              "dy": 0.44
+            },
+            "headgear": {
+              "dy": 0.44
+            },
+            "aura": {
+              "dy": 0.44
+            }
+          }
+        },
+        {
+          "t": 0.25,
+          "bones": {
+            "tail": {
+              "rotDeg": 0.0,
+              "dy": -0.88
+            },
+            "head": {
+              "rotDeg": 0.0,
+              "dy": -0.88
+            },
+            "body": {
+              "rotDeg": 0.0,
+              "dy": -0.88
+            },
+            "headgear": {
+              "dy": -0.88
+            },
+            "aura": {
+              "dy": -0.88
             }
           }
         },
         {
           "t": 0.5,
+          "ease": "out",
           "bones": {
             "tail": {
               "rotDeg": 10.0,
-              "dy": -1.0
+              "dy": -0.56
             },
             "body": {
-              "dy": 0.6,
+              "dy": 1.04,
               "rotDeg": -3.0
             },
             "head": {
-              "rotDeg": 5.0
+              "rotDeg": 5.0,
+              "dy": 0.44
+            },
+            "headgear": {
+              "dy": 0.44
+            },
+            "aura": {
+              "dy": 0.44
+            }
+          }
+        },
+        {
+          "t": 0.75,
+          "bones": {
+            "tail": {
+              "rotDeg": 0.0,
+              "dy": -0.88
+            },
+            "head": {
+              "rotDeg": 0.0,
+              "dy": -0.88
+            },
+            "body": {
+              "rotDeg": 0.0,
+              "dy": -0.88
+            },
+            "headgear": {
+              "dy": -0.88
+            },
+            "aura": {
+              "dy": -0.88
             }
           }
         },
         {
           "t": 1.0,
+          "ease": "out",
           "bones": {
             "tail": {
               "rotDeg": -10.0,
-              "dy": 1.0
+              "dy": 1.44
             },
             "body": {
-              "dy": -0.6,
+              "dy": -0.16,
               "rotDeg": 3.0
             },
             "head": {
-              "rotDeg": -5.0
+              "rotDeg": -5.0,
+              "dy": 0.44
+            },
+            "headgear": {
+              "dy": 0.44
+            },
+            "aura": {
+              "dy": 0.44
             }
           }
         }
