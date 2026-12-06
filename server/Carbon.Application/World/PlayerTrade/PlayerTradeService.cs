@@ -152,8 +152,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <param name="connectionId">A player connection.</param>
     /// <returns><see langword="true"/> while the player's bag is frozen.</returns>
     public bool IsBagFrozen(ulong connectionId) =>
-        _byConnection.TryGetValue(connectionId, out PlayerTradeSession? session) &&
-        session.Phase is PlayerTradePhase.Open or PlayerTradePhase.Locked;
+        _byConnection.TryGetValue(connectionId, out PlayerTradeSession? session) && session.IsRunning;
 
     /// <summary>Gets the trade <paramref name="connectionId"/> takes part in (test seam).</summary>
     /// <param name="connectionId">A player connection.</param>
@@ -244,7 +243,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         }
 
         this.RecordRequest(requester, now);
-        PlayerTradeSession session = new(++_nextId == 0 ? ++_nextId : _nextId, connectionId, target!.Session.ConnectionId, now);
+        PlayerTradeSession session = new(++_nextId == 0 ? ++_nextId : _nextId, connectionId, target!.Session.ConnectionId, now, (ulong)MathF.Ceiling(ConfirmCountdownSeconds * _tickRate));
         _sessions.Add(session);
         _byConnection[connectionId] = session;
         _pendingByTarget[target.Session.ConnectionId] = session;
@@ -292,7 +291,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
 
         _ = _pendingByTarget.Remove(connectionId);
         _byConnection[connectionId] = session;
-        session.Phase = PlayerTradePhase.Open;
+        session.Accept();
         this.QueueStatus(session, 0, PlayerTradeResult.None);
         this.QueueStatus(session, 1, PlayerTradeResult.None);
         return PlayerTradeResult.None;
@@ -343,16 +342,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
             lines[i] = new PlayerTradeLine(slot, live with { Quantity = quantities[i] });
         }
 
-        PlayerTradeOfferBook book = session.Offers[side];
-        book.Gold = gold;
-        book.Lines.Clear();
-        for (int i = 0; i < count; i++)
-        {
-            book.Lines.Add(lines[i]);
-        }
-
-        session.ResetLocks();
-        session.Revision++;
+        session.ReplaceOffer(side, gold, lines[..count]);
         this.QueueStatus(session, 0, PlayerTradeResult.None);
         this.QueueStatus(session, 1, PlayerTradeResult.None);
         return PlayerTradeResult.None;
@@ -386,32 +376,24 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         switch (action)
         {
             case PlayerTradeAction.Lock:
-                if (revision != session.Revision)
+                if (!session.TryLock(side, revision, now))
                 {
                     this.QueueStatus(session, side, PlayerTradeResult.Invalid);
                     return PlayerTradeResult.Invalid;
-                }
-
-                session.Locked[side] = true;
-                if (session.Locked[0] && session.Locked[1] && session.Phase == PlayerTradePhase.Open)
-                {
-                    session.Phase = PlayerTradePhase.Locked;
-                    session.LockedTick = now;
                 }
 
                 break;
             case PlayerTradeAction.Unlock:
-                session.ResetLocks();
+                session.Unlock();
                 break;
             case PlayerTradeAction.Confirm:
-                if (revision != session.Revision || session.Phase != PlayerTradePhase.Locked || now < this.ConfirmOpensAt(session))
+                if (!session.TryConfirm(side, revision, now))
                 {
                     this.QueueStatus(session, side, PlayerTradeResult.Invalid);
                     return PlayerTradeResult.Invalid;
                 }
 
-                session.Confirmed[side] = true;
-                if (session.Confirmed[0] && session.Confirmed[1])
+                if (session.IsConfirmedByBoth)
                 {
                     PlayerTradeResult end = this.ExecuteSwap(session, now);
                     this.Close(session, end);
@@ -770,9 +752,6 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         _expiredCooldowns.Clear();
     }
 
-    private ulong ConfirmOpensAt(PlayerTradeSession session) =>
-        session.LockedTick + (ulong)MathF.Ceiling(ConfirmCountdownSeconds * _tickRate);
-
     private bool TryResolveOpen(
         ulong connectionId,
         uint sessionId,
@@ -784,7 +763,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         state = null;
         if (!_byConnection.TryGetValue(connectionId, out session) ||
             session.Id != sessionId ||
-            session.Phase is not (PlayerTradePhase.Open or PlayerTradePhase.Locked) ||
+            !session.IsRunning ||
             !_players.TryGetByConnection(connectionId, out state))
         {
             session = null;
@@ -797,12 +776,11 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
 
     private void Close(PlayerTradeSession session, PlayerTradeResult result)
     {
-        if (session.Phase == PlayerTradePhase.Closed)
+        if (!session.TryClose())
         {
             return;
         }
 
-        session.Phase = PlayerTradePhase.Closed;
         _ = _sessions.Remove(session);
         RemoveIfSame(_byConnection, session.Requester, session);
         RemoveIfSame(_byConnection, session.Target, session);
@@ -872,15 +850,15 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         }
 
         byte flags = (byte)(
-            (session.Locked[side] ? PlayerTradeStatus.FlagMyLocked : 0) |
-            (session.Locked[other] ? PlayerTradeStatus.FlagTheirLocked : 0) |
-            (session.Confirmed[side] ? PlayerTradeStatus.FlagMyConfirmed : 0) |
-            (session.Confirmed[other] ? PlayerTradeStatus.FlagTheirConfirmed : 0));
+            (session.IsLocked(side) ? PlayerTradeStatus.FlagMyLocked : 0) |
+            (session.IsLocked(other) ? PlayerTradeStatus.FlagTheirLocked : 0) |
+            (session.IsConfirmed(side) ? PlayerTradeStatus.FlagMyConfirmed : 0) |
+            (session.IsConfirmed(other) ? PlayerTradeStatus.FlagTheirConfirmed : 0));
         ushort countdownMs = 0;
         if (session.Phase == PlayerTradePhase.Locked)
         {
             ulong now = _tick();
-            ulong opens = this.ConfirmOpensAt(session);
+            ulong opens = session.ConfirmOpensAt;
             countdownMs = opens > now ? (ushort)Math.Min(ushort.MaxValue, (opens - now) * 1000UL / _tickRate) : (ushort)0;
         }
 
