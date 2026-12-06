@@ -160,6 +160,27 @@ public static class UiPalette
     /// <summary>Text of a notice that something good happened (pickups, successful crafts).</summary>
     public static readonly ColorRgba SuccessText = new(168, 226, 186, 255);
 
+    /// <summary>Floating damage number dealt or taken.</summary>
+    public static readonly ColorRgba CombatDamage = new(248, 113, 113, 255);
+
+    /// <summary>Floating critical-hit number.</summary>
+    public static readonly ColorRgba CombatCritical = new(250, 204, 21, 255);
+
+    /// <summary>Floating heal or gain number (pickups, healing).</summary>
+    public static readonly ColorRgba CombatHeal = new(74, 222, 128, 255);
+
+    /// <summary>Floating word label that is not a heal (SLAIN!, Blocked).</summary>
+    public static readonly ColorRgba CombatLabel = new(251, 146, 60, 255);
+
+    /// <summary>Floating experience gain.</summary>
+    public static readonly ColorRgba CombatXp = new(192, 132, 252, 255);
+
+    /// <summary>Name of a plain item lying on the ground.</summary>
+    public static readonly ColorRgba LootName = new(253, 224, 71, 255);
+
+    /// <summary>Name of an enhanced item lying on the ground.</summary>
+    public static readonly ColorRgba LootEnhancedName = new(34, 211, 238, 255);
+
     /// <summary>Gold amounts and coin accents.</summary>
     public static readonly ColorRgba GoldText = new(250, 204, 21, 255);
 
