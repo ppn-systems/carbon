@@ -1514,16 +1514,7 @@
       "heldVisible": false
     },
     {
-      "id": "reaver_shell",
-      "itemId": 336,
-      "gripX": 0.0,
-      "gripY": 0.0,
-      "restAngleDeg": 0.0,
-      "worldScale": 0.72,
-      "heldVisible": false
-    },
-    {
-      "id": "hound_fang",
+      "id": "pearl",
       "itemId": 337,
       "gripX": 0.0,
       "gripY": 0.0,
@@ -1532,7 +1523,16 @@
       "heldVisible": false
     },
     {
-      "id": "gnoll_hide",
+      "id": "crab_shell",
+      "itemId": 336,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "eel_skin",
       "itemId": 338,
       "gripX": 0.0,
       "gripY": 0.0,
@@ -1541,7 +1541,7 @@
       "heldVisible": false
     },
     {
-      "id": "djinn_ember",
+      "id": "frost_heart",
       "itemId": 339,
       "gripX": 0.0,
       "gripY": 0.0,
@@ -1550,7 +1550,7 @@
       "heldVisible": false
     },
     {
-      "id": "wyrm_scale",
+      "id": "leviathan_scale",
       "itemId": 340,
       "gripX": 0.0,
       "gripY": 0.0,
@@ -1559,7 +1559,7 @@
       "heldVisible": false
     },
     {
-      "id": "yeti_fur",
+      "id": "overlord_horn",
       "itemId": 341,
       "gripX": 0.0,
       "gripY": 0.0,
@@ -1568,8 +1568,62 @@
       "heldVisible": false
     },
     {
-      "id": "siren_scale",
+      "id": "reaver_shell",
       "itemId": 342,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "hound_fang",
+      "itemId": 343,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "gnoll_hide",
+      "itemId": 344,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "djinn_ember",
+      "itemId": 345,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "wyrm_scale",
+      "itemId": 346,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "yeti_fur",
+      "itemId": 347,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "siren_scale",
+      "itemId": 348,
       "gripX": 0.0,
       "gripY": 0.0,
       "restAngleDeg": 0.0,

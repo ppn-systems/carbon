@@ -3369,6 +3369,310 @@
     },
     {
       "id": 127,
+      "code": "eel_leather",
+      "station": "workbench",
+      "unlockLevel": 3,
+      "skill": "tailoring",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "eel_skin",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "leather",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 128,
+      "code": "grind_shells",
+      "station": "alchemy",
+      "unlockLevel": 5,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "crab_shell",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "bone_dust",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 129,
+      "code": "polish_pearls",
+      "station": "alchemy",
+      "unlockLevel": 30,
+      "skill": "alchemy",
+      "skillLevel": 15,
+      "ingredients": [
+        {
+          "item": "pearl",
+          "qty": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "rough_gem",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 130,
+      "code": "enchant_scroll_ancient_frost",
+      "station": "alchemy",
+      "unlockLevel": 50,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "arcane_dust",
+          "qty": 30
+        },
+        {
+          "item": "ash_essence",
+          "qty": 4
+        },
+        {
+          "item": "frost_heart",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_ancient",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 131,
+      "code": "enchant_scroll_ancient_tide",
+      "station": "alchemy",
+      "unlockLevel": 50,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "arcane_dust",
+          "qty": 30
+        },
+        {
+          "item": "ash_essence",
+          "qty": 4
+        },
+        {
+          "item": "leviathan_scale",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_ancient",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 132,
+      "code": "enchant_scroll_ancient_inferno",
+      "station": "alchemy",
+      "unlockLevel": 50,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "arcane_dust",
+          "qty": 30
+        },
+        {
+          "item": "ash_essence",
+          "qty": 4
+        },
+        {
+          "item": "overlord_horn",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_ancient",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 133,
+      "code": "pearl_blessing",
+      "station": "alchemy",
+      "unlockLevel": 30,
+      "skill": "alchemy",
+      "skillLevel": 15,
+      "ingredients": [
+        {
+          "item": "forge_ward_scroll",
+          "qty": 1
+        },
+        {
+          "item": "pearl",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "blessed_forge_scroll",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 134,
+      "code": "shell_broth_stew",
+      "station": "stove",
+      "unlockLevel": 4,
+      "skill": "cooking",
+      "skillLevel": 3,
+      "ingredients": [
+        {
+          "item": "raw_meat",
+          "qty": 2
+        },
+        {
+          "item": "crab_shell",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stew",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 135,
+      "code": "eelskin_boots",
+      "station": "workbench",
+      "unlockLevel": 2,
+      "skill": "tailoring",
+      "skillLevel": 1,
+      "ingredients": [
+        {
+          "item": "leather",
+          "qty": 6
+        },
+        {
+          "item": "eel_skin",
+          "qty": 4
+        },
+        {
+          "item": "rope",
+          "qty": 2
+        },
+        {
+          "item": "boar_hide",
+          "qty": 6
+        },
+        {
+          "item": "bone_shard",
+          "qty": 2
+        },
+        {
+          "item": "slime_core",
+          "qty": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "leather_boots",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 136,
+      "code": "frost_heart_blessing",
+      "station": "alchemy",
+      "unlockLevel": 40,
+      "skill": "alchemy",
+      "skillLevel": 20,
+      "ingredients": [
+        {
+          "item": "frost_heart",
+          "qty": 1
+        },
+        {
+          "item": "forge_ward_scroll",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "blessed_forge_scroll",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "id": 137,
+      "code": "leviathan_scale_blessing",
+      "station": "alchemy",
+      "unlockLevel": 40,
+      "skill": "alchemy",
+      "skillLevel": 20,
+      "ingredients": [
+        {
+          "item": "leviathan_scale",
+          "qty": 1
+        },
+        {
+          "item": "forge_ward_scroll",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "blessed_forge_scroll",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "id": 138,
+      "code": "overlord_horn_blessing",
+      "station": "alchemy",
+      "unlockLevel": 40,
+      "skill": "alchemy",
+      "skillLevel": 20,
+      "ingredients": [
+        {
+          "item": "overlord_horn",
+          "qty": 1
+        },
+        {
+          "item": "forge_ward_scroll",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "blessed_forge_scroll",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "id": 139,
       "code": "chitin_plate_from_reaver_shell",
       "station": "workbench",
       "unlockLevel": 6,
@@ -3388,7 +3692,7 @@
       ]
     },
     {
-      "id": 128,
+      "id": 140,
       "code": "arcane_dust_from_reaver_shell",
       "station": "workbench",
       "unlockLevel": 6,
@@ -3408,7 +3712,7 @@
       ]
     },
     {
-      "id": 129,
+      "id": 141,
       "code": "wolf_fang_from_hound_fang",
       "station": "workbench",
       "unlockLevel": 4,
@@ -3428,7 +3732,7 @@
       ]
     },
     {
-      "id": 130,
+      "id": 142,
       "code": "arcane_dust_from_hound_fang",
       "station": "workbench",
       "unlockLevel": 4,
@@ -3448,7 +3752,7 @@
       ]
     },
     {
-      "id": 131,
+      "id": 143,
       "code": "leather_from_gnoll_hide",
       "station": "workbench",
       "unlockLevel": 12,
@@ -3468,7 +3772,7 @@
       ]
     },
     {
-      "id": 132,
+      "id": 144,
       "code": "arcane_dust_from_gnoll_hide",
       "station": "workbench",
       "unlockLevel": 12,
@@ -3488,7 +3792,7 @@
       ]
     },
     {
-      "id": 133,
+      "id": 145,
       "code": "ember_shard_from_djinn_ember",
       "station": "workbench",
       "unlockLevel": 32,
@@ -3508,7 +3812,7 @@
       ]
     },
     {
-      "id": 134,
+      "id": 146,
       "code": "demon_ember_from_djinn_ember",
       "station": "workbench",
       "unlockLevel": 32,
@@ -3528,7 +3832,7 @@
       ]
     },
     {
-      "id": 135,
+      "id": 147,
       "code": "salamander_scale_from_wyrm_scale",
       "station": "workbench",
       "unlockLevel": 38,
@@ -3548,7 +3852,7 @@
       ]
     },
     {
-      "id": 136,
+      "id": 148,
       "code": "arcane_dust_from_wyrm_scale",
       "station": "workbench",
       "unlockLevel": 38,
@@ -3568,7 +3872,7 @@
       ]
     },
     {
-      "id": 137,
+      "id": 149,
       "code": "wolf_pelt_from_yeti_fur",
       "station": "workbench",
       "unlockLevel": 26,
@@ -3588,7 +3892,7 @@
       ]
     },
     {
-      "id": 138,
+      "id": 150,
       "code": "leather_from_yeti_fur",
       "station": "workbench",
       "unlockLevel": 26,
@@ -3608,7 +3912,7 @@
       ]
     },
     {
-      "id": 139,
+      "id": 151,
       "code": "mana_crystal_from_siren_scale",
       "station": "workbench",
       "unlockLevel": 16,
@@ -3628,7 +3932,7 @@
       ]
     },
     {
-      "id": 140,
+      "id": 152,
       "code": "ectoplasm_from_siren_scale",
       "station": "workbench",
       "unlockLevel": 16,
