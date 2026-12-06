@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Fonts;
+using Carbon.Desktop.Rendering.Hud.Tooltips;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -51,9 +52,7 @@ internal sealed class SkillTooltipBuilder
 
         ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);
         float s = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight).Scale;
-        batch.FillRectangle(tipRect, UiPalette.WindowFill);
-        batch.FillRectangle(new RectangleF(tipRect.X, tipRect.Y, tipRect.Width, MathF.Max(2f, MathF.Round(3f * s))), accent);
-        batch.DrawRectangle(tipRect, accent, 1.5f);
+        TooltipRenderer.DrawPanel(batch, in tipRect, accent, s);
     }
 
     public void DrawText(
