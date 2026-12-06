@@ -26,11 +26,19 @@ public sealed class AudioEngine : IDisposable
     /// <summary>Backend streams used: two crossfade lanes each for music and ambience.</summary>
     public const int StreamCount = 4;
 
+    /// <summary>
+    /// Ceiling on the summed pre-bus gain of all SFX voices. Above it every SFX voice is scaled down by the same factor,
+    /// so a crowded fight gets denser rather than louder.
+    /// </summary>
+    public const float MaxSfxLoad = 3f;
+
     private readonly AudioCatalog _catalog;
     private readonly IAudioAssetSource _assets;
     private readonly VoicePool _pool;
     private readonly CueCooldowns _cooldowns;
     private readonly VoiceState[] _voiceState;
+    private readonly float[] _voiceLoad;
+    private readonly float[] _voicePan;
     private readonly int[][] _cueClips;
     private readonly List<PcmClip> _clipData = [];
     private readonly Dictionary<string, int> _clipByFile = new(StringComparer.Ordinal);
@@ -40,6 +48,7 @@ public sealed class AudioEngine : IDisposable
     private IAudioBackend _backend;
     private int[] _backendClip = [];
     private double _clock;
+    private float _sfxScale = 1f;
 
     /// <summary>Initializes a new instance of the <see cref="AudioEngine"/> class.</summary>
     /// <param name="backend">Output backend (owned: disposed with the engine).</param>
@@ -54,6 +63,8 @@ public sealed class AudioEngine : IDisposable
         _assets = assets ?? throw new ArgumentNullException(nameof(assets));
         _pool = new VoicePool(voiceCapacity);
         _voiceState = new VoiceState[_pool.Capacity];
+        _voiceLoad = new float[_pool.Capacity];
+        _voicePan = new float[_pool.Capacity];
         _cooldowns = new CueCooldowns(catalog.Count);
         _cueClips = new int[catalog.Count][];
         _random = new Random(seed);
@@ -78,6 +89,9 @@ public sealed class AudioEngine : IDisposable
 
     /// <summary>Gets the number of voices in use.</summary>
     public int ActiveVoiceCount => _pool.ActiveCount;
+
+    /// <summary>Gets the factor applied to every SFX voice by the <see cref="MaxSfxLoad"/> cap (1 when under it).</summary>
+    public float SfxLoadScale => _sfxScale;
 
     /// <summary>Gets the voice pool capacity.</summary>
     public int VoiceCapacity => _pool.Capacity;
@@ -196,6 +210,7 @@ public sealed class AudioEngine : IDisposable
     {
         float step = Math.Clamp(dt, 0f, 0.25f);
         _clock += step;
+        float sfxLoad = 0f;
         for (int slot = 0; slot < _pool.Capacity; slot++)
         {
             if (!_pool.IsActive(slot))
@@ -203,7 +218,6 @@ public sealed class AudioEngine : IDisposable
                 continue;
             }
 
-            ref VoiceState state = ref _voiceState[slot];
             AudioCue cue = _catalog.CueAt(_pool.CueAt(slot));
             if (!cue.Loop && !_backend.IsVoicePlaying(slot))
             {
@@ -211,8 +225,21 @@ public sealed class AudioEngine : IDisposable
                 continue;
             }
 
-            (float gain, float pan) = this.Resolve(cue, in state);
-            _backend.UpdateVoice(slot, gain, pan);
+            (_voiceLoad[slot], _voicePan[slot]) = this.Load(in _voiceState[slot], cue.MaxDistance);
+            if (cue.Bus == AudioBus.Sfx)
+            {
+                sfxLoad += _voiceLoad[slot];
+            }
+        }
+
+        _sfxScale = sfxLoad > MaxSfxLoad ? MaxSfxLoad / sfxLoad : 1f;
+        for (int slot = 0; slot < _pool.Capacity; slot++)
+        {
+            if (_pool.IsActive(slot))
+            {
+                AudioCue cue = _catalog.CueAt(_pool.CueAt(slot));
+                _backend.UpdateVoice(slot, this.BusGain(cue.Bus) * _voiceLoad[slot], _voicePan[slot]);
+            }
         }
 
         _music.Update(step, this.Mix.GetGain(AudioBus.Music));
@@ -308,15 +335,22 @@ public sealed class AudioEngine : IDisposable
 
     private (float Gain, float Pan) Resolve(AudioCue cue, in VoiceState state)
     {
-        float gain = state.BaseGain * this.Mix.GetGain(cue.Bus);
-        float pan = 0f;
-        if (state.Spatial)
+        (float load, float pan) = this.Load(in state, cue.MaxDistance);
+        return (load * this.BusGain(cue.Bus), pan);
+    }
+
+    private float BusGain(AudioBus bus) => bus == AudioBus.Sfx ? this.Mix.GetGain(bus) * _sfxScale : this.Mix.GetGain(bus);
+
+    // Pre-bus gain (cue volume, jitter and distance) and pan of one voice.
+    private (float Load, float Pan) Load(in VoiceState state, float maxDistance)
+    {
+        if (!state.Spatial)
         {
-            _ = SpatialPanner.Compute(this.ListenerPosition, state.Position, cue.MaxDistance, out float distanceGain, out pan);
-            gain *= distanceGain;
+            return (state.BaseGain, 0f);
         }
 
-        return (gain, pan);
+        _ = SpatialPanner.Compute(this.ListenerPosition, state.Position, maxDistance, out float distanceGain, out float pan);
+        return (state.BaseGain * distanceGain, pan);
     }
 
     private struct VoiceState

@@ -191,6 +191,43 @@ public sealed class AudioEngineTests
     }
 
     [Fact]
+    public void Update_SfxVoicesAboveLoadCap_AreScaledTogether_UiIsNot()
+    {
+        using FakeAudioBackend backend = new();
+        using AudioEngine engine = new(backend, new AudioCatalog([Cue("crowd"), Cue("ui", bus: AudioBus.Ui)]), new FakeAssetSource());
+        engine.LoadClips();
+        engine.Mix.SetVolumePercent(AudioBus.Sfx, 100);
+        engine.Mix.SetVolumePercent(AudioBus.Ui, 100);
+        for (int i = 0; i < 6; i++)
+        {
+            _ = engine.Play("crowd");
+        }
+
+        engine.Update(0.016f);
+        engine.SfxLoadScale.Should().BeApproximately(AudioEngine.MaxSfxLoad / 6f, 1e-5f, "six unit-gain SFX voices exceed the cap");
+        backend.LastGain.Should().BeApproximately(AudioEngine.MaxSfxLoad / 6f, 1e-5f);
+
+        _ = engine.Play("ui");
+        backend.LastGain.Should().BeApproximately(1f, 1e-5f, "the cap only applies to the SFX bus");
+    }
+
+    [Fact]
+    public void Update_SfxVoicesUnderLoadCap_PlayAtFullGain()
+    {
+        using FakeAudioBackend backend = new();
+        using AudioEngine engine = new(backend, new AudioCatalog([Cue("crowd")]), new FakeAssetSource());
+        engine.LoadClips();
+        engine.Mix.SetVolumePercent(AudioBus.Sfx, 100);
+        _ = engine.Play("crowd");
+        _ = engine.Play("crowd");
+
+        engine.Update(0.016f);
+
+        engine.SfxLoadScale.Should().Be(1f);
+        backend.LastGain.Should().BeApproximately(1f, 1e-5f);
+    }
+
+    [Fact]
     public void Update_SteadyState_AllocatesNothing()
     {
         using FakeAudioBackend backend = new();

@@ -15,6 +15,8 @@ namespace Carbon.Graphics.Audio.Backend;
 /// </summary>
 public sealed unsafe class OpenAlAudioBackend : IAudioBackend
 {
+    private const int OutputLimiterSoft = 0x199A;
+
     private const int BuffersPerStream = 4;
 
     private readonly ALContext _alc;
@@ -113,7 +115,9 @@ public sealed unsafe class OpenAlAudioBackend : IAudioBackend
                 return false;
             }
 
-            Context* context = alc.CreateContext(device, null);
+            // Ask OpenAL Soft for its output limiter explicitly (ALC_SOFT_output_limiter); ignored where unsupported.
+            int* attributes = stackalloc int[] { OutputLimiterSoft, 1, 0 };
+            Context* context = alc.CreateContext(device, attributes);
             if (context == null || !alc.MakeContextCurrent(context))
             {
                 if (context != null)

@@ -32,6 +32,8 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 - When the pool is full, the voice with the lowest `priority` is stolen (the oldest if several are tied). A cue never steals from a higher priority voice.
 - `cooldownMs` blocks a retrigger that comes too soon after the last one.
 - A spatial cue farther than `maxDistance` from the camera is not started at all.
+- **Load cap:** the SFX voices' gains before the bus (cue volume × jitter × distance) are summed every frame. When the sum is over `AudioEngine.MaxSfxLoad` (3.0), every SFX voice is scaled by the same factor. A crowded fight gets denser, not louder. UI, music and ambience are not affected.
+- The OpenAL context is created with OpenAL Soft's output limiter turned on (`ALC_SOFT_output_limiter`). This is the last safety net against output clipping.
 
 ## Cue table (`resources/audio/audio.json`)
 
