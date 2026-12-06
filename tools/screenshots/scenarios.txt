@@ -30,8 +30,8 @@ spawn_rain         | CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=rain
 forest_night       | CARBON_DEBUG_SPAWN_BIOME=AncientForest CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear
 desert_night       | CARBON_DEBUG_SPAWN_BIOME=DuneDesert CARBON_DEBUG_START_HOUR=23    | CARBON_WEATHER=clear
 
-# --- macro view (zoomed out) ---
-macro_spawn        | CARBON_DEBUG_START_HOUR=11 | CARBON_MACRO_VIEW=1 CARBON_WEATHER=clear
+# --- macro view (zoomed out) over the overworld spawn (new characters otherwise start in Skyhaven, ADR-050) ---
+macro_spawn        | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_OFFSET=0,0 CARBON_DEBUG_START_HOUR=11 | CARBON_MACRO_VIEW=1 CARBON_WEATHER=clear
 
 # --- wading: standing and walking through shallow water, day and night ---
 wading_walk        | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11 | CARBON_AUTO_WALK=1,0.3 CARBON_WEATHER=clear

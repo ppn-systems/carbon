@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Offline macro preview of the procedural overworld (biome map, POIs, area shares). Dev-only: never referenced by server, desktop or engine projects. -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>Carbon.WorldgenPreview</RootNamespace>
+        <AssemblyName>Carbon.WorldgenPreview</AssemblyName>
+        <IsAotCompatible>false</IsAotCompatible>
+        <IsTrimmable>false</IsTrimmable>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\engine\Carbon.Maps\Carbon.Maps.csproj" />
+    </ItemGroup>
+</Project>
