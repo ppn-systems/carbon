@@ -124,6 +124,12 @@ public sealed class CompiledVectorRig
     /// </summary>
     public float TorsoWidthScale { get; init; } = 1f;
 
+    /// <summary>Gets the Cape bone spring (<c>secondary.cape</c>; disabled when unset, ADR-062).</summary>
+    public SecondaryMotionConfig CapeSpring { get; init; }
+
+    /// <summary>Gets the Tail bone spring (<c>secondary.tail</c>; disabled when unset, ADR-062).</summary>
+    public SecondaryMotionConfig TailSpring { get; init; }
+
     /// <summary>Gets the rig-local anchors for night eye-glow and the elite crown.</summary>
     public RigMarkers Markers { get; init; } = RigMarkers.Empty;
 

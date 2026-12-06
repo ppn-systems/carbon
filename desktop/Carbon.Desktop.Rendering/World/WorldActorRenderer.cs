@@ -164,6 +164,10 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             (clip, eval, runLean) = (stride.Clip, stride.Time, stride.RunLean);
         }
 
+        RigPoseLayers secondary = hasRig && rig is not null
+            ? _animStates.StepSecondary(LocalActorTrackKey, rig, ForwardSpeed(velocity, facing), animTime)
+            : default;
+
         if (art is not null && hasRig && rig is not null)
         {
             Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -216,6 +220,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 {
                     RunLean = runLean,
                     HurtWeight = downed ? 0f : HurtLayerWeight(world.LocalHitFlashTimer, 1f),
+                    CapeRadians = secondary.CapeRadians,
+                    TailRadians = secondary.TailRadians,
                 });
             if (!downed && restClip is null)
             {
@@ -458,6 +464,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     hurtSquash = hurtScale;
                 }
 
+                RigPoseLayers remoteSecondary = _animStates.StepSecondary(remote.NetworkId, rig, remoteDead ? 0f : ForwardSpeed(remote.Velocity, facing), animTime);
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
@@ -479,7 +486,13 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     jumpPose: jumpPose,
                     opacity: spawnOpacity,
                     extraStretch: hurtSquash,
-                    layers: _animStates.Update(remote.NetworkId, rig, clip, eval, norm, animTime) with { RunLean = remoteRunLean, HurtWeight = hurtWeight });
+                    layers: _animStates.Update(remote.NetworkId, rig, clip, eval, norm, animTime) with
+                    {
+                        RunLean = remoteRunLean,
+                        HurtWeight = hurtWeight,
+                        CapeRadians = remoteSecondary.CapeRadians,
+                        TailRadians = remoteSecondary.TailRadians,
+                    });
                 if (remoteAction.IsActive)
                 {
                     WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
@@ -496,6 +509,10 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
 
         batch.FillCircle(remote.Position + jumpOffset, r, new ColorRgba(250, 204, 21, 255));
     }
+
+    // Speed along the screen-horizontal facing: the rigs draw side views mirrored, so the spring lag follows the facing
+    // side, and backing off (kiting) swings the cape the other way.
+    private static float ForwardSpeed(Vector2 velocity, Vector2 facing) => facing.X < 0f ? -velocity.X : velocity.X;
 
     // Additive hurt layer weight from a hit flash timer that counts down from MonsterHurtPose.HitWindowSeconds.
     private static float HurtLayerWeight(float hitFlashRemaining, float amplitude) =>

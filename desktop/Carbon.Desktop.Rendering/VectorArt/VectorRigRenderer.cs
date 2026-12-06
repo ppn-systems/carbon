@@ -101,6 +101,9 @@ public static class VectorRigRenderer
             CompiledVectorRig.ApplyAdditive(bones, hurt, layers.HurtWeight);
         }
 
+        bones[(int)VectorBoneId.Cape].RotRad += layers.CapeRadians;
+        bones[(int)VectorBoneId.Tail].RotRad += layers.TailRadians;
+
         // A fast rig without a run clip leans into the motion about its feet (side views; mirrored rigs lean west).
         float lean = isSide && layers.RunLean > 0f ? layers.RunLean * MaxRunLeanRadians * (mirrorX ? 1f : -1f) : 0f;
         if (tilt + lean != 0f)

@@ -9,6 +9,7 @@ using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
@@ -85,6 +86,64 @@ internal static class AnimationStateFilmstrip
         RenderTransitions(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_transitions.bmp"));
         RenderLocomotion(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_locomotion.bmp"));
         RenderWalkCycles(window, geom, sprites, font, art, ortho, outputDir);
+        RenderSecondary(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_secondary.bmp"));
+    }
+
+    // (rig id or 0 for the hero, springs on, label): walk, then stop at StopTime.
+    private static readonly (ushort RigId, bool Springs, string Label)[] s_secondaryRows =
+    [
+        (0, false, "Hero, no spring"),
+        (0, true, "Hero, cape spring"),
+        (WorldActorCatalog.FrostWolf, false, "Wolf, no spring"),
+        (WorldActorCatalog.FrostWolf, true, "Wolf, tail spring"),
+        (WorldActorCatalog.AshWraith, false, "Wraith, no spring"),
+        (WorldActorCatalog.AshWraith, true, "Wraith, robe spring"),
+    ];
+
+    private const float StopTime = 0.5f;
+
+    private static float SecondaryAge(int col) => 0.3f + (col * 0.06f);
+
+    private static void RenderSecondary(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
+    {
+        BeginPage(window, geom, ortho, s_secondaryRows.Length);
+        for (int row = 0; row < s_secondaryRows.Length; row++)
+        {
+            (ushort rigId, bool springs, _) = s_secondaryRows[row];
+            if (!TryRig(art, rigId, out CompiledVectorRig? rig) || !rig.TryGetAnimation("walk", out CompiledVectorAnimation? walk))
+            {
+                continue;
+            }
+
+            float speed = ActorAnimStateTracker.StrideOf(walk, rig) / walk.Duration;
+            ActorAnimStateTracker tracker = new();
+            int col = 0;
+            int steps = (int)MathF.Ceiling(SecondaryAge(Columns - 1) / FrameDt);
+            for (int frame = 0; frame <= steps && col < Columns; frame++)
+            {
+                float t = frame * FrameDt;
+                Vector2 velocity = t < StopTime ? new Vector2(speed, 0f) : Vector2.Zero;
+                LocomotionSample stride = tracker.Locomote(1UL, rig, velocity, t);
+                RigPoseLayers spring = tracker.StepSecondary(1UL, rig, velocity.X, t);
+                if (t + (FrameDt * 0.5f) < SecondaryAge(col))
+                {
+                    continue;
+                }
+
+                bool moving = t < StopTime;
+                Vector2 foot = CellFoot(row, col);
+                geom.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
+                // The hero wears the iron chestplate, whose cape hangs from the Cape bone.
+                VisualEquipmentLoadout gear = rigId == 0 ? new VisualEquipmentLoadout(0, HeroBodySheet.IronChestplate, 0, 0, 0, 0) : default;
+                VectorRigRenderer.DrawEntityRig(geom, rig, foot, Direction8.East, moving ? stride.Clip : "idle", moving ? stride.Time : t, isNormalized: false,
+                    targetHeightOverride: RigHeight, equipment: gear, art: art, layers: springs ? spring : default);
+                col++;
+            }
+        }
+
+        geom.End();
+        DrawLabels(window, sprites, font, ortho, "SECONDARY MOTION: WALK, STOP AT 500 MS", s_secondaryRows.Length, row => s_secondaryRows[row].Label,
+            col => string.Create(CultureInfo.InvariantCulture, $"{SecondaryAge(col) * 1000f:0} ms"), path);
     }
 
     private const int WalkRowsPerPage = 14;

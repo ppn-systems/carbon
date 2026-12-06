@@ -3,6 +3,7 @@
   "id": "shade_panther",
   "designHeight": 27.0,
   "worldHeight": 32.0,
+  "secondary": { "tail": { "stiffness": 120, "damping": 12, "velocityGain": 0.0016 } },
   "headTopOffset": 25.0,
   "accentColor": "#A78BFA",
   "bonePivots": {

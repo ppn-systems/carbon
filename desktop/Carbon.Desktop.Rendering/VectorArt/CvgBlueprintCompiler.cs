@@ -74,11 +74,16 @@ internal static class CvgBlueprintCompiler
         {
             IsElite = isElite,
             Markers = CompileMarkers(dto, accent),
+            CapeSpring = CompileSpring(dto.Secondary?.Cape),
+            TailSpring = CompileSpring(dto.Secondary?.Tail),
             TorsoWidthScale = dto.TorsoWidthScale is > 0.5f and <= 1.5f
                 ? dto.TorsoWidthScale
                 : throw new InvalidDataException($"Rig '{dto.Id}' torsoWidthScale must be in (0.5, 1.5] in {filePath}"),
         };
     }
+
+    private static SecondaryMotionConfig CompileSpring(CvgSpringDto? dto) =>
+        dto is null ? default : new SecondaryMotionConfig(MathF.Max(0f, dto.Stiffness), MathF.Max(0f, dto.Damping), dto.VelocityGain);
 
     public static CompiledItemVectorArt CompileItem(string filePath)
     {

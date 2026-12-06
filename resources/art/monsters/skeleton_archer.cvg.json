@@ -3,6 +3,7 @@
   "id": "skeleton_archer",
   "designHeight": 32.0,
   "worldHeight": 33.0,
+  "secondary": { "cape": { "stiffness": 140, "damping": 14, "velocityGain": -0.0011 } },
   "headTopOffset": 29.0,
   "accentColor": "#CBD5E1",
   "bonePivots": {

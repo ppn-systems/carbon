@@ -3,6 +3,7 @@
   "id": "human_female",
   "designHeight": 34.0,
   "worldHeight": 35.0,
+  "secondary": { "cape": { "stiffness": 140, "damping": 14, "velocityGain": -0.0011 } },
   "headTopOffset": 31.0,
   "accentColor": "#38BDF8",
   "weaponGrip": {

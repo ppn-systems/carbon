@@ -3,6 +3,7 @@
   "id": "cinder_salamander",
   "designHeight": 22.0,
   "worldHeight": 28.0,
+  "secondary": { "tail": { "stiffness": 120, "damping": 12, "velocityGain": 0.0016 } },
   "headTopOffset": 18.0,
   "accentColor": "#F97316",
   "bonePivots": {

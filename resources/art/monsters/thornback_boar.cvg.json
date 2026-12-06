@@ -3,6 +3,7 @@
   "id": "thornback_boar",
   "designHeight": 26.0,
   "worldHeight": 30.0,
+  "secondary": { "tail": { "stiffness": 120, "damping": 12, "velocityGain": 0.0016 } },
   "headTopOffset": 25.0,
   "accentColor": "#84CC16",
   "bonePivots": {

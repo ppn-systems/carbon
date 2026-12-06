@@ -29,4 +29,7 @@ internal sealed class CvgEntityRigDto
     public float TorsoWidthScale { get; set; } = 1f;
 
     public CvgRigMarkersDto? Markers { get; set; }
+
+    /// <summary>Optional springs on the Cape and Tail bones (ADR-062).</summary>
+    public CvgSecondaryDto? Secondary { get; set; }
 }

@@ -240,4 +240,64 @@ public sealed class AnimationLayeringTests
     [InlineData(0.18f, 0f)]
     public void Weight_HitAge_RisesToThePeakThenDecays(float hitAge, float expected) =>
         MonsterHurtPose.Weight(hitAge).Should().BeApproximately(expected, 1e-5f);
+
+    private static readonly SecondaryMotionConfig s_spring = new(140f, 14f, 0.001f);
+
+    [Fact]
+    public void Step_LongEnough_ConvergesToTheTarget()
+    {
+        SecondaryMotion.SpringState state = default;
+        for (int i = 0; i < 300; i++)
+        {
+            SecondaryMotion.Step(ref state, in s_spring, 0.3f, 1f / 60f);
+        }
+
+        state.Angle.Should().BeApproximately(0.3f, 1e-3f);
+    }
+
+    [Fact]
+    public void Step_SplitFrames_MatchOneWholeFrame()
+    {
+        SecondaryMotion.SpringState whole = default;
+        SecondaryMotion.SpringState split = default;
+        SecondaryMotion.Step(ref whole, in s_spring, 0.3f, 0.05f);
+        for (int i = 0; i < 5; i++)
+        {
+            SecondaryMotion.Step(ref split, in s_spring, 0.3f, 0.01f);
+        }
+
+        split.Angle.Should().BeApproximately(whole.Angle, 1e-4f, "fixed sub-steps make the spring frame-rate independent");
+        split.Velocity.Should().BeApproximately(whole.Velocity, 1e-3f);
+    }
+
+    [Fact]
+    public void Step_TargetDropsToZero_OvershootsBeforeSettling()
+    {
+        SecondaryMotion.SpringState state = new() { Angle = 0.3f };
+        float lowest = float.MaxValue;
+        for (int i = 0; i < 120; i++)
+        {
+            SecondaryMotion.Step(ref state, in s_spring, 0f, 1f / 60f);
+            lowest = MathF.Min(lowest, state.Angle);
+        }
+
+        lowest.Should().BeLessThan(0f, "an under-damped spring follows through past rest when the actor stops");
+    }
+
+    [Fact]
+    public void StepSecondary_FirstSample_StartsAtRestOnTheTarget()
+    {
+        CompiledVectorRig rig = new("test", "Test", string.Empty, 1, new ColorRgba(255, 255, 255, 255), 34f, 34f, 30f,
+            Vector2.Zero, Vector2.Zero, Vector2.Zero, new Vector2[Bones], [], new Dictionary<string, CompiledVectorAnimation>())
+        {
+            CapeSpring = s_spring,
+        };
+        ActorAnimStateTracker tracker = new();
+
+        RigPoseLayers first = tracker.StepSecondary(1UL, rig, 200f, 0f);
+
+        first.CapeRadians.Should().BeApproximately(SecondaryMotion.Target(in s_spring, 200f), 1e-6f, "a newly seen actor does not swing");
+        first.TailRadians.Should().Be(0f, "the rig has no tail spring");
+        tracker.StepSecondary(2UL, Rig(("idle", ConstantClip(0f, true))), 200f, 0f).CapeRadians.Should().Be(0f, "rigs opt in");
+    }
 }
