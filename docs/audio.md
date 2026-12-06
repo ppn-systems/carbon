@@ -63,7 +63,19 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 5. Play it with `GameAudio.Play("cue_id")` (non-positional) or `PlayAt("cue_id", worldPosition)`.
 6. Run `Carbon.Graphics.Audio.Tests`. It checks that every file exists, decodes, is mono where required, and has a CC0 attribution entry. Run `AudioSettingsAndDirectorTests` too: it checks that every id the client can request is in the catalog.
 
-To regenerate the shipped set from the original packs, run `tools/audio/build_audio_assets.py`; its header has the download links.
+To regenerate the shipped set from the original packs, run `tools/audio/build_audio_assets.py` (its header has the download links), then run the mastering pass below.
+
+## Mastering
+
+`tools/audio/master_audio.py` processes the shipped `.ogg` files in place. It needs numpy, scipy and ffmpeg with libvorbis. It tags each file it writes with `CARBON_MASTERED=1` and skips tagged files, so a second run changes nothing. A new or regenerated file is untagged and gets mastered on the next run. `--force` re-masters everything.
+
+| Kind | Processing | Target |
+| :--- | :--- | :--- |
+| Music loops | 20 Hz high-pass, trailing silence trimmed, 150 ms equal-power seam crossfade, gain and a look-ahead limiter | −18 LUFS (combat and boss −17), true peak ≤ −1.5 dBTP |
+| Ambience and SFX loops | DC removal, EQ applied circularly so the seam stays continuous | −21 LUFS for beds and rain, −22 for the furnace, −24 for the campfire; peak ≤ −3 dBTP |
+| One-shot SFX | DC removal, category EQ (low-pass on noisy steps, swings, eating and projectiles; a 3.5 kHz dip on shrill chimes), 1 ms fade-in, 8 ms fade-out | Loudest 100 ms window per category (−11 to −15 dBFS, at most +6 dB boost), true peak ≤ −3 dBTP |
+
+The category tables are at the top of the script. `tools/audio/measure_audio.py [audio root] [out.csv]` writes the per-file numbers: loudness, peaks, clipped samples, DC, band energy, edge levels and loop seams. `ShippedAudioLevelTests` fails if any shipped file decodes to full scale.
 
 ## Runtime libraries
 
