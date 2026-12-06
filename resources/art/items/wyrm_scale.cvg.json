@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "itemId": 340,
+  "id": "wyrm_scale",
+  "displayName": "Wyrm Scale",
+  "tier": 4,
+  "categoryLabel": "Monster Drop",
+  "accentColor": "#C3EA0C",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -9.4
+        ],
+        [
+          6.8,
+          -5.4
+        ],
+        [
+          8.4,
+          1.4
+        ],
+        [
+          5.0,
+          7.4
+        ],
+        [
+          0.0,
+          9.4
+        ],
+        [
+          -5.0,
+          7.4
+        ],
+        [
+          -8.4,
+          1.4
+        ],
+        [
+          -6.8,
+          -5.4
+        ]
+      ],
+      "color": "#C3EA0C",
+      "outlineColor": "#1D0F2A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -7.6
+        ],
+        [
+          -5.4,
+          -4.4
+        ],
+        [
+          -6.6,
+          1.2
+        ],
+        [
+          -1.6,
+          -1.2
+        ]
+      ],
+      "color": "#CEFD74"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          6.6,
+          1.6
+        ],
+        [
+          3.8,
+          6.4
+        ],
+        [
+          0.0,
+          7.8
+        ],
+        [
+          2.6,
+          2.4
+        ]
+      ],
+      "color": "#8F9A12"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.8,
+          -6.0
+        ],
+        [
+          0.8,
+          -6.0
+        ],
+        [
+          1.4,
+          6.4
+        ],
+        [
+          -1.4,
+          6.4
+        ]
+      ],
+      "color": "#585A31"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -5.0,
+      "x2": 0.0,
+      "y2": 5.4,
+      "thickness": 0.6,
+      "color": "#82FD47"
+    }
+  ]
+}

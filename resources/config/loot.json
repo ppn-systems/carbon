@@ -1813,6 +1813,300 @@
           "minLevel": 1
         }
       ]
+    },
+    {
+      "id": "tide_reaver",
+      "theme": "beast",
+      "kind": "monster",
+      "minLevel": 4,
+      "maxLevel": 24,
+      "goldBase": 2,
+      "diamondBasePpm": 6,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [],
+      "entries": [
+        {
+          "item": "reaver_shell",
+          "weight": 35,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "leather",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
+          "minLevel": 8
+        },
+        {
+          "item": "raw_meat",
+          "weight": 15,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "minLevel": 15
+        }
+      ]
+    },
+    {
+      "id": "plains_stalker_hound",
+      "theme": "beast",
+      "kind": "monster",
+      "minLevel": 2,
+      "maxLevel": 20,
+      "goldBase": 2,
+      "diamondBasePpm": 6,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [],
+      "entries": [
+        {
+          "item": "hound_fang",
+          "weight": 30,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "beast_pelt",
+          "weight": 28,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "raw_meat",
+          "weight": 25,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        }
+      ]
+    },
+    {
+      "id": "gnoll_raider",
+      "theme": "beast",
+      "kind": "monster",
+      "minLevel": 10,
+      "maxLevel": 42,
+      "goldBase": 2,
+      "diamondBasePpm": 8,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [],
+      "entries": [
+        {
+          "item": "gnoll_hide",
+          "weight": 34,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "beast_pelt",
+          "weight": 18,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "raw_meat",
+          "weight": 16,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 6,
+          "min": 1,
+          "max": 1,
+          "minLevel": 10
+        },
+        {
+          "item": "rough_gem",
+          "weight": 2,
+          "min": 1,
+          "max": 1,
+          "minLevel": 20
+        }
+      ]
+    },
+    {
+      "id": "dust_djinn",
+      "theme": "demon",
+      "kind": "monster",
+      "minLevel": 30,
+      "maxLevel": 70,
+      "goldBase": 3,
+      "diamondBasePpm": 10,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [],
+      "entries": [
+        {
+          "item": "djinn_ember",
+          "weight": 30,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "arcane_dust",
+          "weight": 24,
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
+        },
+        {
+          "item": "ember_shard",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
+          "minLevel": 35
+        },
+        {
+          "item": "rough_gem",
+          "weight": 3,
+          "min": 1,
+          "max": 1,
+          "minLevel": 30
+        }
+      ]
+    },
+    {
+      "id": "sand_wyrm",
+      "theme": "beast",
+      "kind": "monster",
+      "minLevel": 35,
+      "maxLevel": 75,
+      "goldBase": 3,
+      "diamondBasePpm": 10,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [],
+      "entries": [
+        {
+          "item": "wyrm_scale",
+          "weight": 30,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "chitin_plate",
+          "weight": 20,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "raw_meat",
+          "weight": 18,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 3,
+          "min": 1,
+          "max": 1,
+          "minLevel": 35
+        }
+      ]
+    },
+    {
+      "id": "tundra_yeti",
+      "theme": "beast",
+      "kind": "monster",
+      "minLevel": 25,
+      "maxLevel": 60,
+      "goldBase": 2,
+      "diamondBasePpm": 8,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [],
+      "entries": [
+        {
+          "item": "yeti_fur",
+          "weight": 32,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "beast_pelt",
+          "weight": 20,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "raw_meat",
+          "weight": 22,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 2,
+          "min": 1,
+          "max": 1,
+          "minLevel": 30
+        }
+      ]
+    },
+    {
+      "id": "reef_siren",
+      "theme": "water",
+      "kind": "monster",
+      "minLevel": 15,
+      "maxLevel": 100,
+      "goldBase": 2,
+      "diamondBasePpm": 8,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [],
+      "entries": [
+        {
+          "item": "siren_scale",
+          "weight": 30,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "ectoplasm",
+          "weight": 18,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "slime_gel",
+          "weight": 16,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 2,
+          "min": 1,
+          "max": 1,
+          "minLevel": 25
+        }
+      ]
     }
   ]
 }

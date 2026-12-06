@@ -113,6 +113,16 @@
       "biome": "BeachSand",
       "entries": [
         {
+          "monster": "tide_reaver",
+          "weight": 45,
+          "nightWeight": 55
+        },
+        {
+          "monster": "sand_crawler_hatchling",
+          "weight": 50,
+          "nightWeight": 35
+        },
+        {
           "monster": "wild_slime",
           "weight": 80
         },
@@ -131,6 +141,11 @@
     {
       "biome": "LushPlains",
       "entries": [
+        {
+          "monster": "plains_stalker_hound",
+          "weight": 50,
+          "nightWeight": 60
+        },
         {
           "monster": "thornback_boar",
           "weight": 75,
@@ -200,6 +215,21 @@
     {
       "biome": "Savanna",
       "entries": [
+        {
+          "monster": "gnoll_raider",
+          "weight": 50,
+          "nightWeight": 55
+        },
+        {
+          "monster": "gnoll_trapper",
+          "weight": 30,
+          "nightWeight": 35
+        },
+        {
+          "monster": "plains_stalker_hound",
+          "weight": 20,
+          "nightWeight": 25
+        },
         {
           "monster": "thornback_boar",
           "weight": 70,
@@ -279,6 +309,21 @@
       "biome": "DuneDesert",
       "entries": [
         {
+          "monster": "dust_djinn",
+          "weight": 30,
+          "nightWeight": 40
+        },
+        {
+          "monster": "sand_wyrm",
+          "weight": 25,
+          "nightWeight": 30
+        },
+        {
+          "monster": "sand_crawler_hatchling",
+          "weight": 20,
+          "nightWeight": 15
+        },
+        {
           "monster": "dune_scorpion",
           "weight": 60,
           "nightWeight": 55
@@ -310,6 +355,11 @@
     {
       "biome": "RedMesa",
       "entries": [
+        {
+          "monster": "sand_wyrm",
+          "weight": 20,
+          "nightWeight": 25
+        },
         {
           "monster": "rock_golem",
           "weight": 25
@@ -348,6 +398,11 @@
       "biome": "FrozenTundra",
       "entries": [
         {
+          "monster": "tundra_yeti",
+          "weight": 40,
+          "nightWeight": 45
+        },
+        {
           "monster": "frost_wolf",
           "weight": 100
         },
@@ -369,6 +424,11 @@
     {
       "biome": "AlpinePeaks",
       "entries": [
+        {
+          "monster": "tundra_yeti",
+          "weight": 20,
+          "nightWeight": 25
+        },
         {
           "monster": "storm_harpy",
           "weight": 110,
@@ -445,6 +505,11 @@
       "tier": "Medium",
       "entries": [
         {
+          "monster": "reef_siren",
+          "weight": 25,
+          "nightWeight": 30
+        },
+        {
           "monster": "shore_crab",
           "weight": 20
         },
@@ -463,6 +528,11 @@
     {
       "tier": "Deep",
       "entries": [
+        {
+          "monster": "reef_siren",
+          "weight": 15,
+          "nightWeight": 20
+        },
         {
           "monster": "piranha_slime",
           "weight": 20

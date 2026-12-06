@@ -27,12 +27,12 @@
   "families": [
     {
       "id": "beast",
-      "monsters": ["frost_wolf", "thornback_boar", "shade_panther", "dune_scorpion", "shore_crab", "storm_harpy", "bloom_moth", "abyss_eel", "bog_lurker"]
+      "monsters": ["frost_wolf", "thornback_boar", "shade_panther", "dune_scorpion", "shore_crab", "storm_harpy", "bloom_moth", "abyss_eel", "bog_lurker", "tide_reaver", "sand_crawler_hatchling", "plains_stalker_hound", "gnoll_raider", "gnoll_trapper", "sand_wyrm", "tundra_yeti", "reef_siren"]
     },
     {"id": "undead", "monsters": ["ash_wraith", "skeleton_archer", "death_knight"]},
     {
       "id": "elemental",
-      "monsters": ["rock_golem", "glacial_titan", "cinder_salamander", "moss_warden", "wild_slime", "slime_king", "piranha_slime", "drift_jelly"]
+      "monsters": ["rock_golem", "glacial_titan", "cinder_salamander", "moss_warden", "wild_slime", "slime_king", "piranha_slime", "drift_jelly", "dust_djinn"]
     }
   ],
   "enchants": [

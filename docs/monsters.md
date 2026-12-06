@@ -38,6 +38,15 @@ Server-authoritative, data-driven creatures (`engine/Carbon.Creatures`, `engine/
 | `bloom_moth` | 123 | Caster (retreat 70, L8–32) | Slowing spore cone + dust bolt; `moth_dust`, `silk_thread` |
 | `cinder_salamander` | 124 | Brawler (L42–85) | Burning flame cone + tail whip; `salamander_scale`, `cinder_gland`, `ember_shard` |
 | `storm_harpy` | 125 | Ranged kiter (retreat 100, L36–80) | Feather volley + dive leap; `storm_feather`, `harpy_talon` |
+| `tide_reaver` | 129 | Beach pack (L4-24) | Surrounding reaver pack, leap + wide cleave; `reaver_shell` |
+| `sand_crawler_hatchling` | 130 | Beach/desert swarm (L1-14) | Fast, fragile swarm pack; slime table |
+| `plains_stalker_hound` | 131 | Plains pack (L2-20) | Wolf-like pack, leap + bleeding bite, flees at 25% HP; `hound_fang` |
+| `gnoll_raider` | 132 | Savanna warband (L10-40) | Melee pack with leap; `gnoll_hide` |
+| `gnoll_trapper` | 133 | Savanna kiter (L12-42) | Same pack, slowing 3-bolt volley, keeps range; gnoll table |
+| `dust_djinn` | 134 | Desert caster (L30-70) | Stunning sand cone + bolts, keeps range; `djinn_ember` |
+| `sand_wyrm` | 135 | Desert/mesa ambusher (L35-75) | Short aggro, long heavy leap; `wyrm_scale` |
+| `tundra_yeti` | 136 | Tundra brute (L25-60) | Slow tank, slowing ground slam; `yeti_fur` |
+| `reef_siren` | 137 | Medium-Deep water caster (L15-100) | Slowing song cone + bolts; `siren_scale` |
 | `elder_rootwarden` / `mire_matriarch` / `tempest_roc` | 126 / 127 / 128 | Boss brawlers (land lairs) | Forest, swamp/jungle and alpine world bosses (§2.1) |
 
 ### 2.1 World bosses (prompt #14)

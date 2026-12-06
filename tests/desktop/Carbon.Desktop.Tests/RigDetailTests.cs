@@ -29,6 +29,7 @@ public sealed class RigDetailTests
     // The biome signature rigs (archetypes 118-125, prompt #12) and the world boss rigs (126-128, prompt #14) were captured
     // when they were added. The round 4 animation pass (ADR-062: stride lengths, gaits, attack body mechanics, new clips)
     // re-captured Keyframes and Clips on purpose; bones and sizes are unchanged.
+    // The round 4 monsters (archetypes 129-137) borrow the clips of the rig they were drawn from (animationsFrom).
     private static readonly Dictionary<string, RigBaseline> s_baseline = new(StringComparer.Ordinal)
     {
         ["monsters/abyss_eel.cvg.json"] = new("root@0,0 tail@-4,-5 body@0,-6 head@6,-8 headgear@6,-13 aura@4.6,-19.4", "attack attack_leap idle walk", "22/26", "19F8C304EBAAA16A"),
@@ -59,6 +60,15 @@ public sealed class RigDetailTests
         ["monsters/tempest_roc.cvg.json"] = new("root@0,0 cape@0,-30 tail@0,-16 legLeft@-5,-14 legRight@5,-14 body@0,-25 armBack@-8,-33 armFront@8,-33 head@0,-40 headgear@0,-46 aura@0,-28", "attack attack_cast attack_leap attack_spell idle walk", "58/76", "CDCC7B9C5DA98F03"),
         ["monsters/thornback_boar.cvg.json"] = new("root@0,0 tail@-10.5,-13 legLeft@-6,-7 legRight@-4.5,-7 body@0,-11 armBack@5,-7 armFront@6.8,-7 head@7,-12 headgear@7,-17", "attack attack_leap idle walk", "26/30", "41E5780554A05256"),
         ["monsters/wild_slime.cvg.json"] = new("root@0,0 body@0,-1.5 head@0,-10 headgear@0,-17.5 aura@0,-10", "attack attack_leap idle walk", "24/25", "86751E798CE0D497"),
+        ["monsters/tide_reaver.cvg.json"] = new("root@0,0 tail@-10,-6 legLeft@-7,-4.5 legRight@-5,-4.5 body@0,-6.5 armBack@5,-4.5 armFront@7,-4.5 head@8,-7.5 headgear@8,-11", "<bog_lurker.cvg.json", "20/25.2", "-"),
+        ["monsters/sand_crawler_hatchling.cvg.json"] = new("root@0,0 legLeft@0,-4 body@0,-6 armBack@-8,-6 armFront@8,-6 head@0,-11 headgear@0,-18 aura@0,-8", "<shore_crab.cvg.json", "20/17.6", "-"),
+        ["monsters/plains_stalker_hound.cvg.json"] = new("root@0,0 tail@-8.8,-13 legLeft@-6.5,-10 legRight@5.5,-10 body@0,-13.5 armBack@-4.2,-10 armFront@4.2,-10 head@3,-17.5 headgear@3,-23", "<frost_wolf.cvg.json", "32/31.5", "-"),
+        ["monsters/gnoll_raider.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "<orc_warlord.cvg.json", "33/46", "-"),
+        ["monsters/gnoll_trapper.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "<orc_shaman.cvg.json", "33/33.2", "-"),
+        ["monsters/dust_djinn.cvg.json"] = new("root@0,0 cape@0,-20 body@0,-18 armBack@-8,-22 armFront@8,-22 head@0,-29 headgear@0,-33 aura@0,-16", "<ash_wraith.cvg.json", "38/44.1", "-"),
+        ["monsters/sand_wyrm.cvg.json"] = new("root@0,0 tail@-4,-5 body@0,-6 head@6,-8 headgear@6,-13 aura@4.6,-19.4", "<abyss_eel.cvg.json", "22/41.6", "-"),
+        ["monsters/tundra_yeti.cvg.json"] = new("root@0,0 legLeft@-4,-10 legRight@4,-10 body@0,-18 armBack@-8.5,-26 armFront@8.5,-26 head@0,-30 headgear@0,-35 aura@0,-19", "<moss_warden.cvg.json", "42/46", "-"),
+        ["monsters/reef_siren.cvg.json"] = new("root@0,0 tail@0,-12 body@0,-15 armBack@-1.5,-17 armFront@1.5,-17 head@0,-20 headgear@0,-23 aura@0,-15", "<bloom_moth.cvg.json", "31/30", "-"),
         ["characters/base_hero.cvg.json"] = new("root@0,0 cape@0,-21 legLeft@-3,-10.4 legRight@3,-10.4 body@0,-15 armBack@-6.2,-19.5 armFront@6.2,-19.5 head@0,-22.5 headgear@0,-28 aura@0,-24", "attack bow_shot cast chop dive downed hook idle jab mine overhead overhead_pick run sit slash slash_back slash_fore sleep staff_cast swim thrust walk", "34/35", "8B86C3DF7A3DDA8B"),
         ["characters/human_female.cvg.json"] = new("root@0,0 cape@0,-21 legLeft@-3,-10.4 legRight@3,-10.4 body@0,-15 armBack@-5.3,-19.5 armFront@5.3,-19.5 head@0,-22.5 headgear@0,-28 aura@0,-24", "<base_hero.cvg.json", "34/35", "-"),
     };
@@ -70,7 +80,7 @@ public sealed class RigDetailTests
     public void AllMonsterRigs_HaveAtLeast30Shapes()
     {
         string[] files = Directory.GetFiles(Path.Combine(s_artRoot.Value, "monsters"), "*.cvg.json");
-        files.Should().HaveCount(28, "every shipped monster rig is part of the detail pass");
+        files.Should().HaveCount(37, "every shipped monster rig is part of the detail pass");
 
         foreach (string file in files)
         {

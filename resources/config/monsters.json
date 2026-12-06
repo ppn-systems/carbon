@@ -773,6 +773,697 @@
         { "kind": "Projectile", "minRange": 40, "maxRange": 230, "windupTicks": 16, "activeTicks": 1, "recoveryTicks": 12, "cooldownTicks": 44, "projectileSpeed": 400, "projectileRadius": 3, "arcHeight": 10, "projectileVisual": 5 },
         { "kind": "Leap", "minRange": 60, "maxRange": 170, "windupTicks": 14, "travelTicks": 10, "activeTicks": 2, "recoveryTicks": 16, "cooldownTicks": 120, "damageMultiplier": 1.5, "areaRadius": 28, "visualVfxId": 16 }
       ]
+    },
+    {
+      "id": "tide_reaver",
+      "minLevel": 4,
+      "maxLevel": 24,
+      "archetypeId": 129,
+      "displayName": "Tide Reaver",
+      "visualArchetype": "tide_reaver",
+      "lootTableId": "tide_reaver",
+      "radius": 9,
+      "stats": {
+        "hp": 105,
+        "damage": 17,
+        "armor": 9,
+        "speed": 145
+      },
+      "aggroRange": 200,
+      "leashRange": 340,
+      "engageRange": 130,
+      "retreatRange": 0,
+      "patrolRadius": 80,
+      "behavior": {
+        "role": "Melee",
+        "surroundRadius": 18,
+        "pack": "reaver",
+        "assistRadius": 200,
+        "giveUpTicks": 220,
+        "nightAggroMultiplier": 1.3,
+        "nightLeashMultiplier": 1.15
+      },
+      "preferredBiomes": [
+        "BeachSand"
+      ],
+      "attacks": [
+        {
+          "requiredRank": 2,
+          "kind": "Leap",
+          "minRange": 45,
+          "maxRange": 125,
+          "windupTicks": 18,
+          "travelTicks": 10,
+          "activeTicks": 2,
+          "recoveryTicks": 16,
+          "cooldownTicks": 150,
+          "damageMultiplier": 1.8,
+          "areaRadius": 32,
+          "visualVfxId": 31
+        },
+        {
+          "kind": "Leap",
+          "minRange": 45,
+          "maxRange": 125,
+          "windupTicks": 14,
+          "travelTicks": 10,
+          "activeTicks": 2,
+          "recoveryTicks": 16,
+          "cooldownTicks": 85,
+          "damageMultiplier": 1.4,
+          "areaRadius": 24,
+          "visualVfxId": 31
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 24,
+          "windupTicks": 9,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 11,
+          "cooldownTicks": 30,
+          "areaRadius": 26,
+          "halfAngleDegrees": 70,
+          "lungeDistance": 8,
+          "damageMultiplier": 1.1
+        }
+      ]
+    },
+    {
+      "id": "sand_crawler_hatchling",
+      "minLevel": 1,
+      "maxLevel": 14,
+      "archetypeId": 130,
+      "displayName": "Sand Crawler Hatchling",
+      "visualArchetype": "sand_crawler_hatchling",
+      "lootTableId": "slime",
+      "radius": 6,
+      "stats": {
+        "hp": 60,
+        "damage": 9,
+        "armor": 2,
+        "speed": 165
+      },
+      "aggroRange": 190,
+      "leashRange": 320,
+      "engageRange": 100,
+      "retreatRange": 0,
+      "patrolRadius": 70,
+      "behavior": {
+        "role": "Melee",
+        "surroundRadius": 14,
+        "pack": "crawler",
+        "assistRadius": 220,
+        "giveUpTicks": 200,
+        "nightAggroMultiplier": 1.3,
+        "nightLeashMultiplier": 1.15
+      },
+      "preferredBiomes": [
+        "BeachSand",
+        "DuneDesert"
+      ],
+      "attacks": [
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 24,
+          "windupTicks": 7,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 11,
+          "cooldownTicks": 26,
+          "areaRadius": 20,
+          "halfAngleDegrees": 50,
+          "lungeDistance": 6
+        }
+      ]
+    },
+    {
+      "id": "plains_stalker_hound",
+      "minLevel": 2,
+      "maxLevel": 20,
+      "archetypeId": 131,
+      "displayName": "Plains Stalker Hound",
+      "visualArchetype": "plains_stalker_hound",
+      "lootTableId": "plains_stalker_hound",
+      "radius": 8,
+      "stats": {
+        "hp": 90,
+        "damage": 15,
+        "armor": 5,
+        "speed": 172
+      },
+      "aggroRange": 220,
+      "leashRange": 380,
+      "engageRange": 130,
+      "retreatRange": 0,
+      "patrolRadius": 96,
+      "behavior": {
+        "role": "Melee",
+        "surroundRadius": 18,
+        "pack": "hound",
+        "assistRadius": 260,
+        "fleeHealthFraction": 0.25,
+        "fleeTicks": 45,
+        "giveUpTicks": 210,
+        "nightAggroMultiplier": 1.4,
+        "nightLeashMultiplier": 1.25
+      },
+      "preferredBiomes": [
+        "LushPlains",
+        "Savanna"
+      ],
+      "attacks": [
+        {
+          "requiredRank": 2,
+          "kind": "Leap",
+          "minRange": 45,
+          "maxRange": 125,
+          "windupTicks": 18,
+          "travelTicks": 10,
+          "activeTicks": 2,
+          "recoveryTicks": 16,
+          "cooldownTicks": 150,
+          "damageMultiplier": 1.8,
+          "areaRadius": 30,
+          "visualVfxId": 31
+        },
+        {
+          "kind": "Leap",
+          "minRange": 45,
+          "maxRange": 125,
+          "windupTicks": 14,
+          "travelTicks": 10,
+          "activeTicks": 2,
+          "recoveryTicks": 16,
+          "cooldownTicks": 85,
+          "damageMultiplier": 1.35,
+          "areaRadius": 24,
+          "visualVfxId": 31
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 24,
+          "windupTicks": 9,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 11,
+          "cooldownTicks": 30,
+          "areaRadius": 24,
+          "halfAngleDegrees": 50,
+          "lungeDistance": 8,
+          "procEffectKey": "bleeding",
+          "procChance": 0.25
+        }
+      ]
+    },
+    {
+      "id": "gnoll_raider",
+      "minLevel": 10,
+      "maxLevel": 40,
+      "archetypeId": 132,
+      "displayName": "Gnoll Raider",
+      "visualArchetype": "gnoll_raider",
+      "lootTableId": "gnoll_raider",
+      "radius": 9,
+      "stats": {
+        "hp": 150,
+        "damage": 26,
+        "armor": 10,
+        "speed": 140
+      },
+      "aggroRange": 230,
+      "leashRange": 380,
+      "engageRange": 150,
+      "retreatRange": 0,
+      "patrolRadius": 90,
+      "behavior": {
+        "role": "Melee",
+        "surroundRadius": 20,
+        "pack": "gnoll",
+        "assistRadius": 240,
+        "giveUpTicks": 240,
+        "nightAggroMultiplier": 1.3,
+        "nightLeashMultiplier": 1.15
+      },
+      "preferredBiomes": [
+        "Savanna"
+      ],
+      "attacks": [
+        {
+          "requiredRank": 2,
+          "kind": "Leap",
+          "minRange": 45,
+          "maxRange": 125,
+          "windupTicks": 20,
+          "travelTicks": 10,
+          "activeTicks": 2,
+          "recoveryTicks": 16,
+          "cooldownTicks": 160,
+          "damageMultiplier": 1.85,
+          "areaRadius": 34,
+          "visualVfxId": 35
+        },
+        {
+          "kind": "Leap",
+          "minRange": 45,
+          "maxRange": 125,
+          "windupTicks": 16,
+          "travelTicks": 10,
+          "activeTicks": 2,
+          "recoveryTicks": 16,
+          "cooldownTicks": 100,
+          "damageMultiplier": 1.5,
+          "areaRadius": 24,
+          "visualVfxId": 31
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 24,
+          "windupTicks": 9,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 11,
+          "cooldownTicks": 30,
+          "areaRadius": 26,
+          "halfAngleDegrees": 60,
+          "lungeDistance": 8
+        }
+      ]
+    },
+    {
+      "id": "gnoll_trapper",
+      "minLevel": 12,
+      "maxLevel": 42,
+      "archetypeId": 133,
+      "displayName": "Gnoll Trapper",
+      "visualArchetype": "gnoll_trapper",
+      "lootTableId": "gnoll_raider",
+      "radius": 8,
+      "stats": {
+        "hp": 115,
+        "damage": 22,
+        "armor": 7,
+        "speed": 132
+      },
+      "aggroRange": 260,
+      "leashRange": 400,
+      "engageRange": 220,
+      "retreatRange": 100,
+      "patrolRadius": 80,
+      "behavior": {
+        "role": "Ranged",
+        "preferredRange": 160,
+        "rangeTolerance": 25,
+        "strafeSpeedFactor": 0.6,
+        "strafeSwitchTicks": 45,
+        "pack": "gnoll",
+        "assistRadius": 240,
+        "giveUpTicks": 240,
+        "nightAggroMultiplier": 1.3,
+        "nightLeashMultiplier": 1.2
+      },
+      "preferredBiomes": [
+        "Savanna"
+      ],
+      "attacks": [
+        {
+          "requiredRank": 2,
+          "kind": "Projectile",
+          "minRange": 40,
+          "maxRange": 200,
+          "windupTicks": 22,
+          "activeTicks": 1,
+          "recoveryTicks": 14,
+          "cooldownTicks": 150,
+          "projectileSpeed": 350,
+          "projectileRadius": 4,
+          "arcHeight": 10,
+          "projectileVisual": 6,
+          "projectileCount": 5,
+          "spreadDegrees": 40,
+          "damageMultiplier": 1.2,
+          "procEffectKey": "slowed"
+        },
+        {
+          "kind": "Projectile",
+          "minRange": 40,
+          "maxRange": 200,
+          "windupTicks": 18,
+          "activeTicks": 1,
+          "recoveryTicks": 14,
+          "cooldownTicks": 70,
+          "projectileSpeed": 350,
+          "projectileRadius": 4,
+          "arcHeight": 10,
+          "projectileVisual": 6,
+          "projectileCount": 3,
+          "spreadDegrees": 24,
+          "damageMultiplier": 0.8,
+          "procEffectKey": "slowed",
+          "procChance": 0.5
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 24,
+          "windupTicks": 9,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 11,
+          "cooldownTicks": 30,
+          "areaRadius": 24,
+          "halfAngleDegrees": 50,
+          "lungeDistance": 8,
+          "damageMultiplier": 0.7
+        }
+      ]
+    },
+    {
+      "id": "dust_djinn",
+      "minLevel": 30,
+      "maxLevel": 70,
+      "archetypeId": 134,
+      "displayName": "Dust Djinn",
+      "visualArchetype": "dust_djinn",
+      "lootTableId": "dust_djinn",
+      "radius": 10,
+      "stats": {
+        "hp": 210,
+        "damage": 40,
+        "armor": 12,
+        "speed": 120
+      },
+      "aggroRange": 260,
+      "leashRange": 400,
+      "engageRange": 220,
+      "retreatRange": 90,
+      "patrolRadius": 80,
+      "behavior": {
+        "role": "Caster",
+        "preferredRange": 150,
+        "rangeTolerance": 30,
+        "strafeSpeedFactor": 0.3,
+        "strafeSwitchTicks": 60,
+        "giveUpTicks": 240,
+        "nightAggroMultiplier": 1.3,
+        "nightLeashMultiplier": 1.2
+      },
+      "preferredBiomes": [
+        "DuneDesert"
+      ],
+      "attacks": [
+        {
+          "requiredRank": 2,
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 180,
+          "windupTicks": 30,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 16,
+          "cooldownTicks": 200,
+          "damageMultiplier": 1.9,
+          "areaRadius": 60,
+          "shape": "Circle",
+          "visualVfxId": 43,
+          "procEffectKey": "stunned"
+        },
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 110,
+          "windupTicks": 22,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 16,
+          "cooldownTicks": 110,
+          "damageMultiplier": 1.4,
+          "areaRadius": 110,
+          "shape": "Cone",
+          "visualVfxId": 36,
+          "halfAngleDegrees": 30,
+          "procEffectKey": "stunned",
+          "procChance": 0.3
+        },
+        {
+          "kind": "Projectile",
+          "minRange": 40,
+          "maxRange": 210,
+          "windupTicks": 18,
+          "activeTicks": 1,
+          "recoveryTicks": 14,
+          "cooldownTicks": 50,
+          "projectileSpeed": 350,
+          "projectileRadius": 4,
+          "arcHeight": 10,
+          "projectileVisual": 3
+        }
+      ]
+    },
+    {
+      "id": "sand_wyrm",
+      "minLevel": 35,
+      "maxLevel": 75,
+      "archetypeId": 135,
+      "displayName": "Sand Wyrm",
+      "visualArchetype": "sand_wyrm",
+      "lootTableId": "sand_wyrm",
+      "radius": 14,
+      "stats": {
+        "hp": 240,
+        "damage": 46,
+        "armor": 18,
+        "speed": 150
+      },
+      "aggroRange": 150,
+      "leashRange": 380,
+      "engageRange": 220,
+      "retreatRange": 0,
+      "patrolRadius": 40,
+      "behavior": {
+        "role": "Melee",
+        "surroundRadius": 22,
+        "giveUpTicks": 240,
+        "nightAggroMultiplier": 1.35,
+        "nightLeashMultiplier": 1.2
+      },
+      "preferredBiomes": [
+        "DuneDesert",
+        "RedMesa"
+      ],
+      "attacks": [
+        {
+          "requiredRank": 2,
+          "kind": "Leap",
+          "minRange": 60,
+          "maxRange": 220,
+          "windupTicks": 22,
+          "travelTicks": 12,
+          "activeTicks": 2,
+          "recoveryTicks": 16,
+          "cooldownTicks": 200,
+          "damageMultiplier": 1.9,
+          "areaRadius": 48,
+          "visualVfxId": 35,
+          "procEffectKey": "stunned"
+        },
+        {
+          "kind": "Leap",
+          "minRange": 60,
+          "maxRange": 220,
+          "windupTicks": 20,
+          "travelTicks": 12,
+          "activeTicks": 2,
+          "recoveryTicks": 16,
+          "cooldownTicks": 140,
+          "damageMultiplier": 1.8,
+          "areaRadius": 40,
+          "visualVfxId": 35
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 30,
+          "windupTicks": 9,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 11,
+          "cooldownTicks": 30,
+          "areaRadius": 30,
+          "halfAngleDegrees": 55,
+          "lungeDistance": 8,
+          "damageMultiplier": 1.1
+        }
+      ]
+    },
+    {
+      "id": "tundra_yeti",
+      "minLevel": 25,
+      "maxLevel": 60,
+      "archetypeId": 136,
+      "displayName": "Tundra Yeti",
+      "visualArchetype": "tundra_yeti",
+      "lootTableId": "tundra_yeti",
+      "radius": 12,
+      "stats": {
+        "hp": 220,
+        "damage": 40,
+        "armor": 16,
+        "speed": 118
+      },
+      "aggroRange": 210,
+      "leashRange": 360,
+      "engageRange": 140,
+      "retreatRange": 0,
+      "patrolRadius": 72,
+      "behavior": {
+        "role": "Melee",
+        "surroundRadius": 24,
+        "giveUpTicks": 300,
+        "threatSwitchMargin": 1.25,
+        "nightAggroMultiplier": 1.3,
+        "nightLeashMultiplier": 1.15
+      },
+      "preferredBiomes": [
+        "FrozenTundra",
+        "AlpinePeaks"
+      ],
+      "attacks": [
+        {
+          "requiredRank": 2,
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 80,
+          "windupTicks": 30,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 16,
+          "cooldownTicks": 220,
+          "damageMultiplier": 1.9,
+          "areaRadius": 64,
+          "shape": "Circle",
+          "visualVfxId": 17,
+          "procEffectKey": "stunned"
+        },
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 70,
+          "windupTicks": 26,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 16,
+          "cooldownTicks": 140,
+          "damageMultiplier": 1.5,
+          "areaRadius": 50,
+          "shape": "Circle",
+          "visualVfxId": 17,
+          "procEffectKey": "slowed"
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 30,
+          "windupTicks": 12,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 11,
+          "cooldownTicks": 30,
+          "areaRadius": 30,
+          "halfAngleDegrees": 55,
+          "lungeDistance": 8,
+          "damageMultiplier": 1.1
+        }
+      ]
+    },
+    {
+      "id": "reef_siren",
+      "minLevel": 15,
+      "maxLevel": 100,
+      "archetypeId": 137,
+      "displayName": "Reef Siren",
+      "visualArchetype": "reef_siren",
+      "lootTableId": "reef_siren",
+      "radius": 9,
+      "stats": {
+        "hp": 140,
+        "damage": 30,
+        "armor": 6,
+        "speed": 100
+      },
+      "aggroRange": 220,
+      "leashRange": 340,
+      "engageRange": 180,
+      "retreatRange": 60,
+      "patrolRadius": 80,
+      "habitat": {
+        "shallowest": "Medium",
+        "deepest": "Deep"
+      },
+      "behavior": {
+        "role": "Caster",
+        "preferredRange": 140,
+        "rangeTolerance": 26,
+        "strafeSpeedFactor": 0.3,
+        "strafeSwitchTicks": 60,
+        "giveUpTicks": 240,
+        "nightAggroMultiplier": 1.25,
+        "nightLeashMultiplier": 1.2
+      },
+      "preferredBiomes": [
+        "ShallowWater",
+        "DeepOcean"
+      ],
+      "attacks": [
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 120,
+          "windupTicks": 22,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 16,
+          "cooldownTicks": 110,
+          "damageMultiplier": 1.4,
+          "areaRadius": 120,
+          "shape": "Cone",
+          "visualVfxId": 37,
+          "halfAngleDegrees": 28,
+          "procEffectKey": "slowed",
+          "procChance": 0.5
+        },
+        {
+          "kind": "Projectile",
+          "minRange": 40,
+          "maxRange": 190,
+          "windupTicks": 18,
+          "activeTicks": 1,
+          "recoveryTicks": 14,
+          "cooldownTicks": 55,
+          "projectileSpeed": 350,
+          "projectileRadius": 4,
+          "arcHeight": 10,
+          "projectileVisual": 3
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 26,
+          "windupTicks": 9,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 11,
+          "cooldownTicks": 30,
+          "areaRadius": 26,
+          "halfAngleDegrees": 180,
+          "lungeDistance": 0,
+          "damageMultiplier": 0.8
+        }
+      ]
     }
   ]
 }
