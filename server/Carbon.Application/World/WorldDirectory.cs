@@ -62,7 +62,6 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
                 WorldId = template.WorldId,
                 WorldKind = template.WorldKind,
                 GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
                 TileSize = template.TileSize,
                 Frequency = template.Frequency,
             };

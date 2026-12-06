@@ -116,4 +116,44 @@ public sealed class WorldDirectoryTransferTests
             }
         }
     }
+
+    [Fact]
+    public async Task Constructor_FactoryOverridesTemplateSeed_WorldUsesFactorySeed()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon_world_seed_{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchemaMigrator(factory).MigrateAsync();
+
+            // Mirrors Program.cs: CARBON_WORLD_SEED replaces the overworld template seed.
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            {
+                WorldId = template.WorldId,
+                WorldKind = template.WorldKind,
+                GeneratorKind = template.GeneratorKind,
+                WorldSeed = template.WorldId == "overworld" ? 42UL : template.WorldSeed,
+                TileSize = template.TileSize,
+                Frequency = template.Frequency,
+                TickRate = 30,
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = new SqliteCharacterStore(factory),
+                OutboundSink = new NullOutboundSink(),
+                Logger = NullLogger.Instance,
+            });
+
+            directory.TryGetWorld("overworld", out AuthoritativeWorld? overworld).Should().BeTrue();
+            overworld!.WorldSeed.Should().Be(42UL);
+            directory.TryGetWorld("skyhaven", out AuthoritativeWorld? skyhaven).Should().BeTrue();
+            skyhaven!.WorldSeed.Should().Be(50501UL);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
 }
