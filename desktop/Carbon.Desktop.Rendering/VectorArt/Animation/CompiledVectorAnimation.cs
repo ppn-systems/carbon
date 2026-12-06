@@ -7,9 +7,12 @@ namespace Carbon.Desktop.Rendering.VectorArt.Animation;
 /// <summary>Pre-compiled bone animation clip.</summary>
 public sealed class CompiledVectorAnimation
 {
+    private readonly float[]? _wristKeys;
+
     /// <summary>Initializes a compiled animation track.</summary>
-    public CompiledVectorAnimation(float duration, bool loop, CompiledKeyframe[] keyframes, AttackPhaseMarks? phaseMarks = null, float? blendInSeconds = null, float strideLength = 0f)
+    public CompiledVectorAnimation(float duration, bool loop, CompiledKeyframe[] keyframes, AttackPhaseMarks? phaseMarks = null, float? blendInSeconds = null, float strideLength = 0f, float[]? wristKeys = null)
     {
+        _wristKeys = wristKeys;
         this.StrideLength = MathF.Max(0f, strideLength);
         this.BlendInSeconds = MathF.Max(0f, blendInSeconds ?? (loop ? DefaultLoopBlendInSeconds : DefaultOneShotBlendInSeconds));
         this.Duration = MathF.Max(0.05f, duration);
@@ -26,6 +29,9 @@ public sealed class CompiledVectorAnimation
 
     /// <summary>Seconds over which the previous clip's pose fades out when this clip starts (<c>blendIn</c>, ADR-062).</summary>
     public float BlendInSeconds { get; }
+
+    /// <summary>Held-item wrist angles at the attack keys (<c>wrist</c>, see <see cref="HeroAttackPose.WristDegrees"/>); empty when unset.</summary>
+    public ReadOnlySpan<float> WristKeys => _wristKeys;
 
     /// <summary>World units the actor travels per loop of this locomotion clip (<c>strideLength</c>; 0 = not set).</summary>
     public float StrideLength { get; }

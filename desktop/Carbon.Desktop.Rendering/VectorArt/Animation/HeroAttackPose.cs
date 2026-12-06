@@ -8,8 +8,8 @@ namespace Carbon.Desktop.Rendering.VectorArt.Animation;
 /// <summary>
 /// Hero attack clips and held-item wrist curves (<c>docs/art/combat-animation.md</c> §3.2–3.3). Each
 /// <see cref="HeroAttackStyle"/> has one <c>base_hero.cvg.json</c> clip whose keys sit on <see cref="HeroAttackTiming"/>
-/// boundaries: start, (apex), cock = contact, impact, follow-through = end of active, settle, end. The wrist curve uses
-/// the same keys, so the weapon stays locked to the hand through the swing.
+/// boundaries: start, (apex), cock = contact, impact, follow-through = end of active, settle, end. The clip's <c>wrist</c>
+/// array holds the held item's angle at the same keys, so the weapon stays locked to the hand through the swing.
 /// </summary>
 public static class HeroAttackPose
 {
@@ -22,12 +22,11 @@ public static class HeroAttackPose
     /// <summary>Share of the recovery at which the settle key sits.</summary>
     public const float SettleShareOfRecovery = 0.45f;
 
-    // Tip angle relative to the arm's direction, in degrees, at apex, cock, impact, follow-through and settle.
-    private static readonly float[] s_slashForehand = [-85f, -85f, -20f, -12f, -60f];
-    private static readonly float[] s_slashBackhand = [45f, 45f, 18f, -12f, -60f];
-    private static readonly float[] s_thrust = [-110f, -110f, -6f, -2f, -50f];
-    private static readonly float[] s_overhead = [-65f, -70f, 22f, 20f, -30f];
-    private static readonly float[] s_staff = [-5f, -3f, -18f, -20f, -60f];
+    /// <summary>Number of wrist keys a clip's <c>wrist</c> array holds: apex, cock, impact, follow-through and settle.</summary>
+    public const int WristKeyCount = 5;
+
+    /// <summary>Clip the pickaxe swings instead of the axe's <c>overhead</c> (same timing, a steeper, deeper strike).</summary>
+    public const string PickaxeClip = "overhead_pick";
 
     /// <summary>Gets the <c>base_hero.cvg.json</c> clip of <paramref name="style"/>.</summary>
     /// <param name="style">Attack style.</param>
@@ -45,16 +44,20 @@ public static class HeroAttackPose
         HeroAttackStyle.None or _ => null,
     };
 
+    /// <summary>
+    /// Gets the clip <paramref name="kind"/> plays in <paramref name="style"/>: the style's clip, except the pickaxe, which
+    /// swings <see cref="PickaxeClip"/> on the overhead timing.
+    /// </summary>
+    /// <param name="style">Attack style.</param>
+    /// <param name="kind">Action kind.</param>
+    /// <returns>Clip name, or <see langword="null"/> for <see cref="HeroAttackStyle.None"/>.</returns>
+    public static string? ClipName(HeroAttackStyle style, ActionAnimationKind kind) =>
+        style == HeroAttackStyle.Overhead && kind == ActionAnimationKind.PickaxeMine ? PickaxeClip : ClipName(style);
+
     /// <summary>Gets whether <paramref name="style"/> has an apex key held through the end of anticipation.</summary>
     /// <param name="style">Attack style.</param>
     /// <returns><see langword="true"/> for overhead, bow and staff.</returns>
     public static bool HasApex(HeroAttackStyle style) => style is HeroAttackStyle.Overhead or HeroAttackStyle.BowShot or HeroAttackStyle.StaffCast;
-
-    /// <summary>Gets whether the held item follows a wrist curve during <paramref name="style"/> (melee weapons, tools, staff).</summary>
-    /// <param name="style">Attack style.</param>
-    /// <returns><see langword="true"/> when <see cref="WristDegrees"/> drives the item.</returns>
-    public static bool HasWristCurve(HeroAttackStyle style) =>
-        style is HeroAttackStyle.SlashForehand or HeroAttackStyle.SlashBackhand or HeroAttackStyle.Thrust or HeroAttackStyle.Overhead or HeroAttackStyle.StaffCast;
 
     /// <summary>Gets the normalized time of the impact key (full extension), where a confirmed hit presents.</summary>
     /// <param name="timing">Attack timing.</param>
@@ -70,24 +73,17 @@ public static class HeroAttackPose
 
     /// <summary>
     /// Gets the held item's tip angle relative to the arm (degrees) and how much the attack pose owns the item (0 = the
-    /// rest pose, 1 = the swing) at <paramref name="progress"/>. Styles without a wrist curve (none, bow) return weight 0.
+    /// rest pose, 1 = the swing) at <paramref name="progress"/>. The curve is the clip's <c>wrist</c> array
+    /// (<see cref="WristKeyCount"/> angles); a clip without one (fists, bow) returns weight 0.
     /// </summary>
-    /// <param name="style">Attack style.</param>
+    /// <param name="style">Attack style (gives the key times).</param>
+    /// <param name="keys">The clip's wrist keys, or empty.</param>
     /// <param name="progress">Normalized clip time.</param>
     /// <param name="weight">Blend weight toward the swing pose.</param>
     /// <returns>Tip angle relative to the arm, in degrees.</returns>
-    public static float WristDegrees(HeroAttackStyle style, float progress, out float weight)
+    public static float WristDegrees(HeroAttackStyle style, ReadOnlySpan<float> keys, float progress, out float weight)
     {
-        float[]? keys = style switch
-        {
-            HeroAttackStyle.SlashForehand => s_slashForehand,
-            HeroAttackStyle.SlashBackhand => s_slashBackhand,
-            HeroAttackStyle.Thrust => s_thrust,
-            HeroAttackStyle.Overhead => s_overhead,
-            HeroAttackStyle.StaffCast => s_staff,
-            HeroAttackStyle.None or HeroAttackStyle.Jab or HeroAttackStyle.Hook or HeroAttackStyle.BowShot or _ => null,
-        };
-        if (keys is null)
+        if (style == HeroAttackStyle.None || keys.Length != WristKeyCount)
         {
             weight = 0f;
             return 0f;
