@@ -10,7 +10,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
@@ -380,7 +379,7 @@ internal sealed class TradeService : IWorldTradeService
     private void StageChanges(PlayerState state, ReadOnlySpan<ItemSlot> before)
     {
         _modified.Clear();
-        InventoryService.CollectModifiedSlots(before, state.Inventory.Slots, _modified);
+        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _modified);
         for (int i = 0; i < _modified.Count; i++)
         {
             _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, _modified[i].SlotIndex, _modified[i].Slot));

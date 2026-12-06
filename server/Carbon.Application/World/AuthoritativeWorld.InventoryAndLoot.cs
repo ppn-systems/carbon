@@ -456,7 +456,7 @@ public sealed partial class AuthoritativeWorld
                 {
                     state.Session = state.Session with { SelectedHarvestTier = newTier };
                 }
-                bool gearChanged = InventoryService.TouchesGear(_mutationSlotScratch, selected);
+                bool gearChanged = InventorySlotRules.TouchesGear(_mutationSlotScratch, selected);
                 bool statsChanged = gearChanged || command.Kind is InventorySlotCommandKind.Drop or InventorySlotCommandKind.Destroy;
 
                 if (statsChanged)

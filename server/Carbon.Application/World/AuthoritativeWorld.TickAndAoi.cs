@@ -125,7 +125,7 @@ public sealed partial class AuthoritativeWorld
 
                 if (state.PendingPickupLootId != 0UL)
                 {
-                    _ = _inventory.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
+                    _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
                     state.PendingPickupLootId = 0UL;
                 }
             }
@@ -244,7 +244,7 @@ public sealed partial class AuthoritativeWorld
                 // Auto-collect nearby stackable/bag ground loot within 32px after brief drop grace period.
                 if (!observer.IsDead)
                 {
-                    _inventory.CollectNearbyGroundLoot(observer, obsPos);
+                    _lootPickup.CollectNearbyGroundLoot(observer, obsPos);
                 }
 
                 this.QueueStatusEffectSyncLocked(observer);

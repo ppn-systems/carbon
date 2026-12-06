@@ -119,6 +119,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly PlayerRegistry _players = new();
     private readonly Dictionary<ulong, NpcActorMeta> _actorsByNetworkId = new();
     private readonly GroundLootService _groundLoot;
+    private readonly GroundLootPickup _lootPickup;
     private readonly ProjectileService _projectiles;
     private readonly MonsterCatalog _creatureCatalog;
     private readonly EnchantStrikeHooks _enchantHooks;
@@ -241,6 +242,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
             this.TickRate);
+        _lootPickup = new GroundLootPickup(
+            _simulation,
+            _groundLoot,
+            () => _itemRules,
+            () => _currentTick,
+            _outbound,
+            state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true));
         _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
             () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);

@@ -76,11 +76,11 @@ public sealed class DeathGoldDropTests
         ulong[] ids = h.GoldPileIds();
 
         h.Tick = DeathTick + ProtectionTicks - 1UL;
-        ids.Should().OnlyContain(id => !h.Inventory.TryPickup(h.Bystander, id, PickupRangeSq), "the dead player has priority during the window");
+        ids.Should().OnlyContain(id => !h.Pickup.TryPickup(h.Bystander, id, PickupRangeSq), "the dead player has priority during the window");
         h.Bystander.Wallet.Gold.Should().Be(0L);
 
         h.Tick = DeathTick + ProtectionTicks;
-        ids.Should().OnlyContain(id => h.Inventory.TryPickup(h.Bystander, id, PickupRangeSq), "after the window anyone may loot it, like monster coins");
+        ids.Should().OnlyContain(id => h.Pickup.TryPickup(h.Bystander, id, PickupRangeSq), "after the window anyone may loot it, like monster coins");
         h.Bystander.Wallet.Gold.Should().Be(dropped);
         h.Victim.Wallet.Gold.Should().Be(900L);
     }
@@ -94,7 +94,7 @@ public sealed class DeathGoldDropTests
         _ = h.Commerce.DropDeathGold(h.Victim, Vector2.Zero);
 
         h.Tick = DeathTick + 30UL;
-        h.GoldPileIds().Should().OnlyContain(id => h.Inventory.TryPickup(h.Victim, id, PickupRangeSq));
+        h.GoldPileIds().Should().OnlyContain(id => h.Pickup.TryPickup(h.Victim, id, PickupRangeSq));
 
         h.Victim.Wallet.Gold.Should().Be(1_000L, "the owner recovers exactly what they dropped");
     }
@@ -126,6 +126,7 @@ public sealed class DeathGoldDropTests
                 this.GroundLoot,
                 this.Outbound,
                 _ => { });
+            this.Pickup = new GroundLootPickup(this.Simulation, this.GroundLoot, () => economy.ItemRules, () => this.Tick, this.Outbound, _ => { });
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, () => economy, () => this.Tick, this.GroundLoot, this.Outbound);
             this.Victim = this.CreatePlayer(1UL, 900UL, "Victim");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
@@ -140,6 +141,8 @@ public sealed class DeathGoldDropTests
         public GroundLootService GroundLoot { get; }
 
         public InventoryService Inventory { get; }
+
+        public GroundLootPickup Pickup { get; }
 
         public EconomyService Commerce { get; }
 

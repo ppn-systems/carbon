@@ -83,7 +83,7 @@ public sealed class KillLootPickupTests
         (ulong goldId, GroundLootEntry gold) = h.SingleGoldPileWithId();
         h.Tick = KillTick + 30UL;
 
-        h.Inventory.TryPickup(h.Killer, goldId, PickupRangeSq).Should().BeTrue();
+        h.Pickup.TryPickup(h.Killer, goldId, PickupRangeSq).Should().BeTrue();
 
         h.Killer.Wallet.Gold.Should().Be(gold.CurrencyAmount);
         h.Outbound.Pending.WalletSyncs.Should().ContainSingle().Which.Should().Be(
@@ -100,13 +100,13 @@ public sealed class KillLootPickupTests
         (ulong goldId, GroundLootEntry gold) = h.SingleGoldPileWithId();
 
         h.Tick = KillTick + ProtectionTicks - 1UL;
-        h.Inventory.TryPickup(h.Bystander, goldId, PickupRangeSq).Should().BeFalse("the killer still owns the pile");
+        h.Pickup.TryPickup(h.Bystander, goldId, PickupRangeSq).Should().BeFalse("the killer still owns the pile");
         h.Bystander.Wallet.Gold.Should().Be(0L);
         h.Outbound.Pending.WalletSyncs.Should().BeEmpty();
         h.GroundLoot.TryGet(goldId, out _).Should().BeTrue();
 
         h.Tick = KillTick + ProtectionTicks;
-        h.Inventory.TryPickup(h.Bystander, goldId, PickupRangeSq).Should().BeTrue("protection is over, anyone may take it");
+        h.Pickup.TryPickup(h.Bystander, goldId, PickupRangeSq).Should().BeTrue("protection is over, anyone may take it");
         h.Bystander.Wallet.Gold.Should().Be(gold.CurrencyAmount);
         h.Killer.Wallet.Gold.Should().Be(0L);
     }
@@ -119,10 +119,10 @@ public sealed class KillLootPickupTests
         ulong itemId = h.Ids().First(id => h.GroundLoot.TryGet(id, out GroundLootEntry e) && !e.IsCurrency);
         h.Tick = KillTick + 30UL;
 
-        h.Inventory.TryPickup(h.Bystander, itemId, PickupRangeSq).Should().BeFalse();
+        h.Pickup.TryPickup(h.Bystander, itemId, PickupRangeSq).Should().BeFalse();
         h.Bystander.Inventory.Slots.ToArray().Should().OnlyContain(s => s.IsEmpty);
 
-        h.Inventory.TryPickup(h.Killer, itemId, PickupRangeSq).Should().BeTrue();
+        h.Pickup.TryPickup(h.Killer, itemId, PickupRangeSq).Should().BeTrue();
     }
 
     [Fact]
@@ -136,8 +136,8 @@ public sealed class KillLootPickupTests
         PlayerState reconnected = h.ReconnectKiller();
 
         reconnected.Session.PlayerNetworkId.Should().NotBe(h.Killer.Session.PlayerNetworkId, "a reconnect gets a new entity");
-        h.Inventory.TryPickup(h.Bystander, goldId, PickupRangeSq).Should().BeFalse("the reservation survives the owner's reconnect");
-        h.Inventory.TryPickup(reconnected, goldId, PickupRangeSq).Should().BeTrue("the reservation is keyed by character, not network id");
+        h.Pickup.TryPickup(h.Bystander, goldId, PickupRangeSq).Should().BeFalse("the reservation survives the owner's reconnect");
+        h.Pickup.TryPickup(reconnected, goldId, PickupRangeSq).Should().BeTrue("the reservation is keyed by character, not network id");
         reconnected.Wallet.Gold.Should().Be(gold.CurrencyAmount);
     }
 
@@ -166,10 +166,10 @@ public sealed class KillLootPickupTests
         (_, GroundLootEntry gold) = h.SingleGoldPileWithId();
         h.Tick = KillTick + 30UL;
 
-        h.Inventory.CollectNearbyGroundLoot(h.Bystander, Vector2.Zero);
+        h.Pickup.CollectNearbyGroundLoot(h.Bystander, Vector2.Zero);
         h.Bystander.Wallet.Gold.Should().Be(0L, "auto-collect follows the same ownership rule as a manual pickup");
 
-        h.Inventory.CollectNearbyGroundLoot(h.Killer, Vector2.Zero);
+        h.Pickup.CollectNearbyGroundLoot(h.Killer, Vector2.Zero);
         h.Killer.Wallet.Gold.Should().Be(gold.CurrencyAmount);
     }
 
@@ -277,6 +277,7 @@ public sealed class KillLootPickupTests
                 this.GroundLoot,
                 this.Outbound,
                 state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
+            this.Pickup = new GroundLootPickup(this.Simulation, this.GroundLoot, () => economy.ItemRules, () => this.Tick, this.Outbound, state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, () => economy, () => this.Tick, this.GroundLoot, this.Outbound);
             this.Killer = this.CreatePlayer(1UL, 900UL, "Killer");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
@@ -291,6 +292,8 @@ public sealed class KillLootPickupTests
         public GroundLootService GroundLoot { get; }
 
         public InventoryService Inventory { get; }
+
+        public GroundLootPickup Pickup { get; }
 
         public EconomyService Commerce { get; }
 

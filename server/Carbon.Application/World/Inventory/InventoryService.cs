@@ -18,10 +18,8 @@ using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Repair;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
 using Carbon.Primitives.Random;
-using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Inventory;
@@ -29,7 +27,8 @@ namespace Carbon.Application.World.Inventory;
 /// <summary>
 /// The inventory rules behind the player's inventory commands (audit SOLID-1, extracted from
 /// <see cref="AuthoritativeWorld"/>): crafting at a station, moving/equipping, enhancing at a forge, dropping, and
-/// ground-loot pickup, plus the station and harvest-tier lookups they need. Each mutation records the slots it changed
+/// plus the harvest-tier lookup; slot rules live in <see cref="InventorySlotRules"/>, station lookups in
+/// <see cref="CraftingVenueQuery"/> and loot pickup in <see cref="GroundLootPickup"/>. Each mutation records the slots it changed
 /// so the caller can replicate them; stats, experience, persistence and replies stay with the world. Called only under
 /// the world lock.
 /// </summary>
@@ -37,17 +36,13 @@ internal sealed class InventoryService
 {
     private readonly ushort _tickRate;
     private readonly WorldSimulation _simulation;
-    private readonly BuildingGrid _buildings;
-    private readonly float _tileSize;
     private readonly IGameplayEntropy _entropy;
     private readonly Func<ItemRules> _itemRules;
     private readonly Func<GameEconomy?> _economy;
     private readonly Func<ulong> _currentTick;
-    private readonly Func<Vector2, float, NpcCapabilities, bool> _hasNearbyNpc;
     private readonly GroundLootService _groundLoot;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _markInventoryDirty;
-    private readonly List<ulong> _pickupScratch = new(32);
     private ulong _enhancementAttempts;
     private ulong _enchantAttempts;
 
@@ -68,48 +63,18 @@ internal sealed class InventoryService
     {
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-        _buildings = buildings ?? throw new ArgumentNullException(nameof(buildings));
-        _tileSize = tileSize;
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
         _economy = economy ?? throw new ArgumentNullException(nameof(economy));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
-        _hasNearbyNpc = hasNearbyNpc ?? throw new ArgumentNullException(nameof(hasNearbyNpc));
+        this.Venues = new CraftingVenueQuery(buildings, tileSize, hasNearbyNpc);
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
     }
 
-    /// <summary>Appends every slot that differs between <paramref name="before"/> and <paramref name="after"/>.</summary>
-    public static void CollectModifiedSlots(
-        ReadOnlySpan<ItemSlot> before,
-        ReadOnlySpan<ItemSlot> after,
-        List<(ushort SlotIndex, ItemSlot Slot)> output)
-    {
-        ArgumentNullException.ThrowIfNull(output);
-        for (int i = 0; i < after.Length; i++)
-        {
-            if (before[i] != after[i])
-            {
-                output.Add(((ushort)i, after[i]));
-            }
-        }
-    }
-
-    /// <summary>Gets whether <paramref name="modified"/> touches an equipment slot or the held hotbar slot (stats and look change).</summary>
-    public static bool TouchesGear(List<(ushort SlotIndex, ItemSlot Slot)> modified, byte selectedHotbarSlot)
-    {
-        ArgumentNullException.ThrowIfNull(modified);
-        for (int i = 0; i < modified.Count; i++)
-        {
-            if (modified[i].SlotIndex >= PlayerInventoryLayout.BagLimit || modified[i].SlotIndex == selectedHotbarSlot)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    /// <summary>Gets the crafting, forge and repair stations in reach of a position.</summary>
+    public CraftingVenueQuery Venues { get; }
 
     /// <summary>Gets the harvest tier of the item in <paramref name="slotIndex"/> (0 for an empty slot, non-tool or an item above <paramref name="playerLevel"/>).</summary>
     public byte ResolveHarvestTier(InventoryContainer inventory, byte slotIndex, ushort playerLevel)
@@ -125,46 +90,6 @@ internal sealed class InventoryService
         }
 
         return 0;
-    }
-
-    /// <summary>
-    /// Checks whether <paramref name="station"/> can be used at <paramref name="worldPos"/>: hand recipes anywhere; forge at
-    /// an anvil or forge-artisan NPC; workbench at a built workbench; stove at a built stove or campfire; alchemy at a
-    /// shrine keeper; furnace recipes never (a placed furnace smelts them, ADR-053).
-    /// </summary>
-    public bool IsCraftingStationAvailable(CraftingStation station, Vector2 worldPos) => station switch
-    {
-        CraftingStation.None => true,
-        CraftingStation.Forge => this.IsNearForgeStation(worldPos),
-        CraftingStation.Workbench => this.IsNearStructure(worldPos, StructureType.Workbench, StructureType.Workbench),
-        CraftingStation.Stove => this.IsNearStructure(worldPos, StructureType.Stove, StructureType.Campfire),
-        CraftingStation.Alchemy => _hasNearbyNpc(worldPos, StationReach.NpcPx * StationReach.NpcPx, NpcCapabilities.Shrine),
-        CraftingStation.Furnace => false, // furnace recipes are never instant crafts: the furnace smelts them over time (ADR-053)
-        _ => false,
-    };
-
-    /// <summary>Gets whether a forge-artisan NPC or an intact forge anvil is within reach of <paramref name="worldPos"/>.</summary>
-    public bool IsNearForgeStation(Vector2 worldPos) =>
-        _hasNearbyNpc(worldPos, StationReach.NpcPx * StationReach.NpcPx, NpcCapabilities.ForgeArtisan) ||
-        this.IsNearStructure(worldPos, StructureType.ForgeAnvil, StructureType.ForgeAnvil);
-
-    /// <summary>
-    /// Gets the tier of the <paramref name="venue"/> in reach of <paramref name="worldPos"/> (ADR-028): a blacksmith
-    /// (forge-artisan NPC) for <see cref="RepairVenue.Blacksmith"/>; an intact forge anvil, else a workbench, for
-    /// <see cref="RepairVenue.Station"/>. Reach and tiers come from <c>repair.json → stations</c>. <c>0</c> when none is in reach.
-    /// </summary>
-    public int GetRepairStationTier(Vector2 worldPos, RepairVenue venue, RepairTable table)
-    {
-        ArgumentNullException.ThrowIfNull(table);
-        float reach = table.BlacksmithReach;
-        return venue switch
-        {
-            RepairVenue.Blacksmith => _hasNearbyNpc(worldPos, reach * reach, NpcCapabilities.ForgeArtisan) ? table.BlacksmithTier : 0,
-            RepairVenue.Station when this.IsNearStructure(worldPos, StructureType.ForgeAnvil, table.StationReachTiles) => table.ForgeAnvilTier,
-            RepairVenue.Station when this.IsNearStructure(worldPos, StructureType.Workbench, table.StationReachTiles) => table.WorkbenchTier,
-            RepairVenue.None or RepairVenue.Station or RepairVenue.Blacksmith => 0,
-            _ => 0,
-        };
     }
 
     /// <summary>
@@ -195,14 +120,14 @@ internal sealed class InventoryService
         before.CopyTo(beforeSnap);
 
         ulong tick = _currentTick();
-        int tier = this.GetRepairStationTier(playerPos, venue, table);
+        int tier = this.Venues.GetRepairStationTier(playerPos, venue, table);
         RepairAttempt attempt = RepairWorkshop.TryRepair(table, state.Wallet, state.Inventory, slotIndex, expectedItemId, steps, venue, tier, tick);
         if (!attempt.IsOk)
         {
             return attempt;
         }
 
-        CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
+        InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
         return attempt;
     }
 
@@ -226,7 +151,7 @@ internal sealed class InventoryService
 
         // recipes.json rules: the station must be nearby; character level gates both unlock and skill (no crafting
         // skills are tracked yet, so the character level stands in for the recipe's skill level).
-        if (!this.IsCraftingStationAvailable(recipe.Station, playerPos))
+        if (!this.Venues.IsCraftingStationAvailable(recipe.Station, playerPos))
         {
             return OpStatus.OutOfRange;
         }
@@ -260,7 +185,7 @@ internal sealed class InventoryService
             return firstFailure.Status;
         }
 
-        CollectModifiedSlots(beforeSnapshot, state.Inventory.Slots, modified);
+        InventorySlotRules.CollectModifiedSlots(beforeSnapshot, state.Inventory.Slots, modified);
         return OpStatus.Ok;
     }
 
@@ -285,104 +210,13 @@ internal sealed class InventoryService
 
         return command.Kind switch
         {
-            InventorySlotCommandKind.Move => this.Move(state, command.SlotA, command.SlotB, modified),
+            InventorySlotCommandKind.Move => InventorySlotRules.Move(_itemRules(), state.Inventory, command.SlotA, command.SlotB, state.Level, modified),
             InventorySlotCommandKind.Drop => this.Drop(state, command.SlotA, command.Quantity, playerPos, modified),
-            InventorySlotCommandKind.Split => this.Split(state, command.SlotA, command.SlotB, command.Quantity, modified),
-            InventorySlotCommandKind.Destroy => this.Destroy(state, command.SlotA, command.Quantity, modified),
-            InventorySlotCommandKind.Sort => this.Sort(state, modified),
+            InventorySlotCommandKind.Split => InventorySlotRules.Split(_itemRules(), state.Inventory, command.SlotA, command.SlotB, command.Quantity, modified),
+            InventorySlotCommandKind.Destroy => InventorySlotRules.Destroy(state.Inventory, command.SlotA, command.Quantity, modified),
+            InventorySlotCommandKind.Sort => InventorySlotRules.Sort(_itemRules(), state.Inventory, modified),
             _ => OpStatus.Invalid,
         };
-    }
-
-    /// <summary>Moves part of a bag stack into an empty bag slot or onto a matching stack with room (ADR-020).</summary>
-    public OpStatus Split(PlayerState state, ushort fromSlot, ushort toSlot, int quantity, List<(ushort SlotIndex, ItemSlot Slot)> modified)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(modified);
-        if (fromSlot >= state.Inventory.Capacity || toSlot >= state.Inventory.Capacity)
-        {
-            return OpStatus.Invalid;
-        }
-
-        if (state.Inventory.GetSlot(fromSlot).IsEmpty)
-        {
-            return OpStatus.NotFound;
-        }
-
-        modified.Clear();
-        if (!PlayerInventoryLayout.TrySplitStack(_itemRules(), state.Inventory, fromSlot, toSlot, quantity))
-        {
-            return OpStatus.Invalid;
-        }
-
-        modified.Add((fromSlot, state.Inventory.GetSlot(fromSlot)));
-        modified.Add((toSlot, state.Inventory.GetSlot(toSlot)));
-        return OpStatus.Ok;
-    }
-
-    /// <summary>Merges partial stacks and sorts the backpack (<c>9..35</c>); the hotbar and equipment are untouched (ADR-020).</summary>
-    public OpStatus Sort(PlayerState state, List<(ushort SlotIndex, ItemSlot Slot)> modified)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(modified);
-        modified.Clear();
-        ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
-        Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
-        before.CopyTo(beforeSnap);
-        if (InventorySorting.SortBackpack(_itemRules(), state.Inventory))
-        {
-            CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
-        }
-
-        return OpStatus.Ok;
-    }
-
-    /// <summary>Destroys all of a slot (or <paramref name="quantity"/> of it) permanently; nothing reaches the ground (ADR-020).</summary>
-    public OpStatus Destroy(PlayerState state, ushort slotIndex, int quantity, List<(ushort SlotIndex, ItemSlot Slot)> modified)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(modified);
-        if (slotIndex >= state.Inventory.Capacity)
-        {
-            return OpStatus.Invalid;
-        }
-
-        ItemSlot slot = state.Inventory.GetSlot(slotIndex);
-        if (slot.IsEmpty)
-        {
-            return OpStatus.NotFound;
-        }
-
-        int destroyQty = quantity <= 0 || quantity >= slot.Quantity ? slot.Quantity : quantity;
-        ItemSlot remainder = slot.Quantity > destroyQty ? slot with { Quantity = slot.Quantity - destroyQty } : ItemSlot.Empty;
-        state.Inventory.SetSlot(slotIndex, in remainder);
-        modified.Clear();
-        modified.Add((slotIndex, remainder));
-        return OpStatus.Ok;
-    }
-
-    /// <summary>Moves, swaps, merges or equips a slot, enforcing armor slot constraints.</summary>
-    public OpStatus Move(PlayerState state, ushort fromSlot, ushort toSlot, List<(ushort SlotIndex, ItemSlot Slot)> modified)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(modified);
-        if (fromSlot >= state.Inventory.Capacity || toSlot >= state.Inventory.Capacity)
-        {
-            return OpStatus.Invalid;
-        }
-
-        modified.Clear();
-        ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
-        Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
-        before.CopyTo(beforeSnap);
-
-        if (!PlayerInventoryLayout.TryMoveOrEquipSlot(_itemRules(), state.Inventory, fromSlot, toSlot, state.Level))
-        {
-            return OpStatus.Invalid;
-        }
-
-        CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
-        return OpStatus.Ok;
     }
 
     /// <summary>
@@ -407,7 +241,7 @@ internal sealed class InventoryService
         ArgumentNullException.ThrowIfNull(modified);
         attempt = ForgeAttempt.Rejected(OpStatus.Invalid);
         experience = 0U;
-        if (!this.IsNearForgeStation(playerPos))
+        if (!this.Venues.IsNearForgeStation(playerPos))
         {
             attempt = ForgeAttempt.Rejected(OpStatus.OutOfRange);
             return OpStatus.OutOfRange;
@@ -437,7 +271,7 @@ internal sealed class InventoryService
             experience = (uint)(20 + (attempt.NewLevel * 5));
         }
 
-        CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
+        InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
         return OpStatus.Ok;
     }
 
@@ -458,7 +292,7 @@ internal sealed class InventoryService
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(modified);
-        if (!this.IsNearForgeStation(playerPos))
+        if (!this.Venues.IsNearForgeStation(playerPos))
         {
             return EnchantAttempt.Refused(EnchantError.OutOfRange, action);
         }
@@ -479,7 +313,7 @@ internal sealed class InventoryService
             _itemRules(), state.Wallet, state.Inventory, slotIndex, expectedItemId, action, scrollItemId, lineIndex, ref random, tick);
         if (attempt.IsOk)
         {
-            CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
+            InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
         }
 
         return attempt;
@@ -524,94 +358,6 @@ internal sealed class InventoryService
         return OpStatus.Ok;
     }
 
-    /// <summary>Picks up every ground-loot stack within auto-pickup range of <paramref name="playerPos"/> that fits.</summary>
-    public void CollectNearbyGroundLoot(PlayerState state, Vector2 playerPos)
-    {
-        if (_groundLoot.Count == 0)
-        {
-            return;
-        }
-
-        _pickupScratch.Clear();
-        _groundLoot.CollectAutoPickupCandidates(playerPos, state.Session.CharacterId, _pickupScratch);
-        for (int i = 0; i < _pickupScratch.Count; i++)
-        {
-            _ = this.TryPickup(state, _pickupScratch[i], GroundLootService.AutoCollectRadius * GroundLootService.AutoCollectRadius);
-        }
-    }
-
-    /// <summary>
-    /// Moves as much of the ground-loot stack <paramref name="lootNetId"/> as fits into the player's bag when it lies within
-    /// <paramref name="maxRangeSq"/>; replicates the changed slots. Returns <see langword="false"/> when nothing was taken.
-    /// </summary>
-    public bool TryPickup(PlayerState state, ulong lootNetId, float maxRangeSq)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        if (!_groundLoot.TryGet(lootNetId, out GroundLootEntry meta) ||
-            !_simulation.TryGetEntityByNetworkId(lootNetId, out Entity lootEnt) ||
-            !_simulation.Entities.IsAlive(lootEnt) ||
-            !_simulation.Entities.HasTransform(lootEnt) ||
-            !_simulation.Entities.HasTransform(state.Entity))
-        {
-            return false;
-        }
-
-        Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
-        Vector2 lootPos = _simulation.Entities.GetTransform(lootEnt).Position;
-        if (Vector2.DistanceSquared(playerPos, lootPos) > maxRangeSq ||
-            !meta.CanBePickedUpBy(state.Session.CharacterId, _currentTick()))
-        {
-            return false;
-        }
-
-        if (meta.IsCurrency)
-        {
-            return this.TryPickupCurrency(state, lootNetId, lootEnt, lootPos, in meta);
-        }
-
-        ItemSlot metaItem = meta.Item;
-        int maxStack = _itemRules().GetMaxStackSize(metaItem.ItemId);
-        ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
-        Span<ItemSlot> snapshot = stackalloc ItemSlot[before.Length];
-        before.CopyTo(snapshot);
-
-        int remainder = PlayerInventoryLayout.TryAddBagItem(state.Inventory, in metaItem, maxStack);
-        if (remainder >= metaItem.Quantity)
-        {
-            return false;
-        }
-
-        ReadOnlySpan<ItemSlot> after = state.Inventory.Slots;
-        for (int i = 0; i < after.Length; i++)
-        {
-            if (snapshot[i] != after[i])
-            {
-                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)i, after[i]));
-            }
-        }
-
-        _markInventoryDirty(state);
-        _groundLoot.ApplyPickup(lootNetId, lootEnt, lootPos, in meta, remainder);
-        return true;
-    }
-
-    /// <summary>
-    /// Credits a gold or diamond pile to the wallet, persists it and syncs the balance. A pile the wallet cannot take whole
-    /// (at its cap) stays on the ground.
-    /// </summary>
-    private bool TryPickupCurrency(PlayerState state, ulong lootNetId, Entity lootEnt, Vector2 lootPos, in GroundLootEntry meta)
-    {
-        if (!state.Wallet.TryCredit(meta.Currency, meta.CurrencyAmount, meta.CreditReason, _currentTick()).IsOk)
-        {
-            return false;
-        }
-
-        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
-        _markInventoryDirty(state); // marks the character dirty, so the new balance is saved with it (ADR-012 D2)
-        _groundLoot.ApplyPickup(lootNetId, lootEnt, lootPos, in meta, 0);
-        return true;
-    }
-
     /// <summary>
     /// Slowly mends damaged durable items in <paramref name="observer"/>'s inventory while near a friendly settlement NPC,
     /// queueing slot updates and marking persistence dirty once if any slot changed (audit SRP-10).
@@ -652,10 +398,4 @@ internal sealed class InventoryService
 
         return anyMended;
     }
-
-    private bool IsNearStructure(Vector2 worldPos, StructureType first, StructureType second) =>
-        StationReach.IsNearStructure(_buildings, worldPos, _tileSize, first, second, StationReach.StructureTiles);
-
-    private bool IsNearStructure(Vector2 worldPos, StructureType type, int reachTiles) =>
-        StationReach.IsNearStructure(_buildings, worldPos, _tileSize, type, type, reachTiles);
 }

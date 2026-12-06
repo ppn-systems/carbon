@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
@@ -608,7 +607,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     {
         ulong connectionId = state.Session.ConnectionId;
         _modified.Clear();
-        InventoryService.CollectModifiedSlots(before, state.Inventory.Slots, _modified);
+        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _modified);
         for (int i = 0; i < _modified.Count; i++)
         {
             _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, _modified[i].SlotIndex, _modified[i].Slot));
