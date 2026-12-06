@@ -138,8 +138,8 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
             uint terrainMask = entities.HasCollider(entity) ? entities.GetCollider(entity).Mask : uint.MaxValue;
             bool enraged = def.IsBoss && hpFraction <= BossEnrage.HealthFraction;
-            float speedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrainMask) : 1f) * statusSpeedScale * (enraged ? 1.15f : 1f);
-            float damageMult = enraged ? 1.18f : 1f;
+            float speedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrainMask) : 1f) * statusSpeedScale * (enraged ? def.Enrage.SpeedMultiplier : 1f);
+            float damageMult = enraged ? def.Enrage.DamageMultiplier : 1f;
             float speed = brain.MoveSpeed * speedMult;
             Vector2 dir = dist > 1e-3f ? toTarget / dist : Vector2.Zero;
             MonsterBehaviorDefinition behavior = def.Behavior;

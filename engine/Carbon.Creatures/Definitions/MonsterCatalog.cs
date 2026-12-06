@@ -276,6 +276,12 @@ public sealed class MonsterCatalog
 
         ValidateBehavior(def);
 
+        if (def.Enrage is null || def.Enrage.SpeedMultiplier < 1f || def.Enrage.DamageMultiplier < 1f ||
+            def.Enrage.SpeedMultiplier > 2f || def.Enrage.DamageMultiplier > 2f)
+        {
+            throw new ArgumentException($"Monster '{id}' enrage multipliers must lie in [1, 2].");
+        }
+
         if (def.Habitat is { IsValid: false })
         {
             throw new ArgumentException($"Monster '{id}' habitat must run from a shallower to a deeper water tier (Shore..Abyss).");
