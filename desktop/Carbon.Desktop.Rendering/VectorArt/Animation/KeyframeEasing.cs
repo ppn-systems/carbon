@@ -19,6 +19,8 @@ public static class KeyframeEasing
             KeyframeEase.Linear => k,
             KeyframeEase.In => k * k * k,
             KeyframeEase.Out => 1f - ((1f - k) * (1f - k) * (1f - k)),
+            KeyframeEase.Back => BackOut(k),
+            KeyframeEase.Hold => k < 1f ? 0f : 1f,
             KeyframeEase.InOut or _ => k * k * (3f - (2f * k)),
         };
     }
@@ -31,6 +33,17 @@ public static class KeyframeEasing
         "LINEAR" => KeyframeEase.Linear,
         "IN" => KeyframeEase.In,
         "OUT" => KeyframeEase.Out,
+        "BACK" => KeyframeEase.Back,
+        "HOLD" => KeyframeEase.Hold,
         _ => KeyframeEase.InOut,
     };
+
+    // easeOutBack with the standard 1.70158 overshoot constant (peaks about 10 % past the target).
+    private static float BackOut(float k)
+    {
+        const float C1 = 1.70158f;
+        const float C3 = C1 + 1f;
+        float x = k - 1f;
+        return 1f + (C3 * x * x * x) + (C1 * x * x);
+    }
 }

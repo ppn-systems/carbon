@@ -423,7 +423,7 @@ internal static class ArtShowcaseRunner
                 continue;
             }
 
-            string clip = MonsterAttackAnimator.ResolveClip(rig, archId, kind);
+            string clip = MonsterAttackAnimator.ResolveClip(rig, kind);
             AttackPhaseMarks marks = rig.TryGetAnimation(clip, out CompiledVectorAnimation? anim) ? anim.PhaseMarks : AttackPhaseMarks.Default;
             float footY = firstRowY + (row * rowHeight) + rowHeight - 20f;
             float worldToSheet = rigHeight / MathF.Max(1f, rig.WorldHeight);
@@ -470,7 +470,7 @@ internal static class ArtShowcaseRunner
         for (int row = 0; row < lineup.Length; row++)
         {
             (ushort archId, AttackKind kind, _, _, _, string label) = lineup[row];
-            string clip = art.TryGetMonster(archId, out CompiledVectorRig? rig) ? MonsterAttackAnimator.ResolveClip(rig, archId, kind) : "-";
+            string clip = art.TryGetMonster(archId, out CompiledVectorRig? rig) ? MonsterAttackAnimator.ResolveClip(rig, kind) : "-";
             float y = firstRowY + (row * rowHeight) + 10f;
             sprites.DrawOutlinedString(font, label, new Vector2(16f, y), white, black, 1, 0.9f);
             sprites.DrawOutlinedString(font, $"clip: {clip}", new Vector2(16f, y + 20f), gold, black, 1, 0.8f);

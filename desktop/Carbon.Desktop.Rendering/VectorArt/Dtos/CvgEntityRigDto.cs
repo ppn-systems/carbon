@@ -35,4 +35,10 @@ internal sealed class CvgEntityRigDto
 
     /// <summary>Optional death style of a monster rig (<c>collapse</c>, <c>splat</c>, <c>dissolve</c>, <c>topple</c>).</summary>
     public string? DeathStyle { get; set; }
+
+    /// <summary>Optional melee attack clip of a monster rig (default <c>attack</c>).</summary>
+    public string? MeleeClip { get; set; }
+
+    /// <summary>Optional tremble amplitude, in world units, over the last part of an attack wind-up.</summary>
+    public float WindupTremble { get; set; }
 }

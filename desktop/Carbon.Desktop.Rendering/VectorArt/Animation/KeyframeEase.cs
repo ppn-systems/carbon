@@ -21,4 +21,10 @@ public enum KeyframeEase : byte
 
     /// <summary>Cubic ease-out: leaves fast, settles into the next key.</summary>
     Out = 3,
+
+    /// <summary>Back ease-out: overshoots the next key by about 10 % and settles onto it (a strike that lands with weight).</summary>
+    Back = 4,
+
+    /// <summary>Step: holds this key's pose for the whole segment, then cuts to the next key (a held anticipation).</summary>
+    Hold = 5,
 }

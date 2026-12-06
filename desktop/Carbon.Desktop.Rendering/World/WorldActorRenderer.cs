@@ -323,6 +323,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             ActionState remoteAction = default;
             bool norm = false;
             float eval = animTime + (remote.NetworkId % 7 * 0.13f);
+            float trembleX = 0f;
 
             if (remote.Kind == EntityKind.Player && CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out rig, out palette))
             {
@@ -409,12 +410,13 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     // Server-authoritative phase timeline (ADR-013): kind-specific clip, beats aligned to phase markers.
                     // ADR-036 D10: the telegraph takes the colour of the effect the monster can apply (green for poison).
                     AttackTelegraphRenderer.Draw(batch, footPos, remote.Attack, animTime, _monsterTints.Resolve(world, remote.ArchetypeId));
-                    clip = MonsterAttackAnimator.ResolveClip(rig, remote.ArchetypeId, remote.Attack.AttackKind);
+                    clip = MonsterAttackAnimator.ResolveClip(rig, remote.Attack.AttackKind);
                     AttackPhaseMarks marks = rig.TryGetAnimation(clip, out CompiledVectorAnimation? attackAnim)
                         ? attackAnim.PhaseMarks
                         : AttackPhaseMarks.Default;
                     eval = MonsterAttackAnimator.ToClipTime(remote.Attack.Phase, remote.Attack.PhaseProgress, in marks);
                     norm = true;
+                    trembleX = MonsterAttackAnimator.WindupTrembleOffset(rig.WindupTremble, remote.Attack, animTime);
                 }
                 else if (attacking)
                 {
@@ -468,7 +470,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
-                    footPos + jumpOffset + hurtOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero),
+                    footPos + jumpOffset + hurtOffset + new Vector2(trembleX, suppressWade ? 0f : wade.Sink) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero),
                     dir8,
                     clip,
                     eval,

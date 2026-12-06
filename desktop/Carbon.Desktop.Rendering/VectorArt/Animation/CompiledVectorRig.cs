@@ -130,6 +130,12 @@ public sealed class CompiledVectorRig
     /// <summary>Gets the Tail bone spring (<c>secondary.tail</c>; disabled when unset, ADR-062).</summary>
     public SecondaryMotionConfig TailSpring { get; init; }
 
+    /// <summary>Gets the clip this monster plays for a melee attack (<c>meleeClip</c>), or <see langword="null"/> for <c>attack</c>.</summary>
+    public string? MeleeClip { get; init; }
+
+    /// <summary>Gets the tremble amplitude, in world units, over the end of an attack wind-up (<c>windupTremble</c>; 0 for none).</summary>
+    public float WindupTremble { get; init; }
+
     /// <summary>Gets how a killed monster with this rig leaves the world (<c>deathStyle</c>).</summary>
     public MonsterDeathStyle DeathStyle { get; init; }
 
