@@ -1736,6 +1736,14 @@
       "tier": 5,
       "accentColor": "#DC2626",
       "file": "items/overlord_horn.cvg.json"
+    },
+    {
+      "itemId": 342,
+      "id": "coconut",
+      "displayName": "Coconut",
+      "tier": 0,
+      "accentColor": "#A16207",
+      "file": "items/coconut.cvg.json"
     }
   ],
   "props": [

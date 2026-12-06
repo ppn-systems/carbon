@@ -56,7 +56,10 @@ public sealed class PropHarvestCatalogTests
     private static readonly Dictionary<MapPropType, string> s_expectedBonus = new()
     {
         [MapPropType.GoldVein] = "rough_gem",
+        [MapPropType.BasaltPillar] = "rough_gem",
         [MapPropType.MushroomCluster] = "glowcap",
+        [MapPropType.PalmTree] = "coconut",
+        [MapPropType.DeadTree] = "charcoal",
     };
 
     [Fact]
