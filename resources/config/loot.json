@@ -692,64 +692,6 @@
       ]
     },
     {
-      "id": "rich_ore_vein",
-      "theme": "ore",
-      "kind": "gather",
-      "minLevel": 1,
-      "maxLevel": 100,
-      "goldBase": 0,
-      "diamondBasePpm": 150,
-      "rolls": 1,
-      "eliteExtraRolls": 0,
-      "bossExtraRolls": 0,
-      "nothingWeight": 20,
-      "guaranteed": [
-        {
-          "item": "iron_ore",
-          "min": 2,
-          "max": 4,
-          "minLevel": 1
-        }
-      ],
-      "entries": [
-        {
-          "item": "copper_ore",
-          "weight": 30,
-          "min": 1,
-          "max": 3,
-          "minLevel": 1
-        },
-        {
-          "item": "coal",
-          "weight": 30,
-          "min": 1,
-          "max": 3,
-          "minLevel": 1
-        },
-        {
-          "item": "iron_ore",
-          "weight": 20,
-          "min": 1,
-          "max": 2,
-          "minLevel": 1
-        },
-        {
-          "item": "mana_crystal",
-          "weight": 8,
-          "min": 1,
-          "max": 1,
-          "minLevel": 10
-        },
-        {
-          "item": "rough_gem",
-          "weight": 2,
-          "min": 1,
-          "max": 1,
-          "minLevel": 20
-        }
-      ]
-    },
-    {
       "id": "crab",
       "theme": "water",
       "kind": "monster",

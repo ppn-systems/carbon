@@ -380,7 +380,7 @@
     {
       "itemId": 5,
       "id": "stone_chunk",
-      "displayName": "Stone Chunk",
+      "displayName": "Stone",
       "tier": 1,
       "accentColor": "#CBD5E1",
       "file": "items/stone_chunk.cvg.json"
