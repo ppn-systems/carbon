@@ -29,7 +29,8 @@ public sealed class BiomeDistributionTests
         float water = shares[(int)BiomeType.DeepOcean] + shares[(int)BiomeType.ShallowWater];
         string table = Describe(shares);
         Assert.True(water is >= 0.15f and <= 0.40f, $"water covers {water:P1}: {table}");
-        Assert.True(shares[(int)BiomeType.FrozenTundra] + shares[(int)BiomeType.AlpinePeaks] <= 0.30f, $"the cold bands must not swallow the map: {table}");
+        Assert.True(shares[(int)BiomeType.FrozenTundra] + shares[(int)BiomeType.AlpinePeaks] <= 0.24f, $"the cold lands must not swallow the map: {table}");
+        Assert.True(shares[(int)BiomeType.DuneDesert] >= 0.015f, $"deserts must be common enough to find: {table}");
         foreach (BiomeType biome in Enum.GetValues<BiomeType>())
         {
             if (biome is BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss)
@@ -38,6 +39,7 @@ public sealed class BiomeDistributionTests
             }
 
             Assert.True(shares[(int)biome] <= 0.22f, $"{biome} covers {shares[(int)biome]:P1} of the survey: {table}");
+            Assert.True(shares[(int)biome] >= 0.005f, $"{biome} covers only {shares[(int)biome]:P1} of the survey: {table}");
         }
     }
 

@@ -58,6 +58,13 @@ public sealed class WorldMapTests
             reloaded.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
             target.TileX.Should().BeApproximately(42.5f, 0.01f);
             target.TileY.Should().BeApproximately(-18.25f, 0.01f);
+
+            // A map explored under another generator version is never drawn over the current world.
+            string saved = Directory.GetFiles(tempDir, "*.cmap").Should().ContainSingle().Subject;
+            File.Move(saved, saved.Replace($"_g{ProceduralWorldGenerator.GeneratorVersion}_", $"_g{ProceduralWorldGenerator.GeneratorVersion - 1}_", StringComparison.Ordinal));
+            ExploredMapArchive afterUpgrade = new(tempDir);
+            afterUpgrade.BindWorld(9001UL, "Aria");
+            afterUpgrade.ExploredChunkCount.Should().Be(0, "the old generator's terrain is not this world's");
         }
         finally
         {

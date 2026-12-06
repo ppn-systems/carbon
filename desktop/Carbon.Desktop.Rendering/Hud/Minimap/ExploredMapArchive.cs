@@ -14,6 +14,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 
@@ -756,7 +757,9 @@ public sealed class ExploredMapArchive
 
         string safeWorld = SanitizeFileName(_boundWorldId);
         string safeChar = SanitizeFileName(_boundCharacter);
-        string fileName = $"{safeWorld}_{_boundSeed.ToString("x16", CultureInfo.InvariantCulture)}_{safeChar}.cmap";
+        // The generator version is part of the name: a new generator lays out a different world, so a map explored in the
+        // old one must not be drawn over it.
+        string fileName = $"{safeWorld}_{_boundSeed.ToString("x16", CultureInfo.InvariantCulture)}_g{ProceduralWorldGenerator.GeneratorVersion}_{safeChar}.cmap";
         return Path.Combine(baseDir, fileName);
     }
 

@@ -12,6 +12,15 @@ namespace Carbon.Maps.Generators.Stages;
 /// </summary>
 public sealed class ClimateStage : ITileStage
 {
+    private const float LatitudeAmplitude = 0.16f;
+    private const float LatitudeFrequency = 0.55f;
+    private const float RegionalScale = 0.22f;
+    private const float RegionalAmplitude = 0.95f;
+    private const float InteriorElevation = 0.56f;
+    private const float InteriorDrying = 0.9f;
+    private const float LapseFromElevation = 0.56f;
+    private const float LapseRate = 0.55f;
+
     private readonly ulong _seed;
     private readonly FractalNoise2D _temperature;
     private readonly FractalNoise2D _moisture;
@@ -30,23 +39,30 @@ public sealed class ClimateStage : ITileStage
     {
         float starter = WorldProgression.GetStarterWeight(_seed, sample.WorldX, sample.WorldY);
 
-        // Latitude band along Y (~4750-tile wavelength at default frequency), plus turbulence.
-        float latGradient = 0.50f + (0.35f * DeterministicMath.Sin(sample.Fy * 1.65f));
-        latGradient += (0.50f - latGradient) * (starter * 0.55f);
-
-        float turbulence = (_temperature.Evaluate(sample.Fx * 0.45f, sample.Fy * 0.45f, octaves: 3) - 0.5f) * 0.22f;
-        float temperature = Math.Clamp(latGradient + turbulence, 0f, 1f);
+        // A weak latitude band along Y (~14,000-tile wavelength at default frequency) under large warped climate
+        // regions, so warm and cold lands alternate in patches instead of repeating horizontal stripes.
+        float latGradient = 0.50f + (LatitudeAmplitude * DeterministicMath.Sin(sample.Fy * LatitudeFrequency));
+        float regional = (_temperature.Evaluate(sample.Fx * RegionalScale, sample.Fy * RegionalScale, octaves: 3) - 0.5f) * RegionalAmplitude;
+        float turbulence = (_temperature.Evaluate((sample.Fx * 0.9f) + 31.7f, (sample.Fy * 0.9f) - 17.3f, octaves: 2) - 0.5f) * 0.12f;
+        float climate = latGradient + regional;
+        climate += (0.50f - climate) * (starter * 0.55f);
+        float temperature = Math.Clamp(climate + turbulence, 0f, 1f);
 
         // Adiabatic lapse rate: highlands and mountain peaks cool progressively above low plains.
-        if (sample.Elevation > 0.48f)
+        if (sample.Elevation > LapseFromElevation)
         {
-            temperature = Math.Clamp(temperature - ((sample.Elevation - 0.48f) * 0.62f), 0f, 1f);
+            temperature = Math.Clamp(temperature - ((sample.Elevation - LapseFromElevation) * LapseRate), 0f, 1f);
         }
 
         float rawMoisture = _moisture.Evaluate(sample.Fx * 0.50f, sample.Fy * 0.50f, octaves: 3);
         if (sample.CoastElevation < 0.52f)
         {
             rawMoisture += (0.52f - sample.CoastElevation) * 0.45f; // coastal humidity
+        }
+
+        else if (sample.CoastElevation > InteriorElevation)
+        {
+            rawMoisture -= (sample.CoastElevation - InteriorElevation) * InteriorDrying; // continental interiors dry out
         }
 
         rawMoisture += (0.45f - rawMoisture) * (starter * 0.40f);
