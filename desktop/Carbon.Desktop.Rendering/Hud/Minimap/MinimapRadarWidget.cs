@@ -36,6 +36,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private const int MaxIcons = 160;
     private const float TwilightHours = 2f;
     private const float NorthBadgeInset = 10f;
+    private const int MaskSegments = 12;
     private const float NightDim = 0.3f;
     private const float NightWashAlpha = 0.22f;
 
@@ -43,6 +44,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private static readonly ColorRgba s_mapBorder = new(148, 163, 184, 235);
     private static readonly ColorRgba s_nightWash = new(34, 52, 110, 255);
     private static readonly ColorRgba s_innerShadow = new(0, 0, 0, 70);
+    private static readonly ColorRgba s_maskFill = new(UiPalette.CardFill.R, UiPalette.CardFill.G, UiPalette.CardFill.B, 255);
     private static readonly ColorRgba s_playerFill = new(255, 255, 255, 255);
     private static readonly ColorRgba s_arrowOutline = new(15, 23, 42, 255);
     private static readonly ColorRgba s_otherPlayer = new(56, 189, 248, 255);
@@ -210,7 +212,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ColorRgba wash = GetNightWash(world.AuthoritativeTimeHour);
         if (wash.A > 0)
         {
-            batch.FillRectangle(in map, wash);
+            batch.FillCircle(map.Center, map.Width * 0.5f, wash, MaskSegments * 4);
         }
 
         _iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, npcs, lockedTargetNetworkId, in _view, world.ChunkWorld.TileSize, _icons);
@@ -287,9 +289,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
                 Vector2 projected = _view.Project(target.TileX, target.TileY);
                 if (!_view.IsInside(projected, 7f))
                 {
-                    float half = (map.Width * 0.5f) - 9f;
-                    float scale = half / MathF.Max(MathF.Abs(dir.X), MathF.Abs(dir.Y));
-                    Vector2 edgePoint = map.Center + (dir * scale);
+                    Vector2 edgePoint = map.Center + (dir * ((map.Width * 0.5f) - 9f));
                     float pulse = 7.2f + (0.8f * MathF.Sin(animTime * 5f));
                     MapPinGlyphs.DrawDirectionArrow(batch, edgePoint, dir, pulse, pinColor);
                 }
@@ -298,19 +298,45 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
 
         DrawPlayerArrow(batch, map.Center, world.LocalFacingDirection);
 
-        // A soft inner shadow sinks the map into its frame; the border goes on before the north pill so the top frame
-        // stroke does not cut across the "N"/"B" badge, which sits inside the map rather than on the frame.
+        // The map is round: the frame's card colour covers the square's corners (terrain, markers and all). A soft
+        // inner shadow sinks it into the frame; the border goes on before the north pill so the frame stroke does not
+        // cut across the "N"/"B" badge, which sits inside the map rather than on the frame.
+        float radius = map.Width * 0.5f;
+        DrawRoundMask(batch, in map, s_maskFill);
         for (int i = 0; i < 3; i++)
         {
-            float inset = i + 1f;
             ColorRgba shade = s_innerShadow with { A = (byte)(s_innerShadow.A >> i) };
-            batch.DrawRectangle(new RectangleF(map.X + inset, map.Y + inset, map.Width - (2f * inset), map.Height - (2f * inset)), shade, 1f);
+            batch.DrawCircle(map.Center, radius - (i + 1f), shade, MaskSegments * 4, 1f);
         }
 
-        batch.DrawRectangle(in map, s_mapBorder, 1f);
+        batch.DrawCircle(map.Center, radius, s_mapBorder, MaskSegments * 4, 1.2f);
         Vector2 north = new(map.X + (map.Width * 0.5f), map.Y + NorthBadgeInset);
         batch.FillCircle(north, 9f, s_northBadge, 14);
         batch.DrawCircle(north, 9f, UiPalette.TextWarm, 14, 1.2f);
+    }
+
+    /// <summary>
+    /// Fills the four corners between the square map and its inscribed circle with <paramref name="fill"/>: a fan of
+    /// triangles from each corner to its quarter of the circle.
+    /// </summary>
+    internal static void DrawRoundMask(GeometryBatch batch, in RectangleF map, ColorRgba fill)
+    {
+        float r = map.Width * 0.5f;
+        Vector2 c = map.Center;
+        for (int q = 0; q < 4; q++)
+        {
+            float sx = (q & 1) == 0 ? 1f : -1f;
+            float sy = q < 2 ? 1f : -1f;
+            Vector2 corner = c + new Vector2(sx * r, sy * r);
+            Vector2 prev = c + new Vector2(sx * r, 0f);
+            for (int i = 1; i <= MaskSegments; i++)
+            {
+                float a = i * (MathF.PI * 0.5f / MaskSegments);
+                Vector2 next = c + new Vector2(sx * MathF.Cos(a) * r, sy * MathF.Sin(a) * r);
+                batch.FillTriangle(corner, prev, next, fill);
+                prev = next;
+            }
+        }
     }
 
     /// <summary>
