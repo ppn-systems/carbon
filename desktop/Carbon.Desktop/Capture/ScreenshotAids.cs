@@ -213,6 +213,14 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             return null;
         }
 
+        if (hud is not null && options.UiPreview is { Length: > 0 } hintPreview && hintPreview.StartsWith("onboarding:", StringComparison.Ordinal) &&
+            int.TryParse(hintPreview.AsSpan("onboarding:".Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int hintIndex))
+        {
+            // First-session hint review: hint N of resources/ui/onboarding.json, done or not (visual only).
+            hud.Onboarding.Preview(hintIndex);
+            return null;
+        }
+
         if (hud is not null && options.UiPreview is "offline" or "reconnecting" or "signed-out")
         {
             // Server link banner review: the session stays connected, only the banner's state is replaced.

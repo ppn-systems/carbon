@@ -12,6 +12,7 @@ using Carbon.Desktop.Rendering.Hud.Chat;
 using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.Hud.Minimap;
+using Carbon.Desktop.Rendering.Hud.Onboarding;
 using Carbon.Desktop.Rendering.Hud.Social;
 using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Hud.Trade;
@@ -48,6 +49,8 @@ public sealed class HudInput
     private readonly StatusEffectStripWidget _statusStrip;
     private readonly ChatPanelWidget _chat;
     private readonly SocialPanelWidget _social;
+    private readonly OnboardingTracker _onboarding;
+    private readonly OnboardingHintWidget _onboardingWidget;
 
     internal HudInput(
         HudUiState state,
@@ -69,7 +72,9 @@ public sealed class HudInput
         BuildPaletteWidget buildPalette,
         StatusEffectStripWidget statusStrip,
         ChatPanelWidget chat,
-        SocialPanelWidget social)
+        SocialPanelWidget social,
+        OnboardingTracker onboarding,
+        OnboardingHintWidget onboardingWidget)
     {
         _state = state;
         _settings = settings;
@@ -91,6 +96,58 @@ public sealed class HudInput
         _statusStrip = statusStrip;
         _chat = chat;
         _social = social;
+        _onboarding = onboarding;
+        _onboardingWidget = onboardingWidget;
+    }
+
+    /// <summary>
+    /// Routes a left click to the first-session coach-mark: Got it marks the hint done, Hide tips turns hints off; both
+    /// are saved to <c>settings.ini</c>. A click elsewhere on the panel is swallowed.
+    /// </summary>
+    /// <returns>Whether the coach-mark consumed the click.</returns>
+    public bool TryHandleOnboardingClick(Vector2 mouseWindowPos, int windowWidth, int windowHeight)
+    {
+        if (!this.TryGetOnboardingRects(mouseWindowPos, windowWidth, windowHeight, out Vector2 mouse, out OnboardingHintWidget.Rects rects) ||
+            !rects.Box.Contains(in mouse))
+        {
+            return false;
+        }
+
+        if (rects.GotIt.Contains(in mouse))
+        {
+            _onboarding.Dismiss();
+        }
+        else if (rects.HideAll.Contains(in mouse))
+        {
+            _onboarding.Disable();
+        }
+        else
+        {
+            return true;
+        }
+
+        _settings.OnboardingEnabled = _onboarding.IsEnabled;
+        _settings.OnboardingDone = _onboarding.DoneIds;
+        _settings.Save();
+        return true;
+    }
+
+    /// <summary>Gets whether the mouse is over the first-session coach-mark.</summary>
+    public bool IsOverOnboardingHint(Vector2 mouseWindowPos, int windowWidth, int windowHeight) =>
+        this.TryGetOnboardingRects(mouseWindowPos, windowWidth, windowHeight, out Vector2 mouse, out OnboardingHintWidget.Rects rects) &&
+        rects.Box.Contains(in mouse);
+
+    private bool TryGetOnboardingRects(Vector2 mouseWindowPos, int windowWidth, int windowHeight, out Vector2 mouse, out OnboardingHintWidget.Rects rects)
+    {
+        (mouse, int width, int height) = this.ToCanvas(mouseWindowPos, windowWidth, windowHeight);
+        rects = default;
+        if (!_state.IsVisible || _state.HasActiveModal || this.IsBuildPaletteVisible || _onboarding.Current is not OnboardingHint hint)
+        {
+            return false;
+        }
+
+        rects = OnboardingHintWidget.Layout(_resources.ActiveHudFontSet.Ui, _onboardingWidget.TextFor(hint), width, height);
+        return true;
     }
 
     private bool IsBuildPaletteVisible => _state.BuildPalette.IsOpen && !_state.HasActiveModal;

@@ -108,7 +108,11 @@ internal sealed class WorldInteractionInput
         if (input.LeftClickPressed)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
-            if (_hud.Input.TryHandleMinimapNavigationBannerClick(_session, mouseScreen, width))
+            if (_hud.Input.TryHandleOnboardingClick(mouseScreen, width, height))
+            {
+                // The first-session hint consumed the click.
+            }
+            else if (_hud.Input.TryHandleMinimapNavigationBannerClick(_session, mouseScreen, width))
             {
                 // Navigation banner consumed the click.
             }
@@ -222,6 +226,7 @@ internal sealed class WorldInteractionInput
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
             if (!_hud.Input.IsOverBuildPalette(mouseScreen, width, height) &&
+                !_hud.Input.IsOverOnboardingHint(mouseScreen, width, height) &&
                 !_hud.Input.IsOverStatusStrip(_session, mouseScreen, width) &&
                 !_hud.Input.TryHitTestHotbar(mouseScreen, width, height, out _) &&
                 !_hud.Input.TryHitTestSkill(_session, mouseScreen, width, height, out _))

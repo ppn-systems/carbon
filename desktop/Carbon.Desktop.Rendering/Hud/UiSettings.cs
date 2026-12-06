@@ -104,6 +104,12 @@ public sealed class UiSettings
     /// <summary>Gets or sets the audio output device name (empty = system default).</summary>
     public string AudioDevice { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets a value indicating whether first-session hints show (<c>[first_session] hints</c>).</summary>
+    public bool OnboardingEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets the comma-separated ids of the first-session hints already done (<c>[first_session] done</c>).</summary>
+    public string OnboardingDone { get; set; } = string.Empty;
+
     /// <summary>
     /// Optional user-assigned key names for the 9 active skill slots (empty = click-only default) (ADR-048).
     /// </summary>
@@ -147,6 +153,10 @@ public sealed class UiSettings
         $"combat_music = {Bool(this.CombatMusic)}",
         $"device = {IniDocument.Escape(this.AudioDevice)}",
         string.Empty,
+        "[first_session]",
+        $"hints = {Bool(this.OnboardingEnabled)}",
+        $"done = {IniDocument.Escape(this.OnboardingDone)}",
+        string.Empty,
         "[keybinds]",
         $"skill_1 = {IniDocument.Escape(this.SkillKeybinds[0])}",
         $"skill_2 = {IniDocument.Escape(this.SkillKeybinds[1])}",
@@ -174,6 +184,16 @@ public sealed class UiSettings
         foreach (IniEntry entry in document.InSection("audio"))
         {
             this.SetAudio(entry.Key, entry.Value);
+        }
+
+        if (document.TryGetValue("first_session.hints", out string hintsOn) && bool.TryParse(hintsOn, out bool hintsFlag))
+        {
+            this.OnboardingEnabled = hintsFlag;
+        }
+
+        if (document.TryGetValue("first_session.done", out string hintsDone))
+        {
+            this.OnboardingDone = hintsDone.Trim();
         }
 
         for (int i = 0; i < this.SkillKeybinds.Length; i++)
