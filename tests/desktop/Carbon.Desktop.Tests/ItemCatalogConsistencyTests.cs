@@ -13,8 +13,8 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// Every <c>items.json</c> item has its icon file (same id and name) and an English and a Vietnamese name, so a new item
-/// cannot ship looking like another item or showing its raw code.
+/// Every <c>items.json</c> item has its icon file (same id and name) and an English and a Vietnamese name and hint, so a new item
+/// cannot ship looking like another item, showing its raw code, or showing an English hint to Vietnamese players.
 /// </summary>
 public sealed class ItemCatalogConsistencyTests
 {
@@ -51,14 +51,15 @@ public sealed class ItemCatalogConsistencyTests
     [Theory]
     [InlineData("en")]
     [InlineData("vi")]
-    public void Items_EveryItem_HasALocalizedName(string locale)
+    public void Items_EveryItem_HasALocalizedNameAndHint(string locale)
     {
+        // Without a hint key the tooltip falls back to the English actionHint from items.json (GameText.ItemHint).
         HashSet<string> keys = LocaleKeys(locale);
         string[] missing = [.. ItemRules.LoadShippedDefaults().Items.All.ToArray()
-            .Select(i => "item." + i.Code + ".name")
+            .SelectMany(i => new[] { "item." + i.Code + ".name", "item." + i.Code + ".hint" })
             .Where(key => !keys.Contains(key))];
 
-        missing.Should().BeEmpty($"every item needs item.<code>.name in {locale}.ini");
+        missing.Should().BeEmpty($"every item needs item.<code>.name and item.<code>.hint in {locale}.ini");
     }
 
     private static HashSet<string> LocaleKeys(string locale)
