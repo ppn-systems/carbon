@@ -34,15 +34,12 @@ using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Maps.Data;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
-using Carbon.Prediction.Remote;
 using Carbon.Simulation.World;
 
 namespace Carbon.Desktop.Networking.Session;
@@ -900,17 +897,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
         lock (_worldGate)
         {
-            _ = state.Interpolation.PushSnapshot(new TransformSnapshot(
-                _latestServerTime,
-                state.Position,
-                state.Velocity));
-            // Only the first spawn starts the fade-in; a re-sent spawn for an entity already in view keeps its age.
-            if (_remoteEntities.TryGetValue(pkt.NetworkId, out RemoteEntityState? existing))
-            {
-                state.SpawnAgeSeconds = existing.SpawnAgeSeconds;
-            }
-
-            _remoteEntities[pkt.NetworkId] = state;
+            EntitySnapshotApplier.ApplySpawn(state, _latestServerTime, _remoteEntities);
             _remoteViewsDirty = true;
         }
     }
@@ -1136,28 +1123,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             _pendingServerVelocity = Vector2.Zero;
             _hasServerReconcile = true;
 
-            ReadOnlySpan<ulong> networkIds = pkt.NetworkIds.Span;
-            ReadOnlySpan<float> healths = pkt.CurrentHealths.Span;
-            int count = networkIds.Length;
-            for (int i = 0; i < count; i++)
-            {
-                ulong netId = networkIds[i];
-                if (netId == _localNetworkId)
-                {
-                    if (i < healths.Length)
-                    {
-                        _local.Health = healths[i];
-                    }
-
-                    continue;
-                }
-
-                if (_remoteEntities.TryGetValue(netId, out RemoteEntityState? state))
-                {
-                    state.ApplyDelta(pkt, i, snapshotTime);
-                }
-            }
-
+            EntitySnapshotApplier.ApplyDeltaBatch(pkt, snapshotTime, _localNetworkId, _local, _remoteEntities);
             _remoteViewsDirty = true;
         }
     }
@@ -1273,62 +1239,10 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         lock (_worldGate)
         {
-            if (pkt.SlotIndex >= _inventory.Capacity)
-            {
-                return;
-            }
-
-            ItemSlot previous = _inventory.GetSlot(pkt.SlotIndex);
-            ItemSlot rawNext = pkt.ItemId == 0 || pkt.Count <= 0
-                ? ItemSlot.Empty
-                : new ItemSlot(
-                    pkt.ItemId,
-                    pkt.Count,
-                    0UL,
-                    pkt.Durability,
-                    FreshnessSeconds: pkt.FreshnessSeconds,
-                    Enchantments: new ItemEnchantments(pkt.EnchantLines, pkt.EnchantCount));
-            ItemSlot next = rawNext.IsEmpty
-                ? ItemSlot.Empty
-                : ItemEnhancementPolicy.WithUpgradeLevel(in rawNext, pkt.UpgradeLevel);
-            _inventory.SetSlot(pkt.SlotIndex, in next);
-
             Vector2 localPos = _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
                 ? _simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
                 : Vector2.Zero;
-
-            if (_inventoryLoaded && next.ItemId != 0 && next.Quantity > 0)
-            {
-                byte prevUpg = ItemEnhancementPolicy.GetUpgradeLevel(in previous);
-                if (previous.ItemId == next.ItemId && pkt.UpgradeLevel > prevUpg)
-                {
-                    string forgeMsg = GameText.Format("hud.item_forged", new TextArg("level", pkt.UpgradeLevel), new TextArg("item", _items.GetDisplayName(next.ItemId)));
-                    _combatEvents.Add(new CombatFeedbackEvent(
-                        localPos + new Vector2(0f, -14f),
-                        pkt.UpgradeLevel,
-                        IsCritical: true,
-                        IsHeal: true,
-                        Label: forgeMsg));
-                    _hudNotifications.Add(forgeMsg);
-                    return;
-                }
-
-                int gained = previous.ItemId == next.ItemId
-                    ? Math.Max(0, next.Quantity - previous.Quantity)
-                    : next.Quantity;
-
-                if (gained > 0)
-                {
-                    string popup = $"+{gained} {_items.GetDisplayName(next.ItemId)}";
-                    _combatEvents.Add(new CombatFeedbackEvent(
-                        localPos + new Vector2(0f, -12f),
-                        gained,
-                        IsCritical: false,
-                        IsHeal: true,
-                        Label: popup));
-                    _hudNotifications.Add(popup);
-                }
-            }
+            InventorySlotApplier.Apply(pkt, _inventory, _inventoryLoaded, _items, localPos, _combatEvents, _hudNotifications);
         }
     }
 
