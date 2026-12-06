@@ -124,7 +124,15 @@ public static class BiomePropTables
             [Boulder(0.35f, 18f, 0xCBD5E1FF, 0x64748BFF)],
             // Every beach tile counts as near water (it lies below the coast level), so beach flora uses a scrub
             // layer: tree-slot and away-from-water layers would never fire here.
-            [Scrub(0f, Solid(MapPropType.PalmTree, 0.012f, 34f, 0x10B981FF, 0x92400EFF), Soft(MapPropType.DuneGrass, 0.06f, 12f, 0x8A9A52FF, 0xE8D8A4FF))]);
+            // Driftwood and pebbles wash up along the whole shore.
+            [
+                Scrub(
+                    0f,
+                    Solid(MapPropType.PalmTree, 0.012f, 34f, 0x10B981FF, 0x92400EFF),
+                    Soft(MapPropType.DuneGrass, 0.06f, 12f, 0x8A9A52FF, 0xE8D8A4FF),
+                    Soft(MapPropType.FallenBranch, 0.075f, 14f, 0x8B6B4AFF, 0xD6C3A0FF),
+                    Soft(MapPropType.LooseStones, 0.09f, 12f, 0xCBD5E1FF, 0x94A3B8FF)),
+            ]);
 
         t[(int)BiomeType.LushPlains] = new(0.91f, true,
             [Ore(MapPropType.CopperVein, 0.42f, 21f, 0x78350FFF, 0x2DD4BFFF), Boulder(0.82f, 21f, 0x64748BFF, 0x334155FF)],
@@ -170,12 +178,21 @@ public static class BiomePropTables
             [
                 Scrub(0.68f, Solid(MapPropType.Cactus, 0.035f, 21f, 0x15803DFF, 0x166534FF), Solid(MapPropType.DeadTree, 0.055f, 24f, 0x71717AFF, 0x52525BFF)),
 
+                // Rocky outcrops where the foliage noise clusters, between the cactus groves and the open sand.
+                Scrub(
+                    0.52f,
+                    Solid(MapPropType.Boulder, 0.030f, 20f, 0xB45309FF, 0x78350FFF),
+                    Solid(MapPropType.Cactus, 0.042f, 21f, 0x15803DFF, 0x166534FF),
+                    Soft(MapPropType.LooseStones, 0.085f, 12f, 0xD6A15EFF, 0x92400EFF),
+                    Soft(MapPropType.DryBush, 0.11f, 14f, 0x8A6A44FF, 0x9C9A52FF)),
+
                 // Open desert: a sparse scatter of cacti, dead trees and dry bushes so the sand is never empty.
                 Scrub(
-                    0.30f,
+                    0f,
                     Solid(MapPropType.Cactus, 0.010f, 21f, 0x15803DFF, 0x166534FF),
                     Solid(MapPropType.DeadTree, 0.016f, 24f, 0x71717AFF, 0x52525BFF),
-                    Soft(MapPropType.DryBush, 0.046f, 14f, 0x8A6A44FF, 0x9C9A52FF)),
+                    Soft(MapPropType.DryBush, 0.046f, 14f, 0x8A6A44FF, 0x9C9A52FF),
+                    Soft(MapPropType.DuneGrass, 0.066f, 12f, 0xA8A060FF, 0xE8D8A4FF)),
             ]);
 
         t[(int)BiomeType.RedMesa] = new(0.81f, true,
@@ -189,10 +206,17 @@ public static class BiomePropTables
             [
                 Scrub(0.70f, Solid(MapPropType.Cactus, 0.025f, 21f, 0x166534FF, 0x15803DFF), Solid(MapPropType.DeadTree, 0.045f, 22f, 0x52525BFF, 0x3F3F46FF)),
                 Scrub(
-                    0.30f,
+                    0.45f,
+                    Solid(MapPropType.Boulder, 0.035f, 20f, 0x7F1D1DFF, 0x991B1BFF),
+                    Solid(MapPropType.DeadTree, 0.050f, 22f, 0x52525BFF, 0x3F3F46FF),
+                    Soft(MapPropType.LooseStones, 0.10f, 12f, 0xB45309FF, 0x7F1D1DFF),
+                    Soft(MapPropType.DryBush, 0.13f, 14f, 0x9A7650FF, 0xB49A5AFF)),
+                Scrub(
+                    0f,
                     Solid(MapPropType.Cactus, 0.008f, 21f, 0x166534FF, 0x15803DFF),
                     Solid(MapPropType.DeadTree, 0.014f, 22f, 0x52525BFF, 0x3F3F46FF),
-                    Soft(MapPropType.DryBush, 0.040f, 14f, 0x9A7650FF, 0xB49A5AFF)),
+                    Soft(MapPropType.DryBush, 0.040f, 14f, 0x9A7650FF, 0xB49A5AFF),
+                    Soft(MapPropType.LooseStones, 0.060f, 12f, 0xB45309FF, 0x7F1D1DFF)),
             ]);
 
         t[(int)BiomeType.TropicalJungle] = new(0.93f, true,
@@ -204,7 +228,20 @@ public static class BiomePropTables
 
         t[(int)BiomeType.FrozenTundra] = new(0.89f, true,
             [Ore(MapPropType.SilverVein, 0.35f, 21f, 0x475569FF, 0xF1F5F9FF), Ore(MapPropType.CrystalCluster, 0.65f, 22f, 0x0284C7FF, 0x38BDF8FF), Boulder(0.80f, 20f, 0x94A3B8FF, 0x38BDF8FF)],
-            [Trees(0.65f, Solid(MapPropType.SnowPine, 0.32f, 32f, 0xF1F5F9FF, 0x0F766EFF))]);
+            [
+                Trees(0.65f, Solid(MapPropType.SnowPine, 0.32f, 32f, 0xF1F5F9FF, 0x0F766EFF)),
+
+                // Scattered pines and frost-cracked stones, thicker where the foliage noise clusters.
+                Scrub(
+                    0.40f,
+                    Solid(MapPropType.SnowPine, 0.030f, 30f, 0xF1F5F9FF, 0x0F766EFF),
+                    Solid(MapPropType.Boulder, 0.050f, 20f, 0x94A3B8FF, 0x38BDF8FF),
+                    Soft(MapPropType.LooseStones, 0.10f, 12f, 0xCBD5E1FF, 0x64748BFF)),
+                Scrub(
+                    0f,
+                    Solid(MapPropType.DeadTree, 0.008f, 22f, 0x64748BFF, 0x475569FF),
+                    Soft(MapPropType.LooseStones, 0.040f, 12f, 0xCBD5E1FF, 0x64748BFF)),
+            ]);
 
         t[(int)BiomeType.VolcanicAshland] = new(0.80f, true,
             [
@@ -214,11 +251,20 @@ public static class BiomePropTables
                 Ore(MapPropType.CrystalCluster, 0.80f, 23f, 0x7E22CEFF, 0xC084FCFF),
                 Boulder(0.90f, 20f, 0x27272AFF, 0x09090BFF),
             ],
-            [Scrub(0.70f, Solid(MapPropType.DeadTree, 0.030f, 24f, 0x18181BFF, 0x3F3F46FF), Solid(MapPropType.BasaltPillar, 0.050f, 23f, 0x09090BFF, 0x27272AFF))]);
+            [
+                Scrub(0.70f, Solid(MapPropType.DeadTree, 0.030f, 24f, 0x18181BFF, 0x3F3F46FF), Solid(MapPropType.BasaltPillar, 0.050f, 23f, 0x09090BFF, 0x27272AFF)),
+                Scrub(0f, Solid(MapPropType.BasaltPillar, 0.012f, 23f, 0x09090BFF, 0x27272AFF), Soft(MapPropType.LooseStones, 0.050f, 12f, 0x3F3F46FF, 0x18181BFF)),
+            ]);
 
         t[(int)BiomeType.AlpinePeaks] = new(0.83f, true,
             [Ore(MapPropType.SilverVein, 0.35f, 21f, 0x475569FF, 0xF1F5F9FF), Ore(MapPropType.GlacialCrystal, 0.70f, 22f, 0x0EA5E9FF, 0xE0F2FEFF), Boulder(0.85f, 20f, 0x94A3B8FF, 0xE2E8F0FF)],
-            [Trees(0.65f, Solid(MapPropType.SnowPine, 0.25f, 32f, 0xF8FAFCFF, 0x0284C7FF))]);
+            [
+                Trees(0.65f, Solid(MapPropType.SnowPine, 0.25f, 32f, 0xF8FAFCFF, 0x0284C7FF)),
+                Scrub(
+                    0f,
+                    Solid(MapPropType.Boulder, 0.030f, 20f, 0x94A3B8FF, 0xE2E8F0FF),
+                    Soft(MapPropType.LooseStones, 0.080f, 12f, 0xE2E8F0FF, 0x64748BFF)),
+            ]);
 
         t[(int)BiomeType.Savanna] = new(0.91f, true,
             [Ore(MapPropType.CopperVein, 0.35f, 21f, 0x78350FFF, 0x2DD4BFFF), Ore(MapPropType.IronVein, 0.65f, 21f, 0x334155FF, 0xEA580CFF), Boulder(0.80f, 20f, 0xB45309FF, 0x78350FFF)],
