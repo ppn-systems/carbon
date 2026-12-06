@@ -25,6 +25,12 @@ internal static class CharacterSelectLayout
     /// <summary>Left edge of a slot's name and level, from the slot's left edge.</summary>
     internal const float SlotTextInset = 70f;
 
+    /// <summary>Height the stage draws the hero at: about three times the hero's height in the world.</summary>
+    internal const float StageHeroHeight = 230f;
+
+    /// <summary>Where the hero's feet stand on the pedestal, from the stage card's top.</summary>
+    private const float StageFeetY = 350f;
+
     /// <summary>Gets the main window's top-left corner for a canvas.</summary>
     /// <param name="canvasWidth">Canvas width.</param>
     /// <param name="canvasHeight">Canvas height.</param>
@@ -67,4 +73,7 @@ internal static class CharacterSelectLayout
 
     /// <summary>Gets the stage's turn-left (<paramref name="right"/> false) or turn-right button.</summary>
     internal static RectangleF GetTurnButtonRect(Vector2 origin, bool right) => new(origin.X + (right ? 448f : 324f), origin.Y + 472f, 112f, 32f);
+
+    /// <summary>Gets where the stage hero's feet stand: the top of the pedestal.</summary>
+    internal static Vector2 GetStageFeet(in RectangleF stageCard) => new(stageCard.X + (stageCard.Width * 0.5f), stageCard.Y + StageFeetY);
 }
