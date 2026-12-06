@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
@@ -18,6 +17,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.Networking.World;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -36,14 +36,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public StructureCatalog? StructureDefinitions => _structures.Current;
 
-    private readonly ConstructionMarkerBook _constructionMarkers = new();
-    private readonly BuildPermissionTable _previewPermissions = new();
-    private ConstructionEngine? _previewService;
-    private ChunkWorld2D? _previewWorld;
-    private StructureCatalog? _previewCatalog;
-    private IReadOnlyList<RemoteEntityView> _previewRemotes = [];
-    private int _previewLocalTileX = int.MinValue;
-    private int _previewLocalTileY = int.MinValue;
+    private readonly ConstructionSession _construction = new();
 
     // ADR-045 D7: a generator caches its own world's river regions, so the session keeps one per seed and catalog. The
     // menu backdrop and the world it enters share it, and so do re-entries into the same world: none rebuilds regions
@@ -111,7 +104,7 @@ public sealed partial class MultiplayerSession
             Carbon.Maps.Worlds.SkyhavenLayout.MaterializeOverworldSpawnBalloon(_chunkWorld, generator.Structures, _chunkWorld.SpawnTile);
         }
 
-        _constructionMarkers.Clear();
+        _construction.ClearLocked();
         _chunkWorld.UpdateAroundPosition(initialPos, chunkRadius: 4, evictionRadius: 8);
         _simulation = new WorldSimulation(_tickRate, _tileSize)
         {
@@ -128,7 +121,7 @@ public sealed partial class MultiplayerSession
         ArgumentNullException.ThrowIfNull(destination);
         lock (_worldGate)
         {
-            _constructionMarkers.CopyTo(destination);
+            _construction.CopyMarkersLocked(destination);
         }
     }
 
@@ -155,42 +148,8 @@ public sealed partial class MultiplayerSession
                 return BuildOutcomeCode.NotFound;
             }
 
-            if (!ReferenceEquals(_previewWorld, _chunkWorld) || !ReferenceEquals(_previewCatalog, catalog) || _previewService is null)
-            {
-                _previewWorld = _chunkWorld;
-                _previewCatalog = catalog;
-                _previewService = ConstructionEngine.ForWorld(_chunkWorld, catalog, _previewPermissions, this.IsEntityOnTileForPreview);
-            }
-
-            _previewRemotes = remotes;
-            _previewLocalTileX = (int)MathF.Floor(local.X / _tileSize);
-            _previewLocalTileY = (int)MathF.Floor(local.Y / _tileSize);
-            return _previewService.ValidatePlacement(tileX, tileY, type, rotation);
+            return _construction.PreviewLocked(_chunkWorld, catalog, remotes, local, _tileSize, tileX, tileY, type, rotation);
         }
-    }
-
-    private bool IsEntityOnTileForPreview(int tileX, int tileY)
-    {
-        if (tileX == _previewLocalTileX && tileY == _previewLocalTileY)
-        {
-            return true;
-        }
-
-        for (int i = 0; i < _previewRemotes.Count; i++)
-        {
-            RemoteEntityView remote = _previewRemotes[i];
-            if (remote.Kind is EntityKind.LootDrop or EntityKind.Projectile)
-            {
-                continue;
-            }
-
-            if ((int)MathF.Floor(remote.Position.X / _tileSize) == tileX && (int)MathF.Floor(remote.Position.Y / _tileSize) == tileY)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private void OnMapConstructionChanged(MapConstructionChanged pkt)
@@ -214,31 +173,10 @@ public sealed partial class MultiplayerSession
     {
         lock (_worldGate)
         {
-            _constructionMarkers.Apply(in marker);
-            if (_chunkWorld is null || marker.IsDeconstruction)
-            {
-                return;
-            }
-
-            // Keep the client's ledger in step so placement previews see fresh sites before the next chunk refetch.
-            if (marker.Stage is ConstructionStage.Blueprint or ConstructionStage.Frame)
-            {
-                float work = _structures.Current is { } catalog && catalog.TryGet(marker.Type, out StructureDefinition definition) ? definition.WorkAmount : 0f;
-                _chunkWorld.Construction.ImportSite(marker.AnchorX, marker.AnchorY, marker.Type, marker.Rotation, marker.Width, marker.Height, marker.Stage, marker.Progress * work);
-            }
-            else
-            {
-                _ = _chunkWorld.Construction.ForgetSite(marker.AnchorX, marker.AnchorY);
-            }
+            _construction.ApplyMarkerLocked(in marker, _chunkWorld, _structures.Current);
         }
     }
 
     /// <summary>Refreshes site markers from a chunk delta just imported under the world lock.</summary>
-    private void OnChunkDeltaImportedLocked(ChunkDelta delta)
-    {
-        if (_structures.Current is { } catalog)
-        {
-            _constructionMarkers.ReplaceChunkSites(delta.ChunkX, delta.ChunkY, delta.Sites, catalog);
-        }
-    }
+    private void OnChunkDeltaImportedLocked(ChunkDelta delta) => _construction.OnChunkDeltaImportedLocked(delta, _structures.Current);
 }

@@ -3,16 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
-using Nalix.Codec.Pooling;
-using Nalix.SDK.Options;
-using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
@@ -534,88 +527,50 @@ public sealed partial class MultiplayerSession
         }
 
         ushort seq = ++_itemSeqId;
-        _ = this.ExecuteUpgradeRequestAsync(slotIndex, protectionItemId, seq);
+        _forge.SendUpgrade(slotIndex, protectionItemId, seq);
         return true;
     }
 
-    private async Task ExecuteUpgradeRequestAsync(ushort slotIndex, ushort protectionItemId, ushort seq)
+    /// <summary>Shows a server forge result on the HUD (notification, floating label); runs under the world lock.</summary>
+    private void OnForgeResultLocked(OpStatus status, EnhancementOutcome outcome, ushort itemId, byte newLevel, bool protectionConsumed)
     {
-        TcpSession? tcp = _tcpSession;
-        if (tcp is null || !tcp.IsConnected)
+        if (status != OpStatus.Ok)
+        {
+            _hudNotifications.Add(
+                GameText.Get(status == OpStatus.Conflict ? "forge.missing_costs"
+                : status == OpStatus.OutOfRange ? "forge.out_of_range"
+                : "forge.refused"));
+            return;
+        }
+
+        string name = _items.GetDisplayName(itemId);
+        (string note, string label) = outcome switch
+        {
+            EnhancementOutcome.Success => ("forge.note.success", "forge.label.success"),
+            EnhancementOutcome.NoChange => (protectionConsumed ? "forge.note.no_change_guarded" : "forge.note.no_change", "forge.label.no_change"),
+            EnhancementOutcome.Downgrade => ("forge.note.downgrade", "forge.label.downgrade"),
+            EnhancementOutcome.Destroyed => ("forge.note.destroyed", "forge.label.destroyed"),
+            EnhancementOutcome.None => (string.Empty, string.Empty),
+            _ => (string.Empty, string.Empty),
+        };
+
+        if (note.Length == 0)
         {
             return;
         }
 
-        try
-        {
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(4000).WithEncrypt(tcp.State.EncryptionEnabled);
-            using PacketScope<UpgradeInventoryItem> lease = PacketFactory<UpgradeInventoryItem>.Acquire();
-            lease.Value.SlotIndex = slotIndex;
-            lease.Value.ProtectionItemId = protectionItemId;
-            lease.Value.SequenceId = seq;
-
-            using EnhancementResult reply = await tcp.RequestAsync<EnhancementResult>(
-                lease.Value,
-                reqOpts,
-                predicate: null,
-                CancellationToken.None).ConfigureAwait(false);
-            this.ApplyForgeResult(reply.Status, reply.Outcome, reply.ItemId, reply.NewLevel, reply.ProtectionConsumed);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // Transient transport error ignored cleanly.
-        }
-    }
-
-    /// <summary>Records a server forge result for the HUD (feedback pulse, outcome effect, notification).</summary>
-    private void ApplyForgeResult(OpStatus status, EnhancementOutcome outcome, ushort itemId, byte newLevel, bool protectionConsumed)
-    {
-        lock (_worldGate)
-        {
-            if (status != OpStatus.Ok)
-            {
-                _hudNotifications.Add(
-                    GameText.Get(status == OpStatus.Conflict ? "forge.missing_costs"
-                    : status == OpStatus.OutOfRange ? "forge.out_of_range"
-                    : "forge.refused"));
-                return;
-            }
-
-            _forgeFeedbackTimer = 1.25f;
-            _lastForgeSucceeded = outcome == EnhancementOutcome.Success;
-            _lastForgeOutcome = outcome;
-            _lastForgeNewLevel = newLevel;
-            _ = Interlocked.Increment(ref _forgeResultSerial);
-
-            string name = _items.GetDisplayName(itemId);
-            (string note, string label) = outcome switch
-            {
-                EnhancementOutcome.Success => ("forge.note.success", "forge.label.success"),
-                EnhancementOutcome.NoChange => (protectionConsumed ? "forge.note.no_change_guarded" : "forge.note.no_change", "forge.label.no_change"),
-                EnhancementOutcome.Downgrade => ("forge.note.downgrade", "forge.label.downgrade"),
-                EnhancementOutcome.Destroyed => ("forge.note.destroyed", "forge.label.destroyed"),
-                EnhancementOutcome.None => (string.Empty, string.Empty),
-                _ => (string.Empty, string.Empty),
-            };
-
-            if (note.Length == 0)
-            {
-                return;
-            }
-
-            TextArg itemArg = new("item", name);
-            TextArg levelArg = new("level", newLevel);
-            _hudNotifications.Add(GameText.Format(note, itemArg, levelArg));
-            Vector2 pos = _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
-                ? _simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
-                : Vector2.Zero;
-            _combatEvents.Add(new CombatFeedbackEvent(
-                pos + new Vector2(0f, -16f),
-                0f,
-                IsCritical: outcome != EnhancementOutcome.NoChange,
-                IsHeal: outcome == EnhancementOutcome.Success,
-                Label: GameText.Format(label, levelArg)));
-        }
+        TextArg itemArg = new("item", name);
+        TextArg levelArg = new("level", newLevel);
+        _hudNotifications.Add(GameText.Format(note, itemArg, levelArg));
+        Vector2 pos = _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
+            ? _simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
+            : Vector2.Zero;
+        _combatEvents.Add(new CombatFeedbackEvent(
+            pos + new Vector2(0f, -16f),
+            0f,
+            IsCritical: outcome != EnhancementOutcome.NoChange,
+            IsHeal: outcome == EnhancementOutcome.Success,
+            Label: GameText.Format(label, levelArg)));
     }
 
     /// <inheritdoc/>

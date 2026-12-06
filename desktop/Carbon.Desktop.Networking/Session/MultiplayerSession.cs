@@ -28,6 +28,7 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Networking.Chat;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.PlayerTrade;
 using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Networking.Player;
@@ -93,6 +94,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly ChatSession _chat;
     private readonly SocialSession _social;
     private readonly GameplayCommandSender _commands;
+    private readonly ForgeSession _forge;
     private readonly LocalPlayerState _local = new();
     private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
     private readonly PredictionReconciler _reconciler = new(128);
@@ -170,13 +172,6 @@ public sealed partial class MultiplayerSession : IWorldSession
     private AttackComboCounter _combo;
     private float _comboClock;
     private ulong _lockedTargetNetworkId;
-    private float _forgeFeedbackTimer;
-    private bool _lastForgeSucceeded;
-    private EnhancementOutcome _lastForgeOutcome;
-    private byte _lastForgeNewLevel;
-    private uint _forgeResultSerial;
-    private EnchantResultView _lastEnchantResult;
-    private uint _enchantResultSerial;
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -217,6 +212,7 @@ public sealed partial class MultiplayerSession : IWorldSession
         _chat = new ChatSession(() => this.IsReady ? _tcpSession : null);
         _social = new SocialSession(() => this.IsReady ? _tcpSession : null);
         _commands = new GameplayCommandSender(this);
+        _forge = new ForgeSession(() => _tcpSession, _worldGate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
     }
 
     /// <inheritdoc/>
@@ -442,19 +438,19 @@ public sealed partial class MultiplayerSession : IWorldSession
     public ulong LockedTargetNetworkId => _lockedTargetNetworkId;
 
     /// <inheritdoc/>
-    public float ForgeFeedbackTimer => _forgeFeedbackTimer;
+    public float ForgeFeedbackTimer => _forge.FeedbackTimer;
 
     /// <inheritdoc/>
-    public bool LastForgeSucceeded => _lastForgeSucceeded;
+    public bool LastForgeSucceeded => _forge.LastSucceeded;
 
     /// <inheritdoc/>
-    public EnhancementOutcome LastForgeOutcome => _lastForgeOutcome;
+    public EnhancementOutcome LastForgeOutcome => _forge.LastOutcome;
 
     /// <inheritdoc/>
-    public byte LastForgeNewLevel => _lastForgeNewLevel;
+    public byte LastForgeNewLevel => _forge.LastNewLevel;
 
     /// <inheritdoc/>
-    public uint ForgeResultSerial => Volatile.Read(ref _forgeResultSerial);
+    public uint ForgeResultSerial => _forge.ForgeResultSerial;
 
     /// <inheritdoc/>
     public EnchantResultView LastEnchantResult
@@ -463,13 +459,13 @@ public sealed partial class MultiplayerSession : IWorldSession
         {
             lock (_worldGate)
             {
-                return _lastEnchantResult;
+                return _forge.LastEnchantResultLocked;
             }
         }
     }
 
     /// <inheritdoc/>
-    public uint EnchantResultSerial => Volatile.Read(ref _enchantResultSerial);
+    public uint EnchantResultSerial => _forge.EnchantResultSerial;
 
     /// <inheritdoc/>
     public void CopyInventorySlots(Span<ItemSlot> destination)
@@ -863,10 +859,7 @@ public sealed partial class MultiplayerSession : IWorldSession
             }
         }
 
-        if (_forgeFeedbackTimer > 0f)
-        {
-            _forgeFeedbackTimer = MathF.Max(0f, _forgeFeedbackTimer - fdt);
-        }
+        _forge.TickLocked(fdt);
 
         this.AgePerishableSlots(fdt);
 
@@ -1154,7 +1147,7 @@ public sealed partial class MultiplayerSession : IWorldSession
             _inventoryLoaded = false;
             _reconciler.Clear();
             _chunkWorld = null;
-            _constructionMarkers.Clear();
+            _construction.ClearLocked();
             _simulation = null;
             _localPlayer = Entity.Null;
             _localNetworkId = 0UL;
@@ -1172,8 +1165,7 @@ public sealed partial class MultiplayerSession : IWorldSession
             _cachedRemoteViews = [];
             _remoteViewsDirty = true;
             _lockedTargetNetworkId = 0UL;
-            _forgeFeedbackTimer = 0f;
-            _lastForgeSucceeded = false;
+            _forge.ResetLocked();
         }
 
         _playerTrade.Reset();

@@ -379,8 +379,7 @@ public sealed partial class MultiplayerSession
             _itemBreakEvents.Clear();
             _hudNotifications.Clear();
             this.ApplyLocalCharacterEntryLocked(enter, resetNeedsAndWallet: true);
-            _forgeFeedbackTimer = 0f;
-            _lastForgeSucceeded = false;
+            _forge.ResetLocked();
             _inventoryLoaded = false;
             _localFacingDir = new Vector2(0f, 1f);
             _localHitFlashTimer = 0f;
