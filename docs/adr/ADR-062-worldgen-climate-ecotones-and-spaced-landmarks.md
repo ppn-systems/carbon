@@ -49,6 +49,8 @@ Each step bumps `ProceduralWorldGenerator.GeneratorVersion` and re-pins the gold
     independent and deterministic per seed.
   - **Village rules.** Swamp villages also accept tropical jungle. Desert villages settle up to 40 tiles from water
     instead of 22.
+  - **Biome agreement (v35).** At least 42 of the 49 flatness samples around a candidate must share its biome, so
+    a village's style matches the land around it and is not planned on a small ecotone island (D2).
   - **Result.** About 300 points of interest instead of ~180 in the survey window, with every village style present.
   - **Extension point unchanged.** New landmark kinds, such as boss arenas, still go through `LandmarkRules` and
     `LandmarkPlanners`.

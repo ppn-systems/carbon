@@ -53,7 +53,7 @@ public sealed class VillageStructureCatalogTests
         StringBuilder plots = VillagePlotText(new ProceduralWorldGenerator(42UL));
 
         plots.Length.Should().BeGreaterThan(0, "seed 42 has villages within four sites of the origin");
-        Fnv(plots).Should().Be(6097403798511433392UL, "village plots generated from the shipped structures.json");
+        Fnv(plots).Should().Be(15513485808435608918UL, "village plots generated from the shipped structures.json");
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class VillageStructureCatalogTests
         string client = VillagePlotText(new ProceduralWorldGenerator(42UL, structures: StructureCatalog.Parse(ResizedFurnitureJson()))).ToString();
 
         client.Should().Be(server, "both sides plan from the same served structures.json");
-        Fnv(new StringBuilder(server)).Should().NotBe(6097403798511433392UL, "bigger beds and workbenches change the layout, so the catalog really reaches the planner");
+        Fnv(new StringBuilder(server)).Should().NotBe(15513485808435608918UL, "bigger beds and workbenches change the layout, so the catalog really reaches the planner");
     }
 
     /// <summary>The shipped <c>structures.json</c> with a 3x1 workbench and a 1x3 bed.</summary>

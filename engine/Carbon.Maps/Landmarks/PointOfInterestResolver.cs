@@ -44,6 +44,9 @@ public sealed class PointOfInterestResolver
     private const uint SettleChance = 150;
 
     private const int Candidates = 40;
+
+    // Of the 49 flatness samples, this many must share the candidate's biome.
+    private const int MinSameBiomeSamples = 42;
     private const int MaxCachedSites = 2048;
 
     private readonly ulong _seed;
@@ -217,7 +220,7 @@ public sealed class PointOfInterestResolver
                 continue;
             }
 
-            bool flat = this.IsFlat(x, y, tile.HeightLevel);
+            bool flat = this.IsFlat(x, y, tile.HeightLevel, tile.Biome);
             (PointOfInterestType type, float score, int radius) = LandmarkRules.Evaluate(in tile, river, flat);
             if (score > bestScore && (radius < VillageRadius || this.HasRoom(x, y, tile.HeightLevel, radius)))
             {
@@ -245,9 +248,11 @@ public sealed class PointOfInterestResolver
         }
     }
 
-    // Flat: checks an 8-tile ring + cardinal 1-tile safety neighborhood at the site height level without rivers or cliffs.
-    private bool IsFlat(int x, int y, byte level)
+    // Flat: checks an 8-tile ring + cardinal 1-tile safety neighborhood at the site height level without rivers or cliffs,
+    // mostly in the site's own biome (so a village is not planned on a small ecotone island of another climate).
+    private bool IsFlat(int x, int y, byte level, BiomeType biome)
     {
+        int sameBiome = 0;
         for (int dy = -6; dy <= 6; dy += 2)
         {
             for (int dx = -6; dx <= 6; dx += 2)
@@ -257,10 +262,16 @@ public sealed class PointOfInterestResolver
                 {
                     return false;
                 }
+
+                if (t.Biome == biome)
+                {
+                    sameBiome++;
+                }
             }
         }
 
-        return this.IsDryAtLevel(x + 1, y, level) &&
+        return sameBiome >= MinSameBiomeSamples &&
+            this.IsDryAtLevel(x + 1, y, level) &&
             this.IsDryAtLevel(x - 1, y, level) &&
             this.IsDryAtLevel(x, y + 1, level) &&
             this.IsDryAtLevel(x, y - 1, level);

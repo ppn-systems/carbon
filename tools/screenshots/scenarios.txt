@@ -18,8 +18,8 @@ red_mesa           | CARBON_DEBUG_SPAWN_BIOME=RedMesa CARBON_DEBUG_START_HOUR=11
 beach_sand         | CARBON_DEBUG_SPAWN_BIOME=BeachSand CARBON_DEBUG_START_HOUR=11       | CARBON_FOCUS_BIOME=BeachSand CARBON_WEATHER=clear
 frozen_tundra      | CARBON_DEBUG_SPAWN_BIOME=FrozenTundra CARBON_DEBUG_START_HOUR=11    | CARBON_FOCUS_BIOME=FrozenTundra CARBON_WEATHER=clear
 alpine_peaks       | CARBON_DEBUG_SPAWN_BIOME=AlpinePeaks CARBON_DEBUG_START_HOUR=11     | CARBON_FOCUS_BIOME=AlpinePeaks CARBON_WEATHER=clear
-# volcanic_ashland (not generated near spawn for seed 1337: hot peaks above 0.80 elevation are vanishingly rare)
-# volcanic_ashland   | CARBON_DEBUG_SPAWN_BIOME=VolcanicAshland CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=VolcanicAshland CARBON_WEATHER=clear
+# volcanic_ashland: hot peaks and highlands (ADR-062 D1)
+volcanic_ashland   | CARBON_DEBUG_SPAWN_BIOME=VolcanicAshland CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=VolcanicAshland CARBON_WEATHER=clear
 shallow_water      | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11    | CARBON_FOCUS_BIOME=ShallowWater CARBON_WEATHER=clear
 
 # --- time of day and weather at spawn ---
