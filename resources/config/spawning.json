@@ -54,7 +54,7 @@
     },
     "damage": {
       "perLevel": 0.1,
-      "exponent": 1.1,
+      "exponent": 1.05,
       "maxMultiplier": 25
     },
     "armor": {
