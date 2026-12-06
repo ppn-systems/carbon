@@ -69,65 +69,7 @@ public sealed partial class AuthoritativeWorld
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
-                PlayerState state = kvp.Value;
-                bool inputMoving = false;
-                bool wantsSprint = false;
-                if (state.HasPendingInput)
-                {
-                    inputMoving = state.PendingDirection.LengthSquared() > 1e-4f;
-                    if (inputMoving || state.IsPendingJump)
-                    {
-                        this.WakeLocked(state);
-                    }
-
-                    wantsSprint = inputMoving && state.IsPendingSprint;
-                }
-
-                bool isMoving = inputMoving || this.IsPlayerMovingLocked(state);
-                float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
-                    * (1f + MathF.Min(MaxEnchantStaminaRegen, state.Enchants.Fraction(EnchantEffect.StaminaRegenPercent)));
-                if (state.RestMode == RestMode.SleepingComfortable &&
-                    RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom)
-                {
-                    staminaRegenMult *= 1.25f;
-                }
-
-                StaminaTickOutcome staminaStep = _stamina.StepTick(
-                    state,
-                    dt,
-                    wantsSprint,
-                    isSwimming: state.SwimState >= SwimState.Swimming,
-                    isMoving: isMoving,
-                    staminaRegenMult);
-                bool isSprinting = staminaStep.IsSprinting;
-
-                if (state.HasPendingInput)
-                {
-                    // ADR-033: sprint drains stamina and is off while exhausted.
-                    float speed = (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
-                        * state.Stats.MoveSpeedMultiplier
-                        * _needs.GetMoveScale(state.Entity)
-                        * _statusEffects.GetMoveScale(state.Entity);
-                    _simulation.EnqueueCommand(SimulationCommand.MoveInput(
-                        state.Entity,
-                        state.PendingDirection,
-                        speed,
-                        state.LastClientTick,
-                        state.IsPendingJump));
-                    state.HasPendingInput = false;
-                    state.IsPendingJump = false;
-                }
-
-                state.RegenerateMana(dt);
-                this.MendEnchantedGearLocked(state, dt);
-
-                this.PrepareNeedsForTickLocked(state, isSprinting);
-
-                if (state.PendingPickupLootId != 0UL)
-                {
-                    _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
-                    state.PendingPickupLootId = 0UL;
-                }
+                this.PreparePlayerForTickLocked(kvp.Value, dt);
             }
 
             _creatures.Spawner.TimeOfDayHours = WorldProgression.ComputeTimeOfDayHours(_currentTick, this.TickRate);
@@ -268,6 +210,72 @@ public sealed partial class AuthoritativeWorld
     }
 
     private void SwapOutboundBuffersLocked() => _outbound.Swap();
+
+    /// <summary>
+    /// Readies one player for the simulation step, in this order: wake on input, stamina (sprint, regen, bedroom bonus),
+    /// the queued move at the resulting speed, mana regen, enchant mending, needs, and a queued loot pickup.
+    /// </summary>
+    private void PreparePlayerForTickLocked(PlayerState state, float dt)
+    {
+        bool inputMoving = false;
+        bool wantsSprint = false;
+        if (state.HasPendingInput)
+        {
+            inputMoving = state.PendingDirection.LengthSquared() > 1e-4f;
+            if (inputMoving || state.IsPendingJump)
+            {
+                this.WakeLocked(state);
+            }
+
+            wantsSprint = inputMoving && state.IsPendingSprint;
+        }
+
+        bool isMoving = inputMoving || this.IsPlayerMovingLocked(state);
+        float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
+            * (1f + MathF.Min(MaxEnchantStaminaRegen, state.Enchants.Fraction(EnchantEffect.StaminaRegenPercent)));
+        if (state.RestMode == RestMode.SleepingComfortable &&
+            RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom)
+        {
+            staminaRegenMult *= 1.25f;
+        }
+
+        StaminaTickOutcome staminaStep = _stamina.StepTick(
+            state,
+            dt,
+            wantsSprint,
+            isSwimming: state.SwimState >= SwimState.Swimming,
+            isMoving: isMoving,
+            staminaRegenMult);
+        bool isSprinting = staminaStep.IsSprinting;
+
+        if (state.HasPendingInput)
+        {
+            // ADR-033: sprint drains stamina and is off while exhausted.
+            float speed = (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
+                * state.Stats.MoveSpeedMultiplier
+                * _needs.GetMoveScale(state.Entity)
+                * _statusEffects.GetMoveScale(state.Entity);
+            _simulation.EnqueueCommand(SimulationCommand.MoveInput(
+                state.Entity,
+                state.PendingDirection,
+                speed,
+                state.LastClientTick,
+                state.IsPendingJump));
+            state.HasPendingInput = false;
+            state.IsPendingJump = false;
+        }
+
+        state.RegenerateMana(dt);
+        this.MendEnchantedGearLocked(state, dt);
+
+        this.PrepareNeedsForTickLocked(state, isSprinting);
+
+        if (state.PendingPickupLootId != 0UL)
+        {
+            _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
+            state.PendingPickupLootId = 0UL;
+        }
+    }
 
     /// <inheritdoc/>
     /// <remarks>
