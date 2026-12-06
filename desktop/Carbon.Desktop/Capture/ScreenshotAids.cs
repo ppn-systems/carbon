@@ -28,7 +28,7 @@ namespace Carbon.Desktop.Capture;
 internal sealed class ScreenshotAids(DesktopOptions options)
 {
     private bool _openedPanel;
-    private bool _breakToastShown;
+    private long _nextBreakToastMs;
     private bool _chatPreviewed;
     private bool _socialPreviewed;
     private long _nextShatterMs;
@@ -61,7 +61,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
     }
 
-    // CARBON_UI_PREVIEW=item-break:N (ADR-035): the break toast for the item in slot N once, and its shatter shards every 0.4 s
+    // CARBON_UI_PREVIEW=item-break:N (ADR-035): the break toast for the item in slot N every 2 s, and its shatter shards every 0.4 s
     // so any capture frame shows them. Visual only: the item is not touched and nothing is sent.
     private void PreviewItemBreak(HudOverlayRenderer hud, IWorldSession session, CombatFeedbackTracker? feedback)
     {
@@ -82,9 +82,11 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             return;
         }
 
-        if (!_breakToastShown)
+        long nowMs = Environment.TickCount64;
+        if (nowMs >= _nextBreakToastMs)
         {
-            _breakToastShown = true;
+            // Repeated every 2 s so a capture frame always holds the toast (it collapses into one with a count).
+            _nextBreakToastMs = nowMs + 2000L;
             hud.PushNotification(GameText.Format("durability.broke", new TextArg("item", session.Items.GetDisplayName(item.ItemId))), NoticeTone.Error);
         }
 

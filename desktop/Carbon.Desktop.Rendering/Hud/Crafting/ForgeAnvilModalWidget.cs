@@ -474,10 +474,12 @@ internal sealed class ForgeAnvilModalWidget
     {
         spriteBatch.DrawOutlinedString(font, GameText.Get("forge.title"), new Vector2(ox + 18f, oy + 13f), UiPalette.TextWarm, black, 1, 1f);
         bool stationNear = world.IsNearForgeStation();
+        string station = GameText.Get(stationNear ? "forge.station_active" : "forge.station_missing");
+        float stationW = font.MeasureString(station, TextLayoutOptions.Default, 1f).Width;
         spriteBatch.DrawOutlinedString(
             font,
-            GameText.Get(stationNear ? "forge.station_active" : "forge.station_missing"),
-            new Vector2(ox + 536f, oy + 14f),
+            station,
+            new Vector2(ForgeAnvilLayout.GetCloseButtonRect(ox, oy).X - 12f - stationW, oy + 14f),
             stationNear ? UiPalette.ConfirmBorder : UiPalette.DangerBorder,
             black,
             1,

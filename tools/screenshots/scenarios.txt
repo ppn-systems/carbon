@@ -205,3 +205,5 @@ onboarding_move    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI
 onboarding_bag     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=onboarding:3
 # --- level-up banner (CARBON_UI_PREVIEW=level-up: held for the current level; level 25 has points to spend) ---
 levelup_banner     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=25 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=level-up
+# --- settings pages (CARBON_CAPTURE_MODAL): the Controls page lists every key binding ---
+settings_controls  | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=controls

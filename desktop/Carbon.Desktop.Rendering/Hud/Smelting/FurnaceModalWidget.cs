@@ -26,12 +26,14 @@ namespace Carbon.Desktop.Rendering.Hud.Smelting;
 /// <summary>
 /// Draws the furnace window (ADR-053) from the server's last <see cref="FurnaceView"/>: the ore slot over a pixel flame
 /// meter (the burned fuel not yet spent) over the fuel slot, a pixel arrow that fills while a smelt burns (advanced on
-/// the client clock between pushes), the ingot slot, and the bag to load from. The window is purely visual: no status or
-/// recipe text and no title, only item names (and the furnace name over the header icon) in a hover tooltip. Layout lives in <see cref="FurnaceLayout"/>; the server decides
-/// everything.
+/// the client clock between pushes), the ingot slot, and the bag to load from. Words are kept to short muted captions
+/// (Ore, Fuel, Ingots), the seconds left on the current smelt, one how-to line, and item names (and the furnace name
+/// over the header icon) in a hover tooltip. Layout lives in <see cref="FurnaceLayout"/>; the server decides everything.
 /// </summary>
 public static class FurnaceModalWidget
 {
+    private static readonly CachedText s_timeLeft = new();
+
     // A 10 x 10 pixel flame (rows top to bottom): '.' empty, 'o' outer, 'm' middle, 'c' core, 'e' the ember bed.
     private static readonly string[] s_flame =
     [
@@ -117,7 +119,7 @@ public static class FurnaceModalWidget
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
         DrawTooltipCard(spriteBatch, skin, font, inventory, furnace, bag, dragSlot, ox, oy, mouse);
-        DrawText(spriteBatch, font, inventory, furnace, bag, dragSlot, ox, oy, mouse);
+        DrawText(spriteBatch, font, inventory, furnace, bag, dragSlot, ox, oy, mouse, now);
         spriteBatch.End();
     }
 
@@ -313,13 +315,45 @@ public static class FurnaceModalWidget
             : Math.Abs(r - Mid) <= ArrowCols - 1 - c;
     }
 
-    private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse)
+    /// <summary>Gets the whole seconds left on the current smelt, or -1 when nothing smelts.</summary>
+    internal static int SecondsLeft(FurnaceView furnace, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(furnace);
+        return !furnace.IsLit || furnace.SmeltSeconds <= 0f
+            ? -1
+            : (int)MathF.Ceiling(furnace.SmeltSeconds * (1f - furnace.ProgressAt(now)));
+    }
+
+    private static void DrawCaptions(SpriteBatch spriteBatch, BitmapFont font, FurnaceView furnace, float ox, float oy, DateTimeOffset now, ColorRgba black)
+    {
+        DrawRightAligned(spriteBatch, font, GameText.Get("furnace.slot.ore"), FurnaceLayout.SideCaptionRect(FurnaceLayout.InputRect(ox, oy)), black);
+        DrawRightAligned(spriteBatch, font, GameText.Get("furnace.slot.fuel"), FurnaceLayout.SideCaptionRect(FurnaceLayout.FuelRect(ox, oy)), black);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("furnace.slot.output"), FurnaceLayout.OutputCaptionRect(ox, oy), UiPalette.TextMuted, black, 0.9f);
+        int secondsLeft = SecondsLeft(furnace, now);
+        if (secondsLeft >= 0)
+        {
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, s_timeLeft.Format("furnace.time_left", new TextArg("seconds", secondsLeft)), FurnaceLayout.TimeLeftRect(ox, oy), UiPalette.TextWarm, black, 0.9f);
+        }
+
+        RectangleF hint = FurnaceLayout.HintRect(ox, oy);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, NineSliceUiSkin.TruncateToWidth(font, GameText.Get("furnace.hint"), hint.Width, 0.85f), hint, UiPalette.TextMuted, black, 0.85f);
+    }
+
+    private static void DrawRightAligned(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF box, ColorRgba black)
+    {
+        string shown = NineSliceUiSkin.TruncateToWidth(font, text, box.Width, 0.9f);
+        TextMeasureOutcome size = font.MeasureString(shown, TextLayoutOptions.Default, 0.9f);
+        spriteBatch.DrawOutlinedString(font, shown, new Vector2(box.Right - size.Width, box.Y + MathF.Floor((box.Height - size.Height) * 0.5f)), UiPalette.TextMuted, black, 1, 0.9f);
+    }
+
+    private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, DateTimeOffset now)
     {
         ColorRgba black = UiPalette.TextOutline;
 
         DrawCount(spriteBatch, font, furnace.InputCount, FurnaceLayout.InputRect(ox, oy), black);
         DrawCount(spriteBatch, font, furnace.FuelCount, FurnaceLayout.FuelRect(ox, oy), black);
         DrawCount(spriteBatch, font, furnace.OutputCount, FurnaceLayout.OutputRect(ox, oy), black);
+        DrawCaptions(spriteBatch, font, furnace, ox, oy, now, black);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             if (i != dragSlot && bag[i].Quantity > 1)
