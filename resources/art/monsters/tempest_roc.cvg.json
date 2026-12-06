@@ -3,6 +3,7 @@
   "id": "tempest_roc",
   "designHeight": 58.0,
   "worldHeight": 76.0,
+  "deathStyle": "topple",
   "headTopOffset": 56.0,
   "accentColor": "#FACC15",
   "bonePivots": {

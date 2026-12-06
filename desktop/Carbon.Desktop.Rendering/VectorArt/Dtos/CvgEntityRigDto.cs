@@ -32,4 +32,7 @@ internal sealed class CvgEntityRigDto
 
     /// <summary>Optional springs on the Cape and Tail bones (ADR-062).</summary>
     public CvgSecondaryDto? Secondary { get; set; }
+
+    /// <summary>Optional death style of a monster rig (<c>collapse</c>, <c>splat</c>, <c>dissolve</c>, <c>topple</c>).</summary>
+    public string? DeathStyle { get; set; }
 }

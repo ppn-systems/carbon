@@ -15,6 +15,7 @@ Thư mục này chứa toàn bộ bản vẽ vector 2D khai báo bằng JSON (`.
   Clip đòn đánh cầm vũ khí có thể khai báo `wrist`: 5 góc (độ) của vũ khí so với cánh tay tại các key apex, cock, impact, follow-through, settle. Cuốc chim dùng clip `overhead_pick` với cùng mốc thời gian của `overhead`.
   Rig có thể có clip `hurt`: key đầu tiên là tư thế bị đánh mạnh nhất, cộng thêm lên clip đang chạy khi trúng đòn; thiếu clip này thì dùng tư thế dựng sẵn trong code (đầu và thân ngả ra sau).
   `"secondary": { "cape": {...}, "tail": {...} }` ở cấp rig gắn lò xo cho xương `cape`/`tail` (`stiffness`, `damping`, `velocityGain` rad trên mỗi đơn vị/giây, dấu chọn phía vung): áo choàng và đuôi trễ theo chuyển động và vung tiếp khi dừng lại.
+  Rig quái có thể khai báo `deathStyle`: `collapse` (mặc định, sụp xuống và nghiêng), `splat` (bẹp thành vũng), `dissolve` (mảnh dần và bay lên), `topple` (đổ nghiêng sang một bên).
 - `monsters/*.cvg.json`: 7 quái vật kèm keyframe animation `idle`, `walk`, `attack`.
 - `npcs/*.cvg.json`: 4 NPC kèm animation.
 - `items/*.cvg.json`: 32 vật phẩm, công cụ, vũ khí, tài nguyên và trang bị.

@@ -3,6 +3,7 @@
   "id": "elder_rootwarden",
   "designHeight": 62.0,
   "worldHeight": 74.0,
+  "deathStyle": "topple",
   "headTopOffset": 60.0,
   "accentColor": "#84CC16",
   "bonePivots": {

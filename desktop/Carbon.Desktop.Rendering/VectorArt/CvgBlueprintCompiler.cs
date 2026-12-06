@@ -76,6 +76,9 @@ internal static class CvgBlueprintCompiler
             Markers = CompileMarkers(dto, accent),
             CapeSpring = CompileSpring(dto.Secondary?.Cape),
             TailSpring = CompileSpring(dto.Secondary?.Tail),
+            DeathStyle = MonsterDeathPose.TryParseStyle(dto.DeathStyle, out MonsterDeathStyle deathStyle)
+                ? deathStyle
+                : throw new InvalidDataException($"Rig '{dto.Id}' deathStyle '{dto.DeathStyle}' must be collapse, splat, dissolve or topple in {filePath}"),
             TorsoWidthScale = dto.TorsoWidthScale is > 0.5f and <= 1.5f
                 ? dto.TorsoWidthScale
                 : throw new InvalidDataException($"Rig '{dto.Id}' torsoWidthScale must be in (0.5, 1.5] in {filePath}"),

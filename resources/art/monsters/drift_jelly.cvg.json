@@ -3,6 +3,7 @@
   "id": "drift_jelly",
   "designHeight": 28.0,
   "worldHeight": 30.0,
+  "deathStyle": "dissolve",
   "headTopOffset": 27.0,
   "accentColor": "#E879F9",
   "bonePivots": {

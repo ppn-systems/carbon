@@ -3,6 +3,7 @@
   "id": "abyss_leviathan",
   "designHeight": 40.0,
   "worldHeight": 64.0,
+  "deathStyle": "topple",
   "headTopOffset": 37.0,
   "accentColor": "#0EA5E9",
   "bonePivots": {

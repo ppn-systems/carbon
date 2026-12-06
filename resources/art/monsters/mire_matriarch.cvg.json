@@ -3,6 +3,7 @@
   "id": "mire_matriarch",
   "designHeight": 44.0,
   "worldHeight": 60.0,
+  "deathStyle": "topple",
   "headTopOffset": 40.0,
   "accentColor": "#A3E635",
   "bonePivots": {

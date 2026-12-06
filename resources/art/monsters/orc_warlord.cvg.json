@@ -3,6 +3,7 @@
   "id": "orc_warlord",
   "designHeight": 33.0,
   "worldHeight": 46.0,
+  "deathStyle": "topple",
   "secondary": { "cape": { "stiffness": 140, "damping": 14, "velocityGain": -0.0011 } },
   "headTopOffset": 35.0,
   "accentColor": "#DC2626",

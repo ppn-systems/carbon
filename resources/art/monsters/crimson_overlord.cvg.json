@@ -3,6 +3,7 @@
   "id": "crimson_overlord",
   "designHeight": 48.0,
   "worldHeight": 62.0,
+  "deathStyle": "topple",
   "headTopOffset": 45.0,
   "accentColor": "#F97316",
   "bonePivots": {

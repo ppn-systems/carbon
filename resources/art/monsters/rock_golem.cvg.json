@@ -3,6 +3,7 @@
   "id": "rock_golem",
   "designHeight": 42.0,
   "worldHeight": 46.0,
+  "deathStyle": "topple",
   "headTopOffset": 41.0,
   "accentColor": "#F97316",
   "bonePivots": {

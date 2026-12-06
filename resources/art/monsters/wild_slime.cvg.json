@@ -3,6 +3,7 @@
   "id": "wild_slime",
   "designHeight": 24.0,
   "worldHeight": 25.0,
+  "deathStyle": "splat",
   "headTopOffset": 24.0,
   "accentColor": "#22C55E",
   "bonePivots": {

@@ -373,21 +373,14 @@ internal static class AnimationStateFilmstrip
             for (int col = 0; col < Columns; col++)
             {
                 Vector2 foot = CellFoot(row, col);
-                (float hitFlash, float scaleY, float tilt, float opacity) = MonsterDeathPose.Sample(DeathAge(col));
                 geom.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
-                if (opacity <= 0f)
-                {
-                    continue;
-                }
-
-                VectorRigRenderer.DrawEntityRig(geom, rig, foot, Direction8.East, "idle", 0.3f, isNormalized: false,
-                    targetHeightOverride: RigHeight, hitFlash: hitFlash, opacity: opacity, squashY: scaleY,
-                    tilt: DyingMonsterPresenter.SignedDeathTilt(Vector2.UnitX, tilt));
+                DyingMonsterPresenter.DrawDying(geom, rig, foot, Vector2.UnitX, RigHeight, DeathAge(col), 0.3f, RigOverlay.None);
             }
         }
 
         geom.End();
-        DrawLabels(window, sprites, font, ortho, "DEATH: KILLED AT 0 MS", s_deathRows.Length, row => s_deathRows[row].Label,
+        DrawLabels(window, sprites, font, ortho, "DEATH: KILLED AT 0 MS", s_deathRows.Length,
+            row => art.TryGetMonster(s_deathRows[row].RigId, out CompiledVectorRig? rig) ? $"{s_deathRows[row].Label}\n{rig.DeathStyle}" : s_deathRows[row].Label,
             col => string.Create(CultureInfo.InvariantCulture, $"{DeathAge(col) * 1000f:0} ms"), path);
     }
 
