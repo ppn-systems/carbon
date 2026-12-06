@@ -77,6 +77,22 @@ public sealed class DeathScreenTests : IDisposable
         }
     }
 
+    [Fact]
+    public void GetText_NoDiamonds_ExplainsWhyReviveIsOffAndWhereDiamondsComeFrom()
+    {
+        DeathView death = new(DeathCause.Monster, 40, "monster.wild_slime.name");
+        DeathScreenText text = new DeathScreenWidget().GetText(in death, pending: false, diamonds: 0);
+        text.DiamondsLine.Should().Be(GameText.Get("death.no_diamonds"), "a greyed Revive needs a reason");
+    }
+
+    [Fact]
+    public void GetText_FreeRespawn_NamesTheEnterKey()
+    {
+        DeathView death = new(DeathCause.Starvation, 0);
+        DeathScreenText text = new DeathScreenWidget().GetText(in death, pending: false);
+        text.SpawnSubtext.Should().Contain(GameText.Get(ControlBindings.Chat.KeyLabel), "Enter also respawns");
+    }
+
     [Theory]
     [InlineData("en.ini")]
     [InlineData("vi.ini")]

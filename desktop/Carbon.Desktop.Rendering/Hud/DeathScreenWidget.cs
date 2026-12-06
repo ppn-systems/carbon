@@ -41,6 +41,7 @@ internal sealed class DeathScreenWidget
 
     private readonly CachedText _killedBy = new();
     private readonly CachedText _diamondsText = new();
+    private readonly CachedText _spawnSubtext = new();
 
     /// <summary>Returns the free Return to Spawn button rectangle for a viewport.</summary>
     public static RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight)
@@ -113,10 +114,10 @@ internal sealed class DeathScreenWidget
         GameText.Get("death.title"),
         this.DescribeCause(in death),
         GameText.Get(pending ? "death.respawning" : "death.respawn"),
-        GameText.Get("death.respawn_free"),
+        _spawnSubtext.Format("death.respawn_free", new TextArg("key", GameText.Get(ControlBindings.Chat.KeyLabel))),
         GameText.Get(pending ? "death.respawning" : "death.revive_here"),
         GameText.Get("death.revive_here_cost"),
-        _diamondsText.Format("death.your_diamonds", new TextArg("count", diamonds)));
+        diamonds >= 1L ? _diamondsText.Format("death.your_diamonds", new TextArg("count", diamonds)) : GameText.Get("death.no_diamonds"));
 
     private static (float X, float Y) Origin(int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - PanelWidth) * 0.5f), MathF.Floor((viewportHeight - PanelHeight) * 0.5f));
