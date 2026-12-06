@@ -87,7 +87,7 @@ public sealed class UiSettings
     public int AmbienceVolume { get; set; } = 70;
 
     /// <summary>Gets or sets the interface sounds volume slider (<c>0..100</c>).</summary>
-    public int UiVolume { get; set; } = 80;
+    public int UiVolume { get; set; } = 70;
 
     /// <summary>Gets or sets whether music plays at all.</summary>
     public bool MusicEnabled { get; set; } = true;
