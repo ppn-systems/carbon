@@ -19,10 +19,10 @@
       { "level": 98, "xp": 870000 }
     ],
     "kill": {
-      "maxHealthFactor": 0.61,
-      "levelFactor": 5.4,
+      "maxHealthFactor": 0.45,
+      "levelFactor": 4,
       "minXp": 25,
-      "maxXp": 5400,
+      "maxXp": 4000,
       "eliteMultiplier": 2,
       "nightMultiplier": 1.35,
       "levelDifference": {

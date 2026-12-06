@@ -49,14 +49,14 @@ Monsters with any `Spell` attack (`ash_wraith`, `orc_shaman`) deal magical damag
 ## 5. Experience Curve & Time-to-Level Targets
 
 ```
-base = clamp(0.61 × monsterMaxHp + 5.4 × monsterLevel, 25, 5400) × 2 (elite) × 1.35 (night)
+base = clamp(0.45 × monsterMaxHp + 4 × monsterLevel, 25, 4000) × 2 (elite) × 1.35 (night)
 xp   = base × levelDifference(monsterLevel − playerLevel)
 ```
 `levelDifference`: `1.0` within 5 levels below player, `−10%` per level beyond (floor `10%`), `+5%` per level above (cap `+25%`).
 
 `experience.xpToNext` anchors (geometrically interpolated): L1 `450`, L10 `5,000`, L20 `16,000`, L30 `44,000`, L50 `135k`, L70 `315k`, L90 `700k`, L98 `870k`.
 
-`TimeToLevelSimulationTests` enforces ~100h total (80–120h band, ~88.5h simulated) for L1→99: L1→10 (~1h), L10→20 (~2.25h), L20→30 (~3.75h), L30→50 (~13h), L50→80 (~37h), L80→99 (~38h), with all builds within 0.6–1.7× of balanced.
+`TimeToLevelSimulationTests` enforces ~150h total (120–180h band, ~150h simulated) for L1→99: L1→10 (~1.2h), L10→20 (~3.2h), L20→30 (~5.8h), L30→50 (~20h), L50→80 (~59h), L80→99 (~61h). Round 4 raised these from ~100h because the owner accepted slower levelling for higher difficulty, with all builds within 0.6–1.7× of balanced.
 
 ## 6. Respec & Wiring
 
