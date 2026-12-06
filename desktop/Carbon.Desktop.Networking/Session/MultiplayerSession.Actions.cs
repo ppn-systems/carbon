@@ -36,7 +36,7 @@ public sealed partial class MultiplayerSession
         }
 
         _selectedSlot = slotIndex;
-        if (_tcpSession is { IsConnected: true })
+        if (_connection.IsConnected)
         {
             _ = _commands.SendHotbarSlotAsync(slotIndex);
         }
@@ -46,7 +46,7 @@ public sealed partial class MultiplayerSession
     public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
     {
         invalidatedChunk = default;
-        if (!this.IsReady || _tcpSession is not { IsConnected: true })
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
         {
             return false;
         }
@@ -229,7 +229,7 @@ public sealed partial class MultiplayerSession
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             !SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef))
         {
             return false;
@@ -422,7 +422,7 @@ public sealed partial class MultiplayerSession
     public bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             fromSlot >= PlayerInventoryLayout.TotalCapacity ||
             toSlot >= PlayerInventoryLayout.TotalCapacity ||
             fromSlot == toSlot)
@@ -454,7 +454,7 @@ public sealed partial class MultiplayerSession
     public bool TryQuickMoveInventorySlot(ushort slotIndex)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
@@ -479,7 +479,7 @@ public sealed partial class MultiplayerSession
     public bool TryUpgradeInventoryItem(ushort slotIndex, ushort protectionItemId = 0)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
@@ -577,7 +577,7 @@ public sealed partial class MultiplayerSession
     public bool TryDropInventoryItem(ushort slotIndex, int quantity)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
@@ -603,7 +603,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TrySplitInventorySlot(ushort fromSlot, int quantity)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || fromSlot >= PlayerInventoryLayout.BagLimit)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || fromSlot >= PlayerInventoryLayout.BagLimit)
         {
             return false;
         }
@@ -637,7 +637,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TrySortInventory()
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true })
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
         {
             return false;
         }
@@ -650,7 +650,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryDestroyInventoryItem(ushort slotIndex, int quantity)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
         }
@@ -762,7 +762,7 @@ public sealed partial class MultiplayerSession
         }
 
         modifiedChunk = (Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
-        if (_tcpSession is { IsConnected: true })
+        if (_connection.IsConnected)
         {
             _ = _commands.SendStructureDemolishAsync(tx, ty);
             return true;
@@ -783,7 +783,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, byte amount = 1)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || amount == 0)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || amount == 0)
         {
             return false;
         }
@@ -796,7 +796,7 @@ public sealed partial class MultiplayerSession
     public bool TryEquipSkillSlot(byte slotIndex, ushort skillId)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             slotIndex >= CharacterProgressionState.MaxEquippedSkillSlots)
         {
             return false;
@@ -819,7 +819,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryToggleRest()
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true })
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
         {
             return false;
         }
@@ -832,7 +832,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryPickupLoot(ulong lootNetworkId)
     {
-        if (lootNetworkId == 0UL || !this.IsReady || _tcpSession is not { IsConnected: true })
+        if (lootNetworkId == 0UL || !this.IsReady || _connection.Tcp is not { IsConnected: true })
         {
             return false;
         }
@@ -901,7 +901,7 @@ public sealed partial class MultiplayerSession
     public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             quantity == 0 ||
             quantity > 64 ||
             !_items.Rules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
@@ -1046,7 +1046,7 @@ public sealed partial class MultiplayerSession
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk)
     {
         modifiedChunk = default;
-        if (!this.IsReady || _tcpSession is not { IsConnected: true })
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
         {
             return false;
         }
@@ -1130,7 +1130,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryPlaceStructure(int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || structureType == StructureType.None)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || structureType == StructureType.None)
         {
             return false;
         }
@@ -1155,7 +1155,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || structureType == StructureType.None ||
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || structureType == StructureType.None ||
             tiles.IsEmpty || tiles.Length > MapStructurePlaceBatch.MaxTiles)
         {
             return false;
@@ -1189,7 +1189,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryToggleDoor(int tileX, int tileY)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } ||
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } ||
             !_chunkWorld!.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || st.Category != StructureCategory.Door)
         {
             return false;
@@ -1202,7 +1202,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryRepairStructure(int tileX, int tileY)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || _chunkWorld is null ||
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || _chunkWorld is null ||
             !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
         {
             return false;
@@ -1215,7 +1215,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryUninstallStructure(int tileX, int tileY)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || _chunkWorld is null ||
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || _chunkWorld is null ||
             !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
         {
             return false;
@@ -1228,7 +1228,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryToggleNoRoof(int tileX, int tileY, bool noRoof)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || _chunkWorld is null)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || _chunkWorld is null)
         {
             return false;
         }
@@ -1240,7 +1240,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryUpdateBuildPermission(string targetCharacterName, bool allow)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || string.IsNullOrWhiteSpace(targetCharacterName))
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || string.IsNullOrWhiteSpace(targetCharacterName))
         {
             return false;
         }

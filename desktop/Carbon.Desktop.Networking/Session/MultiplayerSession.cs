@@ -6,9 +6,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Nalix.Abstractions.Primitives;
 using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -68,9 +66,6 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly SyncedProgressionConfig _progression = new();
     private readonly SyncedRaceCatalog _races = new();
     private readonly EntityNameKeys _entityNames;
-    private CompositeSubscription? _tcpSubscriptions;
-    private CompositeSubscription? _udpSubscriptions;
-    private SessionState? _resumeState;
     private readonly ConcurrentDictionary<ulong, RemoteEntityState> _remoteEntities = new();
     private readonly DyingMonsterBuffer _dyingMonsters = new();
     private readonly ChunkDeltaRequests _chunkRequests = new();
@@ -98,10 +93,11 @@ public sealed partial class MultiplayerSession : IWorldSession
     private readonly LocalPlayerState _local = new();
     private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
     private readonly PredictionReconciler _reconciler = new(128);
-    private readonly SemaphoreSlim _connectGate = new(1, 1);
-    private readonly SemaphoreSlim _udpGate = new(1, 1);
     private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
     private readonly CancellationTokenSource _disposeCts = new();
+    private readonly ClientConnection _connection;
+    private readonly Action _onConnectionLost;
+    private readonly Func<Task> _fullReconnect;
     private readonly Lock _worldGate = new();
     private int _disposedFlag;
 
@@ -114,26 +110,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     private bool _remoteViewsDirty = true;
     private int _remoteViewsTextVersion;
 
-    private TcpSession? _tcpSession;
-    private DatagramSession? _udpSession;
-    private CancellationTokenSource? _sessionCts;
-    private float _udpReconnectTimer;
-    private int _udpReconnectAttempt;
-    private int _udpReconnectInFlight;
-    private string _reconnectHost = string.Empty;
-    private ushort _reconnectPort;
-    private string _lastUsername = string.Empty;
-    private string _lastPassword = string.Empty;
-    private Bytes32 _lastToken;
     private Guid _activeCharacterId;
-    private volatile bool _autoReconnectEnabled;
-    private bool _wasTcpConnectedLastFrame;
-    private float _tcpReconnectTimer;
-    private int _tcpReconnectAttempt;
-    private int _tcpReconnectInFlight;
-    private string _connectedHost = string.Empty;
-    private ushort _connectedPort;
-    private bool _isAuthenticated;
     private string _activeCharacterName = string.Empty;
 
     private ChunkWorld2D? _chunkWorld;
@@ -201,18 +178,27 @@ public sealed partial class MultiplayerSession : IWorldSession
     public MultiplayerSession(DesktopOptions options)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
+        _connection = new ClientConnection(
+            options.ServerPublicKeyHex,
+            this.SubscribeTcp,
+            this.SubscribeUdp,
+            () => this.IsReady,
+            () => Volatile.Read(ref _disposedFlag) != 0,
+            _disposeCts.Token);
+        _onConnectionLost = this.OnConnectionLost;
+        _fullReconnect = this.ReconnectFullSessionBackgroundAsync;
         _config = this.CreateConfigSync();
         _entityNames = new EntityNameKeys(_items);
         _mapMutations = new MapMutationApplier(_dirtyChunks, _propImpactEvents, _combatEvents, _hudNotifications);
-        _trading = new TraderSession(() => this.IsReady ? _tcpSession : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
+        _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
         _death = new DeathSession(this.SendRespawnRequestAsync, id => _entityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
-        _repair = new RepairSession(() => this.IsReady ? _tcpSession : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
-        _playerTrade = new PlayerTradeSession(() => this.IsReady ? _tcpSession : null);
-        _furnace = new FurnaceSession(() => this.IsReady ? _tcpSession : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
-        _chat = new ChatSession(() => this.IsReady ? _tcpSession : null);
-        _social = new SocialSession(() => this.IsReady ? _tcpSession : null);
+        _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
+        _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
+        _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_worldGate) { _hudNotifications.Add(text); } });
+        _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
+        _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);
         _commands = new GameplayCommandSender(this);
-        _forge = new ForgeSession(() => _tcpSession, _worldGate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
+        _forge = new ForgeSession(() => _connection.Tcp, _worldGate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
     }
 
     /// <inheritdoc/>
@@ -684,13 +670,13 @@ public sealed partial class MultiplayerSession : IWorldSession
     }
 
     /// <inheritdoc/>
-    public bool IsConnected => _tcpSession is { IsConnected: true };
+    public bool IsConnected => _connection.IsConnected;
 
     /// <inheritdoc/>
-    public bool IsAuthenticated => this.IsConnected && _isAuthenticated;
+    public bool IsAuthenticated => _connection.IsAuthenticated;
 
     /// <inheritdoc/>
-    public bool IsUdpActive => _udpSession is { IsConnected: true };
+    public bool IsUdpActive => _connection.IsUdpActive;
 
     /// <inheritdoc/>
     public bool IsReady
@@ -724,7 +710,7 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <inheritdoc/>
     public string ConnectionLabel =>
         !this.IsConnected
-            ? (Volatile.Read(ref _tcpReconnectInFlight) != 0 ? GameText.Get("net.status_reconnecting") : GameText.Get("net.status_offline"))
+            ? (_connection.IsTcpReconnectInFlight ? GameText.Get("net.status_reconnecting") : GameText.Get("net.status_offline"))
             : GameText.Get("net.status_online");
 
     /// <inheritdoc/>
@@ -741,7 +727,7 @@ public sealed partial class MultiplayerSession : IWorldSession
 
     /// <inheritdoc/>
     public float? AuthoritativeTimeHour =>
-        this.IsReady && _tcpSession is { IsConnected: true } && _tickRate > 0
+        this.IsReady && _connection.IsConnected && _tickRate > 0
             ? Carbon.Maps.Generators.WorldProgression.ComputeTimeOfDayHours((ulong)(_latestServerTime * _tickRate), _tickRate)
             : null;
 
@@ -976,7 +962,7 @@ public sealed partial class MultiplayerSession : IWorldSession
                     }
 
                     bool shouldTransmit = isMoving || jumpThisTick || _wasMovingLastTick || _idleKeepAliveTimer >= IdleKeepAliveSeconds;
-                    if (shouldTransmit && _tcpSession is { IsConnected: true })
+                    if (shouldTransmit && _connection.IsConnected)
                     {
                         _wasMovingLastTick = isMoving;
                         _idleKeepAliveTimer = 0f;
@@ -1064,26 +1050,23 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <summary>Tears down only the UDP datagram transport cleanly so unit tests can verify automatic UDP recovery.</summary>
     internal async Task DropUdpTransportForTestingAsync()
     {
-        await this.TearDownUdpAsync().ConfigureAwait(false);
-        _udpReconnectAttempt = 0;
-        _udpReconnectTimer = 1.5f;
+        await _connection.TearDownUdpAsync().ConfigureAwait(false);
+        _connection.ScheduleUdpReconnect(1.5f);
     }
 
     /// <summary>Tears down both TCP and UDP transports while keeping local world state alive to verify full OFFLINE recovery.</summary>
     internal async Task DropAllTransportsForTestingAsync()
     {
-        await _connectGate.WaitAsync().ConfigureAwait(false);
+        await _connection.AcquireConnectGateAsync().ConfigureAwait(false);
         try
         {
-            await this.TearDownTransportsAsync().ConfigureAwait(false);
-            _isAuthenticated = false;
-            _wasTcpConnectedLastFrame = false;
-            _tcpReconnectAttempt = 0;
-            _tcpReconnectTimer = 0.5f;
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
+            _connection.IsSignedIn = false;
+            _connection.ScheduleTcpReconnect(0.5f);
         }
         finally
         {
-            _ = _connectGate.Release();
+            _connection.ReleaseConnectGate();
         }
     }
 
@@ -1095,33 +1078,24 @@ public sealed partial class MultiplayerSession : IWorldSession
             return;
         }
 
-        _autoReconnectEnabled = false;
+        _connection.DisableAutoReconnect();
         _activeCharacterId = Guid.Empty;
-        _lastUsername = string.Empty;
-        _lastPassword = string.Empty;
-        Bytes32.Wipe(ref _lastToken);
+        _connection.ForgetCredentials();
         await _disposeCts.CancelAsync().ConfigureAwait(false);
 
-        await _connectGate.WaitAsync().ConfigureAwait(false);
+        await _connection.AcquireConnectGateAsync().ConfigureAwait(false);
         try
         {
-            await this.TearDownTransportsAsync().ConfigureAwait(false);
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
             this.ClearWorldState();
             _config.DiscardPendingManifest();
         }
         finally
         {
-            _ = _connectGate.Release();
+            _connection.ReleaseConnectGate();
         }
 
-        // Wait once on _udpGate so any in-flight UDP fault handler exits before disposal.
-        await _udpGate.WaitAsync().ConfigureAwait(false);
-        _ = _udpGate.Release();
-
-        _sessionCts?.Dispose();
-        _sessionCts = null;
-        _connectGate.Dispose();
-        _udpGate.Dispose();
+        await _connection.DisposeAsync().ConfigureAwait(false);
         _chunkSyncGate.Dispose();
         _disposeCts.Dispose();
     }

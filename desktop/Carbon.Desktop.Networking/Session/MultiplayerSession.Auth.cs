@@ -49,19 +49,15 @@ public sealed partial class MultiplayerSession
 
         try
         {
-            TcpSession tcp = await this.EnsureTcpConnectedAsync(host.Trim(), tcpPort, ct).ConfigureAwait(false);
+            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, this.ClearWorldState, ct).ConfigureAwait(false);
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
 
             using AuthResult result = await RequestPasswordSignInAsync(tcp, reqOpts, username.Trim(), password, ct).ConfigureAwait(false);
 
             if (result.Status == AuthStatus.Ok)
             {
-                _isAuthenticated = true;
-                _reconnectHost = host.Trim();
-                _reconnectPort = tcpPort;
-                _lastUsername = username.Trim();
-                _lastPassword = password;
-                Bytes32.Wipe(ref _lastToken);
+                _connection.IsSignedIn = true;
+                _connection.RememberPasswordSignIn(host.Trim(), tcpPort, username.Trim(), password);
                 return new AuthOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
             }
 
@@ -73,7 +69,7 @@ public sealed partial class MultiplayerSession
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            await this.TearDownTransportsAsync().ConfigureAwait(false);
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
 
             // The exception text names sockets and addresses: log it for developers, show the player plain words.
             await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
@@ -107,7 +103,7 @@ public sealed partial class MultiplayerSession
 
         try
         {
-            TcpSession tcp = await this.EnsureTcpConnectedAsync(host.Trim(), tcpPort, ct).ConfigureAwait(false);
+            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, this.ClearWorldState, ct).ConfigureAwait(false);
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
 
             using PacketScope<AuthRegister> lease = PacketFactory<AuthRegister>.Acquire();
@@ -123,12 +119,8 @@ public sealed partial class MultiplayerSession
 
             if (result.Status == AuthStatus.Ok)
             {
-                _isAuthenticated = true;
-                _reconnectHost = host.Trim();
-                _reconnectPort = tcpPort;
-                _lastUsername = trimmedUser;
-                _lastPassword = password;
-                Bytes32.Wipe(ref _lastToken);
+                _connection.IsSignedIn = true;
+                _connection.RememberPasswordSignIn(host.Trim(), tcpPort, trimmedUser, password);
                 return new AuthOutcome(true, GameText.Get("auth.registered"), result.AccountId);
             }
 
@@ -140,7 +132,7 @@ public sealed partial class MultiplayerSession
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            await this.TearDownTransportsAsync().ConfigureAwait(false);
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
 
             // The exception text names sockets and addresses: log it for developers, show the player plain words.
             await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
@@ -167,18 +159,14 @@ public sealed partial class MultiplayerSession
 
         try
         {
-            TcpSession tcp = await this.EnsureTcpConnectedAsync(host.Trim(), tcpPort, ct).ConfigureAwait(false);
+            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, this.ClearWorldState, ct).ConfigureAwait(false);
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
             using AuthResult result = await RequestTokenSignInAsync(tcp, reqOpts, token, ct).ConfigureAwait(false);
 
             if (result.Status == AuthStatus.Ok)
             {
-                _isAuthenticated = true;
-                _reconnectHost = host.Trim();
-                _reconnectPort = tcpPort;
-                _lastUsername = string.Empty;
-                _lastPassword = string.Empty;
-                _lastToken = token;
+                _connection.IsSignedIn = true;
+                _connection.RememberTokenSignIn(host.Trim(), tcpPort, token);
                 return new AuthOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
             }
 
@@ -190,7 +178,7 @@ public sealed partial class MultiplayerSession
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            await this.TearDownTransportsAsync().ConfigureAwait(false);
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
             await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
             return new AuthOutcome(false, GameText.Get("auth.server_unreachable"));
         }
@@ -225,7 +213,7 @@ public sealed partial class MultiplayerSession
 
         try
         {
-            TcpSession tcp = await this.EnsureTcpConnectedAsync(host.Trim(), tcpPort, ct).ConfigureAwait(false);
+            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, this.ClearWorldState, ct).ConfigureAwait(false);
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(3000).WithEncrypt(tcp.State.EncryptionEnabled);
             using PacketScope<RememberTokenRevoke> lease = PacketFactory<RememberTokenRevoke>.Acquire();
             lease.Value.Token = token;
@@ -403,16 +391,12 @@ public sealed partial class MultiplayerSession
         }
 
         _activeCharacterId = characterId;
-        _autoReconnectEnabled = true;
-        _wasTcpConnectedLastFrame = true;
-        _tcpReconnectAttempt = 0;
-        _tcpReconnectTimer = 0f;
+        _connection.OnEnteredWorld();
 
         await this.FetchInventorySnapshotAsync(tcp, reqOpts, ct).ConfigureAwait(false);
         this.RequestMissingChunkDeltasAround(new Vector2(enter.PositionX, enter.PositionY));
-        _udpReconnectAttempt = 0;
-        _udpReconnectTimer = 1.5f;
-        await this.TryOpenAuthenticatedUdpAsync(tcp, ct).ConfigureAwait(false);
+        _connection.ScheduleUdpReconnect(1.5f);
+        await _connection.TryOpenAuthenticatedUdpAsync(tcp, ct).ConfigureAwait(false);
 
         return (true, GameText.Get("auth.entered"));
     }
@@ -420,25 +404,17 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public async Task LogoutAsync(CancellationToken ct = default)
     {
-        _autoReconnectEnabled = false;
+        _connection.DisableAutoReconnect();
         _activeCharacterId = Guid.Empty;
-        _lastUsername = string.Empty;
-        _lastPassword = string.Empty;
-        Bytes32.Wipe(ref _lastToken);
+        _connection.ForgetCredentials();
 
-        await _connectGate.WaitAsync(ct).ConfigureAwait(false);
+        await _connection.AcquireConnectGateAsync(ct).ConfigureAwait(false);
         try
         {
-            _wasTcpConnectedLastFrame = false;
-            _tcpReconnectAttempt = 0;
-            _tcpReconnectTimer = 0f;
-            this.CancelSessionOperations();
-            await this.TearDownUdpAsync().ConfigureAwait(false);
-            _udpReconnectAttempt = 0;
-            _udpReconnectTimer = 0f;
+            await _connection.StopForLogoutLockedAsync().ConfigureAwait(false);
 
-            TcpSession? tcp = _tcpSession;
-            if (tcp is { IsConnected: true } && _isAuthenticated)
+            TcpSession? tcp = _connection.Tcp;
+            if (tcp is { IsConnected: true } && _connection.IsSignedIn)
             {
                 try
                 {
@@ -453,12 +429,12 @@ public sealed partial class MultiplayerSession
             }
 
             this.ClearWorldState();
-            _isAuthenticated = false;
+            _connection.IsSignedIn = false;
             _activeCharacterName = string.Empty;
         }
         finally
         {
-            _ = _connectGate.Release();
+            _connection.ReleaseConnectGate();
         }
     }
 
@@ -546,12 +522,12 @@ public sealed partial class MultiplayerSession
 
     private TcpSession RequireAuthenticatedTcpSession()
     {
-        if (_tcpSession is not { IsConnected: true } || !_isAuthenticated)
+        if (_connection.Tcp is not { IsConnected: true } tcp || !_connection.IsSignedIn)
         {
             throw new InvalidOperationException("Session must connect and authenticate before issuing world requests.");
         }
 
-        return _tcpSession;
+        return tcp;
     }
 
     private async Task FetchInventorySnapshotAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct)

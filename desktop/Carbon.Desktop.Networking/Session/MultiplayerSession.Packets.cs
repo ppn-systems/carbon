@@ -8,7 +8,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
-using Nalix.Abstractions.Networking.Protocols;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
@@ -46,71 +45,9 @@ namespace Carbon.Desktop.Networking.Session;
 
 public sealed partial class MultiplayerSession : IGameplayPacketTransport
 {
-    private async Task<TcpSession> EnsureTcpConnectedAsync(string host, ushort tcpPort, CancellationToken ct)
+    private void SubscribeTcp(TcpSession tcp, CompositeSubscription tcpSubs)
     {
-        await _connectGate.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            if (_tcpSession is { IsConnected: true } existing &&
-                existing.State.EncryptionEnabled &&
-                string.Equals(_connectedHost, host, StringComparison.OrdinalIgnoreCase) &&
-                _connectedPort == tcpPort)
-            {
-                _sessionCts ??= new CancellationTokenSource();
-                return existing;
-            }
-
-            await this.TearDownTransportsAsync().ConfigureAwait(false);
-            this.ClearWorldState();
-            _isAuthenticated = false;
-
-            return await this.OpenFreshTcpTransportLockedAsync(host, tcpPort, ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            _ = _connectGate.Release();
-        }
-    }
-
-    private async Task<TcpSession> OpenFreshTcpTransportLockedAsync(
-        string host,
-        ushort tcpPort,
-        CancellationToken ct,
-        bool allowResume = false)
-    {
-        await this.TearDownTransportsAsync(clearResumeState: !allowResume).ConfigureAwait(false);
-
-        SessionState? sharedState = allowResume && _resumeState is { } savedState && HasResumeState(savedState)
-            ? CloneResumeState(savedState)
-            : null;
-        if (!allowResume)
-        {
-            _resumeState = null;
-        }
-
-        bool hasPinnedKey = !string.IsNullOrWhiteSpace(_options.ServerPublicKeyHex);
-        TcpSession tcp = new(
-            new TransportOptions
-            {
-                Address = host,
-                Port = tcpPort,
-                ServerPublicKey = _options.ServerPublicKeyHex ?? string.Empty,
-                AllowTofu = !hasPinnedKey,
-                PersistTofuKey = false,
-                EncryptRequestsByDefault = true,
-                KeepAliveIntervalMillis = 15_000,
-                KeepAliveTimeoutMillis = 5_000,
-                KeepAliveMissThreshold = 3,
-                ResumeEnabled = true,
-                ResumeTimeoutMillis = 3_000,
-                ResumeFallbackToHandshake = true,
-                TimeSyncEnabled = true,
-            },
-            sharedState);
-
         _config.ResetForNewConnection();
-        CompositeSubscription tcpSubs = new();
-        _tcpSubscriptions = tcpSubs;
         tcpSubs.Add(tcp.On<ConfigManifest>(_config.OnConfigManifest));
         tcpSubs.Add(tcp.On<EntitySpawn>(this.OnEntitySpawn));
         tcpSubs.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
@@ -143,82 +80,17 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<MapStructureChanged>(this.OnMapStructureChanged));
         tcpSubs.Add(tcp.On<MapConstructionChanged>(this.OnMapConstructionChanged));
         tcpSubs.Add(tcp.On<WorldZoneTransfer>(this.OnWorldZoneTransfer));
-
-        _tcpSession = tcp;
-        _ = await tcp.ConnectWithResumeAsync(host, tcpPort, ct).ConfigureAwait(false);
-        if (HasResumeState(tcp.State))
-        {
-            _resumeState = CloneResumeState(tcp.State);
-        }
-
-        try
-        {
-            _ = await tcp.SyncTimeAsync(timeoutMs: 2_000, ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
-        {
-            // Best-effort clock sync; session continues even if TimeSync is unavailable or times out.
-        }
-
-        _connectedHost = host;
-        _connectedPort = tcpPort;
-        _sessionCts = new CancellationTokenSource();
-        return tcp;
     }
 
-    private static bool HasResumeState(SessionState state) => state.SessionToken != 0 && !state.Secret.IsZero;
-
-    private static SessionState CloneResumeState(SessionState source) => new()
+    private void SubscribeUdp(DatagramSession udp, CompositeSubscription udpSubs)
     {
-        SessionToken = source.SessionToken,
-        Secret = source.Secret,
-    };
-
-    private async Task TryOpenAuthenticatedUdpAsync(TcpSession tcp, CancellationToken ct)
-    {
-        await _udpGate.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            await this.TearDownUdpLockedAsync().ConfigureAwait(false);
-            if (ct.IsCancellationRequested || !tcp.IsConnected || !tcp.State.EncryptionEnabled)
-            {
-                return;
-            }
-
-            DatagramSession udp = new(tcp);
-            try
-            {
-                CompositeSubscription udpSubs = new();
-                _udpSubscriptions = udpSubs;
-                udpSubs.Add(udp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
-                udpSubs.Add(udp.On<CombatHit>(this.OnCombatHit));
-                udpSubs.Add(udp.On<EntitySpawn>(this.OnEntitySpawn));
-                udpSubs.Add(udp.On<EntityDespawn>(this.OnEntityDespawn));
-                udpSubs.Add(udp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
-                udpSubs.Add(udp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
-                udpSubs.Add(udp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
-
-                using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                timeoutCts.CancelAfter(3000);
-                await udp.ConnectAsync(_connectedHost, null, timeoutCts.Token).ConfigureAwait(false);
-                _udpSession = udp;
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                await this.TearDownUdpLockedAsync().ConfigureAwait(false);
-                await udp.DisposeAsync().ConfigureAwait(false);
-                throw;
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                await this.TearDownUdpLockedAsync().ConfigureAwait(false);
-                await udp.DisposeAsync().ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            _ = _udpGate.Release();
-        }
+        udpSubs.Add(udp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
+        udpSubs.Add(udp.On<CombatHit>(this.OnCombatHit));
+        udpSubs.Add(udp.On<EntitySpawn>(this.OnEntitySpawn));
+        udpSubs.Add(udp.On<EntityDespawn>(this.OnEntityDespawn));
+        udpSubs.Add(udp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
+        udpSubs.Add(udp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
+        udpSubs.Add(udp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
     }
 
     private void MonitorConnectionHealth(float frameDt)
@@ -228,95 +100,18 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             return;
         }
 
-        if (_tcpSession is { IsConnected: true } tcp && this.IsAuthenticated)
+        _connection.MonitorHealth(frameDt, _activeCharacterId != Guid.Empty, _onConnectionLost, _fullReconnect);
+    }
+
+    private void OnConnectionLost()
+    {
+        lock (_worldGate)
         {
-            _wasTcpConnectedLastFrame = true;
-            _tcpReconnectAttempt = 0;
-            _tcpReconnectTimer = 0f;
-
-            if (this.IsUdpActive)
-            {
-                _udpReconnectAttempt = 0;
-                _udpReconnectTimer = 0f;
-                return;
-            }
-
-            if (Volatile.Read(ref _udpReconnectInFlight) != 0)
-            {
-                return;
-            }
-
-            _udpReconnectTimer -= frameDt;
-            if (_udpReconnectTimer > 0f)
-            {
-                return;
-            }
-
-            int udpAttempt = _udpReconnectAttempt;
-            float nextUdpBackoff = udpAttempt switch
-            {
-                0 => 1.5f,
-                1 => 3.0f,
-                2 => 6.0f,
-                _ => 8.0f,
-            };
-            _udpReconnectAttempt = Math.Min(udpAttempt + 1, 8);
-            _udpReconnectTimer = nextUdpBackoff;
-
-            if (Interlocked.CompareExchange(ref _udpReconnectInFlight, 1, 0) == 0)
-            {
-                _ = this.ReconnectUdpBackgroundAsync(tcp);
-            }
-
-            return;
-        }
-
-        if (!_autoReconnectEnabled || _activeCharacterId == Guid.Empty)
-        {
-            return;
-        }
-
-        if (_wasTcpConnectedLastFrame)
-        {
-            _wasTcpConnectedLastFrame = false;
-            lock (_worldGate)
-            {
-                _remoteEntities.Clear();
-                _cachedRemoteViews = [];
-                _remoteViewsDirty = true;
-                _lockedTargetNetworkId = 0UL;
-                _hudNotifications.Add(GameText.Get("net.connection_lost"));
-            }
-
-            _tcpReconnectAttempt = 0;
-            _tcpReconnectTimer = 1.0f;
-        }
-
-        if (Volatile.Read(ref _tcpReconnectInFlight) != 0)
-        {
-            return;
-        }
-
-        _tcpReconnectTimer -= frameDt;
-        if (_tcpReconnectTimer > 0f)
-        {
-            return;
-        }
-
-        int attempt = _tcpReconnectAttempt;
-        float nextBackoff = attempt switch
-        {
-            0 => 1.5f,
-            1 => 3.0f,
-            2 => 5.0f,
-            _ => 8.0f,
-        };
-        _tcpReconnectAttempt = Math.Min(attempt + 1, 8);
-        _tcpReconnectTimer = nextBackoff;
-
-        if (Interlocked.CompareExchange(ref _tcpReconnectInFlight, 1, 0) == 0)
-        {
-            _ = this.ReconnectFullSessionBackgroundAsync();
+            _remoteEntities.Clear();
+            _cachedRemoteViews = [];
+            _remoteViewsDirty = true;
+            _lockedTargetNetworkId = 0UL;
+            _hudNotifications.Add(GameText.Get("net.connection_lost"));
         }
     }
 
@@ -332,21 +127,21 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 return;
             }
 
-            await _connectGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
+            await _connection.AcquireConnectGateAsync(_disposeCts.Token).ConfigureAwait(false);
             try
             {
                 if (Volatile.Read(ref _disposedFlag) != 0 ||
-                    !_autoReconnectEnabled ||
+                    !_connection.IsAutoReconnectEnabled ||
                     !this.IsReady ||
                     _activeCharacterId == Guid.Empty ||
-                    string.IsNullOrWhiteSpace(_reconnectHost) ||
-                    _reconnectPort == 0 ||
-                    ((string.IsNullOrEmpty(_lastUsername) || string.IsNullOrEmpty(_lastPassword)) && _lastToken.IsZero))
+                    string.IsNullOrWhiteSpace(_connection.ReconnectHost) ||
+                    _connection.ReconnectPort == 0 ||
+                    ((string.IsNullOrEmpty(_connection.LastUsername) || string.IsNullOrEmpty(_connection.LastPassword)) && _connection.LastToken.IsZero))
                 {
                     return;
                 }
 
-                if (_tcpSession is { IsConnected: true } && this.IsAuthenticated)
+                if (_connection.IsAuthenticated)
                 {
                     return;
                 }
@@ -355,17 +150,17 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 try
                 {
                     using CancellationTokenSource opCts = new(TimeSpan.FromSeconds(6));
-                    TcpSession tcp = await this.OpenFreshTcpTransportLockedAsync(_reconnectHost, _reconnectPort, opCts.Token, allowResume: true).ConfigureAwait(false);
+                    TcpSession tcp = await _connection.OpenFreshTcpTransportLockedAsync(_connection.ReconnectHost, _connection.ReconnectPort, opCts.Token, allowResume: true).ConfigureAwait(false);
                     RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
 
                     // A remembered sign-in reconnects with its token; a typed one with the password kept in memory.
-                    using AuthResult authRes = string.IsNullOrEmpty(_lastPassword)
-                        ? await RequestTokenSignInAsync(tcp, reqOpts, _lastToken, opCts.Token).ConfigureAwait(false)
-                        : await RequestPasswordSignInAsync(tcp, reqOpts, _lastUsername, _lastPassword, opCts.Token).ConfigureAwait(false);
+                    using AuthResult authRes = string.IsNullOrEmpty(_connection.LastPassword)
+                        ? await RequestTokenSignInAsync(tcp, reqOpts, _connection.LastToken, opCts.Token).ConfigureAwait(false)
+                        : await RequestPasswordSignInAsync(tcp, reqOpts, _connection.LastUsername, _connection.LastPassword, opCts.Token).ConfigureAwait(false);
 
                     if (authRes.Status is AuthStatus.InvalidCredentials or AuthStatus.Locked or AuthStatus.ProtocolMismatch)
                     {
-                        _autoReconnectEnabled = false;
+                        _connection.DisableAutoReconnect();
                         lock (_worldGate)
                         {
                             _hudNotifications.Add(GameText.Get("net.reconnect_auth_rejected"));
@@ -393,7 +188,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                         return;
                     }
 
-                    _isAuthenticated = true;
+                    _connection.IsSignedIn = true;
                     enteredWorld = true;
                     restoredTcp = tcp;
                     rejoinPos = new Vector2(enter.PositionX, enter.PositionY);
@@ -409,30 +204,27 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     }
 
                     this.RequestMissingChunkDeltasAround(rejoinPos);
-                    _udpReconnectAttempt = 0;
-                    _udpReconnectTimer = 1.5f;
+                    _connection.ScheduleUdpReconnect(1.5f);
                 }
                 finally
                 {
                     if (!enteredWorld)
                     {
-                        _isAuthenticated = false;
-                        await this.TearDownTransportsAsync(clearResumeState: false).ConfigureAwait(false);
+                        _connection.IsSignedIn = false;
+                        await _connection.TearDownTransportsAsync(clearResumeState: false).ConfigureAwait(false);
                     }
                 }
             }
             finally
             {
-                _ = _connectGate.Release();
+                _connection.ReleaseConnectGate();
             }
 
             if (restoredTcp is not null)
             {
-                CancellationToken sessionToken = _sessionCts?.Token ?? CancellationToken.None;
-                await this.TryOpenAuthenticatedUdpAsync(restoredTcp, sessionToken).ConfigureAwait(false);
-                _tcpReconnectAttempt = 0;
-                _tcpReconnectTimer = 0f;
-                _wasTcpConnectedLastFrame = true;
+                CancellationToken sessionToken = _connection.SessionToken;
+                await _connection.TryOpenAuthenticatedUdpAsync(restoredTcp, sessionToken).ConfigureAwait(false);
+                _connection.MarkTcpRestored();
                 lock (_worldGate)
                 {
                     _hudNotifications.Add(GameText.Get("net.reconnected"));
@@ -446,10 +238,6 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // Next tick backoff will retry automatically.
-        }
-        finally
-        {
-            _ = Interlocked.Exchange(ref _tcpReconnectInFlight, 0);
         }
     }
 
@@ -559,237 +347,16 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         this.RequestMissingChunkDeltasAround(evt.RejoinPosition);
     }
 
-    private async Task HandleTcpFaultAsync(TcpSession faultedTcp)
-    {
-        try
-        {
-            if (Volatile.Read(ref _disposedFlag) != 0)
-            {
-                return;
-            }
-
-            await _connectGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
-        {
-            return;
-        }
-
-        try
-        {
-            if (Volatile.Read(ref _disposedFlag) == 0 && ReferenceEquals(_tcpSession, faultedTcp))
-            {
-                _isAuthenticated = false;
-                await this.TearDownTransportsAsync(clearResumeState: false).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            _ = _connectGate.Release();
-        }
-    }
-
-    private async Task ReconnectUdpBackgroundAsync(TcpSession tcp)
-    {
-        try
-        {
-            if (Volatile.Read(ref _disposedFlag) != 0)
-            {
-                return;
-            }
-
-            CancellationToken sessionToken = _sessionCts?.Token ?? CancellationToken.None;
-            if (sessionToken.IsCancellationRequested || !this.IsReady || !this.IsAuthenticated || !tcp.IsConnected)
-            {
-                return;
-            }
-
-            await this.TryOpenAuthenticatedUdpAsync(tcp, sessionToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
-        {
-            // Session torn down or disposed during UDP reconnect.
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // Next interval on MonitorUdpHealth will retry with backoff.
-        }
-        finally
-        {
-            _ = Interlocked.Exchange(ref _udpReconnectInFlight, 0);
-        }
-    }
-
-    private async Task HandleUdpFaultAsync(DatagramSession faultedUdp)
-    {
-        try
-        {
-            if (Volatile.Read(ref _disposedFlag) != 0)
-            {
-                return;
-            }
-
-            await _udpGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
-        {
-            return;
-        }
-
-        try
-        {
-            if (Volatile.Read(ref _disposedFlag) == 0 && ReferenceEquals(_udpSession, faultedUdp))
-            {
-                await this.TearDownUdpLockedAsync().ConfigureAwait(false);
-                if (_udpReconnectTimer <= 0f)
-                {
-                    _udpReconnectTimer = 1.5f;
-                }
-            }
-        }
-        finally
-        {
-            _ = _udpGate.Release();
-        }
-    }
-
-    private void CancelSessionOperations()
-    {
-        CancellationTokenSource? cts = Interlocked.Exchange(ref _sessionCts, null);
-        if (cts is not null)
-        {
-            try
-            {
-                cts.Cancel();
-            }
-            catch (ObjectDisposedException)
-            {
-                // Already disposed.
-            }
-
-            cts.Dispose();
-        }
-    }
-
-    private async Task TearDownTransportsAsync(bool clearResumeState = true)
-    {
-        this.CancelSessionOperations();
-        await this.TearDownUdpAsync().ConfigureAwait(false);
-        _udpReconnectAttempt = 0;
-        _udpReconnectTimer = 0f;
-
-        _tcpSubscriptions?.Dispose();
-        _tcpSubscriptions = null;
-
-        if (clearResumeState)
-        {
-            _resumeState = null;
-        }
-        else if (_tcpSession is { } existingTcp && HasResumeState(existingTcp.State))
-        {
-            _resumeState = CloneResumeState(existingTcp.State);
-        }
-
-        if (_tcpSession is not null)
-        {
-            try
-            {
-                if (_tcpSession.IsConnected)
-                {
-                    await _tcpSession.DisconnectGracefullyAsync(ProtocolReason.NONE).ConfigureAwait(false);
-                }
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                // Best-effort graceful disconnect.
-            }
-
-            await _tcpSession.DisposeAsync().ConfigureAwait(false);
-            _tcpSession = null;
-        }
-
-        _connectedHost = string.Empty;
-        _connectedPort = 0;
-    }
-
-    private async Task TearDownUdpAsync()
-    {
-        await _udpGate.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            await this.TearDownUdpLockedAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            _ = _udpGate.Release();
-        }
-    }
-
-    private async Task TearDownUdpLockedAsync()
-    {
-        _udpSubscriptions?.Dispose();
-        _udpSubscriptions = null;
-
-        if (_udpSession is not null)
-        {
-            try
-            {
-                if (_udpSession.IsConnected)
-                {
-                    await _udpSession.DisconnectAsync().ConfigureAwait(false);
-                }
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                // Best-effort datagram teardown.
-            }
-
-            await _udpSession.DisposeAsync().ConfigureAwait(false);
-            _udpSession = null;
-        }
-    }
-
-    private async ValueTask SendGameplayPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+    private ValueTask SendGameplayPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
         TPacket packet,
         DeliveryMethod deliveryMethod,
         byte channel)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
-    {
-        DatagramSession? udp = _udpSession;
-        if (udp is { IsConnected: true })
-        {
-            try
-            {
-                await udp.SendAsync(packet, deliveryMethod, channel, CancellationToken.None).ConfigureAwait(false);
-                return;
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                _ = this.HandleUdpFaultAsync(udp);
-            }
-        }
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new() =>
+        _connection.SendGameplayPacketAsync(packet, deliveryMethod, channel);
 
-        await this.SendTcpPacketAsync(packet).ConfigureAwait(false);
-    }
-
-    private async ValueTask SendTcpPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
-    {
-        TcpSession? tcp = _tcpSession;
-        if (tcp is null || !tcp.IsConnected)
-        {
-            return;
-        }
-
-        try
-        {
-            await tcp.SendAsync(packet, tcp.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _ = this.HandleTcpFaultAsync(tcp);
-        }
-    }
+    private ValueTask SendTcpPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new() =>
+        _connection.SendTcpPacketAsync(packet);
 
     /// <inheritdoc/>
     ValueTask IGameplayPacketTransport.SendTcpAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet) => this.SendTcpPacketAsync(packet);
@@ -800,7 +367,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
     private void RequestMissingChunkDeltasAround(Vector2 pos)
     {
-        if (_tcpSession is not { IsConnected: true } || _chunkWorld is null)
+        if (_connection.Tcp is not { IsConnected: true } || _chunkWorld is null)
         {
             return;
         }
@@ -827,7 +394,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             await _chunkSyncGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
             gateAcquired = true;
 
-            TcpSession? tcp = _tcpSession;
+            TcpSession? tcp = _connection.Tcp;
             if (tcp is null || !tcp.IsConnected)
             {
                 _chunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());

@@ -44,7 +44,7 @@ public sealed partial class MultiplayerSession
     public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => _config.WaitForGameConfigAsync(ct);
 
     private SessionConfigSync CreateConfigSync() =>
-        new(_options.ConfigCacheDirectory, (version, names) => SessionConfigSync.OpenTcpStream(_tcpSession, version, names), this.ApplyConfigCatalog);
+        new(_options.ConfigCacheDirectory, (version, names) => SessionConfigSync.OpenTcpStream(_connection.Tcp, version, names), this.ApplyConfigCatalog);
 
     internal void ApplyConfigCatalog(ConfigCatalog catalog)
     {

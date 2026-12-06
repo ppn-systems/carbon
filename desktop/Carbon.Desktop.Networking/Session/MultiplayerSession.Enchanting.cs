@@ -17,7 +17,7 @@ public sealed partial class MultiplayerSession
     public bool TryEnchantItem(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity ||
             scrollItemId == 0)
         {
