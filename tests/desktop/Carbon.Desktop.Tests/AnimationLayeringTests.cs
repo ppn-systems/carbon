@@ -185,4 +185,59 @@ public sealed class AnimationLayeringTests
         ActorAnimStateTracker.StrideOf(ConstantClip(0f, true), rig).Should().Be(34f * ActorAnimStateTracker.FallbackStrideHeights);
         ActorAnimStateTracker.StrideOf(Walk(0.5f, 90f), rig).Should().Be(90f);
     }
+
+    [Fact]
+    public void ApplyAdditive_WeightZero_IsTheIdentity()
+    {
+        Span<BonePose> bones = stackalloc BonePose[Bones];
+        CompiledVectorRig.SampleClip(ConstantClip(3f, true), 0.5f, true, bones);
+        Span<BonePose> hurt = stackalloc BonePose[Bones];
+        MonsterHurtPose.WriteProceduralPose(hurt);
+
+        CompiledVectorRig.ApplyAdditive(bones, hurt, 0f);
+
+        bones[(int)VectorBoneId.Body].Dx.Should().Be(3f);
+        bones[(int)VectorBoneId.Head].RotRad.Should().Be(0f);
+    }
+
+    [Fact]
+    public void ApplyAdditive_Weight_AddsOffsetsAndRotationAndMultipliesScale()
+    {
+        Span<BonePose> bones = stackalloc BonePose[Bones];
+        CompiledVectorRig.SampleClip(ConstantClip(3f, true), 0.5f, true, bones);
+        Span<BonePose> delta = stackalloc BonePose[Bones];
+        for (int i = 0; i < Bones; i++)
+        {
+            delta[i] = BonePose.Identity;
+        }
+
+        delta[(int)VectorBoneId.Body] = new BonePose { Dx = 2f, RotRad = 0.4f, ScaleX = 1.2f, ScaleY = 0.8f };
+
+        CompiledVectorRig.ApplyAdditive(bones, delta, 0.5f);
+
+        BonePose body = bones[(int)VectorBoneId.Body];
+        body.Dx.Should().BeApproximately(4f, 1e-5f);
+        body.RotRad.Should().BeApproximately(0.2f, 1e-5f);
+        body.ScaleX.Should().BeApproximately(1.1f, 1e-5f);
+        body.ScaleY.Should().BeApproximately(0.9f, 1e-5f);
+    }
+
+    [Fact]
+    public void WriteProceduralPose_LeansHeadAndTorsoBackAwayFromTheAttacker()
+    {
+        Span<BonePose> hurt = stackalloc BonePose[Bones];
+        MonsterHurtPose.WriteProceduralPose(hurt);
+
+        hurt[(int)VectorBoneId.Head].Dx.Should().BeLessThan(0f, "the head snaps back, away from an attacker in front");
+        hurt[(int)VectorBoneId.Body].RotRad.Should().BeGreaterThan(0f, "a positive bone rotation tips the torso back in the east-facing side view");
+        hurt[(int)VectorBoneId.LegLeft].Should().Be(BonePose.Identity, "the feet stay planted");
+    }
+
+    [Theory]
+    [InlineData(0f, 0f)]
+    [InlineData(0.02f, 0.5f)]
+    [InlineData(0.04f, 1f)]
+    [InlineData(0.18f, 0f)]
+    public void Weight_HitAge_RisesToThePeakThenDecays(float hitAge, float expected) =>
+        MonsterHurtPose.Weight(hitAge).Should().BeApproximately(expected, 1e-5f);
 }

@@ -86,6 +86,21 @@ public static class VectorRigRenderer
             CompiledVectorRig.BlendFrom(bones, from, layers.FromWeight);
         }
 
+        if (layers.HurtWeight > 0f)
+        {
+            Span<BonePose> hurt = stackalloc BonePose[(int)VectorBoneId.Count];
+            if (rig.TryGetAnimation(MonsterHurtPose.ClipName, out CompiledVectorAnimation? hurtClip))
+            {
+                CompiledVectorRig.SampleClip(hurtClip, 0f, isNormalized: true, hurt);
+            }
+            else
+            {
+                MonsterHurtPose.WriteProceduralPose(hurt);
+            }
+
+            CompiledVectorRig.ApplyAdditive(bones, hurt, layers.HurtWeight);
+        }
+
         // A fast rig without a run clip leans into the motion about its feet (side views; mirrored rigs lean west).
         float lean = isSide && layers.RunLean > 0f ? layers.RunLean * MaxRunLeanRadians * (mirrorX ? 1f : -1f) : 0f;
         if (tilt + lean != 0f)

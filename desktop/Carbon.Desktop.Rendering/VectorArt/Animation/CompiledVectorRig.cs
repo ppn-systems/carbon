@@ -270,6 +270,33 @@ public sealed class CompiledVectorRig
         }
     }
 
+    /// <summary>
+    /// Adds <paramref name="additive"/> (a delta pose: offsets and rotation add, scales multiply around 1) to
+    /// <paramref name="bones"/> at <paramref name="weight"/>; weight 0 leaves the pose unchanged.
+    /// </summary>
+    /// <param name="bones">Pose, changed in place.</param>
+    /// <param name="additive">Delta pose.</param>
+    /// <param name="weight">Layer weight.</param>
+    public static void ApplyAdditive(Span<BonePose> bones, ReadOnlySpan<BonePose> additive, float weight)
+    {
+        if (weight == 0f)
+        {
+            return;
+        }
+
+        int count = Math.Min(bones.Length, additive.Length);
+        for (int i = 0; i < count; i++)
+        {
+            ref BonePose b = ref bones[i];
+            BonePose a = additive[i];
+            b.Dx += a.Dx * weight;
+            b.Dy += a.Dy * weight;
+            b.RotRad += a.RotRad * weight;
+            b.ScaleX *= 1f + ((a.ScaleX - 1f) * weight);
+            b.ScaleY *= 1f + ((a.ScaleY - 1f) * weight);
+        }
+    }
+
     private static BonePose Lerp(in BonePose a, in BonePose b, float t) => new()
     {
         Dx = a.Dx + ((b.Dx - a.Dx) * t),

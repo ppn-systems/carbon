@@ -288,8 +288,10 @@ internal static class AnimationStateFilmstrip
                 }
 
                 geom.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
+                // The additive hurt layer, as WorldActorRenderer composes it for monsters and players.
+                float hurtWeight = MonsterHurtPose.Weight(age) * (boss ? 0.4f : 1f);
                 VectorRigRenderer.DrawEntityRig(geom, rig, foot + offset, Direction8.West, "idle", 0.3f, isNormalized: false,
-                    targetHeightOverride: RigHeight, hitFlash: flash, extraStretch: squash);
+                    targetHeightOverride: RigHeight, hitFlash: flash, extraStretch: squash, layers: new RigPoseLayers { HurtWeight = hurtWeight });
             }
         }
 

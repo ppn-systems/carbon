@@ -212,7 +212,11 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 art,
                 overlayTime: animTime,
                 jumpPose: jumpPose,
-                layers: _animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime) with { RunLean = runLean });
+                layers: _animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime) with
+                {
+                    RunLean = runLean,
+                    HurtWeight = downed ? 0f : HurtLayerWeight(world.LocalHitFlashTimer, 1f),
+                });
             if (!downed && restClip is null)
             {
                 WeaponTrailRenderer.Draw(batch, rig, equipped, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
@@ -441,12 +445,13 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 // Monster hurt recoil: knocked back along -facing and squashed; bosses take 40% amplitude.
                 Vector2 hurtOffset = Vector2.Zero;
                 Vector2? hurtSquash = null;
+                float hurtAmplitude = remote.Kind == EntityKind.Monster && remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
+                float hurtWeight = remoteDead ? 0f : HurtLayerWeight(remote.HitFlashRemaining, remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidAttackAmplitude : hurtAmplitude);
                 if (remote.Kind == EntityKind.Monster && !remote.Attack.IsActive && remote.HitFlashRemaining > 0f)
                 {
                     // HitFlashRemaining counts down from the 0.16 s hit window set on the defender (MultiplayerSession.Packets.cs);
                     // the 0.16–0.18 s recoil tail is under 0.02 world units, so it is cut rather than tracked on a second timer.
-                    float hitAge = 0.16f - remote.HitFlashRemaining;
-                    float hurtAmplitude = remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
+                    float hitAge = MonsterHurtPose.HitWindowSeconds - remote.HitFlashRemaining;
                     (float hurtDistance, Vector2 hurtScale) = MonsterHurtPose.Sample(hitAge, hurtAmplitude);
                     Vector2 pushAxis = facing.LengthSquared() > 1e-4f ? -Vector2.Normalize(facing) : new Vector2(0f, -1f);
                     hurtOffset = pushAxis * hurtDistance;
@@ -474,7 +479,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     jumpPose: jumpPose,
                     opacity: spawnOpacity,
                     extraStretch: hurtSquash,
-                    layers: _animStates.Update(remote.NetworkId, rig, clip, eval, norm, animTime) with { RunLean = remoteRunLean });
+                    layers: _animStates.Update(remote.NetworkId, rig, clip, eval, norm, animTime) with { RunLean = remoteRunLean, HurtWeight = hurtWeight });
                 if (remoteAction.IsActive)
                 {
                     WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
@@ -491,6 +496,10 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
 
         batch.FillCircle(remote.Position + jumpOffset, r, new ColorRgba(250, 204, 21, 255));
     }
+
+    // Additive hurt layer weight from a hit flash timer that counts down from MonsterHurtPose.HitWindowSeconds.
+    private static float HurtLayerWeight(float hitFlashRemaining, float amplitude) =>
+        hitFlashRemaining > 0f ? MonsterHurtPose.Weight(MonsterHurtPose.HitWindowSeconds - hitFlashRemaining) * amplitude : 0f;
 
     public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos)
     {
