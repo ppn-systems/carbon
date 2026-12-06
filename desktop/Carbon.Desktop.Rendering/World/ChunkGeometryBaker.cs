@@ -104,6 +104,12 @@ internal sealed partial class ChunkGeometryBaker
 
     private const float CliffFaceHeight = 14f;
 
+    private const float CliffFootShade = 9f;
+
+    private static readonly ColorRgba s_lip = new(255, 255, 240, 70);
+    private static readonly ColorRgba s_footShade = new(0, 0, 0, 72);
+    private static readonly ColorRgba s_footMid = new(0, 0, 0, 36);
+    private static readonly ColorRgba s_noShade = new(0, 0, 0, 0);
     private static readonly ColorRgba s_foam = new(255, 255, 255, 235);
     private static readonly ColorRgba s_foamSoft = new(224, 242, 254, 170);
     private static readonly ColorRgba s_curtainTop = new(110, 205, 245, 235);
@@ -121,6 +127,46 @@ internal sealed partial class ChunkGeometryBaker
         builder.AddTriangle(a0, b1, a1, color);
     }
 
+    // Quad from the edge a-b offset by `top`, shaded from `upper` to `lower` down its `height`.
+    private static void AddSlantedGradient(ChunkMeshBuilder builder, Vector2 a, Vector2 b, float top, float height, ColorRgba upper, ColorRgba lower)
+    {
+        Vector2 a0 = a + new Vector2(0f, top);
+        Vector2 b0 = b + new Vector2(0f, top);
+        Vector2 a1 = a0 + new Vector2(0f, height);
+        Vector2 b1 = b0 + new Vector2(0f, height);
+        builder.AddTriangle(a0, b0, b1, upper, upper, lower);
+        builder.AddTriangle(a0, b1, a1, upper, lower, lower);
+    }
+
+    private static ColorRgba Mix(ColorRgba from, ColorRgba to, float t) => new(
+        (byte)(from.R + ((to.R - from.R) * t)),
+        (byte)(from.G + ((to.G - from.G) * t)),
+        (byte)(from.B + ((to.B - from.B) * t)),
+        from.A);
+
+    /// <summary>
+    /// Soft contact shade on a lower tile at the foot of the cliff straight north of it (the cliff's own tile cannot
+    /// draw it: this tile's ground is baked after and would cover it).
+    /// </summary>
+    private void BakeTileCliffFoot(ChunkMeshBuilder builder, int lx, int ly, float x, float y, in MapTile tile, float tileSize)
+    {
+        ref readonly MapTile north = ref this.BakeTile(lx, ly - 1);
+        if (north.HeightLevel <= tile.HeightLevel || north.Biome == BiomeType.ShallowWater || TerrainSurface.IsWater(tile.Biome))
+        {
+            return;
+        }
+
+        // A chamfered (diagonal) corner has no straight foot: a band here would draw a staircase along the slope.
+        bool westLower = this.BakeTile(lx - 1, ly - 1).HeightLevel < north.HeightLevel;
+        bool eastLower = this.BakeTile(lx + 1, ly - 1).HeightLevel < north.HeightLevel;
+        if (westLower ^ eastLower)
+        {
+            return;
+        }
+
+        builder.AddGradientRectangle(new RectangleF(x, y, tileSize, CliffFootShade), s_footShade, s_footShade, s_noShade, s_noShade, s_footMid);
+    }
+
     // A cliff face (rock) or a waterfall curtain hanging under the edge a-b (a-b may be slanted).
     private void AddFace(
         ChunkMeshBuilder builder, Vector2 a, Vector2 b, bool isWater, int wtx, int wty,
@@ -129,7 +175,9 @@ internal sealed partial class ChunkGeometryBaker
         const float H = CliffFaceHeight;
         if (!isWater)
         {
-            this.AddSlantedBand(builder, a, b, 0f, H, rockBase);
+            // The face darkens toward its foot; the lit lip sits on the upper ground, just above the edge.
+            AddSlantedGradient(builder, a, b, 0f, H, rockBase, Mix(rockBase, rockShadow, 0.55f));
+            this.AddSlantedBand(builder, a, b, -1.5f, 1.5f, s_lip);
             this.AddSlantedBand(builder, a, b, 0f, 2f, rockHighlight);
             this.AddSlantedBand(builder, a, b, 5f, 2.5f, rockStrata);
             this.AddSlantedBand(builder, a, b, 10f, 1.5f, rockStrata);
