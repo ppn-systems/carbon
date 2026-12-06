@@ -304,7 +304,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
 
     /// <summary>
     /// Parses the developer-only <c>CARBON_DEBUG_SPAWN_TILE</c> (<c>x,y</c>), <c>CARBON_DEBUG_SPAWN_BIOME</c>
-    /// (biome name), <c>CARBON_DEBUG_SPAWN_POI</c> (point of interest type), <c>CARBON_DEBUG_SPAWN_OFFSET</c> (<c>dx,dy</c> tiles),
+    /// (biome name), <c>CARBON_DEBUG_SPAWN_POI</c> (point of interest type), <c>CARBON_DEBUG_SPAWN_WORLD</c> (world id), <c>CARBON_DEBUG_SPAWN_OFFSET</c> (<c>dx,dy</c> tiles),
     /// <c>CARBON_DEBUG_START_HOUR</c> and <c>CARBON_DEBUG_START_LEVEL</c> variables. Release builds ignore them and always return
     /// no overrides.
     /// </summary>
@@ -319,12 +319,13 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             ? h
             : null;
 
-        (byte Level, byte Lines) armorFx = ParseArmorFx(readEnv("CARBON_DEBUG_ARMOR_FX"));
+        (byte armorFxLevel, byte armorFxLines) = ParseArmorFx(readEnv("CARBON_DEBUG_ARMOR_FX"));
         return new WorldDebugOverrides
         {
             SpawnTile = TryParsePair(readEnv("CARBON_DEBUG_SPAWN_TILE")),
             SpawnBiome = readEnv("CARBON_DEBUG_SPAWN_BIOME") is { Length: > 0 } biome ? biome.Trim() : null,
             SpawnPoi = readEnv("CARBON_DEBUG_SPAWN_POI") is { Length: > 0 } poi ? poi.Trim() : null,
+            SpawnWorld = readEnv("CARBON_DEBUG_SPAWN_WORLD") is { Length: > 0 } spawnWorld ? spawnWorld.Trim() : null,
             SpawnOffset = TryParsePair(readEnv("CARBON_DEBUG_SPAWN_OFFSET")) ?? default,
             StartHour = startHour,
             StartLevel = ushort.TryParse(readEnv("CARBON_DEBUG_START_LEVEL"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort lv) && lv > 1
@@ -334,8 +335,8 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             StarterItems = ParseStarterItems(readEnv("CARBON_DEBUG_STARTER_ITEMS")),
             UseWornGear = string.Equals(readEnv("CARBON_DEBUG_WORN_GEAR"), "1", StringComparison.Ordinal),
             WornGearPercents = ParseWornGearPercents(readEnv("CARBON_DEBUG_WORN_GEAR")),
-            ArmorFxLevel = armorFx.Level,
-            ArmorFxLines = armorFx.Lines,
+            ArmorFxLevel = armorFxLevel,
+            ArmorFxLines = armorFxLines,
             StatusEffects = readEnv("CARBON_DEBUG_STATUS_EFFECTS")?.Trim() ?? string.Empty,
             UseTreeStages = string.Equals(readEnv("CARBON_DEBUG_TREE_STAGES"), "1", StringComparison.Ordinal),
             UsePlantedGrove = string.Equals(readEnv("CARBON_DEBUG_PLANTED_GROVE"), "1", StringComparison.Ordinal),

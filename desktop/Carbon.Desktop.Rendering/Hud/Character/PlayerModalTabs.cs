@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
@@ -62,7 +63,7 @@ internal static class PlayerModalTabs
     {
         float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / basePanelW) : 1f;
         float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / basePanelH) : 1f;
-        float scale = Math.Clamp(MathF.Min(fitW, fitH), 0.72f, 1.0f);
+        float scale = Math.Clamp(MathF.Min(fitW, fitH), UiMetrics.CaptionScale, 1.0f);
         const float textScale = 1.0f;
         const float titleScale = 1.15f;
 
@@ -101,7 +102,7 @@ internal static class PlayerModalTabs
 
         float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / unscaledPanelW) : 1f;
         float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / unscaledPanelH) : 1f;
-        float scale = Math.Clamp(MathF.Min(fitW, fitH), 0.72f, 1.0f);
+        float scale = Math.Clamp(MathF.Min(fitW, fitH), UiMetrics.CaptionScale, 1.0f);
         const float textScale = 1.0f;
         const float titleScale = 1.15f;
 
@@ -147,7 +148,7 @@ internal static class PlayerModalTabs
 
         float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / unscaledPanelW) : 1f;
         float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / unscaledPanelH) : 1f;
-        float scale = Math.Clamp(MathF.Min(fitW, fitH), 0.72f, 1.35f);
+        float scale = Math.Clamp(MathF.Min(fitW, fitH), UiMetrics.CaptionScale, 1.35f);
         float textScale = scale >= 1.18f ? 1.25f : 1.0f;
         float titleScale = textScale * 1.25f;
 
@@ -266,6 +267,14 @@ internal static class PlayerModalTabs
             in backBtn,
             backHover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
             backHover ? UiPalette.BorderActive : UiPalette.BorderOuter);
+    }
+
+    /// <summary>Draws the back chevron at the left of the back-to-bag button.</summary>
+    public static void DrawBackToInventoryGeometry(GeometryBatch batch, in PlayerModalLayout layout)
+    {
+        RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
+        float size = MathF.Round(backBtn.Height * 0.42f);
+        UiGlyphs.DrawChevron(batch, new Vector2(backBtn.X + MathF.Round(14f * layout.Scale), backBtn.Y + (backBtn.Height * 0.5f)), size, pointsLeft: true, UiPalette.TextPrimary);
     }
 
     public static void DrawBackToInventoryText(

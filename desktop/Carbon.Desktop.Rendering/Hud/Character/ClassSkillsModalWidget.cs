@@ -259,6 +259,7 @@ internal sealed class ClassSkillsModalWidget
         world.CopyEquippedSkillSlots(_equippedSlots);
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
+        PlayerModalTabs.DrawBackToInventoryGeometry(batch, in layout);
 
         for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
@@ -398,7 +399,7 @@ internal sealed class ClassSkillsModalWidget
             }
 
             float detailMaxW = MathF.Max(60f, btnRect.X - textX - MathF.Round(6f * s));
-            float detailScale = 0.71f * layout.TextScale;
+            float detailScale = UiMetrics.Readable(0.71f * layout.TextScale);
             BitmapFont detailFont = isLockedLevel ? uiFont : numericFont;
             TextLayoutOptions wrap = new(detailMaxW, wordWrap: true);
             _ = SkillTooltipBuilder.DrawWrappedLine(

@@ -40,97 +40,77 @@ internal sealed class HudModalRenderDispatch(
     RepairModalWidget repairWidget,
     WorldMapModalWidget worldMap)
 {
+    // Close-button priority, highest first. Settings and the player window close through their own chrome.
+    private static readonly HudModalKind[] s_closePriority =
+    [
+        HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.WorldMap,
+    ];
+
+    // Contains-point priority, highest first.
+    private static readonly HudModalKind[] s_containsPriority =
+    [
+        HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.Forge,
+        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade,
+    ];
+
     private readonly PlayerTradeModalWidget _playerTradeWidget = new();
 
     public bool TryHitTestCloseButton(HudUiState state, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        if (state.ShowForgeModal)
+        switch (state.FirstOpen(s_closePriority))
         {
-            return forgeModal.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
-        }
+            case HudModalKind.Forge:
+                return forgeModal.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
+            case HudModalKind.Trade:
+                return TradeModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
+            case HudModalKind.Repair:
+                {
+                    (float ox, float oy) = RepairLayout.Origin(viewportWidth, viewportHeight);
+                    return RepairLayout.CloseRect(ox, oy).Contains(mousePos);
+                }
 
-        if (state.Trader is not null)
-        {
-            return TradeModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
-        }
+            case HudModalKind.Furnace:
+                {
+                    (float ox, float oy) = FurnaceLayout.Origin(viewportWidth, viewportHeight);
+                    return FurnaceLayout.CloseRect(ox, oy).Contains(mousePos);
+                }
 
-        if (state.Repair.IsOpen)
-        {
-            (float ox, float oy) = RepairLayout.Origin(viewportWidth, viewportHeight);
-            return RepairLayout.CloseRect(ox, oy).Contains(mousePos);
-        }
+            case HudModalKind.PlayerTrade:
+                {
+                    (float ox, float oy) = PlayerTradeLayout.Origin(viewportWidth, viewportHeight);
+                    return PlayerTradeLayout.CloseRect(ox, oy).Contains(mousePos);
+                }
 
-        if (state.Furnace is not null)
-        {
-            (float ox, float oy) = FurnaceLayout.Origin(viewportWidth, viewportHeight);
-            return FurnaceLayout.CloseRect(ox, oy).Contains(mousePos);
+            case HudModalKind.WorldMap:
+                return WorldMapModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
+            case HudModalKind.None:
+            case HudModalKind.Settings:
+            case HudModalKind.Player:
+            default:
+                return false;
         }
-
-        if (state.PlayerTrade is not null)
-        {
-            (float ox, float oy) = PlayerTradeLayout.Origin(viewportWidth, viewportHeight);
-            return PlayerTradeLayout.CloseRect(ox, oy).Contains(mousePos);
-        }
-
-        if (state.ShowWorldMapModal)
-        {
-            return WorldMapModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
-        }
-
-        return false;
     }
 
-    public bool IsPointInActiveModal(HudUiState state, Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        if (state.ShowWorldMapModal)
+    public bool IsPointInActiveModal(HudUiState state, Vector2 mousePos, int viewportWidth, int viewportHeight) =>
+        state.FirstOpen(s_containsPriority) switch
         {
-            return WorldMapModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight);
-        }
-
-        if (state.ShowSettingsModal)
-        {
-            return settingsModal.ContainsPoint(mousePos, viewportWidth, viewportHeight);
-        }
-
-        if (state.ShowPlayerModal)
-        {
-            return state.ActivePlayerTab switch
+            HudModalKind.WorldMap => WorldMapModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Settings => settingsModal.ContainsPoint(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Player => state.ActivePlayerTab switch
             {
                 PlayerModalTab.Inventory => bagModal.ContainsPoint(mousePos, viewportWidth, viewportHeight),
                 PlayerModalTab.Character => characterModal.ContainsPoint(mousePos, viewportWidth, viewportHeight),
                 PlayerModalTab.Crafting => craftModal.ContainsPoint(mousePos, viewportWidth, viewportHeight),
                 PlayerModalTab.Skills => skillsModal.ContainsPoint(mousePos, viewportWidth, viewportHeight),
                 _ => false,
-            };
-        }
-
-        if (state.ShowForgeModal)
-        {
-            return forgeModal.ContainsPoint(mousePos, viewportWidth, viewportHeight);
-        }
-
-        if (state.Trader is not null)
-        {
-            return TradeModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight);
-        }
-
-        if (state.Repair.IsOpen)
-        {
-            return RepairModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight);
-        }
-
-        if (state.Furnace is not null)
-        {
-            return FurnaceLayout.Contains(mousePos, viewportWidth, viewportHeight);
-        }
-
-        if (state.PlayerTrade is not null)
-        {
-            return PlayerTradeLayout.Contains(mousePos, viewportWidth, viewportHeight);
-        }
-
-        return false;
-    }
+            },
+            HudModalKind.Forge => forgeModal.ContainsPoint(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Trade => TradeModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Repair => RepairModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Furnace => FurnaceLayout.Contains(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.PlayerTrade => PlayerTradeLayout.Contains(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.None or _ => false,
+        };
 
     /// <summary>
     /// Draws the modal being shown: the open one, or the last one while its close animation plays. The scrim's alpha
@@ -174,79 +154,85 @@ internal sealed class HudModalRenderDispatch(
         }
 
         BitmapFont hudFont = hudFonts.Ui;
-        HudModalKind kind = state.DisplayedModalKind;
-        if (kind == HudModalKind.Settings)
+        switch (state.DisplayedModalKind)
         {
-            DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(150, state));
-            spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-            settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos);
-            settingsModal.DrawText(spriteBatch, hudFont, settings, viewportWidth, viewportHeight);
-            spriteBatch.End();
-            return;
-        }
+            case HudModalKind.Settings:
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(150, state));
+                spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+                settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos);
+                settingsModal.DrawText(spriteBatch, hudFont, settings, viewportWidth, viewportHeight);
+                spriteBatch.End();
+                break;
 
-        if (kind == HudModalKind.Player)
-        {
-            DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
-            this.RenderPlayerModalTab(state.ActivePlayerTab, world, art, spriteBatch, geometryBatch, uiSkin, hudFonts, in screenProj, viewportWidth, viewportHeight, mouseScreenPos, animTime, settings.EffectiveGraphicsQuality);
-            return;
-        }
+            case HudModalKind.Player:
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
+                this.RenderPlayerModalTab(state.ActivePlayerTab, world, art, spriteBatch, geometryBatch, uiSkin, hudFonts, in screenProj, viewportWidth, viewportHeight, mouseScreenPos, animTime, settings.EffectiveGraphicsQuality);
+                break;
 
-        if (kind == HudModalKind.Trade && state.DisplayedTrader is TraderView trader)
-        {
-            TradeModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, trader, state.TradeBasket, state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos, state.TradeStockScrollOffset, state.ModalTransition.Alpha);
-            return;
-        }
+            case HudModalKind.Trade:
+                if (state.DisplayedTrader is TraderView trader)
+                {
+                    TradeModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, trader, state.TradeBasket, state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos, state.TradeStockScrollOffset, state.ModalTransition.Alpha);
+                }
 
-        if (kind == HudModalKind.Furnace && state.DisplayedFurnace is FurnaceView furnace)
-        {
-            FurnaceModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, furnace, state.FurnaceDragSlot, viewportWidth, viewportHeight, mouseScreenPos, DateTimeOffset.UtcNow, state.ModalTransition.Alpha);
-            return;
-        }
+                break;
 
-        if (kind == HudModalKind.PlayerTrade && state.DisplayedPlayerTrade is PlayerTradeView playerTrade)
-        {
-            _playerTradeWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFonts, art, screenProj, world, playerTrade, viewportWidth, viewportHeight, mouseScreenPos, state.FrameTime, state.ModalTransition.Alpha);
-            return;
-        }
+            case HudModalKind.Furnace:
+                if (state.DisplayedFurnace is FurnaceView furnace)
+                {
+                    FurnaceModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, furnace, state.FurnaceDragSlot, viewportWidth, viewportHeight, mouseScreenPos, DateTimeOffset.UtcNow, state.ModalTransition.Alpha);
+                }
 
-        RepairWindowState repairView = state.DisplayedRepair;
-        if (kind == HudModalKind.Repair && repairView.IsOpen)
-        {
-            repairWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, repairView, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha);
-            return;
-        }
+                break;
 
-        if (kind == HudModalKind.Forge)
-        {
-            DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
+            case HudModalKind.PlayerTrade:
+                if (state.DisplayedPlayerTrade is PlayerTradeView playerTrade)
+                {
+                    _playerTradeWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFonts, art, screenProj, world, playerTrade, viewportWidth, viewportHeight, mouseScreenPos, state.FrameTime, state.ModalTransition.Alpha);
+                }
 
-            spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-            forgeModal.DrawSkin(spriteBatch, uiSkin, world, world, viewportWidth, viewportHeight, mouseScreenPos);
-            spriteBatch.End();
+                break;
 
-            geometryBatch.Begin(screenProj);
-            forgeModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, animTime, settings.EffectiveGraphicsQuality);
-            geometryBatch.End();
+            case HudModalKind.Repair:
+                if (state.DisplayedRepair is { IsOpen: true } repairView)
+                {
+                    repairWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, repairView, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha);
+                }
 
-            spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-            forgeModal.DrawText(spriteBatch, hudFont, world, world, viewportWidth, viewportHeight);
-            spriteBatch.End();
-            return;
-        }
+                break;
 
-        if (kind == HudModalKind.WorldMap)
-        {
-            Vector2 modalMouse = mouseScreenPos ?? new Vector2(-1f, -1f);
-            worldMap.DrawSkin(spriteBatch, geometryBatch, screenProj, uiSkin, world, mapArchive, state.WorldMap, viewportWidth, viewportHeight, modalMouse, state.ModalTransition.Alpha);
+            case HudModalKind.Forge:
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
 
-            geometryBatch.Begin(screenProj);
-            worldMap.DrawGeometry(geometryBatch, world, mapArchive, state.WorldMap, viewportWidth, viewportHeight, animTime);
-            geometryBatch.End();
+                spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+                forgeModal.DrawSkin(spriteBatch, uiSkin, world, world, viewportWidth, viewportHeight, mouseScreenPos);
+                spriteBatch.End();
 
-            spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-            worldMap.DrawText(spriteBatch, hudFonts, mapArchive, state.WorldMap, art, viewportWidth, viewportHeight);
-            spriteBatch.End();
+                geometryBatch.Begin(screenProj);
+                forgeModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, animTime, settings.EffectiveGraphicsQuality);
+                geometryBatch.End();
+
+                spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+                forgeModal.DrawText(spriteBatch, hudFont, world, world, viewportWidth, viewportHeight);
+                spriteBatch.End();
+                break;
+
+            case HudModalKind.WorldMap:
+                Vector2 modalMouse = mouseScreenPos ?? new Vector2(-1f, -1f);
+                worldMap.DrawSkin(spriteBatch, geometryBatch, screenProj, uiSkin, world, mapArchive, state.WorldMap, viewportWidth, viewportHeight, modalMouse, state.ModalTransition.Alpha);
+
+                geometryBatch.Begin(screenProj);
+                worldMap.DrawGeometry(geometryBatch, world, mapArchive, state.WorldMap, viewportWidth, viewportHeight, animTime);
+                geometryBatch.End();
+
+                spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+                worldMap.DrawText(spriteBatch, hudFonts, mapArchive, state.WorldMap, art, viewportWidth, viewportHeight);
+                spriteBatch.End();
+                break;
+
+            case HudModalKind.None:
+            default:
+                break;
         }
     }
 

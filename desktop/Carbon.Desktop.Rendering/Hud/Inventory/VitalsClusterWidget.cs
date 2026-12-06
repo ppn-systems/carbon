@@ -2,6 +2,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -21,11 +22,21 @@ namespace Carbon.Desktop.Rendering.Hud.Inventory;
 /// </summary>
 internal sealed class VitalsClusterWidget
 {
-    private const int VitalsBarCount = 5; // HP, MP, stamina, hunger, rest
-
     private readonly CachedText _levelLabel = new();
     private readonly CachedText _restLabel = new();
     private readonly CachedText _hungerLabel = new();
+
+    /// <summary>Height of the vitals row (badge, HP/MP over stamina, food, rest) above the XP strip.</summary>
+    internal const float RowHeight = 30f;
+
+    /// <summary>Height of the XP strip.</summary>
+    internal const float ProgressStripHeight = 6f;
+
+    private const float BadgeWidth = 50f;
+    private const float MainBarHeight = 17f;
+    private const float ThinBarHeight = 7f;
+    private const float ThinBarGap = 3f;
+    private const float SideBarHeight = 17f;
 
     public static void DrawGeometry(
         GeometryBatch batch,
@@ -36,128 +47,89 @@ internal sealed class VitalsClusterWidget
         float barsY,
         float xpY)
     {
-        const float lvW = 62f;
-        const float segGap = 5f;
-        float barW = (totalWidth - lvW - (VitalsBarCount * segGap)) / VitalsBarCount;
-        const float barH = 20f;
+        VitalsRects r = VitalsRects.Compute(startX, totalWidth, barsY);
 
         // Displayed (eased) fills and ghost trails when the tracker is present; otherwise the true ratios.
         VitalsRatios raw = VitalsRatios.From(world);
         VitalsDisplayState? display = feedback?.Vitals;
 
-        // Level badge
-        RectangleF lvRect = new(startX, barsY, lvW, barH);
-        batch.FillRectangle(lvRect, UiPalette.WindowFill);
-        batch.DrawRectangle(lvRect, world.LocalUnspentStatPoints > 0 ? UiPalette.BorderActive : UiPalette.BorderOuter, 1.2f);
+        DrawLevelBadge(batch, in r.Badge, world.LocalUnspentStatPoints > 0);
 
-        // HP bar
-        float hpX = startX + lvW + segGap;
         float hpRatio = display?.Hp ?? raw.Hp;
         float ghostRatio = display is not null ? Math.Clamp(display.HpGhost, hpRatio, 1f) : hpRatio;
-        DrawMeterGeometry(batch, new RectangleF(hpX, barsY, barW, barH), hpRatio, ghostRatio, UiPalette.HpFill);
+        DrawMeterGeometry(batch, in r.Hp, hpRatio, ghostRatio, UiPalette.HpFill);
 
-        // MP bar
-        float mpX = hpX + barW + segGap;
         float mpRatio = display?.Mp ?? raw.Mp;
         float mpGhost = display?.MpGhost ?? mpRatio;
-        DrawMeterGeometry(batch, new RectangleF(mpX, barsY, barW, barH), mpRatio, mpGhost, UiPalette.MpFill);
+        DrawMeterGeometry(batch, in r.Mp, mpRatio, mpGhost, UiPalette.MpFill);
 
-        // Stamina bar
-        float staX = mpX + barW + segGap;
+        // Stamina: a thin bar under HP and MP.
         float staRatio = display?.Stamina ?? raw.Stamina;
         float staGhost = display?.StaminaGhost ?? staRatio;
-        RectangleF staRect = new(staX, barsY, barW, barH);
-        DrawMeterGeometry(batch, staRect, staRatio, staGhost, world.LocalPlayerStaminaExhausted ? UiPalette.StaminaExhaustedFill : UiPalette.StaminaFill);
-        DrawStaminaCues(batch, in staRect, world.LocalPlayerStaminaExhausted, world.LocalPlayerStaminaFlash);
+        DrawMeterGeometry(batch, in r.Stamina, staRatio, staGhost, world.LocalPlayerStaminaExhausted ? UiPalette.StaminaExhaustedFill : UiPalette.StaminaFill);
+        DrawStaminaCues(batch, in r.Stamina, world.LocalPlayerStaminaExhausted, world.LocalPlayerStaminaFlash);
 
-        // Hunger bar (food meter) with a thin meal-progress strip while eating
-        float foodX = staX + barW + segGap;
+        // Hunger (food) gauge with a thin meal-progress strip while eating
         float foodRatio = display?.Food ?? raw.Food;
         HungerState hungerState = (HungerState)world.LocalPlayerHungerState;
         ColorRgba foodFill = world.LocalPlayerFoodPoisoned ? UiPalette.PoisonFill
             : hungerState >= HungerState.Starving ? UiPalette.HpFill
             : hungerState >= HungerState.Hungry ? UiPalette.HungerWarnFill
             : UiPalette.HungerFill;
-        DrawMeterGeometry(batch, new RectangleF(foodX, barsY, barW, barH), foodRatio, foodRatio, foodFill);
+        DrawMeterGeometry(batch, in r.Food, foodRatio, foodRatio, foodFill);
         float eatProgress = world.LocalPlayerEatProgress;
         if (eatProgress >= 0f)
         {
             batch.FillRectangle(
-                new RectangleF(foodX, barsY + barH - 3f, barW * Math.Clamp(eatProgress, 0f, 1f), 3f),
-                new ColorRgba(255, 255, 255, 200));
+                new RectangleF(r.Food.X, r.Food.Bottom - 3f, r.Food.Width * Math.Clamp(eatProgress, 0f, 1f), 3f),
+                UiPalette.ProgressOverlay);
         }
 
-        // Rest bar (ADR-018); a soft top highlight while sleeping or sitting
-        float restX = foodX + barW + segGap;
+        // Rest gauge (ADR-018); a soft top highlight while sleeping or sitting
         float restRatio = display?.Rest ?? raw.Rest;
         ColorRgba restFill = (RestState)world.LocalPlayerRestState >= RestState.VeryTired ? UiPalette.RestWarnFill : UiPalette.RestFill;
-        DrawMeterGeometry(batch, new RectangleF(restX, barsY, barW, barH), restRatio, restRatio, restFill);
+        DrawMeterGeometry(batch, in r.Rest, restRatio, restRatio, restFill);
         if (world.LocalPlayerRestMode != RestMode.None)
         {
-            batch.FillRectangle(new RectangleF(restX, barsY, barW, 3f), new ColorRgba(200, 220, 255, 170));
+            batch.FillRectangle(new RectangleF(r.Rest.X, r.Rest.Y, r.Rest.Width, 3f), UiPalette.RestModeGlow);
         }
 
-        // Thin XP bar across the hotbar width
-        float xpRatio = Math.Clamp(world.LocalPlayerExperience / MathF.Max(1f, world.LocalPlayerXpToNext), 0f, 1f);
-        RectangleF xpTrack = new(startX, xpY, totalWidth, 5f);
-        batch.FillRectangle(xpTrack, UiPalette.SlotFill);
-        if (xpRatio > 0.004f)
-        {
-            batch.FillRectangle(new RectangleF(startX, xpY, totalWidth * xpRatio, 5f), UiPalette.XpFill);
-        }
-
-        batch.DrawRectangle(xpTrack, UiPalette.BorderSubtle, 1f);
+        DrawXpBar(batch, startX, totalWidth, xpY, world.LocalPlayerExperience / MathF.Max(1f, world.LocalPlayerXpToNext));
     }
 
     public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
+        BitmapFont captionFont,
         IWorldCombatView world,
         float startX,
         float totalWidth,
         float barsY)
     {
-        const float lvW = 62f;
-        const float segGap = 5f;
-        float barW = (totalWidth - lvW - (VitalsBarCount * segGap)) / VitalsBarCount;
-        const float barH = 20f;
-        const float textScale = 0.88f;
+        VitalsRects r = VitalsRects.Compute(startX, totalWidth, barsY);
+        const float valueScale = UiMetrics.BodyScale;
         ColorRgba black = UiPalette.TextOutline;
 
-        string lvText = _levelLabel.Format(
-            world.LocalUnspentStatPoints > 0 ? "hud.level_unspent" : "hud.level",
-            new TextArg("level", world.LocalPlayerLevel));
-        NineSliceUiSkin.DrawCenteredText(
-            spriteBatch,
-            font,
-            lvText,
-            new RectangleF(startX, barsY, lvW, barH),
-            world.LocalUnspentStatPoints > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary,
-            black,
-            textScale);
+        bool unspent = world.LocalUnspentStatPoints > 0;
+        string lvText = _levelLabel.Format(unspent ? "hud.level_unspent" : "hud.level", new TextArg("level", world.LocalPlayerLevel));
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, lvText, r.Badge, unspent ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
 
-        float hpX = startX + lvW + segGap;
         Span<char> hpBuffer = stackalloc char[24];
         ReadOnlySpan<char> hpText = FormatCompactRatio(hpBuffer, (int)MathF.Ceiling(world.LocalPlayerHealth), (int)MathF.Ceiling(world.LocalPlayerMaxHealth));
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, hpText, new RectangleF(hpX, barsY, barW, barH), UiPalette.TextPrimary, black, textScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, hpText, r.Hp, UiPalette.TextPrimary, black, valueScale);
 
-        float mpX = hpX + barW + segGap;
         Span<char> mpBuffer = stackalloc char[24];
         ReadOnlySpan<char> mpText = FormatCompactRatio(mpBuffer, (int)MathF.Floor(world.LocalPlayerMana), (int)MathF.Ceiling(world.LocalPlayerMaxMana));
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, mpText, new RectangleF(mpX, barsY, barW, barH), UiPalette.TextPrimary, black, textScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, mpText, r.Mp, UiPalette.TextPrimary, black, valueScale);
 
-        float staX = mpX + barW + segGap;
-        Span<char> staBuffer = stackalloc char[24];
-        ReadOnlySpan<char> staText = world.LocalPlayerStaminaExhausted
-            ? GameText.Get("stamina.exhausted")
-            : FormatCompactRatio(staBuffer, (int)MathF.Floor(world.LocalPlayerStamina), (int)MathF.Ceiling(world.LocalPlayerMaxStamina));
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, staText, new RectangleF(staX, barsY, barW, barH), UiPalette.TextPrimary, black, textScale);
+        // The stamina bar is too thin for numbers; only the exhausted state is spelled out, centred on it.
+        if (world.LocalPlayerStaminaExhausted)
+        {
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, GameText.Get("stamina.exhausted"), r.Stamina, UiPalette.TextPrimary, black, 1f);
+        }
 
-        float foodX = staX + barW + segGap;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.BuildHungerLabel(world), new RectangleF(foodX, barsY, barW, barH), UiPalette.TextPrimary, black, textScale);
-
-        float restX = foodX + barW + segGap;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.BuildRestLabel(world), new RectangleF(restX, barsY, barW, barH), UiPalette.TextPrimary, black, textScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, this.BuildHungerLabel(world), r.Food, UiPalette.TextPrimary, black, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, this.BuildRestLabel(world), r.Rest, UiPalette.TextPrimary, black, 1f);
     }
 
     internal static ReadOnlySpan<char> FormatCompactRatio(Span<char> buffer, int current, int max)
@@ -230,8 +202,8 @@ internal sealed class VitalsClusterWidget
         float ghostRatio,
         ColorRgba fillColor)
     {
-        batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y - 1f, rect.Width + 2f, rect.Height + 2f), new ColorRgba(8, 10, 14, 245));
-        batch.FillRectangle(rect, UiPalette.SlotFill);
+        batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y - 1f, rect.Width + 2f, rect.Height + 2f), UiPalette.BarRim);
+        batch.FillRectangle(rect, UiPalette.BarTrack);
         if (ghostRatio > ratio + 0.004f)
         {
             batch.FillRectangle(new RectangleF(rect.X, rect.Y, rect.Width * ghostRatio, rect.Height), UiPalette.BorderActive);
@@ -240,11 +212,50 @@ internal sealed class VitalsClusterWidget
         float fillW = rect.Width * ratio;
         if (fillW > 0.5f)
         {
+            float shade = MathF.Max(1f, MathF.Floor(rect.Height * 0.3f));
             batch.FillRectangle(new RectangleF(rect.X, rect.Y, fillW, rect.Height), fillColor);
-            batch.FillRectangle(new RectangleF(rect.X, rect.Y, fillW, 3f), new ColorRgba(255, 255, 255, 50));
+            batch.FillRectangle(new RectangleF(rect.X, rect.Y, fillW, shade), UiPalette.BarHighlight);
+            batch.FillRectangle(new RectangleF(rect.X, rect.Bottom - shade, fillW, shade), UiPalette.BarShade);
         }
 
         batch.DrawRectangle(rect, UiPalette.BorderSubtle, 1f);
+    }
+
+    /// <summary>The level as a rounded badge: brass ring while stat points wait to be spent.</summary>
+    private static void DrawLevelBadge(GeometryBatch batch, in RectangleF badge, bool unspent)
+    {
+        float radius = badge.Height * 0.5f;
+        ColorRgba ring = unspent ? UiPalette.BorderActive : UiPalette.BorderOuter;
+        Vector2 left = new(badge.X + radius, badge.Y + radius);
+        Vector2 right = new(badge.Right - radius, badge.Y + radius);
+        batch.FillCircle(left, radius + 1.5f, ring, 20);
+        batch.FillCircle(right, radius + 1.5f, ring, 20);
+        batch.FillRectangle(new RectangleF(left.X, badge.Y - 1.5f, right.X - left.X, badge.Height + 3f), ring);
+        batch.FillCircle(left, radius, UiPalette.WindowFill, 20);
+        batch.FillCircle(right, radius, UiPalette.WindowFill, 20);
+        batch.FillRectangle(new RectangleF(left.X, badge.Y, right.X - left.X, badge.Height), UiPalette.WindowFill);
+    }
+
+    /// <summary>The XP strip across the cluster width, framed and ticked in tenths so it reads even at 0%.</summary>
+    private static void DrawXpBar(GeometryBatch batch, float startX, float totalWidth, float xpY, float ratio)
+    {
+        float xpRatio = Math.Clamp(ratio, 0f, 1f);
+        RectangleF track = new(startX, xpY, totalWidth, ProgressStripHeight);
+        batch.FillRectangle(new RectangleF(track.X - 1f, track.Y - 1f, track.Width + 2f, track.Height + 2f), UiPalette.BarRim);
+        batch.FillRectangle(track, UiPalette.BarTrack);
+        if (xpRatio > 0.004f)
+        {
+            batch.FillRectangle(new RectangleF(startX, xpY, totalWidth * xpRatio, ProgressStripHeight), UiPalette.XpFill);
+            batch.FillRectangle(new RectangleF(startX, xpY, totalWidth * xpRatio, 2f), UiPalette.BarHighlight);
+        }
+
+        for (int i = 1; i < 10; i++)
+        {
+            float x = MathF.Floor(startX + (totalWidth * i * 0.1f));
+            batch.FillRectangle(new RectangleF(x, xpY + 1f, 1f, ProgressStripHeight - 2f), UiPalette.XpTick);
+        }
+
+        batch.DrawRectangle(track, UiPalette.BorderSubtle, 1f);
     }
 
     private string BuildRestLabel(IWorldCombatView world)
@@ -285,5 +296,49 @@ internal sealed class VitalsClusterWidget
             _ => world.LocalPlayerFoodPoisoned ? "hud.food.sick" : "hud.food.normal",
         };
         return _hungerLabel.Format(key, new TextArg("pct", pct));
+    }
+
+    /// <summary>Rectangles of the vitals row; one computation shared by the geometry and text passes.</summary>
+    private readonly struct VitalsRects
+    {
+        public readonly RectangleF Badge;
+        public readonly RectangleF Hp;
+        public readonly RectangleF Mp;
+        public readonly RectangleF Stamina;
+        public readonly RectangleF Food;
+        public readonly RectangleF Rest;
+
+        private VitalsRects(RectangleF badge, RectangleF hp, RectangleF mp, RectangleF stamina, RectangleF food, RectangleF rest)
+        {
+            this.Badge = badge;
+            this.Hp = hp;
+            this.Mp = mp;
+            this.Stamina = stamina;
+            this.Food = food;
+            this.Rest = rest;
+        }
+
+        // [badge] [HP ........][MP ......] [food] [rest]
+        //         [stamina ..............]
+        public static VitalsRects Compute(float startX, float totalWidth, float barsY)
+        {
+            const float gap = UiMetrics.Space2;
+            float barsX = startX + BadgeWidth + gap;
+            float available = totalWidth - BadgeWidth - (gap * 4f);
+            float hpW = MathF.Floor(available * 0.36f);
+            float mpW = MathF.Floor(available * 0.30f);
+            float sideW = MathF.Floor((totalWidth - BadgeWidth - hpW - mpW - (gap * 4f)) * 0.5f);
+            float mpX = barsX + hpW + gap;
+            float foodX = mpX + mpW + gap;
+            float restX = startX + totalWidth - sideW;
+            float sideY = barsY + MathF.Floor((MainBarHeight + ThinBarGap + ThinBarHeight - SideBarHeight) * 0.5f);
+            return new VitalsRects(
+                new RectangleF(startX, barsY + 2f, BadgeWidth, RowHeight - 6f),
+                new RectangleF(barsX, barsY, hpW, MainBarHeight),
+                new RectangleF(mpX, barsY, mpW, MainBarHeight),
+                new RectangleF(barsX, barsY + MainBarHeight + ThinBarGap, hpW + gap + mpW, ThinBarHeight),
+                new RectangleF(foodX, sideY, sideW, SideBarHeight),
+                new RectangleF(restX, sideY, sideW, SideBarHeight));
+        }
     }
 }

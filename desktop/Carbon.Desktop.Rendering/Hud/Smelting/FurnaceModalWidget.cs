@@ -129,7 +129,7 @@ public static class FurnaceModalWidget
 
         RectangleF close = FurnaceLayout.CloseRect(ox, oy);
         bool hoverClose = mouse.HasValue && close.Contains(mouse.Value);
-        skin.DrawButton(spriteBatch, in close, hoverClose ? new ColorRgba(158, 46, 52, 245) : UiPalette.DangerFill, UiPalette.DangerBorder);
+        skin.DrawButton(spriteBatch, in close, hoverClose ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
 
         DrawFurnaceSlot(spriteBatch, skin, FurnaceLayout.InputRect(ox, oy), mouse, dragSlot >= 0);
         DrawFurnaceSlot(spriteBatch, skin, FurnaceLayout.FuelRect(ox, oy), mouse, dragSlot >= 0);
@@ -191,7 +191,7 @@ public static class FurnaceModalWidget
             DrawStructureIcon(batch, furnace.IsLit && furnaceArt.OpenShapes.Length > 0 ? furnaceArt.OpenShapes : furnaceArt.Shapes, new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)), icon.Width);
         }
 
-        DrawCloseGlyph(batch, FurnaceLayout.CloseRect(ox, oy));
+        UiGlyphs.DrawClose(batch, FurnaceLayout.CloseRect(ox, oy), UiPalette.TextPrimary);
 
         if (furnace.IsLit)
         {
@@ -311,25 +311,6 @@ public static class FurnaceModalWidget
         return c < ArrowCols - ArrowHeadCols
             ? Math.Abs(r - Mid) <= 1
             : Math.Abs(r - Mid) <= ArrowCols - 1 - c;
-    }
-
-    // A pixel cross: two outlined diagonals of overlapping 3 px cells on a 2 px step.
-    private static void DrawCloseGlyph(GeometryBatch batch, RectangleF rect)
-    {
-        const int Steps = 6;
-        const float Step = 2f;
-        float x = MathF.Floor(rect.X + ((rect.Width - (Steps * Step) - 3f) * 0.5f));
-        float y = MathF.Floor(rect.Y + ((rect.Height - (Steps * Step) - 3f) * 0.5f));
-        for (int pass = 0; pass < 2; pass++)
-        {
-            float grow = pass == 0 ? 1f : 0f;
-            ColorRgba color = pass == 0 ? UiPalette.TextOutline : UiPalette.TextPrimary;
-            for (int i = 0; i <= Steps; i++)
-            {
-                batch.FillRectangle(new RectangleF(x + (i * Step) - grow, y + (i * Step) - grow, 3f + (2f * grow), 3f + (2f * grow)), color);
-                batch.FillRectangle(new RectangleF(x + ((Steps - i) * Step) - grow, y + (i * Step) - grow, 3f + (2f * grow), 3f + (2f * grow)), color);
-            }
-        }
     }
 
     private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse)

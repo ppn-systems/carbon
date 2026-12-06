@@ -26,7 +26,7 @@ namespace Carbon.Desktop.Rendering.Hud.Social;
 internal sealed class SocialPanelWidget
 {
     private const float TextScale = 0.85f;
-    private const float SmallScale = 0.72f;
+    private const float SmallScale = UiMetrics.CaptionScale;
     private const float DotRadius = 3.5f;
 
     private static readonly ColorRgba s_online = new(74, 222, 128, 255);
@@ -38,6 +38,10 @@ internal sealed class SocialPanelWidget
     private readonly SocialPanelState _state;
     private SocialSnapshot _snapshot = SocialSnapshot.Empty;
     private string _self = string.Empty;
+    private readonly CachedText _friendsTab = new();
+    private readonly CachedLabel<int> _guildSize = new();
+    private readonly CachedLabel<(string Tag, string Name)> _guildTitle = new();
+    private readonly CachedLabel<int> _friendCount = new();
 
     /// <summary>Initializes a new instance of the <see cref="SocialPanelWidget"/> class.</summary>
     /// <param name="state">The panel state.</param>
@@ -264,9 +268,7 @@ internal sealed class SocialPanelWidget
 
         RectangleF panel = SocialPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
         RectangleF close = SocialPanelLayout.GetCloseRect(in panel);
-        Vector2 c = new(close.X + (close.Width * 0.5f), close.Y + (close.Height * 0.5f));
-        batch.DrawLine(c + new Vector2(-4f, -4f), c + new Vector2(4f, 4f), UiPalette.TextMuted, 2f);
-        batch.DrawLine(c + new Vector2(-4f, 4f), c + new Vector2(4f, -4f), UiPalette.TextMuted, 2f);
+        UiGlyphs.DrawClose(batch, in close, UiPalette.TextPrimary);
 
         RectangleF list = SocialPanelLayout.GetListRect(in panel, this.HasHeader);
         int visible = SocialPanelLayout.VisibleRows(in list);
@@ -310,16 +312,16 @@ internal sealed class SocialPanelWidget
 
         RectangleF panel = SocialPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
         ColorRgba outline = UiPalette.TextOutline;
-        string friendsLabel = GameText.Format("social.tab.friends", new TextArg("online", _snapshot.FriendsOnline), new TextArg("count", _snapshot.Friends.Count));
+        string friendsLabel = _friendsTab.Format("social.tab.friends", new TextArg("online", _snapshot.FriendsOnline), new TextArg("count", _snapshot.Friends.Count));
         DrawTabLabel(spriteBatch, font, friendsLabel, SocialPanelLayout.GetTabRect(in panel, SocialTab.Friends), _state.ActiveTab == SocialTab.Friends);
         DrawTabLabel(spriteBatch, font, GameText.Get("social.tab.guild"), SocialPanelLayout.GetTabRect(in panel, SocialTab.Guild), _state.ActiveTab == SocialTab.Guild);
 
         if (this.HasHeader)
         {
             RectangleF header = SocialPanelLayout.GetHeaderRect(in panel);
-            string size = string.Create(CultureInfo.InvariantCulture, $"{_snapshot.Members.Count}/{SocialLimits.MaxGuildMembers}");
+            string size = _guildSize.Get(_snapshot.Members.Count, static n => string.Create(CultureInfo.InvariantCulture, $"{n}/{SocialLimits.MaxGuildMembers}"));
             float sizeW = font.MeasureString(size, TextLayoutOptions.Default, SmallScale).Width;
-            string title = NineSliceUiSkin.TruncateToWidth(font, $"[{_snapshot.GuildTag}] {_snapshot.GuildName}", header.Width - sizeW - 8f, TextScale);
+            string title = NineSliceUiSkin.TruncateToWidth(font, _guildTitle.Get((_snapshot.GuildTag, _snapshot.GuildName), static k => $"[{k.Tag}] {k.Name}"), header.Width - sizeW - 8f, TextScale);
             spriteBatch.DrawOutlinedString(font, title, new Vector2(header.X + 2f, header.Y + 4f), ChatLineFormatter.GuildColor, outline, 1, TextScale);
             spriteBatch.DrawOutlinedString(font, size, new Vector2(header.Right - sizeW - 2f, header.Y + 6f), UiPalette.TextMuted, outline, 1, SmallScale);
         }
@@ -353,7 +355,7 @@ internal sealed class SocialPanelWidget
 
         if (_state.ActiveTab == SocialTab.Friends)
         {
-            string count = string.Create(CultureInfo.InvariantCulture, $"{_snapshot.Friends.Count}/{SocialLimits.MaxFriends}");
+            string count = _friendCount.Get(_snapshot.Friends.Count, static n => string.Create(CultureInfo.InvariantCulture, $"{n}/{SocialLimits.MaxFriends}"));
             RectangleF footer = SocialPanelLayout.GetFooterButtonRect(in panel, 0, 1);
             float w = font.MeasureString(count, TextLayoutOptions.Default, SmallScale).Width;
             spriteBatch.DrawOutlinedString(font, count, new Vector2(footer.Right - w - 2f, footer.Y + 8f), UiPalette.TextMuted, outline, 1, SmallScale);

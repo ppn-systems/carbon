@@ -30,7 +30,6 @@ namespace Carbon.Desktop.Rendering.Hud.PlayerTrade;
 /// </summary>
 internal sealed class PlayerTradeModalWidget
 {
-    private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
     private static readonly ColorRgba s_goldLight = new(254, 240, 138, 255);
     private static readonly ColorRgba s_badgeOff = new(64, 72, 88, 255);
     private static readonly ColorRgba s_badgeOffLight = new(84, 94, 112, 255);
@@ -123,7 +122,7 @@ internal sealed class PlayerTradeModalWidget
         skin.DrawCard(spriteBatch, PlayerTradeLayout.BagCard(ox, oy), UiPalette.BorderSubtle, bodyAlpha: 236);
 
         RectangleF close = PlayerTradeLayout.CloseRect(ox, oy);
-        skin.DrawButton(spriteBatch, in close, Hover(mouse, close) ? new ColorRgba(158, 46, 52, 245) : UiPalette.DangerFill, UiPalette.DangerBorder);
+        skin.DrawButton(spriteBatch, in close, Hover(mouse, close) ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
 
         for (int i = 0; i < PlayerTradeLayout.OfferColumns * PlayerTradeLayout.OfferColumns; i++)
         {
@@ -142,7 +141,7 @@ internal sealed class PlayerTradeModalWidget
         }
 
         RectangleF lockButton = PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Lock);
-        skin.DrawButton(spriteBatch, in lockButton, trade.MyLocked ? new ColorRgba(120, 86, 20, 245) : Hover(mouse, lockButton) ? UiPalette.SlotHoverFill : UiPalette.CardFill, trade.MyLocked ? UiPalette.BorderActive : UiPalette.BorderOuter);
+        skin.DrawButton(spriteBatch, in lockButton, trade.MyLocked ? UiPalette.AccentHoverFill : Hover(mouse, lockButton) ? UiPalette.SlotHoverFill : UiPalette.CardFill, trade.MyLocked ? UiPalette.BorderActive : UiPalette.BorderOuter);
 
         RectangleF confirm = PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Confirm);
         bool canConfirm = trade.CanConfirm(now);
@@ -153,7 +152,7 @@ internal sealed class PlayerTradeModalWidget
             canConfirm || trade.MyConfirmed ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
 
         RectangleF cancel = PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Cancel);
-        skin.DrawButton(spriteBatch, in cancel, Hover(mouse, cancel) ? new ColorRgba(158, 46, 52, 245) : UiPalette.DangerFill, UiPalette.DangerBorder);
+        skin.DrawButton(spriteBatch, in cancel, Hover(mouse, cancel) ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
@@ -165,8 +164,8 @@ internal sealed class PlayerTradeModalWidget
 
     private static void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, ReadOnlySpan<int> offered, float ox, float oy, DateTimeOffset now)
     {
-        TradeGlyphs.Draw(batch, TradeGlyph.Trade, PlayerTradeLayout.HeaderIconRect(ox, oy), s_gold, s_goldLight);
-        TradeGlyphs.Draw(batch, TradeGlyph.Cross, PlayerTradeLayout.CloseRect(ox, oy), UiPalette.TextPrimary, UiPalette.TextPrimary);
+        TradeGlyphs.Draw(batch, TradeGlyph.Trade, PlayerTradeLayout.HeaderIconRect(ox, oy), UiPalette.GoldText, s_goldLight);
+        UiGlyphs.DrawClose(batch, PlayerTradeLayout.CloseRect(ox, oy), UiPalette.TextPrimary);
 
         DrawBadges(batch, ox, oy, mine: true, trade.MyLocked, trade.MyConfirmed);
         DrawBadges(batch, ox, oy, mine: false, trade.TheirLocked, trade.TheirConfirmed);
@@ -212,7 +211,7 @@ internal sealed class PlayerTradeModalWidget
             if (offered[i] > 0)
             {
                 batch.FillRectangle(slot, s_offeredVeil);
-                TradeGlyphs.Draw(batch, TradeGlyph.Trade, new RectangleF(slot.X + 1f, slot.Y + 1f, 14f, 14f), s_gold, s_goldLight);
+                TradeGlyphs.Draw(batch, TradeGlyph.Trade, new RectangleF(slot.X + 1f, slot.Y + 1f, 14f, 14f), UiPalette.GoldText, s_goldLight);
             }
         }
     }
@@ -224,7 +223,7 @@ internal sealed class PlayerTradeModalWidget
     }
 
     private static void DrawCoin(GeometryBatch batch, RectangleF gold) =>
-        TradeGlyphs.Draw(batch, TradeGlyph.Coin, new RectangleF(gold.X + 4f, gold.Y + 3f, 20f, 20f), s_gold, s_goldLight);
+        TradeGlyphs.Draw(batch, TradeGlyph.Coin, new RectangleF(gold.X + 4f, gold.Y + 3f, 20f, 20f), UiPalette.GoldText, s_goldLight);
 
     private static void DrawItem(GeometryBatch batch, IVectorArtStore? art, RectangleF slot, in ItemSlot item, float size, bool backdrop = false)
     {

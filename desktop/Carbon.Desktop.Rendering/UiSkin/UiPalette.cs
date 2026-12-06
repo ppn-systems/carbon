@@ -85,6 +85,9 @@ public static class UiPalette
     /// <summary>Muted crimson fill for close/danger buttons.</summary>
     public static readonly ColorRgba DangerFill = new(126, 36, 42, 238);
 
+    /// <summary>Hovered muted crimson fill for close/danger buttons.</summary>
+    public static readonly ColorRgba DangerHoverFill = new(158, 46, 52, 245);
+
     /// <summary>Muted crimson border for close/danger buttons.</summary>
     public static readonly ColorRgba DangerBorder = new(188, 76, 82, 240);
 
@@ -96,6 +99,78 @@ public static class UiPalette
 
     /// <summary>Muted forest border for confirm/positive buttons.</summary>
     public static readonly ColorRgba ConfirmBorder = new(96, 168, 128, 245);
+
+    /// <summary>Dark recessed track behind meter fills.</summary>
+    public static readonly ColorRgba BarTrack = new(6, 8, 12, 235);
+
+    /// <summary>Near-black rim drawn one unit outside meters so they read on bright ground.</summary>
+    public static readonly ColorRgba BarRim = new(8, 10, 14, 245);
+
+    /// <summary>Soft top highlight laid over meter fills.</summary>
+    public static readonly ColorRgba BarHighlight = new(255, 255, 255, 56);
+
+    /// <summary>Soft bottom shade laid over meter fills.</summary>
+    public static readonly ColorRgba BarShade = new(0, 0, 0, 64);
+
+    /// <summary>Progress strip drawn over a meter (meal progress while eating).</summary>
+    public static readonly ColorRgba ProgressOverlay = new(255, 255, 255, 200);
+
+    /// <summary>Cool glow on the rest meter while sitting or sleeping.</summary>
+    public static readonly ColorRgba RestModeGlow = new(200, 220, 255, 170);
+
+    /// <summary>Tick marks dividing the XP bar into tenths.</summary>
+    public static readonly ColorRgba XpTick = new(120, 132, 150, 90);
+
+    /// <summary>Warm wash over the upper half of the selected hotbar slot.</summary>
+    public static readonly ColorRgba SelectedSlotWash = new(212, 186, 130, 22);
+
+    /// <summary>Faint lower bevel line of an empty socket.</summary>
+    public static readonly ColorRgba SocketBevelLight = new(150, 164, 186, 40);
+
+    /// <summary>Border of an empty bag socket: quieter than a filled one so the grid does not read as a heavy mesh.</summary>
+    public static readonly ColorRgba SocketEmptyBorder = new(50, 58, 72, 180);
+
+    /// <summary>Silhouette of an empty equipment socket (helmet, chest, legs, boots).</summary>
+    public static readonly ColorRgba SocketSilhouette = new(100, 112, 132, 150);
+
+    /// <summary>Muted slot key hint (hotbar 1..9).</summary>
+    public static readonly ColorRgba KeyHintText = new(176, 186, 202, 210);
+
+    /// <summary>Mana cost text on skill slots.</summary>
+    public static readonly ColorRgba ManaText = new(125, 211, 252, 235);
+
+    /// <summary>Diamond (premium currency) text accent.</summary>
+    public static readonly ColorRgba DiamondText = new(103, 232, 249, 255);
+
+    /// <summary>Warning text that something cannot be afforded or done.</summary>
+    public static readonly ColorRgba DangerText = new(240, 82, 82, 255);
+
+    /// <summary>Text of a disabled button or entry.</summary>
+    public static readonly ColorRgba TextDisabled = new(152, 163, 180, 128);
+
+    /// <summary>Unread-count pill behind chat tab badges.</summary>
+    public static readonly ColorRgba BadgeFill = new(150, 40, 46, 240);
+
+    /// <summary>Warm fill of a primary crafting action (forge button, Enhance tab, a locked trade).</summary>
+    public static readonly ColorRgba AccentFill = new(62, 54, 38, 240);
+
+    /// <summary>Hovered or engaged <see cref="AccentFill"/>.</summary>
+    public static readonly ColorRgba AccentHoverFill = new(92, 80, 52, 245);
+
+    /// <summary>Gold amounts and coin accents.</summary>
+    public static readonly ColorRgba GoldText = new(250, 204, 21, 255);
+
+    /// <summary>Dim over a skill slot while its own cooldown runs.</summary>
+    public static readonly ColorRgba CooldownDim = new(8, 10, 16, 145);
+
+    /// <summary>The cooldown veil that drains from the top of a skill slot.</summary>
+    public static readonly ColorRgba CooldownVeil = new(12, 16, 26, 185);
+
+    /// <summary>The shared cast-lock (GCD) veil over the other skill slots.</summary>
+    public static readonly ColorRgba CastLockVeil = new(56, 189, 248, 55);
+
+    /// <summary>Dim over a skill slot that cannot be cast (cast lock, mana or stamina).</summary>
+    public static readonly ColorRgba UnreadyDim = new(10, 12, 22, 128);
 
     /// <summary>Gets the nameplate/frame tint and localization badge key for a monster rank (ADR-048).</summary>
     public static (ColorRgba Accent, string TitleKey) ResolveMonsterRankAppearance(MonsterRank rank) => rank switch

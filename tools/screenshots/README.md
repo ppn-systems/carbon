@@ -40,6 +40,7 @@ Requirements: the .NET SDK (`$HOME/.dotnet` is added to `PATH`), `xvfb-run`, GLF
 | `CARBON_DEBUG_SPAWN_TILE=x,y` | Every character enters at this world tile (wins over the biome). Also works in the hand-crafted Skyhaven hub (ADR-050), where biome and POI searches do not apply. |
 | `CARBON_DEBUG_SPAWN_POI=<PointOfInterestType>` | Every character enters just south of the well of the nearest point of interest of that type (e.g. `DesertVillage`; searched 12 sites out). A village type may name a building after a colon (`RiverVillage:Smithy`, `:Store`, `:Stall`, `:House`) to stand in front of it, and add `:inside` to stand one step through its front door (`RiverVillage:House:inside`). Villages default to the market stall. Combine with `CARBON_WORLD_SEED` in the server env (and `CARBON_SEED` in the client env) for a seed that has one. |
 | `CARBON_DEBUG_STATUS_EFFECTS=key:ms:stacks;...` | Every character enters the world with these status effects (ADR-029), e.g. `poisoned:110000:2;slowed:90000:1`. Prefix `v2;` to give each entry a level (ADR-036): `v2;poisoned:110000:2:3`. Durations are not clamped, so short effects last long enough to capture. |
+| `CARBON_DEBUG_SPAWN_WORLD=<worldId>` | The world the spawn overrides apply to and every character enters (`skyhaven` or `overworld`). New characters start in the Skyhaven hub (ADR-050), so `SPAWN_BIOME`, `SPAWN_POI` and `SPAWN_OFFSET` imply `overworld`; give it with `SPAWN_TILE` for an overworld tile (a tile alone stays in the hub). |
 | `CARBON_DEBUG_SPAWN_OFFSET=dx,dy` | Offset in tiles added to the resolved spawn (e.g. far from the starter area). |
 | `CARBON_DEBUG_START_HOUR=h` | The world clock starts at hour `h` (0..24); clients follow the server clock. |
 | `CARBON_DEBUG_START_LEVEL=n` | Characters enter the world at level `n` or higher (shots of mid-level UI such as the character panel). |
@@ -85,6 +86,26 @@ they are active.
 
 Script knobs: `SKIP_BUILD=1`, `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`), `WIDTH`/`HEIGHT`,
 `CLIENT_TIMEOUT`, `SERVER_BOOT_TIMEOUT`, `SCENARIOS` (alternative scenario file).
+
+## HUD before/after
+
+The HUD set covers the minimap and clock outdoors by day and night and in a village, an open trader, the inventory with
+items and a tooltip, durability bars, chat, the character panel, social, the death screen, status effects, the forge and
+the player-trade notice. Capture it from the base commit and from your branch, in both languages, into separate
+directories, then compare the contact sheets side by side:
+
+```bash
+HUD='^(hud_day|hud_night|hud_village|trade_merchant|trade_blacksmith|inventory_open|inventory_tooltip|durability_bars|durability_tooltip|chat_active|chat_idle|stats_panel|stats_panel_hover|social_friends|social_guild|death_screen|status_strip|status_details|status_wrap|forge_success|p2p_req)$'
+git switch --detach <base>   # e.g. origin/feat/hud-overhaul
+tools/screenshots/capture.sh            /tmp/hud/before/en "$HUD"
+SKIP_BUILD=1 tools/screenshots/capture.sh --lang vi /tmp/hud/before/vi "$HUD"
+git switch <your-branch>
+tools/screenshots/capture.sh            /tmp/hud/after/en "$HUD"
+SKIP_BUILD=1 tools/screenshots/capture.sh --lang vi /tmp/hud/after/vi "$HUD"
+```
+
+Run two captures at once only with different `BASE_PORT` values. A scene that lands in the Skyhaven plaza at `0, 0` on the
+minimap when it should not means its spawn override did not apply; check the host log line `DEBUG world overrides active`.
 
 ## Hero attack filmstrips
 

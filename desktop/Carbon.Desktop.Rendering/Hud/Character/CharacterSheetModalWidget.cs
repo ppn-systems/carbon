@@ -29,6 +29,9 @@ internal sealed class CharacterSheetModalWidget
     private static readonly ColorRgba s_stripeFill = new(255, 255, 255, 10);
 
     private readonly CharacterStatsPreview _preview = new();
+    private readonly CachedText _levelText = new();
+    private readonly CachedLabel<(string Hero, string Level, HeroArchetypeClass Class, int Version)> _identity = new();
+    private readonly CachedLabel<(string Name, int Points, bool Previewing)>[] _attributeRows = CachedLabel<(string Name, int Points, bool Previewing)>.Rows(CharacterStatsPreview.Attributes.Length);
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -110,6 +113,12 @@ internal sealed class CharacterSheetModalWidget
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
+        PlayerModalTabs.DrawBackToInventoryGeometry(batch, in layout);
+        ColorRgba plusColor = world.LocalUnspentStatPoints > 0 ? UiPalette.TextPrimary : UiPalette.TextDisabled;
+        for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
+        {
+            UiGlyphs.DrawPlus(batch, GetStatPlusRect(in layout, i), plusColor);
+        }
 
         // XP meter under the top identity strip
         RectangleF xpTrack = GetXpTrackRect(in layout);
@@ -165,10 +174,12 @@ internal sealed class CharacterSheetModalWidget
         float idPad = MathF.Round(10f * s);
         float idW = leftCard.Width - (idPad * 2f);
         string heroName = string.IsNullOrWhiteSpace(world.ActiveCharacterName) ? GameText.Get("character.hero") : world.ActiveCharacterName;
-        string levelText = GameText.Format("hud.level", new TextArg("level", world.LocalPlayerLevel));
-        string identity = world.LocalPlayerClass == HeroArchetypeClass.None
-            ? $"{heroName} · {levelText}"
-            : $"{heroName} · {GameText.ClassName(world.LocalPlayerClass)} · {levelText}";
+        string levelText = _levelText.Format("hud.level", new TextArg("level", world.LocalPlayerLevel));
+        string identity = _identity.Get(
+            (heroName, levelText, world.LocalPlayerClass, GameText.Current.Version),
+            static k => k.Class == HeroArchetypeClass.None
+                ? $"{k.Hero} · {k.Level}"
+                : $"{k.Hero} · {GameText.ClassName(k.Class)} · {k.Level}");
         spriteBatch.DrawOutlinedString(
             uiFont,
             NineSliceUiSkin.TruncateToWidth(uiFont, identity, idW, ts),
@@ -228,7 +239,9 @@ internal sealed class CharacterSheetModalWidget
             bool previewing = _preview.PreviewAttribute == attr;
             spriteBatch.DrawOutlinedString(
                 numericFont,
-                $"{CharacterStatsPreview.NameOf(attr)}  {world.GetAttributePoints(attr)}{(previewing ? " > " + (world.GetAttributePoints(attr) + 1).ToString(CultureInfo.InvariantCulture) : string.Empty)}",
+                _attributeRows[i].Get(
+                    (CharacterStatsPreview.NameOf(attr), world.GetAttributePoints(attr), previewing),
+                    static k => $"{k.Name}  {k.Points}{(k.Previewing ? " > " + (k.Points + 1).ToString(CultureInfo.InvariantCulture) : string.Empty)}"),
                 new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(9f * s)),
                 previewing ? s_previewText : UiPalette.TextPrimary,
                 black,
@@ -236,15 +249,14 @@ internal sealed class CharacterSheetModalWidget
                 ts);
             TextLayoutOptions descWrap = new(textW, wordWrap: true);
             spriteBatch.DrawOutlinedString(
-                numericFont,
+                fonts.Caption,
                 _preview.DescribePerPoint(attr),
                 new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(32f * s)),
                 in descWrap,
                 UiPalette.TextMuted,
                 black,
                 1,
-                0.76f * ts);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, "+", in plusRect, unspentAp > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, black, layout.TitleScale);
+                MathF.Max(1f, ts));
         }
     }
 

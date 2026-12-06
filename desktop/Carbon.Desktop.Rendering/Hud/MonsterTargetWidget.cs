@@ -103,7 +103,7 @@ internal sealed class MonsterTargetWidget
         float ratio = Math.Clamp(_activeTarget.CurrentHealth / maxHp, 0f, 1f);
         float ghost = Math.Clamp(_ghostRatio, ratio, 1f);
 
-        batch.FillRectangle(new RectangleF(barX - 1f, barY - 1f, BarW + 2f, barH + 2f), new ColorRgba(8, 10, 14, 245));
+        batch.FillRectangle(new RectangleF(barX - 1f, barY - 1f, BarW + 2f, barH + 2f), UiPalette.BarRim);
         batch.FillRectangle(new RectangleF(barX, barY, BarW, barH), UiPalette.SlotFill);
         if (ghost > ratio + 0.004f)
         {
@@ -116,7 +116,7 @@ internal sealed class MonsterTargetWidget
                 ? UiPalette.XpFill
                 : UiPalette.HpFill;
             batch.FillRectangle(new RectangleF(barX, barY, BarW * ratio, barH), fill);
-            batch.FillRectangle(new RectangleF(barX, barY, BarW * ratio, 3f), new ColorRgba(255, 255, 255, 55));
+            batch.FillRectangle(new RectangleF(barX, barY, BarW * ratio, 3f), UiPalette.BarHighlight);
         }
 
         for (int seg = 1; seg <= 3; seg++)

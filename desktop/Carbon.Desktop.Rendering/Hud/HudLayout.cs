@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 
@@ -109,7 +110,7 @@ internal static class HudLayout
     /// <summary>Top of the vitals cluster (level, health, mana, stamina, food, rest) above the hotbar and XP strip.</summary>
     /// <param name="viewportHeight">Viewport height in pixels.</param>
     /// <returns>The cluster's top edge.</returns>
-    internal static float GetVitalsTop(int viewportHeight) => viewportHeight - 54f - 16f - 15f - 24f;
+    internal static float GetVitalsTop(int viewportHeight) => viewportHeight - 54f - 16f - 15f - VitalsClusterWidget.RowHeight;
 
     /// <summary>Left edge of the centered vitals / hotbar cluster, flush with the Level badge.</summary>
     internal static float GetVitalsStartX(int viewportWidth) => MathF.Floor((viewportWidth - VitalsClusterWidth) * 0.5f);

@@ -162,7 +162,7 @@ public static class Program
 
         if (options.DebugOverrides.IsActive)
         {
-            string applied = world.DefaultWorld.ApplyDebugOverrides(options.DebugOverrides);
+            string applied = world.ApplyDebugOverrides(options.DebugOverrides);
             if (logger.IsEnabled(LogLevel.Warning))
             {
                 logger.LogWarning("DEBUG world overrides active ({Overrides}); never use this host build in production.", applied);

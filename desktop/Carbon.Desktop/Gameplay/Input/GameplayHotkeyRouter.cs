@@ -68,20 +68,20 @@ internal sealed class GameplayHotkeyRouter
             {
                 _hud.InventoryDialog.Close();
             }
-            else if (_hud.CloseStatusEffectDetails())
+            else if (_hud.Input.CloseStatusEffectDetails())
             {
                 // ADR-029: Esc closes the status effect details first.
             }
             else if (_state.ShowSettingsModal)
             {
-                if (!_hud.HandleSettingsEscape())
+                if (!_hud.Input.HandleSettingsEscape())
                 {
                     _state.ShowSettingsModal = false;
                 }
             }
             else if (_state.IsWorldMapInputCapturingText)
             {
-                _hud.ConfirmWorldMapPinName();
+                _hud.Input.ConfirmWorldMapPinName();
             }
             else if (_state.ShowPlayerModal &&
                      (_state.ActivePlayerTab is PlayerModalTab.Character or PlayerModalTab.Skills) &&
@@ -152,7 +152,7 @@ internal sealed class GameplayHotkeyRouter
                 }
                 else if (!_state.HasActiveModal)
                 {
-                    _hud.OpenWorldMapModal(_session);
+                    _hud.Input.OpenWorldMapModal(_session);
                 }
             }
         }

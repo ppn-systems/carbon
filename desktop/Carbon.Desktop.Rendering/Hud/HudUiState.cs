@@ -23,7 +23,21 @@ namespace Carbon.Desktop.Rendering.Hud;
 /// </summary>
 public sealed class HudUiState
 {
+    // Draw priority of CurrentModalKind, highest first.
+    private static readonly HudModalKind[] s_drawPriority =
+    [
+        HudModalKind.Settings, HudModalKind.Player, HudModalKind.Trade, HudModalKind.Repair,
+        HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.WorldMap,
+    ];
+
     private readonly List<SkillDefinition> _skillScratch = new(8);
+
+    // The open modals, one bit per HudModalKind (Repair lives on RepairWindowState.IsOpen). Several can be open at once;
+    // the dispatch picks the winner by its own priority order.
+    private int _openModals;
+    private TraderView? _trader;
+    private FurnaceView? _furnace;
+    private PlayerTradeView? _playerTrade;
     private TraderView? _lastTrader;
     private PlayerTradeView? _lastPlayerTrade;
     private FurnaceView? _lastFurnace;
@@ -33,7 +47,11 @@ public sealed class HudUiState
     public bool IsVisible { get; set; } = true;
 
     /// <summary>Gets or sets whether the unified tabbed player window (Inventory/Character/Crafting/Skills) is open.</summary>
-    public bool ShowPlayerModal { get; set; }
+    public bool ShowPlayerModal
+    {
+        get => this.IsOpen(HudModalKind.Player);
+        set => this.SetOpen(HudModalKind.Player, value);
+    }
 
     /// <summary>Gets or sets the active tab of the unified player modal window.</summary>
     public PlayerModalTab ActivePlayerTab { get; set; } = PlayerModalTab.Inventory;
@@ -42,19 +60,39 @@ public sealed class HudUiState
     public bool ReturnToInventoryOnClose { get; set; }
 
     /// <summary>Gets or sets whether the Blacksmith Forge Anvil modal is open.</summary>
-    public bool ShowForgeModal { get; set; }
+    public bool ShowForgeModal
+    {
+        get => this.IsOpen(HudModalKind.Forge);
+        set => this.SetOpen(HudModalKind.Forge, value);
+    }
 
     /// <summary>Gets or sets whether the System Settings &amp; Controls modal is open.</summary>
-    public bool ShowSettingsModal { get; set; }
+    public bool ShowSettingsModal
+    {
+        get => this.IsOpen(HudModalKind.Settings);
+        set => this.SetOpen(HudModalKind.Settings, value);
+    }
 
     /// <summary>Gets or sets whether the expanded World Map modal is open.</summary>
-    public bool ShowWorldMapModal { get; set; }
+    public bool ShowWorldMapModal
+    {
+        get => this.IsOpen(HudModalKind.WorldMap);
+        set => this.SetOpen(HudModalKind.WorldMap, value);
+    }
 
     /// <summary>Gets interactive camera, pin tool, and naming state for the expanded World Map modal.</summary>
     public WorldMapUiState WorldMap { get; } = new();
 
     /// <summary>Gets or sets the open trader window's stock (ADR-025), or <see langword="null"/> when it is closed.</summary>
-    public TraderView? Trader { get; set; }
+    public TraderView? Trader
+    {
+        get => this.IsOpen(HudModalKind.Trade) ? _trader : null;
+        set
+        {
+            _trader = value;
+            this.SetOpen(HudModalKind.Trade, value is not null);
+        }
+    }
 
     /// <summary>Gets the trade window's staged sell basket and buy cart (ADR-025 D18).</summary>
     public TradeBasket TradeBasket { get; } = new();
@@ -69,7 +107,15 @@ public sealed class HudUiState
     public RepairWindowState Repair { get; } = new();
 
     /// <summary>Gets or sets the open furnace window's furnace (ADR-053), or <see langword="null"/>.</summary>
-    public FurnaceView? Furnace { get; set; }
+    public FurnaceView? Furnace
+    {
+        get => this.IsOpen(HudModalKind.Furnace) ? _furnace : null;
+        set
+        {
+            _furnace = value;
+            this.SetOpen(HudModalKind.Furnace, value is not null);
+        }
+    }
 
     /// <summary>Gets or sets the bag slot being dragged in the furnace window, or -1.</summary>
     public int FurnaceDragSlot { get; set; } = -1;
@@ -78,7 +124,15 @@ public sealed class HudUiState
     public FurnaceView? DisplayedFurnace => this.Furnace ?? (this.ModalTransition.IsVisible ? _lastFurnace : null);
 
     /// <summary>Gets or sets the open player trade window's trade (ADR-059), or <see langword="null"/>.</summary>
-    public PlayerTradeView? PlayerTrade { get; set; }
+    public PlayerTradeView? PlayerTrade
+    {
+        get => this.IsOpen(HudModalKind.PlayerTrade) ? _playerTrade : null;
+        set
+        {
+            _playerTrade = value;
+            this.SetOpen(HudModalKind.PlayerTrade, value is not null);
+        }
+    }
 
     /// <summary>Gets the trade to draw: the open one, or the last one while the window fades out.</summary>
     public PlayerTradeView? DisplayedPlayerTrade => this.PlayerTrade ?? (this.ModalTransition.IsVisible ? _lastPlayerTrade : null);
@@ -138,9 +192,7 @@ public sealed class HudUiState
     public InteractionPrompt? InteractPrompt { get; set; }
 
     /// <summary>Gets whether any full-screen modal (Player Window, Forge, Settings, Trader, Repair or World Map) is open.</summary>
-    public bool HasActiveModal =>
-        this.ShowPlayerModal || this.ShowForgeModal || this.ShowSettingsModal || this.ShowWorldMapModal || this.Trader is not null || this.Repair.IsOpen ||
-        this.Furnace is not null || this.PlayerTrade is not null;
+    public bool HasActiveModal => _openModals != 0 || this.Repair.IsOpen;
 
     /// <summary>Gets the open/close animation of the full-screen modals (drawn only; input uses <see cref="HasActiveModal"/>).</summary>
     public ModalTransition ModalTransition { get; } = new();
@@ -158,16 +210,34 @@ public sealed class HudUiState
     public RepairWindowState DisplayedRepair => this.Repair.IsOpen ? this.Repair : _repairSnapshot;
 
     /// <summary>Gets the highest-priority open modal kind, matching the dispatch's draw order.</summary>
-    public HudModalKind CurrentModalKind =>
-        this.ShowSettingsModal ? HudModalKind.Settings
-        : this.ShowPlayerModal ? HudModalKind.Player
-        : this.Trader is not null ? HudModalKind.Trade
-        : this.Repair.IsOpen ? HudModalKind.Repair
-        : this.Furnace is not null ? HudModalKind.Furnace
-        : this.PlayerTrade is not null ? HudModalKind.PlayerTrade
-        : this.ShowForgeModal ? HudModalKind.Forge
-        : this.ShowWorldMapModal ? HudModalKind.WorldMap
-        : HudModalKind.None;
+    public HudModalKind CurrentModalKind => this.FirstOpen(s_drawPriority);
+
+    /// <summary>Gets whether the modal <paramref name="kind"/> is open (the repair window reads <see cref="RepairWindowState.IsOpen"/>).</summary>
+    /// <param name="kind">The modal kind.</param>
+    /// <returns><see langword="true"/> while it is open; always <see langword="false"/> for <see cref="HudModalKind.None"/>.</returns>
+    public bool IsOpen(HudModalKind kind) =>
+        kind == HudModalKind.Repair ? this.Repair.IsOpen : kind != HudModalKind.None && (_openModals & Bit(kind)) != 0;
+
+    /// <summary>Gets the first open kind in <paramref name="priority"/>, or <see cref="HudModalKind.None"/>.</summary>
+    /// <param name="priority">Kinds, highest priority first.</param>
+    /// <returns>The winning open kind.</returns>
+    public HudModalKind FirstOpen(ReadOnlySpan<HudModalKind> priority)
+    {
+        for (int i = 0; i < priority.Length; i++)
+        {
+            if (this.IsOpen(priority[i]))
+            {
+                return priority[i];
+            }
+        }
+
+        return HudModalKind.None;
+    }
+
+    private static int Bit(HudModalKind kind) => 1 << (int)kind;
+
+    private void SetOpen(HudModalKind kind, bool open) =>
+        _openModals = open ? _openModals | Bit(kind) : _openModals & ~Bit(kind);
 
     /// <summary>Steps the modal open/close animation once per frame and remembers which modal is being shown.</summary>
     /// <param name="frameDt">Frame seconds.</param>

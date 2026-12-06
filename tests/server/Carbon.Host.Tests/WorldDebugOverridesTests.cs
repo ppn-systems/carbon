@@ -9,9 +9,11 @@ using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
+using Carbon.Contracts.Common;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Worlds;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -119,6 +121,80 @@ public sealed class WorldDebugOverridesTests
 
         act.Should().Throw<ArgumentException>();
     }
+
+    [Theory]
+    [InlineData("biome")]
+    [InlineData("poi")]
+    [InlineData("offset")]
+    public void EntryWorldId_OverworldOnlyOverride_ImpliesOverworld(string kind)
+    {
+        WorldDebugOverrides overrides = kind switch
+        {
+            "biome" => new WorldDebugOverrides { SpawnBiome = "DuneDesert" },
+            "poi" => new WorldDebugOverrides { SpawnPoi = "RiverVillage" },
+            _ => new WorldDebugOverrides { SpawnOffset = (13, 23) },
+        };
+
+        overrides.EntryWorldId.Should().Be("overworld", "the hand-crafted starter hub has no biomes, villages or room to offset into");
+    }
+
+    [Fact]
+    public void EntryWorldId_TileOrHourOnly_KeepsStarterWorld()
+    {
+        new WorldDebugOverrides { SpawnTile = (-19, 14), StartHour = 11f }.EntryWorldId.Should().BeNull();
+        new WorldDebugOverrides { SpawnTile = (1, 2), SpawnWorld = "overworld" }.EntryWorldId.Should().Be("overworld");
+    }
+
+    [Fact]
+    public void TryEnterWorld_NoOverrides_EntersStarterHub()
+    {
+        WorldDirectory directory = CreateDirectory();
+
+        EnterWorldOutcome entered = directory.TryEnterWorld(7UL, CreateHero());
+
+        entered.WorldId.Should().Be("skyhaven");
+    }
+
+    [Fact]
+    public void ApplyDebugOverrides_SpawnBiome_SendsStarterCharactersToOverworldBiome()
+    {
+        WorldDirectory directory = CreateDirectory();
+
+        _ = directory.ApplyDebugOverrides(new WorldDebugOverrides { SpawnBiome = "AncientForest" });
+        EnterWorldOutcome entered = directory.TryEnterWorld(7UL, CreateHero());
+
+        entered.Status.Should().Be(OpStatus.Ok);
+        entered.WorldId.Should().Be("overworld");
+        directory.ResolveForConnection(7UL).DebugSpawnPosition.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void ApplyDebugOverrides_UnknownWorld_Throws()
+    {
+        WorldDirectory directory = CreateDirectory();
+
+        Action act = () => directory.ApplyDebugOverrides(new WorldDebugOverrides { SpawnWorld = "moon" });
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    private static CharacterRecord CreateHero() =>
+        new(Guid.NewGuid(), Guid.NewGuid(), "Shot", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch, WorldId: "skyhaven");
+
+    private static WorldDirectory CreateDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+    {
+        WorldId = template.WorldId,
+        WorldKind = template.WorldKind,
+        GeneratorKind = template.GeneratorKind,
+        WorldSeed = template.WorldSeed,
+        TileSize = template.TileSize,
+        Frequency = template.Frequency,
+        TickRate = 30,
+        ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
+        CharacterStore = Substitute.For<ICharacterStore>(),
+        OutboundSink = Substitute.For<Carbon.Abstractions.World.IWorldOutboundSink>(),
+        Logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
+    });
 
     private static AuthoritativeWorld CreateWorld() => new(
         1337UL,

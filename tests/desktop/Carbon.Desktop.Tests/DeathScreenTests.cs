@@ -184,7 +184,7 @@ public sealed class DeathScreenTests : IDisposable
     {
         RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Starvation, 0) };
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        RectangleF button = _hud.GetRespawnButtonRect(Width, Height);
+        RectangleF button = _hud.Input.GetRespawnButtonRect(Width, Height);
 
         DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, new Vector2(10f, 10f), Width, Height).Should().BeTrue();
         session.Commands.Should().BeEmpty("a click outside the button does nothing");
@@ -199,7 +199,7 @@ public sealed class DeathScreenTests : IDisposable
     {
         RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Monster, 40), LocalPlayerDiamonds = 0 };
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        RectangleF reviveBtn = _hud.GetReviveInPlaceButtonRect(Width, Height);
+        RectangleF reviveBtn = _hud.Input.GetReviveInPlaceButtonRect(Width, Height);
         Vector2 center = new(reviveBtn.X + (reviveBtn.Width * 0.5f), reviveBtn.Y + (reviveBtn.Height * 0.5f));
 
         DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();

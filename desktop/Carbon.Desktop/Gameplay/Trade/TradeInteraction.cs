@@ -72,7 +72,7 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
         }
         else
         {
-            int maxScroll = Math.Max(0, active.ItemIds.Length - TradeModalWidget.MaxStockRows);
+            int maxScroll = Math.Max(0, active.ItemIds.Length - TradeModalLayout.MaxStockRows);
             _hud.State.TradeStockScrollOffset = Math.Clamp(_hud.State.TradeStockScrollOffset, 0, maxScroll);
         }
 
@@ -110,7 +110,7 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
 
         Vector2 mouse = input.MouseScreenPosition;
         if (input.LeftClickPressed &&
-            (_hud.TryHitTestModalCloseButton(mouse, width, height) || !_hud.IsPointInActiveModal(mouse, width, height)))
+            (_hud.Input.TryHitTestModalCloseButton(mouse, width, height) || !_hud.Input.IsPointInActiveModal(mouse, width, height)))
         {
             _hud.State.Trader = null;
             return;
@@ -123,13 +123,13 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
         TradeWindowHit hit = TradeModalWidget.HitTest(mouse, trader, _hud.State.TradeBasket, _session, ui.CanvasWidth, ui.CanvasHeight, _hud.State.TradeStockScrollOffset);
         if (input.LeftClickPressed && hit.Target == TradeWindowTarget.StockScrollUp)
         {
-            _hud.ScrollTradeStock(-1, trader.ItemIds.Length);
+            _hud.Input.ScrollTradeStock(-1, trader.ItemIds.Length);
             return;
         }
 
         if (input.LeftClickPressed && hit.Target == TradeWindowTarget.StockScrollDown)
         {
-            _hud.ScrollTradeStock(1, trader.ItemIds.Length);
+            _hud.Input.ScrollTradeStock(1, trader.ItemIds.Length);
             return;
         }
 

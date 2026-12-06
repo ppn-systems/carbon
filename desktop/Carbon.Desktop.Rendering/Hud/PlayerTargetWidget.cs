@@ -120,7 +120,7 @@ internal static class PlayerTargetWidget
         RemoteEntityView focus = targets[0];
         RectangleF bar = new(X + 10f, Y + 28f, CardW - 20f, 6f);
         float ratio = Math.Clamp(focus.CurrentHealth / MathF.Max(1f, focus.MaxHealth), 0f, 1f);
-        batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), new ColorRgba(8, 10, 14, 245));
+        batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), UiPalette.BarRim);
         batch.FillRectangle(bar, UiPalette.SlotFill);
         batch.FillRectangle(new RectangleF(bar.X, bar.Y, bar.Width * ratio, bar.Height), UiPalette.HpFill);
 

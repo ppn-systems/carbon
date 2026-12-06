@@ -1,0 +1,218 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using FluentAssertions;
+using Xunit;
+using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Rendering.Hud.Crafting;
+using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Desktop.Rendering.Hud.Trade;
+using Carbon.Graphics.Batching.Common;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>
+/// Characterization of the modal layouts extracted from their widgets (Crafting, Trade, Enchanting, Settings, Forge,
+/// Inventory): every expected rectangle below was read from the widget's own geometry functions before the move, so
+/// the extracted layouts must keep drawing and hit-testing on exactly the same pixels.
+/// </summary>
+public sealed class HudModalLayoutCharacterizationTests
+{
+    [Fact]
+    public void CraftingModalLayout_At720pAnd1080p_MatchesThePreExtractionWidget()
+    {
+        PlayerModalLayout small = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+        PlayerModalLayout large = PlayerModalTabs.ComputeCraftingLayout(1920, 1080);
+
+        Expect(CraftingModalLayout.GetFilterTabRect(in small, 0), 334f, 148f, 82f, 28f);
+        Expect(CraftingModalLayout.GetFilterTabRect(in small, 1), 420f, 148f, 82f, 28f);
+        Expect(CraftingModalLayout.GetFilterTabRect(in small, 2), 506f, 148f, 82f, 28f);
+        Expect(CraftingModalLayout.GetFilterTabRect(in small, 3), 592f, 148f, 82f, 28f);
+        Expect(CraftingModalLayout.GetFilterTabRect(in small, 4), 678f, 148f, 82f, 28f);
+        Expect(CraftingModalLayout.GetFilterTabRect(in small, 5), 764f, 148f, 84f, 28f);
+        Expect(CraftingModalLayout.GetCraftableFilterRect(in small), 856f, 148f, 90f, 28f);
+        Expect(CraftingModalLayout.GetLeftPaneRect(in small), 334f, 184f, 266f, 410f);
+        Expect(CraftingModalLayout.GetRightPaneRect(in small), 610f, 184f, 336f, 410f);
+        Expect(CraftingModalLayout.GetShowcaseCardRect(in small), 622f, 196f, 312f, 74f);
+        Expect(CraftingModalLayout.GetOutputIconRect(in small), 631f, 205f, 56f, 56f);
+        Expect(CraftingModalLayout.GetStatStripRect(in small), 622f, 278f, 312f, 28f);
+        Expect(CraftingModalLayout.GetScrollUpRect(in small), 574f, 192f, 18f, 22f);
+        Expect(CraftingModalLayout.GetScrollDownRect(in small), 574f, 564f, 18f, 22f);
+        Expect(CraftingModalLayout.GetCraft1ButtonRect(in small), 622f, 544f, 170f, 38f);
+        Expect(CraftingModalLayout.GetCraft5ButtonRect(in small), 800f, 544f, 134f, 38f);
+        Expect(CraftingModalLayout.GetRecipeRowRect(in small, 0), 342f, 192f, 226f, 52f);
+        Expect(CraftingModalLayout.GetRecipeRowRect(in small, 6), 342f, 528f, 226f, 52f);
+        Expect(CraftingModalLayout.GetIngredientRect(in small, 0, 3), 622f, 338f, 312f, 38f);
+        Expect(CraftingModalLayout.GetIngredientRect(in small, 5, 6), 622f, 503f, 312f, 27f);
+        Expect(CraftingModalLayout.GetFilterTabRect(in large, 0), 654f, 328f, 82f, 28f);
+        Expect(CraftingModalLayout.GetFilterTabRect(in large, 1), 740f, 328f, 82f, 28f);
+        Expect(CraftingModalLayout.GetFilterTabRect(in large, 2), 826f, 328f, 82f, 28f);
+        Expect(CraftingModalLayout.GetFilterTabRect(in large, 3), 912f, 328f, 82f, 28f);
+        Expect(CraftingModalLayout.GetFilterTabRect(in large, 4), 998f, 328f, 82f, 28f);
+        Expect(CraftingModalLayout.GetFilterTabRect(in large, 5), 1084f, 328f, 84f, 28f);
+        Expect(CraftingModalLayout.GetCraftableFilterRect(in large), 1176f, 328f, 90f, 28f);
+        Expect(CraftingModalLayout.GetLeftPaneRect(in large), 654f, 364f, 266f, 410f);
+        Expect(CraftingModalLayout.GetRightPaneRect(in large), 930f, 364f, 336f, 410f);
+        Expect(CraftingModalLayout.GetShowcaseCardRect(in large), 942f, 376f, 312f, 74f);
+        Expect(CraftingModalLayout.GetOutputIconRect(in large), 951f, 385f, 56f, 56f);
+        Expect(CraftingModalLayout.GetStatStripRect(in large), 942f, 458f, 312f, 28f);
+        Expect(CraftingModalLayout.GetScrollUpRect(in large), 894f, 372f, 18f, 22f);
+        Expect(CraftingModalLayout.GetScrollDownRect(in large), 894f, 744f, 18f, 22f);
+        Expect(CraftingModalLayout.GetCraft1ButtonRect(in large), 942f, 724f, 170f, 38f);
+        Expect(CraftingModalLayout.GetCraft5ButtonRect(in large), 1120f, 724f, 134f, 38f);
+        Expect(CraftingModalLayout.GetRecipeRowRect(in large, 0), 662f, 372f, 226f, 52f);
+        Expect(CraftingModalLayout.GetRecipeRowRect(in large, 6), 662f, 708f, 226f, 52f);
+        Expect(CraftingModalLayout.GetIngredientRect(in large, 0, 3), 942f, 518f, 312f, 38f);
+        Expect(CraftingModalLayout.GetIngredientRect(in large, 5, 6), 942f, 683f, 312f, 27f);
+    }
+
+    [Fact]
+    public void TradeModalLayout_ScrolledStock_MatchesThePreExtractionWidget()
+    {
+        TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 12, 2);
+
+        layout.Ox.Should().Be(260f);
+        layout.Oy.Should().Be(34f);
+        layout.TotalStock.Should().Be(12);
+        layout.ScrollOffset.Should().Be(2);
+        layout.VisibleStock.Should().Be(8);
+        Expect(layout.CartCard, 276f, 490f, 396f, 148f);
+        Expect(layout.SellCard, 682f, 490f, 322f, 148f);
+        Expect(layout.CloseButton, 986f, 44f, 24f, 24f);
+        Expect(layout.RepairButton, 772f, 642f, 112f, 28f);
+        Expect(layout.EnhanceButton, 892f, 642f, 112f, 28f);
+        Expect(layout.ScrollUpButton, 648f, 108f, 16f, 18f);
+        Expect(layout.ScrollDownButton, 648f, 431f, 16f, 18f);
+        Expect(layout.ScrollTrack, 653f, 130f, 6f, 297f);
+        Expect(layout.ScrollThumb, 653f, 179.5f, 6f, 198f);
+        layout.HasScrollbar.Should().BeTrue();
+        Expect(layout.StockRow(0), 284f, 108f, 360f, 40f);
+        Expect(layout.BagCell(7), 743f, 159f, 50f, 50f);
+    }
+
+    [Fact]
+    public void TradeModalLayout_ShortStock_HasNoScrollbar()
+    {
+        TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 5, 0);
+
+        layout.Ox.Should().Be(260f);
+        layout.Oy.Should().Be(34f);
+        layout.TotalStock.Should().Be(5);
+        layout.ScrollOffset.Should().Be(0);
+        layout.VisibleStock.Should().Be(5);
+        Expect(layout.CartCard, 276f, 490f, 396f, 148f);
+        Expect(layout.SellCard, 682f, 490f, 322f, 148f);
+        Expect(layout.CloseButton, 986f, 44f, 24f, 24f);
+        Expect(layout.RepairButton, 772f, 642f, 112f, 28f);
+        Expect(layout.EnhanceButton, 892f, 642f, 112f, 28f);
+        Expect(layout.ScrollUpButton, 648f, 108f, 16f, 18f);
+        Expect(layout.ScrollDownButton, 648f, 431f, 16f, 18f);
+        Expect(layout.ScrollTrack, 653f, 130f, 6f, 297f);
+        Expect(layout.ScrollThumb, 653f, 130f, 6f, 475.2f);
+        layout.HasScrollbar.Should().BeFalse();
+        Expect(layout.StockRow(0), 284f, 108f, 360f, 40f);
+        Expect(layout.BagCell(7), 743f, 159f, 50f, 50f);
+    }
+
+    [Fact]
+    public void TradeModalLayout_ScrollPastTheEnd_ClampsToTheLastPage()
+    {
+        TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 20, 99);
+
+        layout.Ox.Should().Be(260f);
+        layout.Oy.Should().Be(34f);
+        layout.TotalStock.Should().Be(20);
+        layout.ScrollOffset.Should().Be(12);
+        layout.VisibleStock.Should().Be(8);
+        Expect(layout.CartCard, 276f, 490f, 396f, 148f);
+        Expect(layout.SellCard, 682f, 490f, 322f, 148f);
+        Expect(layout.CloseButton, 986f, 44f, 24f, 24f);
+        Expect(layout.RepairButton, 772f, 642f, 112f, 28f);
+        Expect(layout.EnhanceButton, 892f, 642f, 112f, 28f);
+        Expect(layout.ScrollUpButton, 648f, 108f, 16f, 18f);
+        Expect(layout.ScrollDownButton, 648f, 431f, 16f, 18f);
+        Expect(layout.ScrollTrack, 653f, 130f, 6f, 297f);
+        Expect(layout.ScrollThumb, 653f, 308.2f, 6f, 118.8f);
+        layout.HasScrollbar.Should().BeTrue();
+        Expect(layout.StockRow(0), 284f, 108f, 360f, 40f);
+        Expect(layout.BagCell(7), 743f, 159f, 50f, 50f);
+    }
+
+    [Fact]
+    public void TradeModalLayout_LineControlsAndOrigin_MatchThePreExtractionWidget()
+    {
+        RectangleF card = new(100f, 200f, 396f, 148f);
+        RectangleF line = new(108f, 251f, 380f, 23f);
+
+        Expect(TradeModalLayout.LineRect(card, 1), 108f, 251f, 380f, 23f);
+        Expect(TradeModalLayout.MinusRect(line), 358f, 253f, 20f, 19f);
+        Expect(TradeModalLayout.PlusRect(line), 412f, 253f, 20f, 19f);
+        Expect(TradeModalLayout.ActionRect(card), 396f, 316f, 90f, 24f);
+        Expect(TradeModalLayout.ClearRect(card), 326f, 316f, 64f, 24f);
+        TradeModalLayout.Origin(1280, 720).Should().Be((260f, 34f));
+        TradeModalLayout.Origin(1280, 500).Should().Be((260f, 0f), "a short window pins the panel to the top");
+    }
+
+    [Fact]
+    public void EnchantingLayout_MatchesThePreExtractionPanel()
+    {
+        EnchantingLayout.PipCenter(10f, 20f, 2).Should().Be(new Vector2(498f, 132f));
+        Expect(EnchantingLayout.ScrollSlotRect(10f, 20f), 450f, 152f, 48f, 48f);
+        EnchantingLayout.CostAnchor(10f, 20f).Should().Be(new Vector2(510f, 166f));
+        EnchantingLayout.ActionCoinAnchor(10f, 20f).Should().Be(new Vector2(576f, 444f));
+        Expect(EnchantingLayout.LineRect(10f, 20f, 3), 320f, 292f, 336f, 22f);
+        Expect(EnchantingLayout.ChoiceRect(10f, 20f, 4), 593.6f, 346f, 62.4f, 40f);
+        Expect(EnchantingLayout.PipsRect(10f, 20f), 450f, 124f, 80f, 16f);
+    }
+
+    [Fact]
+    public void SettingsModalLayout_MatchesThePreExtractionWidget()
+    {
+        Expect(SettingsModalLayout.GetMenuBackToGameRect(10f, 20f), 50f, 82f, 360f, 44f);
+        Expect(SettingsModalLayout.GetMenuOptionsRect(10f, 20f), 50f, 138f, 112f, 44f);
+        Expect(SettingsModalLayout.GetMenuAudioRect(10f, 20f), 174f, 138f, 112f, 44f);
+        Expect(SettingsModalLayout.GetMenuControlsRect(10f, 20f), 298f, 138f, 112f, 44f);
+        Expect(SettingsModalLayout.GetMenuReturnToTitleRect(10f, 20f), 50f, 194f, 360f, 44f);
+        Expect(SettingsModalLayout.GetOptionButtonRect(10f, 20f, 3, 1), 308f, 234f, 262f, 42f);
+        Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 580f, SettingsPage.Options), 180f, 354f, 240f, 40f);
+        Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 580f, SettingsPage.Controls), 180f, 382f, 240f, 40f);
+        SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720).Should().Be((420f, 234f, 440f, 252f));
+        SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Should().Be((350f, 161f, 580f, 398f));
+        SettingsModalLayout.Frame(SettingsPage.Audio, 1280, 720).Should().Be((350f, 161f, 580f, 398f));
+        SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720).Should().Be((340f, 148f, 600f, 424f));
+    }
+
+    [Fact]
+    public void ForgeAnvilLayout_GearRow_StacksRowsUnderTheListHeader()
+    {
+        Expect(ForgeAnvilLayout.GetGearRowRect(10f, 20f, 0), 36f, 96f, 244f, 48f);
+        Expect(ForgeAnvilLayout.GetGearRowRect(10f, 20f, 3), 36f, 252f, 244f, 48f);
+    }
+
+    [Fact]
+    public void ForgeAnvilLayout_CardsAndDetailColumn_MatchThePreExtractionWidgetOffsets()
+    {
+        Expect(ForgeAnvilLayout.GetListCardRect(10f, 20f), 26f, 64f, 264f, 420f);
+        Expect(ForgeAnvilLayout.GetDetailCardRect(10f, 20f), 300f, 64f, 378f, 420f);
+        Expect(ForgeAnvilLayout.GetOutcomeBarRect(10f, 20f), 320f, 322f, 336f, 12f);
+        Expect(ForgeAnvilLayout.GetForgeButtonRect(10f, 20f), 320f, 424f, 336f, 40f);
+        Expect(ForgeAnvilLayout.GetProtectionRect(10f, 20f, 0, 2), 434f, 382f, 108f, 26f);
+        ForgeAnvilLayout.GetGearIconCenter(10f, 20f, 3).Should().Be(new Vector2(58f, 276f));
+    }
+
+    [Fact]
+    public void InventoryModalLayout_Wallet_MatchesThePreExtractionWidget()
+    {
+        InventoryModalLayout.GetWalletGeometry(PlayerModalTabs.ComputeCompactLayout(1280, 720)).Should().Be((new Vector2(604f, 194f), new Vector2(759f, 194f), 16f));
+        InventoryModalLayout.GetWalletGeometry(PlayerModalTabs.ComputeCompactLayout(1920, 1080)).Should().Be((new Vector2(924f, 374f), new Vector2(1079f, 374f), 16f));
+    }
+
+    private static void Expect(RectangleF actual, float x, float y, float width, float height)
+    {
+        actual.X.Should().BeApproximately(x, 0.01f);
+        actual.Y.Should().BeApproximately(y, 0.01f);
+        actual.Width.Should().BeApproximately(width, 0.01f);
+        actual.Height.Should().BeApproximately(height, 0.01f);
+    }
+}
