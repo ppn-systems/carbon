@@ -42,7 +42,7 @@ wading_night       | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HO
 #  toward the nearest one and holds the capture until it is mid-screen; tier and level grow
 #  with the distance from the world spawn)
 monsters_near      | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
-monsters_far       | CARBON_DEBUG_SPAWN_OFFSET=651,26 CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+monsters_far       | CARBON_DEBUG_SPAWN_OFFSET=651,26 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=40 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 monsters_night     | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=23  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 
 # --- forge enhancement VFX (ADR-024): CARBON_DEBUG_FORGE_KIT gives the character a +8 sword, materials, scrolls and
