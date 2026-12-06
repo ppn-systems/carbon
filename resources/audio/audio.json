@@ -658,7 +658,9 @@
     {
       "id": "loot_item",
       "files": [
-        "sfx/world/loot_item.ogg"
+        "sfx/world/loot_item.ogg",
+        "sfx/world/loot_item_2.ogg",
+        "sfx/world/loot_item_3.ogg"
       ],
       "bus": "sfx",
       "volume": 0.6,
@@ -701,7 +703,8 @@
     {
       "id": "door_open",
       "files": [
-        "sfx/world/door_open.ogg"
+        "sfx/world/door_open.ogg",
+        "sfx/world/door_open_2.ogg"
       ],
       "bus": "sfx",
       "volume": 0.6,
@@ -717,7 +720,8 @@
     {
       "id": "door_close",
       "files": [
-        "sfx/world/door_close.ogg"
+        "sfx/world/door_close.ogg",
+        "sfx/world/door_close_2.ogg"
       ],
       "bus": "sfx",
       "volume": 0.6,
@@ -1044,12 +1048,14 @@
     {
       "id": "ui_click",
       "files": [
-        "sfx/ui/click.ogg"
+        "sfx/ui/click.ogg",
+        "sfx/ui/click_2.ogg",
+        "sfx/ui/click_3.ogg"
       ],
       "bus": "ui",
       "volume": 0.6,
-      "pitchMin": 1,
-      "pitchMax": 1,
+      "pitchMin": 0.97,
+      "pitchMax": 1.03,
       "volumeJitter": 0,
       "maxInstances": 2,
       "cooldownMs": 40,
@@ -1062,8 +1068,8 @@
       ],
       "bus": "ui",
       "volume": 0.2,
-      "pitchMin": 1,
-      "pitchMax": 1,
+      "pitchMin": 0.97,
+      "pitchMax": 1.03,
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 90,

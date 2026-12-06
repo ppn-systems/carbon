@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Numerics;
 using Carbon.Graphics.Audio.Backend;
@@ -266,6 +267,27 @@ public sealed class AudioEngineTests
         _ = engine.Play("ui");
         engine.Update(0.1f);
         engine.DuckLevel.Should().Be(1f);
+    }
+
+    [Fact]
+    public void Play_CueWithVariants_NeverRepeatsTheSameFileTwiceInARow()
+    {
+        using FakeAudioBackend backend = new();
+        AudioCatalog catalog = new([new AudioCue { Id = "step", Files = Files("a.ogg", "b.ogg", "c.ogg"), MaxInstances = 8 }]);
+        using AudioEngine engine = new(backend, catalog, new FakeAssetSource());
+        engine.LoadClips();
+        HashSet<int> seen = [];
+        int previous = -1;
+        for (int i = 0; i < 300; i++)
+        {
+            engine.Play("step").IsAssigned.Should().BeTrue();
+            backend.LastClip.Should().NotBe(previous, $"play {i} repeated the previous variant");
+            previous = backend.LastClip;
+            seen.Add(previous);
+            engine.StopAllVoices();
+        }
+
+        seen.Should().HaveCount(3, "every variant still gets picked");
     }
 
     [Fact]

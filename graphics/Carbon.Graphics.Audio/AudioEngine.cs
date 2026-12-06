@@ -46,6 +46,7 @@ public sealed class AudioEngine : IDisposable
     private readonly float[] _voiceLoad;
     private readonly float[] _voicePan;
     private readonly int[][] _cueClips;
+    private readonly int[] _lastPick;
     private readonly List<PcmClip> _clipData = [];
     private readonly Dictionary<string, int> _clipByFile = new(StringComparer.Ordinal);
     private readonly StreamDeck _music;
@@ -77,6 +78,8 @@ public sealed class AudioEngine : IDisposable
         _voicePan = new float[_pool.Capacity];
         _cooldowns = new CueCooldowns(catalog.Count);
         _cueClips = new int[catalog.Count][];
+        _lastPick = new int[catalog.Count];
+        Array.Fill(_lastPick, -1);
         _random = new Random(seed);
         _music = new StreamDeck(backend, assets, 0);
         _ambience = new StreamDeck(backend, assets, 2);
@@ -337,7 +340,7 @@ public sealed class AudioEngine : IDisposable
             _backend.StopVoice(slot);
         }
 
-        int clip = clips[clips.Length == 1 ? 0 : _random.Next(clips.Length)];
+        int clip = clips[this.PickVariant(cue.Index, clips.Length)];
         ref VoiceState state = ref _voiceState[slot];
         state.Spatial = spatial;
         state.Position = position;
@@ -359,6 +362,20 @@ public sealed class AudioEngine : IDisposable
     {
         (float load, float pan) = this.Load(in state, cue.MaxDistance);
         return (load * this.BusGain(cue.Bus), pan);
+    }
+
+    // Random variant that never repeats the previous pick of the same cue.
+    private int PickVariant(int cueIndex, int count)
+    {
+        int last = _lastPick[cueIndex];
+        int pick = count == 1 ? 0 : last < 0 ? _random.Next(count) : _random.Next(count - 1);
+        if (count > 1 && last >= 0 && pick >= last)
+        {
+            pick++;
+        }
+
+        _lastPick[cueIndex] = pick;
+        return pick;
     }
 
     private void UpdateDuck(float step)

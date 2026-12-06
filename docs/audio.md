@@ -62,7 +62,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 1. Get a file whose license allows free commercial use and bundling. CC0 is preferred; never use "non-commercial" or "no redistribution" licenses.
 2. Convert it to Ogg Vorbis. SFX must be **mono** so they can be panned; music should be stereo at about 96–128 kbps. Use `ffmpeg -i in.wav -ac 1 -q:a 3 out.ogg` for SFX.
 3. Put it under `resources/audio/{sfx,ambience,music}/` and add a line to `resources/audio/ATTRIBUTION.txt`: `path | author | source URL | license | note`.
-4. Add or extend a cue in `audio.json`. A cue with several files picks one at random each time it plays.
+4. Add or extend a cue in `audio.json`. A cue with several files picks one at random each time it plays, and never the same file twice in a row. The mastering script can derive pitch-shifted, low-passed variants of a single-file cue (its `VARIANTS` table). Credit each variant in `ATTRIBUTION.txt` like its source.
 5. Play it with `GameAudio.Play("cue_id")` (non-positional) or `PlayAt("cue_id", worldPosition)`.
 6. Run `Carbon.Graphics.Audio.Tests`. It checks that every file exists, decodes, is mono where required, and has a CC0 attribution entry. Run `AudioSettingsAndDirectorTests` too: it checks that every id the client can request is in the catalog.
 
