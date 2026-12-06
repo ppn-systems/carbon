@@ -317,15 +317,11 @@ public sealed class CharacterSelectScene : GameScene
         this.LayoutControls(width, height);
         Matrix4x4 proj = ScreenProjection.TopLeft(windowWidth / this.UiScale, windowHeight / this.UiScale);
 
-        const float totalW = 920f;
-        const float totalH = 580f;
-        float ox = MathF.Floor((width - totalW) * 0.5f);
-        float oy = MathF.Floor((height - totalH) * 0.5f) + 10f;
-
-        RectangleF mainCard = new(ox, oy, totalW, totalH);
-        RectangleF stageCard = new(ox + 308f, oy + 68f, 268f, 452f);
-        RectangleF rightCard = new(ox + 592f, oy + 68f, 306f, 452f);
-        RectangleF statusPill = new(ox + 22f, oy + totalH - 46f, totalW - 44f, 30f);
+        Vector2 origin = CharacterSelectLayout.GetOrigin(width, height);
+        RectangleF mainCard = CharacterSelectLayout.GetPanelRect(origin);
+        RectangleF stageCard = CharacterSelectLayout.GetStageCardRect(origin);
+        RectangleF rightCard = CharacterSelectLayout.GetRightCardRect(origin);
+        RectangleF statusPill = CharacterSelectLayout.GetStatusRect(origin);
 
         // Pass 1: the menus' shared living backdrop (docs/art/menu-ui.md rule 15)
         _flow.Backdrop.Render(context.Device, _geometryBatch, windowWidth, windowHeight);
@@ -351,7 +347,7 @@ public sealed class CharacterSelectScene : GameScene
                 _uiSkin.DrawPanel(spriteBatch, UiPanelStyle.DoubleCard, in _slotBounds[i], body, border);
                 if (occupied)
                 {
-                    RectangleF pBox = new(_slotBounds[i].X + 10f, _slotBounds[i].Y + 12f, 52f, 52f);
+                    RectangleF pBox = CharacterSelectLayout.GetSlotPortraitRect(in _slotBounds[i]);
                     _uiSkin.DrawSlot(spriteBatch, in pBox, UiPalette.SlotFill, sel ? UiPalette.BorderActive : UiPalette.BorderOuter);
                 }
             }
@@ -389,8 +385,7 @@ public sealed class CharacterSelectScene : GameScene
             for (int i = _roster.Count; i < CharacterRoster.MaxHeroes; i++)
             {
                 // An empty slot invites a new hero: a "+" where the portrait would be.
-                RectangleF b = _slotBounds[i];
-                Vector2 c = new(b.X + 36f, b.Y + 38f);
+                Vector2 c = CharacterSelectLayout.GetSlotPortraitCenter(in _slotBounds[i]);
                 ColorRgba plus = i == _hoveredSlot ? UiPalette.BorderActive : MenuPalette.Icon;
                 _geometryBatch.FillRectangle(new RectangleF(c.X - 9f, c.Y - 1.5f, 18f, 3f), plus);
                 _geometryBatch.FillRectangle(new RectangleF(c.X - 1.5f, c.Y - 9f, 3f, 18f), plus);
@@ -413,11 +408,10 @@ public sealed class CharacterSelectScene : GameScene
                 if (CharacterLookResolver.TryResolve(_vectorArt, races, _roster.Heroes[i].Look, out CompiledVectorRig? cardRig, out CharacterPalette cardPalette) &&
                     cardRig is not null)
                 {
-                    RectangleF b = _slotBounds[i];
                     VectorRigRenderer.DrawPortraitRig(
                         _geometryBatch,
                         cardRig,
-                        new Vector2(b.X + 36f, b.Y + 38f),
+                        CharacterSelectLayout.GetSlotPortraitCenter(in _slotBounds[i]),
                         boxSize: 42f,
                         Direction8.South,
                         "idle",
@@ -437,7 +431,7 @@ public sealed class CharacterSelectScene : GameScene
         string header = _isCreatorMode
             ? GameText.Get("character.header.creator")
             : _headerText.Format("character.header.roster", new TextArg("count", _roster.Count), new TextArg("max", CharacterRoster.MaxHeroes));
-        spriteBatch.DrawOutlinedString(font, header, new Vector2(ox + 22f, oy + 18f), UiPalette.TextWarm, black, 2, 1.5f);
+        spriteBatch.DrawOutlinedString(font, header, CharacterSelectLayout.GetHeaderPosition(origin), UiPalette.TextWarm, black, 2, 1.5f);
 
         _stage.DrawTexts(spriteBatch, font, in stageCard);
 
@@ -454,15 +448,15 @@ public sealed class CharacterSelectScene : GameScene
                 {
                     CharacterRosterEntry c = _roster.Heroes[i];
                     ColorRgba nc = i == _roster.SelectedIndex ? UiPalette.TextWarm : UiPalette.TextPrimary;
-                    spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, c.Name, b.Width - 82f, 1.25f), new Vector2(b.X + 70f, b.Y + 14f), nc, black, 1, 1.25f);
+                    spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, c.Name, b.Width - CharacterSelectLayout.SlotTextInset - 12f, 1.25f), new Vector2(b.X + CharacterSelectLayout.SlotTextInset, b.Y + 14f), nc, black, 1, 1.25f);
                     string rowSubtitle = c.Class == HeroArchetypeClass.None
                         ? _rosterRowText[i].Format("hud.level", new TextArg("level", c.Level))
                         : _rosterRowText[i].Format("character.roster_row", new TextArg("class", GameText.ClassName(c.Class)), new TextArg("level", c.Level));
-                    spriteBatch.DrawOutlinedString(font, rowSubtitle, new Vector2(b.X + 70f, b.Y + 42f), UiPalette.TextMuted, black, 1, 1f);
+                    spriteBatch.DrawOutlinedString(font, rowSubtitle, new Vector2(b.X + CharacterSelectLayout.SlotTextInset, b.Y + 42f), UiPalette.TextMuted, black, 1, 1f);
                 }
                 else
                 {
-                    spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, GameText.Get("character.empty_slot"), b.Width - 82f, 1f), new Vector2(b.X + 70f, b.Y + 30f), i == _hoveredSlot ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1, 1f);
+                    spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, GameText.Get("character.empty_slot"), b.Width - CharacterSelectLayout.SlotTextInset - 12f, 1f), new Vector2(b.X + CharacterSelectLayout.SlotTextInset, b.Y + 30f), i == _hoveredSlot ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1, 1f);
                 }
             }
 
@@ -625,23 +619,20 @@ public sealed class CharacterSelectScene : GameScene
 
     private void LayoutControls(int width, int height)
     {
-        const float totalW = 920f;
-        const float totalH = 580f;
-        float ox = MathF.Floor((width - totalW) * 0.5f);
-        float oy = MathF.Floor((height - totalH) * 0.5f) + 10f;
-        this.PanelBounds = new RectangleF(ox, oy, totalW, totalH);
+        Vector2 origin = CharacterSelectLayout.GetOrigin(width, height);
+        this.PanelBounds = CharacterSelectLayout.GetPanelRect(origin);
 
-        _logoutButton.Bounds = new RectangleF(ox + totalW - 122f, oy + 14f, 100f, 34f);
-        _stage.Layout(ox, oy);
+        _logoutButton.Bounds = CharacterSelectLayout.GetBackButtonRect(origin);
+        _stage.Layout(origin);
 
         for (int i = 0; i < CharacterRoster.MaxHeroes; i++)
         {
-            _slotBounds[i] = new RectangleF(ox + 22f, oy + 68f + (i * 84f), 270f, 76f);
+            _slotBounds[i] = CharacterSelectLayout.GetSlotRect(origin, i);
         }
 
-        _openCreatorButton.Bounds = new RectangleF(ox + 22f, oy + 476f, 270f, 44f);
-        _enterWorldButton.Bounds = new RectangleF(ox + 608f, oy + 460f, 274f, 46f);
-        _creator.Layout(ox, oy);
+        _openCreatorButton.Bounds = CharacterSelectLayout.GetNewHeroButtonRect(origin);
+        _enterWorldButton.Bounds = CharacterSelectLayout.GetEnterWorldButtonRect(origin);
+        _creator.Layout(origin.X, origin.Y);
     }
 
     private void BeginLogout() => _requests.SignOut();

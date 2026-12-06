@@ -3,16 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
-using Nalix.Codec.Pooling;
-using Nalix.SDK.Options;
-using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
@@ -43,7 +36,7 @@ public sealed partial class MultiplayerSession
         }
 
         _selectedSlot = slotIndex;
-        if (_tcpSession is { IsConnected: true })
+        if (_connection.IsConnected)
         {
             _ = _commands.SendHotbarSlotAsync(slotIndex);
         }
@@ -53,7 +46,7 @@ public sealed partial class MultiplayerSession
     public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
     {
         invalidatedChunk = default;
-        if (!this.IsReady || _tcpSession is not { IsConnected: true })
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
         {
             return false;
         }
@@ -78,7 +71,7 @@ public sealed partial class MultiplayerSession
         float maxMana;
         float maxSta;
         bool onActionLock;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             activeSlot = _inventory.GetSlot(_selectedSlot);
             hasArchetype = activeSlot.ItemId > 0 && _items.Rules.Items.TryGet(activeSlot.ItemId, out archetype);
@@ -109,7 +102,7 @@ public sealed partial class MultiplayerSession
             {
                 if (skillUnlocked)
                 {
-                    lock (_worldGate)
+                    lock (_world.Gate)
                     {
                         _hudNotifications.Add(GameText.Get("hud.skills.scroll_already_unlocked"));
                     }
@@ -122,7 +115,7 @@ public sealed partial class MultiplayerSession
                     !scrollSkill.IsAllowedForRace(this.LocalPlayerRaceId) ||
                     playerLevel < scrollSkill.MinLevel)
                 {
-                    lock (_worldGate)
+                    lock (_world.Gate)
                     {
                         _hudNotifications.Add(GameText.Format("hud.skills.req_level", new TextArg("level", scrollSkill?.MinLevel ?? 1)));
                     }
@@ -141,7 +134,7 @@ public sealed partial class MultiplayerSession
                 (!healsMp || mana >= maxMana - 0.5f) &&
                 (!healsStam || _stamina.Current >= maxSta - 0.5f))
             {
-                lock (_worldGate)
+                lock (_world.Gate)
                 {
                     _hudNotifications.Add(GameText.Get("hud.vitals_full"));
                 }
@@ -165,7 +158,7 @@ public sealed partial class MultiplayerSession
         if (hasArchetype && archetype is { ProjectileSpeed: > 0f, AttackManaCost: > 0f } &&
             mana < archetype.AttackManaCost)
         {
-            lock (_worldGate)
+            lock (_world.Gate)
             {
                 _hudNotifications.Add(GameText.Get("hud.not_enough_mana"));
             }
@@ -236,7 +229,7 @@ public sealed partial class MultiplayerSession
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             !SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef))
         {
             return false;
@@ -249,7 +242,7 @@ public sealed partial class MultiplayerSession
         float maxStamina;
         float skillCd;
         float actionLock;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             raceAllowed = SkillCatalog.CanRaceAccessSkill(skillDef, this.LocalPlayerRaceId, _local.Level, _local.Class, _local.Traits, _local.Progression.UnlockedSkillMask);
             rank = _local.Progression.GetSkillRank(skillId);
@@ -267,7 +260,7 @@ public sealed partial class MultiplayerSession
 
         if (rank == 0)
         {
-            lock (_worldGate)
+            lock (_world.Gate)
             {
                 _hudNotifications.Add(GameText.Get("hud.skill_locked"));
             }
@@ -285,7 +278,7 @@ public sealed partial class MultiplayerSession
         float staminaCost = spec.ComputeStaminaCost(maxStamina);
         if (currentMana < manaCost)
         {
-            lock (_worldGate)
+            lock (_world.Gate)
             {
                 _hudNotifications.Add(GameText.Get("hud.not_enough_mana"));
             }
@@ -298,7 +291,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             _local.RecordPredictedCast(skillId, spec.CooldownSeconds, spec.CastLockSeconds, manaCost);
         }
@@ -315,7 +308,7 @@ public sealed partial class MultiplayerSession
 
         uint heldItemId;
         ulong targetNetId;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             heldItemId = _inventory.GetSlot(_selectedSlot).ItemId;
             targetNetId = _lockedTargetNetworkId;
@@ -333,7 +326,7 @@ public sealed partial class MultiplayerSession
             _attackSwingTimer = duration;
         }
 
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             this.EmitSkillVfxLocked(pos, aimWorldPosition, aimDir, skillDef, in spec, followEntityId: 0UL, followLocal: true);
         }
@@ -429,7 +422,7 @@ public sealed partial class MultiplayerSession
     public bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             fromSlot >= PlayerInventoryLayout.TotalCapacity ||
             toSlot >= PlayerInventoryLayout.TotalCapacity ||
             fromSlot == toSlot)
@@ -438,7 +431,7 @@ public sealed partial class MultiplayerSession
         }
 
         ushort expectedItemId;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             ItemSlot src = _inventory.GetSlot(fromSlot);
             ItemSlot dst = _inventory.GetSlot(toSlot);
@@ -461,14 +454,14 @@ public sealed partial class MultiplayerSession
     public bool TryQuickMoveInventorySlot(ushort slotIndex)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
         }
 
         int dest;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             ItemSlot source = _inventory.GetSlot(slotIndex);
             if (source.IsEmpty)
@@ -486,7 +479,7 @@ public sealed partial class MultiplayerSession
     public bool TryUpgradeInventoryItem(ushort slotIndex, ushort protectionItemId = 0)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
@@ -494,7 +487,7 @@ public sealed partial class MultiplayerSession
 
         // A local pre-check only avoids pointless requests; the server re-checks every cost and rolls the outcome.
         string? missing = null;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             ItemRules rules = _items.Rules;
             ItemSlot target = _inventory.GetSlot(slotIndex);
@@ -534,102 +527,64 @@ public sealed partial class MultiplayerSession
         }
 
         ushort seq = ++_itemSeqId;
-        _ = this.ExecuteUpgradeRequestAsync(slotIndex, protectionItemId, seq);
+        _forge.SendUpgrade(slotIndex, protectionItemId, seq);
         return true;
     }
 
-    private async Task ExecuteUpgradeRequestAsync(ushort slotIndex, ushort protectionItemId, ushort seq)
+    /// <summary>Shows a server forge result on the HUD (notification, floating label); runs under the world lock.</summary>
+    private void OnForgeResultLocked(OpStatus status, EnhancementOutcome outcome, ushort itemId, byte newLevel, bool protectionConsumed)
     {
-        TcpSession? tcp = _tcpSession;
-        if (tcp is null || !tcp.IsConnected)
+        if (status != OpStatus.Ok)
+        {
+            _hudNotifications.Add(
+                GameText.Get(status == OpStatus.Conflict ? "forge.missing_costs"
+                : status == OpStatus.OutOfRange ? "forge.out_of_range"
+                : "forge.refused"));
+            return;
+        }
+
+        string name = _items.GetDisplayName(itemId);
+        (string note, string label) = outcome switch
+        {
+            EnhancementOutcome.Success => ("forge.note.success", "forge.label.success"),
+            EnhancementOutcome.NoChange => (protectionConsumed ? "forge.note.no_change_guarded" : "forge.note.no_change", "forge.label.no_change"),
+            EnhancementOutcome.Downgrade => ("forge.note.downgrade", "forge.label.downgrade"),
+            EnhancementOutcome.Destroyed => ("forge.note.destroyed", "forge.label.destroyed"),
+            EnhancementOutcome.None => (string.Empty, string.Empty),
+            _ => (string.Empty, string.Empty),
+        };
+
+        if (note.Length == 0)
         {
             return;
         }
 
-        try
-        {
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(4000).WithEncrypt(tcp.State.EncryptionEnabled);
-            using PacketScope<UpgradeInventoryItem> lease = PacketFactory<UpgradeInventoryItem>.Acquire();
-            lease.Value.SlotIndex = slotIndex;
-            lease.Value.ProtectionItemId = protectionItemId;
-            lease.Value.SequenceId = seq;
-
-            using EnhancementResult reply = await tcp.RequestAsync<EnhancementResult>(
-                lease.Value,
-                reqOpts,
-                predicate: null,
-                CancellationToken.None).ConfigureAwait(false);
-            this.ApplyForgeResult(reply.Status, reply.Outcome, reply.ItemId, reply.NewLevel, reply.ProtectionConsumed);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // Transient transport error ignored cleanly.
-        }
-    }
-
-    /// <summary>Records a server forge result for the HUD (feedback pulse, outcome effect, notification).</summary>
-    private void ApplyForgeResult(OpStatus status, EnhancementOutcome outcome, ushort itemId, byte newLevel, bool protectionConsumed)
-    {
-        lock (_worldGate)
-        {
-            if (status != OpStatus.Ok)
-            {
-                _hudNotifications.Add(
-                    GameText.Get(status == OpStatus.Conflict ? "forge.missing_costs"
-                    : status == OpStatus.OutOfRange ? "forge.out_of_range"
-                    : "forge.refused"));
-                return;
-            }
-
-            _forgeFeedbackTimer = 1.25f;
-            _lastForgeSucceeded = outcome == EnhancementOutcome.Success;
-            _lastForgeOutcome = outcome;
-            _lastForgeNewLevel = newLevel;
-            _ = Interlocked.Increment(ref _forgeResultSerial);
-
-            string name = _items.GetDisplayName(itemId);
-            (string note, string label) = outcome switch
-            {
-                EnhancementOutcome.Success => ("forge.note.success", "forge.label.success"),
-                EnhancementOutcome.NoChange => (protectionConsumed ? "forge.note.no_change_guarded" : "forge.note.no_change", "forge.label.no_change"),
-                EnhancementOutcome.Downgrade => ("forge.note.downgrade", "forge.label.downgrade"),
-                EnhancementOutcome.Destroyed => ("forge.note.destroyed", "forge.label.destroyed"),
-                EnhancementOutcome.None => (string.Empty, string.Empty),
-                _ => (string.Empty, string.Empty),
-            };
-
-            if (note.Length == 0)
-            {
-                return;
-            }
-
-            TextArg itemArg = new("item", name);
-            TextArg levelArg = new("level", newLevel);
-            _hudNotifications.Add(GameText.Format(note, itemArg, levelArg));
-            Vector2 pos = _simulation is not null && _simulation.Entities.IsAlive(_localPlayer)
-                ? _simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
-                : Vector2.Zero;
-            _combatEvents.Add(new CombatFeedbackEvent(
-                pos + new Vector2(0f, -16f),
-                0f,
-                IsCritical: outcome != EnhancementOutcome.NoChange,
-                IsHeal: outcome == EnhancementOutcome.Success,
-                Label: GameText.Format(label, levelArg)));
-        }
+        TextArg itemArg = new("item", name);
+        TextArg levelArg = new("level", newLevel);
+        _hudNotifications.Add(GameText.Format(note, itemArg, levelArg));
+        Vector2 pos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
+            ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
+            : Vector2.Zero;
+        _combatEvents.Add(new CombatFeedbackEvent(
+            pos + new Vector2(0f, -16f),
+            0f,
+            IsCritical: outcome != EnhancementOutcome.NoChange,
+            IsHeal: outcome == EnhancementOutcome.Success,
+            Label: GameText.Format(label, levelArg)));
     }
 
     /// <inheritdoc/>
     public bool TryDropInventoryItem(ushort slotIndex, int quantity)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
         }
 
         ushort expectedItemId;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             ItemSlot slot = _inventory.GetSlot(slotIndex);
             if (slot.IsEmpty)
@@ -648,14 +603,14 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TrySplitInventorySlot(ushort fromSlot, int quantity)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || fromSlot >= PlayerInventoryLayout.BagLimit)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || fromSlot >= PlayerInventoryLayout.BagLimit)
         {
             return false;
         }
 
         ushort expectedItemId;
         int target;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             ItemSlot source = _inventory.GetSlot(fromSlot);
             if (source.IsEmpty || !source.IsStackable || quantity <= 0 || quantity >= source.Quantity)
@@ -682,7 +637,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TrySortInventory()
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true })
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
         {
             return false;
         }
@@ -695,13 +650,13 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryDestroyInventoryItem(ushort slotIndex, int quantity)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
         }
 
         ushort expectedItemId;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             ItemSlot slot = _inventory.GetSlot(slotIndex);
             if (slot.IsEmpty)
@@ -720,9 +675,9 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public void SetLockedTarget(ulong networkId)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
-            if (networkId == 0UL || !_remoteEntities.TryGetValue(networkId, out RemoteEntityState? target) || target.CurrentHealth <= 0f)
+            if (networkId == 0UL || !_world.RemoteEntities.TryGetValue(networkId, out RemoteEntityState? target) || target.CurrentHealth <= 0f)
             {
                 _lockedTargetNetworkId = 0UL;
                 return;
@@ -744,9 +699,9 @@ public sealed partial class MultiplayerSession
         float maxDistSq = maxRange * maxRange;
         List<(ulong NetworkId, float DistSq)> candidates = [];
 
-        lock (_worldGate)
+        lock (_world.Gate)
         {
-            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _remoteEntities)
+            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
             {
                 RemoteEntityState rs = kvp.Value;
                 if (rs.Kind != EntityKind.Monster || rs.CurrentHealth <= 0f)
@@ -790,34 +745,34 @@ public sealed partial class MultiplayerSession
     public bool TryDemolishStructure(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) modifiedChunk)
     {
         modifiedChunk = default;
-        if (!this.IsReady || _chunkWorld is null)
+        if (!this.IsReady || _world.ChunkWorld is null)
         {
             return false;
         }
 
         int tx = (int)MathF.Floor(aimWorldPosition.X / _tileSize);
         int ty = (int)MathF.Floor(aimWorldPosition.Y / _tileSize);
-        bool hasStructure = _chunkWorld.Buildings.TryGetStructure(tx, ty, out StructureTile existing) &&
+        bool hasStructure = _world.ChunkWorld.Buildings.TryGetStructure(tx, ty, out StructureTile existing) &&
             existing.Type != StructureType.None;
 
         // A blueprint / frame (synced through chunk deltas) is cancelled by the same request.
-        if (!hasStructure && !_chunkWorld.Construction.IsReserved(tx, ty))
+        if (!hasStructure && !_world.ChunkWorld.Construction.IsReserved(tx, ty))
         {
             return false;
         }
 
         modifiedChunk = (Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
-        if (_tcpSession is { IsConnected: true })
+        if (_connection.IsConnected)
         {
             _ = _commands.SendStructureDemolishAsync(tx, ty);
             return true;
         }
 
-        lock (_worldGate)
+        lock (_world.Gate)
         {
-            if (_chunkWorld.Buildings.TryDemolishStructure(tx, ty))
+            if (_world.ChunkWorld.Buildings.TryDemolishStructure(tx, ty))
             {
-                _dirtyChunks.Add(modifiedChunk);
+                _world.DirtyChunks.Add(modifiedChunk);
                 return true;
             }
         }
@@ -828,7 +783,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, byte amount = 1)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || amount == 0)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || amount == 0)
         {
             return false;
         }
@@ -841,13 +796,13 @@ public sealed partial class MultiplayerSession
     public bool TryEquipSkillSlot(byte slotIndex, ushort skillId)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             slotIndex >= CharacterProgressionState.MaxEquippedSkillSlots)
         {
             return false;
         }
 
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             if (skillId != 0 && _local.Progression.GetSkillRank(skillId) == 0)
             {
@@ -864,7 +819,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryToggleRest()
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true })
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
         {
             return false;
         }
@@ -877,7 +832,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryPickupLoot(ulong lootNetworkId)
     {
-        if (lootNetworkId == 0UL || !this.IsReady || _tcpSession is not { IsConnected: true })
+        if (lootNetworkId == 0UL || !this.IsReady || _connection.Tcp is not { IsConnected: true })
         {
             return false;
         }
@@ -946,7 +901,7 @@ public sealed partial class MultiplayerSession
     public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1)
     {
         if (!this.IsReady ||
-            _tcpSession is not { IsConnected: true } ||
+            _connection.Tcp is not { IsConnected: true } ||
             quantity == 0 ||
             quantity > 64 ||
             !_items.Rules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
@@ -954,7 +909,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             int bagCap = Math.Min(PlayerInventoryLayout.BagLimit, _inventory.Capacity);
             for (int rIdx = 0; rIdx < recipe.Ingredients.Count; rIdx++)
@@ -986,7 +941,7 @@ public sealed partial class MultiplayerSession
     public void DrainCombatEvents(List<CombatFeedbackEvent> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             for (int i = 0; i < _combatEvents.Count; i++)
             {
@@ -1001,7 +956,7 @@ public sealed partial class MultiplayerSession
     public void DrainVfxEvents(List<WorldVfxEvent> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             for (int i = 0; i < _vfxEvents.Count; i++)
             {
@@ -1016,7 +971,7 @@ public sealed partial class MultiplayerSession
     public void DrainItemBreakEvents(List<ItemBreakEvent> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             for (int i = 0; i < _itemBreakEvents.Count; i++)
             {
@@ -1031,7 +986,7 @@ public sealed partial class MultiplayerSession
     public void DrainStrikeImpactEvents(List<StrikeImpactEvent> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             for (int i = 0; i < _strikeImpactEvents.Count; i++)
             {
@@ -1046,7 +1001,7 @@ public sealed partial class MultiplayerSession
     public void DrainPropImpactEvents(List<PropImpactEvent> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             for (int i = 0; i < _propImpactEvents.Count; i++)
             {
@@ -1061,14 +1016,14 @@ public sealed partial class MultiplayerSession
     public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        lock (_worldGate)
+        lock (_world.Gate)
         {
-            for (int i = 0; i < _dirtyChunks.Count; i++)
+            for (int i = 0; i < _world.DirtyChunks.Count; i++)
             {
-                destination.Add(_dirtyChunks[i]);
+                destination.Add(_world.DirtyChunks[i]);
             }
 
-            _dirtyChunks.Clear();
+            _world.DirtyChunks.Clear();
         }
     }
 
@@ -1076,7 +1031,7 @@ public sealed partial class MultiplayerSession
     public void DrainHudNotifications(List<string> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             for (int i = 0; i < _hudNotifications.Count; i++)
             {
@@ -1091,7 +1046,7 @@ public sealed partial class MultiplayerSession
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk)
     {
         modifiedChunk = default;
-        if (!this.IsReady || _tcpSession is not { IsConnected: true })
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
         {
             return false;
         }
@@ -1112,7 +1067,7 @@ public sealed partial class MultiplayerSession
             {
                 int wx = ptx + dx;
                 int wy = pty + dy;
-                if (_chunkWorld!.TryGetPropAt(wx, wy, out MapProp candidate) && !candidate.Destructibility.IsDestroyed)
+                if (_world.ChunkWorld!.TryGetPropAt(wx, wy, out MapProp candidate) && !candidate.Destructibility.IsDestroyed)
                 {
                     float distSq = Vector2.DistanceSquared(pos, candidate.WorldPosition);
                     if (distSq < bestDistSq)
@@ -1133,7 +1088,7 @@ public sealed partial class MultiplayerSession
         }
 
         ItemSlot heldSlot;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             heldSlot = _inventory.GetSlot(_selectedSlot);
         }
@@ -1149,7 +1104,7 @@ public sealed partial class MultiplayerSession
         _localFacingDir = aimDir;
 
         ItemSlot activeSlot;
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             activeSlot = _inventory.GetSlot(_selectedSlot);
         }
@@ -1175,7 +1130,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryPlaceStructure(int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || structureType == StructureType.None)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || structureType == StructureType.None)
         {
             return false;
         }
@@ -1185,7 +1140,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             if (!_items.Rules.HasBuildToolForTier(_inventory.Slots, def.ToolTier))
             {
@@ -1200,7 +1155,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || structureType == StructureType.None ||
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || structureType == StructureType.None ||
             tiles.IsEmpty || tiles.Length > MapStructurePlaceBatch.MaxTiles)
         {
             return false;
@@ -1211,7 +1166,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             if (!_items.Rules.HasBuildToolForTier(_inventory.Slots, def.ToolTier))
             {
@@ -1234,8 +1189,8 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryToggleDoor(int tileX, int tileY)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } ||
-            !_chunkWorld!.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || st.Category != StructureCategory.Door)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } ||
+            !_world.ChunkWorld!.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || st.Category != StructureCategory.Door)
         {
             return false;
         }
@@ -1247,8 +1202,8 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryRepairStructure(int tileX, int tileY)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || _chunkWorld is null ||
-            !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || _world.ChunkWorld is null ||
+            !_world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
         {
             return false;
         }
@@ -1260,8 +1215,8 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryUninstallStructure(int tileX, int tileY)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || _chunkWorld is null ||
-            !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || _world.ChunkWorld is null ||
+            !_world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
         {
             return false;
         }
@@ -1273,7 +1228,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryToggleNoRoof(int tileX, int tileY, bool noRoof)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || _chunkWorld is null)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || _world.ChunkWorld is null)
         {
             return false;
         }
@@ -1285,7 +1240,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryUpdateBuildPermission(string targetCharacterName, bool allow)
     {
-        if (!this.IsReady || _tcpSession is not { IsConnected: true } || string.IsNullOrWhiteSpace(targetCharacterName))
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || string.IsNullOrWhiteSpace(targetCharacterName))
         {
             return false;
         }

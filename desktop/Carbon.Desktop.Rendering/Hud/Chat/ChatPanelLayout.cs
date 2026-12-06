@@ -70,6 +70,29 @@ internal static class ChatPanelLayout
         return new RectangleF(HudLayout.EdgeMargin, bottom - height, stackedWidth, height);
     }
 
+    /// <summary>Height of the collapsed panel: the tab row over the input row.</summary>
+    internal const float CollapsedHeight = 3f + TabHeight + 3f + InputHeight + 3f;
+
+    /// <summary>Gets the collapsed panel (<see cref="ChatPanelState.IsCollapsed"/>): the bottom strip of the full panel.</summary>
+    /// <param name="panel">The full panel.</param>
+    /// <returns>The collapsed bounds.</returns>
+    internal static RectangleF GetCollapsedRect(in RectangleF panel)
+    {
+        float height = MathF.Min(panel.Height, CollapsedHeight);
+        return new RectangleF(panel.X, panel.Bottom - height, panel.Width, height);
+    }
+
+    /// <summary>Gets the panel as drawn now: the full panel, or its bottom strip while collapsed.</summary>
+    /// <param name="viewportWidth">Canvas width.</param>
+    /// <param name="viewportHeight">Canvas height.</param>
+    /// <param name="collapsed">Whether the panel is collapsed.</param>
+    /// <returns>The panel bounds.</returns>
+    internal static RectangleF GetPanelRect(int viewportWidth, int viewportHeight, bool collapsed)
+    {
+        RectangleF panel = GetPanelRect(viewportWidth, viewportHeight);
+        return collapsed ? GetCollapsedRect(in panel) : panel;
+    }
+
     /// <summary>Gets a tab's rectangle.</summary>
     /// <param name="panel">The panel.</param>
     /// <param name="tab">The tab.</param>

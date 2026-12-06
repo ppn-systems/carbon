@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Crafting;
+using Carbon.Desktop.Rendering.Hud.Tooltips;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
@@ -75,8 +76,7 @@ internal sealed class HotbarItemTooltip
         float x = Math.Clamp(MathF.Floor(slotX + (slotSize * 0.5f) - (cardW * 0.5f)), 12f, viewportWidth - cardW - 12f);
         float y = topY - cardH;
 
-        batch.FillRectangle(new RectangleF(x, y, cardW, cardH), UiPalette.WindowFill);
-        batch.DrawRectangle(new RectangleF(x, y, cardW, cardH), UiPalette.BorderOuter, 1.4f);
+        TooltipRenderer.DrawPanel(batch, new RectangleF(x, y, cardW, cardH), UiPalette.BorderOuter);
 
         RectangleF iconBox = new(x + 8f, y + 8f, 38f, 38f);
         batch.FillRectangle(iconBox, UiPalette.SlotFill);

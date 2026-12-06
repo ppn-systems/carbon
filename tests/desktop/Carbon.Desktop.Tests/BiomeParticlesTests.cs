@@ -173,4 +173,13 @@ public sealed class BiomeParticlesTests
 
         field.Blend.Should().BeApproximately(0.5f, 1e-4f);
     }
+
+    [Fact]
+    public void StreakAxes_SandStreak_IsLongAndThinNotADiamond()
+    {
+        (Vector2 along, Vector2 across) = BiomeParticleField.StreakAxes(4f);
+
+        across.Length().Should().BeLessThan(along.Length() * 0.25f, "a sand streak is a thin sliver along the wind");
+        Vector2.Dot(Vector2.Normalize(along), Vector2.Normalize(across)).Should().BeApproximately(0f, 1e-4f);
+    }
 }

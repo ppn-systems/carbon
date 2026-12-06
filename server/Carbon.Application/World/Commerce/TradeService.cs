@@ -10,7 +10,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
@@ -35,7 +34,6 @@ namespace Carbon.Application.World.Commerce;
 /// </summary>
 internal sealed class TradeService : IWorldTradeService
 {
-    private readonly Lock _gate;
     private readonly WorldCommandQueue _commands = new();
     private readonly TraderBook _book;
     private readonly PlayerRegistry _players;
@@ -55,7 +53,6 @@ internal sealed class TradeService : IWorldTradeService
 
     /// <summary>Initializes a new instance of the <see cref="TradeService"/> class.</summary>
     public TradeService(
-        Lock gate,
         GameplayKey stockKey,
         PlayerRegistry players,
         WorldSimulation simulation,
@@ -68,7 +65,6 @@ internal sealed class TradeService : IWorldTradeService
         ITraderStockStore? store,
         Func<ulong, bool>? isBagFrozen = null)
     {
-        _gate = gate ?? throw new ArgumentNullException(nameof(gate));
         _book = new TraderBook(stockKey);
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -198,37 +194,40 @@ internal sealed class TradeService : IWorldTradeService
         return this.Finish(bought, state, before, traderNetworkId, trader, economy);
     }
 
-    /// <summary>Loads persisted sales. Call once at boot.</summary>
-    public async Task LoadAsync(CancellationToken ct = default)
-    {
-        IReadOnlyList<PersistedTraderSales> rows = await _store.LoadAllAsync(ct).ConfigureAwait(false);
-        lock (_gate)
-        {
-            foreach (PersistedTraderSales row in rows)
-            {
-                int[] sold = new int[row.Sold.Length / 4];
-                for (int i = 0; i < sold.Length; i++)
-                {
-                    sold[i] = BinaryPrimitives.ReadInt32LittleEndian(row.Sold.AsSpan(i * 4));
-                }
+    /// <summary>Reads the persisted sales. Call once at boot, then pass them to <see cref="ImportSalesLocked"/>.</summary>
+    public Task<IReadOnlyList<PersistedTraderSales>> ReadSalesAsync(CancellationToken ct = default) => _store.LoadAllAsync(ct);
 
-                _book.Import(new TraderSalesRecord(unchecked((ulong)row.TraderKey), row.Epoch, sold));
+    /// <summary>Imports persisted sales. Call under the world lock.</summary>
+    public void ImportSalesLocked(IReadOnlyList<PersistedTraderSales> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        foreach (PersistedTraderSales row in rows)
+        {
+            int[] sold = new int[row.Sold.Length / 4];
+            for (int i = 0; i < sold.Length; i++)
+            {
+                sold[i] = BinaryPrimitives.ReadInt32LittleEndian(row.Sold.AsSpan(i * 4));
             }
+
+            _book.Import(new TraderSalesRecord(unchecked((ulong)row.TraderKey), row.Epoch, sold));
         }
     }
 
-    /// <summary>Saves the sales changed since the last flush; on failure they are retried next time.</summary>
-    public async Task FlushAsync(CancellationToken ct = default)
+    /// <summary>Takes the sales changed since the last flush. Call under the world lock.</summary>
+    public List<TraderSalesRecord> DrainDirtyLocked()
     {
         List<TraderSalesRecord> dirty = [];
-        lock (_gate)
-        {
-            _book.DrainDirty(dirty);
-        }
+        _book.DrainDirty(dirty);
+        return dirty;
+    }
 
+    /// <summary>Saves drained sales outside the world lock; on failure pass them to <see cref="RequeueLocked"/>.</summary>
+    public Task SaveAsync(List<TraderSalesRecord> dirty, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(dirty);
         if (dirty.Count == 0)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         List<PersistedTraderSales> rows = new(dirty.Count);
@@ -243,21 +242,16 @@ internal sealed class TradeService : IWorldTradeService
             rows.Add(new PersistedTraderSales(unchecked((long)record.TraderKey), record.Epoch, blob));
         }
 
-        try
-        {
-            await _store.SaveBatchAsync(rows, ct).ConfigureAwait(false);
-        }
-        catch
-        {
-            lock (_gate)
-            {
-                foreach (TraderSalesRecord record in dirty)
-                {
-                    _book.MarkDirty(record.TraderKey);
-                }
-            }
+        return _store.SaveBatchAsync(rows, ct);
+    }
 
-            throw;
+    /// <summary>Marks sales whose save failed dirty again, for the next flush. Call under the world lock.</summary>
+    public void RequeueLocked(List<TraderSalesRecord> dirty)
+    {
+        ArgumentNullException.ThrowIfNull(dirty);
+        foreach (TraderSalesRecord record in dirty)
+        {
+            _book.MarkDirty(record.TraderKey);
         }
     }
 
@@ -385,7 +379,7 @@ internal sealed class TradeService : IWorldTradeService
     private void StageChanges(PlayerState state, ReadOnlySpan<ItemSlot> before)
     {
         _modified.Clear();
-        InventoryService.CollectModifiedSlots(before, state.Inventory.Slots, _modified);
+        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _modified);
         for (int i = 0; i < _modified.Count; i++)
         {
             _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, _modified[i].SlotIndex, _modified[i].Slot));

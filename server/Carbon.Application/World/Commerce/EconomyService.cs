@@ -3,7 +3,6 @@
 using System.Numerics;
 using System;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
@@ -77,7 +76,7 @@ internal sealed class EconomyService
     /// Rolls the config loot table of a killed monster and drops everything near the corpse: the item stacks and one pile
     /// each of gold and diamonds. The drops are reserved for <paramref name="killer"/> for
     /// <c>economy.json → groundLoot.ownerProtectionSeconds</c> and despawn after <c>killLootLifetimeSeconds</c>; picking a
-    /// pile up credits the wallet (<see cref="InventoryService.TryPickup"/>).
+    /// pile up credits the wallet (<see cref="GroundLootPickup.TryPickup"/>).
     /// </summary>
     /// <remarks><paramref name="tableId"/> is the monster definition's <c>lootTableId</c> (falls back to <see cref="ResolveLootTableId"/>).</remarks>
     /// <returns><see langword="false"/> when no economy or table applies (caller falls back to legacy drops).</returns>

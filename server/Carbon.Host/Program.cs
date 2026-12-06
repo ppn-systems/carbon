@@ -152,12 +152,15 @@ public static class Program
         ServerGameConfig.BindHotReload(config, world);
         using AuthService authService = new(stores.Accounts, stores.Characters, hasher, time: null, () => world.DefaultWorld.ItemRules, () => world.DefaultWorld.Progression, stores.RememberTokens, () => world.DefaultWorld.Races)
         {
-            DebugForgeKit = options.DebugOverrides.UseForgeKit,
-            DebugStarterItems = options.DebugOverrides.StarterItems,
-            DebugWornGear = options.DebugOverrides.UseWornGear,
-            DebugWornGearPercents = options.DebugOverrides.WornGearPercents,
-            DebugArmorFxLevel = options.DebugOverrides.ArmorFxLevel,
-            DebugArmorFxLines = options.DebugOverrides.ArmorFxLines,
+            DebugKit = new DebugStarterKit
+            {
+                ForgeKit = options.DebugOverrides.UseForgeKit,
+                StarterItems = options.DebugOverrides.StarterItems,
+                WornGear = options.DebugOverrides.UseWornGear,
+                WornGearPercents = options.DebugOverrides.WornGearPercents,
+                ArmorFxLevel = options.DebugOverrides.ArmorFxLevel,
+                ArmorFxLines = options.DebugOverrides.ArmorFxLines,
+            },
         };
 
         if (options.DebugOverrides.IsActive)

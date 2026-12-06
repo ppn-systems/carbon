@@ -82,6 +82,7 @@ public sealed class WorldGameplayScene : GameScene
     private Vector2 _mouseWorldPosition;
     private int _frameCount;
     private readonly AutoCapture _capture;
+    private readonly CaptureSubject _captureSubject;
     private readonly InventoryInputController _inventoryInput;
     private readonly InteractionController _interaction;
     private readonly Func<Vector2, Vector2> _worldToScreen;
@@ -104,6 +105,7 @@ public sealed class WorldGameplayScene : GameScene
         _options = options;
         _screenshotAids = new ScreenshotAids(_options);
         _capture = new AutoCapture(options);
+        _captureSubject = new CaptureSubject(options.CaptureSubject);
         _inventoryInput = new InventoryInputController(_session);
         _interaction = new InteractionController(_session);
         _camera = camera;
@@ -354,6 +356,7 @@ public sealed class WorldGameplayScene : GameScene
         Vector2 move = _hudState.IsCapturingText
             ? Vector2.Zero
             : (_options.AutoWalk is (float awx, float awy) ? new Vector2(awx, awy) : input.MoveDirection);
+        move = _captureSubject.Steer(move, _session.RemoteEntities, _session.LocalPlayerInterpolatedPosition);
         bool sprint = !_hudState.IsCapturingText && input.Sprint;
         bool jump = !_hudState.IsCapturingText &&
             (input.JumpPressed || string.Equals(_options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase));
@@ -440,7 +443,8 @@ public sealed class WorldGameplayScene : GameScene
             context,
             _frameCount,
             _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
-            _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true || _enchantCapture?.IsCaptureWaiting(_frameCount) == true);
+            _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true || _enchantCapture?.IsCaptureWaiting(_frameCount) == true ||
+            _captureSubject.IsCaptureWaiting(_frameCount, _session.RemoteEntities, _session.LocalWater, _worldToScreen, context.WindowWidth, context.WindowHeight, _session.LocalDeath is not null));
 
         GLEnum glError = context.Device.Gl.GetError();
         if (glError != GLEnum.NoError)

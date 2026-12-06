@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Threading;
 using System;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Persistence;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
@@ -20,13 +20,12 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Scaling;
+using Carbon.Economy.Trading;
 using Carbon.Items.Progression;
 using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
-using Carbon.Maps.Streaming;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
@@ -70,65 +69,7 @@ public sealed partial class AuthoritativeWorld
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
-                PlayerState state = kvp.Value;
-                bool inputMoving = false;
-                bool wantsSprint = false;
-                if (state.HasPendingInput)
-                {
-                    inputMoving = state.PendingDirection.LengthSquared() > 1e-4f;
-                    if (inputMoving || state.IsPendingJump)
-                    {
-                        this.WakeLocked(state);
-                    }
-
-                    wantsSprint = inputMoving && state.IsPendingSprint;
-                }
-
-                bool isMoving = inputMoving || this.IsPlayerMovingLocked(state);
-                float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
-                    * (1f + MathF.Min(MaxEnchantStaminaRegen, state.Enchants.Fraction(EnchantEffect.StaminaRegenPercent)));
-                if (state.RestMode == RestMode.SleepingComfortable &&
-                    RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom)
-                {
-                    staminaRegenMult *= 1.25f;
-                }
-
-                StaminaTickOutcome staminaStep = _stamina.StepTick(
-                    state,
-                    dt,
-                    wantsSprint,
-                    isSwimming: state.SwimState >= SwimState.Swimming,
-                    isMoving: isMoving,
-                    staminaRegenMult);
-                bool isSprinting = staminaStep.IsSprinting;
-
-                if (state.HasPendingInput)
-                {
-                    // ADR-033: sprint drains stamina and is off while exhausted.
-                    float speed = (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
-                        * state.Stats.MoveSpeedMultiplier
-                        * _needs.GetMoveScale(state.Entity)
-                        * _statusEffects.GetMoveScale(state.Entity);
-                    _simulation.EnqueueCommand(SimulationCommand.MoveInput(
-                        state.Entity,
-                        state.PendingDirection,
-                        speed,
-                        state.LastClientTick,
-                        state.IsPendingJump));
-                    state.HasPendingInput = false;
-                    state.IsPendingJump = false;
-                }
-
-                state.RegenerateMana(dt);
-                this.MendEnchantedGearLocked(state, dt);
-
-                this.PrepareNeedsForTickLocked(state, isSprinting);
-
-                if (state.PendingPickupLootId != 0UL)
-                {
-                    _ = _inventory.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
-                    state.PendingPickupLootId = 0UL;
-                }
+                this.PreparePlayerForTickLocked(kvp.Value, dt);
             }
 
             _creatures.Spawner.TimeOfDayHours = WorldProgression.ComputeTimeOfDayHours(_currentTick, this.TickRate);
@@ -163,7 +104,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             this.ProcessBuildJobsLocked(dt);
-            this.StepAutoDoorsLocked();
+            _doors.StepAutoDoorsLocked();
             this.ProcessMonsterStructureInteractionsLocked();
             this.ProcessDespawnedEntitiesLocked();
 
@@ -175,7 +116,7 @@ public sealed partial class AuthoritativeWorld
                     for (int i = 0; i < _respawnedPropsScratch.Count; i++)
                     {
                         (int rtx, int rty, _, float durability, TreeGrowthStage stage) = _respawnedPropsScratch[i];
-                        _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(rtx), Chunk2D.ToChunkCoord(rty)));
+                        _flusher.MarkTileDirty(rtx, rty);
                         (int offset, int count) = this.AppendTileRecipientsLocked(rtx, rty);
                         if (count > 0)
                         {
@@ -245,7 +186,7 @@ public sealed partial class AuthoritativeWorld
                 // Auto-collect nearby stackable/bag ground loot within 32px after brief drop grace period.
                 if (!observer.IsDead)
                 {
-                    _inventory.CollectNearbyGroundLoot(observer, obsPos);
+                    _lootPickup.CollectNearbyGroundLoot(observer, obsPos);
                 }
 
                 this.QueueStatusEffectSyncLocked(observer);
@@ -270,6 +211,72 @@ public sealed partial class AuthoritativeWorld
 
     private void SwapOutboundBuffersLocked() => _outbound.Swap();
 
+    /// <summary>
+    /// Readies one player for the simulation step, in this order: wake on input, stamina (sprint, regen, bedroom bonus),
+    /// the queued move at the resulting speed, mana regen, enchant mending, needs, and a queued loot pickup.
+    /// </summary>
+    private void PreparePlayerForTickLocked(PlayerState state, float dt)
+    {
+        bool inputMoving = false;
+        bool wantsSprint = false;
+        if (state.HasPendingInput)
+        {
+            inputMoving = state.PendingDirection.LengthSquared() > 1e-4f;
+            if (inputMoving || state.IsPendingJump)
+            {
+                this.WakeLocked(state);
+            }
+
+            wantsSprint = inputMoving && state.IsPendingSprint;
+        }
+
+        bool isMoving = inputMoving || this.IsPlayerMovingLocked(state);
+        float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
+            * (1f + MathF.Min(MaxEnchantStaminaRegen, state.Enchants.Fraction(EnchantEffect.StaminaRegenPercent)));
+        if (state.RestMode == RestMode.SleepingComfortable &&
+            RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom)
+        {
+            staminaRegenMult *= 1.25f;
+        }
+
+        StaminaTickOutcome staminaStep = _stamina.StepTick(
+            state,
+            dt,
+            wantsSprint,
+            isSwimming: state.SwimState >= SwimState.Swimming,
+            isMoving: isMoving,
+            staminaRegenMult);
+        bool isSprinting = staminaStep.IsSprinting;
+
+        if (state.HasPendingInput)
+        {
+            // ADR-033: sprint drains stamina and is off while exhausted.
+            float speed = (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
+                * state.Stats.MoveSpeedMultiplier
+                * _needs.GetMoveScale(state.Entity)
+                * _statusEffects.GetMoveScale(state.Entity);
+            _simulation.EnqueueCommand(SimulationCommand.MoveInput(
+                state.Entity,
+                state.PendingDirection,
+                speed,
+                state.LastClientTick,
+                state.IsPendingJump));
+            state.HasPendingInput = false;
+            state.IsPendingJump = false;
+        }
+
+        state.RegenerateMana(dt);
+        this.MendEnchantedGearLocked(state, dt);
+
+        this.PrepareNeedsForTickLocked(state, isSprinting);
+
+        if (state.PendingPickupLootId != 0UL)
+        {
+            _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
+            state.PendingPickupLootId = 0UL;
+        }
+    }
+
     /// <inheritdoc/>
     /// <remarks>
     /// Trader sales, chunk deltas and characters are saved independently: a failing store keeps its own rows dirty
@@ -281,116 +288,47 @@ public sealed partial class AuthoritativeWorld
         List<Exception>? failures = null;
         try
         {
-            await _trade.FlushAsync(ct).ConfigureAwait(false);
+            List<TraderSalesRecord> sales;
+            lock (_gate)
+            {
+                sales = _trade.DrainDirtyLocked();
+            }
+
+            try
+            {
+                await _trade.SaveAsync(sales, ct).ConfigureAwait(false);
+            }
+            catch
+            {
+                lock (_gate)
+                {
+                    _trade.RequeueLocked(sales);
+                }
+
+                throw;
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             (failures ??= []).Add(ex);
         }
 
-        List<PersistedChunkDelta> chunkBatch = [];
-        List<CharacterRecord> characterBatch = [];
-        List<(ulong OwnerId, ulong GuestId, bool Allow)> permissionBatch = [];
         DateTimeOffset now = _time.GetUtcNow();
-
+        WorldPersistenceFlusher.FlushBatch batch;
         lock (_gate)
         {
-            if (_dirtyChunks.Count > 0)
-            {
-                foreach (long key in _dirtyChunks)
-                {
-                    (int cx, int cy) = UnpackKey(key);
-                    if (_chunkWorld.TryGetDelta(cx, cy, out ChunkDelta? delta) && delta is not null)
-                    {
-                        chunkBatch.Add(new PersistedChunkDelta(
-                            cx,
-                            cy,
-                            delta.Revision,
-                            delta.GeneratorVersion,
-                            delta.Serialize(_currentTick),
-                            now,
-                            this.WorldId));
-                    }
-                }
-
-                _dirtyChunks.Clear();
-            }
-
-            _persistence.CollectBatch(_players.Values, characterBatch);
-            if (_pendingPermissionWrites.Count > 0)
-            {
-                permissionBatch.AddRange(_pendingPermissionWrites);
-                _pendingPermissionWrites.Clear();
-            }
+            batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, now);
         }
 
-        if (chunkBatch.Count > 0)
+        await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
+        lock (_gate)
         {
-            try
-            {
-                await _chunkDeltaStore.SaveBatchAsync(chunkBatch, ct).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                lock (_gate)
-                {
-                    for (int i = 0; i < chunkBatch.Count; i++)
-                    {
-                        _ = _dirtyChunks.Add(Chunk2D.PackKey(chunkBatch[i].ChunkX, chunkBatch[i].ChunkY));
-                    }
-                }
-
-                (failures ??= []).Add(ex);
-            }
+            _flusher.CompleteLocked(_persistence, batch);
         }
 
-        if (characterBatch.Count > 0)
+        if (batch.Failures.Count > 0)
         {
-            try
-            {
-                await _characterStore.SaveBatchAsync(characterBatch, ct).ConfigureAwait(false);
-                lock (_gate)
-                {
-                    _persistence.Release(characterBatch);
-                }
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                lock (_gate)
-                {
-                    _persistence.Requeue(characterBatch);
-                }
-
-                (failures ??= []).Add(ex);
-            }
-        }
-
-        if (_buildPermissionStore is not null && permissionBatch.Count > 0)
-        {
-            for (int i = 0; i < permissionBatch.Count; i++)
-            {
-                (ulong ownerId, ulong guestId, bool allow) = permissionBatch[i];
-                try
-                {
-                    if (allow)
-                    {
-                        await _buildPermissionStore.GrantAsync(ownerId, guestId, ct).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        await _buildPermissionStore.RevokeAsync(ownerId, guestId, ct).ConfigureAwait(false);
-                    }
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    lock (_gate)
-                    {
-                        _pendingPermissionWrites.Add((ownerId, guestId, allow));
-                    }
-
-                    (failures ??= []).Add(ex);
-                }
-            }
+            (failures ??= []).AddRange(batch.Failures);
         }
 
         if (failures is null)

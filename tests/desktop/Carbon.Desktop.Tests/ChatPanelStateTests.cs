@@ -93,4 +93,31 @@ public sealed class ChatPanelStateTests
         state.Log.Unread(ChatTab.World).Should().Be(0);
         state.InputChannel.Should().Be(ChatChannel.World);
     }
+
+    [Fact]
+    public void IsCollapsed_EmptyLog_CollapsesUntilHoverOrTyping()
+    {
+        ChatPanelState state = new();
+        state.Step(0.016f, hovered: false);
+        state.IsCollapsed.Should().BeTrue("an empty chat shows only its tabs and the input hint");
+
+        state.Step(0.016f, hovered: true);
+        state.IsCollapsed.Should().BeFalse("hovering expands the panel");
+
+        state.Step(0.016f, hovered: false);
+        state.BeginTyping();
+        state.IsCollapsed.Should().BeFalse("Enter opens the full panel");
+    }
+
+    [Fact]
+    public void IsCollapsed_NewLineThenIdle_ExpandsThenCollapsesWhenFaded()
+    {
+        ChatPanelState state = new();
+        state.Add(new ChatLine { Channel = ChatChannel.Nearby, SenderName = "Aria", Text = "hi" });
+        state.Step(0.016f, hovered: false);
+        state.IsCollapsed.Should().BeFalse("a new line expands the panel");
+
+        state.Step(ChatPanelState.IdleFadeSeconds + ChatPanelState.FadeSeconds + 0.1f, hovered: false);
+        state.IsCollapsed.Should().BeTrue("the panel collapses once it has faded idle");
+    }
 }

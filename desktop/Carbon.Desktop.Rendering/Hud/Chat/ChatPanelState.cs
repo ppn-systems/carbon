@@ -51,6 +51,15 @@ public sealed class ChatPanelState
     /// <summary>Gets the panel's visibility, 1 while active down to 0 when faded.</summary>
     public float Activity { get; private set; } = 1f;
 
+    /// <summary>
+    /// Gets whether the panel shows only its tab strip and the input hint: the log is empty or the panel has faded idle,
+    /// and the player is not typing, hovering it or using its menu. A new line, Enter or hover expands it.
+    /// </summary>
+    public bool IsCollapsed => !this.IsTyping && !this.IsMenuOpen && !this.IsHovered && (this.Log.Count == 0 || this.Activity <= 0.01f);
+
+    /// <summary>Gets whether the mouse was over the panel on the last <see cref="Step"/>.</summary>
+    public bool IsHovered { get; private set; }
+
     /// <summary>Gets the seconds since the last activity.</summary>
     public float IdleSeconds { get; private set; }
 
@@ -103,6 +112,7 @@ public sealed class ChatPanelState
     public void Step(float dt, bool hovered)
     {
         this.FeeRefusalSeconds = Math.Max(0f, this.FeeRefusalSeconds - Math.Max(0f, dt));
+        this.IsHovered = hovered;
         if (this.IsTyping || hovered || this.IsMenuOpen)
         {
             this.Wake();

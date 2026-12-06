@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -110,5 +111,19 @@ public sealed class AmbientLifeTests
         }
 
         throw new InvalidOperationException("no flock found");
+    }
+
+    [Fact]
+    public void SkyTint_NoonSunsetMidnight_BlueWarmCoolAndWraps()
+    {
+        ColorRgba noon = AmbientAnimator.SkyTint(12f);
+        ColorRgba sunset = AmbientAnimator.SkyTint(18.5f);
+        ColorRgba midnight = AmbientAnimator.SkyTint(0f);
+
+        noon.B.Should().BeGreaterThan(noon.R, "open water reflects a blue noon sky");
+        sunset.R.Should().BeGreaterThan(sunset.B, "the sea turns gold at sunset");
+        midnight.B.Should().BeGreaterThan(midnight.R);
+        (midnight.R + midnight.G + midnight.B).Should().BeLessThan(noon.R + noon.G + noon.B, "night water is darker");
+        AmbientAnimator.SkyTint(24f + 12f).Should().Be(noon);
     }
 }

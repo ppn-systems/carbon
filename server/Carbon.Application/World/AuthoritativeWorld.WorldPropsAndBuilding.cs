@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Buffers;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System;
 using Carbon.Abstractions.World;
@@ -97,12 +95,8 @@ public sealed partial class AuthoritativeWorld
         }
 
         OpStatus outcomeStatus = OpStatus.Ok;
-        Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
-        ulong[]? recipientRented = null;
-        int recipientCount = 0;
-        Span<(ushort SlotIndex, ItemSlot Slot)> slotStack = stackalloc (ushort, ItemSlot)[StackSlotCap];
-        (ushort SlotIndex, ItemSlot Slot)[]? slotRented = null;
-        int slotCount = 0;
+        PostLockBuffer<ulong> recipientBuffer = new(stackalloc ulong[StackRecipientCap]);
+        PostLockBuffer<(ushort SlotIndex, ItemSlot Slot)> slotBuffer = new(stackalloc (ushort, ItemSlot)[StackSlotCap]);
         uint revision;
         float durability;
         bool isDestroyed = false;
@@ -193,9 +187,9 @@ public sealed partial class AuthoritativeWorld
                 else
                 {
                     this.CollectNearbyConnectionsLocked(tileX, tileY, _aoiRecipientsScratch);
-                    recipientCount = CopyScratch(_aoiRecipientsScratch, recipientStack, out recipientRented);
-                    slotCount = CopyScratch(_mutationSlotScratch, slotStack, out slotRented);
-                    if (!strike.Damaged && recipientCount == 0 && slotCount == 0)
+                    recipientBuffer.CopyFrom(_aoiRecipientsScratch);
+                    slotBuffer.CopyFrom(_mutationSlotScratch);
+                    if (!strike.Damaged && recipientBuffer.Count == 0 && slotBuffer.Count == 0)
                     {
                         return new WorldMutationOutcome(OpStatus.Forbidden, 0);
                     }
@@ -206,20 +200,16 @@ public sealed partial class AuthoritativeWorld
 
             if (dispatchImmediate)
             {
-                if (recipientCount > 0)
+                if (recipientBuffer.Count > 0)
                 {
-                    ReadOnlySpan<ulong> recipients = recipientRented is not null
-                        ? recipientRented.AsSpan(0, recipientCount)
-                        : recipientStack[..recipientCount];
+                    ReadOnlySpan<ulong> recipients = recipientBuffer.Items;
                     IWorldMutationSink mutationSink = _outboundSink;
                     mutationSink.SendPropChanged(recipients, tileX, tileY, durability, isDestroyed, (byte)stage);
                 }
 
-                if (slotCount > 0)
+                if (slotBuffer.Count > 0)
                 {
-                    ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotRented is not null
-                        ? slotRented.AsSpan(0, slotCount)
-                        : slotStack[..slotCount];
+                    ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotBuffer.Items;
                     SendSlotsOutbound(_outboundSink, connectionId, slots);
                 }
             }
@@ -228,15 +218,8 @@ public sealed partial class AuthoritativeWorld
         }
         finally
         {
-            if (recipientRented is not null)
-            {
-                ArrayPool<ulong>.Shared.Return(recipientRented);
-            }
-
-            if (slotRented is not null)
-            {
-                ArrayPool<(ushort SlotIndex, ItemSlot Slot)>.Shared.Return(slotRented);
-            }
+            recipientBuffer.Dispose();
+            slotBuffer.Dispose();
         }
     }
 
@@ -405,10 +388,8 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
     public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY)
     {
-        Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
-        ulong[]? recipientRented = null;
-        int recipientCount = 0;
-        uint revision = 0;
+        PostLockBuffer<ulong> recipientBuffer = new(stackalloc ulong[StackRecipientCap]);
+        uint revision;
         StructureTile updated;
         bool dispatchImmediate = false;
 
@@ -421,29 +402,9 @@ public sealed partial class AuthoritativeWorld
                     return failure;
                 }
 
-                if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) ||
-                    existing.Category != StructureCategory.Door)
+                if (!_doors.TryToggleLocked(tileX, tileY, out updated, out revision))
                 {
                     return new WorldMutationOutcome(OpStatus.NotFound, 0);
-                }
-
-                DoorState targetState = existing.DoorState == DoorState.HoldOpen ? DoorState.Closed : DoorState.HoldOpen;
-                if (!_chunkWorld.Buildings.SetDoorState(tileX, tileY, targetState, out updated))
-                {
-                    return new WorldMutationOutcome(OpStatus.NotFound, 0);
-                }
-
-                if (targetState == DoorState.Closed)
-                {
-                    _construction.SuppressDoorAutoOpen(tileX, tileY);
-                }
-
-                int cx = Chunk2D.ToChunkCoord(tileX);
-                int cy = Chunk2D.ToChunkCoord(tileY);
-                _ = _dirtyChunks.Add(Chunk2D.PackKey(cx, cy));
-                if (_chunkWorld.TryGetDelta(cx, cy, out ChunkDelta? delta) && delta is not null)
-                {
-                    revision = delta.Revision;
                 }
 
                 if (_isTickDraining)
@@ -463,16 +424,14 @@ public sealed partial class AuthoritativeWorld
                 else
                 {
                     this.CollectNearbyConnectionsLocked(tileX, tileY, _aoiRecipientsScratch);
-                    recipientCount = CopyScratch(_aoiRecipientsScratch, recipientStack, out recipientRented);
-                    dispatchImmediate = recipientCount > 0;
+                    recipientBuffer.CopyFrom(_aoiRecipientsScratch);
+                    dispatchImmediate = recipientBuffer.Count > 0;
                 }
             }
 
             if (dispatchImmediate)
             {
-                ReadOnlySpan<ulong> recipients = recipientRented is not null
-                    ? recipientRented.AsSpan(0, recipientCount)
-                    : recipientStack[..recipientCount];
+                ReadOnlySpan<ulong> recipients = recipientBuffer.Items;
                 IWorldMutationSink mutationSink = _outboundSink;
                 mutationSink.SendStructureChanged(
                     recipients,
@@ -486,10 +445,7 @@ public sealed partial class AuthoritativeWorld
         }
         finally
         {
-            if (recipientRented is not null)
-            {
-                ArrayPool<ulong>.Shared.Return(recipientRented);
-            }
+            recipientBuffer.Dispose();
         }
     }
 
@@ -525,45 +481,7 @@ public sealed partial class AuthoritativeWorld
 
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? ownerState) ||
-                ownerState.IsDead)
-            {
-                return OpStatus.Forbidden;
-            }
-
-            PlayerState? guestState = null;
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-            {
-                if (string.Equals(kvp.Value.SourceCharacter.Name, targetCharacterName, StringComparison.OrdinalIgnoreCase))
-                {
-                    guestState = kvp.Value;
-                    break;
-                }
-            }
-
-            if (guestState is null)
-            {
-                return OpStatus.NotFound;
-            }
-
-            if (guestState.SourceCharacter.Id == ownerState.SourceCharacter.Id)
-            {
-                return OpStatus.Invalid;
-            }
-
-            ulong ownerId = ConstructionService.OwnerIdOf(ownerState.SourceCharacter.Id);
-            ulong guestId = ConstructionService.OwnerIdOf(guestState.SourceCharacter.Id);
-            if (allow)
-            {
-                _construction.Permissions.Grant(ownerId, guestId);
-            }
-            else
-            {
-                _ = _construction.Permissions.Revoke(ownerId, guestId);
-            }
-
-            _pendingPermissionWrites.Add((ownerId, guestId, allow));
-            return OpStatus.Ok;
+            return _permissions.UpdateLocked(_players, connectionId, targetCharacterName, allow);
         }
     }
 
@@ -722,7 +640,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Sends a furnace whose lit state changed to the players near it (ADR-053). Call under the world lock.</summary>
     private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated)
     {
-        _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+        _flusher.MarkTileDirty(tileX, tileY);
         (int offset, int count) = this.AppendTileRecipientsLocked(tileX, tileY);
         if (count > 0)
         {
@@ -857,7 +775,7 @@ public sealed partial class AuthoritativeWorld
         ArgumentNullException.ThrowIfNull(grants);
         lock (_gate)
         {
-            _construction.LoadBuildPermissions(grants);
+            _permissions.LoadLocked(grants);
         }
     }
 
@@ -947,33 +865,6 @@ public sealed partial class AuthoritativeWorld
                 _stamina.DrainWork(state, dt);
             }
         }
-    }
-
-    private bool IsDoorTileBlockedLocked(int tileX, int tileY) =>
-        this.IsLivingEntityOnTileLocked(tileX, tileY) || _groundLoot.HasLootAtTile(tileX, tileY, this.TileSize);
-
-    private void StepAutoDoorsLocked()
-    {
-        _doorActorsScratch.Clear();
-        float invTile = 1f / this.TileSize;
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-        {
-            PlayerState state = kvp.Value;
-            if (state.IsDead || !_simulation.Entities.IsAlive(state.Entity) || !_simulation.Entities.HasTransform(state.Entity))
-            {
-                continue;
-            }
-
-            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-            _doorActorsScratch.Add(new DoorActor(
-                ConstructionService.OwnerIdOf(state.SourceCharacter.Id),
-                (int)MathF.Floor(pos.X * invTile),
-                (int)MathF.Floor(pos.Y * invTile),
-                pos.X,
-                pos.Y));
-        }
-
-        _construction.StepDoors(CollectionsMarshal.AsSpan(_doorActorsScratch), _isDoorBlocked);
     }
 
     /// <summary>

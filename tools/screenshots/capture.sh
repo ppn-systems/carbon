@@ -24,7 +24,7 @@ SEED="${CARBON_SEED:-1337}"
 WIDTH="${WIDTH:-1280}"
 HEIGHT="${HEIGHT:-720}"
 BASE_PORT="${BASE_PORT:-$((40000 + ($$ % 2000) * 4))}"
-CLIENT_TIMEOUT="${CLIENT_TIMEOUT:-90}"
+CLIENT_TIMEOUT="${CLIENT_TIMEOUT:-150}"
 SERVER_BOOT_TIMEOUT="${SERVER_BOOT_TIMEOUT:-60}"
 
 export PATH="$HOME/.dotnet:$PATH"
@@ -147,7 +147,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
         tail -n 15 "$WORK/$name.client.log" >&2
         failed+=("$name")
     else
-        grep -E "^\[(Focus|Terrain|Biome|FrameStats)\]" "$WORK/$name.client.log" | sed "s/^/    /" || true
+        grep -E "^\[(Focus|Terrain|Biome|FrameStats|Subject)\]" "$WORK/$name.client.log" | sed "s/^/    /" || true
         captured=$((captured + 1))
     fi
 

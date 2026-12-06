@@ -122,7 +122,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         }
         else
         {
-            ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footPos, col.Radius, jumpHeight);
+            ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footPos, col.Radius, hasRig ? rig!.WorldHeight : 35f, jumpHeight);
             ColorRgba footRing = restClip is not null
                 ? ActorFeedbackRenderer.ResolveRestRingColor(restMode, animTime)
                 : new ColorRgba(56, 189, 248, 150);
@@ -273,7 +273,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         }
         else
         {
-            ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footPos, r, jumpHeight);
+            ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footPos, r, hasWadeRig ? wadeRig!.WorldHeight : 35f, jumpHeight);
         }
 
         if (remote.Kind == EntityKind.Npc)

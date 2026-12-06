@@ -18,14 +18,14 @@ public sealed partial class MultiplayerSession
     private readonly WaterSession _water = new();
 
     /// <inheritdoc/>
-    public WaterView LocalWater => _water.ViewAt(_chunkWorld, this.LocalPlayerInterpolatedPosition);
+    public WaterView LocalWater => _water.ViewAt(_world.ChunkWorld, this.LocalPlayerInterpolatedPosition);
 
     private void MakeLocalPlayerSwimmer()
     {
-        if (_simulation is not null && _simulation.Entities.HasCollider(_localPlayer))
+        if (_world.Simulation is not null && _world.Simulation.Entities.HasCollider(_localPlayer))
         {
-            Collider2D collider = _simulation.Entities.GetCollider(_localPlayer);
-            _simulation.Entities.SetCollider(_localPlayer, SwimmingColliders.AsSwimmer(collider));
+            Collider2D collider = _world.Simulation.Entities.GetCollider(_localPlayer);
+            _world.Simulation.Entities.SetCollider(_localPlayer, SwimmingColliders.AsSwimmer(collider));
         }
     }
 }

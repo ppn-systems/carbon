@@ -155,20 +155,20 @@ public sealed class RepairWorldTests
     public void GetRepairStationTier_StationsInReach_ReportTheirConfiguredTier()
     {
         StationHarness h = new();
-        h.Inventory.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(0, "nothing is built yet");
+        h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(0, "nothing is built yet");
 
         h.Grid.ForcePlaceStructure(6, 0, StructureType.Workbench);
-        h.Inventory.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(0, "6 tiles is beyond stations.stationReachTiles (5)");
+        h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(0, "6 tiles is beyond stations.stationReachTiles (5)");
 
         h.Grid.ForcePlaceStructure(2, 0, StructureType.Workbench);
-        h.Inventory.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(1, "repair.json stations.workbench");
-        h.Inventory.GetRepairStationTier(h.Position, RepairVenue.Blacksmith, h.Table).Should().Be(0, "no blacksmith in reach");
+        h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(1, "repair.json stations.workbench");
+        h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Blacksmith, h.Table).Should().Be(0, "no blacksmith in reach");
 
         h.Grid.ForcePlaceStructure(-2, 0, StructureType.ForgeAnvil);
-        h.Inventory.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(2, "an anvil beats a workbench");
+        h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(2, "an anvil beats a workbench");
 
         h.BlacksmithNearby = true;
-        h.Inventory.GetRepairStationTier(h.Position, RepairVenue.Blacksmith, h.Table).Should().Be(3);
+        h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Blacksmith, h.Table).Should().Be(3);
     }
 
     [Fact]

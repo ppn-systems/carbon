@@ -47,6 +47,9 @@ internal sealed class HotbarWidget
     private const float Gap = 5f;
     private const float TotalWidth = (SlotCount * SlotSize) + ((SlotCount - 1) * Gap); // 526px
 
+    /// <summary>Inset of the slot's key number from the slot's top-left corner.</summary>
+    private const float KeyInset = 5f;
+
     /// <summary>Rate of the selection ring's exponential slide toward the selected slot (per second).</summary>
     internal const float SelectionSlideRate = 22f;
 
@@ -318,7 +321,8 @@ internal sealed class HotbarWidget
             ItemSlot item = slots[i];
             RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);
             Span<char> key = [(char)('1' + i)];
-            spriteBatch.DrawOutlinedString(fonts.NumericCaption, key, new Vector2(sx + UiMetrics.Space1, sy + 2f), active ? UiPalette.TextWarm : UiPalette.KeyHintText, black, 1, 1f);
+            // Inset clear of the 2-unit selection ring (and its 1-unit outline), so the number never touches it.
+            spriteBatch.DrawOutlinedString(fonts.NumericCaption, key, new Vector2(sx + KeyInset, sy + KeyInset), active ? UiPalette.TextWarm : UiPalette.KeyHintText, black, 1, 1f);
             EnhancementSlotDecor.DrawBadgeText(spriteBatch, numericFont, in slotRect, ItemEnhancementPolicy.GetUpgradeLevel(in item), 1f, 0.8f);
 
             if (!item.IsEmpty && item.Quantity > 1)

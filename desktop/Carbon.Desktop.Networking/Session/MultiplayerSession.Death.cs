@@ -25,11 +25,11 @@ public sealed partial class MultiplayerSession
 
     /// <inheritdoc/>
     public bool TryRequestRespawn(RespawnMode mode = RespawnMode.Sanctuary) =>
-        this.IsReady && _tcpSession is { IsConnected: true } && _death.TryRequestRespawn(mode);
+        this.IsReady && _connection.IsConnected && _death.TryRequestRespawn(mode);
 
     private async Task<OpStatus> SendRespawnRequestAsync(RespawnMode mode)
     {
-        if (_tcpSession is not TcpSession tcp)
+        if (_connection.Tcp is not TcpSession tcp)
         {
             return OpStatus.Invalid;
         }

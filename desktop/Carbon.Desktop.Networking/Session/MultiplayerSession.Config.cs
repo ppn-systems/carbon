@@ -44,7 +44,7 @@ public sealed partial class MultiplayerSession
     public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => _config.WaitForGameConfigAsync(ct);
 
     private SessionConfigSync CreateConfigSync() =>
-        new(_options.ConfigCacheDirectory, (version, names) => SessionConfigSync.OpenTcpStream(_tcpSession, version, names), this.ApplyConfigCatalog);
+        new(_options.ConfigCacheDirectory, (version, names) => SessionConfigSync.OpenTcpStream(_connection.Tcp, version, names), this.ApplyConfigCatalog);
 
     internal void ApplyConfigCatalog(ConfigCatalog catalog)
     {
@@ -59,9 +59,9 @@ public sealed partial class MultiplayerSession
         _ = _stamina.Config.Apply(catalog);
         _ = _races.Apply(catalog);
         _ = _structures.Apply(catalog);
-        if (_waterRules.Apply(catalog) && _chunkWorld is not null)
+        if (_waterRules.Apply(catalog) && _world.ChunkWorld is not null)
         {
-            _chunkWorld.WaterRules = _waterRules.Current;
+            _world.ChunkWorld.WaterRules = _waterRules.Current;
         }
     }
 }

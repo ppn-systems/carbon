@@ -27,18 +27,24 @@ internal sealed class Atmosphere
 
     // Ambient light keyframes over a 24 h day (hour, rgb multiplier). Nights are moonlit blue rather than
     // black, so the world stays readable; lights and fireflies still glow because Night saturates early.
+    private const float LanternRadius = 130f;
+    private const float LanternIntensity = 0.38f;
+    private static readonly Vector2 s_lanternOffset = new(0f, -14f);
+    private static readonly ColorRgba s_lantern = new(255, 206, 150);
+
     private static readonly (float Hour, Vector3 Light)[] s_ambient =
     [
-        (0f, new Vector3(0.36f, 0.42f, 0.64f)),
-        (4.5f, new Vector3(0.38f, 0.43f, 0.65f)),
+        // Night carries a faint cool moon term, so stone and grass keep their value separation in the dark.
+        (0f, new Vector3(0.39f, 0.45f, 0.68f)),
+        (4.5f, new Vector3(0.40f, 0.46f, 0.68f)),
         (6.0f, new Vector3(0.78f, 0.56f, 0.58f)), // dawn
         (7.5f, new Vector3(1.00f, 0.88f, 0.78f)),
         (9.0f, new Vector3(1.00f, 1.00f, 1.00f)),
         (16.5f, new Vector3(1.00f, 0.98f, 0.94f)),
         (18.3f, new Vector3(1.00f, 0.70f, 0.50f)), // sunset
         (19.6f, new Vector3(0.60f, 0.49f, 0.66f)), // dusk: violet, but with enough green left that grass keeps its hue
-        (21.0f, new Vector3(0.37f, 0.42f, 0.63f)),
-        (24f, new Vector3(0.36f, 0.42f, 0.64f)),
+        (21.0f, new Vector3(0.40f, 0.45f, 0.67f)),
+        (24f, new Vector3(0.39f, 0.45f, 0.68f)),
     ];
 
 
@@ -189,6 +195,19 @@ internal sealed class Atmosphere
         {
             (Vector2 p, float glow) = this.Firefly(i, player);
             lights.Add(new PointLight(p, 34f, new ColorRgba(214, 240, 120), 0.55f * glow * fade));
+        }
+    }
+
+    /// <summary>
+    /// Adds the player's lantern at night: a small warm light at <paramref name="player"/> that keeps the hero and the
+    /// ground at their feet readable, fading in with <see cref="Night"/>. Cosmetic only.
+    /// </summary>
+    public void CollectPlayerLantern(List<PointLight> lights, Vector2 player)
+    {
+        ArgumentNullException.ThrowIfNull(lights);
+        if (this.Night > 0.05f)
+        {
+            lights.Add(new PointLight(player + s_lanternOffset, LanternRadius, s_lantern, LanternIntensity * this.Night));
         }
     }
 

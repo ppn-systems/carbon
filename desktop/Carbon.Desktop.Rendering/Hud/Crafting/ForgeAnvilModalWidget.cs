@@ -34,6 +34,9 @@ namespace Carbon.Desktop.Rendering.Hud.Crafting;
 /// </summary>
 internal sealed class ForgeAnvilModalWidget
 {
+    /// <summary>Smallest scale a protection button label shrinks to before it is cut.</summary>
+    private const float MinLabelScale = 0.72f;
+
     private readonly List<ushort> _eligibleScratch = new(24);
     private readonly CachedLabel<(string Name, byte Level)>[] _gearRowLabels = CachedLabel<(string Name, byte Level)>.Rows(ForgeAnvilLayout.MaxVisibleGearRows);
     private readonly CachedLabel<(string Name, byte Level)> _targetTitle = new();
@@ -577,14 +580,14 @@ internal sealed class ForgeAnvilModalWidget
             string risk = GameText.Get(step.DestroyPermille > 0 ? "forge.risk.break"
                 : step.DowngradePermille > 0 ? "forge.risk.drop"
                 : "forge.risk.safe");
-            spriteBatch.DrawOutlinedString(
+            DrawWrapped(
+                spriteBatch,
                 font,
-                NineSliceUiSkin.TruncateToWidth(font, risk, 216f, 1f),
+                risk,
                 new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 140f),
+                ForgeAnvilLayout.InfoWidth,
                 step.DestroyPermille > 0 ? ForgeOutcomeStyle.Destroy : (step.DowngradePermille > 0 ? ForgeOutcomeStyle.Downgrade : ForgeOutcomeStyle.Success),
-                black,
-                1,
-                1f);
+                black);
 
             spriteBatch.DrawOutlinedString(font, GameText.Get("forge.materials"), new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.MaterialRowY - 22f), UiPalette.TextWarm, black, 1, 1f);
             ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
@@ -641,15 +644,52 @@ internal sealed class ForgeAnvilModalWidget
                     : GameText.Format("forge.scroll.choice", new TextArg("count", CountItemInSpan(slots, table.Protections[i].ItemId)));
                 bool usable = i < 0 || (table.Protections[i].AppliesTo(step) && CountItemInSpan(slots, table.Protections[i].ItemId) > 0);
                 RectangleF textRect = i < 0 ? btn : new RectangleF(btn.X + 16f, btn.Y, btn.Width - 16f, btn.Height);
+
+                // A label wider than its button (Vietnamese "Không dùng cuộn") shrinks down to MinLabelScale before it is cut.
+                float scale = LabelScale(font.MeasureString(label, TextLayoutOptions.Default, 1f).Width, textRect.Width - 8f);
                 NineSliceUiSkin.DrawCenteredText(
                     spriteBatch,
                     font,
-                    NineSliceUiSkin.TruncateToWidth(font, label, textRect.Width - 8f, 1f),
+                    NineSliceUiSkin.TruncateToWidth(font, label, textRect.Width - 8f, scale),
                     in textRect,
                     usable ? UiPalette.TextPrimary : UiPalette.TextMuted,
                     black,
-                    1f);
+                    scale);
             }
+        }
+    }
+
+    /// <summary>Gets the scale a protection button label is drawn at: 1, or smaller (not under <see cref="MinLabelScale"/>) so it fits <paramref name="available"/>.</summary>
+    internal static float LabelScale(float labelWidth, float available) =>
+        labelWidth > 0f ? Math.Clamp(available / labelWidth, MinLabelScale, 1f) : 1f;
+
+    /// <summary>Gets where <paramref name="text"/> breaks onto a second line: the last space whose prefix fits <paramref name="width"/>, or the whole length when it fits or no space does.</summary>
+    internal static int WrapPoint(BitmapFont font, string text, float width)
+    {
+        if (font.MeasureString(text, TextLayoutOptions.Default, 1f).Width <= width)
+        {
+            return text.Length;
+        }
+
+        for (int i = text.LastIndexOf(' '); i > 0; i = text.LastIndexOf(' ', i - 1))
+        {
+            if (font.MeasureString(text.AsSpan(0, i), TextLayoutOptions.Default, 1f).Width <= width)
+            {
+                return i;
+            }
+        }
+
+        return text.Length;
+    }
+
+    /// <summary>Draws <paramref name="text"/> on one line, or two at <see cref="WrapPoint"/>; slices spans, so a steady frame does not allocate.</summary>
+    private static void DrawWrapped(SpriteBatch spriteBatch, BitmapFont font, string text, Vector2 position, float width, ColorRgba color, ColorRgba outline)
+    {
+        int split = WrapPoint(font, text, width);
+        spriteBatch.DrawOutlinedString(font, text.AsSpan(0, split), position, color, outline, 1, 1f);
+        if (split < text.Length)
+        {
+            spriteBatch.DrawOutlinedString(font, text.AsSpan(split + 1), position + new Vector2(0f, MathF.Ceiling(font.LineHeight)), color, outline, 1, 1f);
         }
     }
 

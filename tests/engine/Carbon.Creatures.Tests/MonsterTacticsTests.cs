@@ -29,9 +29,21 @@ using Xunit.Abstractions;
 namespace Carbon.Creatures.Tests;
 
 /// <summary>
+/// Runs alone: the 500-monster case measures wall-clock time per tick, and other tests running at the same time
+/// starve it on small CI runners.
+/// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class MonsterTacticsTimingGroup
+{
+    /// <summary>The collection name.</summary>
+    public const string Name = "Monster tactics (wall-clock tick budget)";
+}
+
+/// <summary>
 /// Deterministic tick-stepping scenarios for the data-driven monster tactics (docs/monster-ai.md): kiting, surround,
 /// pathing, leash / give-up, flee, pack assist, threat switching, night aggression, telegraphs, allocations and CPU.
 /// </summary>
+[Collection(MonsterTacticsTimingGroup.Name)]
 public sealed class MonsterTacticsTests(ITestOutputHelper output)
 {
     private const float Tile = 32f;

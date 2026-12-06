@@ -217,6 +217,21 @@ public sealed class CharacterSelectSceneTests : IDisposable
     }
 
     [Fact]
+    public void Layout_At1280x720_PinsThePanelAndTheEdgesOfEverySlot()
+    {
+        // Characterization of the geometry the scene laid out inline (before CharacterSelectLayout).
+        this.LoadRoster(s_ayla, s_bram);
+
+        _scene.PanelBounds.Should().Be(new Carbon.Graphics.Batching.Common.RectangleF(180f, 80f, 920f, 580f));
+        this.Click(new Vector2(203f, 233f));
+        _scene.SelectedIndex.Should().Be(1, "the second slot starts at 202, 232");
+        this.Click(new Vector2(471f, 223f));
+        _scene.SelectedIndex.Should().Be(0, "the first slot ends at 472, 224");
+        this.Click(new Vector2(471f, 231f));
+        _scene.SelectedIndex.Should().Be(0, "the gap between slots selects nothing");
+    }
+
+    [Fact]
     public void ClickHeroSlot_SelectsIt()
     {
         this.LoadRoster(s_ayla, s_bram);

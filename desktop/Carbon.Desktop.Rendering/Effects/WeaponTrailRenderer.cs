@@ -164,13 +164,13 @@ public static class WeaponTrailRenderer
             rig.EvaluatePose(clip, "idle", t, isNormalized: true, bones);
             if (weapon is null)
             {
-                Vector2 hand = VectorRigRenderer.ComputeHand(rig, foot, dir8, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront]);
+                Vector2 hand = EquippedItemPose.Hand(rig, foot, dir8, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront]);
                 inner[i] = hand;
                 outer[i] = hand;
             }
             else
             {
-                HeldItemPose held = VectorRigRenderer.ComputeHeldItemPose(rig, weapon, foot, dir8, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in at, 0f);
+                HeldItemPose held = EquippedItemPose.Compute(rig, weapon, foot, dir8, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in at, 0f);
                 outer[i] = held.ToWorld(weapon.TipPoint);
                 inner[i] = held.ToWorld(Vector2.Lerp(weapon.GripPoint, weapon.TipPoint, InnerShare));
             }
