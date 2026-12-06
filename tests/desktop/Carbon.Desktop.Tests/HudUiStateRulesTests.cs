@@ -175,6 +175,15 @@ public sealed class HudUiStateRulesTests : IDisposable
         _hud.CurrentSettingsPage.Should().Be(expectedPage);
     }
 
+    [Fact]
+    public void CaptureModalOpener_Build_OpensTheBuildPaletteOnly()
+    {
+        CaptureModalOpener.Open(_hud, _world, "build");
+
+        _state.BuildPalette.IsOpen.Should().BeTrue("the build palette capture needs the palette docked");
+        _state.ShowSettingsModal.Should().BeFalse();
+    }
+
     [Theory]
     [InlineData("player")]
     [InlineData("forge")]
