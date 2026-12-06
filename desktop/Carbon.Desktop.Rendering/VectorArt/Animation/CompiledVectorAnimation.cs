@@ -8,8 +8,9 @@ namespace Carbon.Desktop.Rendering.VectorArt.Animation;
 public sealed class CompiledVectorAnimation
 {
     /// <summary>Initializes a compiled animation track.</summary>
-    public CompiledVectorAnimation(float duration, bool loop, CompiledKeyframe[] keyframes, AttackPhaseMarks? phaseMarks = null, float? blendInSeconds = null)
+    public CompiledVectorAnimation(float duration, bool loop, CompiledKeyframe[] keyframes, AttackPhaseMarks? phaseMarks = null, float? blendInSeconds = null, float strideLength = 0f)
     {
+        this.StrideLength = MathF.Max(0f, strideLength);
         this.BlendInSeconds = MathF.Max(0f, blendInSeconds ?? (loop ? DefaultLoopBlendInSeconds : DefaultOneShotBlendInSeconds));
         this.Duration = MathF.Max(0.05f, duration);
         this.Loop = loop;
@@ -25,6 +26,9 @@ public sealed class CompiledVectorAnimation
 
     /// <summary>Seconds over which the previous clip's pose fades out when this clip starts (<c>blendIn</c>, ADR-062).</summary>
     public float BlendInSeconds { get; }
+
+    /// <summary>World units the actor travels per loop of this locomotion clip (<c>strideLength</c>; 0 = not set).</summary>
+    public float StrideLength { get; }
 
     /// <summary>Normalized clip times at which each server attack phase ends (attack clips only).</summary>
     public AttackPhaseMarks PhaseMarks { get; }

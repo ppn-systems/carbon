@@ -35,6 +35,7 @@ namespace Carbon.Desktop.Rendering.World;
 internal sealed class WorldActorRenderer(IVectorArtStore? art)
 {
     private const string DownedClip = "downed";
+    private const string WalkClip = "walk";
     private const ulong LocalActorTrackKey = ulong.MaxValue;
 
     private readonly SlowTrail _slowTrail = new();
@@ -155,6 +156,14 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             suppressArmJump,
             _jumpDust);
 
+        float runLean = 0f;
+        if (hasRig && rig is not null && !isNorm && clip == WalkClip)
+        {
+            // Stride-synced: the walk advances with distance moved, so slows, wading and sprint change the cadence.
+            LocomotionSample stride = _animStates.Locomote(LocalActorTrackKey, rig, velocity, animTime);
+            (clip, eval, runLean) = (stride.Clip, stride.Time, stride.RunLean);
+        }
+
         if (art is not null && hasRig && rig is not null)
         {
             Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -203,7 +212,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 art,
                 overlayTime: animTime,
                 jumpPose: jumpPose,
-                layers: _animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime));
+                layers: _animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime) with { RunLean = runLean });
             if (!downed && restClip is null)
             {
                 WeaponTrailRenderer.Draw(batch, rig, equipped, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
@@ -300,7 +309,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             CharacterPalette palette = CharacterPalette.Default;
             RigOverlay overlays = RigOverlay.None;
             VisualEquipmentLoadout remoteLoadout = default;
-            string clip = moving ? "walk" : "idle";
+            string clip = moving ? WalkClip : "idle";
             ActionState remoteAction = default;
             bool norm = false;
             float eval = animTime + (remote.NetworkId % 7 * 0.13f);
@@ -405,6 +414,13 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 }
             }
 
+            float remoteRunLean = 0f;
+            if (rig is not null && !norm && clip == WalkClip)
+            {
+                LocomotionSample stride = _animStates.Locomote(remote.NetworkId, rig, remote.Velocity, animTime);
+                (clip, eval, remoteRunLean) = (stride.Clip, stride.Time, stride.RunLean);
+            }
+
             float heightOverride = remote.Kind == EntityKind.Monster && rig is not null
                 ? ActorClipResolver.ResolveMonsterRankHeight(rig, remote.Rank)
                 : 0f;
@@ -458,7 +474,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     jumpPose: jumpPose,
                     opacity: spawnOpacity,
                     extraStretch: hurtSquash,
-                    layers: _animStates.Update(remote.NetworkId, rig, clip, eval, norm, animTime));
+                    layers: _animStates.Update(remote.NetworkId, rig, clip, eval, norm, animTime) with { RunLean = remoteRunLean });
                 if (remoteAction.IsActive)
                 {
                     WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);

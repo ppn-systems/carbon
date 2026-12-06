@@ -28,6 +28,9 @@ public sealed class AnimationLayeringTests
         return new CompiledVectorAnimation(1f, loop, [new CompiledKeyframe(0f, pose), new CompiledKeyframe(1f, pose)], blendInSeconds: blendIn);
     }
 
+    internal static CompiledVectorAnimation Walk(float duration, float stride) =>
+        new(duration, true, ConstantClip(0f, true).Keyframes, strideLength: stride);
+
     internal static CompiledVectorRig Rig(params (string Name, CompiledVectorAnimation Clip)[] clips)
     {
         Dictionary<string, CompiledVectorAnimation> map = new(StringComparer.OrdinalIgnoreCase);
@@ -134,5 +137,52 @@ public sealed class AnimationLayeringTests
         tracker.Count.Should().Be(1);
         tracker.Prune(10f);
         tracker.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public void AdvancePhase_Distance_AdvancesByDistanceOverStride()
+    {
+        ActorAnimStateTracker.AdvancePhase(0.1f, 30f, 120f).Should().BeApproximately(0.35f, 1e-5f);
+        ActorAnimStateTracker.AdvancePhase(0.9f, 24f, 120f).Should().BeApproximately(0.1f, 1e-5f, "the phase wraps");
+    }
+
+    [Fact]
+    public void Locomote_ConstantSpeed_PhaseFollowsDistanceNotWallClock()
+    {
+        CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)), ("walk", Walk(0.5f, 100f)));
+        ActorAnimStateTracker slow = new();
+        ActorAnimStateTracker fast = new();
+        LocomotionSample a0 = slow.Locomote(7UL, rig, new Vector2(50f, 0f), 0f);
+        LocomotionSample b0 = fast.Locomote(7UL, rig, new Vector2(100f, 0f), 0f);
+        LocomotionSample a1 = slow.Locomote(7UL, rig, new Vector2(50f, 0f), 0.1f);
+        LocomotionSample b1 = fast.Locomote(7UL, rig, new Vector2(100f, 0f), 0.1f);
+
+        ((a1.Time - a0.Time) / 0.5f).Should().BeApproximately(50f * 0.1f / 100f, 1e-4f, "5 units over a 100-unit stride is 5 % of the loop");
+        ((b1.Time - b0.Time) / 0.5f).Should().BeApproximately(100f * 0.1f / 100f, 1e-4f, "twice the speed steps twice as fast");
+        a1.Clip.Should().Be("walk");
+    }
+
+    [Fact]
+    public void Locomote_FasterThanWalk_PicksRunOrLeansWithoutOne()
+    {
+        CompiledVectorAnimation walk = Walk(0.5f, 100f); // walks at 200 units/s
+        CompiledVectorRig withRun = Rig(("idle", ConstantClip(0f, true)), ("walk", walk), ("run", Walk(0.4f, 180f)));
+        CompiledVectorRig withoutRun = Rig(("idle", ConstantClip(0f, true)), ("walk", walk));
+        ActorAnimStateTracker tracker = new();
+
+        tracker.Locomote(1UL, withRun, new Vector2(200f, 0f), 0f).Clip.Should().Be("walk", "walk speed walks");
+        tracker.Locomote(2UL, withRun, new Vector2(450f, 0f), 0f).Clip.Should().Be("run");
+        LocomotionSample leaning = tracker.Locomote(3UL, withoutRun, new Vector2(450f, 0f), 0f);
+        leaning.Clip.Should().Be("walk");
+        leaning.RunLean.Should().Be(1f, "a rig without a run clip leans instead");
+        tracker.Locomote(4UL, withoutRun, new Vector2(200f, 0f), 0f).RunLean.Should().Be(0f);
+    }
+
+    [Fact]
+    public void StrideOf_ClipWithoutStride_FallsBackToRigHeight()
+    {
+        CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)));
+        ActorAnimStateTracker.StrideOf(ConstantClip(0f, true), rig).Should().Be(34f * ActorAnimStateTracker.FallbackStrideHeights);
+        ActorAnimStateTracker.StrideOf(Walk(0.5f, 90f), rig).Should().Be(90f);
     }
 }

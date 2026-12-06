@@ -882,8 +882,185 @@
         }
       ]
     },
+    "run": {
+      "duration": 0.4,
+      "loop": true,
+      "strideLength": 180,
+      "tracks": [
+        {
+          "t": 0.0,
+          "bones": {
+            "cape": {
+              "rotDeg": 12.8,
+              "dx": -0.96
+            },
+            "body": {
+              "dy": -1.12,
+              "rotDeg": -2.2
+            },
+            "head": {
+              "dy": -1.28,
+              "rotDeg": -1.6
+            },
+            "headgear": {
+              "dy": -1.44,
+              "rotDeg": 0.0
+            },
+            "legLeft": {
+              "rotDeg": -38.4,
+              "dy": -0.64
+            },
+            "legRight": {
+              "rotDeg": 38.4,
+              "dy": 0.32
+            },
+            "armBack": {
+              "rotDeg": 35.2
+            },
+            "armFront": {
+              "rotDeg": -35.2
+            }
+          }
+        },
+        {
+          "t": 0.25,
+          "bones": {
+            "cape": {
+              "rotDeg": 4.8
+            },
+            "body": {
+              "dy": 0.64,
+              "rotDeg": -7.0
+            },
+            "head": {
+              "dy": 0.64,
+              "rotDeg": -4.0
+            },
+            "headgear": {
+              "dy": 0.96,
+              "rotDeg": -4.0
+            },
+            "legLeft": {
+              "rotDeg": 0.0
+            },
+            "legRight": {
+              "rotDeg": 0.0
+            },
+            "armBack": {
+              "rotDeg": 0.0
+            },
+            "armFront": {
+              "rotDeg": 0.0
+            }
+          }
+        },
+        {
+          "t": 0.5,
+          "bones": {
+            "cape": {
+              "rotDeg": 16.0,
+              "dx": -1.28
+            },
+            "body": {
+              "dy": -1.12,
+              "rotDeg": -11.8
+            },
+            "head": {
+              "dy": -1.28,
+              "rotDeg": -6.4
+            },
+            "headgear": {
+              "dy": -1.44,
+              "rotDeg": -8.0
+            },
+            "legLeft": {
+              "rotDeg": 38.4,
+              "dy": 0.32
+            },
+            "legRight": {
+              "rotDeg": -38.4,
+              "dy": -0.64
+            },
+            "armBack": {
+              "rotDeg": -35.2
+            },
+            "armFront": {
+              "rotDeg": 35.2
+            }
+          }
+        },
+        {
+          "t": 0.75,
+          "bones": {
+            "cape": {
+              "rotDeg": 4.8
+            },
+            "body": {
+              "dy": 0.64,
+              "rotDeg": -7.0
+            },
+            "head": {
+              "dy": 0.64,
+              "rotDeg": -4.0
+            },
+            "headgear": {
+              "dy": 0.96,
+              "rotDeg": -4.0
+            },
+            "legLeft": {
+              "rotDeg": 0.0
+            },
+            "legRight": {
+              "rotDeg": 0.0
+            },
+            "armBack": {
+              "rotDeg": 0.0
+            },
+            "armFront": {
+              "rotDeg": 0.0
+            }
+          }
+        },
+        {
+          "t": 1.0,
+          "bones": {
+            "cape": {
+              "rotDeg": 12.8,
+              "dx": -0.96
+            },
+            "body": {
+              "dy": -1.12,
+              "rotDeg": -2.2
+            },
+            "head": {
+              "dy": -1.28,
+              "rotDeg": -1.6
+            },
+            "headgear": {
+              "dy": -1.44,
+              "rotDeg": 0.0
+            },
+            "legLeft": {
+              "rotDeg": -38.4,
+              "dy": -0.64
+            },
+            "legRight": {
+              "rotDeg": 38.4,
+              "dy": 0.32
+            },
+            "armBack": {
+              "rotDeg": 35.2
+            },
+            "armFront": {
+              "rotDeg": -35.2
+            }
+          }
+        }
+      ]
+    },
     "walk": {
       "duration": 0.48,
+      "strideLength": 120,
       "loop": true,
       "tracks": [
         {

@@ -10,5 +10,6 @@ internal sealed class CvgAnimDto
     public bool Loop { get; set; } = true;
     public CvgPhaseMarksDto? PhaseMarks { get; set; }
     public float? BlendIn { get; set; }
+    public float StrideLength { get; set; }
     public List<CvgKeyframeDto> Tracks { get; set; } = [];
 }

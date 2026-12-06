@@ -512,6 +512,7 @@
     },
     "walk": {
       "duration": 0.54,
+      "strideLength": 75,
       "loop": true,
       "tracks": [
         { "t": 0.0, "bones": { "legLeft": { "rotDeg": -22.0 }, "legRight": { "rotDeg": 22.0 }, "body": { "dy": -0.6 }, "armBack": { "rotDeg": 16.0 } } },

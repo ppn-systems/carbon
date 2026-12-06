@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 
@@ -9,7 +10,8 @@ namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
 /// Client-only per-actor animation state (ADR-062): remembers each actor's last clip so a clip switch cross-fades from the
-/// previous pose over the new clip's <see cref="CompiledVectorAnimation.BlendInSeconds"/>. State lives in a dictionary of
+/// previous pose over the new clip's <see cref="CompiledVectorAnimation.BlendInSeconds"/>, and advances each actor's walk
+/// phase by the distance it moved (<see cref="Locomote"/>), so feet do not slide at any speed. State lives in a dictionary of
 /// structs keyed by network id, so steady-state frames do not allocate; actors not seen for a while are pruned.
 /// </summary>
 internal sealed class ActorAnimStateTracker
@@ -19,6 +21,21 @@ internal sealed class ActorAnimStateTracker
 
     // A normalized clip that jumps back by more than this restarted (the next swing of a combo on the same clip).
     private const float RestartThreshold = 0.5f;
+
+    /// <summary>Stride per walk loop, in rig world heights, for a walk clip without <c>strideLength</c>.</summary>
+    internal const float FallbackStrideHeights = 2.5f;
+
+    /// <summary>Speed, as a multiple of the walk clip's own speed, above which a rig runs.</summary>
+    internal const float RunSpeedRatio = 1.3f;
+
+    // Speed share above RunSpeedRatio over which the procedural lean reaches full strength.
+    private const float RunLeanRamp = 0.4f;
+
+    // Exponential smoothing rate of the speed (per second); remote velocities are estimated and noisy.
+    private const float SpeedSmoothingRate = 12f;
+
+    private const string WalkClip = "walk";
+    private const string RunClip = "run";
 
     private struct ActorAnimState
     {
@@ -32,6 +49,10 @@ internal sealed class ActorAnimStateTracker
         public float SwitchTime;
         public float BlendSeconds;
         public float LastSeen;
+        public bool HasLocomotion;
+        public float Phase;
+        public float SmoothedSpeed;
+        public float LocomotionTime;
     }
 
     private readonly Dictionary<ulong, ActorAnimState> _states = new(64);
@@ -57,7 +78,12 @@ internal sealed class ActorAnimStateTracker
         ref ActorAnimState state = ref CollectionsMarshal.GetValueRefOrAddDefault(_states, actorKey, out bool existed);
         if (!existed || !ReferenceEquals(state.Rig, rig))
         {
-            state = new ActorAnimState { Rig = rig, Clip = clip, Time = time, IsNormalized = isNormalized, LastSeen = animTime };
+            state.Rig = rig;
+            state.Clip = clip;
+            state.Time = time;
+            state.IsNormalized = isNormalized;
+            state.FromClip = null;
+            state.LastSeen = animTime;
             return default;
         }
 
@@ -90,6 +116,73 @@ internal sealed class ActorAnimStateTracker
             FromWeight = weight,
         };
     }
+
+    /// <summary>
+    /// Advances <paramref name="actorKey"/>'s stride phase by the distance it moved since its last sample and picks
+    /// <c>run</c> over <c>walk</c> when it moves faster than <see cref="RunSpeedRatio"/> times the walk clip's speed.
+    /// </summary>
+    /// <param name="actorKey">Network id (or a reserved key for the local player).</param>
+    /// <param name="rig">Actor rig.</param>
+    /// <param name="velocity">Actor velocity in world units per second.</param>
+    /// <param name="animTime">Render clock in seconds.</param>
+    /// <returns>The locomotion clip and its time.</returns>
+    public LocomotionSample Locomote(ulong actorKey, CompiledVectorRig rig, Vector2 velocity, float animTime)
+    {
+        ArgumentNullException.ThrowIfNull(rig);
+        if (!rig.TryGetAnimation(WalkClip, out CompiledVectorAnimation? walk))
+        {
+            return new LocomotionSample(WalkClip, animTime, 0f);
+        }
+
+        float speed = velocity.Length();
+        ref ActorAnimState state = ref CollectionsMarshal.GetValueRefOrAddDefault(_states, actorKey, out _);
+        if (!state.HasLocomotion)
+        {
+            state.HasLocomotion = true;
+            state.Phase = actorKey % 7 * 0.13f % 1f; // neighbours do not step in lockstep
+            state.SmoothedSpeed = speed;
+            state.LocomotionTime = animTime;
+        }
+
+        float dt = Math.Clamp(animTime - state.LocomotionTime, 0f, 0.1f);
+        state.LocomotionTime = animTime;
+        state.LastSeen = animTime;
+        state.SmoothedSpeed += (speed - state.SmoothedSpeed) * MathF.Min(1f, dt * SpeedSmoothingRate);
+
+        float walkSpeed = StrideOf(walk, rig) / walk.Duration;
+        bool fast = state.SmoothedSpeed > walkSpeed * RunSpeedRatio;
+        CompiledVectorAnimation clip = walk;
+        string clipName = WalkClip;
+        if (fast && rig.TryGetAnimation(RunClip, out CompiledVectorAnimation? run))
+        {
+            clip = run;
+            clipName = RunClip;
+        }
+
+        state.Phase = AdvancePhase(state.Phase, state.SmoothedSpeed * dt, StrideOf(clip, rig));
+        float lean = fast && clip == walk
+            ? Math.Clamp(((state.SmoothedSpeed / walkSpeed) - RunSpeedRatio) / RunLeanRamp, 0f, 1f)
+            : 0f;
+        return new LocomotionSample(clipName, state.Phase * clip.Duration, lean);
+    }
+
+    /// <summary>Advances a stride phase <c>[0..1)</c> by <paramref name="distance"/> over <paramref name="stride"/>.</summary>
+    /// <param name="phase">Current phase.</param>
+    /// <param name="distance">World units moved.</param>
+    /// <param name="stride">World units per loop.</param>
+    /// <returns>The new phase.</returns>
+    internal static float AdvancePhase(float phase, float distance, float stride)
+    {
+        float next = phase + (distance / MathF.Max(1f, stride));
+        return next - MathF.Floor(next);
+    }
+
+    /// <summary>Gets the clip's stride, or <see cref="FallbackStrideHeights"/> rig heights when the clip sets none.</summary>
+    /// <param name="clip">Locomotion clip.</param>
+    /// <param name="rig">Rig.</param>
+    /// <returns>World units per loop.</returns>
+    internal static float StrideOf(CompiledVectorAnimation clip, CompiledVectorRig rig) =>
+        clip.StrideLength > 0f ? clip.StrideLength : rig.WorldHeight * FallbackStrideHeights;
 
     /// <summary>Drops actors not drawn for <see cref="StaleTimeoutSeconds"/> (left the area of interest).</summary>
     /// <param name="animTime">Render clock in seconds.</param>

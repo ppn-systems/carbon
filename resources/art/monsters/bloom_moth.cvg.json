@@ -1213,6 +1213,7 @@
     },
     "walk": {
       "duration": 0.4,
+      "strideLength": 58,
       "loop": true,
       "tracks": [
         {

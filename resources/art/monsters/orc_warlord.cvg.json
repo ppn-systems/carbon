@@ -856,6 +856,7 @@
     },
     "walk": {
       "duration": 0.58,
+      "strideLength": 74,
       "loop": true,
       "tracks": [
         {
