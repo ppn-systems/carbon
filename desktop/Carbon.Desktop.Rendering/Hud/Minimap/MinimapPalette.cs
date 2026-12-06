@@ -5,7 +5,11 @@ using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Props;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.Hud.Minimap;
 
@@ -72,17 +76,81 @@ internal static class MinimapPalette
     /// <summary>
     /// Bakes one chunk's <c>Chunk2D.Size x Chunk2D.Size</c> RGBA pixels and optional tile biome IDs cleanly in one pass.
     /// </summary>
-    internal static void BakeChunk(Chunk2D chunk, IVectorArtStore? art, Span<byte> pixelDest, Span<byte> biomeDest = default)
+    /// <summary>Roof colour of a roofed building tile on the map.</summary>
+    internal static readonly ColorRgba Roof = new(150, 86, 64, 255);
+
+    /// <summary>Colour of an unroofed wall or fence tile on the map.</summary>
+    internal static readonly ColorRgba Wall = new(92, 74, 62, 255);
+
+    /// <summary>Colour of a floor or street tile on the map.</summary>
+    internal static readonly ColorRgba Paving = new(178, 172, 158, 255);
+
+    /// <summary>Land tiles touching water are darkened by this factor (a shoreline).</summary>
+    internal const float ShoreShade = 0.78f;
+
+    /// <summary>Tiles under a full-grown tree canopy are darkened by this factor.</summary>
+    internal const float CanopyShade = 0.84f;
+
+    /// <summary>
+    /// Bakes one chunk to RGBA pixels: the biome colour with height shading (cliff contours also across chunk edges when
+    /// the neighbouring chunk is loaded in <paramref name="world"/>), a dark shoreline on land touching water, a light rim
+    /// on water touching land, darker tree canopies, and buildings (roofs, walls, floors and streets) from
+    /// <paramref name="world"/>'s building grid. Allocation-free.
+    /// </summary>
+    internal static void BakeChunk(Chunk2D chunk, ChunkWorld2D? world, IVectorArtStore? art, Span<byte> pixelDest, Span<byte> biomeDest = default)
     {
+        Chunk2D? north = null;
+        Chunk2D? south = null;
+        Chunk2D? west = null;
+        Chunk2D? east = null;
+        if (world is not null)
+        {
+            _ = world.TryGetChunk(chunk.ChunkX, chunk.ChunkY - 1, out north);
+            _ = world.TryGetChunk(chunk.ChunkX, chunk.ChunkY + 1, out south);
+            _ = world.TryGetChunk(chunk.ChunkX - 1, chunk.ChunkY, out west);
+            _ = world.TryGetChunk(chunk.ChunkX + 1, chunk.ChunkY, out east);
+        }
+
+        Span<bool> canopy = stackalloc bool[Chunk2D.Size * Chunk2D.Size];
+        foreach (MapProp prop in chunk.Props)
+        {
+            if (MapProp.IsTree(prop.Type) && prop.HasCanopy && (uint)prop.LocalTileX < Chunk2D.Size && (uint)prop.LocalTileY < Chunk2D.Size)
+            {
+                canopy[(prop.LocalTileY * Chunk2D.Size) + prop.LocalTileX] = true;
+            }
+        }
+
+        int baseX = chunk.ChunkX * Chunk2D.Size;
+        int baseY = chunk.ChunkY * Chunk2D.Size;
         for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
             for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
                 ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
-                byte north = ly > 0 ? chunk.GetTile(lx, ly - 1).HeightLevel : tile.HeightLevel;
-                byte west = lx > 0 ? chunk.GetTile(lx - 1, ly).HeightLevel : tile.HeightLevel;
-                ColorRgba c = GetTileColor(in tile, north, art, west);
+                MapTile n = Neighbour(chunk, north, south, west, east, lx, ly - 1);
+                MapTile s = Neighbour(chunk, north, south, west, east, lx, ly + 1);
+                MapTile w = Neighbour(chunk, north, south, west, east, lx - 1, ly);
+                MapTile e = Neighbour(chunk, north, south, west, east, lx + 1, ly);
                 int idx = (ly * Chunk2D.Size) + lx;
+                ColorRgba c = GetTileColor(in tile, n.HeightLevel, art, w.HeightLevel);
+                bool water = WaterWading.IsWater(tile.Biome);
+                bool touchesOther = WaterWading.IsWater(n.Biome) != water || WaterWading.IsWater(s.Biome) != water ||
+                    WaterWading.IsWater(w.Biome) != water || WaterWading.IsWater(e.Biome) != water;
+                if (touchesOther)
+                {
+                    c = water ? Lerp(c, new ColorRgba(255, 255, 255, 255), 0.22f) : Scale(c, ShoreShade);
+                }
+                else if (canopy[idx])
+                {
+                    c = Scale(c, CanopyShade);
+                }
+
+                if (world is not null && world.Buildings.TryGetStructure(baseX + lx, baseY + ly, out StructureTile structure) &&
+                    structure.IsOccupied && !structure.IsDestroyed)
+                {
+                    c = world.Buildings.IsRoofedAt(baseX + lx, baseY + ly) ? Roof : structure.IsSolid ? Wall : Paving;
+                }
+
                 if (!biomeDest.IsEmpty)
                 {
                     biomeDest[idx] = (byte)tile.Biome;
@@ -96,6 +164,40 @@ internal static class MinimapPalette
             }
         }
     }
+
+    // The tile at a local coordinate one step outside the chunk comes from the loaded neighbour, else the edge tile itself.
+    private static MapTile Neighbour(Chunk2D chunk, Chunk2D? north, Chunk2D? south, Chunk2D? west, Chunk2D? east, int lx, int ly)
+    {
+        const int Last = Chunk2D.Size - 1;
+        if (ly < 0)
+        {
+            return north is null ? chunk.GetTile(lx, 0) : north.GetTile(lx, Last);
+        }
+
+        if (ly > Last)
+        {
+            return south is null ? chunk.GetTile(lx, Last) : south.GetTile(lx, 0);
+        }
+
+        if (lx < 0)
+        {
+            return west is null ? chunk.GetTile(0, ly) : west.GetTile(Last, ly);
+        }
+
+        if (lx > Last)
+        {
+            return east is null ? chunk.GetTile(Last, ly) : east.GetTile(0, ly);
+        }
+
+        return chunk.GetTile(lx, ly);
+    }
+
+    private static ColorRgba Lerp(ColorRgba a, ColorRgba b, float t) =>
+        new(
+            (byte)(a.R + ((b.R - a.R) * t)),
+            (byte)(a.G + ((b.G - a.G) * t)),
+            (byte)(a.B + ((b.B - a.B) * t)),
+            255);
 
     private static ColorRgba Scale(ColorRgba color, float factor) =>
         new(

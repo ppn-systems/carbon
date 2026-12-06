@@ -95,7 +95,7 @@ internal sealed class MinimapTerrainCache
                     continue; // not streamed yet: the slot keeps whatever it had and the map shows its background there
                 }
 
-                this.Bake(chunk, art);
+                MinimapPalette.BakeChunk(chunk, world, art, _pixels);
                 sink.UploadChunk(cx & (RingSize - 1), cy & (RingSize - 1), _pixels);
                 _slotKeys[slot] = key;
                 _slotDirty[slot] = false;
@@ -108,7 +108,4 @@ internal sealed class MinimapTerrainCache
     }
 
     private static int SlotIndex(int chunkX, int chunkY) => ((chunkY & (RingSize - 1)) * RingSize) + (chunkX & (RingSize - 1));
-
-    private void Bake(Chunk2D chunk, IVectorArtStore? art) =>
-        MinimapPalette.BakeChunk(chunk, art, _pixels);
 }

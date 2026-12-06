@@ -196,12 +196,12 @@ public sealed class ExploredMapArchive
                 {
                     byte[] pixels = new byte[ExploredChunkSnapshot.PixelByteCount];
                     byte[] biomes = new byte[ExploredChunkSnapshot.BiomeByteCount];
-                    MinimapPalette.BakeChunk(chunk, art, pixels, biomes);
+                    MinimapPalette.BakeChunk(chunk, world, art, pixels, biomes);
                     _chunks[key] = new ExploredChunkSnapshot(cx, cy, pixels, biomes);
                 }
                 else
                 {
-                    MinimapPalette.BakeChunk(chunk, art, existing.RgbaPixels, existing.Biomes);
+                    MinimapPalette.BakeChunk(chunk, world, art, existing.RgbaPixels, existing.Biomes);
                     existing.BakeVersion++;
                 }
 
