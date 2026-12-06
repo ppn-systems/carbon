@@ -14,17 +14,20 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 internal static class ActorFeedbackRenderer
 {
+    /// <summary>Peak alpha of an actor's sun shadow at full noon opacity.</summary>
+    private const float SunShadowDarkness = 72f;
+
     /// <summary>
     /// An actor's shadow: a soft contact shadow right under the feet (always, so actors stay grounded at night), plus a
-    /// short sun shadow cast by its body.
+    /// sun shadow as long as its body is tall (<paramref name="bodyHeight"/>, the rig's world height).
     /// </summary>
-    public static void DrawActorShadow(GeometryBatch batch, in SunShadow.State sun, Vector2 footPos, float radius, float jumpHeight = 0f)
+    public static void DrawActorShadow(GeometryBatch batch, in SunShadow.State sun, Vector2 footPos, float radius, float bodyHeight, float jumpHeight = 0f)
     {
         float heightRatio = Math.Clamp(jumpHeight / 26f, 0f, 1.25f);
         float smoothRatio = MathF.Sqrt(Math.Clamp(heightRatio, 0f, 1f));
         float scale = 1f - (0.38f * smoothRatio);
         byte contactAlpha = (byte)MathF.Round(108f * (1f - (0.50f * smoothRatio)));
-        SunShadow.Draw(batch, in sun, footPos, radius * 0.82f * scale, 26f, 54f * (1f - (0.30f * smoothRatio)));
+        SunShadow.Draw(batch, in sun, footPos, radius * 0.82f * scale, bodyHeight, SunShadowDarkness * (1f - (0.30f * smoothRatio)));
         batch.FillRadialGradient(new Vector2(footPos.X, footPos.Y + 1f), radius * 1.32f * scale, new ColorRgba(0, 0, 0, contactAlpha), new ColorRgba(0, 0, 0, 0), 12, 0.55f);
     }
 
