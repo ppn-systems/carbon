@@ -146,6 +146,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Func<int, int, bool> _isPropTileBlocked;
     private readonly Func<int, int, bool> _isPropTileWatched;
     private PropRegrowthRules _propRegrowth;
+    private PropHarvestTable _propHarvest = PropHarvestTable.LoadEmbedded();
     private RaceCatalog _races = RaceCatalog.LoadShippedDefaults();
     private readonly Entity[] _combatHitScratch = new Entity[32];
 
@@ -263,6 +264,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.TileSize,
             this.PropRegrowDelayTicksLocked,
             () => _propRegrowth.Trees,
+            () => _propHarvest,
             this.TickRate,
             _entropy,
             () => _itemRules,
@@ -444,6 +446,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// New race catalog (<c>races.json</c>, ADR-042), or <see langword="null"/> to keep it; connected players' race stat
     /// changes are re-read and their stats recomputed.
     /// </param>
+    /// <param name="propHarvest">New prop harvest table (<c>props.json</c> <c>harvest</c>), or <see langword="null"/> to keep it.</param>
     public void ApplyGameData(
         GameEconomy? economy,
         NeedsConfig needsConfig,
@@ -453,7 +456,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         StaminaConfig? stamina = null,
         WaterRules? water = null,
         PropRegrowthRules? propRegrowth = null,
-        RaceCatalog? races = null)
+        RaceCatalog? races = null,
+        PropHarvestTable? propHarvest = null)
     {
         ArgumentNullException.ThrowIfNull(needsConfig);
         ArgumentNullException.ThrowIfNull(foodCatalog);
@@ -493,6 +497,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             if (propRegrowth is not null)
             {
                 _propRegrowth = propRegrowth;
+            }
+
+            if (propHarvest is not null)
+            {
+                _propHarvest = propHarvest;
             }
         }
     }

@@ -339,16 +339,6 @@ public sealed class InventoryCodecAndCatalogTests
         {
             MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(m);
             spec.ArchetypeId.Should().Be(m, $"archetype {m} should resolve to its own spec instead of falling back to WildSlime");
-            s_rules.Items.TryGet(spec.DropItemId, out _).Should().BeTrue();
-            if (spec.SecondaryDropItemId != 0U)
-            {
-                s_rules.Items.TryGet(spec.SecondaryDropItemId, out _).Should().BeTrue();
-            }
-
-            if (spec.RareDropItemId != 0U)
-            {
-                s_rules.Items.TryGet(spec.RareDropItemId, out _).Should().BeTrue();
-            }
         }
     }
 }

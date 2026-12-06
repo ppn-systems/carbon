@@ -644,7 +644,7 @@
       "archetypeId": 122,
       "displayName": "Shade Panther",
       "visualArchetype": "shade_panther",
-      "lootTableId": "shade_panther",
+      "lootTableId": "blood_monster",
       "radius": 9,
       "stats": { "hp": 190, "damage": 41, "armor": 8, "speed": 176 },
       "aggroRange": 240,

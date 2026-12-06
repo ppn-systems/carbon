@@ -215,14 +215,21 @@
     },
     {
       "id": "blood_monster",
+      "theme": "panther",
       "kind": "monster",
-      "minLevel": 30,
-      "maxLevel": 70,
+      "minLevel": 22,
+      "maxLevel": 58,
       "goldBase": 3,
-      "diamondBasePpm": 15,
+      "diamondBasePpm": 14,
       "rolls": 1,
-      "nothingWeight": 35,
+      "nothingWeight": 28,
       "guaranteed": [
+        {
+          "item": "shade_pelt",
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
         {
           "item": "blood_vial",
           "min": 1,
@@ -232,32 +239,32 @@
       ],
       "entries": [
         {
-          "item": "blood_vial",
+          "item": "shade_pelt",
           "weight": 35,
           "min": 1,
           "max": 2,
           "minLevel": 1
         },
         {
-          "item": "raw_meat",
-          "weight": 25,
+          "item": "panther_claw",
+          "weight": 18,
           "min": 1,
-          "max": 3,
-          "minLevel": 1
+          "max": 2,
+          "minLevel": 25
         },
         {
           "item": "small_health_potion",
-          "weight": 10,
+          "weight": 6,
           "min": 1,
           "max": 1,
           "minLevel": 1
         },
         {
           "item": "rough_gem",
-          "weight": 3,
+          "weight": 2,
           "min": 1,
           "max": 1,
-          "minLevel": 40
+          "minLevel": 35
         }
       ]
     },
@@ -680,64 +687,6 @@
           "weight": 8,
           "min": 1,
           "max": 2,
-          "minLevel": 20
-        }
-      ]
-    },
-    {
-      "id": "rich_ore_vein",
-      "theme": "ore",
-      "kind": "gather",
-      "minLevel": 1,
-      "maxLevel": 100,
-      "goldBase": 0,
-      "diamondBasePpm": 150,
-      "rolls": 1,
-      "eliteExtraRolls": 0,
-      "bossExtraRolls": 0,
-      "nothingWeight": 20,
-      "guaranteed": [
-        {
-          "item": "iron_ore",
-          "min": 2,
-          "max": 4,
-          "minLevel": 1
-        }
-      ],
-      "entries": [
-        {
-          "item": "copper_ore",
-          "weight": 30,
-          "min": 1,
-          "max": 3,
-          "minLevel": 1
-        },
-        {
-          "item": "coal",
-          "weight": 30,
-          "min": 1,
-          "max": 3,
-          "minLevel": 1
-        },
-        {
-          "item": "iron_ore",
-          "weight": 20,
-          "min": 1,
-          "max": 2,
-          "minLevel": 1
-        },
-        {
-          "item": "mana_crystal",
-          "weight": 8,
-          "min": 1,
-          "max": 1,
-          "minLevel": 10
-        },
-        {
-          "item": "rough_gem",
-          "weight": 2,
-          "min": 1,
-          "max": 1,
           "minLevel": 20
         }
       ]
@@ -1687,55 +1636,6 @@
           "min": 1,
           "max": 1,
           "minLevel": 25
-        }
-      ]
-    },
-    {
-      "id": "shade_panther",
-      "theme": "panther",
-      "kind": "monster",
-      "minLevel": 22,
-      "maxLevel": 58,
-      "goldBase": 2,
-      "diamondBasePpm": 14,
-      "rolls": 1,
-      "nothingWeight": 28,
-      "guaranteed": [
-        {
-          "item": "shade_pelt",
-          "min": 1,
-          "max": 2,
-          "minLevel": 1
-        }
-      ],
-      "entries": [
-        {
-          "item": "shade_pelt",
-          "weight": 35,
-          "min": 1,
-          "max": 2,
-          "minLevel": 1
-        },
-        {
-          "item": "panther_claw",
-          "weight": 18,
-          "min": 1,
-          "max": 2,
-          "minLevel": 25
-        },
-        {
-          "item": "small_health_potion",
-          "weight": 6,
-          "min": 1,
-          "max": 1,
-          "minLevel": 1
-        },
-        {
-          "item": "rough_gem",
-          "weight": 2,
-          "min": 1,
-          "max": 1,
-          "minLevel": 35
         }
       ]
     },

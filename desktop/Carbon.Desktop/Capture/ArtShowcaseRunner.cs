@@ -187,7 +187,7 @@ internal static class ArtShowcaseRunner
             {
                 (ushort archId, string atkClip, ActionAnimationKind vfxKind) = s_monsterLineup[i];
                 MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(archId);
-                original[i] = (archId, atkClip, vfxKind, spec.Name, itemRules.GetDisplayName(spec.DropItemId));
+                original[i] = (archId, atkClip, vfxKind, spec.Name, string.Empty);
             }
 
             geom.Begin(ortho);
@@ -580,7 +580,10 @@ internal static class ArtShowcaseRunner
             (_, string atkClip, _, string name, string drop) = lineup[i];
             float cx = BandColumnX(i, columns);
             DrawCentered(sprites, font, name, cx, idleFootY + 12f, white, black, 1.0f);
-            DrawCentered(sprites, font, $"Drop: {drop}", cx, idleFootY + 32f, gold, black, 0.8f);
+            if (drop.Length > 0)
+            {
+                DrawCentered(sprites, font, $"Drop: {drop}", cx, idleFootY + 32f, gold, black, 0.8f);
+            }
             DrawCentered(sprites, font, $"Clip: {atkClip}", cx, attackFootY + 6f, cyan, black, 0.85f);
         }
     }
