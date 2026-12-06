@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Buffers;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
@@ -96,12 +95,8 @@ public sealed partial class AuthoritativeWorld
         }
 
         OpStatus outcomeStatus = OpStatus.Ok;
-        Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
-        ulong[]? recipientRented = null;
-        int recipientCount = 0;
-        Span<(ushort SlotIndex, ItemSlot Slot)> slotStack = stackalloc (ushort, ItemSlot)[StackSlotCap];
-        (ushort SlotIndex, ItemSlot Slot)[]? slotRented = null;
-        int slotCount = 0;
+        PostLockBuffer<ulong> recipientBuffer = new(stackalloc ulong[StackRecipientCap]);
+        PostLockBuffer<(ushort SlotIndex, ItemSlot Slot)> slotBuffer = new(stackalloc (ushort, ItemSlot)[StackSlotCap]);
         uint revision;
         float durability;
         bool isDestroyed = false;
@@ -192,9 +187,9 @@ public sealed partial class AuthoritativeWorld
                 else
                 {
                     this.CollectNearbyConnectionsLocked(tileX, tileY, _aoiRecipientsScratch);
-                    recipientCount = CopyScratch(_aoiRecipientsScratch, recipientStack, out recipientRented);
-                    slotCount = CopyScratch(_mutationSlotScratch, slotStack, out slotRented);
-                    if (!strike.Damaged && recipientCount == 0 && slotCount == 0)
+                    recipientBuffer.CopyFrom(_aoiRecipientsScratch);
+                    slotBuffer.CopyFrom(_mutationSlotScratch);
+                    if (!strike.Damaged && recipientBuffer.Count == 0 && slotBuffer.Count == 0)
                     {
                         return new WorldMutationOutcome(OpStatus.Forbidden, 0);
                     }
@@ -205,20 +200,16 @@ public sealed partial class AuthoritativeWorld
 
             if (dispatchImmediate)
             {
-                if (recipientCount > 0)
+                if (recipientBuffer.Count > 0)
                 {
-                    ReadOnlySpan<ulong> recipients = recipientRented is not null
-                        ? recipientRented.AsSpan(0, recipientCount)
-                        : recipientStack[..recipientCount];
+                    ReadOnlySpan<ulong> recipients = recipientBuffer.Items;
                     IWorldMutationSink mutationSink = _outboundSink;
                     mutationSink.SendPropChanged(recipients, tileX, tileY, durability, isDestroyed, (byte)stage);
                 }
 
-                if (slotCount > 0)
+                if (slotBuffer.Count > 0)
                 {
-                    ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotRented is not null
-                        ? slotRented.AsSpan(0, slotCount)
-                        : slotStack[..slotCount];
+                    ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotBuffer.Items;
                     SendSlotsOutbound(_outboundSink, connectionId, slots);
                 }
             }
@@ -227,15 +218,8 @@ public sealed partial class AuthoritativeWorld
         }
         finally
         {
-            if (recipientRented is not null)
-            {
-                ArrayPool<ulong>.Shared.Return(recipientRented);
-            }
-
-            if (slotRented is not null)
-            {
-                ArrayPool<(ushort SlotIndex, ItemSlot Slot)>.Shared.Return(slotRented);
-            }
+            recipientBuffer.Dispose();
+            slotBuffer.Dispose();
         }
     }
 
@@ -404,9 +388,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
     public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY)
     {
-        Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
-        ulong[]? recipientRented = null;
-        int recipientCount = 0;
+        PostLockBuffer<ulong> recipientBuffer = new(stackalloc ulong[StackRecipientCap]);
         uint revision;
         StructureTile updated;
         bool dispatchImmediate = false;
@@ -442,16 +424,14 @@ public sealed partial class AuthoritativeWorld
                 else
                 {
                     this.CollectNearbyConnectionsLocked(tileX, tileY, _aoiRecipientsScratch);
-                    recipientCount = CopyScratch(_aoiRecipientsScratch, recipientStack, out recipientRented);
-                    dispatchImmediate = recipientCount > 0;
+                    recipientBuffer.CopyFrom(_aoiRecipientsScratch);
+                    dispatchImmediate = recipientBuffer.Count > 0;
                 }
             }
 
             if (dispatchImmediate)
             {
-                ReadOnlySpan<ulong> recipients = recipientRented is not null
-                    ? recipientRented.AsSpan(0, recipientCount)
-                    : recipientStack[..recipientCount];
+                ReadOnlySpan<ulong> recipients = recipientBuffer.Items;
                 IWorldMutationSink mutationSink = _outboundSink;
                 mutationSink.SendStructureChanged(
                     recipients,
@@ -465,10 +445,7 @@ public sealed partial class AuthoritativeWorld
         }
         finally
         {
-            if (recipientRented is not null)
-            {
-                ArrayPool<ulong>.Shared.Return(recipientRented);
-            }
+            recipientBuffer.Dispose();
         }
     }
 

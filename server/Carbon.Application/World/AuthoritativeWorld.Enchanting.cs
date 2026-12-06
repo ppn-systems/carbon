@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Buffers;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -30,17 +29,11 @@ public sealed partial class AuthoritativeWorld
     public WorldMutationOutcome TryEnchantItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex)
     {
         PlayerStatsSnapshot statsSnap = default;
-        Span<CooldownEntry> cooldownStack = stackalloc CooldownEntry[StackCooldownCap];
-        CooldownEntry[]? cooldownRented = null;
-        int cooldownCount = 0;
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
         EnchantAttempt attempt;
         EquipmentLook look = default;
-        Span<ulong> recipientStack = stackalloc ulong[StackRecipientCap];
-        ulong[]? recipientRented = null;
-        int recipientCount = 0;
-        Span<(ushort SlotIndex, ItemSlot Slot)> slotStack = stackalloc (ushort, ItemSlot)[StackSlotCap];
-        (ushort SlotIndex, ItemSlot Slot)[]? slotRented = null;
-        int slotCount = 0;
+        PostLockBuffer<ulong> recipientBuffer = new(stackalloc ulong[StackRecipientCap]);
+        PostLockBuffer<(ushort SlotIndex, ItemSlot Slot)> slotBuffer = new(stackalloc (ushort, ItemSlot)[StackSlotCap]);
         bool walletChanged = false;
         long gold = 0L;
         long diamonds = 0L;
@@ -93,36 +86,30 @@ public sealed partial class AuthoritativeWorld
                 else
                 {
                     statsSnap = _statsSnapshots.Build(state, clearLevelUpPending: false);
-                    cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
+                    this.SnapshotCooldownsLocked(state, ref cooldownBuffer);
                     look = EquipmentLook.Of(state, _itemRules.Enchantments);
                     if (equipmentVisible)
                     {
-                        recipientCount = this.SnapshotNearbyRecipientsLocked(state, recipientStack, out recipientRented);
+                        this.SnapshotNearbyRecipientsLocked(state, ref recipientBuffer);
                     }
 
-                    slotCount = CopyScratch(_mutationSlotScratch, slotStack, out slotRented);
+                    slotBuffer.CopyFrom(_mutationSlotScratch);
                     dispatchImmediate = true;
                 }
             }
 
             if (dispatchImmediate)
             {
-                ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotRented is not null
-                    ? slotRented.AsSpan(0, slotCount)
-                    : slotStack[..slotCount];
+                ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotBuffer.Items;
                 SendSlotsOutbound(_outboundSink, connectionId, slots);
 
-                ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
-                    ? cooldownRented.AsSpan(0, cooldownCount)
-                    : cooldownStack[..cooldownCount];
+                ReadOnlySpan<CooldownEntry> cooldowns = cooldownBuffer.Items;
                 IPlayerStateSink playerSink = _outboundSink;
                 playerSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
 
-                if (recipientCount > 0)
+                if (recipientBuffer.Count > 0)
                 {
-                    ReadOnlySpan<ulong> recipients = recipientRented is not null
-                        ? recipientRented.AsSpan(0, recipientCount)
-                        : recipientStack[..recipientCount];
+                    ReadOnlySpan<ulong> recipients = recipientBuffer.Items;
                     look.SendTo(_outboundSink, recipients);
                 }
 
@@ -137,20 +124,9 @@ public sealed partial class AuthoritativeWorld
         }
         finally
         {
-            if (cooldownRented is not null)
-            {
-                ArrayPool<CooldownEntry>.Shared.Return(cooldownRented);
-            }
-
-            if (recipientRented is not null)
-            {
-                ArrayPool<ulong>.Shared.Return(recipientRented);
-            }
-
-            if (slotRented is not null)
-            {
-                ArrayPool<(ushort SlotIndex, ItemSlot Slot)>.Shared.Return(slotRented);
-            }
+            cooldownBuffer.Dispose();
+            recipientBuffer.Dispose();
+            slotBuffer.Dispose();
         }
     }
 }

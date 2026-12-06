@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
@@ -909,9 +907,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         int requested = Math.Clamp((int)amount, 1, 10);
         PlayerStatsSnapshot immediateSync = default;
-        Span<CooldownEntry> cooldownStack = stackalloc CooldownEntry[StackCooldownCap];
-        CooldownEntry[]? cooldownRented = null;
-        int cooldownCount = 0;
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
         bool dispatchImmediate = false;
 
         try
@@ -936,18 +932,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     return allocStatus;
                 }
 
-                this.QueueStatsSyncLocked(state, ref immediateSync, cooldownStack, ref cooldownRented, ref cooldownCount, ref dispatchImmediate);
+                this.QueueStatsSyncLocked(state, ref immediateSync, ref cooldownBuffer, ref dispatchImmediate);
             }
 
-            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownStack, cooldownRented, cooldownCount);
+            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownBuffer.Items);
             return OpStatus.Ok;
         }
         finally
         {
-            if (cooldownRented is not null)
-            {
-                ArrayPool<CooldownEntry>.Shared.Return(cooldownRented);
-            }
+            cooldownBuffer.Dispose();
         }
     }
 
@@ -962,9 +955,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         PlayerStatsSnapshot immediateSync = default;
-        Span<CooldownEntry> cooldownStack = stackalloc CooldownEntry[StackCooldownCap];
-        CooldownEntry[]? cooldownRented = null;
-        int cooldownCount = 0;
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
         bool dispatchImmediate = false;
 
         try
@@ -984,18 +975,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     return equipStatus;
                 }
 
-                this.QueueStatsSyncLocked(state, ref immediateSync, cooldownStack, ref cooldownRented, ref cooldownCount, ref dispatchImmediate);
+                this.QueueStatsSyncLocked(state, ref immediateSync, ref cooldownBuffer, ref dispatchImmediate);
             }
 
-            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownStack, cooldownRented, cooldownCount);
+            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownBuffer.Items);
             return OpStatus.Ok;
         }
         finally
         {
-            if (cooldownRented is not null)
-            {
-                ArrayPool<CooldownEntry>.Shared.Return(cooldownRented);
-            }
+            cooldownBuffer.Dispose();
         }
     }
 
@@ -1147,32 +1135,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             look.ArmorFx));
     }
 
-    private int SnapshotCooldownsLocked(PlayerState state, Span<CooldownEntry> stackBuffer, out CooldownEntry[]? rented)
+    private void SnapshotCooldownsLocked(PlayerState state, ref PostLockBuffer<CooldownEntry> buffer)
     {
         _immediateCooldownScratch.Clear();
         _statsSnapshots.CollectCooldowns(state, _immediateCooldownScratch);
-        return CopyScratch(_immediateCooldownScratch, stackBuffer, out rented);
-    }
-
-    private static int CopyScratch<T>(List<T> source, Span<T> stackBuffer, out T[]? rented)
-    {
-        int count = source.Count;
-        if (count == 0)
-        {
-            rented = null;
-            return 0;
-        }
-
-        if (count <= stackBuffer.Length)
-        {
-            CollectionsMarshal.AsSpan(source).CopyTo(stackBuffer);
-            rented = null;
-            return count;
-        }
-
-        rented = ArrayPool<T>.Shared.Rent(count);
-        CollectionsMarshal.AsSpan(source).CopyTo(rented);
-        return count;
+        buffer.CopyFrom(_immediateCooldownScratch);
     }
 
     private void EnqueueStatsSyncLocked(PlayerState state, bool leveledUp)
@@ -1332,9 +1299,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private void QueueStatsSyncLocked(
         PlayerState state,
         ref PlayerStatsSnapshot immediateSync,
-        Span<CooldownEntry> cooldownStack,
-        ref CooldownEntry[]? cooldownRented,
-        ref int cooldownCount,
+        ref PostLockBuffer<CooldownEntry> cooldowns,
         ref bool dispatchImmediate)
     {
         if (_isTickDraining)
@@ -1344,7 +1309,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         immediateSync = _statsSnapshots.Build(state, clearLevelUpPending: false);
-        cooldownCount = this.SnapshotCooldownsLocked(state, cooldownStack, out cooldownRented);
+        this.SnapshotCooldownsLocked(state, ref cooldowns);
         dispatchImmediate = true;
     }
 
@@ -1352,18 +1317,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ulong connectionId,
         bool dispatchImmediate,
         in PlayerStatsSnapshot immediateSync,
-        Span<CooldownEntry> cooldownStack,
-        CooldownEntry[]? cooldownRented,
-        int cooldownCount)
+        ReadOnlySpan<CooldownEntry> cooldowns)
     {
         if (!dispatchImmediate)
         {
             return;
         }
 
-        ReadOnlySpan<CooldownEntry> cooldowns = cooldownRented is not null
-            ? cooldownRented.AsSpan(0, cooldownCount)
-            : cooldownStack[..cooldownCount];
         IPlayerStateSink playerSink = _outboundSink;
         playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
     }
