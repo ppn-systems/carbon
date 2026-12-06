@@ -48,16 +48,16 @@
     }
   },
   "palette": {
-    "outline": "#120C07",
-    "obsidian": "#241B23",
-    "armorDark": "#3A2B14",
-    "armorRed": "#997A1B",
-    "crimson": "#DCAE26",
-    "lava": "#D5F916",
-    "ember": "#92FD47",
-    "brass": "#9DD906",
-    "wing": "#45360A",
-    "steel": "#A094B8"
+    "outline": "#120907",
+    "obsidian": "#221B24",
+    "armorDark": "#3A1E14",
+    "armorRed": "#99501B",
+    "crimson": "#DC7226",
+    "lava": "#F9D216",
+    "ember": "#CEFD47",
+    "brass": "#D9CF06",
+    "wing": "#45230A",
+    "steel": "#9494B8"
   },
   "shapes": [
     {
@@ -68,7 +68,7 @@
       "y": 0.8,
       "rx": 18.0,
       "ry": 5.0,
-      "color": "#0A070796"
+      "color": "#0A070896"
     },
     {
       "kind": "ellipse",
@@ -78,7 +78,7 @@
       "y": -24.0,
       "rx": 24.0,
       "ry": 18.0,
-      "color": "#D5F91624"
+      "color": "#F9D21624"
     },
     {
       "kind": "polygon",
@@ -567,7 +567,7 @@
           -28.6
         ]
       ],
-      "color": "#F9F8FC"
+      "color": "#F8F8FC"
     },
     {
       "kind": "polygon",
@@ -587,7 +587,7 @@
           -28.6
         ]
       ],
-      "color": "#F9F8FC"
+      "color": "#F8F8FC"
     },
     {
       "kind": "ellipse",

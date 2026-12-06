@@ -40,12 +40,12 @@
     }
   },
   "palette": {
-    "outline": "#0B2E1E",
-    "primary": "#1C8758",
-    "primaryLight": "#55F7A8",
-    "primaryDark": "#10652E",
-    "horn": "#E8F0E2",
-    "glow": "#923CFB"
+    "outline": "#2E270B",
+    "primary": "#87731C",
+    "primaryLight": "#F7D155",
+    "primaryDark": "#654310",
+    "horn": "#F0E2E4",
+    "glow": "#3CFBC2"
   },
   "shapes": [
     {
@@ -56,7 +56,7 @@
       "y": 0.2,
       "rx": 9.5,
       "ry": 3.2,
-      "color": "#0B2E1E78"
+      "color": "#2E270B78"
     },
     {
       "kind": "ring",
@@ -327,7 +327,7 @@
       "y": -30.2,
       "rx": 2.0,
       "ry": 1.5,
-      "color": "#34129A"
+      "color": "#129A56"
     },
     {
       "kind": "ellipse",
@@ -337,7 +337,7 @@
       "y": -30.2,
       "rx": 2.0,
       "ry": 1.5,
-      "color": "#34129A"
+      "color": "#129A56"
     },
     {
       "kind": "polygon",
@@ -455,7 +455,7 @@
       "y": -18.0,
       "rx": 3.2,
       "ry": 4.2,
-      "color": "#55F7A8"
+      "color": "#F7D155"
     },
     {
       "kind": "ellipse",
@@ -465,7 +465,7 @@
       "y": -18.0,
       "rx": 1.5,
       "ry": 2.2,
-      "color": "#E047FD"
+      "color": "#47ECFD"
     },
     {
       "kind": "polygon",
@@ -489,7 +489,7 @@
           -19.0
         ]
       ],
-      "color": "#7316F9"
+      "color": "#16F9AC"
     },
     {
       "kind": "polygon",
@@ -513,7 +513,7 @@
           -22.0
         ]
       ],
-      "color": "#84FCC0"
+      "color": "#FCDE84"
     },
     {
       "kind": "polygon",
@@ -533,8 +533,8 @@
           -33.5
         ]
       ],
-      "color": "#38CA43",
-      "outlineColor": "#1B4B1E",
+      "color": "#CA6838",
+      "outlineColor": "#4B2A1B",
       "outlineThickness": 0.9
     },
     {
@@ -555,8 +555,8 @@
           -33.5
         ]
       ],
-      "color": "#38CA43",
-      "outlineColor": "#1B4B1E",
+      "color": "#CA6838",
+      "outlineColor": "#4B2A1B",
       "outlineThickness": 0.9
     },
     {
@@ -581,8 +581,8 @@
           -8.0
         ]
       ],
-      "color": "#2E8131",
-      "outlineColor": "#1B4B1E",
+      "color": "#81462E",
+      "outlineColor": "#4B2A1B",
       "outlineThickness": 0.9
     },
     {
@@ -603,8 +603,8 @@
           -3.5
         ]
       ],
-      "color": "#2E8131",
-      "outlineColor": "#1B4B1E",
+      "color": "#81462E",
+      "outlineColor": "#4B2A1B",
       "outlineThickness": 0.8
     },
     {
@@ -625,8 +625,8 @@
           -2.5
         ]
       ],
-      "color": "#2E8131",
-      "outlineColor": "#1B4B1E",
+      "color": "#81462E",
+      "outlineColor": "#4B2A1B",
       "outlineThickness": 0.8
     },
     {
@@ -647,8 +647,8 @@
           -3.5
         ]
       ],
-      "color": "#2E8131",
-      "outlineColor": "#1B4B1E",
+      "color": "#81462E",
+      "outlineColor": "#4B2A1B",
       "outlineThickness": 0.8
     },
     {
@@ -660,7 +660,7 @@
       "x2": -3.8,
       "y2": -8.4,
       "thickness": 1.0,
-      "color": "#1B4B1E"
+      "color": "#4B2A1B"
     },
     {
       "kind": "line",
@@ -671,7 +671,7 @@
       "x2": 3.8,
       "y2": -8.4,
       "thickness": 1.0,
-      "color": "#1B4B1E"
+      "color": "#4B2A1B"
     },
     {
       "kind": "ellipse",
@@ -681,7 +681,7 @@
       "y": -8.6,
       "rx": 7.0,
       "ry": 0.9,
-      "color": "#1B4B1EC0"
+      "color": "#4B2A1BC0"
     }
   ],
   "animationsFrom": "ash_wraith.cvg.json",

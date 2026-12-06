@@ -44,17 +44,17 @@
     }
   },
   "palette": {
-    "primary": "#5E307A",
-    "primaryLight": "#8D4FB0",
-    "primaryDark": "#371A4A",
-    "moss": "#7C0F3B",
-    "mossLight": "#CC1666",
-    "mossDark": "#4F0A23",
-    "amber": "#C50BF5",
-    "amberLight": "#F98AFD",
-    "hollow": "#15081C",
-    "blossom": "#A8C6F9",
-    "outline": "#122A0F"
+    "primary": "#A4C1A7",
+    "primaryLight": "#BCCFBF",
+    "primaryDark": "#8FB793",
+    "moss": "#8EC3C9",
+    "mossLight": "#A8D3D6",
+    "mossDark": "#7FB9C1",
+    "amber": "#AEDEBC",
+    "amberLight": "#D9F0E3",
+    "hollow": "#7AAF83",
+    "blossom": "#F0F2E2",
+    "outline": "#AF839F"
   },
   "shapes": [
     {
@@ -65,7 +65,7 @@
       "y": 0.4,
       "rx": 13.5,
       "ry": 3.8,
-      "color": "#122A0F75"
+      "color": "#AF839F75"
     },
     {
       "kind": "polygon",

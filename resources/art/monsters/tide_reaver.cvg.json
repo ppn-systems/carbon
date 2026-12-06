@@ -44,16 +44,16 @@
     }
   },
   "palette": {
-    "primary": "#6B3F67",
-    "primaryLight": "#986FA9",
-    "primaryDark": "#40223B",
-    "belly": "#9C9DDE",
-    "toxin": "#5A35E6",
-    "toxinLight": "#D3CBFC",
-    "eye": "#4782FD",
-    "mouth": "#0F3B29",
-    "fin": "#320DA3",
-    "outline": "#2A1E0F"
+    "primary": "#3F6B6B",
+    "primaryLight": "#6FA994",
+    "primaryDark": "#223E40",
+    "belly": "#A2DE9C",
+    "toxin": "#35E64C",
+    "toxinLight": "#CBFCCF",
+    "eye": "#92FD47",
+    "mouth": "#3B250F",
+    "fin": "#0DA325",
+    "outline": "#1B0F2A"
   },
   "shapes": [
     {
@@ -64,7 +64,7 @@
       "y": 0.4,
       "rx": 14.0,
       "ry": 3.2,
-      "color": "#2A1E0F75"
+      "color": "#1B0F2A75"
     },
     {
       "kind": "polygon",
