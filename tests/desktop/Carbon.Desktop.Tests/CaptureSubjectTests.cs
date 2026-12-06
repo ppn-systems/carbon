@@ -1,0 +1,60 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Capture;
+using Carbon.Maps.Hydrology;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+public sealed class CaptureSubjectTests
+{
+    private static readonly WaterView s_dry = new(SwimState.Walking, WaterDepthTier.Dry, 0f, 0f, 0f);
+
+    [Fact]
+    public void IsCaptureWaiting_MonsterOffScreen_WaitsThenReportsMissing()
+    {
+        CaptureSubject subject = new("monster");
+        List<RemoteEntityView> world = [Monster(new Vector2(5000f, 0f))];
+
+        subject.IsCaptureWaiting(30, world, s_dry, p => p, 1280, 720).Should().BeTrue("the only monster is off screen");
+        subject.IsCaptureWaiting(900, world, s_dry, p => p, 1280, 720).Should().BeFalse("the wait runs out");
+    }
+
+    [Fact]
+    public void IsCaptureWaiting_MonsterMidScreen_StopsWaiting()
+    {
+        CaptureSubject subject = new("monster");
+        List<RemoteEntityView> world = [Monster(new Vector2(640f, 360f))];
+
+        subject.IsCaptureWaiting(30, world, s_dry, p => p, 1280, 720).Should().BeFalse("the monster is framed");
+    }
+
+    [Fact]
+    public void IsCaptureWaiting_SwimSubjectOnLand_Waits()
+    {
+        CaptureSubject subject = new("swim");
+
+        subject.IsCaptureWaiting(30, [], s_dry, p => p, 1280, 720).Should().BeTrue();
+        subject.IsCaptureWaiting(31, [], s_dry with { SwimState = SwimState.Swimming }, p => p, 1280, 720).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Steer_FarMonster_WalksTowardItAndStopsWhenClose()
+    {
+        CaptureSubject subject = new("monster");
+
+        subject.Steer(Vector2.Zero, [Monster(new Vector2(1000f, 0f))], Vector2.Zero).Should().Be(Vector2.UnitX);
+        subject.Steer(Vector2.UnitY, [Monster(new Vector2(100f, 0f))], Vector2.Zero).Should().Be(Vector2.Zero);
+    }
+
+    [Fact]
+    public void Steer_NoSubject_KeepsMove() =>
+        new CaptureSubject(string.Empty).Steer(Vector2.UnitY, [Monster(new Vector2(1000f, 0f))], Vector2.Zero).Should().Be(Vector2.UnitY);
+
+    private static RemoteEntityView Monster(Vector2 position) => new(1UL, EntityKind.Monster, "slime", position, Vector2.Zero, 10f, 10f, 10f);
+}

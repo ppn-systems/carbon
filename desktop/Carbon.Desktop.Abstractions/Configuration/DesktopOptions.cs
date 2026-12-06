@@ -158,6 +158,12 @@ public sealed class DesktopOptions
     public string CaptureModal { get; init; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the subject the automatic capture waits for (<c>CARBON_CAPTURE_SUBJECT=monster|swim|dive</c>): a
+    /// monster on screen, or the player swimming or diving. Empty when unset.
+    /// </summary>
+    public string CaptureSubject { get; init; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets a menu scene to capture instead of the world
     /// (<c>CARBON_CAPTURE_SCENE=start|login|register|server|characters|roster</c>, ADR-023 D8, ADR-037). Each needs
     /// <c>CARBON_AUTO_LOGIN=0</c>; <c>characters</c> registers the configured account and captures the character screen,
@@ -341,6 +347,7 @@ public sealed class DesktopOptions
             OpenPanel = get("CARBON_OPEN_PANEL") is { Length: > 0 } panel ? panel.Trim() : null,
             CaptureMouse = ParsePoint(get("CARBON_CAPTURE_MOUSE")),
             CaptureModal = get("CARBON_CAPTURE_MODAL") is { Length: > 0 } modal ? modal.Trim().ToLowerInvariant() : string.Empty,
+            CaptureSubject = get("CARBON_CAPTURE_SUBJECT") is { Length: > 0 } captureSubject ? captureSubject.Trim().ToLowerInvariant() : string.Empty,
             CaptureScene = get("CARBON_CAPTURE_SCENE") is { Length: > 0 } captureScene ? captureScene.Trim().ToLowerInvariant() : string.Empty,
             ForgePreview = get("CARBON_FORGE_PREVIEW") is { Length: > 0 } forgePreview ? forgePreview.Trim() : null,
             EnchantPreview = get("CARBON_ENCHANT_PREVIEW") is { Length: > 0 } enchantPreview ? enchantPreview.Trim() : null,
