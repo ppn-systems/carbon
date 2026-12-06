@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Rendering.PostProcessing;
 /// </summary>
 public static class TimeOfDayGrading
 {
-    private static readonly ColorGrade s_night = new(new Vector3(0.020f, 0.030f, 0.070f), new Vector3(0.92f, 0.98f, 1.10f), 1.06f, 0.72f, 0.42f);
+    private static readonly ColorGrade s_night = new(new Vector3(0.020f, 0.030f, 0.070f), new Vector3(0.92f, 0.98f, 1.10f), 1.10f, 0.78f, 0.42f);
     private static readonly ColorGrade s_dawn = new(new Vector3(0.035f, 0.020f, 0.040f), new Vector3(1.06f, 0.96f, 0.94f), 1.02f, 0.92f, 0.28f);
     private static readonly ColorGrade s_morning = new(new Vector3(0.010f, 0.008f, 0.012f), new Vector3(1.03f, 1.00f, 0.96f), 1.04f, 1.06f, 0.20f);
     private static readonly ColorGrade s_noon = new(new Vector3(0.000f, 0.004f, 0.012f), new Vector3(1.02f, 1.02f, 1.00f), 1.06f, 1.10f, 0.18f);

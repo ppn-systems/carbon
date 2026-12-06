@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Crafting;
+using Carbon.Desktop.Rendering.Hud.Tooltips;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
@@ -489,12 +490,10 @@ internal sealed class InventoryModalWidget(HudUiState state)
         if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty && mouseScreenPos.HasValue)
         {
             _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.LocalPlayerLevel, world.Foods);
-            RectangleF tip = this.GetTooltipRect(in layout, fonts, mouseScreenPos.Value, viewportWidth, viewportHeight);
+            RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mouseScreenPos.Value, viewportWidth, viewportHeight);
             ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, slots[hoveredSlot].ItemId);
             ColorRgba frame = rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
-            batch.FillRectangle(tip, UiPalette.WindowFill);
-            batch.FillRectangle(new RectangleF(tip.X, tip.Y, tip.Width, MathF.Max(2f, MathF.Round(3f * s))), frame);
-            batch.DrawRectangle(tip, frame, 1.5f);
+            TooltipRenderer.DrawPanel(batch, in tip, frame, s);
         }
     }
 
@@ -543,28 +542,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
         }
 
         _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.LocalPlayerLevel, world.Foods);
-        RectangleF tip = this.GetTooltipRect(in layout, fonts, mouseScreenPos.Value, viewportWidth, viewportHeight);
-        float padX = MathF.Round(10f * s);
-        float minLineH = GetTooltipLineHeight(in layout);
-        float innerW = tip.Width - (padX * 2f);
-        TextLayoutOptions wrap = new(innerW, wordWrap: true);
-        float y = tip.Y + MathF.Round(9f * s);
-        IReadOnlyList<ItemTooltipLine> lines = _tooltip.Lines;
-        for (int i = 0; i < lines.Count; i++)
-        {
-            BitmapFont lineFont = fonts.Resolve(lines[i].FontRole);
-            spriteBatch.DrawOutlinedString(
-                lineFont,
-                lines[i].Text,
-                new Vector2(tip.X + padX, y),
-                in wrap,
-                lines[i].Color,
-                black,
-                1,
-                layout.TextScale);
-            float measuredH = lineFont.MeasureString(lines[i].Text, innerW, wordWrap: true, layout.TextScale).Height + MathF.Round(4f * s);
-            y += MathF.Max(minLineH, measuredH);
-        }
+        RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mouseScreenPos.Value, viewportWidth, viewportHeight);
+        TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip, layout.Scale, layout.TextScale);
     }
 
     internal static RectangleF GetCharacterDetailsButtonRectForTesting(in PlayerModalLayout layout) =>
@@ -579,41 +558,9 @@ internal sealed class InventoryModalWidget(HudUiState state)
     internal static RectangleF GetSlotRectForTesting(in PlayerModalLayout layout, int slotIndex) =>
         InventoryModalLayout.GetSlotRect(in layout, slotIndex);
 
-    private static float GetTooltipLineHeight(in PlayerModalLayout layout) =>
-        MathF.Round(23f * layout.Scale * layout.TextScale);
-
-    private RectangleF GetTooltipRect(in PlayerModalLayout layout, GameFontSet fonts, Vector2 mouse, int viewportWidth, int viewportHeight)
-    {
-        float s = layout.Scale;
-        float padX = MathF.Round(10f * s);
-        float maxLineW = 0f;
-        IReadOnlyList<ItemTooltipLine> lines = _tooltip.Lines;
-        for (int i = 0; i < lines.Count; i++)
-        {
-            BitmapFont lineFont = fonts.Resolve(lines[i].FontRole);
-            float w = lineFont.MeasureString(lines[i].Text, TextLayoutOptions.Default, layout.TextScale).Width;
-            if (w > maxLineW)
-            {
-                maxLineW = w;
-            }
-        }
-
-        float tipW = Math.Clamp(MathF.Ceiling(maxLineW + (padX * 2f) + (4f * s)), MathF.Round(300f * s * layout.TextScale), MathF.Round(420f * s * layout.TextScale));
-        float innerW = tipW - (padX * 2f);
-        float minLineH = GetTooltipLineHeight(in layout);
-        float contentH = 0f;
-        for (int i = 0; i < lines.Count; i++)
-        {
-            BitmapFont lineFont = fonts.Resolve(lines[i].FontRole);
-            float measuredH = lineFont.MeasureString(lines[i].Text, innerW, wordWrap: true, layout.TextScale).Height + MathF.Round(4f * s);
-            contentH += MathF.Max(minLineH, measuredH);
-        }
-
-        float tipH = MathF.Round(18f * s) + MathF.Max(minLineH, contentH);
-        float tx = Math.Clamp(mouse.X + MathF.Round(16f * s), 12f, MathF.Max(12f, viewportWidth - tipW - 12f));
-        float ty = Math.Clamp(mouse.Y - tipH - MathF.Round(8f * s), 12f, MathF.Max(12f, viewportHeight - tipH - 12f));
-        return new RectangleF(tx, ty, tipW, tipH);
-    }
+    /// <summary>Gets the item tooltip's rectangle for <paramref name="lines"/> next to the mouse, kept on screen.</summary>
+    internal static RectangleF ComputeTooltipRect(IReadOnlyList<ItemTooltipLine> lines, GameFontSet fonts, in PlayerModalLayout layout, Vector2 mouse, int viewportWidth, int viewportHeight) =>
+        TooltipRenderer.Place(lines, fonts, mouse, viewportWidth, viewportHeight, layout.Scale, layout.TextScale);
 
     private static void DrawEmptyEquipmentSilhouette(GeometryBatch batch, in RectangleF rect, int armorIndex)
     {

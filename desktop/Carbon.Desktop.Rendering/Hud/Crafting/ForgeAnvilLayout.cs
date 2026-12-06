@@ -31,6 +31,12 @@ internal static class ForgeAnvilLayout
     /// <summary>Left edge of the target info beside the stage (name, step, risk).</summary>
     internal const float InfoX = 440f;
 
+    /// <summary>Width of the target info, from <see cref="InfoX"/> to the detail card's inner right edge.</summary>
+    internal const float InfoWidth = DetailCardX + DetailCardW - InfoX - 12f;
+
+    private const float DetailCardX = 290f;
+    private const float DetailCardW = 378f;
+
     /// <summary>Left edge of the second chance column under the outcome bar.</summary>
     internal const float ChanceColumnX = 480f;
 
@@ -61,7 +67,7 @@ internal static class ForgeAnvilLayout
     internal static RectangleF GetListCardRect(float ox, float oy) => new(ox + 16f, oy + 44f, 264f, 420f);
 
     /// <summary>Card behind the detail column.</summary>
-    internal static RectangleF GetDetailCardRect(float ox, float oy) => new(ox + 290f, oy + 44f, 378f, 420f);
+    internal static RectangleF GetDetailCardRect(float ox, float oy) => new(ox + DetailCardX, oy + 44f, DetailCardW, 420f);
 
     /// <summary>The success / no change / downgrade / destroy odds bar.</summary>
     internal static RectangleF GetOutcomeBarRect(float ox, float oy) => new(ox + ColumnX, oy + OutcomeBarY, ColumnW, 12f);

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Items;
@@ -9,6 +8,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Desktop.Rendering.Hud.Tooltips;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Graphics.Batching;
@@ -19,6 +19,7 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Rendering.Hud.PlayerTrade;
 
@@ -104,13 +105,24 @@ internal sealed class PlayerTradeModalWidget
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
         this.DrawText(spriteBatch, fonts.Ui, trade, bag, offered, ox, oy, now);
+        spriteBatch.End();
+
         if (hasHover && mouse.HasValue)
         {
+            // The shared tooltip (ADR-059 trade shows the same item card as the bag): its panel, then its text.
             _ = _tooltip.Update(world.Items, hoveredIndex, in hovered, world.LocalPlayerLevel, world.Foods);
-            this.DrawTooltip(spriteBatch, skin, fonts, mouse.Value, viewportWidth, viewportHeight);
+            if (_tooltip.Lines.Count > 0)
+            {
+                RectangleF tip = TooltipRenderer.Place(_tooltip.Lines, fonts, mouse.Value, viewportWidth, viewportHeight);
+                ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, hovered.ItemId);
+                geometryBatch.Begin(screenProj);
+                TooltipRenderer.DrawPanel(geometryBatch, in tip, rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity));
+                geometryBatch.End();
+                spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+                TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip);
+                spriteBatch.End();
+            }
         }
-
-        spriteBatch.End();
     }
 
     private static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, float ox, float oy, Vector2? mouse, DateTimeOffset now)
@@ -313,33 +325,6 @@ internal sealed class PlayerTradeModalWidget
         string text = count.ToString(CultureInfo.InvariantCulture);
         TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
         spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, black, 1, 1f);
-    }
-
-    private void DrawTooltip(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, Vector2 mouse, int viewportWidth, int viewportHeight)
-    {
-        IReadOnlyList<ItemTooltipLine> lines = _tooltip.Lines;
-        if (lines.Count == 0)
-        {
-            return;
-        }
-
-        const float PadX = 10f;
-        const float LineH = 22f;
-        float maxW = 0f;
-        for (int i = 0; i < lines.Count; i++)
-        {
-            maxW = MathF.Max(maxW, fonts.Resolve(lines[i].FontRole).MeasureString(lines[i].Text, TextLayoutOptions.Default).Width);
-        }
-
-        float w = Math.Clamp(MathF.Ceiling(maxW) + (PadX * 2f), 200f, MathF.Max(200f, viewportWidth - 16f));
-        float h = (lines.Count * LineH) + 14f;
-        float x = Math.Clamp(mouse.X + 16f, 8f, MathF.Max(8f, viewportWidth - w - 8f));
-        float y = Math.Clamp(mouse.Y - h - 8f, 8f, MathF.Max(8f, viewportHeight - h - 8f));
-        skin.DrawCard(spriteBatch, new RectangleF(x, y, w, h), UiPalette.BorderOuter, bodyAlpha: 250);
-        for (int i = 0; i < lines.Count; i++)
-        {
-            spriteBatch.DrawOutlinedString(fonts.Resolve(lines[i].FontRole), lines[i].Text, new Vector2(x + PadX, y + 7f + (i * LineH)), lines[i].Color, UiPalette.TextOutline, 1, 1f);
-        }
     }
 
     private static bool TryGetHoveredItem(PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, float ox, float oy, Vector2? mouse, out ItemSlot item, out int index)

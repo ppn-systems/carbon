@@ -22,6 +22,7 @@ internal sealed class BiomeParticleField
     /// <summary>How long a change of biome takes to cross-fade.</summary>
     public const float CrossFadeSeconds = 1.5f;
 
+    private const float StreakHalfWidth = 0.3f;
     private const float MinLayerWeight = 0.02f;
 
     // Each biome owns a fixed slot range, so a biome's particles keep their positions while they cross-fade.
@@ -207,10 +208,20 @@ internal sealed class BiomeParticleField
     /// <summary>A thin streak blown along the wind.</summary>
     private static void DrawStreak(GeometryBatch batch, Vector2 p, float size, ColorRgba color)
     {
-        Vector2 along = new(size * 2.5f, size * 0.3f);
-        Vector2 across = new(-along.Y, along.X);
+        (Vector2 along, Vector2 across) = StreakAxes(size);
         batch.FillTriangle(p - along, p + across, p + along, color);
         batch.FillTriangle(p - along, p + along, p - across, color);
+    }
+
+    /// <summary>
+    /// Gets a sand streak's half-length and half-width vectors: long along the wind, a fraction of the size across. The
+    /// width used to be the whole length turned a quarter, which drew every streak as a tile-sized diamond.
+    /// </summary>
+    internal static (Vector2 Along, Vector2 Across) StreakAxes(float size)
+    {
+        Vector2 along = new(size * 2.5f, size * 0.3f);
+        Vector2 across = Vector2.Normalize(new Vector2(-along.Y, along.X)) * (size * StreakHalfWidth);
+        return (along, across);
     }
 
     /// <summary>A petal seen tumbling, like the falling leaves.</summary>

@@ -24,7 +24,11 @@ internal sealed class CloudSystem
     // Cirrus emits two puffs per step, so a cloud yields at most twice MaxPuffs.
     private const int MaxPuffSlots = MaxPuffs * 2;
 
+    private const float ShadowAspect = 0.55f;
+    private const float BodyAspect = 0.8f;
+
     private static readonly Vector2 s_wind = new(15f, 4.5f);
+    private static readonly ColorRgba s_clear = new(12, 22, 38, 0);
 
     private readonly List<Cloud> _visible = new(64);
 
@@ -84,8 +88,8 @@ internal sealed class CloudSystem
             {
                 (Vector2 p, float r, float puffLife) = puffs[i];
                 float a = strength * cloud.Life * puffLife;
-                FillEllipse(batch, p + offset, r * 1.05f, r * 0.62f, new ColorRgba(12, 22, 38, (byte)(a * 0.55f)), 20);
-                FillEllipse(batch, p + offset, r * 0.75f, r * 0.44f, new ColorRgba(12, 22, 38, (byte)(a * 0.45f)), 18);
+                // A soft, wide, flattened falloff with no rim, so a shadow reads as passing shade, not a grey disc.
+                batch.FillRadialGradient(p + offset, r * 1.35f, new ColorRgba(12, 22, 38, (byte)(a * 0.8f)), s_clear, 20, ShadowAspect);
             }
         }
     }
@@ -98,7 +102,7 @@ internal sealed class CloudSystem
         foreach (Cloud cloud in _visible)
         {
             // Clouds thin out where they pass right over the player, so they never hide the action.
-            float overPlayer = Math.Clamp(Vector2.Distance(cloud.Centre, player) / (cloud.Size * 1.2f), 0.35f, 1f);
+            float overPlayer = Math.Clamp(Vector2.Distance(cloud.Centre, player) / (cloud.Size * 1.6f), 0.12f, 1f);
             float baseAlpha = cloud.Kind switch
             {
                 Kind.Cirrus => 70f,
@@ -118,22 +122,21 @@ internal sealed class CloudSystem
             {
                 (Vector2 p, float r, float puffLife) = puffs[i];
                 float a = baseAlpha * puffLife;
-                FillEllipse(batch, p + new Vector2(0f, r * 0.22f), r * 1.02f, r * 0.82f, cShade.WithAlpha((byte)Math.Clamp(a * 0.45f, 0f, 255f)), 22);
+                batch.FillRadialGradient(p + new Vector2(0f, r * 0.22f), r * 1.15f, cShade.WithAlpha((byte)Math.Clamp(a * 0.5f, 0f, 255f)), cShade.WithAlpha(0), 22, BodyAspect);
             }
 
             for (int i = 0; i < count; i++)
             {
                 (Vector2 p, float r, float puffLife) = puffs[i];
                 float a = baseAlpha * puffLife;
-                FillEllipse(batch, p, r, r * 0.86f, cMid.WithAlpha((byte)Math.Clamp(a * 0.40f, 0f, 255f)), 22);
-                FillEllipse(batch, p, r * 0.72f, r * 0.62f, cMid.WithAlpha((byte)Math.Clamp(a * 0.30f, 0f, 255f)), 18);
+                batch.FillRadialGradient(p, r * 1.2f, cMid.WithAlpha((byte)Math.Clamp(a * 0.6f, 0f, 255f)), cMid.WithAlpha(0), 22, BodyAspect);
             }
 
             for (int i = 0; i < count; i++)
             {
                 (Vector2 p, float r, float puffLife) = puffs[i];
                 float a = baseAlpha * puffLife;
-                FillEllipse(batch, p + new Vector2(-r * 0.22f, -r * 0.26f), r * 0.6f, r * 0.48f, cLit.WithAlpha((byte)Math.Clamp(a * 0.45f, 0f, 255f)), 16);
+                batch.FillRadialGradient(p + new Vector2(-r * 0.22f, -r * 0.26f), r * 0.75f, cLit.WithAlpha((byte)Math.Clamp(a * 0.5f, 0f, 255f)), cLit.WithAlpha(0), 16, BodyAspect);
             }
         }
     }
@@ -340,15 +343,4 @@ internal sealed class CloudSystem
         (byte)(a.B + ((b.B - a.B) * t)),
         (byte)(a.A + ((b.A - a.A) * t)));
 
-    private static void FillEllipse(GeometryBatch batch, Vector2 center, float rx, float ry, ColorRgba color, int segments)
-    {
-        Vector2 prev = center + new Vector2(rx, 0f);
-        for (int i = 1; i <= segments; i++)
-        {
-            float a = i * (MathF.Tau / segments);
-            Vector2 next = center + new Vector2(MathF.Cos(a) * rx, MathF.Sin(a) * ry);
-            batch.FillTriangle(center, prev, next, color);
-            prev = next;
-        }
-    }
 }

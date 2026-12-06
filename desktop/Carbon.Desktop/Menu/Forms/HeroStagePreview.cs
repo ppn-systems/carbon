@@ -33,6 +33,16 @@ internal sealed class HeroStagePreview(bool enableMotion)
         StarterGameCatalog.ArcaneStaff,
     ];
 
+    private const float PedestalRadius = 86f;
+    private const float PedestalDepth = 16f;
+    private const float PedestalAspect = 0.3f;
+
+    private static readonly ColorRgba s_stageGlow = new(212, 186, 130, 54);
+    private static readonly ColorRgba s_pedestalSide = new(30, 36, 50, 255);
+    private static readonly ColorRgba s_pedestalTop = new(52, 60, 78, 255);
+    private static readonly ColorRgba s_pedestalRim = new(150, 132, 92, 255);
+    private static readonly ColorRgba s_footShadow = new(0, 0, 0, 120);
+
     private readonly HeroTurntable _turntable = new(enableMotion);
     private readonly MenuButton _turnLeftBtn = new(GameText.Get("character.turn_left"), MenuButtonStyle.NeutralSlate);
     private readonly MenuButton _turnRightBtn = new(GameText.Get("character.turn_right"), MenuButtonStyle.NeutralSlate);
@@ -49,10 +59,10 @@ internal sealed class HeroStagePreview(bool enableMotion)
         _turnRightBtn.IsEnabled = enabled;
     }
 
-    public void Layout(float ox, float oy)
+    public void Layout(Vector2 origin)
     {
-        _turnLeftBtn.Bounds = new RectangleF(ox + 324f, oy + 472f, 112f, 32f);
-        _turnRightBtn.Bounds = new RectangleF(ox + 448f, oy + 472f, 112f, 32f);
+        _turnLeftBtn.Bounds = CharacterSelectLayout.GetTurnButtonRect(origin, right: false);
+        _turnRightBtn.Bounds = CharacterSelectLayout.GetTurnButtonRect(origin, right: true);
     }
 
     public void Update(Vector2 mousePos, bool leftDown, bool leftPressed, float dt, bool allowKeyboardTurn, bool qPressed, bool ePressed)
@@ -97,15 +107,12 @@ internal sealed class HeroStagePreview(bool enableMotion)
         float elapsed)
     {
         Direction8 previewDir = _turntable.Facing;
-        float stageCx = stageCard.X + (stageCard.Width * 0.5f);
-        float stageCy = stageCard.Y + 270f;
-        batch.FillCircle(new Vector2(stageCx, stageCy), 52f, new ColorRgba(212, 186, 130, 18), 26);
-        batch.FillCircle(new Vector2(stageCx, stageCy), 44f, new ColorRgba(6, 10, 18, 145), 22);
-        batch.DrawCircle(new Vector2(stageCx, stageCy), 45f, UiPalette.BorderOuter, 22, 1.8f);
+        Vector2 feet = CharacterSelectLayout.GetStageFeet(in stageCard);
+        DrawPedestal(batch, feet);
 
         for (int f = 0; f < HeroTurntable.FacingCount; f++)
         {
-            Vector2 dot = new(stageCx - 21f + (f * 14f), stageCy + 68f);
+            Vector2 dot = new(feet.X - 21f + (f * 14f), feet.Y + PedestalDepth + 30f);
             bool lit = f == _turntable.Index;
             batch.FillCircle(dot, lit ? 3.5f : 2.5f, lit ? UiPalette.BorderActive : UiPalette.BorderSubtle, segments: 10);
         }
@@ -132,12 +139,12 @@ internal sealed class HeroStagePreview(bool enableMotion)
             VectorRigRenderer.DrawEntityRig(
                 batch,
                 stageRig,
-                new Vector2(stageCx, stageCy + 10f),
+                feet,
                 previewDir,
                 "idle",
                 elapsed,
                 isNormalized: false,
-                targetHeightOverride: 96f,
+                targetHeightOverride: CharacterSelectLayout.StageHeroHeight,
                 hitFlash: 0f,
                 equippedItem: weaponArt,
                 action: default,
@@ -149,6 +156,21 @@ internal sealed class HeroStagePreview(bool enableMotion)
 
         _turnLeftBtn.DrawOverlay(batch);
         _turnRightBtn.DrawOverlay(batch);
+    }
+
+    /// <summary>
+    /// A round stone pedestal seen from above at an angle: a warm light pool on the card, the drum's side, and the top
+    /// disc the hero stands on, with a soft shadow under the feet.
+    /// </summary>
+    private static void DrawPedestal(GeometryBatch batch, Vector2 feet)
+    {
+        batch.FillRadialGradient(feet + new Vector2(0f, PedestalDepth * 0.5f), PedestalRadius * 1.6f, s_stageGlow, s_stageGlow.WithAlpha(0), 32, PedestalAspect);
+        Vector2 bottom = feet + new Vector2(0f, PedestalDepth);
+        batch.FillRadialGradient(bottom, PedestalRadius, s_pedestalSide, s_pedestalSide, 32, PedestalAspect);
+        batch.FillRectangle(new RectangleF(feet.X - PedestalRadius, feet.Y, PedestalRadius * 2f, PedestalDepth), s_pedestalSide);
+        batch.FillRadialGradient(feet, PedestalRadius, s_pedestalTop, s_pedestalRim, 32, PedestalAspect);
+        batch.FillRadialGradient(feet, PedestalRadius * 0.92f, s_pedestalTop, s_pedestalTop, 32, PedestalAspect);
+        batch.FillRadialGradient(feet, PedestalRadius * 0.45f, s_footShadow, s_footShadow.WithAlpha(0), 24, PedestalAspect);
     }
 
     public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font, in RectangleF stageCard)
