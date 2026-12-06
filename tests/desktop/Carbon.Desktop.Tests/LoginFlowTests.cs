@@ -333,4 +333,15 @@ public sealed class LoginFlowTests : IDisposable
         using UdpClient udp = new(new IPEndPoint(IPAddress.Loopback, 0));
         return (ushort)((IPEndPoint)udp.Client.LocalEndPoint!).Port;
     }
+
+    [Fact]
+    public void IsShownInline_EmptyFieldsAfterSend_SoTheBannerStaysQuiet()
+    {
+        LoginForm form = new() { Username = "ranger_7" };
+        form.IsShownInline("auth.credentials_required").Should().BeFalse("before a send the fields show nothing");
+        form.MarkSubmitAttempted();
+        form.IsShownInline("auth.credentials_required").Should().BeTrue("the empty password field now says so itself");
+        form.IsShownInline("auth.invalid_credentials").Should().BeFalse("a server refusal has no field to show it");
+    }
 }
+

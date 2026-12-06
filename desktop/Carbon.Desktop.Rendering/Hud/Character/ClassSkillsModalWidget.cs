@@ -29,7 +29,6 @@ internal sealed class ClassSkillsModalWidget
     private readonly ushort[] _equippedSlots = new ushort[HudLayout.SkillBarSlotCount];
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
     private readonly DerivedTextCache _skillSummaries = new("skill.", ".summary");
-    private readonly CachedText _title = new();
     private readonly CachedText _points = new();
     private readonly CachedText[] _rankLines = CreateCachedTextArray(ClassSkillsLayout.MaxRenderedCards);
     private readonly CachedText[] _details = CreateCachedTextArray(ClassSkillsLayout.MaxRenderedCards);
@@ -298,7 +297,6 @@ internal sealed class ClassSkillsModalWidget
         int viewportHeight)
     {
         BitmapFont uiFont = fonts.Ui;
-        BitmapFont arcaneFont = fonts.Arcane;
         BitmapFont numericFont = fonts.Numeric;
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
@@ -315,15 +313,12 @@ internal sealed class ClassSkillsModalWidget
         }
 
         ushort sp = world.LocalUnspentSkillPoints;
-        string raceLabel = world.Races.Current?.FindRace(world.LocalPlayerRaceId) is { } rDef
-            ? GameText.Get(rDef.NameKey)
-            : GameText.ClassName(world.LocalPlayerClass);
         RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
         PlayerModalTabs.DrawWindowChromeText(
             spriteBatch,
             uiFont,
             in layout,
-            _title.Format("hud.skills.title", new TextArg("class", raceLabel)),
+            GameText.Get("hud.skills.title"),
             _points.Format("hud.skills.points", new TextArg("points", sp)),
             sp > 0,
             rightReservedWidth: backBtn.Width + MathF.Round(12f * s));
@@ -343,9 +338,9 @@ internal sealed class ClassSkillsModalWidget
             float titleScale = 0.86f * layout.TextScale;
 
             spriteBatch.DrawOutlinedString(
-                arcaneFont,
+                uiFont,
                 NineSliceUiSkin.TruncateToWidth(
-                    arcaneFont,
+                    uiFont,
                     _rankLines[i].Format(
                         "hud.skills.rank_line",
                         new TextArg("name", _skillNames.Text(skill.Code, skill.DisplayName)),

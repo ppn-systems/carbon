@@ -75,6 +75,13 @@ internal sealed class LoginForm
         return this.Password.Length > AccountRules.MaxPassword && (_passwordTouched || this.SubmitAttempted) ? "login.error.password_length" : null;
     }
 
+    /// <summary>
+    /// Gets whether the fields already show <paramref name="errorKey"/> inline after a send attempt (an empty or too long
+    /// field), so the status banner does not repeat it.
+    /// </summary>
+    public bool IsShownInline(string errorKey) =>
+        this.SubmitAttempted && errorKey is "auth.credentials_required" or "login.error.password_length";
+
     /// <summary>Returns the localization key of the first problem, or <see langword="null"/> when the form can be sent.</summary>
     public string? Validate()
     {
