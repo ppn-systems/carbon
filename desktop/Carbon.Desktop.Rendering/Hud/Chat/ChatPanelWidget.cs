@@ -37,6 +37,7 @@ internal sealed class ChatPanelWidget
     private const int WheelRows = 3;
     private const float FeeIconSize = 14f;
     private const float FeeBadgeWidth = 34f;
+    private const float CollapsedAlpha = 0.7f;
 
     private static readonly ColorRgba s_panelFill = new(10, 12, 18, 150);
     private static readonly ColorRgba s_panelBorder = new(114, 126, 144, 170);
@@ -85,7 +86,7 @@ internal sealed class ChatPanelWidget
         }
 
         _incoming.Clear();
-        bool hovered = mouse is Vector2 m && ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight).Contains(m);
+        bool hovered = mouse is Vector2 m && ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed).Contains(m);
         _state.Step(dt, hovered);
         _blink += dt;
     }
@@ -157,7 +158,7 @@ internal sealed class ChatPanelWidget
     internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null)
     {
         ArgumentNullException.ThrowIfNull(session);
-        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
         if (_state.IsMenuOpen)
         {
             int item = this.HitMenuItem(mouse, viewportWidth, viewportHeight);
@@ -236,7 +237,7 @@ internal sealed class ChatPanelWidget
     /// <returns><see langword="true"/> when the panel scrolled.</returns>
     internal bool HandleScroll(int slotDelta, Vector2 mouse, int viewportWidth, int viewportHeight)
     {
-        if (slotDelta == 0 || !ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight).Contains(mouse))
+        if (slotDelta == 0 || !ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed).Contains(mouse))
         {
             return false;
         }
@@ -249,14 +250,14 @@ internal sealed class ChatPanelWidget
     /// <summary>Draws the panel, tab, input and button backgrounds.</summary>
     internal void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, int viewportHeight)
     {
-        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
         if (panel.Width <= 0f || panel.Height <= 0f)
         {
             return;
         }
 
         this.EnsureRows(font, ChatPanelLayout.GetLogRect(in panel).Width);
-        float act = _state.Activity;
+        float act = this.FrameAlpha;
 
         // Idle, no box is drawn: the outlined lines stand on their own and the frame and tabs fade out.
         if (act > 0.01f)
@@ -307,20 +308,20 @@ internal sealed class ChatPanelWidget
             return;
         }
 
-        RectangleF badge = GetFeeBadgeRect(ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight));
+        RectangleF badge = GetFeeBadgeRect(ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed));
         VectorRigRenderer.DrawItemIcon(batch, diamond, new Vector2(badge.X + (FeeIconSize * 0.5f), badge.Y + (badge.Height * 0.5f)), FeeIconSize);
     }
 
     /// <summary>Draws the tab labels, the log, the input line and the menu; a tab label too long for the UI font uses the condensed caption font at scale 1.</summary>
     internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, BitmapFont captionFont, int viewportWidth, int viewportHeight, long diamonds = long.MaxValue)
     {
-        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
         if (panel.Width <= 0f || panel.Height <= 0f)
         {
             return;
         }
 
-        float act = _state.Activity;
+        float act = this.FrameAlpha;
         if (act > 0.01f)
         {
             this.DrawTabs(spriteBatch, font, captionFont, in panel, act);
@@ -346,6 +347,13 @@ internal sealed class ChatPanelWidget
         if (_state.IsTyping)
         {
             this.DrawInput(spriteBatch, font, ChatPanelLayout.GetInputRect(in panel));
+        }
+        else if (_state.IsCollapsed)
+        {
+            RectangleF input = ChatPanelLayout.GetInputRect(in panel);
+            float y = input.Y + MathF.Floor((input.Height - (font.LineHeight * TextScale)) * 0.5f);
+            string hint = NineSliceUiSkin.TruncateToWidth(font, GameText.Get("chat.input_hint"), input.Width - 10f, TextScale);
+            spriteBatch.DrawOutlinedString(font, hint, new Vector2(input.X + 5f, y), Fade(UiPalette.TextMuted, act), Fade(UiPalette.TextOutline, act), 1, TextScale);
         }
 
         if (_state.ShowsWorldFee)
@@ -460,6 +468,9 @@ internal sealed class ChatPanelWidget
         float y = badge.Y + MathF.Floor((badge.Height - (font.LineHeight * TextScale)) * 0.5f);
         spriteBatch.DrawOutlinedString(font, digits[..written], new Vector2(badge.X + FeeIconSize + 2f, y), color, UiPalette.TextOutline, 1, TextScale);
     }
+
+    /// <summary>Gets the frame and tab alpha: the idle fade, held at <see cref="CollapsedAlpha"/> while collapsed so the tabs stay.</summary>
+    private float FrameAlpha => _state.IsCollapsed ? MathF.Max(_state.Activity, CollapsedAlpha) : _state.Activity;
 
     private static float RowY(in RectangleF log, int visible, int j, float rowHeight) => log.Bottom - ((visible - j) * rowHeight);
 
@@ -585,13 +596,13 @@ internal sealed class ChatPanelWidget
 
     private void DrawBadgePills(GeometryBatch batch, int viewportWidth, int viewportHeight)
     {
-        float act = _state.Activity;
+        float act = this.FrameAlpha;
         if (act <= 0.01f || _measureFont is null)
         {
             return;
         }
 
-        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
         Span<char> digits = stackalloc char[4];
         for (int t = 0; t < ChatTabs.Count; t++)
         {
