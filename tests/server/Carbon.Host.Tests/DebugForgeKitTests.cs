@@ -32,7 +32,7 @@ public sealed class DebugForgeKitTests
             await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
             using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher())
             {
-                DebugForgeKit = enabled,
+                DebugKit = new DebugStarterKit { ForgeKit = enabled },
             };
             AuthOutcome account = await auth.RegisterAsync("smith", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
 
