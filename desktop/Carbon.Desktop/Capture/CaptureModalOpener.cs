@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Capture;
 
 /// <summary>
 /// Opens the HUD window named by <c>CARBON_CAPTURE_MODAL</c> before a headless capture (ADR-023 D8):
-/// <c>settings</c>, <c>controls</c>, <c>inventory</c>, <c>character</c>, <c>skills</c> or <c>crafting</c>.
+/// <c>settings</c>, <c>controls</c>, <c>inventory</c>, <c>character</c>, <c>skills</c>, <c>crafting</c> or <c>map</c> (the World Map).
 /// </summary>
 internal static class CaptureModalOpener
 {
@@ -21,6 +21,12 @@ internal static class CaptureModalOpener
     {
         ArgumentNullException.ThrowIfNull(hud);
         ArgumentNullException.ThrowIfNull(world);
+        if (string.Equals(modal, "map", StringComparison.Ordinal))
+        {
+            hud.Input.OpenWorldMapModal(world);
+            return;
+        }
+
         PlayerModalTab? tab = modal switch
         {
             "inventory" => PlayerModalTab.Inventory,
