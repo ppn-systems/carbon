@@ -304,20 +304,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         Matrix4x4 viewProj = Matrix4x4.CreateTranslation(viewShift.X, viewShift.Y, 0f) * cameraRig.Camera.ViewProjectionMatrix;
         float tileSize = chunkWorld.TileSize;
 
-        // Pass 1: Static cached terrain VBO chunks
-        _terrainRenderer.Begin(in viewProj);
-        foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
-        {
-            chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
-            if (cMaxX < minX || cMinX > maxX || cMaxY < minY || cMinY > maxY)
-            {
-                continue;
-            }
-
-            _terrainRenderer.RenderChunk(chunk, chunkWorld);
-        }
-
-        _terrainRenderer.End();
+        this.DrawTerrainPass(chunkWorld, in viewProj, tileSize, minX, maxX, minY, maxY);
 
         // Pass 2..4: Ambient ripples, ground remnants, Y-sorted props & vector-rig entities, canopies & VFX
         _geometryBatch.Begin(viewProj);
@@ -380,56 +367,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
         bool trample = this.Quality != GraphicsQuality.Low;
         _trample.BeginFrame(_animTime);
 
-        // Pass 3: Strict North-to-South Y-sorted drawing
-        _groundSortList.Sort();
-        Span<GroundRenderItem> groundSpan = CollectionsMarshal.AsSpan(_groundSortList);
-        for (int i = 0; i < groundSpan.Length; i++)
-        {
-            ref readonly GroundRenderItem item = ref groundSpan[i];
-            switch (item.Kind)
-            {
-                case GroundItemKind.Prop:
-                    float swayX = this.GroundPropSwayX(in item.Prop, tileSize, trample);
-                    VectorPropRenderer.DrawGround(_geometryBatch, in item.Prop, _art, item.ShakeOffset, item.HitFlash, swayX);
-                    break;
-                case GroundItemKind.LocalEntity:
-                    _actors.DrawLocalEntity(_geometryBatch, world, item.Entity, in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
-                    break;
-                case GroundItemKind.RemoteEntity:
-                    _actors.DrawRemoteEntity(_geometryBatch, world, in item.Remote, in _sun, _impact, this.Feel, _atmosphere, _lights, _animTime);
-                    break;
-                default:
-                    break;
-            }
-        }
+        this.DrawYSortedPass(world, tileSize, trample);
 
         _actors.DrawDyingMonsters(_geometryBatch, world, _animTime);
 
         _construction.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
 
-        // Roofs over enclosed rooms (ADR-025), above everything walking inside them; the player's own room stays open.
-        _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
-        _roofs?.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime);
-        _roofs?.CollectLights(_lights, minX, minY, maxX, maxY, _animTime);
+        this.DrawRoofs(chunkWorld, playerPos, minX, minY, maxX, maxY);
 
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
-        _canopySortList.Sort();
-        Span<CanopyRenderItem> canopySpan = CollectionsMarshal.AsSpan(_canopySortList);
-        for (int i = 0; i < canopySpan.Length; i++)
-        {
-            ref readonly CanopyRenderItem canopyItem = ref canopySpan[i];
-            MapProp tree = canopyItem.Prop;
-            float sway = WindField.Sway(_animTime, tree.WorldPosition, _atmosphere.Rain, tree.Scale);
-            byte alpha = tree.IsUnderCanopy(playerPos) ? (byte)90 : (byte)255;
-            VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX, canopyItem.DamageTilt);
-            if (alpha == 255)
-            {
-                // Leaves leave the canopy centre and land on the ground about 12 units below the prop origin.
-                Vector2 canopy = tree.WorldPosition + new Vector2(sway, tree.CanopyOffsetY);
-                uint seed = ((uint)(int)tree.WorldPositionX * 73856093u) ^ ((uint)(int)tree.WorldPositionY * 19349663u);
-                FallingLeaves.Draw(_geometryBatch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, _animTime, _atmosphere.Rain);
-            }
-        }
+        this.DrawCanopies(playerPos);
 
         // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
         this.DrawBiomeParticles(world, chunkWorld, cameraRig, frameDt, minX, minY, maxX, maxY, tileSize);
@@ -462,6 +409,91 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _vfxLayer.AppendLights(_lights, _vfxLibrary);
         }
 
+        this.DrawLightingPass(post, in viewProj, playerPos, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale);
+
+        if (spriteBatch is not null && _vfxLibrary is not null)
+        {
+            _vfxLayer.Draw(spriteBatch, _vfxLibrary, in viewProj, additivePass: true);
+        }
+
+        this.DrawScreenOverlays(world, cameraRig, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, playerPos, tileSize);
+    }
+
+    private void DrawTerrainPass(ChunkWorld2D chunkWorld, in Matrix4x4 viewProj, float tileSize, float minX, float maxX, float minY, float maxY)
+    {
+        // Pass 1: Static cached terrain VBO chunks
+        _terrainRenderer.Begin(in viewProj);
+        foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
+        {
+            chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
+            if (cMaxX < minX || cMinX > maxX || cMaxY < minY || cMinY > maxY)
+            {
+                continue;
+            }
+
+            _terrainRenderer.RenderChunk(chunk, chunkWorld);
+        }
+
+        _terrainRenderer.End();
+    }
+
+    private void DrawYSortedPass(IWorldReadModel world, float tileSize, bool trample)
+    {
+        // Pass 3: Strict North-to-South Y-sorted drawing
+        _groundSortList.Sort();
+        Span<GroundRenderItem> groundSpan = CollectionsMarshal.AsSpan(_groundSortList);
+        for (int i = 0; i < groundSpan.Length; i++)
+        {
+            ref readonly GroundRenderItem item = ref groundSpan[i];
+            switch (item.Kind)
+            {
+                case GroundItemKind.Prop:
+                    float swayX = this.GroundPropSwayX(in item.Prop, tileSize, trample);
+                    VectorPropRenderer.DrawGround(_geometryBatch, in item.Prop, _art, item.ShakeOffset, item.HitFlash, swayX);
+                    break;
+                case GroundItemKind.LocalEntity:
+                    _actors.DrawLocalEntity(_geometryBatch, world, item.Entity, in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
+                    break;
+                case GroundItemKind.RemoteEntity:
+                    _actors.DrawRemoteEntity(_geometryBatch, world, in item.Remote, in _sun, _impact, this.Feel, _atmosphere, _lights, _animTime);
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+
+    private void DrawRoofs(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
+    {
+        // Roofs over enclosed rooms (ADR-025), above everything walking inside them; the player's own room stays open.
+        _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
+        _roofs?.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime);
+        _roofs?.CollectLights(_lights, minX, minY, maxX, maxY, _animTime);
+    }
+
+    private void DrawCanopies(Vector2 playerPos)
+    {
+        _canopySortList.Sort();
+        Span<CanopyRenderItem> canopySpan = CollectionsMarshal.AsSpan(_canopySortList);
+        for (int i = 0; i < canopySpan.Length; i++)
+        {
+            ref readonly CanopyRenderItem canopyItem = ref canopySpan[i];
+            MapProp tree = canopyItem.Prop;
+            float sway = WindField.Sway(_animTime, tree.WorldPosition, _atmosphere.Rain, tree.Scale);
+            byte alpha = tree.IsUnderCanopy(playerPos) ? (byte)90 : (byte)255;
+            VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX, canopyItem.DamageTilt);
+            if (alpha == 255)
+            {
+                // Leaves leave the canopy centre and land on the ground about 12 units below the prop origin.
+                Vector2 canopy = tree.WorldPosition + new Vector2(sway, tree.CanopyOffsetY);
+                uint seed = ((uint)(int)tree.WorldPositionX * 73856093u) ^ ((uint)(int)tree.WorldPositionY * 19349663u);
+                FallingLeaves.Draw(_geometryBatch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, _animTime, _atmosphere.Rain);
+            }
+        }
+    }
+
+    private void DrawLightingPass(WorldPostPipeline? post, in Matrix4x4 viewProj, Vector2 playerPos, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale)
+    {
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
         if (post is not null)
         {
@@ -483,12 +515,20 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _atmosphere.DrawLights(_geometryBatch, _lights);
             _geometryBatch.End();
         }
+    }
 
-        if (spriteBatch is not null && _vfxLibrary is not null)
-        {
-            _vfxLayer.Draw(spriteBatch, _vfxLibrary, in viewProj, additivePass: true);
-        }
-
+    private void DrawScreenOverlays(
+        IWorldReadModel world,
+        CameraRig2D cameraRig,
+        int viewportWidth,
+        int viewportHeight,
+        SpriteBatch? spriteBatch,
+        BitmapFont? font,
+        Fonts.GameFontSet? fontSet,
+        bool showCombatNumbers,
+        Vector2 playerPos,
+        float tileSize)
+    {
         // Pass 6: Screen-space proportional monster/NPC/player plates, ghost-trail HP bars & combat numbers
         BitmapFont? overlayFont = fontSet?.Ui ?? font;
         if (spriteBatch is not null && overlayFont is not null)
