@@ -36,10 +36,12 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private const int MaxIcons = 160;
     private const float TwilightHours = 2f;
     private const float NorthBadgeInset = 10f;
+    private const float NightDim = 0.22f;
+    private const float NightWashAlpha = 0.35f;
 
     private static readonly ColorRgba s_mapBackground = new(14, 20, 30, 255);
     private static readonly ColorRgba s_mapBorder = new(148, 163, 184, 235);
-    private static readonly ColorRgba s_nightTint = new(118, 130, 172, 255);
+    private static readonly ColorRgba s_nightWash = new(34, 52, 110, 255);
     private static readonly ColorRgba s_innerShadow = new(0, 0, 0, 70);
     private static readonly ColorRgba s_playerFill = new(255, 255, 255, 255);
     private static readonly ColorRgba s_arrowOutline = new(15, 23, 42, 255);
@@ -205,6 +207,12 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(npcs);
         RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
+        ColorRgba wash = GetNightWash(world.AuthoritativeTimeHour);
+        if (wash.A > 0)
+        {
+            batch.FillRectangle(in map, wash);
+        }
+
         _iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, npcs, lockedTargetNetworkId, in _view, world.ChunkWorld.TileSize, _icons);
 
         CompiledItemVectorArt? village = null;
@@ -306,14 +314,28 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     }
 
     /// <summary>
-    /// Gets the terrain tint for the world hour: white through the day, cool and dim at night, blended over the dawn
-    /// (<c>5..7</c>) and dusk (<c>17..19</c>) hours. Without an authoritative hour the map stays full bright.
+    /// Gets the terrain tint for the world hour: white through the day, a neutral dim at night, blended over the dawn
+    /// (<c>5..7</c>) and dusk (<c>17..19</c>) hours. The tint keeps hue (sand stays sand); the night colour comes from
+    /// <see cref="GetNightWash"/> laid over the map. Without an authoritative hour the map stays full bright.
     /// </summary>
     internal static ColorRgba GetDaylightTint(float? hour)
     {
+        byte value = (byte)MathF.Round(255f * (1f - (NightDim * NightFactor(hour))));
+        return new ColorRgba(value, value, value, 255);
+    }
+
+    /// <summary>
+    /// Gets the translucent night-blue wash drawn over the map: the map colour moves about a third of the way toward
+    /// night blue at midnight instead of being multiplied by it, which turned warm sand grey.
+    /// </summary>
+    internal static ColorRgba GetNightWash(float? hour) =>
+        new(s_nightWash.R, s_nightWash.G, s_nightWash.B, (byte)MathF.Round(255f * NightWashAlpha * NightFactor(hour)));
+
+    private static float NightFactor(float? hour)
+    {
         if (hour is not float h)
         {
-            return ColorRgba.White;
+            return 0f;
         }
 
         h = WorldClock.Wrap(h);
@@ -324,11 +346,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             > WorldClock.DayStartHour - TwilightHours and < WorldClock.DayStartHour => (h - (WorldClock.DayStartHour - TwilightHours)) / TwilightHours,
             _ => 0f,
         };
-        return new ColorRgba(
-            (byte)MathF.Round(s_nightTint.R + ((255 - s_nightTint.R) * daylight)),
-            (byte)MathF.Round(s_nightTint.G + ((255 - s_nightTint.G) * daylight)),
-            (byte)MathF.Round(s_nightTint.B + ((255 - s_nightTint.B) * daylight)),
-            255);
+        return 1f - daylight;
     }
 
     /// <summary>Draws the HUD navigation banner compass &amp; player-orbiting guide arrow regardless of minimap toggle.</summary>
