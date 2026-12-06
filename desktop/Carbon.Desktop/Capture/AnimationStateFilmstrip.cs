@@ -1,0 +1,255 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Globalization;
+using System.Numerics;
+using Silk.NET.OpenGL;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Capture;
+using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Graphics.Animation.Directions;
+using Carbon.Graphics.Batching;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.Items.Catalog;
+using Carbon.Simulation.ECS.Systems;
+
+namespace Carbon.Desktop.Capture;
+
+/// <summary>
+/// Filmstrips of the reactive animation states (`--showcase`): <c>anim_hurt.bmp</c> (hit recoil per rig at equal time
+/// steps after a hit), <c>anim_death.bmp</c> (the death collapse per monster over its whole duration) and
+/// <c>anim_jump.bmp</c> (a jump stepped through <see cref="JumpMotionTracker"/> at 120 Hz, landing squash included).
+/// Each cell is composed the way the world renderer composes the live actor.
+/// </summary>
+internal static class AnimationStateFilmstrip
+{
+    private const float Zoom = 2f;
+    private const float LabelWidth = 150f;
+    private const float ColWidth = 140f;
+    private const float FirstRowY = 64f;
+    private const float RowHeight = 104f;
+    private const int Columns = 8;
+    private const float FrameDt = 1f / 120f;
+    private const float HitWindowSeconds = 0.16f;
+    private const int JumpSlots = 2; // a jump row is two rows tall so the apex stays inside its cell
+
+    // (rig id or 0 for the hero, label, boss): rig ids are the catalog.cvg.json monster ids.
+    private static readonly (ushort RigId, string Label, bool Boss)[] s_hurtRows =
+    [
+        (WorldActorCatalog.WildSlime, "Wild Slime", false),
+        (WorldActorCatalog.FrostWolf, "Frost Wolf", false),
+        (WorldActorCatalog.RockGolem, "Rock Golem", false),
+        (WorldActorCatalog.AshWraith, "Ash Wraith", false),
+        (ArtShowcaseRunner.ElderRootwarden, "Rootwarden (boss)", true),
+        (0, "Hero", false),
+    ];
+
+    private static readonly (ushort RigId, string Label, bool Boss)[] s_deathRows =
+    [
+        (WorldActorCatalog.WildSlime, "Wild Slime", false),
+        (WorldActorCatalog.FrostWolf, "Frost Wolf", false),
+        (WorldActorCatalog.RockGolem, "Rock Golem", false),
+        (WorldActorCatalog.AshWraith, "Ash Wraith", false),
+        (125, "Storm Harpy", false),
+        (ArtShowcaseRunner.ElderRootwarden, "Rootwarden (boss)", true),
+    ];
+
+    // (rig id or 0 for the hero, facing, label).
+    private static readonly (ushort RigId, Direction8 Facing, string Label)[] s_jumpRows =
+    [
+        (0, Direction8.East, "Hero, side"),
+        (0, Direction8.South, "Hero, front"),
+        (WorldActorCatalog.FrostWolf, Direction8.East, "Frost Wolf"),
+    ];
+
+    /// <summary>Renders the three pages into <paramref name="outputDir"/>.</summary>
+    /// <param name="window">Showcase window.</param>
+    /// <param name="geom">Geometry batch.</param>
+    /// <param name="sprites">Sprite batch for labels.</param>
+    /// <param name="font">Label font.</param>
+    /// <param name="art">Vector art library.</param>
+    /// <param name="ortho">Screen projection.</param>
+    /// <param name="outputDir">Output folder.</param>
+    public static void Render(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string outputDir)
+    {
+        RenderHurt(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_hurt.bmp"));
+        RenderDeath(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_death.bmp"));
+        RenderJump(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_jump.bmp"));
+    }
+
+    private static float HurtAge(int col) => col * 0.025f;
+
+    private static float DeathAge(int col) => col * DyingMonsterView.DeathDurationSeconds / (Columns - 1);
+
+    private static float JumpAge(int col) => col * 0.09f;
+
+    private static void RenderHurt(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
+    {
+        BeginPage(window, geom, ortho, s_hurtRows.Length);
+        for (int row = 0; row < s_hurtRows.Length; row++)
+        {
+            (ushort rigId, _, bool boss) = s_hurtRows[row];
+            if (!TryRig(art, rigId, out CompiledVectorRig? rig))
+            {
+                continue;
+            }
+
+            for (int col = 0; col < Columns; col++)
+            {
+                float age = HurtAge(col);
+                float flash = age < HitWindowSeconds ? Math.Clamp((HitWindowSeconds - age) / HitWindowSeconds, 0f, 0.8f) : 0f;
+                Vector2 foot = CellFoot(row, col);
+                Vector2 facing = -Vector2.UnitX;
+                Vector2 offset = Vector2.Zero;
+                Vector2? squash = null;
+                if (rigId != 0)
+                {
+                    // Same composition as WorldActorRenderer.DrawRemoteEntity: push along -facing, squash, bosses at 40 %.
+                    (float distance, Vector2 scale) = MonsterHurtPose.Sample(age, boss ? 0.4f : 1f);
+                    offset = -facing * distance;
+                    squash = scale;
+                }
+
+                geom.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
+                VectorRigRenderer.DrawEntityRig(geom, rig, foot + offset, Direction8.West, "idle", 0.3f, isNormalized: false,
+                    targetHeightOverride: RigHeight, hitFlash: flash, extraStretch: squash);
+            }
+        }
+
+        geom.End();
+        DrawLabels(window, sprites, font, ortho, "HURT: HIT AT 0 MS, ATTACKER TO THE LEFT", s_hurtRows.Length, row => s_hurtRows[row].Label,
+            col => string.Create(CultureInfo.InvariantCulture, $"{HurtAge(col) * 1000f:0} ms"), path);
+    }
+
+    private static void RenderDeath(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
+    {
+        BeginPage(window, geom, ortho, s_deathRows.Length);
+        for (int row = 0; row < s_deathRows.Length; row++)
+        {
+            (ushort rigId, _, _) = s_deathRows[row];
+            if (rigId == 0 || !art.TryGetMonster(rigId, out CompiledVectorRig? rig))
+            {
+                continue;
+            }
+
+            for (int col = 0; col < Columns; col++)
+            {
+                Vector2 foot = CellFoot(row, col);
+                (float hitFlash, float scaleY, float tilt, float opacity) = MonsterDeathPose.Sample(DeathAge(col));
+                geom.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
+                if (opacity <= 0f)
+                {
+                    continue;
+                }
+
+                VectorRigRenderer.DrawEntityRig(geom, rig, foot, Direction8.East, "idle", 0.3f, isNormalized: false,
+                    targetHeightOverride: RigHeight, hitFlash: hitFlash, opacity: opacity, squashY: scaleY,
+                    tilt: DyingMonsterPresenter.SignedDeathTilt(Vector2.UnitX, tilt));
+            }
+        }
+
+        geom.End();
+        DrawLabels(window, sprites, font, ortho, "DEATH: KILLED AT 0 MS", s_deathRows.Length, row => s_deathRows[row].Label,
+            col => string.Create(CultureInfo.InvariantCulture, $"{DeathAge(col) * 1000f:0} ms"), path);
+    }
+
+    private static void RenderJump(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
+    {
+        BeginPage(window, geom, ortho, s_jumpRows.Length, JumpSlots);
+        JumpDustEffect dust = new();
+        for (int row = 0; row < s_jumpRows.Length; row++)
+        {
+            (ushort rigId, Direction8 facing, _) = s_jumpRows[row];
+            if (!TryRig(art, rigId, out CompiledVectorRig? rig))
+            {
+                continue;
+            }
+
+            JumpMotionTracker tracker = new();
+            int col = 0;
+            int steps = (int)MathF.Ceiling(JumpAge(Columns - 1) / FrameDt);
+            for (int frame = 0; frame <= steps && col < Columns; frame++)
+            {
+                float t = frame * FrameDt;
+                float height = t < JumpSystem.DefaultDurationSeconds
+                    ? JumpSystem.EvaluateArcHeight(t / JumpSystem.DefaultDurationSeconds, JumpSystem.DefaultPeakHeight)
+                    : 0f;
+                Vector2 foot = CellFoot(row * JumpSlots, col) + new Vector2(0f, (JumpSlots - 1) * RowHeight / Zoom);
+                JumpVisualState pose = tracker.Sample(1UL, height, t, foot, 7f, isWater: false, suppressArmPose: false, dust);
+                if (t + (FrameDt * 0.5f) < JumpAge(col))
+                {
+                    continue;
+                }
+
+                // Rigs are drawn at sheet scale, so the world jump height is scaled the same way.
+                float lift = height * RigHeight / MathF.Max(1f, rig.WorldHeight);
+                geom.FillCircle(foot + new Vector2(1f, 1f), 9f * (1f - (0.4f * height / JumpSystem.DefaultPeakHeight)), new ColorRgba(0, 0, 0, 80), 12);
+                VectorRigRenderer.DrawEntityRig(geom, rig, foot - new Vector2(0f, lift), facing, "idle", 0.3f, isNormalized: false,
+                    targetHeightOverride: RigHeight, jumpPose: pose);
+                col++;
+            }
+        }
+
+        geom.End();
+        DrawLabels(window, sprites, font, ortho, "JUMP: TAKE-OFF AT 0 MS, 120 HZ", s_jumpRows.Length, row => s_jumpRows[row].Label,
+            col => string.Create(CultureInfo.InvariantCulture, $"{JumpAge(col) * 1000f:0} ms"), path, JumpSlots);
+    }
+
+    private static bool TryRig(VectorArtLibrary art, ushort rigId, out CompiledVectorRig rig)
+    {
+        CompiledVectorRig? found = rigId == 0 ? art.DefaultCharacterRig : (art.TryGetMonster(rigId, out CompiledVectorRig? monster) ? monster : null);
+        rig = found!;
+        return found is not null;
+    }
+
+    // Every rig is drawn at one sheet height, so poses compare across sizes.
+    private const float RigHeight = 34f;
+
+    private static Vector2 CellFoot(int row, int col) =>
+        new((LabelWidth + (col * ColWidth) + (ColWidth * 0.5f)) / Zoom, (FirstRowY + (row * RowHeight) + (RowHeight * 0.84f)) / Zoom);
+
+    private static void BeginPage(IGameWindow window, GeometryBatch geom, Matrix4x4 ortho, int rows, int slots = 1)
+    {
+        window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
+        window.Device.Clear(ClearBufferMask.ColorBufferBit);
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
+        for (int row = 0; row < rows; row++)
+        {
+            for (int col = 0; col < Columns; col++)
+            {
+                float x = LabelWidth + (col * ColWidth);
+                float y = FirstRowY + (row * slots * RowHeight);
+                geom.FillRectangle(new RectangleF((x + 3f) / Zoom, (y + 3f) / Zoom, (ColWidth - 6f) / Zoom, ((slots * RowHeight) - 6f) / Zoom), new ColorRgba(20, 26, 38, 255));
+            }
+        }
+    }
+
+    private static void DrawLabels(IGameWindow window, SpriteBatch sprites, BitmapFont font, Matrix4x4 ortho, string title, int rows, Func<int, string> rowLabel, Func<int, string> colLabel, string path, int slots = 1)
+    {
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+        ColorRgba black = new(0, 0, 0, 255);
+        ColorRgba gold = new(250, 204, 21, 255);
+        ColorRgba white = new(241, 245, 249, 255);
+        ColorRgba cyan = new(125, 211, 252, 255);
+        sprites.DrawOutlinedString(font, title, new Vector2(16f, 14f), gold, black, 1, 1.1f);
+        for (int col = 0; col < Columns; col++)
+        {
+            sprites.DrawOutlinedString(font, colLabel(col), new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY - 18f), cyan, black, 1, 0.8f);
+        }
+
+        for (int row = 0; row < rows; row++)
+        {
+            sprites.DrawOutlinedString(font, rowLabel(row), new Vector2(12f, FirstRowY + (row * slots * RowHeight) + 40f), white, black, 1, 0.9f);
+        }
+
+        sprites.End();
+        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+    }
+}
