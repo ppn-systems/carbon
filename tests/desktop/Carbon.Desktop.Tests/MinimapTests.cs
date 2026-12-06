@@ -274,6 +274,25 @@ public sealed class MinimapTests
     }
 
     [Fact]
+    public void Collect_VillageJustOffTheMap_IsPinnedToTheRimInItsDirection()
+    {
+        ProceduralWorldGenerator generator = new(Seed);
+        ChunkWorld2D world = new(generator);
+        PointOfInterest village = FindVillage(generator);
+        Vector2 player = new((village.TileX + 60.5f) * TileSize, (village.TileY + 0.5f) * TileSize);
+        world.UpdateAroundPosition(player, chunkRadius: 4, evictionRadius: 400);
+        MinimapView view = MinimapView.Create(player, TileSize, MinimapView.DefaultZoomLevel, s_map);
+        MinimapIcon[] icons = new MinimapIcon[64];
+
+        int count = MinimapIconCollector.Collect(world, [], s_npcs, 0, in view, TileSize, icons);
+
+        MinimapIcon hint = icons[..count].Should().ContainSingle(i => i.Kind == MinimapIconKind.Village && i.IsRimHint).Subject;
+        Vector2 centre = new(s_map.X + (s_map.Width * 0.5f), s_map.Y + (s_map.Height * 0.5f));
+        hint.Position.X.Should().BeLessThan(centre.X, "the village lies west of the player");
+        (hint.Position - centre).Length().Should().BeApproximately((s_map.Width * 0.5f) - MinimapIconCollector.RimHintInset, 0.5f);
+    }
+
+    [Fact]
     public void PrepareAndCollect_SteadyState_AllocateNothing()
     {
         // Next to a village, so the point-of-interest loop has work to do.

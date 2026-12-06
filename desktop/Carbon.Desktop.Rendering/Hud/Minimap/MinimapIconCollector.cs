@@ -22,6 +22,22 @@ internal static class MinimapIconCollector
     /// <summary>Pixels kept clear of the map edge so markers never straddle the frame.</summary>
     internal const float EdgeInset = 3f;
 
+    /// <summary>Chunks beyond the view searched for villages, which then show as direction hints on the map rim.</summary>
+    internal const int RimHintChunks = 4;
+
+    /// <summary>Distance of rim hints inside the map's inscribed circle.</summary>
+    internal const float RimHintInset = 7f;
+
+    /// <summary>Moves <paramref name="point"/> onto the minimap's inscribed circle, in its direction from the centre.</summary>
+    internal static Vector2 ClampToRim(in MinimapView view, Vector2 point)
+    {
+        Vector2 centre = new(view.MapRect.X + (view.MapRect.Width * 0.5f), view.MapRect.Y + (view.MapRect.Height * 0.5f));
+        Vector2 offset = point - centre;
+        float length = offset.Length();
+        float rim = (view.MapRect.Width * 0.5f) - RimHintInset;
+        return length <= rim || length < 0.001f ? point : centre + (offset * (rim / length));
+    }
+
     /// <summary>Fills <paramref name="destination"/> with markers inside <paramref name="view"/>; landmarks first (drawn under actors).</summary>
     /// <returns>The number of markers written.</returns>
     internal static int Collect(
@@ -39,6 +55,10 @@ internal static class MinimapIconCollector
         if (world is not null)
         {
             (int minX, int minY, int maxX, int maxY) = view.VisibleChunks();
+            minX -= RimHintChunks;
+            minY -= RimHintChunks;
+            maxX += RimHintChunks;
+            maxY += RimHintChunks;
             for (int cy = minY; cy <= maxY; cy++)
             {
                 for (int cx = minX; cx <= maxX; cx++)
@@ -72,6 +92,10 @@ internal static class MinimapIconCollector
                         if (view.IsInside(p, EdgeInset))
                         {
                             destination[count++] = new MinimapIcon(kind.Value, p);
+                        }
+                        else if (kind == MinimapIconKind.Village)
+                        {
+                            destination[count++] = new MinimapIcon(kind.Value, ClampToRim(in view, p), IsRimHint: true);
                         }
                     }
                 }
