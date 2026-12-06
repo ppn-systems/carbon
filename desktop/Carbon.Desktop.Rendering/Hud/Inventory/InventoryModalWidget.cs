@@ -489,7 +489,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty && mouseScreenPos.HasValue)
         {
             _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.LocalPlayerLevel, world.Foods);
-            RectangleF tip = this.GetTooltipRect(in layout, fonts, mouseScreenPos.Value, viewportWidth, viewportHeight);
+            RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mouseScreenPos.Value, viewportWidth, viewportHeight);
             ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, slots[hoveredSlot].ItemId);
             ColorRgba frame = rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
             batch.FillRectangle(tip, UiPalette.WindowFill);
@@ -543,7 +543,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         }
 
         _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.LocalPlayerLevel, world.Foods);
-        RectangleF tip = this.GetTooltipRect(in layout, fonts, mouseScreenPos.Value, viewportWidth, viewportHeight);
+        RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mouseScreenPos.Value, viewportWidth, viewportHeight);
         float padX = MathF.Round(10f * s);
         float minLineH = GetTooltipLineHeight(in layout);
         float innerW = tip.Width - (padX * 2f);
@@ -582,12 +582,12 @@ internal sealed class InventoryModalWidget(HudUiState state)
     private static float GetTooltipLineHeight(in PlayerModalLayout layout) =>
         MathF.Round(23f * layout.Scale * layout.TextScale);
 
-    private RectangleF GetTooltipRect(in PlayerModalLayout layout, GameFontSet fonts, Vector2 mouse, int viewportWidth, int viewportHeight)
+    /// <summary>Gets the item tooltip's rectangle for <paramref name="lines"/> next to the mouse, kept on screen.</summary>
+    internal static RectangleF ComputeTooltipRect(IReadOnlyList<ItemTooltipLine> lines, GameFontSet fonts, in PlayerModalLayout layout, Vector2 mouse, int viewportWidth, int viewportHeight)
     {
         float s = layout.Scale;
         float padX = MathF.Round(10f * s);
         float maxLineW = 0f;
-        IReadOnlyList<ItemTooltipLine> lines = _tooltip.Lines;
         for (int i = 0; i < lines.Count; i++)
         {
             BitmapFont lineFont = fonts.Resolve(lines[i].FontRole);
