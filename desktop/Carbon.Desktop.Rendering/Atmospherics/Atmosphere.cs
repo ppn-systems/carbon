@@ -27,8 +27,8 @@ internal sealed class Atmosphere
 
     // Ambient light keyframes over a 24 h day (hour, rgb multiplier). Nights are moonlit blue rather than
     // black, so the world stays readable; lights and fireflies still glow because Night saturates early.
-    private const float LanternRadius = 150f;
-    private const float LanternIntensity = 0.5f;
+    private const float LanternRadius = 130f;
+    private const float LanternIntensity = 0.38f;
     private static readonly Vector2 s_lanternOffset = new(0f, -14f);
     private static readonly ColorRgba s_lantern = new(255, 206, 150);
 
