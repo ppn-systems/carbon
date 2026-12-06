@@ -329,6 +329,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             SkyCloudRenderer.DrawDriftingClouds(_geometryBatch, chunkWorld, tileSize, minX, maxX, minY, maxY, _animTime);
         }
 
+        ColorRgba sky = AmbientAnimator.SkyTint(_atmosphere.Hour);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
             chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
@@ -337,7 +338,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 continue;
             }
 
-            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize);
+            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky);
             AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime);
         }
 

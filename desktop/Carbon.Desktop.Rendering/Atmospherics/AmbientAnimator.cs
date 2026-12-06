@@ -13,6 +13,18 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// </summary>
 internal static class AmbientAnimator
 {
+    private static readonly ColorRgba[] s_skyKeys =
+    [
+        new(96, 122, 190, 255),  // midnight
+        new(110, 130, 196, 255), // before dawn
+        new(255, 196, 160, 255), // dawn
+        new(214, 236, 255, 255), // morning
+        new(214, 236, 255, 255), // afternoon
+        new(255, 200, 140, 255), // sunset
+        new(110, 120, 196, 255), // dusk
+        new(96, 122, 190, 255),  // midnight
+    ];
+
     private const float FaceHeight = 14f;
 
     /// <summary>
@@ -62,7 +74,12 @@ internal static class AmbientAnimator
     /// Ripples on open water: pairs of light glints that swell, drift with the current and fade, each on
     /// its own phase so the surface twinkles instead of pulsing in unison.
     /// </summary>
-    public static void DrawRipples(GeometryBatch batch, ReadOnlySpan<ChunkTerrainRenderer.RippleSpot> spots, float time, float tileSize)
+    /// <param name="batch">The world geometry batch.</param>
+    /// <param name="spots">The chunk's ripple spots.</param>
+    /// <param name="time">Animation time in seconds.</param>
+    /// <param name="tileSize">Tile size in world units.</param>
+    /// <param name="sky">The sky colour the open water reflects (<see cref="SkyTint"/>).</param>
+    public static void DrawRipples(GeometryBatch batch, ReadOnlySpan<ChunkTerrainRenderer.RippleSpot> spots, float time, float tileSize, ColorRgba sky)
     {
         for (int i = 0; i < spots.Length; i++)
         {
@@ -79,6 +96,8 @@ internal static class AmbientAnimator
                 DrawCaustic(batch, in spot, time, tileSize);
             }
 
+            DrawSheen(batch, in spot, time, tileSize, sky);
+
             float phase = Frac((time * (0.22f + (Hash01(seed, 1) * 0.12f))) + Hash01(seed, 2));
             float life = MathF.Sin(phase * MathF.PI);
             if (life < 0.05f)
@@ -94,6 +113,46 @@ internal static class AmbientAnimator
             batch.FillRectangle(new RectangleF(c.X - (w * 0.5f), c.Y, w, 1.5f), glint);
             batch.FillRectangle(new RectangleF(c.X - (w * 0.3f) + 4f, c.Y + 4f, w * 0.6f, 1.5f), new ColorRgba(glint.R, glint.G, glint.B, (byte)(a * 0.6f)));
         }
+    }
+
+    /// <summary>
+    /// Gets the colour open water reflects at an hour: pale sky blue by day, warm gold around sunset and dawn, cool
+    /// moonlit blue at night.
+    /// </summary>
+    /// <param name="hour">Hour of day, wrapped to 0..24.</param>
+    /// <returns>The reflected sky colour (opaque).</returns>
+    public static ColorRgba SkyTint(float hour)
+    {
+        float h = ((hour % 24f) + 24f) % 24f;
+        ReadOnlySpan<float> hours = [0f, 5f, 6.5f, 9f, 16.5f, 18.5f, 20.5f, 24f];
+        for (int i = 0; i + 1 < hours.Length; i++)
+        {
+            if (h <= hours[i + 1])
+            {
+                float t = (h - hours[i]) / (hours[i + 1] - hours[i]);
+                ColorRgba a = s_skyKeys[i];
+                ColorRgba c = s_skyKeys[i + 1];
+                return new ColorRgba((byte)(a.R + ((c.R - a.R) * t)), (byte)(a.G + ((c.G - a.G) * t)), (byte)(a.B + ((c.B - a.B) * t)), 255);
+            }
+        }
+
+        return s_skyKeys[^1];
+    }
+
+    // Open water: a broad, slowly breathing band of reflected sky with a thin specular streak riding its crest.
+    private static void DrawSheen(GeometryBatch batch, in ChunkTerrainRenderer.RippleSpot spot, float time, float tileSize, ColorRgba sky)
+    {
+        uint seed = (uint)spot.Seed;
+        float phase = Frac((time * (0.05f + (Hash01(seed, 8) * 0.04f))) + Hash01(seed, 9));
+        float life = MathF.Sin(phase * MathF.PI);
+        float drift = (phase - 0.5f) * tileSize * 0.8f;
+        Vector2 c = spot.Centre + new Vector2(drift, (Hash01(seed, 10) - 0.5f) * tileSize);
+        byte band = (byte)(life * (spot.IsDeep ? 30f : 40f));
+        batch.FillRadialGradient(c, tileSize * 2.2f, sky.WithAlpha(band), sky.WithAlpha(0), 18, 0.22f);
+
+        float streak = tileSize * (0.6f + (life * 0.7f));
+        byte glint = (byte)(life * life * (spot.IsDeep ? 80f : 120f));
+        batch.FillRectangle(new RectangleF(c.X - (streak * 0.5f), c.Y - 0.75f, streak, 1.5f), new ColorRgba(255, 252, 240, glint));
     }
 
     /// <summary>
