@@ -106,6 +106,9 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
     /// <summary>Gets the scaling model used for spawned monsters.</summary>
     public MonsterScaling Scaling => _scaling;
 
+    /// <summary>Gets the rank table, rank rolls and champion affixes.</summary>
+    public MonsterRanksConfig Ranks => _config.Ranks;
+
     /// <summary>Gets the number of live monsters owned by this spawner.</summary>
     public int LiveMonsterCount => _tracked.Count;
 
@@ -278,9 +281,12 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         }
 
         MonsterDefinition pickedDef = _catalog.GetDefinition(monsterIndex);
-        MonsterRank rolledRank = MonsterRankPolicy.RollRank(pickedDef.IsBoss, pickedDef.IsElite, originDistance, isNight, rng.NextFloat());
+        MonsterRanksConfig ranks = _config.Ranks;
+        MonsterRank rolledRank = MonsterRankPolicy.RollRank(ranks, pickedDef.IsBoss, pickedDef.IsElite, originDistance, isNight, rng.NextFloat());
+        byte affixMask = MonsterRankPolicy.RollAffixes(ranks, rolledRank, ref rng);
         ScaledMonsterStats baseStats = _scaling.Compute(originDistance, isNight, pickedDef);
-        ScaledMonsterStats stats = MonsterRankPolicy.ApplyRank(in baseStats, rolledRank);
+        ScaledMonsterStats rankedStats = MonsterRankPolicy.ApplyRank(ranks, in baseStats, rolledRank);
+        ScaledMonsterStats stats = MonsterRankPolicy.ApplyAffixes(ranks, in rankedStats, affixMask);
         Entity monster = MonsterFactory.Spawn(
             world,
             _catalog,
@@ -290,7 +296,8 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
             _config.MonsterLayer,
             _config.TargetLayerMask,
             cell,
-            rolledRank);
+            rolledRank,
+            affixMask);
 
         _tracked.Add(new TrackedMonster(monster, cell));
         return true;

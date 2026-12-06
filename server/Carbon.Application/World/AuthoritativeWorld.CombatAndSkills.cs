@@ -71,7 +71,7 @@ public sealed partial class AuthoritativeWorld
             else
             {
                 // ADR-048: Elite, Champion, and Mythic monsters grant bonus loot table rolls.
-                int bonusRolls = Carbon.Creatures.Scaling.MonsterRankPolicy.GetBonusLootRolls(meta.Rank);
+                int bonusRolls = Carbon.Creatures.Scaling.MonsterRankPolicy.GetBonusLootRolls(_creatures.Spawner.Ranks, meta.Rank);
                 for (int r = 0; r < bonusRolls; r++)
                 {
                     Vector2 offset = new((r - 0.5f) * 14f, (r % 2 == 0 ? 1 : -1) * 10f);

@@ -75,6 +75,39 @@
     "densityMultiplier": 1.5,
     "eliteChance": 0.12
   },
+  "ranks": {
+    "distanceScale": 3200,
+    "tiers": [
+      { "rank": "Normal" },
+      { "rank": "Veteran", "healthMultiplier": 1.35, "damageMultiplier": 1.15, "armorMultiplier": 1.1, "moveSpeedMultiplier": 1.03, "experienceMultiplier": 1.45 },
+      { "rank": "Elite", "healthMultiplier": 1.85, "damageMultiplier": 1.32, "armorMultiplier": 1.2, "moveSpeedMultiplier": 1.07, "experienceMultiplier": 2.2, "bonusLootRolls": 1, "statusProcLevelBonus": 1 },
+      { "rank": "Champion", "healthMultiplier": 2.6, "damageMultiplier": 1.52, "armorMultiplier": 1.32, "moveSpeedMultiplier": 1.11, "experienceMultiplier": 3.4, "bonusLootRolls": 2, "statusProcLevelBonus": 1, "affixCount": 1 },
+      { "rank": "Mythic", "healthMultiplier": 3.6, "damageMultiplier": 1.8, "armorMultiplier": 1.5, "moveSpeedMultiplier": 1.16, "experienceMultiplier": 5, "bonusLootRolls": 3, "statusProcLevelBonus": 2, "affixCount": 2 },
+      { "rank": "Boss", "experienceMultiplier": 2, "statusProcLevelBonus": 1 }
+    ],
+    "eliteSpecies": {
+      "chances": [
+        { "rank": "Mythic", "base": 0.08, "distance": 0.07, "night": 0.04 },
+        { "rank": "Champion", "base": 0.24, "distance": 0.08 }
+      ],
+      "fallback": "Elite"
+    },
+    "normal": {
+      "chances": [
+        { "rank": "Mythic", "base": 0.008, "distance": 0.022, "night": 0.008 },
+        { "rank": "Champion", "base": 0.03, "distance": 0.05, "night": 0.02 },
+        { "rank": "Elite", "base": 0.075, "distance": 0.075, "night": 0.035 },
+        { "rank": "Veteran", "base": 0.16, "distance": 0.06, "night": 0.04 }
+      ],
+      "fallback": "Normal"
+    },
+    "affixes": [
+      { "id": "vampiric", "lifeStealFraction": 0.2 },
+      { "id": "frenzied", "moveSpeedMultiplier": 1.25 },
+      { "id": "stoneskin", "armorMultiplier": 1.6 },
+      { "id": "venomous", "procEffectKey": "poisoned", "procChance": 0.35, "procLevel": 1 }
+    ]
+  },
   "spawnTables": [
     {
       "biome": "BeachSand",

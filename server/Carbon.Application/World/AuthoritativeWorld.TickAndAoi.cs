@@ -19,6 +19,7 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Creatures.Components;
 using Carbon.Creatures.Scaling;
 using Carbon.Economy.Trading;
 using Carbon.Items.Progression;
@@ -523,6 +524,11 @@ public sealed partial class AuthoritativeWorld
             if (victim is not null && _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorMeta hitter) &&
                 _simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attackerEntity))
             {
+                if (_simulation.Entities.TryGetComponent(attackerEntity, out MonsterComponent hitterMonster) && hitterMonster.AffixMask != 0)
+                {
+                    this.ApplyChampionAffixesOnHitLocked(attackerEntity, hitterMonster.AffixMask, monsterDamage, ref attackProcEffectKey, ref attackProcChance, ref attackProcLevel);
+                }
+
                 // ADR-036 D8 + ADR-048: proc level scales with monster level, night, and elite rank.
                 _ = _statusEffects.OnMonsterHit(
                     targetEntity,
@@ -535,7 +541,7 @@ public sealed partial class AuthoritativeWorld
                     _currentTick,
                     hitter.Level,
                     _creatures.Spawner.IsNight,
-                    MonsterRankPolicy.GetStatusProcLevelBonus(hitter.Rank),
+                    MonsterRankPolicy.GetStatusProcLevelBonus(_creatures.Spawner.Ranks, hitter.Rank),
                     attackProcEffectKey,
                     attackProcChance,
                     attackProcLevel,

@@ -65,6 +65,9 @@ public sealed class SpawningConfig
     /// <summary>Gets the night empowerment settings.</summary>
     public NightConfig Night { get; set; } = new();
 
+    /// <summary>Gets the rank table, rank rolls and champion affixes.</summary>
+    public MonsterRanksConfig Ranks { get; set; } = new();
+
     /// <summary>Gets the biome spawn tables.</summary>
     public IReadOnlyList<SpawnTable> SpawnTables { get; set; } = [];
 
@@ -144,6 +147,7 @@ public sealed class SpawningConfig
         ValidateCurve(this.StatCurves.Damage, "damage");
         ValidateCurve(this.StatCurves.Armor, "armor");
         ValidateCurve(this.StatCurves.Speed, "speed");
+        this.Ranks.Validate();
 
         for (int t = 0; t < this.SpawnTables.Count; t++)
         {

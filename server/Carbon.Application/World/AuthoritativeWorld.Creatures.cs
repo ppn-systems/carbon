@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.AI.Components;
@@ -24,6 +25,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World;
@@ -132,7 +134,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             uint baseExp = _progressionService.Config.ComputeBaseKillExperience(hp.Max, evt.Level, evt.IsElite, evt.IsNight);
-            uint scaledExp = (uint)MathF.Round(baseExp * MonsterRankPolicy.GetExperienceMultiplier(evt.Rank));
+            uint scaledExp = (uint)MathF.Round(baseExp * MonsterRankPolicy.GetExperienceMultiplier(_creatures.Spawner.Ranks, evt.Rank));
 
             _actorsByNetworkId[netId] = new NpcActorMeta(
                 EntityKind.Monster,
@@ -374,5 +376,39 @@ public sealed partial class AuthoritativeWorld
 
         public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
             owner.LaunchMonsterProjectileLocked(in request);
+    }
+
+    /// <summary>
+    /// Server-only champion affixes on a monster hit: life steal heals the monster, and an affix proc stands in for an
+    /// attack that has no proc of its own.
+    /// </summary>
+    private void ApplyChampionAffixesOnHitLocked(Entity attacker, byte affixMask, float dealt, ref string? procEffectKey, ref float procChance, ref byte procLevel)
+    {
+        IReadOnlyList<MonsterAffixConfig> affixes = _creatures.Spawner.Ranks.Affixes;
+        for (int i = 0; i < affixes.Count; i++)
+        {
+            if ((affixMask & (1 << i)) == 0)
+            {
+                continue;
+            }
+
+            MonsterAffixConfig affix = affixes[i];
+            if (affix.LifeStealFraction > 0f && dealt > 0f && _simulation.Entities.HasHealth(attacker))
+            {
+                HealthComponent hp = _simulation.Entities.GetHealth(attacker);
+                if (!hp.IsDead && hp.Current < hp.Max)
+                {
+                    _simulation.Entities.SetHealth(attacker, new HealthComponent(MathF.Min(hp.Max, hp.Current + (dealt * affix.LifeStealFraction)), hp.Max));
+                    _simulation.MarkDirty(attacker, EntityDirtyMask.Health);
+                }
+            }
+
+            if (procEffectKey is null && affix.ProcEffectKey is not null)
+            {
+                procEffectKey = affix.ProcEffectKey;
+                procChance = affix.ProcChance;
+                procLevel = affix.ProcLevel;
+            }
+        }
     }
 }

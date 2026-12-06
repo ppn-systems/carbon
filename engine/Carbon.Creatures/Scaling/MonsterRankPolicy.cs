@@ -1,112 +1,124 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Contracts.Entities;
+using Carbon.Primitives.Random;
 
 namespace Carbon.Creatures.Scaling;
 
 /// <summary>
-/// Deterministic monster elite/rarity rolling and rank-based combat/reward scaling (ADR-048).
+/// Deterministic monster rank rolling, rank-based combat/reward scaling and champion affixes, read from
+/// <see cref="MonsterRanksConfig"/> (ADR-048).
 /// </summary>
 public static class MonsterRankPolicy
 {
     /// <summary>Rolls a threat rank for a monster spawn based on species flags, world distance, and time of day.</summary>
-    public static MonsterRank RollRank(bool isBoss, bool isEliteSpecies, float originDistance, bool isNight, float roll01)
+    public static MonsterRank RollRank(MonsterRanksConfig ranks, bool isBoss, bool isEliteSpecies, float originDistance, bool isNight, float roll01)
     {
+        ArgumentNullException.ThrowIfNull(ranks);
         if (isBoss)
         {
             return MonsterRank.Boss;
         }
 
-        float distT = Math.Clamp(originDistance / 3200f, 0f, 1f);
-        float nightBoost = isNight ? 1f : 0f;
+        float distT = Math.Clamp(originDistance / ranks.DistanceScale, 0f, 1f);
         float r = Math.Clamp(roll01, 0f, 0.999999f);
-
-        if (isEliteSpecies)
+        MonsterRankRollConfig roll = isEliteSpecies ? ranks.EliteSpecies : ranks.Normal;
+        IReadOnlyList<MonsterRankChanceConfig> chances = roll.Chances;
+        for (int i = 0; i < chances.Count; i++)
         {
-            float mythicCut = 0.08f + (0.07f * distT) + (0.04f * nightBoost);
-            float champCut = mythicCut + 0.24f + (0.08f * distT);
-            return r < mythicCut
-                ? MonsterRank.Mythic
-                : (r < champCut ? MonsterRank.Champion : MonsterRank.Elite);
+            float chance = chances[i].Evaluate(distT, isNight);
+            if (r < chance)
+            {
+                return chances[i].Rank;
+            }
+
+            r -= chance;
         }
 
-        float mythicChance = 0.008f + (0.022f * distT) + (0.008f * nightBoost);
-        float champChance = 0.030f + (0.050f * distT) + (0.020f * nightBoost);
-        float eliteChance = 0.075f + (0.075f * distT) + (0.035f * nightBoost);
-        float veteranChance = 0.160f + (0.060f * distT) + (0.040f * nightBoost);
-
-        if (r < mythicChance)
-        {
-            return MonsterRank.Mythic;
-        }
-
-        r -= mythicChance;
-        if (r < champChance)
-        {
-            return MonsterRank.Champion;
-        }
-
-        r -= champChance;
-        if (r < eliteChance)
-        {
-            return MonsterRank.Elite;
-        }
-
-        r -= eliteChance;
-        return r < veteranChance ? MonsterRank.Veteran : MonsterRank.Normal;
+        return roll.Fallback;
     }
 
-    private readonly record struct RankSpec(
-        float HealthMultiplier,
-        float DamageMultiplier,
-        float ArmorMultiplier,
-        float MoveSpeedMultiplier,
-        float ExperienceMultiplier,
-        int BonusLootRolls,
-        int StatusProcLevelBonus,
-        string TitleKey);
-
-    private static readonly RankSpec s_defaultSpec = new(1f, 1f, 1f, 1f, 1f, 0, 0, string.Empty);
-
-    private static readonly RankSpec[] s_rankSpecs =
-    [
-        s_defaultSpec,                                                    // Normal (0)
-        new(1.35f, 1.15f, 1.10f, 1.03f, 1.45f, 0, 0, "monster.rank.veteran"),  // Veteran (1)
-        new(1.85f, 1.32f, 1.20f, 1.07f, 2.20f, 1, 1, "monster.rank.elite"),    // Elite (2)
-        new(2.60f, 1.52f, 1.32f, 1.11f, 3.40f, 2, 1, "monster.rank.champion"), // Champion (3)
-        new(3.60f, 1.80f, 1.50f, 1.16f, 5.00f, 3, 2, "monster.rank.mythic"),   // Mythic (4)
-        new(1.00f, 1.00f, 1.00f, 1.00f, 2.00f, 0, 1, "monster.rank.boss"),     // Boss (5)
-    ];
-
-    private static ref readonly RankSpec SpecFor(MonsterRank rank)
+    /// <summary>
+    /// Rolls <see cref="MonsterRankTierConfig.AffixCount"/> distinct affixes for <paramref name="rank"/> as a bit mask
+    /// over <see cref="MonsterRanksConfig.Affixes"/>. Draws from <paramref name="rng"/> only when the rank has affixes.
+    /// </summary>
+    public static byte RollAffixes(MonsterRanksConfig ranks, MonsterRank rank, ref DeterministicRandom rng)
     {
-        uint idx = (uint)rank;
-        return ref idx < (uint)s_rankSpecs.Length ? ref s_rankSpecs[idx] : ref s_defaultSpec;
+        ArgumentNullException.ThrowIfNull(ranks);
+        int count = TierFor(ranks, rank).AffixCount;
+        int available = ranks.Affixes.Count;
+        byte mask = 0;
+        for (int k = 0; k < count; k++)
+        {
+            int index = Math.Min(available - 1, (int)(rng.NextFloat() * available));
+            while ((mask & (1 << index)) != 0)
+            {
+                index = (index + 1) % available;
+            }
+
+            mask |= (byte)(1 << index);
+        }
+
+        return mask;
     }
 
     /// <summary>Applies stat multipliers for <paramref name="rank"/> on top of distance/night scaling.</summary>
-    public static ScaledMonsterStats ApplyRank(in ScaledMonsterStats stats, MonsterRank rank)
+    public static ScaledMonsterStats ApplyRank(MonsterRanksConfig ranks, in ScaledMonsterStats stats, MonsterRank rank)
     {
-        ref readonly RankSpec spec = ref SpecFor(rank);
+        MonsterRankTierConfig tier = TierFor(ranks, rank);
         return stats with
         {
-            MaxHealth = stats.MaxHealth * spec.HealthMultiplier,
-            Damage = stats.Damage * spec.DamageMultiplier,
-            Armor = stats.Armor * spec.ArmorMultiplier,
-            MoveSpeed = stats.MoveSpeed * spec.MoveSpeedMultiplier,
+            MaxHealth = stats.MaxHealth * tier.HealthMultiplier,
+            Damage = stats.Damage * tier.DamageMultiplier,
+            Armor = stats.Armor * tier.ArmorMultiplier,
+            MoveSpeed = stats.MoveSpeed * tier.MoveSpeedMultiplier,
         };
     }
 
+    /// <summary>Applies the spawn-time stat multipliers of every affix in <paramref name="affixMask"/>.</summary>
+    public static ScaledMonsterStats ApplyAffixes(MonsterRanksConfig ranks, in ScaledMonsterStats stats, byte affixMask)
+    {
+        ArgumentNullException.ThrowIfNull(ranks);
+        float armor = stats.Armor;
+        float speed = stats.MoveSpeed;
+        for (int i = 0; i < ranks.Affixes.Count; i++)
+        {
+            if ((affixMask & (1 << i)) != 0)
+            {
+                armor *= ranks.Affixes[i].ArmorMultiplier;
+                speed *= ranks.Affixes[i].MoveSpeedMultiplier;
+            }
+        }
+
+        return stats with { Armor = armor, MoveSpeed = speed };
+    }
+
     /// <summary>XP reward multiplier per monster rank.</summary>
-    public static float GetExperienceMultiplier(MonsterRank rank) => SpecFor(rank).ExperienceMultiplier;
+    public static float GetExperienceMultiplier(MonsterRanksConfig ranks, MonsterRank rank) => TierFor(ranks, rank).ExperienceMultiplier;
 
     /// <summary>Bonus loot table rolls granted when slain.</summary>
-    public static int GetBonusLootRolls(MonsterRank rank) => SpecFor(rank).BonusLootRolls;
+    public static int GetBonusLootRolls(MonsterRanksConfig ranks, MonsterRank rank) => TierFor(ranks, rank).BonusLootRolls;
 
     /// <summary>Extra status effect level added to monster procs for higher ranks.</summary>
-    public static int GetStatusProcLevelBonus(MonsterRank rank) => SpecFor(rank).StatusProcLevelBonus;
+    public static int GetStatusProcLevelBonus(MonsterRanksConfig ranks, MonsterRank rank) => TierFor(ranks, rank).StatusProcLevelBonus;
 
     /// <summary>Localization key for the rank title badge (empty for <see cref="MonsterRank.Normal"/>).</summary>
-    public static string GetTitleKey(MonsterRank rank) => SpecFor(rank).TitleKey;
+    public static string GetTitleKey(MonsterRank rank) => rank switch
+    {
+        MonsterRank.Veteran => "monster.rank.veteran",
+        MonsterRank.Elite => "monster.rank.elite",
+        MonsterRank.Champion => "monster.rank.champion",
+        MonsterRank.Mythic => "monster.rank.mythic",
+        MonsterRank.Boss => "monster.rank.boss",
+        MonsterRank.Normal or _ => string.Empty,
+    };
+
+    private static MonsterRankTierConfig TierFor(MonsterRanksConfig ranks, MonsterRank rank)
+    {
+        ArgumentNullException.ThrowIfNull(ranks);
+        int index = (int)rank;
+        return (uint)index < (uint)ranks.Tiers.Count ? ranks.Tiers[index] : ranks.Tiers[0];
+    }
 }

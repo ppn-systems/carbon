@@ -69,7 +69,7 @@ internal sealed class CombatModel
     public ScaledMonsterStats Monster(MonsterDefinition def, int level, bool isNight, MonsterRank rank)
     {
         ScaledMonsterStats scaled = _content.Scaling.Compute(this.DistanceFor(level), isNight, def);
-        return MonsterRankPolicy.ApplyRank(in scaled, rank);
+        return MonsterRankPolicy.ApplyRank(_content.Creatures.Spawning.Ranks, in scaled, rank);
     }
 
     /// <summary>Gets the character's derived stats.</summary>
