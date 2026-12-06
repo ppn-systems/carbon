@@ -136,6 +136,16 @@ Gear from prompt #13 also consumes them ([economy.md § 9](economy.md#9-gear-tie
 
 To add one later: define a new monster with `isElite: true` and its own archetype id, rig and loot table, then point the base monster's `eliteVariant` at it.
 
+### Round 4 phased bosses
+
+All three use `landBossLairs` (the existing arena-clearing lair source, no worldgen change), the peer timers (activation 1280, respawn 54000, idle despawn 3600, grace 600) and a `boss: true` loot table with one epic trophy (two workbench recipes: a Greater Enchant Scroll or 3 Rough Gems).
+
+| Boss | Arch | Lair biomes | Phases | Trophy |
+| :--- | :-: | :--- | :--- | :--- |
+| `sun_scarab_pharaoh` | 138 | DuneDesert, Savanna | above 70%: poison sand cone, 6-bolt scarab volley; 70% and below: summons 3 dune_scorpion, stunning burrow leap; 45% and below: Solar Flare (self-heal 3%) | `pharaoh_ankh` |
+| `tidecaller_hydra` | 139 | BeachSand, LushPlains | water-jet cone, triple bite; 60% and below: summons 2 tide_reaver; 40% and below: Maelstrom | `hydra_fang` |
+| `gnoll_warchief` | 140 | Savanna | leap, cleave; 75%-40%: war cry summons 2 gnoll_raider; 45% and below: ground slam; 40% and below: war cry summons 2 gnoll_trapper | `warchief_banner` |
+
 ## 3. Attack Timeline & Wire Contract (`EntityAttackPhase`, `0x1238`)
 
 Every attack uses `Windup → Travel → Active → Recovery` (0-tick phases skipped). **Damage resolves only in `Active`.**

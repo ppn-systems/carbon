@@ -3299,6 +3299,57 @@
         "siren",
         "water"
       ]
+    },
+    {
+      "id": 349,
+      "code": "pharaoh_ankh",
+      "name": "Pharaoh's Ankh",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 420,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "scorpion",
+        "boss"
+      ]
+    },
+    {
+      "id": 350,
+      "code": "hydra_fang",
+      "name": "Hydra Fang",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "reaver",
+        "boss"
+      ]
+    },
+    {
+      "id": 351,
+      "code": "warchief_banner",
+      "name": "Warchief Banner",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "gnoll",
+        "boss"
+      ]
     }
   ]
 }

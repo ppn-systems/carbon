@@ -349,6 +349,33 @@
       "level": 100,
       "accentColor": "#22D3EE",
       "file": "monsters/reef_siren.cvg.json"
+    },
+    {
+      "archetypeId": 138,
+      "id": "sun_scarab_pharaoh",
+      "title": "Sun Scarab Pharaoh",
+      "subtitle": "DESERT TOMB BOSS",
+      "level": 60,
+      "accentColor": "#FBBF24",
+      "file": "monsters/sun_scarab_pharaoh.cvg.json"
+    },
+    {
+      "archetypeId": 139,
+      "id": "tidecaller_hydra",
+      "title": "Tidecaller Hydra",
+      "subtitle": "COASTAL SERPENT BOSS",
+      "level": 60,
+      "accentColor": "#2DD4BF",
+      "file": "monsters/tidecaller_hydra.cvg.json"
+    },
+    {
+      "archetypeId": 140,
+      "id": "gnoll_warchief",
+      "title": "Gnoll Warchief",
+      "subtitle": "SAVANNA WARBAND BOSS",
+      "level": 60,
+      "accentColor": "#EA580C",
+      "file": "monsters/gnoll_warchief.cvg.json"
     }
   ],
   "npcs": [
@@ -1873,6 +1900,30 @@
       "tier": 2,
       "accentColor": "#7706D9",
       "file": "items/siren_scale.cvg.json"
+    },
+    {
+      "itemId": 349,
+      "id": "pharaoh_ankh",
+      "displayName": "Pharaoh's Ankh",
+      "tier": 5,
+      "accentColor": "#5915FA",
+      "file": "items/pharaoh_ankh.cvg.json"
+    },
+    {
+      "itemId": 350,
+      "id": "hydra_fang",
+      "displayName": "Hydra Fang",
+      "tier": 5,
+      "accentColor": "#16CCB9",
+      "file": "items/hydra_fang.cvg.json"
+    },
+    {
+      "itemId": 351,
+      "id": "warchief_banner",
+      "displayName": "Warchief Banner",
+      "tier": 5,
+      "accentColor": "#F50B62",
+      "file": "items/warchief_banner.cvg.json"
     }
   ],
   "props": [

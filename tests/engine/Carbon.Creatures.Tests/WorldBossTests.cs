@@ -87,6 +87,45 @@ public sealed class WorldBossTests
 
     }
 
+    [Theory]
+    [InlineData("sun_scarab_pharaoh", 138, "pharaoh_ankh")]
+    [InlineData("tidecaller_hydra", 139, "hydra_fang")]
+    [InlineData("gnoll_warchief", 140, "warchief_banner")]
+    public void PhasedBoss_Round4_HasPhasesSummonsLairAndTrophy(string id, int archetype, string trophy)
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        SpawningConfig spawning = CreatureTestData.LoadSpawning();
+        BossLairConfig peer = spawning.LandBossLairs.Single(l => l.Monster == "crimson_overlord");
+        MonsterDefinition boss = catalog.GetDefinition(catalog.GetIndex(id));
+
+        boss.IsBoss.Should().BeTrue();
+        boss.ArchetypeId.Should().Be((ushort)archetype);
+        boss.Stats.Hp.Should().BeInRange(2400f, 3200f, "tuned against the existing bosses");
+        boss.Attacks.Should().Contain(a => a.MaxHpFraction > 0f && a.MaxHpFraction < 1f, "a later phase unlocks below a health threshold");
+        boss.Attacks.Should().Contain(a => a.MaxHpFraction <= 0f && a.MinHpFraction <= 0f, "one move is always available");
+        foreach (AttackProfileDefinition summon in boss.Attacks.Where(a => a.SummonCount > 0))
+        {
+            catalog.TryGetIndex(summon.SummonMonsterId!, out ushort minion).Should().BeTrue($"{id} summons a real monster");
+            catalog.GetDefinition(minion).IsBoss.Should().BeFalse("a boss never summons a boss");
+        }
+
+        boss.Attacks.Should().Contain(a => a.SummonCount > 0, $"{id} calls minions in a later phase");
+        BossLairConfig lair = spawning.LandBossLairs.Single(l => l.Monster == id);
+        lair.Biomes.Should().BeEquivalentTo(boss.PreferredBiomes.Select(b => b.ToString()), "the lair is in the boss's own region");
+        lair.RespawnTicks.Should().Be(peer.RespawnTicks);
+        lair.IdleDespawnTicks.Should().Be(peer.IdleDespawnTicks);
+        lair.CombatGraceTicks.Should().Be(peer.CombatGraceTicks);
+
+        JsonElement table = LoadLootTables()[boss.LootTableId];
+        table.GetProperty("boss").GetBoolean().Should().BeTrue();
+        table.GetProperty("entries").EnumerateArray().Single(e => e.GetProperty("item").GetString() == trophy)
+            .GetProperty("max").GetInt32().Should().Be(1, "at most one trophy per roll");
+        JsonElement item = LoadItemsByCode()[trophy];
+        item.GetProperty("rarity").GetString().Should().Be("epic");
+        item.GetProperty("basePrice").GetInt32().Should().BeGreaterThanOrEqualTo(400);
+        LoadRecipeIngredients().Should().Contain(trophy, "the trophy is consumed by a recipe");
+    }
+
     [Fact]
     public void BossAttacks_BigHits_HaveReadableWindup()
     {

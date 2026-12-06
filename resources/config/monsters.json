@@ -1464,6 +1464,376 @@
           "damageMultiplier": 0.8
         }
       ]
+    },
+    {
+      "id": "sun_scarab_pharaoh",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "archetypeId": 138,
+      "displayName": "Sun Scarab Pharaoh",
+      "visualArchetype": "sun_scarab_pharaoh",
+      "lootTableId": "sun_scarab_pharaoh",
+      "isBoss": true,
+      "enrage": {
+        "speedMultiplier": 1.1,
+        "damageMultiplier": 1.25
+      },
+      "radius": 20,
+      "stats": {
+        "hp": 3000,
+        "damage": 40,
+        "armor": 24,
+        "speed": 118
+      },
+      "aggroRange": 320,
+      "leashRange": 640,
+      "engageRange": 170,
+      "retreatRange": 0,
+      "patrolRadius": 100,
+      "behavior": {
+        "role": "Melee",
+        "giveUpTicks": 600,
+        "threatSwitchMargin": 1.25
+      },
+      "preferredBiomes": [
+        "DuneDesert",
+        "Savanna"
+      ],
+      "attacks": [
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 160,
+          "windupTicks": 30,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 20,
+          "cooldownTicks": 150,
+          "damageMultiplier": 2.0,
+          "areaRadius": 150,
+          "shape": "Cone",
+          "visualVfxId": 36,
+          "minHpFraction": 0.7,
+          "maxHpFraction": 1.0,
+          "halfAngleDegrees": 32,
+          "procEffectKey": "poisoned"
+        },
+        {
+          "kind": "Projectile",
+          "minRange": 60,
+          "maxRange": 240,
+          "windupTicks": 22,
+          "activeTicks": 1,
+          "recoveryTicks": 14,
+          "cooldownTicks": 120,
+          "projectileSpeed": 360,
+          "projectileRadius": 5,
+          "arcHeight": 10,
+          "projectileVisual": 6,
+          "minHpFraction": 0.7,
+          "maxHpFraction": 1.0,
+          "projectileCount": 6,
+          "spreadDegrees": 50,
+          "visualVfxId": 45,
+          "procEffectKey": "poisoned"
+        },
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 200,
+          "windupTicks": 30,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 16,
+          "cooldownTicks": 420,
+          "damageMultiplier": 1.2,
+          "areaRadius": 70,
+          "shape": "Circle",
+          "visualVfxId": 41,
+          "maxHpFraction": 0.7,
+          "summonMonsterId": "dune_scorpion",
+          "summonCount": 3
+        },
+        {
+          "kind": "Leap",
+          "minRange": 90,
+          "maxRange": 240,
+          "windupTicks": 28,
+          "travelTicks": 12,
+          "activeTicks": 2,
+          "recoveryTicks": 24,
+          "cooldownTicks": 150,
+          "damageMultiplier": 2.2,
+          "areaRadius": 60,
+          "visualVfxId": 35,
+          "maxHpFraction": 0.7,
+          "procEffectKey": "stunned"
+        },
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 220,
+          "windupTicks": 40,
+          "travelTicks": 10,
+          "activeTicks": 1,
+          "recoveryTicks": 26,
+          "cooldownTicks": 300,
+          "damageMultiplier": 2.4,
+          "areaRadius": 100,
+          "shape": "Circle",
+          "visualVfxId": 42,
+          "maxHpFraction": 0.45,
+          "selfHealFraction": 0.03,
+          "procEffectKey": "burning"
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 60,
+          "windupTicks": 20,
+          "travelTicks": 4,
+          "activeTicks": 4,
+          "recoveryTicks": 18,
+          "cooldownTicks": 60,
+          "areaRadius": 60,
+          "halfAngleDegrees": 50,
+          "lungeDistance": 0,
+          "damageMultiplier": 1.4,
+          "visualVfxId": 33
+        }
+      ]
+    },
+    {
+      "id": "tidecaller_hydra",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "archetypeId": 139,
+      "displayName": "Tidecaller Hydra",
+      "visualArchetype": "tidecaller_hydra",
+      "lootTableId": "tidecaller_hydra",
+      "isBoss": true,
+      "enrage": {
+        "speedMultiplier": 1.15,
+        "damageMultiplier": 1.2
+      },
+      "radius": 22,
+      "stats": {
+        "hp": 3200,
+        "damage": 36,
+        "armor": 26,
+        "speed": 110
+      },
+      "aggroRange": 320,
+      "leashRange": 640,
+      "engageRange": 170,
+      "retreatRange": 0,
+      "patrolRadius": 96,
+      "behavior": {
+        "role": "Melee",
+        "giveUpTicks": 600,
+        "threatSwitchMargin": 1.25
+      },
+      "preferredBiomes": [
+        "BeachSand",
+        "LushPlains"
+      ],
+      "attacks": [
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 170,
+          "windupTicks": 28,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 20,
+          "cooldownTicks": 130,
+          "damageMultiplier": 2.0,
+          "areaRadius": 160,
+          "shape": "Cone",
+          "visualVfxId": 37,
+          "halfAngleDegrees": 26,
+          "procEffectKey": "slowed"
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 70,
+          "windupTicks": 20,
+          "travelTicks": 4,
+          "activeTicks": 4,
+          "recoveryTicks": 18,
+          "cooldownTicks": 55,
+          "areaRadius": 70,
+          "halfAngleDegrees": 70,
+          "lungeDistance": 0,
+          "damageMultiplier": 1.4,
+          "visualVfxId": 33,
+          "procEffectKey": "bleeding"
+        },
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 200,
+          "windupTicks": 30,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 16,
+          "cooldownTicks": 400,
+          "damageMultiplier": 1.2,
+          "areaRadius": 70,
+          "shape": "Circle",
+          "visualVfxId": 37,
+          "maxHpFraction": 0.6,
+          "summonMonsterId": "tide_reaver",
+          "summonCount": 2
+        },
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 220,
+          "windupTicks": 38,
+          "travelTicks": 10,
+          "activeTicks": 1,
+          "recoveryTicks": 24,
+          "cooldownTicks": 280,
+          "damageMultiplier": 2.3,
+          "areaRadius": 110,
+          "shape": "Circle",
+          "visualVfxId": 44,
+          "maxHpFraction": 0.4,
+          "selfHealFraction": 0.03,
+          "procEffectKey": "slowed"
+        },
+        {
+          "kind": "Leap",
+          "minRange": 80,
+          "maxRange": 220,
+          "windupTicks": 28,
+          "travelTicks": 12,
+          "activeTicks": 2,
+          "recoveryTicks": 24,
+          "cooldownTicks": 160,
+          "damageMultiplier": 2.0,
+          "areaRadius": 64,
+          "visualVfxId": 35
+        }
+      ]
+    },
+    {
+      "id": "gnoll_warchief",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "archetypeId": 140,
+      "displayName": "Gnoll Warchief",
+      "visualArchetype": "gnoll_warchief",
+      "lootTableId": "gnoll_warchief",
+      "isBoss": true,
+      "enrage": {
+        "speedMultiplier": 1.2,
+        "damageMultiplier": 1.18
+      },
+      "radius": 18,
+      "stats": {
+        "hp": 3200,
+        "damage": 40,
+        "armor": 25,
+        "speed": 135
+      },
+      "aggroRange": 320,
+      "leashRange": 640,
+      "engageRange": 160,
+      "retreatRange": 0,
+      "patrolRadius": 100,
+      "behavior": {
+        "role": "Melee",
+        "giveUpTicks": 600,
+        "threatSwitchMargin": 1.25
+      },
+      "preferredBiomes": [
+        "Savanna"
+      ],
+      "attacks": [
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 200,
+          "windupTicks": 30,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 16,
+          "cooldownTicks": 380,
+          "damageMultiplier": 1.3,
+          "areaRadius": 80,
+          "shape": "Circle",
+          "visualVfxId": 25,
+          "minHpFraction": 0.4,
+          "maxHpFraction": 0.75,
+          "summonMonsterId": "gnoll_raider",
+          "summonCount": 2,
+          "procEffectKey": "bleeding"
+        },
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 200,
+          "windupTicks": 32,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 16,
+          "cooldownTicks": 380,
+          "damageMultiplier": 1.5,
+          "areaRadius": 90,
+          "shape": "Circle",
+          "visualVfxId": 25,
+          "maxHpFraction": 0.4,
+          "summonMonsterId": "gnoll_trapper",
+          "summonCount": 2
+        },
+        {
+          "kind": "Leap",
+          "minRange": 80,
+          "maxRange": 230,
+          "windupTicks": 26,
+          "travelTicks": 12,
+          "activeTicks": 2,
+          "recoveryTicks": 22,
+          "cooldownTicks": 140,
+          "damageMultiplier": 2.0,
+          "areaRadius": 56,
+          "visualVfxId": 35,
+          "procEffectKey": "stunned"
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 64,
+          "windupTicks": 20,
+          "travelTicks": 4,
+          "activeTicks": 4,
+          "recoveryTicks": 18,
+          "cooldownTicks": 55,
+          "areaRadius": 64,
+          "halfAngleDegrees": 60,
+          "lungeDistance": 10,
+          "damageMultiplier": 1.5,
+          "visualVfxId": 33
+        },
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 90,
+          "windupTicks": 36,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 24,
+          "cooldownTicks": 240,
+          "damageMultiplier": 2.4,
+          "areaRadius": 96,
+          "shape": "Circle",
+          "visualVfxId": 42,
+          "maxHpFraction": 0.45
+        }
+      ]
     }
   ]
 }

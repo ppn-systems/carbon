@@ -568,6 +568,41 @@
   },
   "landBossLairs": [
     {
+      "monster": "gnoll_warchief",
+      "biomes": [
+        "Savanna"
+      ],
+      "lairChance": 0.36,
+      "activationRadius": 1280,
+      "respawnTicks": 54000,
+      "idleDespawnTicks": 3600,
+      "combatGraceTicks": 600
+    },
+    {
+      "monster": "tidecaller_hydra",
+      "biomes": [
+        "BeachSand",
+        "LushPlains"
+      ],
+      "lairChance": 0.35,
+      "activationRadius": 1280,
+      "respawnTicks": 54000,
+      "idleDespawnTicks": 3600,
+      "combatGraceTicks": 600
+    },
+    {
+      "monster": "sun_scarab_pharaoh",
+      "biomes": [
+        "DuneDesert",
+        "Savanna"
+      ],
+      "lairChance": 0.38,
+      "activationRadius": 1280,
+      "respawnTicks": 54000,
+      "idleDespawnTicks": 3600,
+      "combatGraceTicks": 600
+    },
+    {
       "monster": "crimson_overlord",
       "biomes": [ "VolcanicAshland", "RedMesa" ],
       "lairChance": 0.40,

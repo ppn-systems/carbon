@@ -2114,6 +2114,204 @@
           "minLevel": 25
         }
       ]
+    },
+    {
+      "id": "sun_scarab_pharaoh",
+      "theme": "scorpion",
+      "boss": true,
+      "kind": "monster",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "goldBase": 10,
+      "diamondBasePpm": 55,
+      "rolls": 3,
+      "nothingWeight": 5,
+      "guaranteed": [
+        {
+          "item": "chitin_plate",
+          "min": 3,
+          "max": 5,
+          "minLevel": 1
+        },
+        {
+          "item": "scorpion_venom",
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "chitin_plate",
+          "weight": 30,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        },
+        {
+          "item": "scorpion_venom",
+          "weight": 20,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "pharaoh_ankh",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 16,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        },
+        {
+          "item": "forge_ward_scroll",
+          "weight": 14,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 18,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        }
+      ]
+    },
+    {
+      "id": "tidecaller_hydra",
+      "theme": "beast",
+      "boss": true,
+      "kind": "monster",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "goldBase": 10,
+      "diamondBasePpm": 55,
+      "rolls": 3,
+      "nothingWeight": 5,
+      "guaranteed": [
+        {
+          "item": "reaver_shell",
+          "min": 3,
+          "max": 6,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "reaver_shell",
+          "weight": 30,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        },
+        {
+          "item": "leather",
+          "weight": 18,
+          "min": 2,
+          "max": 3,
+          "minLevel": 1
+        },
+        {
+          "item": "hydra_fang",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 16,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        },
+        {
+          "item": "forge_ward_scroll",
+          "weight": 14,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 18,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        }
+      ]
+    },
+    {
+      "id": "gnoll_warchief",
+      "theme": "beast",
+      "boss": true,
+      "kind": "monster",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "goldBase": 10,
+      "diamondBasePpm": 55,
+      "rolls": 3,
+      "nothingWeight": 5,
+      "guaranteed": [
+        {
+          "item": "gnoll_hide",
+          "min": 3,
+          "max": 6,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "gnoll_hide",
+          "weight": 30,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        },
+        {
+          "item": "beast_pelt",
+          "weight": 18,
+          "min": 2,
+          "max": 3,
+          "minLevel": 1
+        },
+        {
+          "item": "warchief_banner",
+          "weight": 10,
+          "min": 1,
+          "max": 1,
+          "minLevel": 1
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 16,
+          "min": 2,
+          "max": 4,
+          "minLevel": 1
+        },
+        {
+          "item": "forge_ward_scroll",
+          "weight": 14,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        },
+        {
+          "item": "rough_gem",
+          "weight": 18,
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        }
+      ]
     }
   ]
 }

@@ -3950,6 +3950,126 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 153,
+      "code": "enchant_scroll_greater_from_pharaoh_ankh",
+      "station": "workbench",
+      "unlockLevel": 30,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "pharaoh_ankh",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_greater",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 154,
+      "code": "rough_gem_from_pharaoh_ankh",
+      "station": "workbench",
+      "unlockLevel": 30,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "pharaoh_ankh",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "rough_gem",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": 155,
+      "code": "enchant_scroll_greater_from_hydra_fang",
+      "station": "workbench",
+      "unlockLevel": 30,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "hydra_fang",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_greater",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 156,
+      "code": "rough_gem_from_hydra_fang",
+      "station": "workbench",
+      "unlockLevel": 30,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "hydra_fang",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "rough_gem",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": 157,
+      "code": "enchant_scroll_greater_from_warchief_banner",
+      "station": "workbench",
+      "unlockLevel": 30,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "warchief_banner",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_greater",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 158,
+      "code": "rough_gem_from_warchief_banner",
+      "station": "workbench",
+      "unlockLevel": 30,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "warchief_banner",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "rough_gem",
+          "qty": 3
+        }
+      ]
     }
   ],
   "fuels": [

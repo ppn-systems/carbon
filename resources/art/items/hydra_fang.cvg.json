@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "itemId": 350,
+  "id": "hydra_fang",
+  "displayName": "Hydra Fang",
+  "tier": 5,
+  "categoryLabel": "Boss Material",
+  "accentColor": "#16CCB9",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 0.0,
+      "y": 1.0,
+      "rx": 10.5,
+      "ry": 10.5,
+      "bone": "root",
+      "facing": "any",
+      "color": "#35E6D138"
+    },
+    {
+      "kind": "capsule",
+      "x": 0.0,
+      "y": -9.5,
+      "x2": 0.0,
+      "y2": -5.5,
+      "thickness": 3.2,
+      "bone": "root",
+      "facing": "any",
+      "color": "#297075",
+      "outlineColor": "#071205",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "ellipse",
+      "x": 0.0,
+      "y": -9.8,
+      "rx": 2.6,
+      "ry": 1.3,
+      "bone": "root",
+      "facing": "any",
+      "color": "#46A8A2",
+      "outlineColor": "#071205",
+      "outlineThickness": 0.7
+    },
+    {
+      "kind": "ellipse",
+      "x": 0.0,
+      "y": 1.2,
+      "rx": 8.2,
+      "ry": 8.8,
+      "bone": "root",
+      "facing": "any",
+      "color": "#0F7C75",
+      "outlineColor": "#071205",
+      "outlineThickness": 1.2
+    },
+    {
+      "kind": "ellipse",
+      "x": -0.6,
+      "y": 0.4,
+      "rx": 6.8,
+      "ry": 7.4,
+      "bone": "root",
+      "facing": "any",
+      "color": "#16CCB9"
+    },
+    {
+      "kind": "ellipse",
+      "x": -1.2,
+      "y": -0.4,
+      "rx": 4.4,
+      "ry": 4.8,
+      "bone": "root",
+      "facing": "any",
+      "color": "#64F2DF"
+    },
+    {
+      "kind": "line",
+      "x": -5.0,
+      "y": -3.0,
+      "x2": -1.5,
+      "y2": 2.0,
+      "thickness": 0.8,
+      "bone": "root",
+      "facing": "any",
+      "color": "#CE2822"
+    },
+    {
+      "kind": "line",
+      "x": -1.5,
+      "y": 2.0,
+      "x2": -3.5,
+      "y2": 6.5,
+      "thickness": 0.8,
+      "bone": "root",
+      "facing": "any",
+      "color": "#CE2822"
+    },
+    {
+      "kind": "line",
+      "x": 3.0,
+      "y": -4.5,
+      "x2": 4.5,
+      "y2": 1.0,
+      "thickness": 0.8,
+      "bone": "root",
+      "facing": "any",
+      "color": "#CE2822"
+    },
+    {
+      "kind": "line",
+      "x": 4.5,
+      "y": 1.0,
+      "x2": 2.0,
+      "y2": 6.0,
+      "thickness": 0.8,
+      "bone": "root",
+      "facing": "any",
+      "color": "#CE2822"
+    },
+    {
+      "kind": "ellipse",
+      "x": 5.0,
+      "y": -1.0,
+      "rx": 1.2,
+      "ry": 1.2,
+      "bone": "root",
+      "facing": "any",
+      "color": "#783023"
+    },
+    {
+      "kind": "ellipse",
+      "x": -5.5,
+      "y": 4.0,
+      "rx": 1.0,
+      "ry": 1.0,
+      "bone": "root",
+      "facing": "any",
+      "color": "#783023"
+    },
+    {
+      "kind": "ellipse",
+      "x": 1.5,
+      "y": 6.8,
+      "rx": 0.9,
+      "ry": 0.9,
+      "bone": "root",
+      "facing": "any",
+      "color": "#783023"
+    },
+    {
+      "kind": "ellipse",
+      "x": -3.0,
+      "y": -3.2,
+      "rx": 1.7,
+      "ry": 1.2,
+      "rotDeg": -30.0,
+      "bone": "root",
+      "facing": "any",
+      "color": "#CBFCF4"
+    },
+    {
+      "kind": "ellipse",
+      "x": 3.2,
+      "y": 10.6,
+      "rx": 1.0,
+      "ry": 1.4,
+      "bone": "root",
+      "facing": "any",
+      "color": "#35E6D1",
+      "outlineColor": "#071205",
+      "outlineThickness": 0.5
+    },
+    {
+      "kind": "line",
+      "x": 3.2,
+      "y": 8.6,
+      "x2": 3.2,
+      "y2": 9.6,
+      "thickness": 0.9,
+      "bone": "root",
+      "facing": "any",
+      "color": "#35E6D1"
+    }
+  ]
+}
