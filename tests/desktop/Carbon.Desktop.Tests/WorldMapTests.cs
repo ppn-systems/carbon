@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Linq;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
@@ -11,8 +11,8 @@ using Carbon.Desktop.Rendering.Hud.Minimap;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Streaming;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
 

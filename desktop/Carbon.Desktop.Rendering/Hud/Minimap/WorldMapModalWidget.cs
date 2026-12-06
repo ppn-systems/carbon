@@ -33,6 +33,14 @@ internal sealed class WorldMapModalWidget : IDisposable
     private static readonly ColorRgba s_playerArrowOutline = new(12, 16, 24, 255);
     private static readonly ColorRgba s_playerArrowFill = new(255, 255, 255, 255);
 
+    // The chunk grid shows only when zoomed in enough to be a useful scale reference.
+    private const float ChunkGridMinPixelsPerTile = 2.5f;
+
+    // Fog feathering: bands per explored edge, each a fraction of a chunk wide, fading from this alpha.
+    private const int FogBandSteps = 4;
+    private const float FogBandFraction = 0.06f;
+    private const int FogBandAlpha = 150;
+
     // Village and shrine names show from this zoom on (about 400 tiles across a 480-pixel map).
     private const float VillageLabelMinPixelsPerTile = 0.6f;
 
@@ -195,7 +203,8 @@ internal sealed class WorldMapModalWidget : IDisposable
 
         // Chunk grid inside MapViewport
         (int minCx, int minCy, int maxCx, int maxCy) = view.VisibleChunks();
-        if (view.PixelsPerTile >= 1.2f)
+        DrawFogEdges(batch, archive, in view, in layout);
+        if (view.PixelsPerTile >= ChunkGridMinPixelsPerTile)
         {
             for (int cx = minCx; cx <= maxCx + 1; cx++)
             {
@@ -332,6 +341,70 @@ internal sealed class WorldMapModalWidget : IDisposable
         }
 
         WorldMapSidebarRenderer.DrawGeometry(batch, archive, state, in layout, animTime);
+    }
+
+    /// <summary>
+    /// Feathers explored terrain into the fog: each side of an explored chunk that borders an unexplored one gets a
+    /// soft band of fog colour fading inward, so exploration reads as a misty frontier instead of a hard square grid.
+    /// </summary>
+    private static void DrawFogEdges(GeometryBatch batch, ExploredMapArchive archive, in WorldMapView view, in WorldMapLayout layout)
+    {
+        (int minCx, int minCy, int maxCx, int maxCy) = view.VisibleChunks();
+        float chunkPx = Chunk2D.Size * view.PixelsPerTile;
+        float band = MathF.Max(1f, chunkPx * FogBandFraction);
+        RectangleF clip = new(layout.MapViewport.X, layout.MapViewport.Y, layout.MapViewport.Width, layout.MapStatusStrip.Y - layout.MapViewport.Y);
+        for (int cy = minCy; cy <= maxCy; cy++)
+        {
+            for (int cx = minCx; cx <= maxCx; cx++)
+            {
+                if (!archive.TryGetChunkSnapshot(cx, cy, out _))
+                {
+                    continue;
+                }
+
+                Vector2 origin = view.Project(cx * Chunk2D.Size, cy * Chunk2D.Size);
+                bool north = !archive.TryGetChunkSnapshot(cx, cy - 1, out _);
+                bool south = !archive.TryGetChunkSnapshot(cx, cy + 1, out _);
+                bool west = !archive.TryGetChunkSnapshot(cx - 1, cy, out _);
+                bool east = !archive.TryGetChunkSnapshot(cx + 1, cy, out _);
+                for (int step = 0; step < FogBandSteps; step++)
+                {
+                    float inset = step * band;
+                    ColorRgba fog = s_fogBackground with { A = (byte)(FogBandAlpha * (FogBandSteps - step) / FogBandSteps) };
+                    if (north)
+                    {
+                        FillClipped(batch, new RectangleF(origin.X, origin.Y + inset, chunkPx, band), in clip, fog);
+                    }
+
+                    if (south)
+                    {
+                        FillClipped(batch, new RectangleF(origin.X, origin.Y + chunkPx - inset - band, chunkPx, band), in clip, fog);
+                    }
+
+                    if (west)
+                    {
+                        FillClipped(batch, new RectangleF(origin.X + inset, origin.Y, band, chunkPx), in clip, fog);
+                    }
+
+                    if (east)
+                    {
+                        FillClipped(batch, new RectangleF(origin.X + chunkPx - inset - band, origin.Y, band, chunkPx), in clip, fog);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void FillClipped(GeometryBatch batch, RectangleF rect, in RectangleF clip, ColorRgba color)
+    {
+        float x0 = MathF.Max(rect.X, clip.X);
+        float y0 = MathF.Max(rect.Y, clip.Y);
+        float x1 = MathF.Min(rect.Right, clip.Right);
+        float y1 = MathF.Min(rect.Bottom, clip.Bottom);
+        if (x1 > x0 && y1 > y0)
+        {
+            batch.FillRectangle(new RectangleF(x0, y0, x1 - x0, y1 - y0), color);
+        }
     }
 
     private static void DrawLegendGlyphs(GeometryBatch batch, in WorldMapLayout layout)
