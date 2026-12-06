@@ -30,8 +30,8 @@ internal sealed class CaptureSubject(string subject)
     /// <summary>Share of the window height below a monster must be clear of to count as framed (the hotbar and chat).</summary>
     private const float BottomMargin = 0.25f;
 
-    /// <summary>World distance to the nearest monster at which the player stops walking toward it (six tiles).</summary>
-    private const float SteerStopDistance = 192f;
+    /// <summary>World distance to the nearest monster at which the player stops walking toward it (under five tiles, inside the framed middle of the screen).</summary>
+    private const float SteerStopDistance = 150f;
 
     private readonly string _subject = subject ?? string.Empty;
     private bool _reported;
