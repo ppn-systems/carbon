@@ -213,6 +213,18 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             return null;
         }
 
+        if (hud is not null && options.UiPreview is "offline" or "reconnecting" or "signed-out")
+        {
+            // Server link banner review: the session stays connected, only the banner's state is replaced.
+            hud.State.LinkPreview = options.UiPreview switch
+            {
+                "offline" => SessionLinkState.Offline,
+                "reconnecting" => SessionLinkState.Reconnecting,
+                _ => SessionLinkState.SignedOut,
+            };
+            return null;
+        }
+
         if (hud is not null && string.Equals(options.UiPreview, "death", StringComparison.Ordinal))
         {
             // ADR-031 death screen review: a sample slime kill (visual only, nothing is sent).

@@ -33,6 +33,8 @@ internal static class HudComposition
 
     private static readonly HudElement[] s_deathScreen = [HudElement.DeathScreen];
 
+    private static readonly HudElement[] s_connectionBanner = [HudElement.ConnectionBanner];
+
     /// <summary>Gets the always-on HUD elements drawn over the world.</summary>
     internal static ReadOnlySpan<HudElement> MainHud => s_mainHud;
 
@@ -41,4 +43,7 @@ internal static class HudComposition
 
     /// <summary>Gets the death screen drawn on top of the veil while the player is dead (ADR-031).</summary>
     internal static ReadOnlySpan<HudElement> DeathScreen => s_deathScreen;
+
+    /// <summary>Gets the server link banner, drawn last so neither a modal nor the death screen hides it.</summary>
+    internal static ReadOnlySpan<HudElement> ConnectionBanner => s_connectionBanner;
 }

@@ -161,6 +161,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     if (authRes.Status is AuthStatus.InvalidCredentials or AuthStatus.Locked or AuthStatus.ProtocolMismatch)
                     {
                         _connection.DisableAutoReconnect();
+                        Volatile.Write(ref _signedOutFlag, 1);
                         lock (_world.Gate)
                         {
                             _hudNotifications.Add(GameText.Get("net.reconnect_auth_rejected"));

@@ -88,6 +88,7 @@ public sealed class WorldGameplayScene : GameScene
     private readonly Func<Vector2, Vector2> _worldToScreen;
     private Carbon.Graphics.Windowing.Abstractions.IInputState? _boundTextInput;
     private bool _forgePreviewStarted;
+    private bool _signedOutMenuOpened;
     private float _chatBackspaceHeld;
 
     /// <summary>
@@ -418,6 +419,13 @@ public sealed class WorldGameplayScene : GameScene
         _hudState.InteractPrompt = _session.LocalDeath is null ? _interaction.BuildPrompt(_worldToScreen) : null;
         Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition);
         _hudRenderer.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, _mouseScreenPosition, _worldRenderer.FeedbackTracker, _mouseWorldPosition);
+        if (_hudRenderer.LinkState == SessionLinkState.SignedOut && !_signedOutMenuOpened)
+        {
+            // The server refused the reconnect sign-in: the session cannot recover, so offer Back to Title Screen at once.
+            _signedOutMenuOpened = true;
+            _hudRenderer.OpenSettings(SettingsPage.Menu);
+        }
+
         _hudRenderer.Render(
             _session,
             spriteBatch,

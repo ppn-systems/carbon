@@ -139,6 +139,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public float BuildReachTiles => Unused<float>();
     public StructureCatalog? StructureDefinitions => Unused<StructureCatalog?>();
     public string ConnectionLabel => Unused<string>();
+    public SessionLinkState LinkState => Unused<SessionLinkState>();
     public string ActiveCharacterName => Unused<string>();
     public CharacterLook LocalPlayerLook => Unused<CharacterLook>();
     public SyncedRaceCatalog Races => Unused<SyncedRaceCatalog>();

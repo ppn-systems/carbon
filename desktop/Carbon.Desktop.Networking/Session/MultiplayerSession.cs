@@ -76,6 +76,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     private readonly List<ItemBreakEvent> _itemBreakEvents = new(4);
     private readonly List<WorldVfxEvent> _vfxEvents = new(32);
     private readonly List<string> _hudNotifications = new(16);
+    private int _signedOutFlag;
     private readonly MapMutationApplier _mapMutations;
     private readonly TraderSession _trading;
     private readonly DeathSession _death;
@@ -698,6 +699,13 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
         !this.IsConnected
             ? (_connection.IsTcpReconnectInFlight ? GameText.Get("net.status_reconnecting") : GameText.Get("net.status_offline"))
             : GameText.Get("net.status_online");
+
+    /// <inheritdoc/>
+    public SessionLinkState LinkState =>
+        Volatile.Read(ref _signedOutFlag) != 0 ? SessionLinkState.SignedOut
+        : this.IsConnected ? SessionLinkState.Online
+        : _connection.IsTcpReconnectInFlight ? SessionLinkState.Reconnecting
+        : SessionLinkState.Offline;
 
     /// <inheritdoc/>
     public ulong WorldSeed => _world.Seed;

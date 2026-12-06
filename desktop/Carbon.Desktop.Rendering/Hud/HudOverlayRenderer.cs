@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
@@ -62,6 +63,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly SettingsModalWidget _settingsModal = new();
     private readonly BuildPaletteWidget _buildPalette = new();
     private readonly ToastFeedWidget _toasts = new();
+    private readonly ConnectionBannerWidget _connectionBanner = new();
     private readonly StatusEffectStripWidget _statusStrip = new();
     private readonly DamageVignetteWidget _vignette = new();
     private readonly ChatPanelWidget _chat;
@@ -297,6 +299,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Queues a brief fading notification toast on the right edge of the HUD.</summary>
     public void PushNotification(string message) => _toasts.Push(message);
 
+    /// <summary>Gets the server link state the banner shows (the preview's, else the session's as of the last <see cref="Update"/>).</summary>
+    public SessionLinkState LinkState => _connectionBanner.State;
+
     /// <summary>Gets the forge hammer animation (outcome VFX and SFX cues, ADR-020).</summary>
     public ForgeEnhancementVfx ForgeVfx => _forgeModal.Vfx;
 
@@ -391,6 +396,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _animTime += frameDt;
         _forgeModal.Update(frameDt, world);
         _toasts.Step(frameDt);
+        _connectionBanner.Update(_state.LinkPreview ?? world.LinkState, frameDt);
         _exploration.TrackWorldTransition(world);
 
         _resources.EnsureReady();
@@ -492,6 +498,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             };
             this.DrawElements(HudComposition.DeathVeil, spriteBatch, screenProj, in deathFrame);
             this.DrawElements(HudComposition.DeathScreen, spriteBatch, screenProj, in deathFrame);
+        }
+
+        if (_connectionBanner.IsVisible)
+        {
+            this.DrawElements(HudComposition.ConnectionBanner, spriteBatch, screenProj, in frame);
         }
 
         if (_exploration.AirshipFlightRemaining > 0f)
@@ -608,6 +619,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Social:
                 _social.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, f.ViewportHeight);
                 break;
+            case HudElement.ConnectionBanner:
+                _connectionBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
+                break;
             case HudElement.Chat:
                 _chat.DrawSkin(spriteBatch, _resources.UiSkin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
                 break;
@@ -682,6 +696,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _social.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, f.ViewportHeight);
                 break;
             case HudElement.Toasts:
+            case HudElement.ConnectionBanner:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
             default:
@@ -750,6 +765,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.OxygenBar:
                 WaterView breath = f.World.LocalWater;
                 _oxygenBar.DrawText(spriteBatch, f.Fonts.Ui, in breath, f.ViewportWidth, f.ViewportHeight);
+                break;
+            case HudElement.ConnectionBanner:
+                _connectionBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
                 break;
             case HudElement.Chat:
                 _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
