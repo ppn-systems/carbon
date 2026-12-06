@@ -20,6 +20,7 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Scaling;
+using Carbon.Economy.Trading;
 using Carbon.Items.Progression;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Generators;
@@ -279,7 +280,25 @@ public sealed partial class AuthoritativeWorld
         List<Exception>? failures = null;
         try
         {
-            await _trade.FlushAsync(ct).ConfigureAwait(false);
+            List<TraderSalesRecord> sales;
+            lock (_gate)
+            {
+                sales = _trade.DrainDirtyLocked();
+            }
+
+            try
+            {
+                await _trade.SaveAsync(sales, ct).ConfigureAwait(false);
+            }
+            catch
+            {
+                lock (_gate)
+                {
+                    _trade.RequeueLocked(sales);
+                }
+
+                throw;
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

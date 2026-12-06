@@ -312,7 +312,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _persistence = new CharacterPersistence(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger);
-        _trade = new TradeService(_gate, _entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, _playerTrade.IsBagFrozen);
+        _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, _playerTrade.IsBagFrozen);
         _furnaces = new FurnaceService(
             _players,
             _simulation,
@@ -655,9 +655,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public async Task InitializeFromStoreAsync(CancellationToken ct = default)
     {
         IReadOnlyList<PersistedChunkDelta> deltas = await _chunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false);
-        await _trade.LoadAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<PersistedTraderSales> sales = await _trade.ReadSalesAsync(ct).ConfigureAwait(false);
         lock (_gate)
         {
+            _trade.ImportSalesLocked(sales);
             for (int i = 0; i < deltas.Count; i++)
             {
                 if (!string.Equals(deltas[i].WorldId, this.WorldId, StringComparison.OrdinalIgnoreCase))
