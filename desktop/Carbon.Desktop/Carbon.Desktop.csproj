@@ -6,6 +6,10 @@
         <AssemblyName>Carbon.Desktop</AssemblyName>
         <ApplicationIcon>app_icon.ico</ApplicationIcon>
         <NoWarn>$(NoWarn);CA1303</NoWarn>
+        <!-- Silk.NET 2.22 third-party trim/single-file warnings (Windowing/Input platform reflection bypassed via
+             GlfwWindowing/GlfwInput.RegisterPlatform; DefaultPathResolver / DependencyContext fallback to AppContext.BaseDirectory).
+             All Carbon.* assemblies keep no-single-warn and full IL2xxx/IL3xxx analysis. -->
+        <NoWarn Condition="'$(PublishAot)' == 'true' or '$(PublishSingleFile)' == 'true'">$(NoWarn);IL2104;IL3000;IL3002</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>
@@ -61,18 +65,20 @@
 
     <Target Name="StagePublishedLocalHostAndLauncher" AfterTargets="Publish">
         <PropertyGroup>
-            <_LauncherExt Condition="'$(OS)' == 'Windows_NT'">.exe</_LauncherExt>
+            <_LauncherExt Condition="$(RuntimeIdentifier.StartsWith('win')) or ('$(RuntimeIdentifier)' == '' and '$(OS)' == 'Windows_NT')">.exe</_LauncherExt>
+            <_PublishedHostDir>$([System.IO.Path]::GetFullPath('$(PublishDir)'))host\</_PublishedHostDir>
         </PropertyGroup>
-        <MSBuild Projects="..\..\server\Carbon.Host\Carbon.Host.csproj" Targets="Build" Properties="Configuration=$(Configuration)">
+        <MSBuild Condition="'$(PublishAot)' == 'true' and '$(RuntimeIdentifier)' != ''" Projects="..\..\server\Carbon.Host\Carbon.Host.csproj" Targets="Publish" Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);PublishDir=$(_PublishedHostDir)" />
+        <MSBuild Condition="'$(PublishAot)' != 'true' or '$(RuntimeIdentifier)' == ''" Projects="..\..\server\Carbon.Host\Carbon.Host.csproj" Targets="Build" Properties="Configuration=$(Configuration)">
             <Output TaskParameter="TargetOutputs" ItemName="_PublishedLocalHostAssembly" />
         </MSBuild>
-        <PropertyGroup>
+        <PropertyGroup Condition="'$(PublishAot)' != 'true' or '$(RuntimeIdentifier)' == ''">
             <_PublishedLocalHostDir>$([System.IO.Path]::GetDirectoryName('%(_PublishedLocalHostAssembly.Identity)'))</_PublishedLocalHostDir>
         </PropertyGroup>
-        <ItemGroup>
+        <ItemGroup Condition="'$(PublishAot)' != 'true' or '$(RuntimeIdentifier)' == ''">
             <_PublishedLocalHostFiles Include="$(_PublishedLocalHostDir)\**\*" Exclude="$(_PublishedLocalHostDir)\**\*.pdb" />
         </ItemGroup>
-        <Copy SourceFiles="@(_PublishedLocalHostFiles)" DestinationFiles="@(_PublishedLocalHostFiles->'$(PublishDir)host\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <Copy Condition="'$(PublishAot)' != 'true' or '$(RuntimeIdentifier)' == ''" SourceFiles="@(_PublishedLocalHostFiles)" DestinationFiles="@(_PublishedLocalHostFiles->'$(PublishDir)host\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
         <Copy SourceFiles="$(PublishDir)$(AssemblyName)$(_LauncherExt)" DestinationFiles="$(PublishDir)Carbon$(_LauncherExt)" SkipUnchangedFiles="true" Condition="Exists('$(PublishDir)$(AssemblyName)$(_LauncherExt)')" />
     </Target>
 

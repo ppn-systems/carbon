@@ -132,6 +132,12 @@ public sealed class GameWindow : IGameWindow
             ? WindowBorder.Hidden
             : (config.IsResizable ? WindowBorder.Resizable : WindowBorder.Fixed);
 
+        // NativeAOT trims reflection-discovered platforms; register GLFW windowing and input statically.
+        Silk.NET.Windowing.Window.ShouldLoadFirstPartyPlatforms(false);
+        Silk.NET.Windowing.Glfw.GlfwWindowing.RegisterPlatform();
+        Silk.NET.Input.InputWindowExtensions.ShouldLoadFirstPartyPlatforms(false);
+        Silk.NET.Input.Glfw.GlfwInput.RegisterPlatform();
+
         _silkWindow = Silk.NET.Windowing.Window.Create(options);
         _iconRgba = config.IconRgba;
         _iconWidth = config.IconWidth;
