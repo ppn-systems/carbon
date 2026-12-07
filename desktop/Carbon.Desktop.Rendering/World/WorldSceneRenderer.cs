@@ -313,7 +313,19 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _geometryBatch.Begin(viewProj);
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
-            SkyCloudRenderer.DrawDriftingClouds(_geometryBatch, chunkWorld, tileSize, minX, maxX, minY, maxY, _animTime);
+            SkyCloudRenderer.DrawSkyAtmosphere(
+                _geometryBatch,
+                chunkWorld,
+                tileSize,
+                minX,
+                maxX,
+                minY,
+                maxY,
+                cameraPos,
+                _animTime,
+                _atmosphere.Hour,
+                _atmosphere.Night,
+                _atmosphere.Rain);
         }
 
         ColorRgba sky = AmbientAnimator.SkyTint(_atmosphere.Hour);
@@ -381,6 +393,22 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies(playerPos);
+
+        if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
+        {
+            SkyCloudRenderer.DrawSkyForegroundAtmosphere(
+                _geometryBatch,
+                chunkWorld,
+                _lights,
+                tileSize,
+                minX,
+                maxX,
+                minY,
+                maxY,
+                _animTime,
+                _atmosphere.Night,
+                _atmosphere.Rain);
+        }
 
         // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
         this.DrawBiomeParticles(world, chunkWorld, cameraRig, frameDt, minX, minY, maxX, maxY, tileSize);
