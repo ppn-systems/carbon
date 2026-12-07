@@ -329,8 +329,7 @@ public sealed partial class IdentityHandlers
                     connectionId,
                     outcome.AccountId,
                     outcome.Username,
-                    outcome.RoleId,
-                    connection);
+                    outcome.RoleId);
                 connection.Level = effectiveRole.TransportLevel;
             }
             else

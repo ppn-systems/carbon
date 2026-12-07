@@ -76,4 +76,35 @@ public sealed class CommandPacketTests
 
     [Fact]
     public void WireProtocol_Version_IsAtLeast20() => Assert.True(WireProtocol.Version >= 20);
+
+    [Fact]
+    public void SidecarControlCommand_FormatAndTryParse_RoundTripsAndRejectsNoise()
+    {
+        Assert.Equal("CHEATS 1", SidecarControlCommand.FormatCheats(true));
+        Assert.Equal("CHEATS 0", SidecarControlCommand.FormatCheats(false));
+
+        Assert.True(SidecarControlCommand.TryParseCheats(" cheats 1 ", out bool on));
+        Assert.True(on);
+
+        Assert.True(SidecarControlCommand.TryParseCheats("CHEATS 0", out bool off));
+        Assert.False(off);
+
+        Assert.False(SidecarControlCommand.TryParseCheats(null, out _));
+        Assert.False(SidecarControlCommand.TryParseCheats("STOP", out _));
+    }
+
+    [Fact]
+    public void CommandTreeWireCodec_EncodeAndDecode_PreservesNameAliasesAndSyntax()
+    {
+        string wire = CommandTreeWireCodec.Encode("teleport", ["tp"], "<x> <y>");
+        Assert.Equal("teleport|tp|<x> <y>", wire);
+
+        Assert.True(CommandTreeWireCodec.TryDecode(" TP | tele,move | <target> ", out string name, out string[] aliases, out string syntax));
+        Assert.Equal("tp", name);
+        Assert.Equal(["tele", "move"], aliases);
+        Assert.Equal("<target>", syntax);
+
+        Assert.False(CommandTreeWireCodec.TryDecode("   ", out _, out _, out _));
+        Assert.False(CommandTreeWireCodec.TryDecode("|alias|syntax", out _, out _, out _));
+    }
 }

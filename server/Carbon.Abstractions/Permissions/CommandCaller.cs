@@ -50,4 +50,18 @@ public sealed class CommandCaller
     /// <summary>Returns whether this caller holds <paramref name="permissionNode"/>.</summary>
     public bool HasPermission(string permissionNode) =>
         this.IsConsole || this.Role.HasPermission(permissionNode);
+
+    /// <summary>Returns whether this caller strictly outranks <paramref name="targetRole"/> for moderation actions.</summary>
+    public bool CanActOn(CompiledRole targetRole)
+    {
+        ArgumentNullException.ThrowIfNull(targetRole);
+        return this.EffectivePriority > targetRole.Priority;
+    }
+
+    /// <summary>Returns whether this caller is authorized to assign or revoke <paramref name="targetRole"/>.</summary>
+    public bool CanAssign(CompiledRole targetRole)
+    {
+        ArgumentNullException.ThrowIfNull(targetRole);
+        return this.EffectivePriority >= targetRole.Priority;
+    }
 }

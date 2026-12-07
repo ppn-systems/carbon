@@ -191,7 +191,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
                     return false;
                 }
 
-                process.StandardInput.WriteLine(enabled ? "CHEATS 1" : "CHEATS 0");
+                process.StandardInput.WriteLine(Carbon.Contracts.Common.SidecarControlCommand.FormatCheats(enabled));
                 process.StandardInput.Flush();
                 return true;
             }

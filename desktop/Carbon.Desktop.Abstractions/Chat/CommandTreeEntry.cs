@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
+using Carbon.Contracts.Social;
 
 namespace Carbon.Desktop.Abstractions.Chat;
 
@@ -15,24 +15,11 @@ public sealed record CommandTreeEntry(string Name, string[] Aliases, string Synt
     /// <summary>Parses a wire entry formatted as <c>"name|alias1,alias2|syntax"</c>.</summary>
     public static bool TryParse(string? wireEntry, out CommandTreeEntry entry)
     {
-        if (string.IsNullOrWhiteSpace(wireEntry))
+        if (!CommandTreeWireCodec.TryDecode(wireEntry, out string name, out string[] aliases, out string syntax))
         {
             entry = default!;
             return false;
         }
-
-        string[] parts = wireEntry.Split('|', 3);
-        string name = parts[0].Trim().ToLowerInvariant();
-        if (name.Length == 0)
-        {
-            entry = default!;
-            return false;
-        }
-
-        string[] aliases = parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1])
-            ? parts[1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            : [];
-        string syntax = parts.Length >= 3 ? parts[2].Trim() : "/" + name;
 
         entry = new CommandTreeEntry(name, aliases, syntax);
         return true;

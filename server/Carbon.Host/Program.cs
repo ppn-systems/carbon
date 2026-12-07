@@ -172,12 +172,13 @@ public static class Program
             ? new SingleplayerAuthOptions(true, options.SingleplayerSecret, AllowCheats: options.SingleplayerAllowCheats)
             : SingleplayerAuthOptions.Disabled;
 
-        RoleCatalog roleCatalog = RoleCatalog.LoadFromFileOrDefault(System.IO.Path.Combine(config.Directory, "roles.json"));
+        RoleCatalog roleCatalog = FileRoleCatalogLoader.LoadFromFileOrDefault(System.IO.Path.Combine(config.Directory, "roles.json"));
         RoleCommandAuthorization commandAuthorization = new(roleCatalog);
         ConnectionRoleTracker roleTracker = new(
             commandAuthorization,
             singleplayerAllowCheats: options.Singleplayer && options.SingleplayerAllowCheats,
-            ownerAccountsCsv: options.OwnerAccounts);
+            ownerAccountsCsv: options.OwnerAccounts,
+            privilegeSink: new TransportPrivilegeSink(transportRegistry));
 
         using AuthService authService = new(
             stores.Accounts,
@@ -247,7 +248,7 @@ public static class Program
             DisconnectConnection = transportRegistry.DisconnectSession,
             ReloadConfig = () =>
             {
-                RoleCatalog reloadedRoles = RoleCatalog.LoadFromFileOrDefault(rolesConfigPath);
+                RoleCatalog reloadedRoles = FileRoleCatalogLoader.LoadFromFileOrDefault(rolesConfigPath);
                 commandAuthorization.UpdateCatalog(reloadedRoles);
                 _ = config.Reload();
                 return (true, config.ManifestVersion);
@@ -256,13 +257,15 @@ public static class Program
         };
         CommandDispatcher commandDispatcher = new(commandServices, BuiltInCommandCatalog.CreateAll());
 
+        SingleplayerControlChannel? controlChannel = options.Singleplayer
+            ? new SingleplayerControlChannel(roleTracker, commandDispatcher, logger)
+            : null;
         using ParentProcessWatchdog parentWatchdog = new(
             options.ParentPid,
             watchStdinEof: options.Singleplayer,
             cts,
-            onControlLine: options.Singleplayer
-                ? line => HandleSingleplayerControlLine(line, roleTracker, commandDispatcher, logger)
-                : null);
+            onControlLine: controlChannel is not null ? controlChannel.HandleLine : null,
+            logger: logger);
 
         NetworkApplication app = Startup.Build(
             options,
@@ -311,40 +314,6 @@ public static class Program
         }
 
         return await HostLifetime.RunAsync(app.RunAsync, tickRunner, cts).ConfigureAwait(false);
-    }
-
-    private static void HandleSingleplayerControlLine(
-        string rawLine,
-        ConnectionRoleTracker roleTracker,
-        CommandDispatcher commandDispatcher,
-        ILogger logger)
-    {
-        string trimmed = rawLine.Trim();
-        bool enableCheats;
-        if (string.Equals(trimmed, "CHEATS 1", StringComparison.OrdinalIgnoreCase))
-        {
-            enableCheats = true;
-        }
-        else if (string.Equals(trimmed, "CHEATS 0", StringComparison.OrdinalIgnoreCase))
-        {
-            enableCheats = false;
-        }
-        else
-        {
-            return;
-        }
-
-        System.Collections.Generic.List<ulong> affected = [];
-        _ = roleTracker.SetSingleplayerAllowCheats(enableCheats, affected);
-        for (int i = 0; i < affected.Count; i++)
-        {
-            commandDispatcher.SyncCommandTreeToConnection(affected[i], string.Empty);
-        }
-
-        if (logger.IsEnabled(LogLevel.Information))
-        {
-            logger.LogInformation("Singleplayer Allow Cheats toggled to {Enabled} ({Count} active sessions updated).", enableCheats, affected.Count);
-        }
     }
 
     /// <summary>

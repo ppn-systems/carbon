@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using Nalix.Abstractions.Networking;
 
 namespace Carbon.Abstractions.Permissions;
 
@@ -17,8 +16,7 @@ public interface IConnectionRoleTracker
         ulong connectionId,
         Guid accountId,
         string username,
-        string persistedRoleId,
-        IConnection? connection = null);
+        string persistedRoleId);
 
     /// <summary>Removes <paramref name="connectionId"/> when the client signs out or disconnects.</summary>
     void ClearSession(ulong connectionId);
@@ -41,9 +39,6 @@ public interface IConnectionRoleTracker
     /// <summary>Collects all currently tracked connection IDs owned by <paramref name="accountId"/>.</summary>
     void CollectConnectionsForAccount(Guid accountId, List<ulong> destination);
 
-    /// <summary>Refreshes Nalix transport permission levels for every active tracked connection (e.g. after <c>/reload</c>).</summary>
+    /// <summary>Refreshes transport permission levels for every active tracked connection (e.g. after <c>/reload</c>).</summary>
     void RefreshAllConnectionLevels();
-
-    /// <summary>Updates the live singleplayer Allow Cheats override and returns affected active connection IDs.</summary>
-    int SetSingleplayerAllowCheats(bool allowCheats, List<ulong> affectedConnections);
 }

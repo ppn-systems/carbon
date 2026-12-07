@@ -9,6 +9,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.Permissions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 
@@ -174,7 +175,7 @@ public static partial class BuiltInCommandCatalog
         {
             OnlinePlayerEntry entry = resolved.Targets[i];
             CompiledRole targetRole = ctx.Services.RoleTracker.ResolveConnectionRole(entry.ConnectionId);
-            if (ctx.Caller.EffectivePriority <= targetRole.Priority)
+            if (!ctx.Caller.CanActOn(targetRole))
             {
                 skippedProtected ??= entry.Name;
                 continue;
@@ -263,7 +264,7 @@ public static partial class BuiltInCommandCatalog
         {
             OnlinePlayerEntry entry = resolved.Targets[i];
             CompiledRole targetRole = ctx.Services.RoleTracker.ResolveConnectionRole(entry.ConnectionId);
-            if (ctx.Caller.EffectivePriority <= targetRole.Priority)
+            if (!ctx.Caller.CanActOn(targetRole))
             {
                 skippedProtected ??= entry.Name;
                 continue;
@@ -303,7 +304,7 @@ public static partial class BuiltInCommandCatalog
         }
 
         CompiledRole targetRole = ctx.Services.RoleTracker.ResolveEffectiveRole(account.Username, account.RoleId);
-        if (ctx.Caller.EffectivePriority <= targetRole.Priority)
+        if (!ctx.Caller.CanActOn(targetRole))
         {
             return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, account.Username);
         }
@@ -356,7 +357,7 @@ public static partial class BuiltInCommandCatalog
             return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/op <accountOrPlayer>");
         }
 
-        return await ChangeAccountRoleAsync(ctx, ctx.Args[0], "admin", ct).ConfigureAwait(false);
+        return await ChangeAccountRoleAsync(ctx, ctx.Args[0], RoleCatalog.OperatorRoleId, ct).ConfigureAwait(false);
     }
 
     private static async Task<CommandOutcome> ExecuteDeopAsync(CommandExecutionContext ctx, CancellationToken ct)
@@ -381,7 +382,7 @@ public static partial class BuiltInCommandCatalog
             return CommandOutcome.Fail(CommandFeedbackCode.RoleNotFound, rawRoleId);
         }
 
-        if (newRole.Priority > ctx.Caller.EffectivePriority)
+        if (!ctx.Caller.CanAssign(newRole))
         {
             return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, newRole.Id);
         }
@@ -393,7 +394,7 @@ public static partial class BuiltInCommandCatalog
         }
 
         CompiledRole currentRole = ctx.Services.RoleTracker.ResolveEffectiveRole(account.Username, account.RoleId);
-        if (account.Id != ctx.Caller.AccountId && ctx.Caller.EffectivePriority <= currentRole.Priority)
+        if (account.Id != ctx.Caller.AccountId && !ctx.Caller.CanActOn(currentRole))
         {
             return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, account.Username);
         }

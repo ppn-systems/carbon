@@ -194,4 +194,29 @@ public sealed class RoleCatalogTests
         cts.IsCancellationRequested.Should().BeTrue("EOF on stdin must still cancel host shutdown");
         received.Should().Equal("CHEATS 1", "CHEATS 0");
     }
+
+    [Fact]
+    public void CommandCaller_CanActOnAndCanAssign_RespectsPriorityAndConsoleBypass()
+    {
+        RoleCatalog catalog = RoleCatalog.CreateDefault();
+        CompiledRole player = catalog.ResolveRoleOrDefault("player");
+        CompiledRole mod = catalog.ResolveRoleOrDefault("moderator");
+        CompiledRole gm = catalog.ResolveRoleOrDefault("gm");
+        CompiledRole owner = catalog.ResolveRoleOrDefault("owner");
+
+        CommandCaller modCaller = new(1UL, Guid.NewGuid(), "Mod", mod, isConsole: false);
+        CommandCaller consoleCaller = new(0UL, Guid.Empty, "CONSOLE", player, isConsole: true);
+
+        modCaller.CanActOn(player).Should().BeTrue();
+        modCaller.CanActOn(mod).Should().BeFalse("same priority peer must be protected");
+        modCaller.CanActOn(gm).Should().BeFalse("higher priority target must be protected");
+
+        modCaller.CanAssign(player).Should().BeTrue();
+        modCaller.CanAssign(mod).Should().BeTrue("caller can assign up to its own priority");
+        modCaller.CanAssign(gm).Should().BeFalse();
+        modCaller.CanAssign(owner).Should().BeFalse();
+
+        consoleCaller.CanActOn(owner).Should().BeTrue("console caller bypasses peer hierarchy");
+        consoleCaller.CanAssign(owner).Should().BeTrue("console caller can assign any role");
+    }
 }

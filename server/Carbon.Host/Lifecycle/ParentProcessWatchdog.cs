@@ -7,6 +7,8 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Microsoft.Extensions.Logging;
+
 namespace Carbon.Host.Lifecycle;
 
 /// <summary>
@@ -26,13 +28,15 @@ internal sealed class ParentProcessWatchdog : IDisposable
         int? parentPid,
         bool watchStdinEof,
         CancellationTokenSource shutdownCts,
-        Action<string>? onControlLine = null)
+        Action<string>? onControlLine = null,
+        ILogger? logger = null)
         : this(
             parentPid,
             watchStdinEof && Console.IsInputRedirected ? Console.In : null,
             isProcessAlive: null,
             shutdownCts,
-            onControlLine)
+            onControlLine,
+            logger)
     {
     }
 
@@ -42,7 +46,8 @@ internal sealed class ParentProcessWatchdog : IDisposable
         TextReader? stdinReader,
         Func<int, bool>? isProcessAlive,
         CancellationTokenSource shutdownCts,
-        Action<string>? onControlLine = null)
+        Action<string>? onControlLine = null,
+        ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(shutdownCts);
 
@@ -57,7 +62,7 @@ internal sealed class ParentProcessWatchdog : IDisposable
         {
             // Console.In uses SyncTextReader, whose ReadLineAsync blocks synchronously on the caller's thread
             // until a line or EOF arrives; pump it on a dedicated background thread so Program.Main never stalls.
-            _stdinThread = new Thread(() => WatchStdinBlocking(stdinReader, shutdownCts, _monitorCts.Token, onControlLine))
+            _stdinThread = new Thread(() => WatchStdinBlocking(stdinReader, shutdownCts, _monitorCts.Token, onControlLine, logger))
             {
                 IsBackground = true,
                 Name = "Carbon.ParentStdinWatchdog",
@@ -153,7 +158,8 @@ internal sealed class ParentProcessWatchdog : IDisposable
         TextReader stdinReader,
         CancellationTokenSource shutdownCts,
         CancellationToken monitorToken,
-        Action<string>? onControlLine)
+        Action<string>? onControlLine,
+        ILogger? logger)
     {
         try
         {
@@ -181,6 +187,10 @@ internal sealed class ParentProcessWatchdog : IDisposable
                     }
                     catch (Exception ex) when (ex is not OutOfMemoryException)
                     {
+                        if (logger is not null && logger.IsEnabled(LogLevel.Warning))
+                        {
+                            logger.LogWarning(ex, "Unhandled error processing sidecar control line.");
+                        }
                     }
                 }
             }
