@@ -117,23 +117,57 @@ public static class SkyhavenLayout
         StructureType type,
         StructureType? floorBeneath = null)
     {
-        StructureTile tile = structures.TryGet(type, out StructureDefinition def)
-            ? def.CreateTile()
-            : BuildingGrid.CreateBlueprint(type);
-        if (!tile.IsOccupied)
+        if (!structures.TryGet(type, out StructureDefinition def))
         {
+            StructureTile fallback = BuildingGrid.CreateBlueprint(type);
+            if (!fallback.IsOccupied)
+            {
+                return;
+            }
+
+            world.Buildings.PlaceStructure(tileX, tileY, in fallback);
+            if (floorBeneath.HasValue)
+            {
+                world.Construction.SetRecord(tileX, tileY, new StructureRecord(
+                    StructureOwners.Village,
+                    0,
+                    0,
+                    StructureRotation.North,
+                    floorBeneath.Value));
+            }
+
             return;
         }
 
-        world.Buildings.PlaceStructure(tileX, tileY, in tile);
-        if (floorBeneath.HasValue)
+        int width = Math.Max(1, def.Width);
+        int height = Math.Max(1, def.Height);
+        for (int dy = 0; dy < height; dy++)
         {
-            world.Construction.SetRecord(tileX, tileY, new StructureRecord(
-                StructureOwners.Village,
-                0,
-                0,
-                StructureRotation.North,
-                floorBeneath.Value));
+            for (int dx = 0; dx < width; dx++)
+            {
+                int px = tileX + dx;
+                int py = tileY + dy;
+                StructureTile tile = def.CreateTile();
+                if (!tile.IsOccupied)
+                {
+                    continue;
+                }
+
+                StructureType existingFloor = floorBeneath
+                    ?? (world.Buildings.TryGetStructure(px, py, out StructureTile existing) && existing.Category == StructureCategory.Floor
+                        ? existing.Type
+                        : StructureType.None);
+                world.Buildings.PlaceStructure(px, py, in tile);
+                if (existingFloor != StructureType.None || width > 1 || height > 1)
+                {
+                    world.Construction.SetRecord(px, py, new StructureRecord(
+                        StructureOwners.Village,
+                        (byte)dx,
+                        (byte)dy,
+                        StructureRotation.North,
+                        existingFloor));
+                }
+            }
         }
     }
 }

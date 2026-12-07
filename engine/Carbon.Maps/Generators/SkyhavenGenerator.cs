@@ -139,9 +139,45 @@ public sealed class SkyhavenGenerator : IWorldGenerator
             return true;
         }
 
+        if (type == MapPropType.BirchTree)
+        {
+            spec = (PropCategory.Flora, s_indestructibleFlora, 30f, 7.0f, 32f, -19f, true, 0x84CC16FFu, 0xF8FAFCFFu);
+            return true;
+        }
+
+        if (type == MapPropType.WillowTree)
+        {
+            spec = (PropCategory.Flora, s_indestructibleFlora, 38f, 8.0f, 36f, -20f, true, 0x4D7C0FFFu, 0x3F6212FFu);
+            return true;
+        }
+
         if (type == MapPropType.Boulder)
         {
             spec = (PropCategory.Mineral, s_indestructibleMineral, 18f, 12f, 0f, 0f, true, 0x94A3B8FFu, 0x475569FFu);
+            return true;
+        }
+
+        if (type == MapPropType.AncientShrine)
+        {
+            spec = (PropCategory.Structure, s_indestructibleMineral, 32f, 14f, 0f, 0f, false, 0x818CF8FFu, 0x4338CAFFu);
+            return true;
+        }
+
+        if (type == MapPropType.CrystalCluster)
+        {
+            spec = (PropCategory.Mineral, s_indestructibleMineral, 22f, 10f, 0f, 0f, false, 0x38BDF8FFu, 0x0EA5E9FFu);
+            return true;
+        }
+
+        if (type == MapPropType.GlacialCrystal)
+        {
+            spec = (PropCategory.Mineral, s_indestructibleMineral, 22f, 10f, 0f, 0f, false, 0xE0F2FEFFu, 0x0EA5E9FFu);
+            return true;
+        }
+
+        if (type == MapPropType.LooseStones)
+        {
+            spec = (PropCategory.Mineral, s_decorativeFlora, 12f, 0f, 0f, 0f, false, 0xCBD5E1FFu, 0x94A3B8FFu);
             return true;
         }
 
