@@ -14,6 +14,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Scenes;
 

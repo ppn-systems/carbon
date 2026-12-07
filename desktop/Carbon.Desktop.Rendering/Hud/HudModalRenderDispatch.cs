@@ -22,7 +22,8 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Rendering.Hud;
 

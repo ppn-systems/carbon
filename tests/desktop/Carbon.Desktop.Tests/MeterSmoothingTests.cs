@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Hud.Inventory;
 using FluentAssertions;
 using Xunit;
 

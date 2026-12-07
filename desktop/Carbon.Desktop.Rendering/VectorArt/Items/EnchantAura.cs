@@ -2,10 +2,10 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Enchanting;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Rendering.VectorArt.Items;
 

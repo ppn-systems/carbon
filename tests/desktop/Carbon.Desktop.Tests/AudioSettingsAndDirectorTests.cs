@@ -24,6 +24,7 @@ using Carbon.Maps.Props;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Tests;
 

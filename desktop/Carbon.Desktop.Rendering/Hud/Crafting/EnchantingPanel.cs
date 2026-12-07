@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
 using Carbon.Desktop.Rendering.VectorArt.Items;
@@ -19,6 +18,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using static Carbon.Desktop.Rendering.Hud.Crafting.EnchantingLayout;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Rendering.Hud.Crafting;
 

@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Widgets;
-using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -16,6 +15,7 @@ using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Scenes;
 

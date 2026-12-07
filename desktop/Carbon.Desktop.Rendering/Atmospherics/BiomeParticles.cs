@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 

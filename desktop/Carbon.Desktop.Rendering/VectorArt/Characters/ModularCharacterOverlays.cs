@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;

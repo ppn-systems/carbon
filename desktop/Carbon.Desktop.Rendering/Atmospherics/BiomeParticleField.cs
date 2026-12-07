@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Biomes;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 

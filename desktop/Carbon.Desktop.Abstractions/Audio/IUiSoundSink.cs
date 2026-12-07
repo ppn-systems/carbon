@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.Audio;
+namespace Carbon.Desktop.Abstractions.Audio;
 
 /// <summary>Interface sounds raised by widgets (hover enter, click).</summary>
 public interface IUiSoundSink

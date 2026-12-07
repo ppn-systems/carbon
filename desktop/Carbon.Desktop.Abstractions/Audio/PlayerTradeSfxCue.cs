@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.Hud.PlayerTrade;
+namespace Carbon.Desktop.Abstractions.Audio;
 
 /// <summary>A moment of player-to-player trade the client voices (ADR-059 D10).</summary>
 public enum PlayerTradeSfxCue : byte

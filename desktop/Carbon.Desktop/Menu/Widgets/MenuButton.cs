@@ -2,13 +2,13 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Audio;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Menu.Widgets;
 

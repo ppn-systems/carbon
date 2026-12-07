@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Identity;
@@ -49,7 +50,7 @@ public sealed class DesktopArchitectureTests
         ];
         foreach (Assembly assembly in renamedAssemblies)
         {
-            Type[] types = [.. assembly.GetTypes().Where(static t => !t.Name.StartsWith('<') && !IsCoverageInstrumentation(t))];
+            Type[] types = [.. assembly.GetTypes().Where(static t => !IsCompilerOrCoverageType(t))];
             types.Select(static t => t.Name)
                 .Should().NotContain(
                     name => name.Contains("Nalix", StringComparison.Ordinal) || name.Contains("Client", StringComparison.Ordinal),
@@ -79,7 +80,7 @@ public sealed class DesktopArchitectureTests
         string? artRoot = VectorArtValidator.TryFindArtRootDirectory();
         string repoRoot = DesktopTestPaths.FindRepoRoot(artRoot!);
 
-        Type[] abstractionTypes = [.. typeof(IWorldSession).Assembly.GetTypes().Where(static t => !t.Name.StartsWith('<') && !IsCoverageInstrumentation(t))];
+        Type[] abstractionTypes = [.. typeof(IWorldSession).Assembly.GetTypes().Where(static t => !IsCompilerOrCoverageType(t))];
         abstractionTypes.Select(static t => t.Namespace ?? string.Empty)
             .Should().AllSatisfy(ns => ns.Should().StartWith("Carbon.Desktop.Abstractions."));
         Directory.GetFiles(Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Abstractions"), "*.cs", SearchOption.TopDirectoryOnly)
@@ -120,7 +121,19 @@ public sealed class DesktopArchitectureTests
         craftWidgetSource.Should().NotContain("CountBagItem", "bag counting logic belongs in PlayerInventoryLayout");
     }
 
-    // Coverlet (CI "XPlat Code Coverage") injects Coverlet.Core.Instrumentation.Tracker.* types into instrumented assemblies.
-    private static bool IsCoverageInstrumentation(Type type) =>
-        type.Namespace?.StartsWith("Coverlet.", StringComparison.Ordinal) == true;
+    // Compiler-generated helpers (e.g. <PrivateImplementationDetails>+__StaticArrayInitTypeSize=16) and Coverlet (CI "XPlat Code Coverage") types.
+    private static bool IsCompilerOrCoverageType(Type type)
+    {
+        for (Type? cursor = type; cursor is not null; cursor = cursor.DeclaringType)
+        {
+            if (cursor.Name.StartsWith('<') ||
+                cursor.IsDefined(typeof(CompilerGeneratedAttribute), false) ||
+                cursor.Namespace?.StartsWith("Coverlet.", StringComparison.Ordinal) == true)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.Hud;
+namespace Carbon.Desktop.Abstractions.Audio;
 
 /// <summary>The full-screen HUD modal that is drawn, in the dispatch's draw priority order.</summary>
 public enum HudModalKind

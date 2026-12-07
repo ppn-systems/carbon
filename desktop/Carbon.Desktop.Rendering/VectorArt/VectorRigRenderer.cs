@@ -3,8 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Desktop.Rendering.VectorArt.Items;
@@ -12,6 +10,7 @@ using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Enchanting;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Rendering.VectorArt;
 

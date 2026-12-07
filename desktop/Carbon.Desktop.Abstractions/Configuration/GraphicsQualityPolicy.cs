@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Desktop.Rendering.PostProcessing;
+namespace Carbon.Desktop.Abstractions.Configuration;
 
 /// <summary>
 /// Parses the <c>graphics_quality</c> setting and picks the default preset from the GPU the driver reports (ADR-041).

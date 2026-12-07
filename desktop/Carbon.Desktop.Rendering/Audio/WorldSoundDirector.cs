@@ -9,10 +9,10 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Hud;
 using Carbon.Graphics.Audio.Voices;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
+using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Rendering.Audio;
 
@@ -98,12 +98,12 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     /// <summary>Voices a player-to-player trade moment (ADR-059): request, button, swap, or an end without one.</summary>
     /// <param name="cue">Trade moment.</param>
-    public void OnPlayerTradeCue(Carbon.Desktop.Rendering.Hud.PlayerTrade.PlayerTradeSfxCue cue) => _audio.Play(cue switch
+    public void OnPlayerTradeCue(PlayerTradeSfxCue cue) => _audio.Play(cue switch
     {
-        Carbon.Desktop.Rendering.Hud.PlayerTrade.PlayerTradeSfxCue.Invite => AudioCueIds.UiNotify,
-        Carbon.Desktop.Rendering.Hud.PlayerTrade.PlayerTradeSfxCue.Button => AudioCueIds.UiClick,
-        Carbon.Desktop.Rendering.Hud.PlayerTrade.PlayerTradeSfxCue.Completed => AudioCueIds.TradeSell,
-        Carbon.Desktop.Rendering.Hud.PlayerTrade.PlayerTradeSfxCue.Ended or _ => AudioCueIds.UiError,
+        PlayerTradeSfxCue.Invite => AudioCueIds.UiNotify,
+        PlayerTradeSfxCue.Button => AudioCueIds.UiClick,
+        PlayerTradeSfxCue.Completed => AudioCueIds.TradeSell,
+        PlayerTradeSfxCue.Ended or _ => AudioCueIds.UiError,
     });
 
     /// <summary>Voices a HUD toast.</summary>

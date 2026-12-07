@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Effects;
 
 namespace Carbon.Desktop.Rendering.VectorArt.Animation;
 

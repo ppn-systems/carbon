@@ -14,6 +14,7 @@ using Carbon.Desktop.Rendering.Hud.Social;
 using Carbon.Desktop.Rendering.Hud.Minimap;
 using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Items.Progression;
+using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Rendering.Hud;
 

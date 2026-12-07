@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.Hud.Inventory;
-
 namespace Carbon.Desktop.Rendering.Feedback;
 
 /// <summary>

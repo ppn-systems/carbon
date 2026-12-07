@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.VectorArt.Animation;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -68,11 +67,11 @@ internal static class VectorPropRenderer
             ? Math.Clamp(prop.Destructibility.HealthPercentage, 0f, 1f)
             : 1f;
         float tiltPx = hpRatio < 0.99f ? (1f - hpRatio) * ((h & 1u) == 0 ? 0.10f : -0.10f) : 0f;
-        float leanRad = ((AmbientAnimator.Hash01(h, 1) - 0.5f) * 0.08f) + tiltPx;
+        float leanRad = ((VectorArtHash.Hash01(h, 1) - 0.5f) * 0.08f) + tiltPx;
 
         // Trampled low vegetation (FoliageTrample) leans about its base: the top moves by swayX, the roots stay put.
-        // Trees, rocks and structures ignore swayX; with swayX == 0 the lean is bit-identical to the untrampled draw.
-        if (FoliageTrample.IsTrampleable(prop.Type))
+        // Trees, rocks and structures ignore swayX (caller passes 0); with swayX == 0 the lean is bit-identical to the untrampled draw.
+        if (swayX != 0f)
         {
             leanRad += swayX / MathF.Max(prop.Radius * 2f, 4f);
         }
@@ -130,7 +129,7 @@ internal static class VectorPropRenderer
         bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
         float sx = mirror ? -scale : scale;
         float sy = scale;
-        float leanOffset = (AmbientAnimator.Hash01(h, 1) - 0.5f) * 6f * scale;
+        float leanOffset = (VectorArtHash.Hash01(h, 1) - 0.5f) * 6f * scale;
 
         BonePose pose = BonePose.Identity;
         Vector2 origin = prop.WorldPosition + new Vector2(swayX + damageTilt + leanOffset, 0f);
@@ -190,7 +189,10 @@ internal static class VectorPropRenderer
     public static bool TryGetLight(
         in MapProp prop,
         IVectorArtStore? art,
-        out PointLight light)
+        out Vector2 position,
+        out float radius,
+        out ColorRgba color,
+        out float intensity)
     {
         if (art is not null &&
             art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt) &&
@@ -202,21 +204,26 @@ internal static class VectorPropRenderer
                 _ = propArt.SelectVariantIndex(h, out bool isRare);
                 if (!isRare)
                 {
-                    light = default;
+                    position = default;
+                    radius = 0f;
+                    color = default;
+                    intensity = 0f;
                     return false;
                 }
             }
 
             float scale = (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
-            light = new PointLight(
-                prop.WorldPosition + (lightCfg.Offset * scale),
-                lightCfg.Radius * Math.Clamp(scale, 0.8f, 1.3f),
-                lightCfg.Color,
-                lightCfg.Intensity);
+            position = prop.WorldPosition + (lightCfg.Offset * scale);
+            radius = lightCfg.Radius * Math.Clamp(scale, 0.8f, 1.3f);
+            color = lightCfg.Color;
+            intensity = lightCfg.Intensity;
             return true;
         }
 
-        light = default;
+        position = default;
+        radius = 0f;
+        color = default;
+        intensity = 0f;
         return false;
     }
 
@@ -252,8 +259,8 @@ internal static class VectorPropRenderer
         int chips = 2 + (int)(severity * 4f);
         for (int i = 0; i < chips; i++)
         {
-            float dx = sideSign * (4f + (AmbientAnimator.Hash01(h, 210 + i) * 10f));
-            float dy = 13f + (AmbientAnimator.Hash01(h, 220 + i) * 5f);
+            float dx = sideSign * (4f + (VectorArtHash.Hash01(h, 210 + i) * 10f));
+            float dy = 13f + (VectorArtHash.Hash01(h, 220 + i) * 5f);
             batch.FillRectangle(new RectangleF(pos.X + dx, pos.Y + dy, 3f, 1.8f), heartwood);
         }
     }
@@ -268,7 +275,7 @@ internal static class VectorPropRenderer
 
         for (int i = 0; i < crackCount; i++)
         {
-            float angle = (AmbientAnimator.Hash01(h, 300 + i) * MathF.Tau) + (i * 1.1f);
+            float angle = (VectorArtHash.Hash01(h, 300 + i) * MathF.Tau) + (i * 1.1f);
             float reach = r * (0.38f + (0.46f * damage));
             Vector2 mid = pos + new Vector2(MathF.Cos(angle) * reach * 0.48f, MathF.Sin(angle) * reach * 0.36f);
             Vector2 tip = pos + new Vector2(MathF.Cos(angle + 0.32f) * reach, MathF.Sin(angle + 0.32f) * reach * 0.8f);
@@ -286,8 +293,8 @@ internal static class VectorPropRenderer
         int flecks = 2 + (int)(damage * 4f);
         for (int i = 0; i < flecks; i++)
         {
-            float angle = AmbientAnimator.Hash01(h, 340 + i) * MathF.Tau;
-            float dist = r * (0.85f + (AmbientAnimator.Hash01(h, 350 + i) * 0.35f));
+            float angle = VectorArtHash.Hash01(h, 340 + i) * MathF.Tau;
+            float dist = r * (0.85f + (VectorArtHash.Hash01(h, 350 + i) * 0.35f));
             Vector2 shard = pos + new Vector2(MathF.Cos(angle) * dist, (MathF.Sin(angle) * dist * 0.65f) + 3f);
             batch.FillCircle(shard, 2.1f, new ColorRgba(100, 116, 139, 220), 5);
         }

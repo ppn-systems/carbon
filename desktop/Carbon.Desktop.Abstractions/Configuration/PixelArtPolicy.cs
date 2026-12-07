@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 
-namespace Carbon.Desktop.Rendering.PostProcessing;
+namespace Carbon.Desktop.Abstractions.Configuration;
 
 /// <summary>
 /// Picks the integer down-scale the world renders at in pixel-art mode (ADR-051). Scale 1 means full resolution, which

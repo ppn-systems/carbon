@@ -8,6 +8,7 @@ using Carbon.Graphics.OpenGL.Textures;
 using Silk.NET.OpenGL;
 using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
 using VertexArray = Carbon.Graphics.OpenGL.Buffers.VertexArray;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Rendering.PostProcessing;
 

@@ -3,9 +3,8 @@
 using System;
 using System.IO;
 using System.Text;
-using Carbon.Desktop.Abstractions.Configuration;
 
-namespace Carbon.Desktop.Rendering.Hud;
+namespace Carbon.Desktop.Abstractions.Configuration;
 
 /// <summary>
 /// File-system persistence for <see cref="UiSettings"/> stored as <c>settings.ini</c> in the user's local

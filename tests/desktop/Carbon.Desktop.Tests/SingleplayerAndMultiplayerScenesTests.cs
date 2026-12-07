@@ -17,7 +17,6 @@ using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Widgets;
 using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;

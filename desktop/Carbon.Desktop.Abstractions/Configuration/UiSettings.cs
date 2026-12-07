@@ -2,11 +2,8 @@
 
 using System;
 using System.Globalization;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Rendering.PostProcessing;
-using Carbon.Desktop.Rendering.UiSkin;
 
-namespace Carbon.Desktop.Rendering.Hud;
+namespace Carbon.Desktop.Abstractions.Configuration;
 
 /// <summary>
 /// Persisted per-user client preferences (language, HUD visibility, camera zoom, audio) stored AOT-safely as
@@ -61,7 +58,7 @@ public sealed class UiSettings
     /// Gets or sets the preset the world renderer is actually using (the auto choice resolved, or an override), so the
     /// Settings window can highlight it. Not saved.
     /// </summary>
-    public GraphicsQuality EffectiveGraphicsQuality { get; set; } = PostProcessing.GraphicsQuality.Medium;
+    public GraphicsQuality EffectiveGraphicsQuality { get; set; } = Configuration.GraphicsQuality.Medium;
 
     /// <summary>
     /// Gets or sets the chosen UI scale preset (<see langword="null"/> = auto: picked from the window size,

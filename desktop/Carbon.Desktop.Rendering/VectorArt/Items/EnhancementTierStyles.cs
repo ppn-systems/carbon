@@ -1,10 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.Hud.Crafting;
+namespace Carbon.Desktop.Rendering.VectorArt.Items;
 
 /// <summary>
 /// The forge band table: thresholds and the item recolour, frame and badge colours of <c>+1..+10</c> items, used by every
@@ -15,7 +14,7 @@ internal static class EnhancementTierStyles
     /// <summary>Highest enhancement level with its own badge string.</summary>
     public const byte MaxLevel = 10;
 
-    private static readonly EnhancementTierStyle s_none = new(0, 0, 0, string.Empty, UiPalette.TextWarm, default, 0f, default, 0f, 0f, 0);
+    private static readonly EnhancementTierStyle s_none = new(0, 0, 0, string.Empty, new ColorRgba(224, 202, 152, 255), default, 0f, default, 0f, 0f, 0);
 
     /// <summary>
     /// Band rows in ascending level order (data, not scattered constants): +1..+3 a subtle bright edge, +4..+6 a cool

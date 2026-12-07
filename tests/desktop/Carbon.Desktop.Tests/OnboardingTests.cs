@@ -3,7 +3,6 @@
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Rendering.Hud.Onboarding;
 using Carbon.Testing;
 using FluentAssertions;

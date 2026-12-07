@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Fonts;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Rendering.UiSkin;
 

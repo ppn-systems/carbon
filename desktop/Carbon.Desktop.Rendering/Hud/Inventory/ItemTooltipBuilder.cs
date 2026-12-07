@@ -13,6 +13,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Repair;
 using Carbon.Survival.Food;
+using Carbon.Desktop.Rendering.VectorArt.Items;
 
 namespace Carbon.Desktop.Rendering.Hud.Inventory;
 

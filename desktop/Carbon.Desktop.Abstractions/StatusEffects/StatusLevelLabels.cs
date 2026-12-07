@@ -3,14 +3,14 @@
 using System.Globalization;
 using Carbon.Desktop.Abstractions.Localization;
 
-namespace Carbon.Desktop.Rendering.Hud.StatusEffects;
+namespace Carbon.Desktop.Abstractions.StatusEffects;
 
 /// <summary>
 /// Level labels of status effects (ADR-036 D6): Roman numerals I to X from the <c>[status_levels]</c> section, Arabic digits
 /// from 11 up, and the localized "name + level" form. Level I has no numeral on the icon and keeps the bare name, as in
 /// Minecraft. Every string is cached per level and rebuilt only when the language changes, so drawing allocates nothing.
 /// </summary>
-internal sealed class StatusLevelLabels
+public sealed class StatusLevelLabels
 {
     /// <summary>The highest level written as a Roman numeral.</summary>
     public const int MaxRomanLevel = 10;

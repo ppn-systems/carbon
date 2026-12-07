@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.PostProcessing;
+namespace Carbon.Desktop.Abstractions.Configuration;
 
 /// <summary>
 /// The client's visual quality preset (ADR-041). Purely cosmetic: nothing gameplay-relevant reads it, and the server

@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 
-namespace Carbon.Desktop.Rendering.UiSkin;
+namespace Carbon.Desktop.Abstractions.Configuration;
 
 /// <summary>
 /// How many screen pixels one UI layout unit covers. Layouts are designed for a 1280×720 canvas; a larger window draws

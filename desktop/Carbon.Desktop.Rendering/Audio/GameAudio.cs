@@ -3,12 +3,13 @@
 using System;
 using System.IO;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Hud;
 using Carbon.Graphics.Audio;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;
 using Carbon.Graphics.Audio.Decoding;
 using Carbon.Graphics.Audio.Voices;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Rendering.Audio;
 

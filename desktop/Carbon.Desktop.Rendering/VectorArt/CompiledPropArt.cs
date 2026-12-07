@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Rendering.Atmospherics;
 
 namespace Carbon.Desktop.Rendering.VectorArt;
 
@@ -93,7 +92,7 @@ public sealed class CompiledPropArt
 
         if (this.Light is { RareOnly: true } && this.RareLastVariantChance > 0f)
         {
-            float roll = AmbientAnimator.Hash01(hash, 401);
+            float roll = VectorArtHash.Hash01(hash, 401);
             if (roll < this.RareLastVariantChance)
             {
                 isRareVariant = true;

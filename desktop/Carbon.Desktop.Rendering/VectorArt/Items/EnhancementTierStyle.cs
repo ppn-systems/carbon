@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.Hud.Crafting;
+namespace Carbon.Desktop.Rendering.VectorArt.Items;
 
 /// <summary>
 /// How a forged item looks in one level band (one row of <see cref="EnhancementTierStyles"/>, prompt #19). Forge changes

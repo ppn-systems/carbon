@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.Effects;
+namespace Carbon.Desktop.Rendering.VectorArt.Animation;
 
 /// <summary>
 /// Per-frame jump visual dynamics driving squash-and-stretch and articulated mid-air rig poses (zero allocation).

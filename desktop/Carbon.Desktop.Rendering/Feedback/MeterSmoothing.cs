@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Desktop.Rendering.Hud.Inventory;
+namespace Carbon.Desktop.Rendering.Feedback;
 
 /// <summary>Frame-rate independent easing for HUD meters: an exponential approach to a target and a lagging ghost trail.</summary>
 internal static class MeterSmoothing

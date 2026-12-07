@@ -5,7 +5,6 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Hud.Crafting;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Desktop.Rendering.VectorArt.Items;
 using Carbon.Desktop.Rendering.World;
