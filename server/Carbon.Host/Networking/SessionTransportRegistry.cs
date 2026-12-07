@@ -90,6 +90,18 @@ internal sealed class SessionTransportRegistry : ISessionTransportRegistry
         return false;
     }
 
+    /// <summary>Disconnects the stream session identified by <paramref name="streamConnectionId"/> and its paired UDP datagram socket.</summary>
+    public void DisconnectSession(ulong streamConnectionId, string reason)
+    {
+        IConnection? conn = this.ResolveHub()?.GetConnection(streamConnectionId);
+        if (conn is not null && !conn.IsDisposed)
+        {
+            conn.Disconnect(reason);
+        }
+
+        this.DisconnectPairedDatagram(streamConnectionId);
+    }
+
     /// <inheritdoc/>
     public void DisconnectPairedDatagram(ulong streamConnectionId)
     {

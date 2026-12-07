@@ -113,4 +113,20 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level)
     {
     }
+
+    public void SendCommandTree(ulong connectionId, string[] entries)
+    {
+    }
+
+    public void SendCommandFeedback(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick)
+    {
+    }
+
+    public void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment)
+    {
+    }
+
+    public void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer)
+    {
+    }
 }

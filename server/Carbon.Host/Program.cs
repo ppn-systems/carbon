@@ -5,7 +5,9 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.Chat;
+using Carbon.Application.Commands;
 using Carbon.Application.Identity;
+using Carbon.Application.Permissions;
 using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
@@ -36,7 +38,7 @@ public static class Program
     /// Config documents the server uses but never sends to clients: drop rates, price tunables and spawn rules are
     /// server decisions a client has no reason to see.
     /// </summary>
-    private static readonly string[] s_serverOnlyDocuments = ["chat", "economy", "loot", "spawning", "traders"];
+    private static readonly string[] s_serverOnlyDocuments = ["chat", "economy", "loot", "roles", "spawning", "traders"];
 
     /// <summary>Boots migrations, initializes the authoritative world, and runs listeners until shutdown.</summary>
     public static async Task<int> Main(string[] args)
@@ -166,7 +168,16 @@ public static class Program
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest);
 
         ServerGameConfig.BindHotReload(config, world);
-        SingleplayerAuthOptions singleplayerAuth = options.Singleplayer ? new SingleplayerAuthOptions(true, options.SingleplayerSecret) : SingleplayerAuthOptions.Disabled;
+        SingleplayerAuthOptions singleplayerAuth = options.Singleplayer
+            ? new SingleplayerAuthOptions(true, options.SingleplayerSecret, AllowCheats: options.SingleplayerAllowCheats)
+            : SingleplayerAuthOptions.Disabled;
+
+        RoleCatalog roleCatalog = RoleCatalog.LoadFromFileOrDefault(System.IO.Path.Combine(config.Directory, "roles.json"));
+        RoleCommandAuthorization commandAuthorization = new(roleCatalog);
+        ConnectionRoleTracker roleTracker = new(
+            commandAuthorization,
+            singleplayerAllowCheats: options.Singleplayer && options.SingleplayerAllowCheats,
+            ownerAccountsCsv: options.OwnerAccounts);
 
         using AuthService authService = new(
             stores.Accounts,
@@ -223,7 +234,42 @@ public static class Program
 
         // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
-        NetworkApplication app = Startup.Build(options, authService, world, transportRegistry, logger, config, cts.Token, chat, social);
+        string rolesConfigPath = System.IO.Path.Combine(config.Directory, "roles.json");
+        CommandServices commandServices = new()
+        {
+            World = world,
+            Roster = chat,
+            OutboundSink = outboundSink,
+            Authorization = commandAuthorization,
+            RoleTracker = roleTracker,
+            Accounts = stores.Accounts,
+            RememberTokens = stores.RememberTokens,
+            Logger = logger,
+            DisconnectConnection = transportRegistry.DisconnectSession,
+            ReloadConfig = () =>
+            {
+                RoleCatalog reloadedRoles = RoleCatalog.LoadFromFileOrDefault(rolesConfigPath);
+                commandAuthorization.UpdateCatalog(reloadedRoles);
+                _ = config.Reload();
+                return (true, config.ManifestVersion);
+            },
+            RequestShutdown = cts.Cancel,
+        };
+        CommandDispatcher commandDispatcher = new(commandServices, BuiltInCommandCatalog.CreateAll());
+
+        NetworkApplication app = Startup.Build(
+            options,
+            authService,
+            world,
+            transportRegistry,
+            logger,
+            config,
+            cts.Token,
+            chat,
+            social,
+            roleTracker,
+            commandDispatcher,
+            chat);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
@@ -252,7 +298,13 @@ public static class Program
             await Console.Out.FlushAsync().ConfigureAwait(false);
         }
 
-        return await HostLifetime.RunAsync(app.RunAsync, tickRunner, cts).ConfigureAwait(false);
+        Task consoleTask = options.Singleplayer
+            ? Task.CompletedTask
+            : new ServerConsoleCommandLoop(commandDispatcher, commandAuthorization, logger).RunAsync(cts.Token);
+
+        int exitCode = await HostLifetime.RunAsync(app.RunAsync, tickRunner, cts).ConfigureAwait(false);
+        await consoleTask.ConfigureAwait(false);
+        return exitCode;
     }
 
     /// <summary>

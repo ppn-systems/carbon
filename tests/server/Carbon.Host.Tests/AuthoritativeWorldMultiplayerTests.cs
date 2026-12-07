@@ -2171,5 +2171,22 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen)
         {
         }
+
+        public void SendCommandTree(ulong connectionId, string[] entries)
+        {
+        }
+
+        public void SendCommandFeedback(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick)
+        {
+        }
+
+        public List<(ulong ConnectionId, WorldEnvironmentSnapshot Environment)> EnvironmentSyncs { get; } = [];
+
+        public void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment) =>
+            this.EnvironmentSyncs.Add((connectionId, environment));
+
+        public void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer)
+        {
+        }
     }
 }

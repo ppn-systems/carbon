@@ -6,14 +6,17 @@ using System.Net;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Identity;
+using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Social.S2C;
 using Carbon.Handlers.Config;
 using Carbon.Handlers.Internal;
 using Carbon.Handlers.Session;
@@ -38,6 +41,8 @@ public sealed partial class IdentityHandlers
     private readonly IGameConfigStore _config;
     private readonly Func<IConnectionGroupRegistry?> _groupRegistryResolver;
     private readonly bool _singleplayerLoopbackOnly;
+    private readonly IConnectionRoleTracker? _roleTracker;
+    private readonly ICommandDispatcher? _commandDispatcher;
 
     /// <summary>Initializes a new instance of the <see cref="IdentityHandlers"/> class.</summary>
     /// <param name="authService">Authentication and character repository service.</param>
@@ -46,13 +51,17 @@ public sealed partial class IdentityHandlers
     /// <param name="config">Authoritative game config store.</param>
     /// <param name="groupRegistryResolver">Optional resolver for Nalix <see cref="IConnectionGroupRegistry"/>.</param>
     /// <param name="singleplayerLoopbackOnly">When <see langword="true"/>, rejects authentication packets from non-loopback addresses (ADR-064).</param>
+    /// <param name="roleTracker">Optional RBAC role tracker updating session permissions on sign-in and logout (ADR-065).</param>
+    /// <param name="commandDispatcher">Optional slash command dispatcher used to push <see cref="CommandTreeSync"/> upon world entry (ADR-065).</param>
     public IdentityHandlers(
         IAuthService authService,
         IWorldSessionGateway world,
         ISessionTransportRegistry transports,
         IGameConfigStore config,
         Func<IConnectionGroupRegistry?>? groupRegistryResolver = null,
-        bool singleplayerLoopbackOnly = false)
+        bool singleplayerLoopbackOnly = false,
+        IConnectionRoleTracker? roleTracker = null,
+        ICommandDispatcher? commandDispatcher = null)
     {
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -60,6 +69,8 @@ public sealed partial class IdentityHandlers
         _config = config ?? throw new ArgumentNullException(nameof(config));
         _groupRegistryResolver = groupRegistryResolver ?? (static () => InstanceManager.Instance.GetExistingInstance<IConnectionGroupRegistry>());
         _singleplayerLoopbackOnly = singleplayerLoopbackOnly;
+        _roleTracker = roleTracker;
+        _commandDispatcher = commandDispatcher;
     }
 
     /// <summary>Opcode <c>0x0101</c>. Registers a new account and elevates the session upon success.</summary>
@@ -260,6 +271,14 @@ public sealed partial class IdentityHandlers
 
         EnterWorldOutcome enter = _world.TryEnterWorld(connectionId, owned);
         await SendEnterWorldAsync(sender, enter, ct).ConfigureAwait(false);
+        if (enter.Status == OpStatus.Ok &&
+            _commandDispatcher is not null &&
+            _roleTracker is not null &&
+            _roleTracker.TryGetCaller(connectionId, owned.Name, out CommandCaller? caller) &&
+            caller is not null)
+        {
+            await SendCommandTreeAsync(sender, _commandDispatcher.BuildCommandTree(caller), ct).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Opcode <c>0x0106</c>. Logs out, removes world session, and clears connection identity.</summary>
@@ -276,6 +295,7 @@ public sealed partial class IdentityHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         _transports.DisconnectPairedDatagram(connectionId);
         _ = _world.LeaveWorld(connectionId);
+        _roleTracker?.ClearSession(connectionId);
         connection.ClearAccountId();
         connection.Level = PermissionLevel.NONE;
 
@@ -302,7 +322,21 @@ public sealed partial class IdentityHandlers
             }
 
             connection.SetAccountId(outcome.AccountId);
-            connection.Level = PermissionLevel.USER;
+            if (_roleTracker is not null)
+            {
+                CompiledRole effectiveRole = _roleTracker.RegisterSession(
+                    connectionId,
+                    outcome.AccountId,
+                    outcome.Username,
+                    outcome.RoleId,
+                    connection);
+                connection.Level = effectiveRole.TransportLevel;
+            }
+            else
+            {
+                connection.Level = PermissionLevel.USER;
+            }
+
             await this.AddAuthenticatedGroupMemberAsync(connection, ct).ConfigureAwait(false);
         }
 
@@ -402,6 +436,22 @@ public sealed partial class IdentityHandlers
             reply.WorldKind = result.WorldKind;
             reply.GeneratorKind = result.GeneratorKind;
             return sender.ReplyAsync(reply, ct).DisposeOnCompletionAsync(lease);
+        }
+        catch
+        {
+            lease.Dispose();
+            throw;
+        }
+    }
+
+    private static ValueTask SendCommandTreeAsync(IPacketSender sender, string[] entries, CancellationToken ct)
+    {
+        PacketScope<CommandTreeSync> lease = PacketFactory<CommandTreeSync>.Acquire();
+        try
+        {
+            CommandTreeSync pkt = lease.Value;
+            pkt.Entries = entries;
+            return sender.ReplyAsync(pkt, ct).DisposeOnCompletionAsync(lease);
         }
         catch
         {

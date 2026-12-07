@@ -24,7 +24,6 @@ using Carbon.Creatures.Scaling;
 using Carbon.Economy.Trading;
 using Carbon.Items.Progression;
 using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Simulation.Clock;
@@ -34,6 +33,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.Events;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
+using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
 
 namespace Carbon.Application.World;
@@ -67,13 +67,17 @@ public sealed partial class AuthoritativeWorld
             _playerTrade.TickLocked();
             this.DrainNearbyLookupsLocked();
             this.DrainFeeChargesLocked();
+            if (!_pendingAdminActions.IsEmpty)
+            {
+                this.DrainAdminActionsLocked();
+            }
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
                 this.PreparePlayerForTickLocked(kvp.Value, dt);
             }
 
-            _creatures.Spawner.TimeOfDayHours = WorldProgression.ComputeTimeOfDayHours(_currentTick, this.TickRate);
+            _creatures.Spawner.TimeOfDayHours = _environment.ComputeTimeOfDayHours(_currentTick, this.TickRate);
             _creatures.Ai.IsNight = _creatures.Spawner.IsNight;
             _simulation.Tick(new FixedTickArgs(_currentTick, dt, _currentTick * dt));
             this.ProcessStatusPulsesLocked();
@@ -268,6 +272,25 @@ public sealed partial class AuthoritativeWorld
 
         state.RegenerateMana(dt);
         this.MendEnchantedGearLocked(state, dt);
+        if (state.IsGodMode && !state.IsDead)
+        {
+            if (_simulation.Entities.HasHealth(state.Entity))
+            {
+                HealthComponent maxHp = _simulation.Entities.GetHealth(state.Entity);
+                if (maxHp.Current < maxHp.Max)
+                {
+                    _simulation.Entities.SetHealth(state.Entity, new HealthComponent(maxHp.Max, maxHp.Max));
+                    _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
+                }
+            }
+
+            if (_simulation.Entities.HasComponent<NeedsComponent>(state.Entity))
+            {
+                ref NeedsComponent needs = ref _simulation.Entities.GetComponent<NeedsComponent>(state.Entity);
+                needs.Food = needs.FoodMax;
+                needs.Rest = needs.RestMax;
+            }
+        }
 
         this.PrepareNeedsForTickLocked(state, isSprinting);
 
@@ -473,7 +496,10 @@ public sealed partial class AuthoritativeWorld
         float attackProcChance = 1f,
         byte attackProcLevel = 1)
     {
-        if (!_simulation.Entities.IsAlive(targetEntity) || !_simulation.Entities.HasHealth(targetEntity) || victim?.IsDead == true)
+        if (!_simulation.Entities.IsAlive(targetEntity) ||
+            !_simulation.Entities.HasHealth(targetEntity) ||
+            victim?.IsDead == true ||
+            victim?.IsGodMode == true)
         {
             return 0f;
         }

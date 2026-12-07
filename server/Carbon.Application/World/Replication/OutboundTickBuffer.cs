@@ -162,6 +162,12 @@ internal sealed class OutboundTickBuffer
             sink.SendWalletSync(wallet.ConnectionId, wallet.Gold, wallet.Diamonds, wallet.Sequence);
         }
 
+        for (int i = 0; i < batch.EnvironmentSyncs.Count; i++)
+        {
+            (ulong connId, WorldEnvironmentSnapshot env) = batch.EnvironmentSyncs[i];
+            sink.SendWorldEnvironment(connId, in env);
+        }
+
         Span<StatusEffectEntry> statusSpan = CollectionsMarshal.AsSpan(batch.StatusEntries);
         for (int i = 0; i < batch.StatusSyncs.Count; i++)
         {

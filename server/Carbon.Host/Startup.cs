@@ -4,10 +4,13 @@ using System;
 using System.IO;
 using System.Threading;
 using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
+using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Infrastructure.Config;
+using Carbon.Handlers.Commands;
 using Carbon.Handlers.Config;
 using Carbon.Handlers.Entities;
 using Carbon.Handlers.Identity;
@@ -50,7 +53,10 @@ internal static class Startup
         GameConfigStore? config = null,
         CancellationToken shutdownToken = default,
         IChatService? chat = null,
-        ISocialService? social = null)
+        ISocialService? social = null,
+        IConnectionRoleTracker? roleTracker = null,
+        ICommandDispatcher? commandDispatcher = null,
+        IChatCommandRoster? commandRoster = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(authService);
@@ -71,7 +77,7 @@ internal static class Startup
             .UseTimeSync()
             .UseSystemControl()
             .UseSecureConnections()
-            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer))
+            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher))
             .MapHandlers(() => new ConfigHandlers(configStore))
             .MapHandlers(() => new MapHandlers(world, transportRegistry))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))
@@ -93,6 +99,11 @@ internal static class Startup
         if (social is not null)
         {
             builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry));
+        }
+
+        if (commandDispatcher is not null && roleTracker is not null && commandRoster is not null)
+        {
+            builder = builder.MapHandlers(() => new CommandHandlers(commandDispatcher, roleTracker, commandRoster, transportRegistry, () => world.CurrentTick));
         }
 
         IProtocolBindingBuilder tcpBinding = builder.MapTcp<DefaultProtocol>();
@@ -128,7 +139,10 @@ internal static class Startup
         }
 
         transportRegistry.ConfigureStreamClosedCallback(streamConnectionId =>
-            _ = world.LeaveWorld(streamConnectionId));
+        {
+            roleTracker?.ClearSession(streamConnectionId);
+            _ = world.LeaveWorld(streamConnectionId);
+        });
 
         return builder.Build();
     }

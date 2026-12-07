@@ -31,6 +31,13 @@ public sealed partial class AuthoritativeWorld
 
             if (_players.TryGetByEntity(_simulation, pulse.Target, out PlayerState? state))
             {
+                if (state.IsGodMode && !state.IsDead)
+                {
+                    HealthComponent currentHp = _simulation.Entities.GetHealth(state.Entity);
+                    _simulation.Entities.SetHealth(state.Entity, new HealthComponent(currentHp.Max, currentHp.Max));
+                    continue;
+                }
+
                 ulong victimNetId = state.Session.PlayerNetworkId;
                 ulong attackerNetId = _simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster) ? caster.NetworkId : victimNetId;
                 HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
