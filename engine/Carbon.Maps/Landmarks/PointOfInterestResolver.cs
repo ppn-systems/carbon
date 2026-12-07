@@ -19,7 +19,9 @@ namespace Carbon.Maps.Landmarks;
 /// The world is divided into sites of <see cref="SiteSize"/> tiles. Each site examines a fixed set of
 /// hashed candidate tiles, scores every candidate for every kind, and keeps the best one, so the result
 /// is deterministic and independent of the order in which chunks are generated. Sites hold at most one
-/// point of interest, and only some sites hold one, which keeps settlements apart.
+/// point of interest, and only some sites hold one. A site's point of interest also gives way to a nearer one than
+/// <see cref="MinSpacing"/> in a neighbouring site of higher priority (a fixed per-site hash), which spaces settlements
+/// like a Poisson-disk sample without any global state.
 /// </remarks>
 public sealed class PointOfInterestResolver
 {
@@ -35,7 +37,16 @@ public sealed class PointOfInterestResolver
     // Landmarks at least this big are villages: they are placed only where their plot ring is mostly dry.
     private const int VillageRadius = 24;
 
+    /// <summary>Points of interest in neighbouring sites closer than this many tiles keep only the higher-priority one.</summary>
+    public const int MinSpacing = 200;
+
+    // Share of sites (out of 256) that look for a settlement at all.
+    private const uint SettleChance = 150;
+
     private const int Candidates = 40;
+
+    // Of the 49 flatness samples, this many must share the candidate's biome.
+    private const int MinSameBiomeSamples = 42;
     private const int MaxCachedSites = 2048;
 
     private readonly ulong _seed;
@@ -44,6 +55,8 @@ public sealed class PointOfInterestResolver
     private readonly IRiverDistanceSource _rivers;
     private readonly ConcurrentDictionary<long, PointOfInterest> _sites = new();
     private readonly ConcurrentQueue<long> _siteOrder = new();
+    private readonly ConcurrentDictionary<long, PointOfInterest> _candidates = new();
+    private readonly ConcurrentQueue<long> _candidateOrder = new();
     private readonly ConcurrentDictionary<long, LandmarkLayout> _layouts = new();
     private readonly ConcurrentQueue<long> _layoutOrder = new();
 
@@ -70,7 +83,7 @@ public sealed class PointOfInterestResolver
         }
 
         TrimQueue(_sites, _siteOrder, MaxCachedSites);
-        PointOfInterest poi = this.Resolve(siteX, siteY);
+        PointOfInterest poi = this.Space(siteX, siteY);
         if (_sites.TryAdd(key, poi))
         {
             _siteOrder.Enqueue(key);
@@ -117,11 +130,70 @@ public sealed class PointOfInterestResolver
         return _layouts.TryGetValue(key, out LandmarkLayout? published) ? published : layout;
     }
 
+    // The site's own best candidate, dropped when a higher-priority neighbour's candidate is closer than MinSpacing.
+    private PointOfInterest Space(int siteX, int siteY)
+    {
+        PointOfInterest own = this.GetCandidate(siteX, siteY);
+        if (own.Type == PointOfInterestType.None)
+        {
+            return own;
+        }
+
+        uint rank = this.Priority(siteX, siteY);
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if ((dx == 0 && dy == 0) || this.Priority(siteX + dx, siteY + dy) <= rank)
+                {
+                    continue;
+                }
+
+                PointOfInterest other = this.GetCandidate(siteX + dx, siteY + dy);
+                if (other.Type == PointOfInterestType.None)
+                {
+                    continue;
+                }
+
+                long ddx = other.TileX - own.TileX;
+                long ddy = other.TileY - own.TileY;
+                if ((ddx * ddx) + (ddy * ddy) < (long)MinSpacing * MinSpacing)
+                {
+                    return default;
+                }
+            }
+        }
+
+        return own;
+    }
+
+    // The starter site always wins; every other site ranks by a fixed hash.
+    private uint Priority(int siteX, int siteY) =>
+        siteX == 0 && siteY == 0 ? uint.MaxValue : SpatialHash.Hash32(_seed, siteX, siteY, 0x5BACE5D1UL) >> 1;
+
+    private PointOfInterest GetCandidate(int siteX, int siteY)
+    {
+        long key = ((long)siteX << 32) | (uint)siteY;
+        if (_candidates.TryGetValue(key, out PointOfInterest cached))
+        {
+            return cached;
+        }
+
+        TrimQueue(_candidates, _candidateOrder, MaxCachedSites);
+        PointOfInterest poi = this.Resolve(siteX, siteY);
+        if (_candidates.TryAdd(key, poi))
+        {
+            _candidateOrder.Enqueue(key);
+        }
+
+        return poi;
+    }
+
     private PointOfInterest Resolve(int siteX, int siteY)
     {
-        // Starter origin site (0, 0) always searches for a settlement; other sites settle at ~37.5% density for rarer, higher quality settlements.
+        // Starter origin site (0, 0) always searches for a settlement; other sites settle at ~59% density.
         bool isStarterSite = siteX == 0 && siteY == 0;
-        if (!isStarterSite && (SpatialHash.Hash(_seed ^ 0x9A0C5E17D2B4F863UL, siteX, siteY) & 0xFF) >= 96)
+        if (!isStarterSite && (SpatialHash.Hash(_seed ^ 0x9A0C5E17D2B4F863UL, siteX, siteY) & 0xFF) >= SettleChance)
         {
             return default;
         }
@@ -148,7 +220,7 @@ public sealed class PointOfInterestResolver
                 continue;
             }
 
-            bool flat = this.IsFlat(x, y, tile.HeightLevel);
+            bool flat = this.IsFlat(x, y, tile.HeightLevel, tile.Biome);
             (PointOfInterestType type, float score, int radius) = LandmarkRules.Evaluate(in tile, river, flat);
             if (score > bestScore && (radius < VillageRadius || this.HasRoom(x, y, tile.HeightLevel, radius)))
             {
@@ -176,9 +248,11 @@ public sealed class PointOfInterestResolver
         }
     }
 
-    // Flat: checks an 8-tile ring + cardinal 1-tile safety neighborhood at the site height level without rivers or cliffs.
-    private bool IsFlat(int x, int y, byte level)
+    // Flat: checks an 8-tile ring + cardinal 1-tile safety neighborhood at the site height level without rivers or cliffs,
+    // mostly in the site's own biome (so a village is not planned on a small ecotone island of another climate).
+    private bool IsFlat(int x, int y, byte level, BiomeType biome)
     {
+        int sameBiome = 0;
         for (int dy = -6; dy <= 6; dy += 2)
         {
             for (int dx = -6; dx <= 6; dx += 2)
@@ -188,10 +262,16 @@ public sealed class PointOfInterestResolver
                 {
                     return false;
                 }
+
+                if (t.Biome == biome)
+                {
+                    sameBiome++;
+                }
             }
         }
 
-        return this.IsDryAtLevel(x + 1, y, level) &&
+        return sameBiome >= MinSameBiomeSamples &&
+            this.IsDryAtLevel(x + 1, y, level) &&
             this.IsDryAtLevel(x - 1, y, level) &&
             this.IsDryAtLevel(x, y + 1, level) &&
             this.IsDryAtLevel(x, y - 1, level);

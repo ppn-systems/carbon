@@ -81,6 +81,12 @@ internal sealed class WorldMapInputController
             state.CenterOnTile(playerTile.X, playerTile.Y);
         }
 
+        if (leftClickPressed && layout.LegendButton.Contains(mouseCanvas))
+        {
+            state.ShowLegend = !state.ShowLegend;
+            return true;
+        }
+
         bool inMapPlot = WorldMapModalWidget.IsInMapPlot(in layout, mouseCanvas, 0f);
         if (leftClickPressed && inMapPlot)
         {

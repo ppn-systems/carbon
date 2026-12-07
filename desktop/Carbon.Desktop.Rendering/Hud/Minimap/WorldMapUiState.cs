@@ -21,7 +21,7 @@ public sealed class WorldMapUiState
     public const float MinRadiusTiles = 24f;
 
     /// <summary>Farthest allowed zoom radius in world tiles.</summary>
-    public const float MaxRadiusTiles = 280f;
+    public const float MaxRadiusTiles = 640f;
 
     private readonly StringBuilder _pinNameBuffer = new(MaxPinNameLength);
 
@@ -60,6 +60,9 @@ public sealed class WorldMapUiState
 
     /// <summary>Whether player pins and the death marker show on the World Map.</summary>
     public bool ShowPins { get; set; } = true;
+
+    /// <summary>Gets or sets whether the legend card is shown over the map.</summary>
+    public bool ShowLegend { get; set; } = true;
 
     /// <summary>Gets or sets whether the mouse button is actively dragging to pan the World Map canvas.</summary>
     public bool IsPanning { get; set; }

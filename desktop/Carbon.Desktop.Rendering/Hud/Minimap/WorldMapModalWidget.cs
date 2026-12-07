@@ -17,6 +17,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 
 namespace Carbon.Desktop.Rendering.Hud.Minimap;
@@ -32,7 +33,40 @@ internal sealed class WorldMapModalWidget : IDisposable
     private static readonly ColorRgba s_statusStripBg = new(10, 13, 20, 212);
     private static readonly ColorRgba s_playerArrowOutline = new(12, 16, 24, 255);
     private static readonly ColorRgba s_playerArrowFill = new(255, 255, 255, 255);
-    private static readonly ColorRgba s_village = new(234, 179, 8, 255);
+
+    // The chunk grid shows only when zoomed in enough to be a useful scale reference.
+    private const float ChunkGridMinPixelsPerTile = 2.5f;
+
+    // Fog feathering: bands per explored edge, each a fraction of a chunk wide, fading from this alpha.
+    private const int FogBandSteps = 4;
+    private const float FogBandFraction = 0.06f;
+    private const int FogBandAlpha = 150;
+
+    // Village and shrine names show from this zoom on (about 400 tiles across a 480-pixel map).
+    private const float VillageLabelMinPixelsPerTile = 0.6f;
+
+    private static readonly ColorRgba s_scaleBar = new(236, 228, 208, 255);
+
+    private static readonly string[] s_zoneKeys =
+    [
+        "world_map.zone_heartland",
+        "world_map.zone_frontier",
+        "world_map.zone_outer_wilds",
+        "world_map.zone_endgame",
+    ];
+
+    private static readonly string[] s_legendKeys =
+    [
+        "world_map.legend_village",
+        "world_map.legend_shrine",
+        "world_map.legend_trader",
+        "world_map.legend_smith",
+        "world_map.legend_player",
+        "world_map.legend_monster",
+        "world_map.legend_elite",
+        "world_map.legend_boss",
+        "world_map.death_marker",
+    ];
 
     private readonly WorldMapAtlasCache _atlasCache;
     private readonly WorldMapInputController _input = new();
@@ -144,6 +178,11 @@ internal sealed class WorldMapModalWidget : IDisposable
         WorldMapView view = CreateView(state, in layout.MapViewport);
         _atlasCache.DrawExploredTerrain(spriteBatch, archive, world.ChunkWorld, in view);
         skin.DrawInset(spriteBatch, in layout.MapStatusStrip, s_statusStripBg, UiPalette.BorderSubtle);
+        DrawToolbarButtonSkin(spriteBatch, skin, in layout.LegendButton, mouseCanvas, state.ShowLegend);
+        if (state.ShowLegend)
+        {
+            skin.DrawInset(spriteBatch, in layout.LegendCard, s_statusStripBg, UiPalette.BorderSubtle);
+        }
 
         WorldMapSidebarRenderer.DrawSkin(spriteBatch, skin, archive, state, in layout, mouseCanvas);
 
@@ -175,7 +214,8 @@ internal sealed class WorldMapModalWidget : IDisposable
 
         // Chunk grid inside MapViewport
         (int minCx, int minCy, int maxCx, int maxCy) = view.VisibleChunks();
-        if (view.PixelsPerTile >= 1.2f)
+        DrawFogEdges(batch, archive, in view, in layout);
+        if (view.PixelsPerTile >= ChunkGridMinPixelsPerTile)
         {
             for (int cx = minCx; cx <= maxCx + 1; cx++)
             {
@@ -215,8 +255,7 @@ internal sealed class WorldMapModalWidget : IDisposable
                 }
                 else
                 {
-                    batch.FillCircle(p, 6f, s_playerArrowOutline, 12);
-                    batch.FillCircle(p, 4.5f, s_village, 12);
+                    MapPinGlyphs.DrawVillageMarker(batch, p, 7f, poi.Type);
                 }
             }
         }
@@ -307,13 +346,102 @@ internal sealed class WorldMapModalWidget : IDisposable
 
         batch.DrawRectangle(in layout.MapViewport, UiPalette.BorderOuter, 1.2f);
 
+        if (state.ShowLegend)
+        {
+            DrawLegendGlyphs(batch, in layout);
+        }
+
+        RectangleF scale = ScaleBarRect(in layout, ScaleBarTiles(view.PixelsPerTile) * view.PixelsPerTile);
+        batch.FillRectangle(new RectangleF(scale.X - 1f, scale.Y - 1f, scale.Width + 2f, scale.Height + 2f), s_playerArrowOutline);
+        batch.FillRectangle(in scale, s_scaleBar);
+        batch.FillRectangle(new RectangleF(scale.X - 1f, scale.Y - 5f, 2f, scale.Height + 6f), s_scaleBar);
+        batch.FillRectangle(new RectangleF(scale.Right - 1f, scale.Y - 5f, 2f, scale.Height + 6f), s_scaleBar);
+
         WorldMapSidebarRenderer.DrawGeometry(batch, archive, state, in layout, animTime);
+    }
+
+    /// <summary>
+    /// Feathers explored terrain into the fog: each side of an explored chunk that borders an unexplored one gets a
+    /// soft band of fog colour fading inward, so exploration reads as a misty frontier instead of a hard square grid.
+    /// </summary>
+    private static void DrawFogEdges(GeometryBatch batch, ExploredMapArchive archive, in WorldMapView view, in WorldMapLayout layout)
+    {
+        (int minCx, int minCy, int maxCx, int maxCy) = view.VisibleChunks();
+        float chunkPx = Chunk2D.Size * view.PixelsPerTile;
+        float band = MathF.Max(1f, chunkPx * FogBandFraction);
+        RectangleF clip = new(layout.MapViewport.X, layout.MapViewport.Y, layout.MapViewport.Width, layout.MapStatusStrip.Y - layout.MapViewport.Y);
+        for (int cy = minCy; cy <= maxCy; cy++)
+        {
+            for (int cx = minCx; cx <= maxCx; cx++)
+            {
+                if (!archive.TryGetChunkSnapshot(cx, cy, out _))
+                {
+                    continue;
+                }
+
+                Vector2 origin = view.Project(cx * Chunk2D.Size, cy * Chunk2D.Size);
+                bool north = !archive.TryGetChunkSnapshot(cx, cy - 1, out _);
+                bool south = !archive.TryGetChunkSnapshot(cx, cy + 1, out _);
+                bool west = !archive.TryGetChunkSnapshot(cx - 1, cy, out _);
+                bool east = !archive.TryGetChunkSnapshot(cx + 1, cy, out _);
+                for (int step = 0; step < FogBandSteps; step++)
+                {
+                    float inset = step * band;
+                    ColorRgba fog = s_fogBackground with { A = (byte)(FogBandAlpha * (FogBandSteps - step) / FogBandSteps) };
+                    if (north)
+                    {
+                        FillClipped(batch, new RectangleF(origin.X, origin.Y + inset, chunkPx, band), in clip, fog);
+                    }
+
+                    if (south)
+                    {
+                        FillClipped(batch, new RectangleF(origin.X, origin.Y + chunkPx - inset - band, chunkPx, band), in clip, fog);
+                    }
+
+                    if (west)
+                    {
+                        FillClipped(batch, new RectangleF(origin.X + inset, origin.Y, band, chunkPx), in clip, fog);
+                    }
+
+                    if (east)
+                    {
+                        FillClipped(batch, new RectangleF(origin.X + chunkPx - inset - band, origin.Y, band, chunkPx), in clip, fog);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void FillClipped(GeometryBatch batch, RectangleF rect, in RectangleF clip, ColorRgba color)
+    {
+        float x0 = MathF.Max(rect.X, clip.X);
+        float y0 = MathF.Max(rect.Y, clip.Y);
+        float x1 = MathF.Min(rect.Right, clip.Right);
+        float y1 = MathF.Min(rect.Bottom, clip.Bottom);
+        if (x1 > x0 && y1 > y0)
+        {
+            batch.FillRectangle(new RectangleF(x0, y0, x1 - x0, y1 - y0), color);
+        }
+    }
+
+    private static void DrawLegendGlyphs(GeometryBatch batch, in WorldMapLayout layout)
+    {
+        MapPinGlyphs.DrawVillageMarker(batch, layout.GetLegendGlyphCenter(0), 5.5f, PointOfInterestType.RiverVillage);
+        MapPinGlyphs.DrawShrineMarker(batch, layout.GetLegendGlyphCenter(1), 4.6f);
+        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Trader, layout.GetLegendGlyphCenter(2), 1.32f);
+        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Blacksmith, layout.GetLegendGlyphCenter(3), 1.32f);
+        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Player, layout.GetLegendGlyphCenter(4), 1.32f);
+        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Monster, layout.GetLegendGlyphCenter(5), 1.32f);
+        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterElite, layout.GetLegendGlyphCenter(6), 1.32f);
+        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterBoss, layout.GetLegendGlyphCenter(7), 1.0f);
+        MapPinGlyphs.DrawDeathMarker(batch, layout.GetLegendGlyphCenter(8), 4.5f);
     }
 
     /// <summary>Pass 3: modal title, pin names, biome/coordinate cursor readout, inspector editor, and list rows.</summary>
     public void DrawText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
+        IWorldTerrainView world,
         ExploredMapArchive archive,
         WorldMapUiState state,
         IVectorArtStore? art,
@@ -344,6 +472,35 @@ internal sealed class WorldMapModalWidget : IDisposable
             state.ShowLandmarks ? UiPalette.TextWarm : UiPalette.TextMuted, outline, 0.75f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.filter_pins"), in layout.FilterPinsButton,
             state.ShowPins ? UiPalette.TextWarm : UiPalette.TextMuted, outline, 0.75f);
+
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.legend"), in layout.LegendButton,
+            state.ShowLegend ? UiPalette.TextWarm : UiPalette.TextMuted, outline, 0.72f);
+        if (state.ShowLegend)
+        {
+            for (int row = 0; row < WorldMapLayout.LegendRowCount; row++)
+            {
+                Vector2 glyph = layout.GetLegendGlyphCenter(row);
+                spriteBatch.DrawOutlinedString(font, GameText.Get(s_legendKeys[row]), new Vector2(glyph.X + 14f, glyph.Y - 7f), UiPalette.TextPrimary, outline, 1, 0.7f);
+            }
+        }
+
+        // Village names under their markers once zoomed in far enough to read them.
+        if (state.ShowLandmarks && view.PixelsPerTile >= VillageLabelMinPixelsPerTile)
+        {
+            IReadOnlyList<MapPoiRecord> pois = archive.DiscoveredPois;
+            for (int i = 0; i < pois.Count; i++)
+            {
+                MapPoiRecord poi = pois[i];
+                Vector2 p = view.Project(poi.TileX + 0.5f, poi.TileY + 0.5f);
+                if (!IsInMapPlot(in layout, p, 10f))
+                {
+                    continue;
+                }
+
+                RectangleF labelBox = new(p.X - 70f, p.Y + 9f, 140f, 14f);
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(LandmarkNameKey(poi.Type)), in labelBox, UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
+            }
+        }
 
         // Pin labels drawn over map when zoomed moderately in or selected/active
         if (state.ShowPins)
@@ -380,11 +537,18 @@ internal sealed class WorldMapModalWidget : IDisposable
             string biomeText = exploredBiome
                 ? (art?.GetBiomeDisplayName((byte)biome) ?? biome.ToString())
                 : GameText.Get("world_map.unexplored");
-            cursorInfo = GameText.Format(
-                "world_map.cursor_readout",
-                new TextArg("x", itx),
-                new TextArg("y", ity),
-                new TextArg("biome", biomeText));
+            cursorInfo = world.ChunkWorld.Generator is ProceduralWorldGenerator
+                ? GameText.Format(
+                    "world_map.cursor_readout_zone",
+                    new TextArg("x", itx),
+                    new TextArg("y", ity),
+                    new TextArg("biome", biomeText),
+                    new TextArg("zone", GameText.Get(s_zoneKeys[Math.Min(WorldProgression.GetZoneTier(world.WorldSeed, itx, ity), (byte)(s_zoneKeys.Length - 1))])))
+                : GameText.Format(
+                    "world_map.cursor_readout",
+                    new TextArg("x", itx),
+                    new TextArg("y", ity),
+                    new TextArg("biome", biomeText));
             if (exploredBiome)
             {
                 cursorFont = displayFont;
@@ -395,8 +559,29 @@ internal sealed class WorldMapModalWidget : IDisposable
             spriteBatch.DrawOutlinedString(cursorFont, cursorInfo, new Vector2(layout.MapStatusStrip.X + 8f, layout.MapStatusStrip.Y + 4f), UiPalette.TextMuted, outline, 1, 0.78f);
         }
 
+        int scaleTiles = ScaleBarTiles(view.PixelsPerTile);
+        RectangleF scaleLabel = ScaleBarRect(in layout, scaleTiles * view.PixelsPerTile);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, GameText.Format("world_map.scale_bar", new TextArg("count", scaleTiles)),
+            new RectangleF(scaleLabel.X, scaleLabel.Y - 16f, scaleLabel.Width, 14f), UiPalette.TextPrimary, outline, 0.72f);
+
         WorldMapSidebarRenderer.DrawText(spriteBatch, font, numericFont, archive, state, in layout);
     }
+
+    /// <summary>Picks the scale-bar length in tiles: the power of two that draws between 60 and 140 pixels.</summary>
+    internal static int ScaleBarTiles(float pixelsPerTile)
+    {
+        int tiles = 8;
+        while (tiles < 4096 && tiles * pixelsPerTile < 60f)
+        {
+            tiles *= 2;
+        }
+
+        return tiles;
+    }
+
+    // The scale bar sits in the map's bottom-right corner, just above the status strip.
+    private static RectangleF ScaleBarRect(in WorldMapLayout layout, float lengthPx) =>
+        new(layout.MapStatusStrip.Right - lengthPx - 10f, layout.MapStatusStrip.Y - 8f, lengthPx, 4f);
 
     public void Dispose()
     {
@@ -428,6 +613,16 @@ internal sealed class WorldMapModalWidget : IDisposable
         skin.DrawButton(spriteBatch, in rect,
             active ? UiPalette.SlotSelectedFill : (rect.Contains(mouseCanvas) ? UiPalette.SlotHoverFill : UiPalette.SlotFill),
             active ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+
+    internal static string LandmarkNameKey(PointOfInterestType type) => type switch
+    {
+        PointOfInterestType.DesertVillage => "world_map.landmark_desert_village",
+        PointOfInterestType.SnowVillage => "world_map.landmark_snow_village",
+        PointOfInterestType.SwampVillage => "world_map.landmark_swamp_village",
+        PointOfInterestType.MountainShrine => "world_map.landmark_shrine",
+        PointOfInterestType.None or PointOfInterestType.RiverVillage => "world_map.landmark_river_village",
+        _ => "world_map.landmark_river_village",
+    };
 
     internal static void DrawCloseCross(GeometryBatch batch, in RectangleF rect, float half = 5f)
     {

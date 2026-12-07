@@ -230,7 +230,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             switch (icon.Kind)
             {
                 case MinimapIconKind.Village:
-                    DrawArtOrDot(batch, village, icon.Position, 15f, s_npc);
+                    DrawArtOrDot(batch, village, icon.Position, icon.IsRimHint ? 10f : 15f, s_npc);
                     break;
                 case MinimapIconKind.Trader:
                     DrawArtOrDot(batch, trader, icon.Position, 10f, s_npc);

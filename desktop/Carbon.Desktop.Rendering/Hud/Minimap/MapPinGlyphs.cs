@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Landmarks;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.Hud.Minimap;
@@ -26,6 +27,12 @@ internal static class MapPinGlyphs
     private static readonly ColorRgba s_otherPlayerColor = new(56, 189, 248, 255);
     private static readonly ColorRgba s_monsterColor = new(239, 68, 68, 255);
     private static readonly ColorRgba s_npcColor = new(250, 204, 21, 255);
+    private static readonly ColorRgba s_traderColor = new(252, 211, 77, 255);
+    private static readonly ColorRgba s_smithColor = new(148, 163, 184, 255);
+    private static readonly ColorRgba s_temperateVillage = new(234, 179, 8, 255);
+    private static readonly ColorRgba s_desertVillage = new(234, 128, 40, 255);
+    private static readonly ColorRgba s_snowVillage = new(147, 197, 253, 255);
+    private static readonly ColorRgba s_swampVillage = new(132, 204, 22, 255);
 
     /// <summary>Gets the primary accent color for <paramref name="icon"/>.</summary>
     public static ColorRgba GetPinColor(MapPinIcon icon) => icon switch
@@ -116,6 +123,39 @@ internal static class MapPinGlyphs
         batch.FillCircle(center, MathF.Max(1.3f, radius * 0.30f), s_bossRim, 8);
     }
 
+    /// <summary>Gets the roof colour of a village marker by settlement style.</summary>
+    public static ColorRgba GetVillageColor(PointOfInterestType type) => type switch
+    {
+        PointOfInterestType.DesertVillage => s_desertVillage,
+        PointOfInterestType.SnowVillage => s_snowVillage,
+        PointOfInterestType.SwampVillage => s_swampVillage,
+        PointOfInterestType.None or PointOfInterestType.RiverVillage or PointOfInterestType.MountainShrine => s_temperateVillage,
+        _ => s_temperateVillage,
+    };
+
+    /// <summary>Draws a village marker: a small house tinted by settlement style.</summary>
+    public static void DrawVillageMarker(GeometryBatch batch, Vector2 center, float radius, PointOfInterestType type) =>
+        DrawHomePin(batch, center, radius, GetVillageColor(type));
+
+    /// <summary>Draws a trader marker: a gold coin.</summary>
+    public static void DrawTraderMarker(GeometryBatch batch, Vector2 center, float radius)
+    {
+        batch.FillCircle(center, radius + 1.1f, s_outline, 12);
+        batch.FillCircle(center, radius, s_traderColor, 12);
+        batch.DrawCircle(center, radius * 0.55f, s_outline, 10, 1f);
+    }
+
+    /// <summary>Draws a blacksmith marker: a grey anvil block.</summary>
+    public static void DrawSmithMarker(GeometryBatch batch, Vector2 center, float radius)
+    {
+        RectangleF outer = new(center.X - radius - 1.1f, center.Y - (radius * 0.55f) - 1.1f, (radius * 2f) + 2.2f, (radius * 1.1f) + 2.2f);
+        batch.FillRectangle(in outer, s_outline);
+        RectangleF top = new(center.X - radius, center.Y - (radius * 0.55f), radius * 2f, radius * 0.5f);
+        batch.FillRectangle(in top, s_smithColor);
+        RectangleF foot = new(center.X - (radius * 0.45f), center.Y - (radius * 0.05f), radius * 0.9f, radius * 0.6f);
+        batch.FillRectangle(in foot, s_smithColor);
+    }
+
     /// <summary>Draws an Elite monster marker (orange with bright rim).</summary>
     public static void DrawEliteMarker(GeometryBatch batch, Vector2 center, float radius)
     {
@@ -140,10 +180,17 @@ internal static class MapPinGlyphs
             case MinimapIconKind.Shrine:
                 DrawShrineMarker(batch, position, 4.6f * scale);
                 break;
-            case MinimapIconKind.Npc:
             case MinimapIconKind.Trader:
+                DrawTraderMarker(batch, position, 2.6f * scale);
+                break;
             case MinimapIconKind.Blacksmith:
+                DrawSmithMarker(batch, position, 2.8f * scale);
+                break;
+            case MinimapIconKind.Npc:
                 batch.FillCircle(position, 2.2f * scale, s_npcColor, 8);
+                break;
+            case MinimapIconKind.Village:
+                DrawVillageMarker(batch, position, 4.2f * scale, PointOfInterestType.RiverVillage);
                 break;
             case MinimapIconKind.Player:
                 batch.FillCircle(position, 3.2f * scale, s_outline, 10);
@@ -155,7 +202,6 @@ internal static class MapPinGlyphs
             case MinimapIconKind.MonsterElite:
                 DrawEliteMarker(batch, position, 3.3f * scale);
                 break;
-            case MinimapIconKind.Village:
             case MinimapIconKind.Monster:
             default:
                 batch.FillCircle(position, 2.8f * scale, s_outline, 8);

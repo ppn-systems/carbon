@@ -47,17 +47,17 @@ public static class WhittakerBiomeResolver
                 return BiomeType.AlpinePeaks; // Glaciated eternal ice peak
             }
 
-            if (temperature < 0.35f)
+            if (temperature < 0.32f)
             {
                 return BiomeType.FrozenTundra; // Alpine snow peak
             }
 
-            if (temperature > 0.75f)
+            if (temperature > 0.60f)
             {
                 return BiomeType.VolcanicAshland; // Scorched volcanic peak
             }
 
-            if (temperature > 0.55f && moisture < 0.48f)
+            if (temperature > 0.48f && moisture < 0.48f)
             {
                 return BiomeType.RedMesa; // Arid canyon plateau
             }
@@ -67,12 +67,12 @@ public static class WhittakerBiomeResolver
                 return BiomeType.BlossomWoods; // Highland fairy blossom valley
             }
 
-            // High altitude temperate mountain: conifer woods or high alpine meadow
-            return moisture >= 0.50f ? BiomeType.AncientForest : BiomeType.LushPlains;
+            // High altitude temperate mountain: conifer woods or bare alpine rock
+            return moisture >= 0.45f ? BiomeType.AncientForest : BiomeType.AlpinePeaks;
         }
 
         // 3. Sub-zero polar climate
-        if (temperature < 0.25f)
+        if (temperature < 0.22f)
         {
             if (elevation >= 0.72f)
             {
@@ -82,37 +82,37 @@ public static class WhittakerBiomeResolver
             return BiomeType.FrozenTundra;
         }
 
-        // 4. Hot arid desert, savanna & red mesa
-        if (temperature > 0.70f && moisture < 0.25f)
+        // 4. Hot arid desert, red mesa highlands & savanna
+        if (temperature > 0.62f && moisture < 0.28f)
         {
             return BiomeType.DuneDesert;
         }
 
-        if (temperature >= 0.62f && moisture is >= 0.25f and < 0.50f)
-        {
-            return BiomeType.Savanna; // Golden acacia savanna transitions smoothly to forest at 0.50
-        }
-
-        if (temperature > 0.60f && moisture < 0.48f)
+        if (temperature > 0.55f && moisture < 0.48f && elevation >= 0.62f)
         {
             return BiomeType.RedMesa;
         }
 
+        if (temperature >= 0.55f && moisture < 0.48f)
+        {
+            return BiomeType.Savanna; // Golden acacia savanna transitions to forest at 0.48
+        }
+
         // 5. Tropical jungle
-        if (temperature > 0.65f && moisture >= 0.70f)
+        if (temperature > 0.60f && moisture >= 0.62f)
         {
             return BiomeType.TropicalJungle;
         }
 
         // 6. Wetlands, blossom woods & swamps
-        if (temperature is >= 0.40f and <= 0.65f && moisture is >= 0.70f and < 0.82f)
-        {
-            return BiomeType.BlossomWoods; // Blooming sakura paradise
-        }
-
-        if (temperature is >= 0.40f and <= 0.65f && moisture >= 0.82f)
+        if (temperature is >= 0.35f and <= 0.60f && moisture >= 0.74f)
         {
             return BiomeType.MistySwamp;
+        }
+
+        if (temperature is >= 0.40f and <= 0.60f && moisture >= 0.62f)
+        {
+            return BiomeType.BlossomWoods; // Blooming sakura paradise
         }
 
         // 7. Woodlands & forests

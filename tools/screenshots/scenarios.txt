@@ -18,8 +18,8 @@ red_mesa           | CARBON_DEBUG_SPAWN_BIOME=RedMesa CARBON_DEBUG_START_HOUR=11
 beach_sand         | CARBON_DEBUG_SPAWN_BIOME=BeachSand CARBON_DEBUG_START_HOUR=11       | CARBON_FOCUS_BIOME=BeachSand CARBON_WEATHER=clear
 frozen_tundra      | CARBON_DEBUG_SPAWN_BIOME=FrozenTundra CARBON_DEBUG_START_HOUR=11    | CARBON_FOCUS_BIOME=FrozenTundra CARBON_WEATHER=clear
 alpine_peaks       | CARBON_DEBUG_SPAWN_BIOME=AlpinePeaks CARBON_DEBUG_START_HOUR=11     | CARBON_FOCUS_BIOME=AlpinePeaks CARBON_WEATHER=clear
-# volcanic_ashland (not generated near spawn for seed 1337: hot peaks above 0.80 elevation are vanishingly rare)
-# volcanic_ashland   | CARBON_DEBUG_SPAWN_BIOME=VolcanicAshland CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=VolcanicAshland CARBON_WEATHER=clear
+# volcanic_ashland: hot peaks and highlands (ADR-062 D1)
+volcanic_ashland   | CARBON_DEBUG_SPAWN_BIOME=VolcanicAshland CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=VolcanicAshland CARBON_WEATHER=clear
 shallow_water      | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11    | CARBON_FOCUS_BIOME=ShallowWater CARBON_WEATHER=clear
 
 # --- time of day and weather at spawn ---
@@ -30,8 +30,8 @@ spawn_rain         | CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=rain
 forest_night       | CARBON_DEBUG_SPAWN_BIOME=AncientForest CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear
 desert_night       | CARBON_DEBUG_SPAWN_BIOME=DuneDesert CARBON_DEBUG_START_HOUR=23    | CARBON_WEATHER=clear
 
-# --- macro view (zoomed out) ---
-macro_spawn        | CARBON_DEBUG_START_HOUR=11 | CARBON_MACRO_VIEW=1 CARBON_WEATHER=clear
+# --- macro view (zoomed out) over the overworld spawn (new characters otherwise start in Skyhaven, ADR-050) ---
+macro_spawn        | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_OFFSET=0,0 CARBON_DEBUG_START_HOUR=11 | CARBON_MACRO_VIEW=1 CARBON_WEATHER=clear
 
 # --- wading: standing and walking through shallow water, day and night ---
 wading_walk        | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11 | CARBON_AUTO_WALK=1,0.3 CARBON_WEATHER=clear
@@ -209,3 +209,8 @@ levelup_banner     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=25 | CA
 settings_controls  | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=controls
 build_palette      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=build
 skills_modal       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=skills
+
+# --- world map (CARBON_CAPTURE_MODAL=map): the World Map modal over explored terrain, at a village and in open land ---
+worldmap_village   | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map
+worldmap_open      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_OFFSET=0,0 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map
+worldmap_snow      | CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map
