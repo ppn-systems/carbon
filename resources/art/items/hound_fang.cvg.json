@@ -1,0 +1,288 @@
+{
+  "schemaVersion": 1,
+  "itemId": 343,
+  "id": "hound_fang",
+  "displayName": "Hound Fang",
+  "tier": 1,
+  "categoryLabel": "Monster Drop",
+  "accentColor": "#E2EFF0",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.6,
+          -7.47
+        ],
+        [
+          -2.54,
+          -1.65
+        ],
+        [
+          3.17,
+          -4.45
+        ],
+        [
+          0.57,
+          -10.43
+        ]
+      ],
+      "color": "#0F242A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.05,
+          -2.51
+        ],
+        [
+          0.53,
+          3.05
+        ],
+        [
+          5.31,
+          1.25
+        ],
+        [
+          2.8,
+          -5.38
+        ]
+      ],
+      "color": "#0F242A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.03,
+          2.17
+        ],
+        [
+          1.99,
+          5.92
+        ],
+        [
+          5.2,
+          6.1
+        ],
+        [
+          5.16,
+          0.24
+        ]
+      ],
+      "color": "#0F242A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.8,
+          4.9
+        ],
+        [
+          1.8,
+          10.45
+        ],
+        [
+          5.64,
+          5.12
+        ]
+      ],
+      "color": "#0F242A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.91,
+          -7.25
+        ],
+        [
+          -2.32,
+          -2.31
+        ],
+        [
+          2.52,
+          -4.69
+        ],
+        [
+          0.31,
+          -9.75
+        ]
+      ],
+      "color": "#C9827E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.32,
+          -2.31
+        ],
+        [
+          0.74,
+          2.44
+        ],
+        [
+          4.66,
+          0.96
+        ],
+        [
+          2.52,
+          -4.69
+        ]
+      ],
+      "color": "#F1F9F9"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.74,
+          2.44
+        ],
+        [
+          2.3,
+          5.43
+        ],
+        [
+          4.7,
+          5.57
+        ],
+        [
+          4.66,
+          0.96
+        ]
+      ],
+      "color": "#F1F9F9"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.3,
+          5.43
+        ],
+        [
+          2.3,
+          8.9
+        ],
+        [
+          4.7,
+          5.57
+        ]
+      ],
+      "color": "#E2EFF0"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.61,
+      "y": -7.87,
+      "x2": -1.11,
+      "y2": -2.91,
+      "thickness": 0.55,
+      "color": "#EFD8D8"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.86,
+      "y": -9.19,
+      "x2": 1.43,
+      "y2": -4.15,
+      "thickness": 0.7,
+      "color": "#8D3F3B"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.11,
+      "y": -2.91,
+      "x2": 1.72,
+      "y2": 2.07,
+      "thickness": 0.55,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.43,
+      "y": -4.15,
+      "x2": 3.78,
+      "y2": 1.29,
+      "thickness": 0.7,
+      "color": "#98D3D3"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.72,
+      "y": 2.07,
+      "x2": 2.9,
+      "y2": 5.47,
+      "thickness": 0.55,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 3.78,
+      "y": 1.29,
+      "x2": 4.16,
+      "y2": 5.54,
+      "thickness": 0.7,
+      "color": "#98D3D3"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.3,
+      "y": -6.7,
+      "x2": -0.5,
+      "y2": -6.9,
+      "thickness": 0.5,
+      "color": "#8B4744"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.3,
+      "y": -0.9,
+      "rx": 0.5,
+      "ry": 0.5,
+      "color": "#FFFFFF"
+    }
+  ]
+}

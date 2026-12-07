@@ -44,6 +44,14 @@ wading_night       | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HO
 monsters_near      | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 monsters_far       | CARBON_DEBUG_SPAWN_OFFSET=651,26 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=40 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 monsters_night     | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=23  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+# round 4 monsters by biome (beach: tide reaver / hatchling, plains: stalker hound, savanna: gnolls, tundra: yeti, water: siren)
+r4mon_beach        | CARBON_DEBUG_SPAWN_BIOME=BeachSand CARBON_DEBUG_START_HOUR=11    | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+r4mon_plains       | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+r4mon_savanna      | CARBON_DEBUG_SPAWN_BIOME=Savanna CARBON_DEBUG_START_HOUR=11      | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+r4mon_savanna_nt   | CARBON_DEBUG_SPAWN_BIOME=Savanna CARBON_DEBUG_START_HOUR=23      | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+r4mon_desert       | CARBON_DEBUG_SPAWN_BIOME=DuneDesert CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+r4mon_tundra       | CARBON_DEBUG_SPAWN_BIOME=FrozenTundra CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+r4mon_water        | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 
 # --- forge enhancement VFX (ADR-024): CARBON_DEBUG_FORGE_KIT gives the character a +8 sword, materials, scrolls and
 #     gold; CARBON_FORGE_PREVIEW plays one outcome effect locally, frozen at a time (visual only, nothing is sent) ---

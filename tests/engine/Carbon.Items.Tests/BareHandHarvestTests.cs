@@ -58,6 +58,6 @@ public sealed class BareHandHarvestTests
 
         forage.Destructibility.HarvestTier.Should().Be(0, "loose forage is picked up by hand");
         after.IsDestroyed.Should().BeTrue("one grab picks it up");
-        PropHarvestCatalog.ResolveDrop(s_rules, type, out _).IsEmpty.Should().BeFalse();
+        PropHarvestCatalog.ResolveDrop(s_rules, PropHarvestTable.LoadEmbedded(), type, out _).IsEmpty.Should().BeFalse();
     }
 }

@@ -42,6 +42,14 @@ internal static class BossShowcaseSheet
         (ArtShowcaseRunner.TempestRoc, "TEMPEST ROC", "AlpinePeaks", "Tempest Plume", AttackKind.Spell, AttackAreaShape.Circle, 56f, 0f, VfxClipId.LightningStrikeLarge),
     ];
 
+    // Round 4 phased bosses (archetypes 138-140, data-only), on their own page so the rows keep their height.
+    private static readonly (ushort ArchetypeId, string Name, string Lair, string Drop, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, VfxClipId Vfx)[] s_round4Bosses =
+    [
+        (138, "SUN SCARAB PHARAOH", "DuneDesert / Savanna", "Pharaoh's Ankh", AttackKind.Spell, AttackAreaShape.Cone, 150f, 32f, VfxClipId.PoisonGasBurst),
+        (139, "TIDECALLER HYDRA", "BeachSand / LushPlains", "Hydra Fang", AttackKind.Spell, AttackAreaShape.Cone, 160f, 26f, VfxClipId.AcidPool),
+        (140, "GNOLL WARCHIEF", "Savanna", "Warchief Banner", AttackKind.Leap, AttackAreaShape.Circle, 56f, 0f, VfxClipId.ShockwaveCircle),
+    ];
+
     /// <summary>Renders the boss sheet and captures it to <paramref name="path"/>.</summary>
     /// <param name="window">Showcase window.</param>
     /// <param name="geom">Geometry batch.</param>
@@ -59,22 +67,53 @@ internal static class BossShowcaseSheet
         VectorArtLibrary art,
         SpriteVfxLibrary vfx,
         Matrix4x4 ortho,
+        string path) => RenderPage(window, geom, sprites, font, art, vfx, ortho, s_bosses, "WORLD BOSSES - ANIMATION, VFX & ENRAGE", path);
+
+    /// <summary>Renders the round 4 phased bosses on a second page.</summary>
+    /// <param name="window">Showcase window.</param>
+    /// <param name="geom">Geometry batch.</param>
+    /// <param name="sprites">Sprite batch for VFX and labels.</param>
+    /// <param name="font">Label font.</param>
+    /// <param name="art">Vector art library.</param>
+    /// <param name="vfx">Loaded VFX sprite sheets.</param>
+    /// <param name="ortho">Screen projection.</param>
+    /// <param name="path">BMP output path.</param>
+    public static void RenderRound4(
+        IGameWindow window,
+        GeometryBatch geom,
+        SpriteBatch sprites,
+        BitmapFont font,
+        VectorArtLibrary art,
+        SpriteVfxLibrary vfx,
+        Matrix4x4 ortho,
+        string path) => RenderPage(window, geom, sprites, font, art, vfx, ortho, s_round4Bosses, "PHASED BOSSES - ANIMATION, VFX & ENRAGE", path);
+
+    private static void RenderPage(
+        IGameWindow window,
+        GeometryBatch geom,
+        SpriteBatch sprites,
+        BitmapFont font,
+        VectorArtLibrary art,
+        SpriteVfxLibrary vfx,
+        Matrix4x4 ortho,
+        (ushort ArchetypeId, string Name, string Lair, string Drop, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, VfxClipId Vfx)[] bosses,
+        string title,
         string path)
     {
         window.Device.SetClearColor(new Vector4(0.06f, 0.08f, 0.11f, 1.0f));
         window.Device.Clear(ClearBufferMask.ColorBufferBit);
-        float rowHeight = (window.Height - 66f) / s_bosses.Length;
+        float rowHeight = (window.Height - 66f) / bosses.Length;
 
         geom.Begin(ortho);
-        for (int row = 0; row < s_bosses.Length; row++)
+        for (int row = 0; row < bosses.Length; row++)
         {
             float top = 66f + (row * rowHeight);
             geom.FillRectangle(new RectangleF(10f, top + 2f, window.Width - 20f, rowHeight - 6f), new ColorRgba(17, 23, 33, 255));
         }
 
-        for (int row = 0; row < s_bosses.Length; row++)
+        for (int row = 0; row < bosses.Length; row++)
         {
-            (ushort archId, _, _, _, AttackKind kind, AttackAreaShape shape, float worldRadius, float halfDeg, _) = s_bosses[row];
+            (ushort archId, _, _, _, AttackKind kind, AttackAreaShape shape, float worldRadius, float halfDeg, _) = bosses[row];
             if (!art.TryGetMonster(archId, out CompiledVectorRig? rig))
             {
                 continue;
@@ -93,24 +132,24 @@ internal static class BossShowcaseSheet
 
         geom.End();
 
-        DrawSignatureVfx(sprites, art, vfx, ortho, rowHeight, additivePass: false);
-        DrawSignatureVfx(sprites, art, vfx, ortho, rowHeight, additivePass: true);
+        DrawSignatureVfx(sprites, art, vfx, ortho, bosses, rowHeight, additivePass: false);
+        DrawSignatureVfx(sprites, art, vfx, ortho, bosses, rowHeight, additivePass: true);
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
         ColorRgba black = new(0, 0, 0, 255);
         ColorRgba gold = new(250, 204, 21, 255);
         ColorRgba white = new(241, 245, 249, 255);
         ColorRgba cyan = new(125, 211, 252, 255);
-        sprites.DrawOutlinedString(font, "WORLD BOSSES - ANIMATION, VFX & ENRAGE", new Vector2(20f, 14f), gold, black, 1, 1.25f);
+        sprites.DrawOutlinedString(font, title, new Vector2(20f, 14f), gold, black, 1, 1.25f);
         for (int col = 0; col < s_columns.Length; col++)
         {
             float width = font.MeasureString(s_columns[col], scale: 0.85f).Width;
             sprites.DrawOutlinedString(font, s_columns[col], new Vector2(FirstColX + (col * ColWidth) - (width * 0.5f), 44f), cyan, black, 1, 0.85f);
         }
 
-        for (int row = 0; row < s_bosses.Length; row++)
+        for (int row = 0; row < bosses.Length; row++)
         {
-            (_, string name, string lair, string drop, _, _, _, _, _) = s_bosses[row];
+            (_, string name, string lair, string drop, _, _, _, _, _) = bosses[row];
             float top = 66f + (row * rowHeight);
             sprites.DrawOutlinedString(font, name, new Vector2(18f, top + 6f), white, black, 1, 0.95f);
             sprites.DrawOutlinedString(font, $"Lair: {lair}   Drop: {drop}", new Vector2(220f, top + 8f), gold, black, 1, 0.8f);
@@ -120,12 +159,12 @@ internal static class BossShowcaseSheet
         ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
     }
 
-    private static void DrawSignatureVfx(SpriteBatch sprites, VectorArtLibrary art, SpriteVfxLibrary vfx, Matrix4x4 ortho, float rowHeight, bool additivePass)
+    private static void DrawSignatureVfx(SpriteBatch sprites, VectorArtLibrary art, SpriteVfxLibrary vfx, Matrix4x4 ortho, (ushort ArchetypeId, string Name, string Lair, string Drop, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, VfxClipId Vfx)[] bosses, float rowHeight, bool additivePass)
     {
         sprites.Begin(DepthSortMode.Immediate, additivePass ? BlendState.Additive : BlendState.NonPremultiplied, transformMatrix: ortho);
-        for (int row = 0; row < s_bosses.Length; row++)
+        for (int row = 0; row < bosses.Length; row++)
         {
-            (ushort archId, _, _, _, AttackKind kind, _, float worldRadius, _, VfxClipId clipId) = s_bosses[row];
+            (ushort archId, _, _, _, AttackKind kind, _, float worldRadius, _, VfxClipId clipId) = bosses[row];
             if (!vfx.TryGet(clipId, out SpriteVfxLibrary.LoadedClip clip) || clip.DefaultAdditive != additivePass || !art.TryGetMonster(archId, out _))
             {
                 continue;

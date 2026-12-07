@@ -5,7 +5,7 @@ using Carbon.Contracts.Entities;
 
 namespace Carbon.Application.World.Actors;
 
-/// <summary>What the server knows about a replicated NPC or monster: identity, home, stats, drops and reward.</summary>
+/// <summary>What the server knows about a replicated NPC or monster: identity, home, stats and reward.</summary>
 internal readonly record struct NpcActorMeta(
     EntityKind Kind,
     ushort ArchetypeId,
@@ -17,8 +17,6 @@ internal readonly record struct NpcActorMeta(
     float Radius,
     float AttackDamage,
     uint WindupTicks,
-    uint DropItemId,
-    int DropQuantity,
     uint ExperienceReward,
     float AttackRange = 44f,
     string? LootTableId = null,

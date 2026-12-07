@@ -11,6 +11,7 @@ using Carbon.AI.Threat;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Stats;
 using Carbon.Contracts.Entities;
+using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -282,6 +283,32 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
         }
 
         gaveUpAt.Should().BeInRange((int)giveUp - 5, (int)giveUp + 5, "the wolf evades once it chased for giveUpTicks without reaching the player");
+    }
+
+    [Theory]
+    [InlineData(1.0f, false)]
+    [InlineData(0.40f, true)]
+    public void Update_BossBelowEnrageThreshold_HitsWithItsConfiguredEnrageDamage(float healthFraction, bool enraged)
+    {
+        TacticsArena arena = new();
+        Vector2 home = new(1600f, 1600f);
+        Entity roc = arena.SpawnMonster("tempest_roc", home);
+        _ = arena.SpawnPlayer(home + new Vector2(60f, 0f), health: 1e6f);
+        ref HealthComponent hp = ref arena.World.Entities.GetHealth(roc);
+        hp = new HealthComponent(hp.Max * healthFraction, hp.Max);
+        float enrageDamage = arena.Catalog.GetDefinition(arena.Catalog.GetIndex("tempest_roc")).Enrage.DamageMultiplier;
+        enrageDamage.Should().NotBe(1.18f, "tempest_roc's enrage must differ from the old hard-coded multiplier for this test to mean anything");
+
+        AttackStateComponent attack = default;
+        for (int i = 0; i < 300 && !attack.IsBusy; i++)
+        {
+            arena.StepTick();
+            attack = arena.World.Entities.GetComponent<AttackStateComponent>(roc);
+        }
+
+        attack.IsBusy.Should().BeTrue("a boss next to a player attacks");
+        float baseDamage = arena.World.Entities.GetComponent<MonsterComponent>(roc).Damage * arena.Systems.Attacks.GetProfile(attack.ProfileId).DamageMultiplier;
+        attack.Damage.Should().BeApproximately(baseDamage * (enraged ? enrageDamage : 1f), 1e-3f);
     }
 
     [Fact]

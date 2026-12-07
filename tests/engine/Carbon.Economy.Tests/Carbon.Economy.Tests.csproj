@@ -21,5 +21,8 @@
         <None Include="..\..\..\resources\config\enchantments.json" Link="config\enchantments.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\monsters.json" Link="config\monsters.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\spawning.json" Link="config\spawning.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\..\resources\config\props.json" Link="config\props.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\..\resources\config\food.json" Link="config\food.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\..\resources\config\structures.json" Link="config\structures.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

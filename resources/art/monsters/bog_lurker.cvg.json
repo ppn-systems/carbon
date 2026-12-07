@@ -1492,23 +1492,25 @@
     },
     "walk": {
       "duration": 0.5,
+      "strideLength": 75,
       "loop": true,
       "tracks": [
         {
           "t": 0.0,
+          "ease": "out",
           "bones": {
             "body": {
-              "dy": -0.4,
+              "dy": 0.0,
               "rotDeg": -2.0
             },
             "head": {
-              "dy": -0.4
+              "dy": 0.0
             },
             "headgear": {
-              "dy": -0.4
+              "dy": 0.0
             },
             "tail": {
-              "dy": -0.4,
+              "dy": 0.0,
               "rotDeg": 14.0
             },
             "legLeft": {
@@ -1526,20 +1528,54 @@
           }
         },
         {
+          "t": 0.25,
+          "bones": {
+            "tail": {
+              "rotDeg": 0.0,
+              "dy": -0.8
+            },
+            "head": {
+              "dy": -0.8
+            },
+            "headgear": {
+              "dy": -0.8
+            },
+            "armFront": {
+              "rotDeg": 0.0
+            },
+            "legRight": {
+              "rotDeg": 0.0,
+              "dy": -0.4
+            },
+            "legLeft": {
+              "rotDeg": 0.0,
+              "dy": -0.4
+            },
+            "body": {
+              "rotDeg": 0.0,
+              "dy": -0.8
+            },
+            "armBack": {
+              "rotDeg": 0.0
+            }
+          }
+        },
+        {
           "t": 0.5,
+          "ease": "out",
           "bones": {
             "body": {
-              "dy": 0.4,
+              "dy": 0.8,
               "rotDeg": 2.0
             },
             "head": {
-              "dy": 0.4
+              "dy": 0.8
             },
             "headgear": {
-              "dy": 0.4
+              "dy": 0.8
             },
             "tail": {
-              "dy": 0.4,
+              "dy": 0.8,
               "rotDeg": -14.0
             },
             "legLeft": {
@@ -1557,20 +1593,54 @@
           }
         },
         {
+          "t": 0.75,
+          "bones": {
+            "tail": {
+              "rotDeg": 0.0,
+              "dy": -0.8
+            },
+            "head": {
+              "dy": -0.8
+            },
+            "headgear": {
+              "dy": -0.8
+            },
+            "armFront": {
+              "rotDeg": 0.0
+            },
+            "legRight": {
+              "rotDeg": 0.0,
+              "dy": -0.4
+            },
+            "legLeft": {
+              "rotDeg": 0.0,
+              "dy": -0.4
+            },
+            "body": {
+              "rotDeg": 0.0,
+              "dy": -0.8
+            },
+            "armBack": {
+              "rotDeg": 0.0
+            }
+          }
+        },
+        {
           "t": 1.0,
+          "ease": "out",
           "bones": {
             "body": {
-              "dy": -0.4,
+              "dy": 0.0,
               "rotDeg": -2.0
             },
             "head": {
-              "dy": -0.4
+              "dy": 0.0
             },
             "headgear": {
-              "dy": -0.4
+              "dy": 0.0
             },
             "tail": {
-              "dy": -0.4,
+              "dy": 0.0,
               "rotDeg": 14.0
             },
             "legLeft": {

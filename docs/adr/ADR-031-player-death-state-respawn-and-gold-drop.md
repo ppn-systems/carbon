@@ -20,7 +20,7 @@ Previously, lethal player damage refilled vitals and teleported to the sanctuary
 - **D6 — Disconnect while dead**: Saved at 0 HP; `TryEnterWorld` treats `CurrentHealth ≤ 0` as dead-before-logout and respawns at sanctuary with full vitals (no migration needed; id `0014` unused).
 
 ### Gold drop on death
-- **D7 — Loss formula (`DeathGoldPenalty.ComputeLoss`)**: Configured in server-only `economy.json → deathPenalty` (`minLevel: 10`, `dropPercent: 10`, `floorGoldPerLevel: 2`, `capGoldPerLevel: 30`, `goldPerPile: 250`, `maxPiles: 5`, `ownerProtectionSeconds: 120`, `lootLifetimeSeconds: 300`). Diamonds never drop.
+- **D7 — Loss formula (`DeathGoldPenalty.ComputeLoss`)**: Configured in server-only `economy.json → deathPenalty` (`minLevel: 1` since round 4, was 10; `dropPercent: 10`, `floorGoldPerLevel: 2`, `capGoldPerLevel: 30`, `goldPerPile: 250`, `maxPiles: 5`, `ownerProtectionSeconds: 120`, `lootLifetimeSeconds: 300`). Diamonds never drop.
   - `loss = 0` if `level < minLevel` or `carried ≤ 0`; otherwise `min(carried, clamp(carried × dropPercent / 100, floorGoldPerLevel × level, capGoldPerLevel × level))`.
 - **D8 — PvE/PvP parity**: Future PvP will use the same formula.
 - **D9, D10 — Ground piles (`EconomyService.DropDeathGold`)**: Debits wallet (`CurrencyReason.DeathDrop`), splits into `clamp(ceil(loss / goldPerPile), 1, maxPiles)` piles (weights 50–150, scatter 10–30 px) seeded by `GameplayKey.CreateRandom(GameplayDomain.DeathDrop, tick, victimNetworkId)` (`"GK_DEATH"`). Owner has a 120 s `LootClaim` by character id (survives reconnect); pickup credits `CurrencyReason.DeathDrop`. Unclaimed piles despawn after 300 s as a gold sink.

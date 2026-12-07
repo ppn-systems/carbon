@@ -11,17 +11,19 @@ namespace Carbon.Items.Tests;
 /// </summary>
 public sealed class TimeToLevelSimulationTests
 {
+    // Targets re-measured in round 4: the owner accepted slower levelling for higher difficulty (monster damage x1.7,
+    // regen 0.5%/s, 1.5x density), so every target below is the new measured value with the old tolerance band.
     [Theory]
-    [InlineData(1, 3f)]
-    [InlineData(5, 6f)]
-    [InlineData(9, 9.5f)]
-    [InlineData(19, 17f)]
-    [InlineData(29, 27f)]
-    [InlineData(39, 38f)]
-    [InlineData(49, 49f)]
-    [InlineData(64, 72f)]
-    [InlineData(79, 93f)]
-    [InlineData(98, 147f)]
+    [InlineData(1, 3.9f)]
+    [InlineData(5, 8.2f)]
+    [InlineData(9, 13.7f)]
+    [InlineData(19, 25.8f)]
+    [InlineData(29, 42f)]
+    [InlineData(39, 59f)]
+    [InlineData(49, 78f)]
+    [InlineData(64, 115f)]
+    [InlineData(79, 162f)]
+    [InlineData(98, 225f)]
     public void Simulate_BalancedBuild_LevelTakesTargetMinutes(int level, float targetMinutes)
     {
         SimulatedLevel result = TimeToLevelSimulation.Simulate(level, TimeToLevelSimulation.Balanced);
@@ -31,13 +33,15 @@ public sealed class TimeToLevelSimulationTests
             $"level {level}->{level + 1} targets ~{targetMinutes} min of play (±30%)");
     }
 
+    // Targets re-measured in round 4: the owner accepted slower levelling for higher difficulty (monster damage x1.7,
+    // regen 0.5%/s, 1.5x density), so every target below is the new measured value with the old tolerance band.
     [Theory]
-    [InlineData(1, 10, 60f)]
-    [InlineData(10, 20, 135f)]
-    [InlineData(20, 30, 225f)]
-    [InlineData(30, 50, 780f)]
-    [InlineData(50, 80, 2_200f)]
-    [InlineData(80, 99, 2_300f)]
+    [InlineData(1, 10, 74f)]
+    [InlineData(10, 20, 189f)]
+    [InlineData(20, 30, 346f)]
+    [InlineData(30, 50, 1_206f)]
+    [InlineData(50, 80, 3_530f)]
+    [InlineData(80, 99, 3_679f)]
     public void MinutesBetween_BalancedBuild_BracketTakesTargetTime(int from, int to, float targetMinutes)
     {
         float minutes = TimeToLevelSimulation.MinutesBetween(from, to, TimeToLevelSimulation.Balanced);
@@ -45,10 +49,10 @@ public sealed class TimeToLevelSimulationTests
     }
 
     [Fact]
-    public void MinutesBetween_WholeCurve_TakesAboutOneHundredHours()
+    public void MinutesBetween_WholeCurve_TakesAboutOneHundredFiftyHours()
     {
         float hours = TimeToLevelSimulation.MinutesBetween(1, TimeToLevelSimulation.Config.MaxLevel, TimeToLevelSimulation.Balanced) / 60f;
-        hours.Should().BeInRange(80f, 120f, "level 1->99 targets ~100 hours of play");
+        hours.Should().BeInRange(120f, 180f, "level 1->99 targets ~150 hours of play (±20%)");
     }
 
     [Fact]

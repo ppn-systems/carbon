@@ -256,7 +256,7 @@ internal sealed class ProgressionSimulator
         }
 
         MonsterDefinition def = catalog.GetDefinition(index);
-        MonsterRank rank = MonsterRankPolicy.RollRank(def.IsBoss, def.IsElite, _combat.DistanceFor(level), isNight, _random.NextFloat());
+        MonsterRank rank = MonsterRankPolicy.RollRank(_content.Creatures.Spawning.Ranks, def.IsBoss, def.IsElite, _combat.DistanceFor(level), isNight, _random.NextFloat());
         return (def, rank);
     }
 
@@ -280,12 +280,12 @@ internal sealed class ProgressionSimulator
     {
         // XP exactly as the server's kill handler: base from health and level, the rank multiplier, then the level gap.
         uint baseXp = _progression.ComputeBaseKillExperience(monster.MaxHealth, monster.Level, elite, isNight);
-        uint ranked = (uint)MathF.Round(baseXp * MonsterRankPolicy.GetExperienceMultiplier(rank));
+        uint ranked = (uint)MathF.Round(baseXp * MonsterRankPolicy.GetExperienceMultiplier(_content.Creatures.Spawning.Ranks, rank));
         _xp += _progression.ScaleKillExperience(ranked, monster.Level, _hero.Level);
 
         if (_economy.Loot.TryGet(def.LootTableId, out LootTable? table))
         {
-            int rolls = 1 + MonsterRankPolicy.GetBonusLootRolls(rank);
+            int rolls = 1 + MonsterRankPolicy.GetBonusLootRolls(_content.Creatures.Spawning.Ranks, rank);
             LootContext context = new(monster.Level, _hero.Level, table.IsElite, table.IsBoss);
             Span<LootDrop> drops = stackalloc LootDrop[32];
             for (int r = 0; r < rolls; r++)

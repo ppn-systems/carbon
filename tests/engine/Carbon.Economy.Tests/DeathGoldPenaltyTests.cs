@@ -16,7 +16,8 @@ public sealed class DeathGoldPenaltyTests
     private static DeathPenaltyRules Shipped => ShippedConfig.Economy.DeathPenalty;
 
     [Theory]
-    [InlineData(9, 5_000L, 0L)] // newbie protection: below level 10 nothing drops
+    [InlineData(9, 5_000L, 270L)] // round 4 owner decision: no newbie protection, so cap 30 x level applies from level 1
+    [InlineData(1, 100L, 10L)] // 10% of carried at level 1
     [InlineData(10, 1_000L, 100L)] // 10% of carried
     [InlineData(10, 50L, 20L)] // floor 2 x level beats 10%
     [InlineData(10, 15L, 15L)] // the floor never takes more than the player carries

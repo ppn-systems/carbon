@@ -5,7 +5,7 @@
   "activationRadiusCells": 2,
   "minSpawnDistanceFromAnchor": 384,
   "placementAttempts": 6,
-  "baseCellCap": 2,
+  "baseCellCap": 3,
   "spawnIntervalTicks": 300,
   "respawnDelayTicks": 1800,
   "scanIntervalTicks": 15,
@@ -54,7 +54,7 @@
     },
     "damage": {
       "perLevel": 0.1,
-      "exponent": 1.1,
+      "exponent": 1.05,
       "maxMultiplier": 25
     },
     "armor": {
@@ -75,10 +75,53 @@
     "densityMultiplier": 1.5,
     "eliteChance": 0.12
   },
+  "ranks": {
+    "distanceScale": 3200,
+    "tiers": [
+      { "rank": "Normal" },
+      { "rank": "Veteran", "healthMultiplier": 1.35, "damageMultiplier": 1.15, "armorMultiplier": 1.1, "moveSpeedMultiplier": 1.03, "experienceMultiplier": 1.45 },
+      { "rank": "Elite", "healthMultiplier": 1.85, "damageMultiplier": 1.32, "armorMultiplier": 1.2, "moveSpeedMultiplier": 1.07, "experienceMultiplier": 2.2, "bonusLootRolls": 1, "statusProcLevelBonus": 1 },
+      { "rank": "Champion", "healthMultiplier": 2.6, "damageMultiplier": 1.52, "armorMultiplier": 1.32, "moveSpeedMultiplier": 1.11, "experienceMultiplier": 3.4, "bonusLootRolls": 2, "statusProcLevelBonus": 1, "affixCount": 1 },
+      { "rank": "Mythic", "healthMultiplier": 3.6, "damageMultiplier": 1.8, "armorMultiplier": 1.5, "moveSpeedMultiplier": 1.16, "experienceMultiplier": 5, "bonusLootRolls": 3, "statusProcLevelBonus": 2, "affixCount": 2 },
+      { "rank": "Boss", "experienceMultiplier": 2, "statusProcLevelBonus": 1 }
+    ],
+    "eliteSpecies": {
+      "chances": [
+        { "rank": "Mythic", "base": 0.08, "distance": 0.07, "night": 0.04 },
+        { "rank": "Champion", "base": 0.24, "distance": 0.08 }
+      ],
+      "fallback": "Elite"
+    },
+    "normal": {
+      "chances": [
+        { "rank": "Mythic", "base": 0.008, "distance": 0.022, "night": 0.008 },
+        { "rank": "Champion", "base": 0.03, "distance": 0.05, "night": 0.02 },
+        { "rank": "Elite", "base": 0.075, "distance": 0.075, "night": 0.035 },
+        { "rank": "Veteran", "base": 0.16, "distance": 0.06, "night": 0.04 }
+      ],
+      "fallback": "Normal"
+    },
+    "affixes": [
+      { "id": "vampiric", "lifeStealFraction": 0.2 },
+      { "id": "frenzied", "moveSpeedMultiplier": 1.25 },
+      { "id": "stoneskin", "armorMultiplier": 1.6 },
+      { "id": "venomous", "procEffectKey": "poisoned", "procChance": 0.35, "procLevel": 1 }
+    ]
+  },
   "spawnTables": [
     {
       "biome": "BeachSand",
       "entries": [
+        {
+          "monster": "tide_reaver",
+          "weight": 45,
+          "nightWeight": 55
+        },
+        {
+          "monster": "sand_crawler_hatchling",
+          "weight": 50,
+          "nightWeight": 35
+        },
         {
           "monster": "wild_slime",
           "weight": 80
@@ -98,6 +141,11 @@
     {
       "biome": "LushPlains",
       "entries": [
+        {
+          "monster": "plains_stalker_hound",
+          "weight": 50,
+          "nightWeight": 60
+        },
         {
           "monster": "thornback_boar",
           "weight": 75,
@@ -167,6 +215,21 @@
     {
       "biome": "Savanna",
       "entries": [
+        {
+          "monster": "gnoll_raider",
+          "weight": 50,
+          "nightWeight": 55
+        },
+        {
+          "monster": "gnoll_trapper",
+          "weight": 30,
+          "nightWeight": 35
+        },
+        {
+          "monster": "plains_stalker_hound",
+          "weight": 20,
+          "nightWeight": 25
+        },
         {
           "monster": "thornback_boar",
           "weight": 70,
@@ -246,6 +309,21 @@
       "biome": "DuneDesert",
       "entries": [
         {
+          "monster": "dust_djinn",
+          "weight": 30,
+          "nightWeight": 40
+        },
+        {
+          "monster": "sand_wyrm",
+          "weight": 25,
+          "nightWeight": 30
+        },
+        {
+          "monster": "sand_crawler_hatchling",
+          "weight": 20,
+          "nightWeight": 15
+        },
+        {
           "monster": "dune_scorpion",
           "weight": 60,
           "nightWeight": 55
@@ -277,6 +355,11 @@
     {
       "biome": "RedMesa",
       "entries": [
+        {
+          "monster": "sand_wyrm",
+          "weight": 20,
+          "nightWeight": 25
+        },
         {
           "monster": "rock_golem",
           "weight": 25
@@ -315,6 +398,11 @@
       "biome": "FrozenTundra",
       "entries": [
         {
+          "monster": "tundra_yeti",
+          "weight": 40,
+          "nightWeight": 45
+        },
+        {
           "monster": "frost_wolf",
           "weight": 100
         },
@@ -336,6 +424,11 @@
     {
       "biome": "AlpinePeaks",
       "entries": [
+        {
+          "monster": "tundra_yeti",
+          "weight": 20,
+          "nightWeight": 25
+        },
         {
           "monster": "storm_harpy",
           "weight": 110,
@@ -412,6 +505,11 @@
       "tier": "Medium",
       "entries": [
         {
+          "monster": "reef_siren",
+          "weight": 25,
+          "nightWeight": 30
+        },
+        {
           "monster": "shore_crab",
           "weight": 20
         },
@@ -430,6 +528,11 @@
     {
       "tier": "Deep",
       "entries": [
+        {
+          "monster": "reef_siren",
+          "weight": 15,
+          "nightWeight": 20
+        },
         {
           "monster": "piranha_slime",
           "weight": 20
@@ -464,6 +567,41 @@
     "combatGraceTicks": 600
   },
   "landBossLairs": [
+    {
+      "monster": "gnoll_warchief",
+      "biomes": [
+        "Savanna"
+      ],
+      "lairChance": 0.36,
+      "activationRadius": 1280,
+      "respawnTicks": 54000,
+      "idleDespawnTicks": 3600,
+      "combatGraceTicks": 600
+    },
+    {
+      "monster": "tidecaller_hydra",
+      "biomes": [
+        "BeachSand",
+        "LushPlains"
+      ],
+      "lairChance": 0.35,
+      "activationRadius": 1280,
+      "respawnTicks": 54000,
+      "idleDespawnTicks": 3600,
+      "combatGraceTicks": 600
+    },
+    {
+      "monster": "sun_scarab_pharaoh",
+      "biomes": [
+        "DuneDesert",
+        "Savanna"
+      ],
+      "lairChance": 0.38,
+      "activationRadius": 1280,
+      "respawnTicks": 54000,
+      "idleDespawnTicks": 3600,
+      "combatGraceTicks": 600
+    },
     {
       "monster": "crimson_overlord",
       "biomes": [ "VolcanicAshland", "RedMesa" ],

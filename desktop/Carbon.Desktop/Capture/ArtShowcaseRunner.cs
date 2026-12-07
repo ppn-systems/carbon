@@ -71,6 +71,24 @@ internal static class ArtShowcaseRunner
         (125, "attack_cast", ActionAnimationKind.MonsterBowShot, "Storm Harpy", "Storm Feather"),
     ];
 
+    // Round 4 monsters (archetypes 129-137, data-only), split over two bands of one page.
+    private static readonly (ushort ArchetypeId, string AttackClip, ActionAnimationKind VfxKind, string Name, string Drop)[] s_round4LineupA =
+    [
+        (129, "attack_leap", ActionAnimationKind.MonsterStrike, "Tide Reaver", "Reaver Shell"),
+        (130, "attack", ActionAnimationKind.MonsterStrike, "Sand Crawler", "Slime Gel"),
+        (131, "attack_leap", ActionAnimationKind.MonsterStrike, "Stalker Hound", "Hound Fang"),
+        (132, "attack_leap", ActionAnimationKind.MonsterHeavySlam, "Gnoll Raider", "Gnoll Hide"),
+        (133, "attack_cast", ActionAnimationKind.MonsterBowShot, "Gnoll Trapper", "Gnoll Hide"),
+    ];
+
+    private static readonly (ushort ArchetypeId, string AttackClip, ActionAnimationKind VfxKind, string Name, string Drop)[] s_round4LineupB =
+    [
+        (134, "attack_spell", ActionAnimationKind.MonsterSpellCast, "Dust Djinn", "Djinn Ember"),
+        (135, "attack_leap", ActionAnimationKind.MonsterStrike, "Sand Wyrm", "Wyrm Scale"),
+        (136, "attack_spell", ActionAnimationKind.MonsterHeavySlam, "Tundra Yeti", "Yeti Fur"),
+        (137, "attack_spell", ActionAnimationKind.MonsterSpellCast, "Reef Siren", "Siren Scale"),
+    ];
+
     // (archetype, attack kind, shape, area radius, half-angle degrees, label): one filmstrip row per monster attack.
     private static readonly (ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, string Label)[] s_attackLineup =
     [
@@ -187,7 +205,7 @@ internal static class ArtShowcaseRunner
             {
                 (ushort archId, string atkClip, ActionAnimationKind vfxKind) = s_monsterLineup[i];
                 MonsterArchetypeSpec spec = WorldActorCatalog.GetMonsterSpec(archId);
-                original[i] = (archId, atkClip, vfxKind, spec.Name, itemRules.GetDisplayName(spec.DropItemId));
+                original[i] = (archId, atkClip, vfxKind, spec.Name, string.Empty);
             }
 
             geom.Begin(ortho);
@@ -208,6 +226,20 @@ internal static class ArtShowcaseRunner
             sprites.End();
             ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "monsters_showcase.bmp"));
             CaptureWaterCreatures(window, art, geom, sprites, font, ortho, outputDir);
+
+            // Sheet 1b: the round 4 monsters, same bands.
+            window.Device.Clear(ClearBufferMask.ColorBufferBit);
+            int round4Bands = Math.Max(s_round4LineupA.Length, s_round4LineupB.Length);
+            geom.Begin(ortho);
+            DrawMonsterBand(geom, art, s_round4LineupA, round4Bands, idleFootY: 178f, attackFootY: 352f);
+            DrawMonsterBand(geom, art, s_round4LineupB, round4Bands, idleFootY: 500f, attackFootY: 666f);
+            geom.End();
+            sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+            sprites.DrawOutlinedString(font, "ROUND 4 MONSTERS - IDLE AND ATTACK", new Vector2(28f, 20f), gold, black, 1, 1.4f);
+            DrawMonsterBandLabels(sprites, font, s_round4LineupA, round4Bands, idleFootY: 178f, attackFootY: 352f);
+            DrawMonsterBandLabels(sprites, font, s_round4LineupB, round4Bands, idleFootY: 500f, attackFootY: 666f);
+            sprites.End();
+            ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "monsters_showcase_round4.bmp"));
 
             // Sheet 2: every item, 48 per page (items_showcase.bmp, items_showcase_2.bmp, ...), with the tier backdrop.
             ReadOnlySpan<ItemArchetype> allItems = itemRules.Items.All;
@@ -261,12 +293,14 @@ internal static class ArtShowcaseRunner
             {
                 RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_bossAttackLineup, "WORLD BOSS ATTACK PATTERNS, TELEGRAPHS AND IMPACT VFX", Path.Combine(outputDir, "boss_attack_phases.bmp"), rowHeight: 52f, rigHeight: 42f, vfx, s_bossAttackVfx);
                 BossShowcaseSheet.Render(window, geom, sprites, font, art, vfx, ortho, Path.Combine(outputDir, "bosses_showcase.bmp"));
+                BossShowcaseSheet.RenderRound4(window, geom, sprites, font, art, vfx, ortho, Path.Combine(outputDir, "bosses_showcase_2.bmp"));
             }
 
             RenderDayNightEliteSheet(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "monsters_day_night_elite.bmp"));
             HeroAttackFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_attacks.bmp"));
             HeroImpactFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_impact.bmp"));
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
+            AnimationStateFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
 
             // Prompt #19: forge sheen and enchant aura review (icons, then held weapons at one world unit per pixel).
             window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
@@ -580,7 +614,10 @@ internal static class ArtShowcaseRunner
             (_, string atkClip, _, string name, string drop) = lineup[i];
             float cx = BandColumnX(i, columns);
             DrawCentered(sprites, font, name, cx, idleFootY + 12f, white, black, 1.0f);
-            DrawCentered(sprites, font, $"Drop: {drop}", cx, idleFootY + 32f, gold, black, 0.8f);
+            if (drop.Length > 0)
+            {
+                DrawCentered(sprites, font, $"Drop: {drop}", cx, idleFootY + 32f, gold, black, 0.8f);
+            }
             DrawCentered(sprites, font, $"Clip: {atkClip}", cx, attackFootY + 6f, cyan, black, 0.85f);
         }
     }

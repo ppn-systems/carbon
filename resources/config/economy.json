@@ -75,7 +75,7 @@
     "killLootLifetimeSeconds": 180
   },
   "deathPenalty": {
-    "minLevel": 10,
+    "minLevel": 1,
     "dropPercent": 10,
     "floorGoldPerLevel": 2,
     "capGoldPerLevel": 30,

@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "itemId": 337,
+  "id": "pearl",
+  "displayName": "Pearl",
+  "tier": 3,
+  "categoryLabel": "Rare Material",
+  "accentColor": "#E0F2FE",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0,
+      "y": 0,
+      "rx": 8.8,
+      "ry": 8.6,
+      "color": "#E2E8F0",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          7.73,
+          2.02
+        ],
+        [
+          6.93,
+          3.9
+        ],
+        [
+          5.66,
+          5.52
+        ],
+        [
+          4.0,
+          6.75
+        ],
+        [
+          2.07,
+          7.53
+        ],
+        [
+          0.0,
+          7.8
+        ],
+        [
+          -2.07,
+          7.53
+        ]
+      ],
+      "color": "#94A3B8"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.6,
+      "y": -2.8,
+      "rx": 4.2,
+      "ry": 3.6,
+      "color": "#F8FAFC"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.6,
+      "y": -4.0,
+      "rx": 0.6,
+      "ry": 0.6,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 3.2,
+      "y": 3.0,
+      "rx": 1.6,
+      "ry": 1.3,
+      "color": "#CBD5E1"
+    }
+  ]
+}
