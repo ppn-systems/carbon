@@ -1,0 +1,71 @@
+name-template: 'v$RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+categories:
+  - title: 'Breaking Changes'
+    semver-increment: major
+    when:
+      labels:
+        - 'breaking-change'
+        - 'major'
+  - title: 'Features'
+    semver-increment: minor
+    when:
+      labels:
+        - 'feature'
+  - title: 'Security'
+    semver-increment: patch
+    when:
+      labels:
+        - 'security'
+  - title: 'Bug Fixes'
+    semver-increment: patch
+    when:
+      labels:
+        - 'bug'
+  - title: 'Performance & NativeAOT'
+    semver-increment: patch
+    when:
+      labels:
+        - 'performance'
+  - title: 'Refactors'
+    semver-increment: patch
+    when:
+      labels:
+        - 'refactor'
+  - title: 'Documentation'
+    semver-increment: patch
+    when:
+      labels:
+        - 'documentation'
+  - title: 'Tests'
+    semver-increment: patch
+    when:
+      labels:
+        - 'test'
+  - title: 'Dependencies'
+    semver-increment: patch
+    when:
+      labels:
+        - 'dependencies'
+  - title: 'Internal & CI'
+    semver-increment: patch
+    when:
+      labels:
+        - 'internal'
+        - 'chore'
+        - 'ci'
+        - 'build'
+  - title: 'Other Changes'
+    when:
+      labels: []
+
+change-template: '- $TITLE (#$NUMBER) @$AUTHOR'
+template: |
+  ## What's Changed
+
+  $CHANGES
+
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION
+
+version-resolver:
+  default: patch

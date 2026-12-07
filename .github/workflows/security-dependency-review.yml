@@ -1,0 +1,85 @@
+name: "Security: Dependency review"
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Weekly every Monday at 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nuget-vulnerability-audit:
+    name: "Scan: NuGet vulnerability audit"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache/restore@v4
+        id: nuget-cache
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+
+      - name: Restore solutions and audit vulnerable packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/security
+          summary="artifacts/security/summary.md"
+          echo "# NuGet Vulnerability Audit" > "$summary"
+          echo "" >> "$summary"
+
+          mapfile -t SLNX < <(find . -name "*.slnx" | sort)
+          if [ "${#SLNX[@]}" -eq 0 ]; then
+            echo "::error::No .slnx solution files found."
+            exit 1
+          fi
+
+          vulnerable=0
+          for sln in "${SLNX[@]}"; do
+            echo "=== Auditing $sln ==="
+            dotnet restore "$sln" >/dev/null
+            out=$(dotnet list "$sln" package --vulnerable --include-transitive 2>&1)
+            echo "$out"
+            if echo "$out" | grep -qE "has the following vulnerable packages|>\s+[A-Za-z0-9_.-]+\s+"; then
+              echo "## Vulnerable: \`$sln\`" >> "$summary"
+              echo '```' >> "$summary"
+              echo "$out" >> "$summary"
+              echo '```' >> "$summary"
+              vulnerable=1
+            else
+              echo "- OK: \`$sln\`" >> "$summary"
+            fi
+          done
+
+          cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$vulnerable" -ne 0 ]; then
+            echo "::error::Vulnerable NuGet package(s) detected. See artifacts/security/summary.md."
+            exit 1
+          fi
+
+      - if: steps.nuget-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
+
+      - name: Upload audit report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-vulnerability-audit
+          path: artifacts/security
+          if-no-files-found: ignore
+          retention-days: 7

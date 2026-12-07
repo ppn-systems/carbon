@@ -436,7 +436,7 @@ jobs:
       - name: Restore test dependencies
         run: dotnet restore tests/Carbon.Contracts.Tests.slnx
       - name: Test contracts
-        run: dotnet test tests/Carbon.Contracts.Tests.slnx -c Release --no-build --logger "trx;LogFileName=Carbon.Contracts.Tests.trx" --results-directory artifacts/test-results/contracts
+        run: dotnet test tests/Carbon.Contracts.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/contracts
       - name: Assert tests actually ran
         run: |
           python3 - <<'PY'
@@ -489,7 +489,7 @@ jobs:
       - name: Restore test dependencies
         run: dotnet restore tests/Carbon.Graphics.Tests.slnx
       - name: Test graphics
-        run: dotnet test tests/Carbon.Graphics.Tests.slnx -c Release --no-build --logger "trx;LogFileName=Carbon.Graphics.Tests.trx" --results-directory artifacts/test-results/graphics
+        run: dotnet test tests/Carbon.Graphics.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/graphics
       - name: Assert tests actually ran
         run: |
           python3 - <<'PY'
@@ -542,7 +542,7 @@ jobs:
       - name: Restore test dependencies
         run: dotnet restore tests/Carbon.Server.Tests.slnx
       - name: Test server configuration
-        run: dotnet test tests/Carbon.Server.Tests.slnx -c Release --no-build --logger "trx;LogFileName=Carbon.Server.Tests.trx" --results-directory artifacts/test-results/server-config
+        run: dotnet test tests/Carbon.Server.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/server-config
       - name: Assert tests actually ran
         run: |
           python3 - <<'PY'
@@ -595,7 +595,7 @@ jobs:
       - name: Restore test dependencies
         run: dotnet restore tests/Carbon.Desktop.Tests.slnx
       - name: Test desktop
-        run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --logger "trx;LogFileName=Carbon.Desktop.Tests.trx" --results-directory artifacts/test-results/desktop
+        run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/desktop
       - name: Assert tests actually ran
         run: |
           python3 - <<'PY'
@@ -648,7 +648,7 @@ jobs:
       - name: Restore test dependencies
         run: dotnet restore tests/Carbon.Architecture.Tests.slnx
       - name: Test architecture
-        run: dotnet test tests/Carbon.Architecture.Tests.slnx -c Release --no-build --logger "trx;LogFileName=Carbon.Architecture.Tests.trx" --results-directory artifacts/test-results/architecture
+        run: dotnet test tests/Carbon.Architecture.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/architecture
       - name: Assert tests actually ran
         run: |
           python3 - <<'PY'
@@ -705,7 +705,7 @@ jobs:
       - name: Restore test dependencies
         run: dotnet restore tests/Carbon.Engine.Tests.slnx
       - name: Test engine
-        run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --filter "${{ matrix.shard.filter }}" --logger "trx;LogFileName=Carbon.Engine.Tests.${{ matrix.shard.name }}.trx" --results-directory "artifacts/test-results/engine-${{ matrix.shard.name }}"
+        run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --filter "${{ matrix.shard.filter }}" --logger "trx" --results-directory "artifacts/test-results/engine-${{ matrix.shard.name }}"
       - name: Assert shard ran tests
         env:
           SHARD_NAME: ${{ matrix.shard.name }}
@@ -763,7 +763,7 @@ jobs:
         with:
           pattern: test-results-engine-*
           path: artifacts/trx-engine
-          merge-multiple: true
+          merge-multiple: false
       - name: Restore test dependencies
         run: dotnet restore tests/Carbon.Engine.Tests.slnx
       - name: Verify sharded execution matches unfiltered test discovery
@@ -791,19 +791,11 @@ jobs:
           expected = [s["name"] for s in json.loads(os.environ["SHARDS_JSON"])]
           ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
           shard_totals = {name: 0 for name in expected}
-          for f in sorted(glob.glob("artifacts/trx-engine/**/*.trx", recursive=True)):
-              root = ET.parse(f).getroot()
-              counters = root.find(".//t:Counters", ns)
-              n = int(counters.attrib.get("total", "0")) if counters is not None else 0
-              base = os.path.basename(f)
-              matched = False
-              for name in expected:
-                  if base.startswith(f"Carbon.Engine.Tests.{name}.trx"):
-                      shard_totals[name] += n
-                      matched = True
-                      break
-              if not matched:
-                  print(f"Warning: unmatched trx filename {base}")
+          for name in expected:
+              for f in sorted(glob.glob(f"artifacts/trx-engine/test-results-engine-{name}/**/*.trx", recursive=True)):
+                  root = ET.parse(f).getroot()
+                  counters = root.find(".//t:Counters", ns)
+                  shard_totals[name] += int(counters.attrib.get("total", "0")) if counters is not None else 0
 
           missing = [name for name, count in shard_totals.items() if count <= 0]
           executed = sum(shard_totals.values())
@@ -842,7 +834,7 @@ jobs:
       - name: Restore test dependencies
         run: dotnet restore tests/Carbon.Host.Tests.slnx
       - name: Test server
-        run: dotnet test tests/Carbon.Host.Tests.slnx -c Release --no-build --filter "${{ matrix.shard.filter }}" --logger "trx;LogFileName=Carbon.Host.Tests.${{ matrix.shard.name }}.trx" --results-directory "artifacts/test-results/host-${{ matrix.shard.name }}"
+        run: dotnet test tests/Carbon.Host.Tests.slnx -c Release --no-build --filter "${{ matrix.shard.filter }}" --logger "trx" --results-directory "artifacts/test-results/host-${{ matrix.shard.name }}"
       - name: Assert shard ran tests
         env:
           SHARD_NAME: ${{ matrix.shard.name }}
@@ -900,7 +892,7 @@ jobs:
         with:
           pattern: test-results-host-*
           path: artifacts/trx-host
-          merge-multiple: true
+          merge-multiple: false
       - name: Restore test dependencies
         run: dotnet restore tests/Carbon.Host.Tests.slnx
       - name: Verify sharded execution matches unfiltered test discovery
@@ -928,19 +920,11 @@ jobs:
           expected = [s["name"] for s in json.loads(os.environ["SHARDS_JSON"])]
           ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
           shard_totals = {name: 0 for name in expected}
-          for f in sorted(glob.glob("artifacts/trx-host/**/*.trx", recursive=True)):
-              root = ET.parse(f).getroot()
-              counters = root.find(".//t:Counters", ns)
-              n = int(counters.attrib.get("total", "0")) if counters is not None else 0
-              base = os.path.basename(f)
-              matched = False
-              for name in expected:
-                  if base.startswith(f"Carbon.Host.Tests.{name}.trx"):
-                      shard_totals[name] += n
-                      matched = True
-                      break
-              if not matched:
-                  print(f"Warning: unmatched trx filename {base}")
+          for name in expected:
+              for f in sorted(glob.glob(f"artifacts/trx-host/test-results-host-{name}/**/*.trx", recursive=True)):
+                  root = ET.parse(f).getroot()
+                  counters = root.find(".//t:Counters", ns)
+                  shard_totals[name] += int(counters.attrib.get("total", "0")) if counters is not None else 0
 
           missing = [name for name, count in shard_totals.items() if count <= 0]
           executed = sum(shard_totals.values())

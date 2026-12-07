@@ -1,0 +1,304 @@
+name: "Release: Build & Publish"
+
+# Manual release pipeline: enter a semantic version, choose which OS/arch targets to build
+# and whether to package Desktop Client, Dedicated Server, or both (NativeAOT by default).
+# Creates or updates a GitHub Release with downloadable archives + SHA256SUMS.txt.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version / tag (e.g. 0.2.0 or v0.2.0 or 0.2.0-rc.1)"
+        type: string
+        required: true
+      build_win_x64:
+        description: "Build Windows x64 (win-x64, NativeAOT)"
+        type: boolean
+        default: true
+      build_linux_x64:
+        description: "Build Linux x64 (linux-x64, NativeAOT)"
+        type: boolean
+        default: true
+      build_osx_arm64:
+        description: "Build macOS Apple Silicon (osx-arm64, NativeAOT)"
+        type: boolean
+        default: false
+      build_osx_x64:
+        description: "Build macOS Intel x64 (osx-x64, NativeAOT)"
+        type: boolean
+        default: false
+      target:
+        description: "What to build & package"
+        type: choice
+        default: "both"
+        options:
+          - both
+          - desktop
+          - server
+      publish_mode:
+        description: "Compilation mode (NativeAOT recommended)"
+        type: choice
+        default: "aot"
+        options:
+          - aot
+          - self-contained
+      draft:
+        description: "Create as Draft GitHub Release (uncheck to publish immediately)"
+        type: boolean
+        default: true
+      prerelease:
+        description: "Mark GitHub Release as Pre-release (auto-true if version contains '-')"
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+
+jobs:
+  plan:
+    name: Validate version & select platforms
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
+      assembly_version: ${{ steps.resolve.outputs.assembly_version }}
+      is_prerelease: ${{ steps.resolve.outputs.is_prerelease }}
+      platforms: ${{ steps.resolve.outputs.platforms }}
+    steps:
+      - name: Resolve version and platform matrix
+        id: resolve
+        env:
+          RAW_VERSION: ${{ inputs.version }}
+          WIN_X64: ${{ inputs.build_win_x64 }}
+          LINUX_X64: ${{ inputs.build_linux_x64 }}
+          OSX_ARM64: ${{ inputs.build_osx_arm64 }}
+          OSX_X64: ${{ inputs.build_osx_x64 }}
+          PRERELEASE_INPUT: ${{ inputs.prerelease }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re, sys
+
+          raw = os.environ["RAW_VERSION"].strip()
+          m = re.fullmatch(r"v?([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.-]+)?", raw)
+          if not m:
+              sys.exit(f"::error::Invalid version '{raw}'. Expected format: 0.2.0, v0.2.0, or 0.2.0-rc.1")
+
+          core = m.group(1)
+          suffix = m.group(2) or ""
+          version = f"{core}{suffix}"
+          tag = f"v{version}"
+          is_pre = os.environ["PRERELEASE_INPUT"] == "true" or bool(suffix)
+
+          platforms = []
+          if os.environ["WIN_X64"] == "true":
+              platforms.append({"rid": "win-x64", "os": "windows-latest", "archive": "zip"})
+          if os.environ["LINUX_X64"] == "true":
+              platforms.append({"rid": "linux-x64", "os": "ubuntu-latest", "archive": "tar.gz"})
+          if os.environ["OSX_ARM64"] == "true":
+              platforms.append({"rid": "osx-arm64", "os": "macos-latest", "archive": "tar.gz"})
+          if os.environ["OSX_X64"] == "true":
+              platforms.append({"rid": "osx-x64", "os": "macos-15-intel", "archive": "tar.gz"})
+
+          if not platforms:
+              sys.exit("::error::No target platforms selected. Enable at least one build_* checkbox.")
+
+          print(f"tag={tag}")
+          print(f"version={version}")
+          print(f"assembly_version={core}")
+          print(f"is_prerelease={'true' if is_pre else 'false'}")
+          print("platforms=" + json.dumps(platforms, separators=(",", ":")))
+          PY
+
+  build:
+    name: Build (${{ matrix.platform.rid }}, ${{ inputs.publish_mode }})
+    needs: [plan]
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJson(needs.plan.outputs.platforms) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache/restore@v4
+        id: nuget-cache
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+
+      - name: Setup MSVC toolchain (Windows NativeAOT)
+        if: runner.os == 'Windows' && inputs.publish_mode == 'aot'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install AOT prerequisites (Linux)
+        if: runner.os == 'Linux' && inputs.publish_mode == 'aot'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang zlib1g-dev
+
+      - name: Publish Carbon Desktop (NativeAOT)
+        if: (inputs.target == 'both' || inputs.target == 'desktop') && inputs.publish_mode == 'aot'
+        shell: bash
+        run: |
+          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" -p:PublishAot=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
+
+      - name: Publish Carbon Desktop (Self-contained)
+        if: (inputs.target == 'both' || inputs.target == 'desktop') && inputs.publish_mode == 'self-contained'
+        shell: bash
+        run: |
+          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
+
+      - name: Verify & package Carbon Desktop
+        if: inputs.target == 'both' || inputs.target == 'desktop'
+        shell: bash
+        env:
+          RID: ${{ matrix.platform.rid }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          ARCHIVE: ${{ matrix.platform.archive }}
+        run: |
+          set -euo pipefail
+          pub_dir="artifacts/publish/Carbon.Desktop/release_${RID}"
+          ext=""
+          if [[ "$RID" == win-* ]]; then ext=".exe"; fi
+
+          client_bin="${pub_dir}/Carbon${ext}"
+          host_bin="${pub_dir}/host/Carbon.Host${ext}"
+          test -f "$client_bin" || { echo "::error::Missing $client_bin"; exit 1; }
+          test -f "$host_bin" || { echo "::error::Missing $host_bin"; exit 1; }
+
+          leftover=$(find "$pub_dir" -type f \( -name "*.pdb" -o -name "*.xml" \) | wc -l)
+          if [ "$leftover" -ne 0 ]; then
+            echo "::error::Found unexpected .pdb/.xml files in desktop publish output ($leftover)"
+            exit 1
+          fi
+
+          mkdir -p dist
+          out="dist/carbon-desktop-${TAG}-${RID}.${ARCHIVE}"
+          if [ "$ARCHIVE" = "zip" ]; then
+            pwsh -NoProfile -Command "Compress-Archive -Path '${pub_dir}/*' -DestinationPath '${out}' -Force"
+          else
+            chmod +x "$client_bin" "$host_bin"
+            tar -czf "$out" -C "$pub_dir" .
+          fi
+          ls -lh "$out"
+
+      - name: Publish Carbon Server (NativeAOT)
+        if: (inputs.target == 'both' || inputs.target == 'server') && inputs.publish_mode == 'aot'
+        shell: bash
+        run: |
+          dotnet publish server/Carbon.Host/Carbon.Host.csproj -c Release -r "${{ matrix.platform.rid }}" -p:PublishAot=true -p:CopyOutputSymbolsToPublishDirectory=false -p:PublishDocumentationFiles=false -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
+
+      - name: Publish Carbon Server (Self-contained)
+        if: (inputs.target == 'both' || inputs.target == 'server') && inputs.publish_mode == 'self-contained'
+        shell: bash
+        run: |
+          dotnet publish server/Carbon.Host/Carbon.Host.csproj -c Release -r "${{ matrix.platform.rid }}" --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:CopyOutputSymbolsToPublishDirectory=false -p:PublishDocumentationFiles=false -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
+
+      - name: Verify & package Carbon Server
+        if: inputs.target == 'both' || inputs.target == 'server'
+        shell: bash
+        env:
+          RID: ${{ matrix.platform.rid }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          ARCHIVE: ${{ matrix.platform.archive }}
+        run: |
+          set -euo pipefail
+          pub_dir="artifacts/publish/Carbon.Host/release_${RID}"
+          ext=""
+          if [[ "$RID" == win-* ]]; then ext=".exe"; fi
+
+          host_bin="${pub_dir}/Carbon.Host${ext}"
+          test -f "$host_bin" || { echo "::error::Missing $host_bin"; exit 1; }
+          test -d "${pub_dir}/config" || { echo "::error::Missing ${pub_dir}/config"; exit 1; }
+
+          find "$pub_dir" -type f \( -name "*.pdb" -o -name "*.xml" \) -delete
+
+          mkdir -p dist
+          out="dist/carbon-server-${TAG}-${RID}.${ARCHIVE}"
+          if [ "$ARCHIVE" = "zip" ]; then
+            pwsh -NoProfile -Command "Compress-Archive -Path '${pub_dir}/*' -DestinationPath '${out}' -Force"
+          else
+            chmod +x "$host_bin"
+            tar -czf "$out" -C "$pub_dir" .
+          fi
+          ls -lh "$out"
+
+      - name: Save NuGet package cache
+        if: steps.nuget-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
+
+      - name: Upload release archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform.rid }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    name: Publish GitHub Release (${{ needs.plan.outputs.tag }})
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download all platform archives
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+          if-no-files-found: error
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum carbon-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.plan.outputs.tag }}
+          name: Carbon ${{ needs.plan.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          draft: ${{ inputs.draft }}
+          prerelease: ${{ needs.plan.outputs.is_prerelease == 'true' }}
+          generate_release_notes: true
+          files: dist/*
+
+      - name: Write release summary
+        run: |
+          {
+            echo "## Carbon ${{ needs.plan.outputs.tag }} (${{ inputs.publish_mode }})"
+            echo ""
+            echo "- **Target**: \`${{ inputs.target }}\`"
+            echo "- **Draft**: \`${{ inputs.draft }}\`"
+            echo "- **Pre-release**: \`${{ needs.plan.outputs.is_prerelease }}\`"
+            echo ""
+            echo '```text'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
