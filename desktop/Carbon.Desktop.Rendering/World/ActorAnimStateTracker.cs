@@ -26,13 +26,13 @@ internal sealed class ActorAnimStateTracker
     internal const float FallbackStrideHeights = 2.5f;
 
     /// <summary>Speed, as a multiple of the walk clip's own speed, above which a rig runs.</summary>
-    internal const float RunSpeedRatio = 1.3f;
+    internal const float RunStrideRatio = 1.3f;
 
-    // Speed share above RunSpeedRatio over which the procedural lean reaches full strength.
+    // Speed share above RunStrideRatio over which the procedural lean reaches full strength.
     private const float RunLeanRamp = 0.4f;
 
     // Exponential smoothing rate of the speed (per second); remote velocities are estimated and noisy.
-    private const float SpeedSmoothingRate = 12f;
+    private const float MotionSmoothingRate = 12f;
 
     private const string WalkClip = "walk";
     private const string RunClip = "run";
@@ -123,7 +123,7 @@ internal sealed class ActorAnimStateTracker
 
     /// <summary>
     /// Advances <paramref name="actorKey"/>'s stride phase by the distance it moved since its last sample and picks
-    /// <c>run</c> over <c>walk</c> when it moves faster than <see cref="RunSpeedRatio"/> times the walk clip's speed.
+    /// <c>run</c> over <c>walk</c> when it moves faster than <see cref="RunStrideRatio"/> times the walk clip's speed.
     /// </summary>
     /// <param name="actorKey">Network id (or a reserved key for the local player).</param>
     /// <param name="rig">Actor rig.</param>
@@ -151,10 +151,10 @@ internal sealed class ActorAnimStateTracker
         float dt = Math.Clamp(animTime - state.LocomotionTime, 0f, 0.1f);
         state.LocomotionTime = animTime;
         state.LastSeen = animTime;
-        state.SmoothedSpeed += (speed - state.SmoothedSpeed) * MathF.Min(1f, dt * SpeedSmoothingRate);
+        state.SmoothedSpeed += (speed - state.SmoothedSpeed) * MathF.Min(1f, dt * MotionSmoothingRate);
 
         float walkSpeed = StrideOf(walk, rig) / walk.Duration;
-        bool fast = state.SmoothedSpeed > walkSpeed * RunSpeedRatio;
+        bool fast = state.SmoothedSpeed > walkSpeed * RunStrideRatio;
         CompiledVectorAnimation clip = walk;
         string clipName = WalkClip;
         if (fast && rig.TryGetAnimation(RunClip, out CompiledVectorAnimation? run))
@@ -165,7 +165,7 @@ internal sealed class ActorAnimStateTracker
 
         state.Phase = AdvancePhase(state.Phase, state.SmoothedSpeed * dt, StrideOf(clip, rig));
         float lean = fast && clip == walk
-            ? Math.Clamp(((state.SmoothedSpeed / walkSpeed) - RunSpeedRatio) / RunLeanRamp, 0f, 1f)
+            ? Math.Clamp(((state.SmoothedSpeed / walkSpeed) - RunStrideRatio) / RunLeanRamp, 0f, 1f)
             : 0f;
         return new LocomotionSample(clipName, state.Phase * clip.Duration, lean);
     }

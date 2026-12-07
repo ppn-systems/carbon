@@ -220,9 +220,9 @@ public sealed class MinimapTests
         PointOfInterest village = FindVillage(generator);
         world.UpdateAroundPosition(new Vector2(village.TileX * TileSize, village.TileY * TileSize), chunkRadius: 3, evictionRadius: 400);
 
-        // A 5 x 5 stone room (walls round a floor) by the village well.
-        int roomX = village.TileX + 3;
-        int roomY = village.TileY + 3;
+        // A 5 x 5 stone room (walls round a floor) inside the village's chunk (so no tile sits on a chunk edge).
+        int roomX = (Chunk2D.ToChunkCoord(village.TileX) * Chunk2D.Size) + 12;
+        int roomY = (Chunk2D.ToChunkCoord(village.TileY) * Chunk2D.Size) + 12;
         for (int dy = 0; dy < 5; dy++)
         {
             for (int dx = 0; dx < 5; dx++)

@@ -454,7 +454,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 Vector2 hurtOffset = Vector2.Zero;
                 Vector2? hurtSquash = null;
                 float hurtAmplitude = remote.Kind == EntityKind.Monster && remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
-                float hurtWeight = remoteDead ? 0f : HurtLayerWeight(remote.HitFlashRemaining, remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidAttackAmplitude : hurtAmplitude);
+                float hurtWeight = remoteDead ? 0f : HurtLayerWeight(remote.HitFlashRemaining, remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidSwingAmplitude : hurtAmplitude);
                 if (remote.Kind == EntityKind.Monster && !remote.Attack.IsActive && remote.HitFlashRemaining > 0f)
                 {
                     // HitFlashRemaining counts down from the 0.16 s hit window set on the defender (MultiplayerSession.Packets.cs);

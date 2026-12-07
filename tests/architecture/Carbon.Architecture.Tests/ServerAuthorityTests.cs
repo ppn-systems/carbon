@@ -72,12 +72,10 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Rendering/Hud/Character/SkillBarWidget.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Rendering/VectorArt/Characters/ModularCharacterOverlays.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop/Capture/ArtShowcaseRunner.cs|WorldActorCatalog",
+        // Offline --showcase filmstrip generator (same category as ArtShowcaseRunner).
+        "desktop/Carbon.Desktop/Capture/AnimationStateFilmstrip.cs|WorldActorCatalog",
         // MOVED, not new: extracted from CharacterSelectScene.cs into HeroStagePreview.cs during Wave 1 SRP refactor.
         "desktop/Carbon.Desktop/Menu/Forms/HeroStagePreview.cs|StarterGameCatalog",
-
-        // NEW after the guard was written: added in #30 (creatures, owned by a parallel agent). Uses archetype id
-        // constants only, to pick an attack clip. Audit SA-1c: declare the clip in the monster .cvg.json instead.
-        "desktop/Carbon.Desktop.Rendering/VectorArt/Animation/MonsterAttackAnimator.cs|WorldActorCatalog",
 
         // MOVED, not new (ADR-020): the inventory tooltip's +N stat multiplier and effective max durability were computed
         // in InventoryModalWidget (allowlisted above) and now live in the cached tooltip builder. Same calls. Audit

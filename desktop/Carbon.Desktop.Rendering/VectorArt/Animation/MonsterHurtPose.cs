@@ -25,7 +25,7 @@ internal static class MonsterHurtPose
     public const float PeakSquash = 0.12f;
 
     /// <summary>Gets the hurt layer amplitude while a monster's attack phase runs (the strike keeps its timing).</summary>
-    public const float MidAttackAmplitude = 0.3f;
+    public const float MidSwingAmplitude = 0.3f;
 
     /// <summary>Optional rig clip whose first key is the peak hurt pose, used instead of <see cref="WriteProceduralPose"/>.</summary>
     public const string ClipName = "hurt";

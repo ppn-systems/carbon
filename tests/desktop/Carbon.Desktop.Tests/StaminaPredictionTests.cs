@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using Carbon.Configuration;
@@ -10,6 +11,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Definitions;
@@ -266,7 +268,7 @@ public sealed class StaminaPredictionTests : IDisposable
 
         public float Flash => _session.LocalPlayerStaminaFlash;
 
-        public List<string> Notifications => (List<string>)Field("_hudNotifications").GetValue(_session)!;
+        public List<string> Notifications => [.. ((List<HudNotice>)Field("_hudNotifications").GetValue(_session)!).Select(static n => n.Text)];
 
         public void ApplyConfig()
         {

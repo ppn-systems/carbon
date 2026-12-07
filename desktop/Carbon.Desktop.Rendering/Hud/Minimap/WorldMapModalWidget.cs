@@ -543,7 +543,7 @@ internal sealed class WorldMapModalWidget : IDisposable
                     new TextArg("x", itx),
                     new TextArg("y", ity),
                     new TextArg("biome", biomeText),
-                    new TextArg("zone", GameText.Get(s_zoneKeys[Math.Min(WorldProgression.GetZoneTier(world.WorldSeed, itx, ity), (byte)(s_zoneKeys.Length - 1))])))
+                    new TextArg("zone", GameText.Get(s_zoneKeys[Math.Min(world.GetZoneTier(itx, ity), (byte)(s_zoneKeys.Length - 1))])))
                 : GameText.Format(
                     "world_map.cursor_readout",
                     new TextArg("x", itx),

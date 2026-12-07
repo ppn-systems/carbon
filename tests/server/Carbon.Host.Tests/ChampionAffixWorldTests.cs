@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
@@ -10,6 +11,7 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures;
+using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using FluentAssertions;
 using NSubstitute;
@@ -69,9 +71,16 @@ public sealed class ChampionAffixWorldTests
             entropy: TestGameplayEntropy.Create(1UL),
             statusEffects: s_marking);
         _ = world.ApplyDebugOverrides(new WorldDebugOverrides { StartHour = 11f });
-        EntitySpawnSnapshot mob = FindMonster(world, sink);
+        EntitySpawnSnapshot mob = FindMonster(world, sink, creatures.Catalog);
 
-        CharacterRecord victim = Character("Victim") with { PositionX = mob.PositionX + 12f, PositionY = mob.PositionY };
+        CharacterRecord victim = Character("Victim") with
+        {
+            Level = 40,
+            CurrentHealth = 5_000f,
+            MaxHealth = 5_000f,
+            PositionX = mob.PositionX + 12f,
+            PositionY = mob.PositionY,
+        };
         EnterWorldOutcome entered = world.TryEnterWorld(900UL, victim);
         entered.Status.Should().Be(OpStatus.Ok);
 
@@ -88,8 +97,17 @@ public sealed class ChampionAffixWorldTests
         return saved!.StatusEffects.Contains("marked:", StringComparison.Ordinal);
     }
 
-    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink)
+    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, MonsterCatalog catalog)
     {
+        HashSet<ushort> affixeableArchetypes = [];
+        foreach (MonsterDefinition def in catalog.Definitions)
+        {
+            if (def.Attacks.All(static a => a.ProcEffectKey is null))
+            {
+                _ = affixeableArchetypes.Add(def.ArchetypeId);
+            }
+        }
+
         for (int probeX = 1; probeX <= 40; probeX++)
         {
             ulong probeConn = 700UL + (ulong)probeX;
@@ -100,7 +118,7 @@ public sealed class ChampionAffixWorldTests
             }).Status.Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             EntitySpawnSnapshot? mob = sink.Spawns
-                .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && x.Snapshot.Level > 1)
+                .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && x.Snapshot.Level > 1 && affixeableArchetypes.Contains(x.Snapshot.ArchetypeId))
                 .Select(x => (EntitySpawnSnapshot?)x.Snapshot)
                 .FirstOrDefault();
             if (mob is not null)

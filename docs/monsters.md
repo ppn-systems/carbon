@@ -136,6 +136,22 @@ Gear from prompt #13 also consumes them ([economy.md § 9](economy.md#9-gear-tie
 
 To add one later: define a new monster with `isElite: true` and its own archetype id, rig and loot table, then point the base monster's `eliteVariant` at it.
 
+### Round 4 biome monsters
+
+Nine regional monsters (archetypes 129–137) fill out mid-tier biomes and water zones (`spawning.json`, `loot.json`, `status_effects.json`).
+
+| Monster | Arch | Biomes / Waters | Signature / Notable Drops | Status Procs |
+| :--- | :-: | :--- | :--- | :--- |
+| `tide_reaver` | 129 | `BeachSand` | `reaver_shell`, `leather`, `raw_meat` | `bleeding` |
+| `sand_crawler_hatchling` | 130 | `BeachSand`, `DuneDesert` | `slime` table (`slime_gel`, `slime_core`) | `slowed` |
+| `plains_stalker_hound` | 131 | `LushPlains`, `Savanna` | `hound_fang`, `beast_pelt`, `raw_meat` | `bleeding` |
+| `gnoll_raider` | 132 | `Savanna` | `gnoll_hide`, `beast_pelt`, `raw_meat` | `bleeding` |
+| `gnoll_trapper` | 133 | `Savanna` | `gnoll_hide`, `beast_pelt`, `raw_meat` | `slowed` |
+| `dust_djinn` | 134 | `DuneDesert` | `djinn_ember`, `arcane_dust`, `ember_shard` | `blindness`, `burning` |
+| `sand_wyrm` | 135 | `DuneDesert`, `RedMesa` | `wyrm_scale`, `chitin_plate`, `raw_meat` | `poisoned` |
+| `tundra_yeti` | 136 | `FrozenTundra`, `AlpinePeaks` | `yeti_fur`, `beast_pelt`, `raw_meat` | `frostbite`, `stunned` |
+| `reef_siren` | 137 | `ShallowWater`, `DeepOcean` (Medium/Deep) | `siren_scale`, `ectoplasm`, `slime_gel` | `weakness`, `slowed` |
+
 ### Round 4 phased bosses
 
 All three use `landBossLairs` (the existing arena-clearing lair source, no worldgen change), the peer timers (activation 1280, respawn 54000, idle despawn 3600, grace 600) and a `boss: true` loot table with one epic trophy (two workbench recipes: a Greater Enchant Scroll or 3 Rough Gems).

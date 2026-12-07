@@ -90,10 +90,7 @@ internal static partial class LocalizationStore
             {
                 string code = item.GetProperty("code").GetString()!;
                 keys.Add($"item.{code}.name");
-                if (item.TryGetProperty("actionHint", out JsonElement hint) && hint.GetString() is { Length: > 0 })
-                {
-                    keys.Add($"item.{code}.hint");
-                }
+                keys.Add($"item.{code}.hint");
             }
         }
 

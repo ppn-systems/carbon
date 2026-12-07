@@ -732,6 +732,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     /// <inheritdoc/>
     public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => WorldActorCatalog.GetNpcSpec(archetypeId).Capabilities;
 
+    /// <inheritdoc/>
+    public byte GetZoneTier(int tileX, int tileY) => Carbon.Maps.Generators.WorldProgression.GetZoneTier(this.WorldSeed, tileX, tileY);
+
     /// <summary>
     /// Counts perishable stacks down locally between server updates (ADR-016). The server stays authoritative: it
     /// sends the spoiled replacement, and the local countdown never reaches zero (zero means not perishable).
