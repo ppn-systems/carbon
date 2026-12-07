@@ -8,6 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Net.NetworkInformation;
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -72,6 +73,11 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
 
         string hostBinary = ResolveHostBinary(_options.HostBinaryPath, AppContext.BaseDirectory)
             ?? throw new FileNotFoundException("Local server host binary could not be located.");
+
+        if (!OperatingSystem.IsWindows())
+        {
+            EnsureUnixExecutePermission(hostBinary);
+        }
 
         string workingDir = LocalHostLocator.ResolveWorkingDirectory(AppContext.BaseDirectory, hostBinary);
         _ = Directory.CreateDirectory(world.WorldDirectory);
@@ -269,6 +275,23 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     /// <summary>Allocates an ephemeral loopback <c>(tcpPort, udpPort)</c> pair where <c>udpPort = tcpPort + 1</c>.</summary>
     public static (ushort TcpPort, ushort UdpPort) AllocatePortPair() =>
         LoopbackPortAllocator.AllocatePortPair();
+
+    [UnsupportedOSPlatform("windows")]
+    private static void EnsureUnixExecutePermission(string path)
+    {
+        try
+        {
+            UnixFileMode mode = File.GetUnixFileMode(path);
+            if ((mode & UnixFileMode.UserExecute) == 0)
+            {
+                File.SetUnixFileMode(path, mode | UnixFileMode.UserExecute);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Fall through so Process.Start reports any real execution failure.
+        }
+    }
 
     private static async Task WaitForReadyAsync(
         Process process,
