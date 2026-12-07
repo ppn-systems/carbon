@@ -47,6 +47,13 @@ public static class Program
         HostRuntimeOptions options = ConfigurationManager.Instance
             .Get<HostRuntimeOptions>()
             .WithEnvironmentOverrides(Environment.GetEnvironmentVariable);
+        options.ApplyCommandLineArgs(args);
+
+        if (options.Singleplayer && (string.IsNullOrWhiteSpace(options.SingleplayerSecret) || options.SingleplayerSecret.Length < 16))
+        {
+            await Console.Error.WriteLineAsync("Singleplayer mode requires CARBON_SINGLEPLAYER_SECRET (at least 16 characters).").ConfigureAwait(false);
+            return 2;
+        }
 
         using ILoggerFactory loggerFactory = LoggerFactory.Create(b =>
             b.SetMinimumLevel(LogLevel.Information).AddConsole());
@@ -150,7 +157,10 @@ public static class Program
 
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest);
         ServerGameConfig.BindHotReload(config, world);
-        using AuthService authService = new(stores.Accounts, stores.Characters, hasher, time: null, () => world.DefaultWorld.ItemRules, () => world.DefaultWorld.Progression, stores.RememberTokens, () => world.DefaultWorld.Races)
+        SingleplayerAuthOptions singleplayerAuth = options.Singleplayer
+            ? new SingleplayerAuthOptions(true, options.SingleplayerSecret)
+            : SingleplayerAuthOptions.Disabled;
+        using AuthService authService = new(stores.Accounts, stores.Characters, hasher, time: null, () => world.DefaultWorld.ItemRules, () => world.DefaultWorld.Progression, stores.RememberTokens, () => world.DefaultWorld.Races, singleplayerAuth)
         {
             DebugKit = new DebugStarterKit
             {
@@ -189,6 +199,7 @@ public static class Program
         }
 
         using CancellationTokenSource cts = new();
+        using ParentProcessWatchdog parentWatchdog = new(options.ParentPid, watchStdinEof: options.Singleplayer, cts);
         Console.CancelKeyPress += (_, e) =>
         {
             e.Cancel = true;
@@ -203,10 +214,10 @@ public static class Program
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
         WorldTickHostedRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickHostedRunner>(), cts.Cancel);
 
+        ushort activeTcpPort = options.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
         if (logger.IsEnabled(LogLevel.Information))
         {
             string pubKeyHex = Convert.ToHexString(Nalix.Runtime.Handlers.HandshakeHandlers.ServerPublicKey.AsSpan());
-            ushort activeTcpPort = options.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
             NetworkWebSocketOptions wsOptions = ConfigurationManager.Instance.Get<NetworkWebSocketOptions>();
             ushort activeWsPort = !options.EnableWebSocket || options.WebSocketPort == 0
                 ? (ushort)0
@@ -222,6 +233,12 @@ public static class Program
                 activeWsPort,
                 activeWsPath,
                 pubKeyHex);
+        }
+
+        if (options.Singleplayer)
+        {
+            await Console.Out.WriteLineAsync($"CARBON_HOST_READY tcp={activeTcpPort} udp={options.UdpPort}").ConfigureAwait(false);
+            await Console.Out.FlushAsync().ConfigureAwait(false);
         }
 
         return await HostLifetime.RunAsync(app.RunAsync, tickRunner, cts).ConfigureAwait(false);

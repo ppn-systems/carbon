@@ -128,7 +128,7 @@ public sealed class WorldGameplayScene : GameScene
         _cameraRig = new CameraRig2D(_camera, _options.MacroView);
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
         _worldRenderer = new WorldSceneRenderer(context.Device, _options);
-        _hudState = new HudUiState();
+        _hudState = new HudUiState { IsSingleplayer = _flow.IsSingleplayer };
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
         // Screenshot runs stay deterministic: no first-session hints unless CARBON_UI_PREVIEW=onboarding:N asks for one.
         _hudRenderer.Onboarding.IsSuppressed = _options.AutoExit;
@@ -248,7 +248,11 @@ public sealed class WorldGameplayScene : GameScene
         _hotkeys!.RouteEscape(in input);
         _trade?.Sync(_frameCount);
         _furnace?.Sync(_frameCount);
-        _playerTrade?.Sync(_frameCount);
+        if (!_hudState.IsSingleplayer)
+        {
+            _playerTrade?.Sync(_frameCount);
+        }
+
         _repair?.Update((float)dt, _frameCount);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
@@ -320,7 +324,7 @@ public sealed class WorldGameplayScene : GameScene
         {
             _furnace?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
         }
-        else if (_hudState.PlayerTrade is not null)
+        else if (!_hudState.IsSingleplayer && _hudState.PlayerTrade is not null)
         {
             _playerTrade?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
         }
@@ -328,7 +332,7 @@ public sealed class WorldGameplayScene : GameScene
         {
             _modalRouter.HandleWorldMapModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
-        else if (!_hudState.Chat.IsTyping && !chatUsedClick && _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true)
+        else if (!_hudState.Chat.IsTyping && !chatUsedClick && (_hudState.IsSingleplayer || _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true))
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
         }
@@ -639,10 +643,14 @@ public sealed class WorldGameplayScene : GameScene
     {
         ChatPanelState chat = _hudState.Chat;
         _hudRenderer!.UpdateChat(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight);
-        _hudRenderer.UpdateSocial(_session.Social, _session.ActiveCharacterName, dt, input.MouseScreenPosition, windowWidth, windowHeight);
+        if (!_hudState.IsSingleplayer)
+        {
+            _hudRenderer.UpdateSocial(_session.Social, _session.ActiveCharacterName, dt, input.MouseScreenPosition, windowWidth, windowHeight);
+        }
+
         bool usedClick = input.LeftClickPressed &&
-            (_hudRenderer.Input.HandleSocialClick(_session.Social, input.MouseScreenPosition, windowWidth, windowHeight) ||
-             _hudRenderer.Input.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _session.Social, _session.PlayerTrade));
+            ((!_hudState.IsSingleplayer && _hudRenderer.Input.HandleSocialClick(_session.Social, input.MouseScreenPosition, windowWidth, windowHeight)) ||
+             _hudRenderer.Input.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer ? null : _session.PlayerTrade));
         if (chat.IsTyping)
         {
             if (input.ConfirmPressed)

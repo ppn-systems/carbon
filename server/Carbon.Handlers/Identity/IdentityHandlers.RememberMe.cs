@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
@@ -63,6 +64,13 @@ public sealed partial class IdentityHandlers
         IConnection connection = context.Connection;
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
+
+        if (this.IsBlockedBySingleplayerLoopback(connection))
+        {
+            await SendAuthResultAsync(sender, new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty), ct).ConfigureAwait(false);
+            return;
+        }
+
         ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         AuthOutcome outcome = await _authService
             .LoginWithRememberTokenAsync(token, protocolVersion, ct)

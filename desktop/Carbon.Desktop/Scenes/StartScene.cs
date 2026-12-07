@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
@@ -14,59 +15,55 @@ using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Input;
-using Nalix.Abstractions.Primitives;
 using Silk.NET.Input;
 
 namespace Carbon.Desktop.Scenes;
 
 /// <summary>
-/// First screen of the client (ADR-037). With a remembered account it greets the player by name and offers Continue,
-/// Log out and Server; without one it offers Login, Register and Server. Esc or Quit closes the game.
+/// Frameless spacious Title Screen (ADR-064): edge-to-edge living world backdrop with centered <c>CARBON REALMS</c>
+/// logo and floating wide buttons: Singleplayer, Multiplayer, Language globe icon -> <see cref="LanguageScene"/>,
+/// Options... -> <see cref="MenuSettingsScene"/>, and Quit Game.
 /// </summary>
 internal sealed class StartScene : MenuScene
 {
-    /// <summary><c>CARBON_UI_PREVIEW</c> value that shows the signed-in state with a sample account (screenshots only).</summary>
+    /// <summary>Kept for capture tooling compatibility.</summary>
     public const string SignedInPreview = "signed-in";
 
-    /// <summary>A non-zero stand-in token for the signed-in preview; no server ever issued it.</summary>
-    private static readonly Bytes32 s_previewToken = Bytes32.Parse(new string('1', Bytes32.Size * 2));
-
-    private readonly StartMenuModel _model;
+    private readonly StartMenuModel _model = new();
     private readonly Dictionary<StartMenuAction, MenuButton> _buttons = new()
     {
-        [StartMenuAction.Continue] = new(GameText.Get("login.continue"), MenuButtonStyle.SecondaryEmerald),
-        [StartMenuAction.LogOut] = new(GameText.Get("login.logout"), MenuButtonStyle.NeutralSlate),
-        [StartMenuAction.Login] = new(GameText.Get("login.login"), MenuButtonStyle.SecondaryEmerald),
-        [StartMenuAction.Register] = new(GameText.Get("login.register"), MenuButtonStyle.PrimaryGold),
-        [StartMenuAction.Server] = new(GameText.Get("login.server"), MenuButtonStyle.NeutralSlate),
+        [StartMenuAction.Singleplayer] = new(GameText.Get("menu.singleplayer"), MenuButtonStyle.SecondaryEmerald),
+        [StartMenuAction.Multiplayer] = new(GameText.Get("menu.multiplayer"), MenuButtonStyle.PrimaryGold),
+        [StartMenuAction.Language] = new(string.Empty, MenuButtonStyle.NeutralSlate),
+        [StartMenuAction.Options] = new(GameText.Get("menu.options"), MenuButtonStyle.NeutralSlate),
+        [StartMenuAction.Quit] = new(GameText.Get("login.quit"), MenuButtonStyle.DangerRed),
     };
 
-    private readonly MenuButton _quitButton = new(GameText.Get("login.quit"), MenuButtonStyle.DangerRed);
-
+    private readonly string _versionText;
     private Task<AuthOutcome>? _pendingSignIn;
     private Task? _pendingAutoEnter;
-    private Task? _pendingRevoke;
     private bool _autoStarted;
     private RectangleF _card;
 
     public StartScene(MenuFlow flow)
         : base(nameof(StartScene), flow, "start")
     {
-        IRememberedAccountStore accounts = string.Equals(flow.Options.UiPreview, SignedInPreview, StringComparison.Ordinal)
-            ? new PreviewAccountStore(new RememberedAccount(flow.Options.Username, flow.SelectedServer.Host, flow.SelectedServer.Port, s_previewToken, DateTimeOffset.MaxValue))
-            : flow.Accounts;
-        _model = new StartMenuModel(accounts);
+        string version = ResolveAppVersion();
+        _versionText = GameText.Format("menu.version", new TextArg("version", version));
     }
 
     /// <summary>Gets the button with keyboard focus (tests read this).</summary>
     internal StartMenuAction Focus => _model.Focus;
 
     /// <summary>Gets where <paramref name="action"/>'s button sits, in canvas units (tests click it).</summary>
-    internal RectangleF ButtonBounds(StartMenuAction action) =>
-        action == StartMenuAction.Quit ? _quitButton.Bounds : _buttons[action].Bounds;
+    internal RectangleF ButtonBounds(StartMenuAction action) => _buttons[action].Bounds;
+
+    /// <inheritdoc/>
+    protected override bool ShowCardWindow => false;
 
     /// <inheritdoc/>
     protected override string? FooterHint => null;
@@ -78,7 +75,7 @@ internal sealed class StartScene : MenuScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Enter(context);
-        this.AttachSounds(_quitButton);
+        this.RefreshButtonLabels();
         foreach (MenuButton button in _buttons.Values)
         {
             this.AttachSounds(button);
@@ -93,6 +90,15 @@ internal sealed class StartScene : MenuScene
         GameServer server = this.Flow.SelectedServer;
         switch (this.Flow.Options.CaptureScene)
         {
+            case "singleplayer":
+                ChangeTo(context, () => new SingleplayerWorldScene(this.Flow));
+                return;
+            case "language":
+                ChangeTo(context, () => new LanguageScene(this.Flow));
+                return;
+            case "options":
+                ChangeTo(context, () => new MenuSettingsScene(this.Flow));
+                return;
             case "login":
                 ChangeTo(context, () => new LoginScene(this.Flow));
                 return;
@@ -103,11 +109,9 @@ internal sealed class StartScene : MenuScene
                 ChangeTo(context, () => new ServerSelectScene(this.Flow));
                 return;
             case "characters":
-                // Screenshot review: register the configured account and stop at character select.
                 _pendingSignIn = this.Flow.Session.RegisterAsync(server.Host, server.Port, this.Flow.Options.Username, this.Flow.Options.Password);
                 return;
             case RosterCapture.SceneName:
-                // Screenshot review: register, create two sample heroes, and stop at the hero roster.
                 _pendingSignIn = RosterCapture.RegisterWithHeroesAsync(this.Flow.Session, server, this.Flow.Options);
                 return;
             default:
@@ -124,32 +128,30 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override RectangleF Layout(int width, int height)
     {
-        const float panelW = 460f;
-        const float buttonW = panelW - 112f;
-        const float buttonH = 46f;
-        const float buttonPitch = 58f;
-        const float topPad = 28f;
-        int buttonCount = _model.Actions.Count + 1;
-        float buttonsH = (buttonCount * buttonH) + ((buttonCount - 1) * (buttonPitch - buttonH));
-        float panelH = topPad + buttonsH + (this.StatusMessage.Length > 0 ? 64f : 28f);
-        float px = MathF.Floor((width - panelW) * 0.5f);
-        float py = PanelTop(height, panelH);
-        _card = new RectangleF(px, py, panelW, panelH);
+        const float buttonW = 440f;
+        const float primaryH = 46f;
+        const float utilityH = 44f;
+        const float gapY = 12f;
+        const float utilityGapY = 24f;
+        float bx = MathF.Floor((width - buttonW) * 0.5f);
+        float topY = MathF.Max(TitleTop(height) + 128f, MathF.Floor(height * 0.34f));
 
-        float bx = px + 56f;
-        float by = py + topPad;
-        foreach (MenuButton button in _buttons.Values)
-        {
-            button.Bounds = default;
-        }
+        float by = topY;
+        _buttons[StartMenuAction.Singleplayer].Bounds = new RectangleF(bx, by, buttonW, primaryH);
+        by += primaryH + gapY;
+        _buttons[StartMenuAction.Multiplayer].Bounds = new RectangleF(bx, by, buttonW, primaryH);
+        by += primaryH + utilityGapY;
 
-        foreach (StartMenuAction action in _model.Actions)
-        {
-            _buttons[action].Bounds = new RectangleF(bx, by, buttonW, buttonH);
-            by += buttonPitch;
-        }
+        const float gapX = 10f;
+        const float langW = 48f;
+        float halfUtilityW = MathF.Floor((buttonW - langW - (gapX * 2f)) * 0.5f);
+        _buttons[StartMenuAction.Language].Bounds = new RectangleF(bx, by, langW, utilityH);
+        _buttons[StartMenuAction.Options].Bounds = new RectangleF(bx + langW + gapX, by, halfUtilityW, utilityH);
+        float quitX = bx + langW + gapX + halfUtilityW + gapX;
+        _buttons[StartMenuAction.Quit].Bounds = new RectangleF(quitX, by, bx + buttonW - quitX, utilityH);
 
-        _quitButton.Bounds = new RectangleF(bx, by, buttonW, buttonH);
+        float totalH = by + utilityH - topY + (this.StatusMessage.Length > 0 ? 52f : 0f);
+        _card = new RectangleF(bx, topY, buttonW, totalH);
         return _card;
     }
 
@@ -175,11 +177,11 @@ internal sealed class StartScene : MenuScene
         bool busy = this.Busy;
 
         bool shift = kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight);
-        if (kb.IsKeyPressed(Key.Down) || (kb.IsKeyPressed(Key.Tab) && !shift))
+        if (kb.IsKeyPressed(Key.Down) || kb.IsKeyPressed(Key.Right) || (kb.IsKeyPressed(Key.Tab) && !shift))
         {
             _model.MoveFocus(reverse: false);
         }
-        else if (kb.IsKeyPressed(Key.Up) || (kb.IsKeyPressed(Key.Tab) && shift))
+        else if (kb.IsKeyPressed(Key.Up) || kb.IsKeyPressed(Key.Left) || (kb.IsKeyPressed(Key.Tab) && shift))
         {
             _model.MoveFocus(reverse: true);
         }
@@ -188,19 +190,12 @@ internal sealed class StartScene : MenuScene
         foreach (StartMenuAction action in _model.Actions)
         {
             MenuButton button = _buttons[action];
-            button.IsEnabled = !busy;
-            button.IsBusy = busy && action == StartMenuAction.Continue && _pendingSignIn is not null;
+            button.IsEnabled = !busy || action == StartMenuAction.Quit;
             button.IsFocused = _model.Focus == action;
             if (button.Update(mousePos, leftDown, leftPressed, dt))
             {
                 clicked = action;
             }
-        }
-
-        _quitButton.IsFocused = _model.Focus == StartMenuAction.Quit;
-        if (_quitButton.Update(mousePos, leftDown, leftPressed, dt))
-        {
-            clicked = StartMenuAction.Quit;
         }
 
         bool activate = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter) || kb.IsKeyPressed(Key.Space);
@@ -219,26 +214,17 @@ internal sealed class StartScene : MenuScene
     {
         switch (action)
         {
-            case StartMenuAction.Continue:
-                if (_model.Remembered is { } account)
-                {
-                    this.SetStatus(GameText.Format("login.status.continuing", new TextArg("name", account.Username)), isError: false);
-                    _pendingSignIn = this.Flow.Session.LoginWithTokenAsync(account.ServerHost, account.ServerPort, account.Token);
-                }
-
+            case StartMenuAction.Singleplayer:
+                ChangeTo(context, () => new SingleplayerWorldScene(this.Flow));
                 break;
-            case StartMenuAction.LogOut:
-                _pendingRevoke = this.Flow.ForgetAsync(_model.LogOut());
-                this.SetStatus(GameText.Get("login.status.logged_out"), isError: false);
-                break;
-            case StartMenuAction.Login:
-                ChangeTo(context, () => new LoginScene(this.Flow));
-                break;
-            case StartMenuAction.Register:
-                ChangeTo(context, () => new RegisterScene(this.Flow));
-                break;
-            case StartMenuAction.Server:
+            case StartMenuAction.Multiplayer:
                 ChangeTo(context, () => new ServerSelectScene(this.Flow));
+                break;
+            case StartMenuAction.Language:
+                ChangeTo(context, () => new LanguageScene(this.Flow));
+                break;
+            case StartMenuAction.Options:
+                ChangeTo(context, () => new MenuSettingsScene(this.Flow));
                 break;
             case StartMenuAction.Quit:
                 context.Window.Close();
@@ -255,8 +241,6 @@ internal sealed class StartScene : MenuScene
         {
             _buttons[action].DrawSkin(spriteBatch, skin);
         }
-
-        _quitButton.DrawSkin(spriteBatch, skin);
     }
 
     /// <inheritdoc/>
@@ -267,7 +251,12 @@ internal sealed class StartScene : MenuScene
             _buttons[action].DrawOverlay(geometry);
         }
 
-        _quitButton.DrawOverlay(geometry);
+        RectangleF langRect = _buttons[StartMenuAction.Language].Bounds;
+        Vector2 globeCenter = new(langRect.X + (langRect.Width * 0.5f), langRect.Y + (langRect.Height * 0.5f));
+        ColorRgba iconColor = _buttons[StartMenuAction.Language].IsHovered || _buttons[StartMenuAction.Language].IsFocused
+            ? UiPalette.TextWarm
+            : UiPalette.TextPrimary;
+        MenuIcons.DrawField(geometry, MenuFieldIcon.Globe, globeCenter, iconColor);
     }
 
     /// <inheritdoc/>
@@ -275,20 +264,36 @@ internal sealed class StartScene : MenuScene
     {
         foreach (StartMenuAction action in _model.Actions)
         {
-            _buttons[action].DrawText(spriteBatch, font);
+            if (action != StartMenuAction.Language)
+            {
+                _buttons[action].DrawText(spriteBatch, font);
+            }
         }
-
-        _quitButton.DrawText(spriteBatch, font);
     }
 
-    /// <summary>Finishes sign-in or auto-enter work; returns whether the scene changed.</summary>
+    /// <inheritdoc/>
+    protected override void DrawBackdropText(SpriteBatch spriteBatch, BitmapFont font, int canvasWidth, int canvasHeight)
+    {
+        ColorRgba black = UiPalette.TextOutline;
+        float y = canvasHeight - 26f;
+        spriteBatch.DrawOutlinedString(font, _versionText, new Vector2(16f, y), UiPalette.TextPrimary, black, 1, 1f);
+
+        string copyright = GameText.Get("menu.copyright");
+        TextMeasureOutcome measure = font.MeasureString(copyright, TextLayoutOptions.Default, 1f);
+        spriteBatch.DrawOutlinedString(font, copyright, new Vector2(MathF.Floor(canvasWidth - measure.Width - 16f), y), UiPalette.TextPrimary, black, 1, 1f);
+    }
+
+    private void RefreshButtonLabels()
+    {
+        _buttons[StartMenuAction.Singleplayer].Text = GameText.Get("menu.singleplayer");
+        _buttons[StartMenuAction.Multiplayer].Text = GameText.Get("menu.multiplayer");
+        _buttons[StartMenuAction.Language].Text = string.Empty;
+        _buttons[StartMenuAction.Options].Text = GameText.Get("menu.options");
+        _buttons[StartMenuAction.Quit].Text = GameText.Get("login.quit");
+    }
+
     private bool CompletePending(SceneContext context)
     {
-        if (_pendingRevoke is { IsCompleted: true })
-        {
-            _pendingRevoke = null;
-        }
-
         if (_pendingAutoEnter is { IsCompleted: true } autoEnter)
         {
             _pendingAutoEnter = null;
@@ -318,16 +323,7 @@ internal sealed class StartScene : MenuScene
                     return true;
                 }
 
-                if (_model.Remembered is not null && result.CredentialsRejected)
-                {
-                    // The server no longer accepts the token (expired or revoked elsewhere): forget it locally.
-                    _ = _model.LogOut();
-                    this.SetStatus(GameText.Get("login.status.remembered_expired"), isError: true);
-                }
-                else
-                {
-                    this.SetStatus(result.Message, isError: true);
-                }
+                this.SetStatus(result.Message, isError: true);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
@@ -339,15 +335,9 @@ internal sealed class StartScene : MenuScene
         return false;
     }
 
-    /// <summary>A read-only remembered account for the signed-in screenshot; nothing touches disk.</summary>
-    private sealed class PreviewAccountStore(RememberedAccount account) : IRememberedAccountStore
+    private static string ResolveAppVersion()
     {
-        private RememberedAccount? _account = account;
-
-        public RememberedAccount? Load() => _account;
-
-        public void Save(RememberedAccount account) => _account = account;
-
-        public void Clear() => _account = null;
+        Version? version = Assembly.GetExecutingAssembly().GetName().Version;
+        return version is null ? "0.4.0" : $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
     }
 }

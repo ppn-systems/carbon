@@ -122,7 +122,7 @@ internal sealed class RegisterScene : MenuScene
 
         if (kb.IsKeyPressed(Key.Escape) && !busy)
         {
-            ChangeTo(context, () => new StartScene(this.Flow));
+            ChangeTo(context, () => new LoginScene(this.Flow));
             return;
         }
 
@@ -167,7 +167,7 @@ internal sealed class RegisterScene : MenuScene
         _backButton.IsEnabled = !busy;
         if (_backButton.Update(mousePos, leftDown, leftPressed, dt))
         {
-            ChangeTo(context, () => new StartScene(this.Flow));
+            ChangeTo(context, () => new LoginScene(this.Flow));
             return;
         }
 

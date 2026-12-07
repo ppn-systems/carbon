@@ -4,11 +4,14 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Capture;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Desktop.Rendering.Audio;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Scenes;
@@ -44,20 +47,22 @@ public static class Program
         ObjectPoolManager.Configure(packetPool);
         PacketRegistry.Configure(ObjectPoolManager.Shared);
         MultiplayerSession session = new(options);
+        LocalWorldHost localHost = new(options);
 
         try
         {
-            RunWindowLoop(session, options);
+            RunWindowLoop(session, localHost, options);
             return 0;
         }
         finally
         {
+            await localHost.DisposeAsync().ConfigureAwait(false);
             await session.DisposeAsync().ConfigureAwait(false);
             PacketRegistry.Configure(null);
         }
     }
 
-    private static void RunWindowLoop(IWorldSession session, DesktopOptions options)
+    private static void RunWindowLoop(IWorldSession session, ILocalWorldHost localHost, DesktopOptions options)
     {
         WindowSettings settings = new()
         {
@@ -82,9 +87,22 @@ public static class Program
                 spriteBatch = new SpriteBatch(w.Device);
                 sceneDirector = new SceneDirector(w, camera);
                 audio = GameAudio.Create(Path.Combine(AppContext.BaseDirectory, "resources", "audio"), UiSettings.LoadOrDefault());
-                MenuFlow flow = MenuFlow.Create(session, options, camera);
-                flow.Audio = audio;
-                sceneDirector.ChangeScene(new StartScene(flow));
+                MenuFlow flow = new(
+                    session,
+                    options,
+                    camera,
+                    new FileRememberedAccountStore(options.AccountFile),
+                    ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile)),
+                    readUiScaleChoice: static () => UiSettings.LoadOrDefault().UiScaleChoice,
+                    worlds: new FileLocalWorldStore(options.WorldsDirectory),
+                    localHost: localHost)
+                {
+                    Audio = audio,
+                };
+                sceneDirector.ChangeScene(
+                    options.AutoLogin || !string.IsNullOrWhiteSpace(options.CaptureScene)
+                        ? new StartScene(flow)
+                        : new BootSplashScene(flow));
 
                 Console.WriteLine("=== CARBON ONLINE DESKTOP CLIENT ===");
                 Console.WriteLine($"Target Server: {options.ServerHost}:{options.ServerTcpPort} (TCP + Authenticated UDP)");

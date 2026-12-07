@@ -196,7 +196,7 @@ public sealed class HudInput
     public bool HandleSocialClick(ISocialSession social, Vector2 mouseWindowPos, int windowWidth, int windowHeight)
     {
         ArgumentNullException.ThrowIfNull(social);
-        if (!_state.IsVisible || _state.HasActiveModal)
+        if (_state.IsSingleplayer || !_state.IsVisible || _state.HasActiveModal)
         {
             return false;
         }
@@ -208,7 +208,7 @@ public sealed class HudInput
     /// <summary>Scrolls the Social panel's list when the wheel turns over it (ADR-060).</summary>
     public bool HandleSocialScroll(int slotDelta, Vector2 mouseWindowPos, int windowWidth, int windowHeight)
     {
-        if (!_state.IsVisible || _state.HasActiveModal)
+        if (_state.IsSingleplayer || !_state.IsVisible || _state.HasActiveModal)
         {
             return false;
         }

@@ -1,0 +1,303 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Carbon.Desktop.Abstractions.Configuration;
+
+namespace Carbon.Desktop.Abstractions.Singleplayer;
+
+/// <summary>
+/// Stores each singleplayer world in <c>&lt;root&gt;/&lt;slug&gt;/world.ini</c> alongside its SQLite <c>world.db</c> (ADR-064).
+/// Uses INI serialization for Native-AOT safety without reflection.
+/// </summary>
+public sealed class FileLocalWorldStore : ILocalWorldStore
+{
+    private const string MetadataFileName = "world.ini";
+    private const string DatabaseFileName = "world.db";
+    private const int CurrentGeneratorVersion = 1;
+
+    private static readonly UTF8Encoding s_utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
+    private readonly string _rootDirectory;
+    private readonly TimeProvider _time;
+
+    /// <summary>Initializes a new instance of the <see cref="FileLocalWorldStore"/> class.</summary>
+    /// <param name="rootDirectory">Root worlds directory (see <see cref="DesktopOptions.WorldsDirectory"/>).</param>
+    /// <param name="time">Optional clock (defaults to <see cref="TimeProvider.System"/>).</param>
+    public FileLocalWorldStore(string rootDirectory, TimeProvider? time = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rootDirectory);
+        _rootDirectory = Path.GetFullPath(rootDirectory);
+        _time = time ?? TimeProvider.System;
+    }
+
+    /// <summary>Gets the root worlds directory path.</summary>
+    public string RootDirectory => _rootDirectory;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<LocalWorldEntry> List()
+    {
+        if (!Directory.Exists(_rootDirectory))
+        {
+            return [];
+        }
+
+        List<LocalWorldEntry> worlds = [];
+        foreach (string dir in Directory.EnumerateDirectories(_rootDirectory))
+        {
+            string id = Path.GetFileName(dir);
+            if (!IsSafeFolderName(id))
+            {
+                continue;
+            }
+
+            string iniPath = Path.Combine(dir, MetadataFileName);
+            if (!File.Exists(iniPath))
+            {
+                continue;
+            }
+
+            if (TryReadEntry(id, dir, iniPath, out LocalWorldEntry? entry) && entry is not null)
+            {
+                worlds.Add(entry);
+            }
+        }
+
+        worlds.Sort(static (a, b) =>
+        {
+            int byPlayed = b.LastPlayedUtc.CompareTo(a.LastPlayedUtc);
+            return byPlayed != 0 ? byPlayed : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+        });
+        return worlds;
+    }
+
+    /// <inheritdoc/>
+    public LocalWorldEntry Create(string name, ulong seed)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        string trimmedName = name.Trim();
+        if (trimmedName.Length > 48)
+        {
+            trimmedName = trimmedName[..48];
+        }
+
+        _ = Directory.CreateDirectory(_rootDirectory);
+        string id = this.AllocateUniqueSlug(trimmedName);
+        string worldDir = Path.Combine(_rootDirectory, id);
+        _ = Directory.CreateDirectory(worldDir);
+
+        DateTimeOffset now = _time.GetUtcNow();
+        LocalWorldEntry entry = new(
+            id,
+            trimmedName,
+            seed,
+            now,
+            now,
+            worldDir,
+            Path.Combine(worldDir, DatabaseFileName),
+            CurrentGeneratorVersion);
+
+        WriteMetadata(Path.Combine(worldDir, MetadataFileName), entry);
+        return entry;
+    }
+
+    /// <inheritdoc/>
+    public LocalWorldEntry TouchLastPlayed(string id)
+    {
+        string worldDir = this.ResolveSafeWorldDirectory(id);
+        string iniPath = Path.Combine(worldDir, MetadataFileName);
+        if (!File.Exists(iniPath) || !TryReadEntry(id, worldDir, iniPath, out LocalWorldEntry? existing) || existing is null)
+        {
+            throw new DirectoryNotFoundException($"Local world '{id}' metadata was not found.");
+        }
+
+        LocalWorldEntry updated = existing with { LastPlayedUtc = _time.GetUtcNow() };
+        WriteMetadata(iniPath, updated);
+        return updated;
+    }
+
+    /// <inheritdoc/>
+    public LocalWorldEntry Rename(string id, string newName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newName);
+        string trimmedName = newName.Trim();
+        if (trimmedName.Length > 48)
+        {
+            trimmedName = trimmedName[..48];
+        }
+
+        string worldDir = this.ResolveSafeWorldDirectory(id);
+        string iniPath = Path.Combine(worldDir, MetadataFileName);
+        if (!File.Exists(iniPath) || !TryReadEntry(id, worldDir, iniPath, out LocalWorldEntry? existing) || existing is null)
+        {
+            throw new DirectoryNotFoundException($"Local world '{id}' metadata was not found.");
+        }
+
+        LocalWorldEntry updated = existing with { Name = trimmedName };
+        WriteMetadata(iniPath, updated);
+        return updated;
+    }
+
+    /// <inheritdoc/>
+    public bool Delete(string id)
+    {
+        if (!IsSafeFolderName(id))
+        {
+            return false;
+        }
+
+        string worldDir = this.ResolveSafeWorldDirectory(id);
+        if (!Directory.Exists(worldDir))
+        {
+            return false;
+        }
+
+        Directory.Delete(worldDir, recursive: true);
+        return true;
+    }
+
+    private string ResolveSafeWorldDirectory(string id)
+    {
+        if (!IsSafeFolderName(id))
+        {
+            throw new ArgumentException("Invalid world identifier.", nameof(id));
+        }
+
+        string candidate = Path.GetFullPath(Path.Combine(_rootDirectory, id));
+        string rootWithSep = _rootDirectory.EndsWith(Path.DirectorySeparatorChar)
+            ? _rootDirectory
+            : _rootDirectory + Path.DirectorySeparatorChar;
+        if (!candidate.StartsWith(rootWithSep, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException("World identifier resolves outside worlds root.", nameof(id));
+        }
+
+        return candidate;
+    }
+
+    private string AllocateUniqueSlug(string name)
+    {
+        StringBuilder sb = new(name.Length);
+        bool lastDash = false;
+        for (int i = 0; i < name.Length; i++)
+        {
+            char c = char.ToLowerInvariant(name[i]);
+            if (c is (>= 'a' and <= 'z') or (>= '0' and <= '9'))
+            {
+                _ = sb.Append(c);
+                lastDash = false;
+            }
+            else if (!lastDash && sb.Length > 0)
+            {
+                _ = sb.Append('-');
+                lastDash = true;
+            }
+        }
+
+        string baseSlug = sb.ToString().Trim('-');
+        if (baseSlug.Length == 0)
+        {
+            baseSlug = "world";
+        }
+
+        if (baseSlug.Length > 32)
+        {
+            baseSlug = baseSlug[..32].TrimEnd('-');
+            if (baseSlug.Length == 0)
+            {
+                baseSlug = "world";
+            }
+        }
+
+        string candidate = baseSlug;
+        int suffix = 2;
+        while (Directory.Exists(Path.Combine(_rootDirectory, candidate)))
+        {
+            candidate = $"{baseSlug}-{suffix.ToString(CultureInfo.InvariantCulture)}";
+            suffix++;
+        }
+
+        return candidate;
+    }
+
+    private static bool TryReadEntry(string id, string worldDir, string iniPath, out LocalWorldEntry? entry)
+    {
+        entry = null;
+        try
+        {
+            IniDocument doc = IniDocument.Load(iniPath);
+            if (!doc.TryGetValue("world.name", out string name) || string.IsNullOrWhiteSpace(name) ||
+                !doc.TryGetValue("world.seed", out string seedText) ||
+                !ulong.TryParse(seedText, NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong seed) ||
+                !doc.TryGetValue("world.created_utc", out string createdText) ||
+                !long.TryParse(createdText, NumberStyles.Integer, CultureInfo.InvariantCulture, out long createdUnix) ||
+                !doc.TryGetValue("world.last_played_utc", out string playedText) ||
+                !long.TryParse(playedText, NumberStyles.Integer, CultureInfo.InvariantCulture, out long playedUnix))
+            {
+                return false;
+            }
+
+            int genVersion = doc.TryGetValue("world.generator_version", out string verText) &&
+                int.TryParse(verText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedVer) &&
+                parsedVer > 0
+                ? parsedVer
+                : CurrentGeneratorVersion;
+
+            entry = new LocalWorldEntry(
+                id,
+                name,
+                seed,
+                DateTimeOffset.FromUnixTimeSeconds(createdUnix),
+                DateTimeOffset.FromUnixTimeSeconds(playedUnix),
+                worldDir,
+                Path.Combine(worldDir, DatabaseFileName),
+                genVersion);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException or ArgumentOutOfRangeException)
+        {
+            Console.Error.WriteLine($"[Worlds] Ignoring unreadable world '{id}': {ex.Message}");
+            return false;
+        }
+    }
+
+    private static void WriteMetadata(string iniPath, LocalWorldEntry entry)
+    {
+        string text = string.Join(
+            '\n',
+            "; Carbon singleplayer world metadata (ADR-064)",
+            "[world]",
+            $"name = {IniDocument.Escape(entry.Name)}",
+            $"seed = {entry.Seed.ToString(CultureInfo.InvariantCulture)}",
+            $"created_utc = {entry.CreatedUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}",
+            $"last_played_utc = {entry.LastPlayedUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}",
+            $"generator_version = {entry.GeneratorVersion.ToString(CultureInfo.InvariantCulture)}",
+            string.Empty);
+
+        string temp = iniPath + ".tmp";
+        File.WriteAllText(temp, text, s_utf8NoBom);
+        File.Move(temp, iniPath, overwrite: true);
+    }
+
+    private static bool IsSafeFolderName(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id) || id is "." or "..")
+        {
+            return false;
+        }
+
+        for (int i = 0; i < id.Length; i++)
+        {
+            char c = id[i];
+            if ((c is '/' or '\\') || (Path.GetInvalidFileNameChars() is char[] invalid && Array.IndexOf(invalid, c) >= 0))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}

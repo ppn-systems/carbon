@@ -39,6 +39,9 @@ public sealed class UiScaleState : IDisposable
     /// <summary>Gets the shared font cache, or <see langword="null"/> before the first screen supplies one.</summary>
     public ScaledFontCache? Fonts => _fonts;
 
+    /// <summary>Gets whether an active font cache was disposed by a live locale change and must be reloaded on next update.</summary>
+    public bool NeedsFontReload { get; private set; }
+
     /// <summary>Gets the UI font for the current <see cref="Scale"/>, baking it only when the scale changed; <see langword="null"/> without fonts.</summary>
     public BitmapFont? Font => _fonts?.Get(this.Scale);
 
@@ -56,7 +59,20 @@ public sealed class UiScaleState : IDisposable
     public void EnsureFonts(Func<ScaledFontCache> create)
     {
         ArgumentNullException.ThrowIfNull(create);
-        _fonts ??= create();
+        if (_fonts is null)
+        {
+            _fonts = create();
+            this.NeedsFontReload = false;
+        }
+    }
+
+    /// <summary>Disposes the cached font atlases so the next screen/frame reloads glyphs for a newly chosen locale.</summary>
+    public void ResetFonts()
+    {
+        bool hadFonts = _fonts is not null;
+        _fonts?.Dispose();
+        _fonts = null;
+        this.NeedsFontReload = hadFonts;
     }
 
     /// <summary>Resolves the scale and canvas for a <paramref name="windowWidth"/> × <paramref name="windowHeight"/> window.</summary>

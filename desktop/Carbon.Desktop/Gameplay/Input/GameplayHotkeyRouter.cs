@@ -195,7 +195,7 @@ internal sealed class GameplayHotkeyRouter
             _state.BuildPalette.Toggle();
         }
 
-        if (input.ToggleSocialPressed && !_state.HasActiveModal)
+        if (!_state.IsSingleplayer && input.ToggleSocialPressed && !_state.HasActiveModal)
         {
             _state.Social.Toggle();
         }

@@ -139,17 +139,17 @@ public sealed class UiScaleTests : IDisposable
         start.Enter(_context);
         start.Update(_context, 0.016);
         start.UiScale.Should().Be(1.5f);
-        RectangleF register = start.ButtonBounds(StartMenuAction.Register);
-        Vector2 registerCentre = new(register.X + (register.Width * 0.5f), register.Y + (register.Height * 0.5f));
+        RectangleF multiplayer = start.ButtonBounds(StartMenuAction.Multiplayer);
+        Vector2 multiplayerCentre = new(multiplayer.X + (multiplayer.Width * 0.5f), multiplayer.Y + (multiplayer.Height * 0.5f));
 
-        // Where the Register button would be without the scale lies over nothing (or another control) on screen.
-        this.Click(registerCentre);
+        // Where the Multiplayer button would be without the scale lies over nothing (or another control) on screen.
+        this.Click(multiplayerCentre);
         start.Update(_context, 0.016);
-        _changes.Should().NotContain(scene => scene is RegisterScene, "window pixels are not canvas units");
+        _changes.Should().NotContain(scene => scene is ServerSelectScene, "window pixels are not canvas units");
 
-        this.Click(registerCentre * 1.5f);
+        this.Click(multiplayerCentre * 1.5f);
         start.Update(_context, 0.016);
-        _changes.Should().ContainSingle(scene => scene is RegisterScene, "the click lands on Register as drawn at 1.5x");
+        _changes.Should().ContainSingle(scene => scene is ServerSelectScene, "the click lands on Multiplayer as drawn at 1.5x");
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public sealed class UiScaleTests : IDisposable
     public static TheoryData<string, int, int, float> Screens()
     {
         TheoryData<string, int, int, float> data = [];
-        foreach (string screen in new[] { "start", "login", "register", "server", "characters" })
+        foreach (string screen in new[] { "start", "singleplayer", "language", "options", "login", "register", "server", "characters" })
         {
             data.Add(screen, 1280, 720, 1f);
             data.Add(screen, 1920, 1080, 1.5f);
@@ -190,6 +190,9 @@ public sealed class UiScaleTests : IDisposable
         {
             "characters" => this.Settle(new CharacterSelectScene(flow), s => (s.UiScale, s.PanelBounds)),
             "start" => this.Settle(new StartScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "singleplayer" => this.Settle(new SingleplayerWorldScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "language" => this.Settle(new LanguageScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "options" => this.Settle(new MenuSettingsScene(flow), s => (s.UiScale, s.PanelBounds)),
             "login" => this.Settle(new LoginScene(flow), s => (s.UiScale, s.PanelBounds)),
             "register" => this.Settle(new RegisterScene(flow), s => (s.UiScale, s.PanelBounds)),
             _ => this.Settle(new ServerSelectScene(flow), s => (s.UiScale, s.PanelBounds)),

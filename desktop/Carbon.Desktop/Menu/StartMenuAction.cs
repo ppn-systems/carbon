@@ -1,26 +1,22 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-
 namespace Carbon.Desktop.Menu;
 
-/// <summary>A button on the start screen.</summary>
+/// <summary>An action on the title screen (ADR-064).</summary>
 internal enum StartMenuAction
 {
-    /// <summary>Sign in with the remembered account and go to character select.</summary>
-    Continue,
+    /// <summary>Open the offline Singleplayer World Browser.</summary>
+    Singleplayer,
 
-    /// <summary>Forget the remembered account.</summary>
-    LogOut,
+    /// <summary>Open the Multiplayer Server Browser.</summary>
+    Multiplayer,
 
-    /// <summary>Open the login screen.</summary>
-    Login,
+    /// <summary>Cycle client display language on the title screen.</summary>
+    Language,
 
-    /// <summary>Open the register screen.</summary>
-    Register,
+    /// <summary>Open Options, Audio and Controls.</summary>
+    Options,
 
-    /// <summary>Open the server screen.</summary>
-    Server,
-
-    /// <summary>Close the game (the small button under the others).</summary>
+    /// <summary>Close the game.</summary>
     Quit,
 }

@@ -47,6 +47,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets whether the HUD overlay is visible.</summary>
     public bool IsVisible { get; set; } = true;
 
+    /// <summary>Gets or sets whether the active game session runs in offline singleplayer mode (ADR-064), hiding MMO Social &amp; Player Trade UI.</summary>
+    public bool IsSingleplayer { get; set; }
+
     /// <summary>Gets or sets whether the unified tabbed player window (Inventory/Character/Crafting/Skills) is open.</summary>
     public bool ShowPlayerModal
     {

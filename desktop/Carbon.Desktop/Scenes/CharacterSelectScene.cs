@@ -69,6 +69,7 @@ public sealed class CharacterSelectScene : GameScene
     private float _backspaceHoldTime;
     private float _backspaceRepeatTime;
     private readonly MenuSceneCapture _capture;
+    private readonly bool _startedInSingleplayer;
     private readonly CachedText _headerText = new();
     private readonly CachedText _dossierText = new();
     private readonly CachedText[] _rosterRowText = [new(), new(), new(), new()];
@@ -81,6 +82,7 @@ public sealed class CharacterSelectScene : GameScene
     {
         _flow = flow ?? throw new ArgumentNullException(nameof(flow));
         _session = flow.Session;
+        _startedInSingleplayer = flow.IsSingleplayer;
         _requests = new CharacterRosterRequests(_session, flow.ReturnToTitleAsync, _roster);
         DesktopOptions options = flow.Options;
         _capture = new MenuSceneCapture(options, string.Equals(options.CaptureScene, RosterCapture.SceneName, StringComparison.Ordinal) ? RosterCapture.SceneName : "characters");
@@ -555,10 +557,10 @@ public sealed class CharacterSelectScene : GameScene
         RosterPollOutcome result = _requests.Poll();
         if (result.Outcome == RosterRequestOutcome.SignedOut)
         {
-            StartScene? next = null;
+            GameScene? next = null;
             try
             {
-                next = new StartScene(_flow);
+                next = _startedInSingleplayer ? new SingleplayerWorldScene(_flow) : new StartScene(_flow);
                 context.Scenes.ChangeScene(next, transitionDuration: 0.15f);
                 next = null;
             }

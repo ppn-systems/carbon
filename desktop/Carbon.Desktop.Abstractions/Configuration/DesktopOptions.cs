@@ -225,6 +225,22 @@ public sealed class DesktopOptions
     public string ConfigCacheDirectory { get; init; } = DefaultConfigCacheDirectory();
 
     /// <summary>
+    /// Gets or sets the root directory where local offline singleplayer worlds are stored (<c>CARBON_WORLDS_DIR</c>, ADR-064).
+    /// </summary>
+    public string WorldsDirectory { get; init; } = DefaultWorldsDirectory();
+
+    /// <summary>
+    /// Gets or sets the user-managed multiplayer server list file (<c>CARBON_USER_SERVERS_FILE</c>, ADR-064).
+    /// </summary>
+    public string UserServersFile { get; init; } = DefaultUserServersFile();
+
+    /// <summary>
+    /// Gets or sets an explicit path to the local <c>Carbon.Host</c> executable for singleplayer (<c>CARBON_HOST_BINARY</c>, ADR-064).
+    /// When <see langword="null"/>, <c>LocalWorldHost</c> searches next to the client executable and workspace build artifacts.
+    /// </summary>
+    public string? HostBinaryPath { get; init; }
+
+    /// <summary>
     /// Parses desktop client options from standard <c>CARBON_*</c> environment variables.
     /// </summary>
     /// <param name="readEnv">Optional environment reader (defaults to <see cref="Environment.GetEnvironmentVariable(string)"/>).</param>
@@ -363,6 +379,9 @@ public sealed class DesktopOptions
             ConfigCacheDirectory = configCache,
             AccountFile = get("CARBON_ACCOUNT_FILE") is { Length: > 0 } accountFile ? accountFile.Trim() : DefaultAccountFile(),
             CustomServerEntry = string.Equals(get("CARBON_DEV_SERVERS"), "1", StringComparison.Ordinal),
+            WorldsDirectory = get("CARBON_WORLDS_DIR") is { Length: > 0 } worldsDir ? worldsDir.Trim() : DefaultWorldsDirectory(),
+            UserServersFile = get("CARBON_USER_SERVERS_FILE") is { Length: > 0 } userServers ? userServers.Trim() : DefaultUserServersFile(),
+            HostBinaryPath = get("CARBON_HOST_BINARY") is { Length: > 0 } hostBinary ? hostBinary.Trim() : null,
         };
     }
 
@@ -371,6 +390,12 @@ public sealed class DesktopOptions
 
     private static string DefaultConfigCacheDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "config-cache");
+
+    private static string DefaultWorldsDirectory() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "worlds");
+
+    private static string DefaultUserServersFile() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "user_servers.ini");
 
     /// <summary>Parses a <c>WxH</c> size between 320 × 200 and 7680 × 4320, or returns <see langword="null"/>.</summary>
     private static (int Width, int Height)? ParseSize(string? value) =>

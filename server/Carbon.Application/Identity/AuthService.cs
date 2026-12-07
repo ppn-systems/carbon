@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
@@ -33,6 +35,7 @@ public sealed class AuthService : IAuthService, IDisposable
     private readonly RememberTokenIssuer _rememberTokens;
     private readonly CharacterCreator _creator;
     private readonly Lazy<(Bytes32 Hash, byte[] Salt)> _dummyCredentials;
+    private readonly SingleplayerAuthOptions _singleplayer;
 
     /// <summary>
     /// Bounds concurrent password hashing so a flood of logins cannot occupy every core; the hashing itself runs on
@@ -63,6 +66,7 @@ public sealed class AuthService : IAuthService, IDisposable
     /// tests and forgets every token on restart.
     /// </param>
     /// <param name="races">Returns the world's current race catalog; defaults to the shipped <c>races.json</c> (ADR-042).</param>
+    /// <param name="singleplayer">Optional singleplayer host authentication isolation settings (ADR-064).</param>
     public AuthService(
         IAccountStore accounts,
         ICharacterStore characters,
@@ -71,12 +75,14 @@ public sealed class AuthService : IAuthService, IDisposable
         Func<ItemRules>? itemRules = null,
         Func<ProgressionConfig>? progression = null,
         IRememberTokenStore? rememberTokens = null,
-        Func<RaceCatalog>? races = null)
+        Func<RaceCatalog>? races = null,
+        SingleplayerAuthOptions? singleplayer = null)
     {
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _time = time ?? TimeProvider.System;
+        _singleplayer = singleplayer ?? SingleplayerAuthOptions.Disabled;
         _rememberTokens = new RememberTokenIssuer(rememberTokens ?? NullRememberTokenStore.Instance, _accounts, _time);
         _dummyCredentials = new Lazy<(Bytes32, byte[])>(this.CreateDummyCredentials);
         if (itemRules is null)
@@ -103,6 +109,11 @@ public sealed class AuthService : IAuthService, IDisposable
     /// <inheritdoc/>
     public async Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default)
     {
+        if (_singleplayer.Enabled)
+        {
+            return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
+        }
+
         if (protocolVersion != WireProtocol.Version)
         {
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
@@ -150,6 +161,11 @@ public sealed class AuthService : IAuthService, IDisposable
         if (protocolVersion != WireProtocol.Version)
         {
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
+        }
+
+        if (_singleplayer.Enabled)
+        {
+            return await this.LoginSingleplayerAsync(username, password, ct).ConfigureAwait(false);
         }
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password) || password.Length > MaxPasswordLength)
@@ -212,9 +228,11 @@ public sealed class AuthService : IAuthService, IDisposable
 
     /// <inheritdoc/>
     public Task<AuthOutcome> LoginWithRememberTokenAsync(Bytes32 token, ushort protocolVersion, CancellationToken ct = default) =>
-        protocolVersion != WireProtocol.Version
-            ? Task.FromResult(new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty))
-            : _rememberTokens.LoginAsync(token, ct);
+        _singleplayer.Enabled
+            ? Task.FromResult(new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty))
+            : protocolVersion != WireProtocol.Version
+                ? Task.FromResult(new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty))
+                : _rememberTokens.LoginAsync(token, ct);
 
     /// <inheritdoc/>
     public Task RevokeRememberTokenAsync(Bytes32 token, CancellationToken ct = default) =>
@@ -245,6 +263,49 @@ public sealed class AuthService : IAuthService, IDisposable
 
     /// <inheritdoc/>
     public void Dispose() => _hashGate.Dispose();
+
+    private async Task<AuthOutcome> LoginSingleplayerAsync(string username, string password, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password) || string.IsNullOrWhiteSpace(_singleplayer.Secret))
+        {
+            return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
+        }
+
+        byte[] expectedDigest = SHA256.HashData(Encoding.UTF8.GetBytes(_singleplayer.Secret));
+        byte[] actualDigest = SHA256.HashData(Encoding.UTF8.GetBytes(password));
+        bool secretMatches = CryptographicOperations.FixedTimeEquals(expectedDigest, actualDigest);
+        bool usernameMatches = string.Equals(username.Trim(), _singleplayer.LocalUsername, StringComparison.Ordinal);
+        if (!secretMatches || !usernameMatches)
+        {
+            return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
+        }
+
+        string trimmed = _singleplayer.LocalUsername.Trim();
+        string normalized = trimmed.ToUpperInvariant();
+        AccountRecord? account = await _accounts.FindByUsernameAsync(normalized, ct).ConfigureAwait(false);
+        if (account is null)
+        {
+            (Bytes32 dummyHash, byte[] dummySalt) = _dummyCredentials.Value;
+            AccountRecord createdRecord = new(
+                Guid.NewGuid(),
+                trimmed,
+                normalized,
+                dummyHash,
+                dummySalt,
+                _time.GetUtcNow(),
+                IsBanned: false);
+            _ = await _accounts.TryCreateAsync(createdRecord, ct).ConfigureAwait(false);
+            account = await _accounts.FindByUsernameAsync(normalized, ct).ConfigureAwait(false);
+            if (account is null)
+            {
+                return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
+            }
+        }
+
+        return account.IsBanned
+            ? new AuthOutcome(AuthStatus.Locked, Guid.Empty)
+            : new AuthOutcome(AuthStatus.Ok, account.Id);
+    }
 
     private (Bytes32 Hash, byte[] Salt) CreateDummyCredentials()
     {

@@ -49,39 +49,40 @@ public sealed class LoginFlowTests : IDisposable
     }
 
     [Fact]
-    public void StartMenu_WithNoSavedAccount_ShowsLoginRegisterAndServer()
+    public void StartMenu_ListsTitleScreenHierarchy()
     {
-        StartMenuModel model = new(new FileRememberedAccountStore(this.AccountFile));
+        StartMenuModel model = new();
 
-        model.Actions.Should().Equal([StartMenuAction.Login, StartMenuAction.Register, StartMenuAction.Server], "a signed-out player can log in, register or pick a server");
-        model.SignedInName.Should().BeNull();
+        model.Actions.Should().Equal([
+            StartMenuAction.Singleplayer,
+            StartMenuAction.Multiplayer,
+            StartMenuAction.Language,
+            StartMenuAction.Options,
+            StartMenuAction.Quit]);
     }
 
     [Fact]
-    public void StartMenu_WithSavedAccount_ShowsNameContinueLogOutAndServer()
+    public void FileRememberedAccountStore_LoadForServer_FindsSavedAccountForMatchingEndpoint()
     {
         FileRememberedAccountStore store = new(this.AccountFile);
-        store.Save(SampleAccount("ranger_7"));
+        RememberedAccount saved = SampleAccount("ranger_7");
+        store.Save(saved);
 
-        StartMenuModel model = new(new FileRememberedAccountStore(this.AccountFile));
-
-        model.SignedInName.Should().Be("ranger_7", "the start screen greets the remembered account by name");
-        model.Actions.Should().Equal([StartMenuAction.Continue, StartMenuAction.LogOut, StartMenuAction.Server]);
+        FileRememberedAccountStore reloaded = new(this.AccountFile);
+        reloaded.LoadForServer(saved.ServerHost, saved.ServerPort)!.Username.Should().Be("ranger_7");
     }
 
     [Fact]
-    public void StartMenuLogOut_DeletesTheStoredAccount()
+    public void FileRememberedAccountStore_ClearLastServer_DeletesTheStoredFile()
     {
         FileRememberedAccountStore store = new(this.AccountFile);
-        store.Save(SampleAccount("ranger_7"));
-        StartMenuModel model = new(store);
+        RememberedAccount saved = SampleAccount("ranger_7");
+        store.Save(saved);
 
-        RememberedAccount? forgotten = model.LogOut();
+        store.Clear(saved.ServerHost, saved.ServerPort);
 
-        forgotten!.Username.Should().Be("ranger_7", "the forgotten account is handed back so its token can be revoked");
-        File.Exists(this.AccountFile).Should().BeFalse("Log out deletes what Remember me stored");
-        model.Actions.Should().Equal([StartMenuAction.Login, StartMenuAction.Register, StartMenuAction.Server]);
-        new StartMenuModel(new FileRememberedAccountStore(this.AccountFile)).SignedInName.Should().BeNull("a restart stays signed out");
+        File.Exists(this.AccountFile).Should().BeFalse("clearing the last remembered account deletes account.ini");
+        new FileRememberedAccountStore(this.AccountFile).Load().Should().BeNull("a restart stays signed out");
     }
 
     [Fact]

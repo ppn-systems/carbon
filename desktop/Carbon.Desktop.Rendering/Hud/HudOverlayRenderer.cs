@@ -588,10 +588,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _targetWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth);
                 break;
             case HudElement.PlayerTargetFrame:
-                PlayerTargetWidget.DrawSkin(spriteBatch, _resources.UiSkin, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions);
+                if (!_state.IsSingleplayer)
+                {
+                    PlayerTargetWidget.DrawSkin(spriteBatch, _resources.UiSkin, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions);
+                }
+
                 break;
             case HudElement.TradeInvite:
-                if (_state.TradeInvite is not null)
+                if (!_state.IsSingleplayer && _state.TradeInvite is not null)
                 {
                     TradeInviteWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, f.BackgroundMouse);
                 }
@@ -640,7 +644,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.Social:
-                _social.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, f.ViewportHeight);
+                if (!_state.IsSingleplayer)
+                {
+                    _social.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, f.ViewportHeight);
+                }
+
                 break;
             case HudElement.LevelUpBanner:
                 _levelUp.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, f.World.LocalUnspentStatPoints, f.World.LocalUnspentSkillPoints);
@@ -674,10 +682,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _targetWidget.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, _animTime);
                 break;
             case HudElement.PlayerTargetFrame:
-                PlayerTargetWidget.DrawGeometry(_resources.GeometryBatch, _playerTargets.AsSpan(0, _playerTargetCount), _state.PlayerTargetActions);
+                if (!_state.IsSingleplayer)
+                {
+                    PlayerTargetWidget.DrawGeometry(_resources.GeometryBatch, _playerTargets.AsSpan(0, _playerTargetCount), _state.PlayerTargetActions);
+                }
+
                 break;
             case HudElement.TradeInvite:
-                if (_state.TradeInvite is PlayerTradeInviteView inviteGeometry)
+                if (!_state.IsSingleplayer && _state.TradeInvite is PlayerTradeInviteView inviteGeometry)
                 {
                     TradeInviteWidget.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, inviteGeometry, _state.FrameTime);
                 }
@@ -726,7 +738,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _chat.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, f.ViewportHeight);
                 break;
             case HudElement.Social:
-                _social.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, f.ViewportHeight);
+                if (!_state.IsSingleplayer)
+                {
+                    _social.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, f.ViewportHeight);
+                }
+
                 break;
             case HudElement.Toasts:
             case HudElement.ConnectionBanner:
@@ -747,10 +763,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _targetWidget.DrawText(spriteBatch, f.Fonts, _art, f.ViewportWidth);
                 break;
             case HudElement.PlayerTargetFrame:
-                PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions);
+                if (!_state.IsSingleplayer)
+                {
+                    PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions);
+                }
+
                 break;
             case HudElement.TradeInvite:
-                if (_state.TradeInvite is PlayerTradeInviteView inviteText)
+                if (!_state.IsSingleplayer && _state.TradeInvite is PlayerTradeInviteView inviteText)
                 {
                     TradeInviteWidget.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, inviteText, _state.FrameTime);
                 }
@@ -818,7 +838,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
                 break;
             case HudElement.Social:
-                _social.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
+                if (!_state.IsSingleplayer)
+                {
+                    _social.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
+                }
+
                 break;
             case HudElement.DeathVeil:
             case HudElement.DeathScreen:

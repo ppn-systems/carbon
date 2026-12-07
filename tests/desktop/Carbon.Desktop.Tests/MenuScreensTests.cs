@@ -111,43 +111,33 @@ public sealed class MenuScreensTests : IDisposable
         login.Update(_context, 0.016);
 
         _changes.Should().ContainSingle();
-        _changes[0].Scene.Should().BeOfType<StartScene>();
+        _changes[0].Scene.Should().BeOfType<ServerSelectScene>();
         _changes[0].Duration.Should().Be(0f, "the shared backdrop and title stay; only the panel slides in");
     }
 
     [Fact]
-    public void StartMenuModel_FocusWalksTheButtonsThenQuitAndWraps()
+    public void StartMenuModel_FocusWalksTheButtonsAndWraps()
     {
-        StartMenuModel signedOut = new(Substitute.For<IRememberedAccountStore>());
-        signedOut.Focus.Should().Be(StartMenuAction.Login, "the first button starts focused");
-        StartMenuAction[] seen = new StartMenuAction[5];
+        StartMenuModel model = new();
+        model.Focus.Should().Be(StartMenuAction.Singleplayer, "Singleplayer starts focused");
+        StartMenuAction[] seen = new StartMenuAction[6];
         for (int i = 0; i < seen.Length; i++)
         {
-            seen[i] = signedOut.Focus;
-            signedOut.MoveFocus(reverse: false);
+            seen[i] = model.Focus;
+            model.MoveFocus(reverse: false);
         }
 
-        seen.Should().Equal(StartMenuAction.Login, StartMenuAction.Register, StartMenuAction.Server, StartMenuAction.Quit, StartMenuAction.Login);
-        signedOut.MoveFocus(reverse: true);
-        signedOut.Focus.Should().Be(StartMenuAction.Login, "Up steps back one button");
-        signedOut.MoveFocus(reverse: true);
-        signedOut.Focus.Should().Be(StartMenuAction.Quit, "Up from the first button wraps to Quit");
-    }
-
-    [Fact]
-    public void StartMenuModelLogOut_MovesFocusToAButtonStillOffered()
-    {
-        IRememberedAccountStore store = Substitute.For<IRememberedAccountStore>();
-        store.Load().Returns(new RememberedAccount("ayla", "127.0.0.1", 57207, default, DateTimeOffset.MaxValue));
-        StartMenuModel model = new(store);
-        model.Focus.Should().Be(StartMenuAction.Continue);
-        model.MoveFocus(reverse: false);
-        model.Focus.Should().Be(StartMenuAction.LogOut);
-
-        _ = model.LogOut();
-
-        model.FocusOrder.Should().Equal(StartMenuAction.Login, StartMenuAction.Register, StartMenuAction.Server, StartMenuAction.Quit);
-        model.Focus.Should().Be(StartMenuAction.Login, "focus never rests on a button that is gone");
+        seen.Should().Equal(
+            StartMenuAction.Singleplayer,
+            StartMenuAction.Multiplayer,
+            StartMenuAction.Language,
+            StartMenuAction.Options,
+            StartMenuAction.Quit,
+            StartMenuAction.Singleplayer);
+        model.MoveFocus(reverse: true);
+        model.Focus.Should().Be(StartMenuAction.Singleplayer, "Up steps back one button");
+        model.MoveFocus(reverse: true);
+        model.Focus.Should().Be(StartMenuAction.Quit, "Up from the first button wraps to Quit");
     }
 
     [Fact]
@@ -158,30 +148,33 @@ public sealed class MenuScreensTests : IDisposable
 
         this.Press(Key.Down);
         start.Update(_context, 0.016);
-        start.Focus.Should().Be(StartMenuAction.Register);
+        start.Focus.Should().Be(StartMenuAction.Multiplayer);
 
         this.Press(Key.Enter);
         start.Update(_context, 0.016);
 
-        _changes.Should().ContainSingle().Which.Scene.Should().BeOfType<RegisterScene>("Enter opens the focused button, not always the first");
+        _changes.Should().ContainSingle().Which.Scene.Should().BeOfType<ServerSelectScene>("Enter opens the focused button");
     }
 
     [Fact]
-    public void StartSceneButtons_AllShareUniformWidthHeightAndPitchIncludingQuit()
+    public void StartSceneButtons_AlignPrimaryRowsAndUtilityBottomRow()
     {
         using StartScene start = new(_flow);
         start.Enter(_context);
         start.Update(_context, 0.016);
 
-        RectangleF login = start.ButtonBounds(StartMenuAction.Login);
-        RectangleF register = start.ButtonBounds(StartMenuAction.Register);
-        RectangleF server = start.ButtonBounds(StartMenuAction.Server);
+        RectangleF single = start.ButtonBounds(StartMenuAction.Singleplayer);
+        RectangleF multi = start.ButtonBounds(StartMenuAction.Multiplayer);
+        RectangleF lang = start.ButtonBounds(StartMenuAction.Language);
+        RectangleF options = start.ButtonBounds(StartMenuAction.Options);
         RectangleF quit = start.ButtonBounds(StartMenuAction.Quit);
 
-        quit.Width.Should().Be(login.Width);
-        quit.Height.Should().Be(login.Height);
-        (register.Y - login.Y).Should().Be(server.Y - register.Y);
-        (quit.Y - server.Y).Should().Be(server.Y - register.Y);
+        multi.Width.Should().Be(single.Width);
+        multi.Height.Should().Be(single.Height);
+        lang.Y.Should().Be(options.Y);
+        quit.Y.Should().Be(options.Y);
+        lang.X.Should().Be(single.X);
+        quit.Right.Should().BeApproximately(single.Right, 0.01f);
     }
 
     [Theory]
@@ -243,7 +236,7 @@ public sealed class MenuScreensTests : IDisposable
         screen.Update(_context, 0.016);
 
         _flow.SelectedServer.Name.Should().Be("Far Shore");
-        _changes.Should().ContainSingle().Which.Scene.Should().BeOfType<StartScene>();
+        _changes.Should().ContainSingle().Which.Scene.Should().BeOfType<LoginScene>();
     }
 
     private void Press(Key key)

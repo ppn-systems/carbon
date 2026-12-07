@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,6 +37,7 @@ public sealed partial class IdentityHandlers
     private readonly ISessionTransportRegistry _transports;
     private readonly IGameConfigStore _config;
     private readonly Func<IConnectionGroupRegistry?> _groupRegistryResolver;
+    private readonly bool _singleplayerLoopbackOnly;
 
     /// <summary>Initializes a new instance of the <see cref="IdentityHandlers"/> class.</summary>
     /// <param name="authService">Authentication and character repository service.</param>
@@ -43,18 +45,21 @@ public sealed partial class IdentityHandlers
     /// <param name="transports">Session transport registry.</param>
     /// <param name="config">Authoritative game config store.</param>
     /// <param name="groupRegistryResolver">Optional resolver for Nalix <see cref="IConnectionGroupRegistry"/>.</param>
+    /// <param name="singleplayerLoopbackOnly">When <see langword="true"/>, rejects authentication packets from non-loopback addresses (ADR-064).</param>
     public IdentityHandlers(
         IAuthService authService,
         IWorldSessionGateway world,
         ISessionTransportRegistry transports,
         IGameConfigStore config,
-        Func<IConnectionGroupRegistry?>? groupRegistryResolver = null)
+        Func<IConnectionGroupRegistry?>? groupRegistryResolver = null,
+        bool singleplayerLoopbackOnly = false)
     {
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
         _config = config ?? throw new ArgumentNullException(nameof(config));
         _groupRegistryResolver = groupRegistryResolver ?? (static () => InstanceManager.Instance.GetExistingInstance<IConnectionGroupRegistry>());
+        _singleplayerLoopbackOnly = singleplayerLoopbackOnly;
     }
 
     /// <summary>Opcode <c>0x0101</c>. Registers a new account and elevates the session upon success.</summary>
@@ -73,6 +78,12 @@ public sealed partial class IdentityHandlers
         IConnection connection = context.Connection;
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
+        if (this.IsBlockedBySingleplayerLoopback(connection))
+        {
+            await SendAuthResultAsync(sender, new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty), ct).ConfigureAwait(false);
+            return;
+        }
+
         ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         AuthOutcome outcome = await _authService
             .RegisterAsync(req.Username, req.Password, req.ClientProtocolVersion, ct)
@@ -97,6 +108,12 @@ public sealed partial class IdentityHandlers
         IConnection connection = context.Connection;
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
+        if (this.IsBlockedBySingleplayerLoopback(connection))
+        {
+            await SendAuthResultAsync(sender, new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty), ct).ConfigureAwait(false);
+            return;
+        }
+
         ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         AuthOutcome outcome = await _authService
             .LoginAsync(req.Username, req.Password, req.ClientProtocolVersion, connection.NetworkEndpoint?.Address, ct)
@@ -294,6 +311,36 @@ public sealed partial class IdentityHandlers
         {
             await ConfigHandlers.SendManifestAsync(_config, sender, ct).ConfigureAwait(false);
         }
+    }
+
+    private bool IsBlockedBySingleplayerLoopback(IConnection connection) =>
+        _singleplayerLoopbackOnly && !IsLoopbackAddress(connection.NetworkEndpoint?.Address);
+
+    internal static bool IsLoopbackAddress(string? rawAddress)
+    {
+        if (string.IsNullOrWhiteSpace(rawAddress))
+        {
+            return false;
+        }
+
+        string trimmed = rawAddress.Trim();
+        if (string.Equals(trimmed, "localhost", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (trimmed.StartsWith('[') && trimmed.EndsWith(']') && trimmed.Length > 2)
+        {
+            trimmed = trimmed[1..^1];
+        }
+
+        int zoneIndex = trimmed.IndexOf('%', StringComparison.Ordinal);
+        if (zoneIndex > 0)
+        {
+            trimmed = trimmed[..zoneIndex];
+        }
+
+        return IPAddress.TryParse(trimmed, out IPAddress? ip) && IPAddress.IsLoopback(ip);
     }
 
     private ValueTask AddAuthenticatedGroupMemberAsync(IConnection connection, CancellationToken ct) =>

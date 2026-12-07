@@ -1,0 +1,26 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+
+namespace Carbon.Desktop.Abstractions.Singleplayer;
+
+/// <summary>
+/// Metadata describing a local offline singleplayer world stored on disk (ADR-064).
+/// </summary>
+/// <param name="Id">Folder identifier (safe lowercase slug) under the worlds root directory.</param>
+/// <param name="Name">Player-chosen display name of the world.</param>
+/// <param name="Seed">Deterministic terrain generation seed.</param>
+/// <param name="CreatedUtc">UTC timestamp when the world was created.</param>
+/// <param name="LastPlayedUtc">UTC timestamp when the world was last opened.</param>
+/// <param name="WorldDirectory">Directory containing <c>world.ini</c> and <c>world.db</c>.</param>
+/// <param name="DatabasePath">SQLite database file path passed to the integrated local host.</param>
+/// <param name="GeneratorVersion">World terrain generator version recorded when created.</param>
+public sealed record LocalWorldEntry(
+    string Id,
+    string Name,
+    ulong Seed,
+    DateTimeOffset CreatedUtc,
+    DateTimeOffset LastPlayedUtc,
+    string WorldDirectory,
+    string DatabasePath,
+    int GeneratorVersion = 1);
