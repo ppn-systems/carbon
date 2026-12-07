@@ -128,12 +128,12 @@ jobs:
       matrix:
         platform: ${{ fromJson(needs.plan.outputs.platforms) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         id: nuget-cache
         with:
           path: ~/.nuget/packages
@@ -242,13 +242,13 @@ jobs:
 
       - name: Save NuGet package cache
         if: steps.nuget-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.nuget/packages
           key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
 
       - name: Upload release archives
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.platform.rid }}
           path: dist/*
@@ -264,7 +264,7 @@ jobs:
       contents: write
     steps:
       - name: Download all platform archives
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: release-*
           path: dist
