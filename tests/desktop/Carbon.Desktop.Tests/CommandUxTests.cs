@@ -79,8 +79,11 @@ public sealed class CommandUxTests
         string[] players = ["Alice", "Bob"];
         List<CommandSuggestion> suggestions = [];
 
-        CommandSuggestionProvider.Populate("/t", serverCommands, players, suggestions, out _);
+        CommandSuggestionProvider.Populate("/t", serverCommands, players, suggestions, out string verbHeader);
+        verbHeader.Should().BeEmpty("the redundant top header bar stays hidden while picking a command verb");
         suggestions.ConvertAll(static s => s.Token).Should().Contain(["time", "tp"]);
+        suggestions.Should().OnlyContain(s => !s.Hint.StartsWith("/" + s.Token + " ", StringComparison.OrdinalIgnoreCase));
+        suggestions.Find(static s => s.Token == "tp").Hint.Should().Be("[player] <x> <y>");
 
         CommandSuggestionProvider.Populate("/time s", serverCommands, players, suggestions, out string syntax);
         syntax.Should().Be("/time <query|set|add|freeze> [value]");

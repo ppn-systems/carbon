@@ -66,11 +66,6 @@ internal static class CommandSuggestionProvider
         {
             string prefix = parts.Length == 1 ? parts[0] : string.Empty;
             PopulateVerbs(prefix, serverCommands, output);
-            if (output.Count > 0)
-            {
-                syntaxHint = output[0].Hint;
-            }
-
             return;
         }
 
@@ -140,7 +135,38 @@ internal static class CommandSuggestionProvider
             }
         }
 
-        output.Add(new CommandSuggestion(verb, "/" + verb, syntax));
+        string argsHint = StripLeadingVerb(verb, syntax);
+        output.Add(new CommandSuggestion(verb, "/" + verb, argsHint));
+    }
+
+    private static string StripLeadingVerb(string verb, string syntax)
+    {
+        if (string.IsNullOrWhiteSpace(syntax))
+        {
+            return string.Empty;
+        }
+
+        ReadOnlySpan<char> trimmed = syntax.AsSpan().Trim();
+        if (trimmed.Length > 0 && trimmed[0] == '/')
+        {
+            trimmed = trimmed[1..];
+        }
+
+        if (trimmed.StartsWith(verb.AsSpan(), StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = trimmed[verb.Length..];
+            if (trimmed.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            if (char.IsWhiteSpace(trimmed[0]))
+            {
+                return trimmed.TrimStart().ToString();
+            }
+        }
+
+        return syntax;
     }
 
     private static string ResolveCanonicalVerb(string typedVerb, IReadOnlyList<CommandTreeEntry> serverCommands, out string syntaxHint)

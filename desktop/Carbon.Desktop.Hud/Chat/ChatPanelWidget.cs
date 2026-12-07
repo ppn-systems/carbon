@@ -544,7 +544,8 @@ internal sealed class ChatPanelWidget
         BitmapFont font,
         in Matrix4x4 screenProj,
         int viewportWidth,
-        int viewportHeight)
+        int viewportHeight,
+        BitmapFont? captionFont = null)
     {
         if (!_state.IsMenuOpen)
         {
@@ -555,7 +556,7 @@ internal sealed class ChatPanelWidget
                 ChatAutocompleteOverlay.Draw(
                     spriteBatch,
                     geometry,
-                    font,
+                    captionFont ?? font,
                     in screenProj,
                     in panel,
                     _syntaxHint,

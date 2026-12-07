@@ -15,21 +15,24 @@ namespace Carbon.Desktop.Hud.Chat;
 
 /// <summary>
 /// Renders and hit-tests the Brigadier-style slash command autocomplete popup and syntax hint bar (ADR-065).
+/// Uses native <c>1.0f</c> scaling on <c>hudFonts.Caption</c> so glyphs stay crisp without fractional scaling blur.
 /// </summary>
 internal static class ChatAutocompleteOverlay
 {
     internal const int MaxVisibleRows = 7;
-    internal const float RowHeight = 18f;
-    internal const float SyntaxHeight = 18f;
-    private const float PadX = 6f;
-    private const float TextScale = UiMetrics.CaptionScale;
+    internal const float RowHeight = 20f;
+    internal const float SyntaxHeight = 22f;
+    private const float PadX = 8f;
+    private const float NativeScale = 1f;
 
-    private static readonly ColorRgba s_backdrop = new(14, 18, 26, 232);
-    private static readonly ColorRgba s_syntaxFill = new(24, 30, 44, 240);
-    private static readonly ColorRgba s_selectedFill = new(56, 78, 114, 230);
-    private static readonly ColorRgba s_hoverFill = new(42, 56, 82, 200);
+    private static readonly ColorRgba s_backdrop = new(13, 17, 25, 250);
+    private static readonly ColorRgba s_border = new(82, 98, 126, 255);
+    private static readonly ColorRgba s_syntaxFill = new(21, 27, 39, 255);
+    private static readonly ColorRgba s_syntaxDivider = new(56, 68, 92, 220);
+    private static readonly ColorRgba s_selectedFill = new(46, 64, 96, 245);
+    private static readonly ColorRgba s_hoverFill = new(34, 46, 70, 220);
     private static readonly ColorRgba s_selectedText = new(255, 224, 128, 255);
-    private static readonly ColorRgba s_syntaxText = new(156, 178, 214, 255);
+    private static readonly ColorRgba s_hintText = new(148, 168, 198, 255);
 
     /// <summary>Computes the popup bounds positioned directly above the chat input box.</summary>
     internal static RectangleF GetPopupRect(in RectangleF panel, int visibleSuggestionCount, bool hasSyntaxHint)
@@ -37,8 +40,10 @@ internal static class ChatAutocompleteOverlay
         RectangleF input = ChatPanelLayout.GetInputRect(in panel);
         int rows = Math.Min(MaxVisibleRows, Math.Max(0, visibleSuggestionCount));
         float totalHeight = (rows * RowHeight) + (hasSyntaxHint ? SyntaxHeight : 0f) + 4f;
-        float width = MathF.Max(220f, input.Width);
-        return new RectangleF(input.X, MathF.Max(4f, input.Y - totalHeight - 3f), width, totalHeight);
+        float width = MathF.Floor(MathF.Max(260f, input.Width));
+        float x = MathF.Floor(input.X);
+        float y = MathF.Floor(MathF.Max(4f, input.Y - totalHeight - 3f));
+        return new RectangleF(x, y, width, MathF.Floor(totalHeight));
     }
 
     /// <summary>
@@ -102,13 +107,18 @@ internal static class ChatAutocompleteOverlay
 
         geometry.Begin(screenProj);
         geometry.FillRectangle(in popup, s_backdrop);
-        geometry.DrawRectangle(in popup, UiPalette.BorderOuter, 1f);
+        geometry.DrawRectangle(in popup, s_border, 1f);
 
         float yCursor = popup.Y + 2f;
         if (hasSyntax)
         {
             RectangleF syntaxBar = new(popup.X + 1f, yCursor, popup.Width - 2f, SyntaxHeight);
             geometry.FillRectangle(in syntaxBar, s_syntaxFill);
+            if (visible > 0)
+            {
+                geometry.FillRectangle(new RectangleF(popup.X + 2f, syntaxBar.Bottom - 1f, popup.Width - 4f, 1f), s_syntaxDivider);
+            }
+
             yCursor += SyntaxHeight;
         }
 
@@ -123,6 +133,7 @@ internal static class ChatAutocompleteOverlay
             if (idx == selectedIndex)
             {
                 geometry.FillRectangle(in rowRect, s_selectedFill);
+                geometry.FillRectangle(new RectangleF(rowRect.X, rowRect.Y, 2f, rowRect.Height), UiPalette.BorderActive);
             }
             else if (idx == hoveredIdx)
             {
@@ -133,18 +144,20 @@ internal static class ChatAutocompleteOverlay
         geometry.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        float textYOffset = MathF.Floor((RowHeight - (font.LineHeight * TextScale)) * 0.5f);
+        Span<char> scratch = stackalloc char[160];
+        float textYOffset = MathF.Floor((RowHeight - font.LineHeight) * 0.5f);
         float textYCursor = popup.Y + 2f;
         if (hasSyntax)
         {
-            spriteBatch.DrawOutlinedString(
+            float syntaxYOffset = MathF.Floor((SyntaxHeight - font.LineHeight) * 0.5f);
+            float maxSyntaxW = MathF.Max(0f, popup.Width - (PadX * 2f));
+            ReadOnlySpan<char> shownSyntax = NineSliceUiSkin.TruncateToWidth(font, syntaxHint.AsSpan(), maxSyntaxW, scratch, out _, NativeScale);
+            spriteBatch.DrawString(
                 font,
-                syntaxHint,
-                new Vector2(popup.X + PadX, textYCursor + textYOffset),
-                s_syntaxText,
-                UiPalette.TextOutline,
-                1,
-                TextScale);
+                shownSyntax,
+                new Vector2(MathF.Floor(popup.X + PadX), MathF.Floor(textYCursor + syntaxYOffset)),
+                s_hintText,
+                NativeScale);
             textYCursor += SyntaxHeight;
         }
 
@@ -153,30 +166,29 @@ internal static class ChatAutocompleteOverlay
             int idx = scrollOffset + r;
             CommandSuggestion item = suggestions[idx];
             ColorRgba color = idx == selectedIndex ? s_selectedText : UiPalette.TextPrimary;
-            float rowY = textYCursor + (r * RowHeight) + textYOffset;
-            spriteBatch.DrawOutlinedString(
+            float rowY = MathF.Floor(textYCursor + (r * RowHeight) + textYOffset);
+            float labelX = MathF.Floor(popup.X + PadX);
+            spriteBatch.DrawString(
                 font,
-                item.DisplayText,
-                new Vector2(popup.X + PadX, rowY),
+                item.DisplayText.AsSpan(),
+                new Vector2(labelX, rowY),
                 color,
-                UiPalette.TextOutline,
-                1,
-                TextScale);
+                NativeScale);
 
             if (!string.IsNullOrEmpty(item.Hint))
             {
-                float labelW = font.MeasureString(item.DisplayText, TextLayoutOptions.Default, TextScale).Width;
-                float hintX = popup.X + PadX + labelW + 10f;
-                if (hintX + 40f < popup.Right)
+                float labelW = font.MeasureString(item.DisplayText, TextLayoutOptions.Default, NativeScale).Width;
+                float hintX = MathF.Floor(labelX + labelW + 10f);
+                float maxHintW = popup.Right - hintX - PadX;
+                if (maxHintW >= 24f)
                 {
-                    spriteBatch.DrawOutlinedString(
+                    ReadOnlySpan<char> shownHint = NineSliceUiSkin.TruncateToWidth(font, item.Hint.AsSpan(), maxHintW, scratch, out _, NativeScale);
+                    spriteBatch.DrawString(
                         font,
-                        item.Hint,
+                        shownHint,
                         new Vector2(hintX, rowY),
-                        s_syntaxText,
-                        UiPalette.TextOutline,
-                        1,
-                        TextScale * 0.9f);
+                        s_hintText,
+                        NativeScale);
                 }
             }
         }

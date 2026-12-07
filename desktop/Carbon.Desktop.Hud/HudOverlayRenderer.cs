@@ -494,7 +494,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             this.DrawElements(HudComposition.MainHud, spriteBatch, screenProj, in frame);
             if (_chat.HasOverlay)
             {
-                _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight);
+                _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight, hudFonts.Caption);
             }
 
             if (!_state.IsSingleplayer && _social.HasOpenMenu)
