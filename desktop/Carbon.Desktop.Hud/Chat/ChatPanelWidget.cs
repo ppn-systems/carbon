@@ -57,12 +57,7 @@ internal sealed class ChatPanelWidget
     private readonly List<ChatLine> _incoming = new(32);
     private readonly ChatTextMeasure _measure;
     private readonly CachedText _whisperInputLabel = new();
-    private readonly List<string> _knownPlayers = new(16);
-    private readonly List<CommandSuggestion> _suggestions = new(16);
-    private IReadOnlyList<CommandTreeEntry> _availableCommands = [];
-    private string _syntaxHint = string.Empty;
-    private string _lastSuggestedInput = string.Empty;
-    private int _lastCommandCount = -1;
+    private readonly ChatAutocompleteController _autocomplete = new();
     private Vector2? _hoverMouse;
     private BitmapFont? _measureFont;
     private long _builtVersion = -1;
@@ -86,7 +81,7 @@ internal sealed class ChatPanelWidget
     internal IReadOnlyList<ChatRow> Rows => _rows;
 
     /// <summary>Gets whether the player-action context menu or slash-command autocomplete popup is open.</summary>
-    internal bool HasOverlay => _state.IsMenuOpen || (_state.IsTyping && _state.Input.StartsWith('/'));
+    internal bool HasOverlay => _state.IsMenuOpen || _autocomplete.IsActive(_state);
 
     /// <summary>Drains the lines the server pushed and advances the idle fade.</summary>
     /// <param name="session">Chat session.</param>
@@ -98,7 +93,7 @@ internal sealed class ChatPanelWidget
     {
         ArgumentNullException.ThrowIfNull(session);
         _state.WorldFee = session.WorldFeeDiamonds;
-        _availableCommands = session.AvailableCommands;
+        _autocomplete.SyncSessionCommands(session.AvailableCommands);
         _incoming.Clear();
         session.DrainIncoming(_incoming);
         for (int i = 0; i < _incoming.Count; i++)
@@ -106,7 +101,7 @@ internal sealed class ChatPanelWidget
             ChatLine incoming = _incoming[i];
             if (incoming.SenderName.Length > 0)
             {
-                this.RecordKnownPlayer(incoming.SenderName);
+                _autocomplete.RecordKnownPlayer(incoming.SenderName);
             }
 
             _state.Add(incoming);
@@ -118,10 +113,7 @@ internal sealed class ChatPanelWidget
         _state.Step(dt, hovered);
         _blink += dt;
 
-        if (_state.IsTyping && _state.Input.StartsWith('/'))
-        {
-            this.RefreshSuggestionsIfNeeded();
-        }
+        _autocomplete.RefreshIfNeeded(_state);
     }
 
     /// <summary>Processes Up/Down history &amp; autocomplete selection plus Tab/Shift+Tab completion while typing (ADR-065).</summary>
@@ -133,49 +125,21 @@ internal sealed class ChatPanelWidget
             return;
         }
 
-        _availableCommands = session.AvailableCommands;
-        bool isCommandInput = _state.Input.StartsWith('/');
-        if (isCommandInput)
+        _autocomplete.SyncSessionCommands(session.AvailableCommands);
+        if (_autocomplete.TryHandleTypingKeys(_state, upPressed, downPressed, tabPressed, shiftHeld))
         {
-            this.RefreshSuggestionsIfNeeded();
-        }
-
-        if (isCommandInput && _suggestions.Count > 0 && !_state.History.IsNavigating)
-        {
-            if (upPressed)
-            {
-                this.StepSuggestionSelection(-1);
-                return;
-            }
-
-            if (downPressed)
-            {
-                this.StepSuggestionSelection(1);
-                return;
-            }
-
-            if (tabPressed)
-            {
-                if (shiftHeld && _suggestions.Count > 1)
-                {
-                    this.StepSuggestionSelection(-1);
-                    return;
-                }
-
-                this.ApplySuggestionAt(_state.SelectedSuggestionIndex);
-                return;
-            }
+            return;
         }
 
         if (upPressed && _state.History.TryStepPrevious(_state.Input, out string previous))
         {
             _state.SetInput(previous);
-            this.RefreshSuggestionsIfNeeded();
+            _autocomplete.RefreshIfNeeded(_state);
         }
         else if (downPressed && _state.History.TryStepNext(out string next))
         {
             _state.SetInput(next);
-            this.RefreshSuggestionsIfNeeded();
+            _autocomplete.RefreshIfNeeded(_state);
         }
     }
 
@@ -280,18 +244,11 @@ internal sealed class ChatPanelWidget
             }
         }
 
-        if (!_state.IsMenuOpen && _state.IsTyping && _state.Input.StartsWith('/'))
+        if (!_state.IsMenuOpen)
         {
-            _availableCommands = session.AvailableCommands;
-            this.RefreshSuggestionsIfNeeded();
-            int hit = ChatAutocompleteOverlay.HitTest(in panel, _syntaxHint, _suggestions, _state.SuggestionScrollOffset, mouse);
-            if (hit >= 0 && hit < _suggestions.Count)
-            {
-                this.ApplySuggestionAt(hit);
-                return true;
-            }
-
-            if (hit == -2)
+            _autocomplete.SyncSessionCommands(session.AvailableCommands);
+            AutocompleteHit hit = _autocomplete.TryHandleClick(_state, in panel, mouse);
+            if (hit != AutocompleteHit.Miss)
             {
                 return true;
             }
@@ -549,21 +506,10 @@ internal sealed class ChatPanelWidget
     {
         if (!_state.IsMenuOpen)
         {
-            if (_state.IsTyping && _state.Input.StartsWith('/'))
+            if (_autocomplete.IsActive(_state))
             {
-                this.RefreshSuggestionsIfNeeded();
                 RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
-                ChatAutocompleteOverlay.Draw(
-                    spriteBatch,
-                    geometry,
-                    captionFont ?? font,
-                    in screenProj,
-                    in panel,
-                    _syntaxHint,
-                    _suggestions,
-                    _state.SelectedSuggestionIndex,
-                    _state.SuggestionScrollOffset,
-                    _hoverMouse);
+                _autocomplete.Draw(_state, spriteBatch, geometry, captionFont ?? font, in screenProj, in panel, _hoverMouse);
             }
 
             return;
@@ -966,86 +912,6 @@ internal sealed class ChatPanelWidget
 
         int start = lo < text.Length && char.IsLowSurrogate(text[lo]) ? lo + 1 : lo;
         return text[start..];
-    }
-
-    private void RefreshSuggestionsIfNeeded()
-    {
-        if (!_state.IsTyping || !_state.Input.StartsWith('/'))
-        {
-            _suggestions.Clear();
-            _syntaxHint = string.Empty;
-            _lastSuggestedInput = string.Empty;
-            return;
-        }
-
-        if (string.Equals(_lastSuggestedInput, _state.Input, StringComparison.Ordinal) && _lastCommandCount == _availableCommands.Count)
-        {
-            return;
-        }
-
-        CommandSuggestionProvider.Populate(_state.Input, _availableCommands, _knownPlayers, _suggestions, out _syntaxHint);
-        _lastSuggestedInput = _state.Input;
-        _lastCommandCount = _availableCommands.Count;
-        if (_suggestions.Count == 0 || _state.SelectedSuggestionIndex >= _suggestions.Count)
-        {
-            _state.SelectedSuggestionIndex = 0;
-            _state.SuggestionScrollOffset = 0;
-        }
-    }
-
-    private void StepSuggestionSelection(int delta)
-    {
-        if (_suggestions.Count == 0)
-        {
-            return;
-        }
-
-        int count = _suggestions.Count;
-        int next = (((_state.SelectedSuggestionIndex + delta) % count) + count) % count;
-        _state.SelectedSuggestionIndex = next;
-        int scroll = _state.SuggestionScrollOffset;
-        if (next < scroll)
-        {
-            scroll = next;
-        }
-        else if (next >= scroll + ChatAutocompleteOverlay.MaxVisibleRows)
-        {
-            scroll = next - ChatAutocompleteOverlay.MaxVisibleRows + 1;
-        }
-
-        _state.SuggestionScrollOffset = scroll;
-    }
-
-    private void ApplySuggestionAt(int index)
-    {
-        if ((uint)index >= (uint)_suggestions.Count)
-        {
-            return;
-        }
-
-        string updated = CommandSuggestionProvider.ApplySuggestion(_state.Input, _suggestions[index]);
-        _state.SetInput(updated);
-        _state.History.ResetNavigation();
-        _lastSuggestedInput = string.Empty;
-        this.RefreshSuggestionsIfNeeded();
-    }
-
-    private void RecordKnownPlayer(string senderName)
-    {
-        for (int i = 0; i < _knownPlayers.Count; i++)
-        {
-            if (string.Equals(_knownPlayers[i], senderName, StringComparison.OrdinalIgnoreCase))
-            {
-                return;
-            }
-        }
-
-        if (_knownPlayers.Count >= 64)
-        {
-            _knownPlayers.RemoveAt(0);
-        }
-
-        _knownPlayers.Add(senderName);
     }
 
     private static ColorRgba TabAccentColor(ChatTab tab) => tab switch

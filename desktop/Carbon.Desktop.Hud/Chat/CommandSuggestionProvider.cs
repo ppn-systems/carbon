@@ -8,30 +8,11 @@ using Carbon.Desktop.Abstractions.Localization;
 namespace Carbon.Desktop.Hud.Chat;
 
 /// <summary>
-/// Produces zero-LINQ, deterministic Brigadier-style command and argument completions from synced
-/// <see cref="CommandTreeEntry"/> metadata, local chat shortcuts, and known online player names (ADR-065).
+/// Produces zero-LINQ, low-allocation Brigadier-style command and argument completions from synced
+/// <see cref="CommandTreeEntry"/> metadata, <see cref="LocalChatCommandCatalog"/>, and known player names (ADR-065).
 /// </summary>
 internal static class CommandSuggestionProvider
 {
-    private static readonly (string Verb, string SyntaxKey)[] s_clientVerbs =
-    [
-        ("w", "cmd.syntax.w"),
-        ("whisper", "cmd.syntax.whisper"),
-        ("pm", "cmd.syntax.pm"),
-        ("s", "cmd.syntax.s"),
-        ("say", "cmd.syntax.say"),
-        ("g", "cmd.syntax.g"),
-        ("guild", "cmd.syntax.guild"),
-        ("b", "cmd.syntax.b"),
-        ("block", "cmd.syntax.block"),
-        ("unblock", "cmd.syntax.unblock"),
-        ("friend", "cmd.syntax.friend"),
-        ("unfriend", "cmd.syntax.unfriend"),
-        ("gcreate", "cmd.syntax.gcreate"),
-        ("ginvite", "cmd.syntax.ginvite"),
-        ("gleave", "cmd.syntax.gleave"),
-    ];
-
     private static readonly string[] s_timeSubcommands = ["query", "set", "add", "freeze"];
     private static readonly string[] s_timePresets = ["day", "noon", "sunset", "night", "midnight"];
     private static readonly string[] s_weatherKinds = ["clear", "rain", "thunder"];
@@ -59,32 +40,54 @@ internal static class CommandSuggestionProvider
             return;
         }
 
-        string body = input[1..];
+        ReadOnlySpan<char> body = input.AsSpan(1);
         bool trailingSpace = body.Length > 0 && body[^1] == ' ';
-        string[] parts = body.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        (int Start, int Length) slice0 = default;
+        (int Start, int Length) slice1 = default;
+        (int Start, int Length) lastSlice = default;
+        int tokenCount = 0;
+
+        int cursor = 0;
+        while (TryReadNextToken(body, ref cursor, out int start, out int length))
+        {
+            if (tokenCount == 0)
+            {
+                slice0 = (start, length);
+            }
+            else if (tokenCount == 1)
+            {
+                slice1 = (start, length);
+            }
+
+            lastSlice = (start, length);
+            tokenCount++;
+        }
+
+        ReadOnlySpan<char> token0 = slice0.Length > 0 ? body.Slice(slice0.Start, slice0.Length) : default;
+        ReadOnlySpan<char> token1 = slice1.Length > 0 ? body.Slice(slice1.Start, slice1.Length) : default;
+        ReadOnlySpan<char> lastToken = lastSlice.Length > 0 ? body.Slice(lastSlice.Start, lastSlice.Length) : default;
 
         // Case 1: completing the command verb immediately after '/'.
-        if (parts.Length == 0 || (parts.Length == 1 && !trailingSpace))
+        if (tokenCount == 0 || (tokenCount == 1 && !trailingSpace))
         {
-            string prefix = parts.Length == 1 ? parts[0] : string.Empty;
+            ReadOnlySpan<char> prefix = tokenCount == 1 ? token0 : default;
             PopulateVerbs(prefix, serverCommands, output);
             return;
         }
 
         // Case 2: verb finished; completing argument #argIndex (1-based).
-        string verb = parts[0];
-        int argIndex = trailingSpace ? parts.Length : parts.Length - 1;
-        string currentToken = trailingSpace ? string.Empty : parts[^1];
+        int argIndex = trailingSpace ? tokenCount : tokenCount - 1;
+        ReadOnlySpan<char> currentToken = trailingSpace ? default : lastToken;
 
-        string canonicalVerb = ResolveCanonicalVerb(verb, serverCommands, out string matchedSyntax);
+        ReadOnlySpan<char> canonicalVerb = ResolveCanonicalVerb(token0, serverCommands, out string matchedSyntax);
         syntaxHint = matchedSyntax;
-
-        if (canonicalVerb.Length == 0)
+        if (canonicalVerb.IsEmpty)
         {
             return;
         }
 
-        PopulateArguments(canonicalVerb, argIndex, parts, trailingSpace, currentToken, knownPlayers, output);
+        PopulateArguments(canonicalVerb, argIndex, tokenCount, token1, trailingSpace, currentToken, knownPlayers, output);
     }
 
     /// <summary>Applies <paramref name="suggestion"/> cleanly over the currently edited trailing token.</summary>
@@ -104,30 +107,56 @@ internal static class CommandSuggestionProvider
         return string.Concat(currentInput.AsSpan(0, lastSpace + 1), suggestion.Token, " ");
     }
 
-    private static void PopulateVerbs(string prefix, IReadOnlyList<CommandTreeEntry> serverCommands, List<CommandSuggestion> output)
+    private static bool TryReadNextToken(ReadOnlySpan<char> source, ref int index, out int start, out int length)
+    {
+        while (index < source.Length && source[index] == ' ')
+        {
+            index++;
+        }
+
+        if (index >= source.Length)
+        {
+            start = 0;
+            length = 0;
+            return false;
+        }
+
+        start = index;
+        while (index < source.Length && source[index] != ' ')
+        {
+            index++;
+        }
+
+        length = index - start;
+        return true;
+    }
+
+    private static void PopulateVerbs(ReadOnlySpan<char> prefix, IReadOnlyList<CommandTreeEntry> serverCommands, List<CommandSuggestion> output)
     {
         for (int i = 0; i < serverCommands.Count; i++)
         {
             CommandTreeEntry entry = serverCommands[i];
-            if (StartsWithOrdinalIgnoreCase(entry.Name, prefix))
+            if (StartsWithOrdinalIgnoreCase(entry.Name.AsSpan(), prefix))
             {
-                AddUniqueVerb(output, entry.Name, entry.Syntax);
+                AddUniqueVerb(output, entry.Name, entry.DisplayText, entry.ArgsHint);
             }
         }
 
-        for (int i = 0; i < s_clientVerbs.Length; i++)
+        IReadOnlyList<LocalChatCommandSpec> localCommands = LocalChatCommandCatalog.All;
+        for (int i = 0; i < localCommands.Count; i++)
         {
-            (string verb, string syntaxKey) = s_clientVerbs[i];
-            if (StartsWithOrdinalIgnoreCase(verb, prefix))
+            LocalChatCommandSpec spec = localCommands[i];
+            if (StartsWithOrdinalIgnoreCase(spec.Verb.AsSpan(), prefix))
             {
-                AddUniqueVerb(output, verb, GameText.Get(syntaxKey));
+                string argsHint = CommandTreeEntry.StripLeadingVerb(spec.Verb.AsSpan(), GameText.Get(spec.SyntaxKey));
+                AddUniqueVerb(output, spec.Verb, "/" + spec.Verb, argsHint);
             }
         }
 
         output.Sort(static (a, b) => string.Compare(a.Token, b.Token, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static void AddUniqueVerb(List<CommandSuggestion> output, string verb, string syntax)
+    private static void AddUniqueVerb(List<CommandSuggestion> output, string verb, string display, string argsHint)
     {
         for (int i = 0; i < output.Count; i++)
         {
@@ -137,98 +166,63 @@ internal static class CommandSuggestionProvider
             }
         }
 
-        string argsHint = StripLeadingVerb(verb, syntax);
-        output.Add(new CommandSuggestion(verb, "/" + verb, argsHint));
+        output.Add(new CommandSuggestion(verb, display, argsHint));
     }
 
-    private static string StripLeadingVerb(string verb, string syntax)
-    {
-        if (string.IsNullOrWhiteSpace(syntax))
-        {
-            return string.Empty;
-        }
-
-        ReadOnlySpan<char> trimmed = syntax.AsSpan().Trim();
-        if (trimmed.Length > 0 && trimmed[0] == '/')
-        {
-            trimmed = trimmed[1..];
-        }
-
-        if (trimmed.StartsWith(verb.AsSpan(), StringComparison.OrdinalIgnoreCase))
-        {
-            trimmed = trimmed[verb.Length..];
-            if (trimmed.Length == 0)
-            {
-                return string.Empty;
-            }
-
-            if (char.IsWhiteSpace(trimmed[0]))
-            {
-                return trimmed.TrimStart().ToString();
-            }
-        }
-
-        return syntax;
-    }
-
-    private static string ResolveCanonicalVerb(string typedVerb, IReadOnlyList<CommandTreeEntry> serverCommands, out string syntaxHint)
+    private static ReadOnlySpan<char> ResolveCanonicalVerb(ReadOnlySpan<char> typedVerb, IReadOnlyList<CommandTreeEntry> serverCommands, out string syntaxHint)
     {
         for (int i = 0; i < serverCommands.Count; i++)
         {
             CommandTreeEntry entry = serverCommands[i];
-            if (string.Equals(entry.Name, typedVerb, StringComparison.OrdinalIgnoreCase))
+            if (typedVerb.Equals(entry.Name.AsSpan(), StringComparison.OrdinalIgnoreCase))
             {
                 syntaxHint = entry.Syntax;
-                return entry.Name;
+                return entry.Name.AsSpan();
             }
 
             for (int a = 0; a < entry.Aliases.Length; a++)
             {
-                if (string.Equals(entry.Aliases[a], typedVerb, StringComparison.OrdinalIgnoreCase))
+                if (typedVerb.Equals(entry.Aliases[a].AsSpan(), StringComparison.OrdinalIgnoreCase))
                 {
                     syntaxHint = entry.Syntax;
-                    return entry.Name;
+                    return entry.Name.AsSpan();
                 }
             }
         }
 
-        for (int i = 0; i < s_clientVerbs.Length; i++)
+        if (LocalChatCommandCatalog.TryFind(typedVerb, out LocalChatCommandSpec spec))
         {
-            if (string.Equals(s_clientVerbs[i].Verb, typedVerb, StringComparison.OrdinalIgnoreCase))
-            {
-                syntaxHint = GameText.Get(s_clientVerbs[i].SyntaxKey);
-                return s_clientVerbs[i].Verb;
-            }
+            syntaxHint = GameText.Get(spec.SyntaxKey);
+            return spec.Verb.AsSpan();
         }
 
         syntaxHint = string.Empty;
-        return string.Empty;
+        return default;
     }
 
     private static void PopulateArguments(
-        string verb,
+        ReadOnlySpan<char> verb,
         int argIndex,
-        string[] parts,
+        int tokenCount,
+        ReadOnlySpan<char> arg1Token,
         bool trailingSpace,
-        string currentToken,
+        ReadOnlySpan<char> currentToken,
         IReadOnlyList<string> knownPlayers,
         List<CommandSuggestion> output)
     {
-        string lowerVerb = verb.ToLowerInvariant();
-        if (lowerVerb == "time")
+        if (verb.Equals("time", StringComparison.OrdinalIgnoreCase))
         {
             if (argIndex == 1)
             {
                 AddTokenMatches(s_timeSubcommands, currentToken, output);
             }
-            else if (argIndex == 2 && parts.Length >= 2)
+            else if (argIndex == 2 && tokenCount >= 2)
             {
-                string sub = parts[1].ToLowerInvariant();
-                if (sub == "set")
+                if (arg1Token.Equals("set", StringComparison.OrdinalIgnoreCase))
                 {
                     AddTokenMatches(s_timePresets, currentToken, output);
                 }
-                else if (sub == "freeze")
+                else if (arg1Token.Equals("freeze", StringComparison.OrdinalIgnoreCase))
                 {
                     AddTokenMatches(s_toggleValues, currentToken, output);
                 }
@@ -237,7 +231,7 @@ internal static class CommandSuggestionProvider
             return;
         }
 
-        if (lowerVerb == "weather")
+        if (verb.Equals("weather", StringComparison.OrdinalIgnoreCase))
         {
             if (argIndex == 1)
             {
@@ -247,7 +241,7 @@ internal static class CommandSuggestionProvider
             return;
         }
 
-        if (lowerVerb == "locate")
+        if (verb.Equals("locate", StringComparison.OrdinalIgnoreCase))
         {
             if (argIndex == 1)
             {
@@ -257,14 +251,16 @@ internal static class CommandSuggestionProvider
             return;
         }
 
-        if (lowerVerb == "god")
+        if (verb.Equals("god", StringComparison.OrdinalIgnoreCase))
         {
             if (argIndex == 1)
             {
                 AddTokenMatches(s_toggleValues, currentToken, output);
                 AddPlayerMatches(knownPlayers, currentToken, output);
             }
-            else if (argIndex == 2 && !string.Equals(parts[1], "on", StringComparison.OrdinalIgnoreCase) && !string.Equals(parts[1], "off", StringComparison.OrdinalIgnoreCase))
+            else if (argIndex == 2 &&
+                     !arg1Token.Equals("on", StringComparison.OrdinalIgnoreCase) &&
+                     !arg1Token.Equals("off", StringComparison.OrdinalIgnoreCase))
             {
                 AddTokenMatches(s_toggleValues, currentToken, output);
             }
@@ -272,7 +268,7 @@ internal static class CommandSuggestionProvider
             return;
         }
 
-        if (lowerVerb == "kill")
+        if (verb.Equals("kill", StringComparison.OrdinalIgnoreCase))
         {
             if (argIndex == 1)
             {
@@ -288,25 +284,17 @@ internal static class CommandSuggestionProvider
             return;
         }
 
-        if (lowerVerb == "tp")
+        if (verb.Equals("tp", StringComparison.OrdinalIgnoreCase))
         {
-            if (argIndex == 1)
+            if (argIndex is 1 or 2)
             {
                 AddPlayerMatches(knownPlayers, currentToken, output);
-                if (currentToken.Length == 0 || currentToken[0] == '~')
+                if (currentToken.IsEmpty || currentToken[0] == '~')
                 {
                     AddUniqueToken(output, "~");
                 }
             }
-            else if (argIndex == 2)
-            {
-                AddPlayerMatches(knownPlayers, currentToken, output);
-                if (currentToken.Length == 0 || currentToken[0] == '~')
-                {
-                    AddUniqueToken(output, "~");
-                }
-            }
-            else if (argIndex == 3 && (currentToken.Length == 0 || currentToken[0] == '~'))
+            else if (argIndex == 3 && (currentToken.IsEmpty || currentToken[0] == '~'))
             {
                 AddUniqueToken(output, "~");
             }
@@ -314,14 +302,14 @@ internal static class CommandSuggestionProvider
             return;
         }
 
-        if (lowerVerb == "effect")
+        if (verb.Equals("effect", StringComparison.OrdinalIgnoreCase))
         {
             if (argIndex == 1)
             {
                 AddTokenMatches(s_effectSuggestions, currentToken, output);
                 AddPlayerMatches(knownPlayers, currentToken, output);
             }
-            else if (argIndex == 2 && (trailingSpace || parts.Length >= 2))
+            else if (argIndex == 2 && (trailingSpace || tokenCount >= 2))
             {
                 AddTokenMatches(s_effectSuggestions, currentToken, output);
             }
@@ -329,7 +317,7 @@ internal static class CommandSuggestionProvider
             return;
         }
 
-        if (lowerVerb == "role")
+        if (verb.Equals("role", StringComparison.OrdinalIgnoreCase))
         {
             if (argIndex == 1)
             {
@@ -343,42 +331,65 @@ internal static class CommandSuggestionProvider
             return;
         }
 
-        if (argIndex == 1 && ExpectsPlayerFirstArg(lowerVerb))
+        if (argIndex == 1 && ExpectsPlayerFirstArg(verb))
         {
             AddPlayerMatches(knownPlayers, currentToken, output);
             return;
         }
 
-        if (argIndex == 2 && (lowerVerb is "tp" or "zone" or "warp"))
+        if (argIndex == 2 && (verb.Equals("zone", StringComparison.OrdinalIgnoreCase) || verb.Equals("warp", StringComparison.OrdinalIgnoreCase)))
         {
             AddPlayerMatches(knownPlayers, currentToken, output);
         }
     }
 
-    private static bool ExpectsPlayerFirstArg(string lowerVerb) => lowerVerb is
-        "tp" or "spawn" or "pos" or "give" or "clear" or "gold" or "diamond" or "repair" or "enchant"
-        or "heal" or "feed" or "xp" or "level" or "mute" or "unmute" or "kick" or "ban" or "unban"
-        or "op" or "deop" or "w" or "whisper" or "pm" or "b" or "block" or "unblock" or "friend"
-        or "unfriend" or "ginvite";
+    private static bool ExpectsPlayerFirstArg(ReadOnlySpan<char> verb)
+    {
+        if (LocalChatCommandCatalog.TryFind(verb, out LocalChatCommandSpec localSpec))
+        {
+            return localSpec.ExpectsPlayerFirstArg;
+        }
 
-    private static void AddTokenMatches(string[] candidates, string prefix, List<CommandSuggestion> output)
+        return verb.Equals("tp", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("spawn", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("pos", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("give", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("clear", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("gold", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("diamond", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("repair", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("enchant", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("heal", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("feed", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("xp", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("level", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("mute", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("unmute", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("kick", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("ban", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("unban", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("op", StringComparison.OrdinalIgnoreCase) ||
+               verb.Equals("deop", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void AddTokenMatches(string[] candidates, ReadOnlySpan<char> prefix, List<CommandSuggestion> output)
     {
         for (int i = 0; i < candidates.Length; i++)
         {
             string candidate = candidates[i];
-            if (StartsWithOrdinalIgnoreCase(candidate, prefix))
+            if (StartsWithOrdinalIgnoreCase(candidate.AsSpan(), prefix))
             {
                 output.Add(new CommandSuggestion(candidate, candidate, string.Empty));
             }
         }
     }
 
-    private static void AddPlayerMatches(IReadOnlyList<string> players, string prefix, List<CommandSuggestion> output)
+    private static void AddPlayerMatches(IReadOnlyList<string> players, ReadOnlySpan<char> prefix, List<CommandSuggestion> output)
     {
         for (int i = 0; i < players.Count; i++)
         {
             string player = players[i];
-            if (player.Length > 0 && StartsWithOrdinalIgnoreCase(player, prefix))
+            if (player.Length > 0 && StartsWithOrdinalIgnoreCase(player.AsSpan(), prefix))
             {
                 AddUniqueToken(output, player);
             }
@@ -387,7 +398,7 @@ internal static class CommandSuggestionProvider
         for (int i = 0; i < s_playerSelectors.Length; i++)
         {
             string selector = s_playerSelectors[i];
-            if (StartsWithOrdinalIgnoreCase(selector, prefix))
+            if (StartsWithOrdinalIgnoreCase(selector.AsSpan(), prefix))
             {
                 AddUniqueToken(output, selector);
             }
@@ -407,6 +418,6 @@ internal static class CommandSuggestionProvider
         output.Add(new CommandSuggestion(token, token, string.Empty));
     }
 
-    private static bool StartsWithOrdinalIgnoreCase(string value, string prefix) =>
-        prefix.Length == 0 || value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+    private static bool StartsWithOrdinalIgnoreCase(ReadOnlySpan<char> value, ReadOnlySpan<char> prefix) =>
+        prefix.IsEmpty || value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
 }

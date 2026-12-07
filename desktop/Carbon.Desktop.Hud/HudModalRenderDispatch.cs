@@ -160,8 +160,9 @@ internal sealed class HudModalRenderDispatch(
             case HudModalKind.Settings:
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(160, state));
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos, isSingleplayer: state.IsSingleplayer, localCheatsEnabled: state.LocalCheatsEnabled);
-                settingsModal.DrawText(spriteBatch, hudFont, settings, viewportWidth, viewportHeight, isSingleplayer: state.IsSingleplayer, localCheatsEnabled: state.LocalCheatsEnabled);
+                SettingsModalContext modalCtx = new(state.IsSingleplayer, state.LocalCheatsEnabled, state.LocalCheatsUsed);
+                settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos, modalCtx);
+                settingsModal.DrawText(spriteBatch, hudFont, settings, viewportWidth, viewportHeight, modalCtx);
                 spriteBatch.End();
                 break;
 

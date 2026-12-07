@@ -230,6 +230,19 @@ public sealed class CommandUxTests
         suggestions.ConvertAll(s => s.Token).Should().Contain("~");
     }
 
+    [Fact]
+    public void LocalChatCommandCatalog_StaysSynchronizedBetweenParserAndSuggestions()
+    {
+        foreach (LocalChatCommandSpec spec in LocalChatCommandCatalog.All)
+        {
+            ChatCommand parsed = ChatCommand.Parse($"/{spec.Verb} target extra", ChatChannel.Nearby, whisperTarget: null);
+            parsed.Kind.Should().NotBe(ChatCommandKind.ServerCommand, $"/{spec.Verb} is registered as a local chat command");
+            parsed.Kind.Should().NotBe(ChatCommandKind.Invalid, $"/{spec.Verb} with arguments should parse cleanly");
+        }
+
+        ChatCommand.Parse("/say Hello world", ChatChannel.Nearby, whisperTarget: null).Kind.Should().Be(ChatCommandKind.ServerCommand);
+    }
+
     private static CommandTreeEntry ParseTree(string raw)
     {
         CommandTreeEntry.TryParse(raw, out CommandTreeEntry entry).Should().BeTrue();
