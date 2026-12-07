@@ -1601,9 +1601,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
             StepTicks(world, 10);
             sink.NeedsSyncs.Last(n => n.ConnectionId == 940UL).Needs.RestMode.Should().Be(RestMode.None, "moving wakes a resting player");
 
-            // Build a wood bed (10 planks, 160 work) next to the player. Beds need a finished floor under both tiles.
-            int ptx = (int)MathF.Floor(enter.PositionX / 32f);
-            int pty = (int)MathF.Floor(enter.PositionY / 32f);
+            // Build a wood bed (10 planks, 160 work) next to the player's actual post-move tile. Beds need a finished floor under both tiles.
+            Vector2 currentPos = sink.SelfPositions.TryGetValue(940UL, out Vector2 latestPos)
+                ? latestPos
+                : new Vector2(enter.PositionX, enter.PositionY);
+            int ptx = (int)MathF.Floor(currentPos.X / 32f);
+            int pty = (int)MathF.Floor(currentPos.Y / 32f);
             List<string> attempts = [];
             bool bedPlaced = false;
             foreach ((int dx, int dy) in new[] { (1, 0), (-1, 0), (1, -1), (-1, -1), (2, 0), (-2, 0), (0, 1), (0, -2) })

@@ -15,6 +15,8 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 internal static class ActorClipResolver
 {
+    public const string EatClip = "eat";
+
     public static string? SwimClip(SwimState state) => state switch
     {
         SwimState.Swimming => "swim",
@@ -65,7 +67,7 @@ internal static class ActorClipResolver
                 or ActionAnimationKind.LightningStrike
                 or ActionAnimationKind.GuardAegis => "cast",
                 ActionAnimationKind.PlaceStructure => "chop",
-                ActionAnimationKind.ConsumeItem => "idle",
+                ActionAnimationKind.ConsumeItem => rig is null || rig.TryGetAnimation(EatClip, out _) ? EatClip : "idle",
                 ActionAnimationKind.Punch or ActionAnimationKind.None or _ => moving ? "walk" : "idle",
             };
         }
@@ -78,6 +80,7 @@ internal static class ActorClipResolver
         {
             ActionAnimationKind.AxeChop => "chop",
             ActionAnimationKind.PickaxeMine => "mine",
+            ActionAnimationKind.ConsumeItem => rig is null || rig.TryGetAnimation(EatClip, out _) ? EatClip : "idle",
             ActionAnimationKind.ArcaneWave
             or ActionAnimationKind.SelfAura
             or ActionAnimationKind.StaffCast
@@ -93,7 +96,6 @@ internal static class ActorClipResolver
             or ActionAnimationKind.MonsterBowShot
             or ActionAnimationKind.MonsterSpellCast
             or ActionAnimationKind.MonsterHeavySlam
-            or ActionAnimationKind.ConsumeItem
             or ActionAnimationKind.PlaceStructure
             or ActionAnimationKind.SpinSlash
             or ActionAnimationKind.EarthSlam

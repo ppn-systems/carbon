@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -92,6 +93,71 @@ internal static class ActorFeedbackRenderer
         {
             Vector2 zCenter = footPos + new Vector2(7f + (MathF.Sin(zPhase * MathF.Tau) * 1.8f), -22f - (zPhase * 11f));
             DrawZGlyph(batch, zCenter, 2.2f + (zPhase * 1.1f), new ColorRgba(196, 181, 253, zAlpha), 1.2f);
+        }
+    }
+
+    public static void DrawEatFeedback(GeometryBatch batch, Vector2 footPos, Direction8 facing, float eatProgress, float animTime)
+    {
+        float faceOffsetX = facing switch
+        {
+            Direction8.West or Direction8.NorthWest or Direction8.SouthWest => -4.5f,
+            Direction8.East or Direction8.NorthEast or Direction8.SouthEast => 4.5f,
+            Direction8.South or Direction8.North or _ => 0f,
+        };
+        float faceOffsetY = facing == Direction8.North ? -25f : -23f;
+        Vector2 mouthPos = footPos + new Vector2(faceOffsetX, faceOffsetY);
+
+        const float biteCycleSeconds = 0.56f;
+        const int crumbCount = 4;
+        for (int i = 0; i < crumbCount; i++)
+        {
+            float t = ((animTime / biteCycleSeconds) + (i * 0.25f)) % 1f;
+            float fade = MathF.Sin(t * MathF.PI);
+            byte alpha = (byte)Math.Clamp((int)(fade * 230f), 0, 255);
+            if (alpha == 0)
+            {
+                continue;
+            }
+
+            float dirSign = (i & 1) == 0 ? 1f : -1f;
+            float spread = (1.8f + (i * 1.1f)) * dirSign;
+            if (faceOffsetX != 0f)
+            {
+                spread = (MathF.Sign(faceOffsetX) * (2.5f + (i * 1.2f))) + (dirSign * 1.2f);
+            }
+
+            float dx = spread * t;
+            float dy = (-2.6f * t) + (18f * t * t);
+            Vector2 crumbPos = mouthPos + new Vector2(dx, dy);
+            ColorRgba crumbCol = (i % 3) switch
+            {
+                0 => new ColorRgba(245, 198, 108, alpha),
+                1 => new ColorRgba(226, 162, 82, alpha),
+                _ => new ColorRgba(252, 232, 168, alpha),
+            };
+            float radius = 1.45f - (0.45f * t);
+            batch.FillCircle(crumbPos, radius, crumbCol, 6);
+        }
+
+        if (eatProgress >= 0f)
+        {
+            float clamped = Math.Clamp(eatProgress, 0f, 1f);
+            float pulse = 0.5f + (0.5f * MathF.Sin(animTime * MathF.Tau / biteCycleSeconds));
+            byte ringAlpha = (byte)Math.Clamp((int)((85f + (65f * pulse)) * (0.4f + (0.6f * clamped))), 0, 255);
+            ColorRgba ringCol = new(250, 204, 96, ringAlpha);
+            const int arcSegments = 12;
+            const float ringRadius = 15.5f;
+            float startAngle = -MathF.PI * 0.5f;
+            float sweep = MathF.Tau * clamped;
+            int activeSegments = Math.Max(1, (int)MathF.Ceiling(arcSegments * clamped));
+            Vector2 prev = footPos + new Vector2(MathF.Cos(startAngle) * ringRadius, MathF.Sin(startAngle) * ringRadius);
+            for (int s = 1; s <= activeSegments; s++)
+            {
+                float angle = startAngle + (sweep * (s / (float)activeSegments));
+                Vector2 next = footPos + new Vector2(MathF.Cos(angle) * ringRadius, MathF.Sin(angle) * ringRadius);
+                batch.DrawLine(prev, next, ringCol, 1.5f);
+                prev = next;
+            }
         }
     }
 

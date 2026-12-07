@@ -103,6 +103,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
         bool downed = previewDowned || world.LocalDeath is not null;
         bool moving = velocity.LengthSquared() > 9f;
+        bool eating = !downed && world.LocalPlayerEatProgress >= 0f;
+        bool consuming = !downed && action.IsActive && action.Kind == ActionAnimationKind.ConsumeItem;
         string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.AttackSwingTimer, moving);
         bool isNorm = downed || action.IsActive || world.AttackSwingTimer > 0f;
         RestMode restMode = downed || wade.IsWading ? RestMode.None : world.LocalPlayerRestMode;
@@ -114,6 +116,10 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         else if (restClip is not null)
         {
             clip = restClip;
+        }
+        else if (eating && !isNorm && !moving && (rig is null || rig.TryGetAnimation(ActorClipResolver.EatClip, out _)))
+        {
+            clip = ActorClipResolver.EatClip;
         }
         else if (!isNorm && jumpHeight > 1.5f)
         {
@@ -145,7 +151,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         // The body commits toward the target in every facing (docs/art/combat-animation.md §3.3).
         Vector2 lean = action.IsActive ? ActorClipResolver.AttackLean(in action) : Vector2.Zero;
 
-        bool suppressArmJump = downed || action.IsActive || world.AttackSwingTimer > 0f || restClip is not null;
+        bool suppressArmJump = downed || action.IsActive || world.AttackSwingTimer > 0f || restClip is not null || clip == ActorClipResolver.EatClip;
         JumpVisualState jumpPose = _jumpMotion.Sample(
             LocalActorTrackKey,
             jumpHeight,
@@ -236,6 +242,11 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         if (restClip is not null)
         {
             ActorFeedbackRenderer.DrawRestFeedback(batch, footPos, restMode, animTime);
+        }
+
+        if (eating || consuming)
+        {
+            ActorFeedbackRenderer.DrawEatFeedback(batch, footPos + jumpOffset, dir8, world.LocalPlayerEatProgress, animTime);
         }
 
         if (!suppressWade)

@@ -16,10 +16,10 @@ namespace Carbon.Simulation.ECS.Systems;
 public static class MovementSystem
 {
     /// <summary>Default player walk speed in world units per second.</summary>
-    public const float BaseWalkSpeed = 250f;
+    public const float BaseWalkSpeed = 180f;
 
     /// <summary>Default player sprint speed in world units per second.</summary>
-    public const float SprintSpeed = 450f;
+    public const float SprintSpeed = 300f;
 
     /// <summary>
     /// Updates position and linear velocity across active entities, optionally sub-stepping and sliding against world obstacles.

@@ -294,6 +294,16 @@ public sealed class HeroAttackAnimationTests
     }
 
     [Fact]
+    public void ResolveCharacterClip_ConsumeItem_PlaysEatClip()
+    {
+        ActionState eat = new(ActionAnimationKind.ConsumeItem, 0.56f, 0.28f, System.Numerics.Vector2.UnitX, 0U, 0);
+
+        s_hero.Value.TryGetAnimation("eat", out CompiledVectorAnimation? clip).Should().BeTrue();
+        clip!.Loop.Should().BeTrue();
+        Carbon.Desktop.Rendering.World.WorldSceneRenderer.ResolveCharacterClip(s_hero.Value, eat, 0f, moving: false).Should().Be("eat");
+    }
+
+    [Fact]
     public void ClipName_Pickaxe_SwingsItsOwnClipOnTheOverheadTiming()
     {
         HeroAttackPose.ClipName(HeroAttackStyle.Overhead, ActionAnimationKind.PickaxeMine).Should().Be(HeroAttackPose.PickaxeClip);

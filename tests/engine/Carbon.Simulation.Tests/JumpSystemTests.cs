@@ -14,6 +14,14 @@ namespace Carbon.Simulation.Tests;
 public sealed class JumpSystemTests
 {
     [Fact]
+    public void PlayerMovementSpeed_UsesSlowerPacing()
+    {
+        MovementSystem.BaseWalkSpeed.Should().Be(180f);
+        MovementSystem.SprintSpeed.Should().Be(300f);
+        MovementSystem.SprintSpeed.Should().BeGreaterThan(MovementSystem.BaseWalkSpeed);
+    }
+
+    [Fact]
     public void MoveInputJump_ClearsGroundedMask_FollowsParabolicArc_AndLandsCleanly()
     {
         WorldSimulation world = new(tickRate: 30);

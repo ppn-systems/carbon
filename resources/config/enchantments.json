@@ -233,11 +233,12 @@
       "appliesTo": ["armor"],
       "slots": ["Feet"],
       "effect": "moveSpeedPercent",
-      "maxRank": 4,
-      "values": [1, 2, 3, 4],
-      "budgetScale": 2.5,
-      "weight": 60,
-      "minItemTier": 1
+      "maxRank": 5,
+      "values": [3, 5, 7, 10, 13],
+      "budgetScale": 0.8,
+      "weight": 80,
+      "minItemTier": 1,
+      "incompatibleWith": ["wind_stride"]
     },
     {
       "id": "poison_ward",
@@ -396,6 +397,20 @@
       "budgetScale": 1.5,
       "weight": 60,
       "minItemTier": 1
+    },
+    {
+      "id": "wind_stride",
+      "numericId": 30,
+      "category": "utility",
+      "appliesTo": ["armor"],
+      "slots": ["Feet"],
+      "effect": "moveSpeedPercent",
+      "maxRank": 5,
+      "values": [4, 7, 10, 14, 18],
+      "budgetScale": 1.0,
+      "weight": 55,
+      "minItemTier": 2,
+      "incompatibleWith": ["swift_boots"]
     }
   ]
 }

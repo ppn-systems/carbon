@@ -21,7 +21,7 @@ public sealed class ActionAnimationRulesTests
         ActionAnimationRules.MapSkillAnimKind(anim).Should().Be(expected, "weapon-family skill archetypes fall back to the aura cast");
 
     [Theory]
-    [InlineData(ActionAnimationKind.ConsumeItem, 0.24f)]
+    [InlineData(ActionAnimationKind.ConsumeItem, 0.56f)]
     [InlineData(ActionAnimationKind.EarthSlam, 0.46f)]
     [InlineData(ActionAnimationKind.SpinSlash, 0.42f)]
     [InlineData(ActionAnimationKind.GuardAegis, 0.48f)]
