@@ -174,22 +174,16 @@ internal sealed class ServerSelectScene : MenuScene
     /// <summary>Parses <c>host</c> or <c>host:port</c> (default port 57207).</summary>
     internal static bool TryParseAddress(string raw, out string host, out ushort port)
     {
-        host = string.Empty;
-        port = 57207;
-        string trimmed = raw?.Trim() ?? string.Empty;
-        int colon = trimmed.LastIndexOf(':');
-        if (colon > 0)
+        if (ServerAddress.TryParse(raw, out ServerAddress parsed))
         {
-            if (!ushort.TryParse(trimmed[(colon + 1)..], NumberStyles.Integer, CultureInfo.InvariantCulture, out port) || port == 0)
-            {
-                return false;
-            }
-
-            trimmed = trimmed[..colon].Trim();
+            host = parsed.Host;
+            port = parsed.Port;
+            return true;
         }
 
-        host = trimmed;
-        return host.Length > 0 && !host.Contains(' ', StringComparison.Ordinal);
+        host = string.Empty;
+        port = ServerAddress.DefaultPort;
+        return false;
     }
 
     /// <inheritdoc/>

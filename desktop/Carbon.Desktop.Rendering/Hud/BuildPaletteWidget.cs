@@ -68,12 +68,18 @@ internal sealed class BuildPaletteWidget
     ];
 
     private readonly List<StructureDefinition> _categoryItems = new(16);
+    private readonly bool[] _cardHasHammer = new bool[32];
+    private readonly bool[] _cardHasMaterials = new bool[32];
+    private readonly int[] _inspectedHave = new int[4];
     private readonly CachedText[] _costLabels = [new(), new(), new(), new()];
     private readonly CachedText _needHammerText = new();
     private readonly CachedText _rotateText = new();
 
     private StructureType _hoveredStructure;
+    private StructureType _inspectedCachedType;
+    private int _inspectedCostCount;
     private BuildToolMode _hoveredOrderTool;
+    private bool _framePrepared;
 
     /// <summary>Gets the distance from the bottom of the canvas to the top edge of the docked palette.</summary>
     internal static float DockedTopFromBottom => BuildPaletteLayout.DockedTopFromBottom;
@@ -199,6 +205,7 @@ internal sealed class BuildPaletteWidget
 
         _hoveredStructure = StructureType.None;
         _hoveredOrderTool = BuildToolMode.None;
+        _framePrepared = false;
 
         RectangleF panel = BuildPaletteLayout.ComputePanelBounds(viewportWidth, viewportHeight);
         skin.DrawCard(spriteBatch, in panel, UiPalette.BorderOuter, bodyAlpha: 244);
@@ -240,9 +247,7 @@ internal sealed class BuildPaletteWidget
         }
         else if (construction.StructureDefinitions is { } catalog)
         {
-            Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            inventory.CopyInventorySlots(slots);
-            CollectCategoryDefinitions(catalog, state.ActiveCategory, _categoryItems);
+            this.PrepareFrameSnapshot(catalog, inventory, state, in panel, mousePos, markPrepared: true);
 
             for (int i = 0; i < _categoryItems.Count; i++)
             {
@@ -255,12 +260,7 @@ internal sealed class BuildPaletteWidget
                 StructureDefinition def = _categoryItems[i];
                 bool selected = state.ToolMode == BuildToolMode.Place && state.SelectedStructure == def.Type;
                 bool hovered = mousePos is { } mp && Contains(card, mp);
-                if (hovered)
-                {
-                    _hoveredStructure = def.Type;
-                }
-
-                bool hasHammer = inventory.Items.Rules.HasBuildToolForTier(slots, def.ToolTier);
+                bool hasHammer = i < _cardHasHammer.Length && _cardHasHammer[i];
                 ColorRgba fill = selected ? UiPalette.SlotSelectedFill : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
                 ColorRgba border = selected
                     ? UiPalette.BorderActive
@@ -314,7 +314,7 @@ internal sealed class BuildPaletteWidget
                 batch.FillRectangle(new RectangleF(tabRect.X + 2f, tabRect.Bottom - 2f, MathF.Max(0f, tabRect.Width - 4f), 2f), UiPalette.BorderActive);
             }
 
-            DrawCategoryIcon(batch, i, new Vector2(tabRect.X + 12f, tabRect.Y + (tabRect.Height * 0.5f)), active ? UiPalette.TextWarm : UiPalette.TextMuted);
+            BuildPaletteGlyphs.DrawCategoryIcon(batch, i, new Vector2(tabRect.X + 12f, tabRect.Y + (tabRect.Height * 0.5f)), active ? UiPalette.TextWarm : UiPalette.TextMuted);
         }
 
         if (state.IsOrdersTabSelected)
@@ -324,14 +324,16 @@ internal sealed class BuildPaletteWidget
                 RectangleF rect = BuildPaletteLayout.GetOrderRect(in panel, i, s_orderTools.Length);
                 ColorRgba accent = OrderAccent(s_orderTools[i]);
                 batch.FillRectangle(new RectangleF(rect.X + 4f, rect.Y + 3f, rect.Width - 8f, 2f), accent);
-                DrawOrderIcon(batch, s_orderTools[i], new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + 21f), accent);
+                BuildPaletteGlyphs.DrawOrderIcon(batch, s_orderTools[i], new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + 21f), accent, s_demolishAccent);
             }
         }
         else if (construction.StructureDefinitions is { } catalog)
         {
-            Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            inventory.CopyInventorySlots(slots);
-            CollectCategoryDefinitions(catalog, state.ActiveCategory, _categoryItems);
+            if (!_framePrepared)
+            {
+                this.PrepareFrameSnapshot(catalog, inventory, state, in panel, mousePos: null, markPrepared: false);
+            }
+
             float iconSize = 32f * ItemIconScale;
             BonePose pose = BonePose.Identity;
 
@@ -350,8 +352,8 @@ internal sealed class BuildPaletteWidget
                     batch.FillRectangle(new RectangleF(card.X + 3f, card.Y + 3f, 4f, 4f), UiPalette.BorderActive);
                 }
 
-                bool hasHammer = inventory.Items.Rules.HasBuildToolForTier(slots, def.ToolTier);
-                bool hasMats = HasAllMaterials(inventory, slots, def.Cost);
+                bool hasHammer = i < _cardHasHammer.Length && _cardHasHammer[i];
+                bool hasMats = i < _cardHasMaterials.Length && _cardHasMaterials[i];
                 byte alpha = hasHammer ? (byte)255 : (byte)110;
                 if (art is not null && art.TryGetStructure((byte)def.Type, out CompiledStructureArt? structArt) && structArt.Shapes.Length > 0)
                 {
@@ -372,11 +374,11 @@ internal sealed class BuildPaletteWidget
         {
             RectangleF modeRect = BuildPaletteLayout.GetDrawModeRect(in panel, i);
             bool active = state.DrawMode == s_drawModes[i];
-            DrawModeGlyph(batch, s_drawModes[i], new Vector2(modeRect.X + 13f, modeRect.Y + (modeRect.Height * 0.5f)), active ? UiPalette.TextWarm : UiPalette.TextMuted);
+            BuildPaletteGlyphs.DrawModeGlyph(batch, s_drawModes[i], new Vector2(modeRect.X + 13f, modeRect.Y + (modeRect.Height * 0.5f)), active ? UiPalette.TextWarm : UiPalette.TextMuted);
         }
 
         RectangleF rotateRect = BuildPaletteLayout.GetRotateRect(in panel);
-        DrawDirectionArrow(batch, state.Rotation, new Vector2(rotateRect.X + 14f, rotateRect.Y + (rotateRect.Height * 0.5f)), UiPalette.TextWarm);
+        BuildPaletteGlyphs.DrawDirectionArrow(batch, state.Rotation, new Vector2(rotateRect.X + 14f, rotateRect.Y + (rotateRect.Height * 0.5f)), UiPalette.TextWarm);
     }
 
     public void DrawText(
@@ -420,9 +422,10 @@ internal sealed class BuildPaletteWidget
         }
         else if (construction.StructureDefinitions is { } catalog)
         {
-            Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            inventory.CopyInventorySlots(slots);
-            CollectCategoryDefinitions(catalog, state.ActiveCategory, _categoryItems);
+            if (!_framePrepared)
+            {
+                this.PrepareFrameSnapshot(catalog, inventory, state, in panel, mousePos: null, markPrepared: false);
+            }
 
             for (int i = 0; i < _categoryItems.Count; i++)
             {
@@ -438,7 +441,8 @@ internal sealed class BuildPaletteWidget
                 string fittedName = NineSliceUiSkin.TruncateToWidth(font, GameText.StructureName(def.Type), nameRect.Width, 0.76f);
                 NineSliceUiSkin.DrawCenteredText(spriteBatch, font, fittedName, in nameRect, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, outline, 0.76f);
 
-                if (!inventory.Items.Rules.HasBuildToolForTier(slots, def.ToolTier))
+                bool hasHammer = i < _cardHasHammer.Length && _cardHasHammer[i];
+                if (!hasHammer)
                 {
                     byte requiredTier = ItemRules.RequiredBuildToolTier(def.ToolTier);
                     string needHammer = NineSliceUiSkin.TruncateToWidth(font, _needHammerText.Format("build.palette.need_hammer", new TextArg("tier", requiredTier)), card.Width - 8f, 0.70f);
@@ -448,6 +452,7 @@ internal sealed class BuildPaletteWidget
         }
 
         this.DrawInspectorText(spriteBatch, font, construction, inventory, state, in panel, outline);
+        _framePrepared = false;
 
         for (int i = 0; i < s_drawModes.Length; i++)
         {
@@ -521,15 +526,23 @@ internal sealed class BuildPaletteWidget
         string title = GameText.StructureName(def.Type);
         spriteBatch.DrawOutlinedString(font, title, new Vector2(strip.X + 8f, textY), UiPalette.TextWarm, outline, 1, 0.84f);
 
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        inventory.CopyInventorySlots(slots);
+        bool useCachedCounts = _framePrepared && _inspectedCachedType == inspectedType;
+        Span<ItemSlot> slots = stackalloc ItemSlot[useCachedCounts ? 0 : PlayerInventoryLayout.TotalCapacity];
+        if (!useCachedCounts)
+        {
+            inventory.CopyInventorySlots(slots);
+        }
+
         float rightEdge = strip.Right - 8f;
         float minLeft = strip.X + 14f + font.MeasureString(title, TextLayoutOptions.Default, 0.84f).Width;
 
-        for (int c = Math.Min(def.Cost.Count, _costLabels.Length) - 1; c >= 0; c--)
+        int costCount = Math.Min(def.Cost.Count, _costLabels.Length);
+        for (int c = costCount - 1; c >= 0; c--)
         {
             MaterialCost cost = def.Cost[c];
-            int have = CountItem(inventory, slots, cost.ItemId);
+            int have = useCachedCounts && c < _inspectedCostCount
+                ? _inspectedHave[c]
+                : CountItem(inventory, slots, cost.ItemId);
             string itemName = ResolveItemDisplayName(inventory, cost.ItemId);
             string formatted = _costLabels[c].Format(
                 "build.palette.material_cost",
@@ -547,6 +560,58 @@ internal sealed class BuildPaletteWidget
             spriteBatch.DrawOutlinedString(font, formatted, new Vector2(rightEdge, textY), costColor, outline, 1, 0.82f);
             rightEdge -= 12f;
         }
+    }
+
+    private void PrepareFrameSnapshot(
+        StructureCatalog catalog,
+        IWorldInventoryView inventory,
+        BuildPaletteState state,
+        in RectangleF panel,
+        Vector2? mousePos,
+        bool markPrepared)
+    {
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        inventory.CopyInventorySlots(slots);
+        CollectCategoryDefinitions(catalog, state.ActiveCategory, _categoryItems);
+
+        int count = Math.Min(_categoryItems.Count, _cardHasHammer.Length);
+        for (int i = 0; i < count; i++)
+        {
+            RectangleF card = BuildPaletteLayout.GetCardRect(in panel, i);
+            if (!BuildPaletteLayout.FitsInPanel(in panel, in card))
+            {
+                break;
+            }
+
+            StructureDefinition def = _categoryItems[i];
+            if (mousePos is { } mp && Contains(card, mp))
+            {
+                _hoveredStructure = def.Type;
+            }
+
+            _cardHasHammer[i] = inventory.Items.Rules.HasBuildToolForTier(slots, def.ToolTier);
+            _cardHasMaterials[i] = HasAllMaterials(inventory, slots, def.Cost);
+        }
+
+        StructureType inspectedType = _hoveredStructure != StructureType.None
+            ? _hoveredStructure
+            : (state.ToolMode == BuildToolMode.Place ? state.SelectedStructure : StructureType.None);
+        if (inspectedType != StructureType.None && catalog.TryGet(inspectedType, out StructureDefinition inspectedDef))
+        {
+            _inspectedCachedType = inspectedType;
+            _inspectedCostCount = Math.Min(inspectedDef.Cost.Count, _inspectedHave.Length);
+            for (int c = 0; c < _inspectedCostCount; c++)
+            {
+                _inspectedHave[c] = CountItem(inventory, slots, inspectedDef.Cost[c].ItemId);
+            }
+        }
+        else
+        {
+            _inspectedCachedType = StructureType.None;
+            _inspectedCostCount = 0;
+        }
+
+        _framePrepared = markPrepared;
     }
 
     private static int CountItem(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, string itemCode)
@@ -575,116 +640,6 @@ internal sealed class BuildPaletteWidget
             {
                 output.Add(defs[i]);
             }
-        }
-    }
-
-    private static void DrawCategoryIcon(GeometryBatch batch, int index, Vector2 c, ColorRgba color)
-    {
-        switch (index)
-        {
-            case 0: // Wall
-                batch.DrawRectangle(new RectangleF(c.X - 5f, c.Y - 4f, 10f, 8f), color, 1.3f);
-                batch.DrawLine(new Vector2(c.X - 5f, c.Y), new Vector2(c.X + 5f, c.Y), color, 1.1f);
-                batch.DrawLine(new Vector2(c.X, c.Y - 4f), new Vector2(c.X, c.Y), color, 1.1f);
-                break;
-            case 1: // Door
-                batch.DrawRectangle(new RectangleF(c.X - 4f, c.Y - 5f, 8f, 10f), color, 1.3f);
-                batch.FillCircle(new Vector2(c.X + 1.5f, c.Y), 1.2f, color, 8);
-                break;
-            case 2: // Floor
-                batch.DrawRectangle(new RectangleF(c.X - 5f, c.Y - 5f, 10f, 10f), color, 1.2f);
-                batch.DrawLine(new Vector2(c.X, c.Y - 5f), new Vector2(c.X, c.Y + 5f), color, 1f);
-                batch.DrawLine(new Vector2(c.X - 5f, c.Y), new Vector2(c.X + 5f, c.Y), color, 1f);
-                break;
-            case 3: // Pillar
-                batch.FillRectangle(new RectangleF(c.X - 4f, c.Y - 5f, 8f, 2f), color);
-                batch.FillRectangle(new RectangleF(c.X - 2f, c.Y - 3f, 4f, 6f), color);
-                batch.FillRectangle(new RectangleF(c.X - 4f, c.Y + 3f, 8f, 2f), color);
-                break;
-            case 4: // Station
-                batch.FillRectangle(new RectangleF(c.X - 5f, c.Y - 3f, 10f, 3f), color);
-                batch.FillRectangle(new RectangleF(c.X - 3f, c.Y, 6f, 4f), color);
-                break;
-            case 5: // Furniture
-                batch.DrawRectangle(new RectangleF(c.X - 5f, c.Y - 3f, 10f, 7f), color, 1.3f);
-                batch.DrawLine(new Vector2(c.X - 5f, c.Y), new Vector2(c.X + 5f, c.Y), color, 1.1f);
-                break;
-            default: // Orders
-                batch.DrawLine(new Vector2(c.X - 4f, c.Y - 4f), new Vector2(c.X + 4f, c.Y + 4f), color, 1.6f);
-                batch.DrawLine(new Vector2(c.X + 4f, c.Y - 4f), new Vector2(c.X - 4f, c.Y + 4f), color, 1.6f);
-                break;
-        }
-    }
-
-    private static void DrawOrderIcon(GeometryBatch batch, BuildToolMode mode, Vector2 c, ColorRgba color)
-    {
-        switch (mode)
-        {
-            case BuildToolMode.Demolish:
-                batch.DrawLine(new Vector2(c.X - 7f, c.Y - 7f), new Vector2(c.X + 7f, c.Y + 7f), color, 2.2f);
-                batch.DrawLine(new Vector2(c.X + 7f, c.Y - 7f), new Vector2(c.X - 7f, c.Y + 7f), color, 2.2f);
-                break;
-            case BuildToolMode.Repair:
-                batch.FillRectangle(new RectangleF(c.X - 2f, c.Y - 7f, 4f, 14f), color);
-                batch.FillRectangle(new RectangleF(c.X - 7f, c.Y - 2f, 14f, 4f), color);
-                break;
-            case BuildToolMode.Uninstall:
-                batch.DrawRectangle(new RectangleF(c.X - 7f, c.Y - 2f, 14f, 9f), color, 1.6f);
-                batch.FillTriangle(new Vector2(c.X, c.Y - 9f), new Vector2(c.X - 5f, c.Y - 4f), new Vector2(c.X + 5f, c.Y - 4f), color);
-                break;
-            case BuildToolMode.NoRoof:
-            case BuildToolMode.None:
-            case BuildToolMode.Place:
-            default:
-                batch.DrawLine(new Vector2(c.X - 8f, c.Y + 2f), new Vector2(c.X, c.Y - 6f), color, 1.8f);
-                batch.DrawLine(new Vector2(c.X, c.Y - 6f), new Vector2(c.X + 8f, c.Y + 2f), color, 1.8f);
-                batch.DrawLine(new Vector2(c.X - 6f, c.Y + 6f), new Vector2(c.X + 6f, c.Y - 6f), s_demolishAccent, 1.6f);
-                break;
-        }
-    }
-
-    private static void DrawModeGlyph(GeometryBatch batch, BuildDrawMode mode, Vector2 c, ColorRgba color)
-    {
-        switch (mode)
-        {
-            case BuildDrawMode.SingleTile:
-                batch.FillRectangle(new RectangleF(c.X - 3f, c.Y - 3f, 6f, 6f), color);
-                break;
-            case BuildDrawMode.Line:
-                batch.FillRectangle(new RectangleF(c.X - 5f, c.Y + 2f, 3f, 3f), color);
-                batch.FillRectangle(new RectangleF(c.X - 1.5f, c.Y - 1.5f, 3f, 3f), color);
-                batch.FillRectangle(new RectangleF(c.X + 2f, c.Y - 5f, 3f, 3f), color);
-                break;
-            case BuildDrawMode.EmptyRectangle:
-                batch.DrawRectangle(new RectangleF(c.X - 5f, c.Y - 5f, 10f, 10f), color, 1.5f);
-                break;
-            case BuildDrawMode.FilledRectangle:
-            default:
-                batch.FillRectangle(new RectangleF(c.X - 5f, c.Y - 5f, 4f, 4f), color);
-                batch.FillRectangle(new RectangleF(c.X + 1f, c.Y - 5f, 4f, 4f), color);
-                batch.FillRectangle(new RectangleF(c.X - 5f, c.Y + 1f, 4f, 4f), color);
-                batch.FillRectangle(new RectangleF(c.X + 1f, c.Y + 1f, 4f, 4f), color);
-                break;
-        }
-    }
-
-    private static void DrawDirectionArrow(GeometryBatch batch, StructureRotation rot, Vector2 c, ColorRgba color)
-    {
-        switch (rot)
-        {
-            case StructureRotation.North:
-                batch.FillTriangle(new Vector2(c.X, c.Y - 5f), new Vector2(c.X - 4f, c.Y + 4f), new Vector2(c.X + 4f, c.Y + 4f), color);
-                break;
-            case StructureRotation.East:
-                batch.FillTriangle(new Vector2(c.X + 5f, c.Y), new Vector2(c.X - 4f, c.Y - 4f), new Vector2(c.X - 4f, c.Y + 4f), color);
-                break;
-            case StructureRotation.South:
-                batch.FillTriangle(new Vector2(c.X, c.Y + 5f), new Vector2(c.X - 4f, c.Y - 4f), new Vector2(c.X + 4f, c.Y - 4f), color);
-                break;
-            case StructureRotation.West:
-            default:
-                batch.FillTriangle(new Vector2(c.X - 5f, c.Y), new Vector2(c.X + 4f, c.Y - 4f), new Vector2(c.X + 4f, c.Y + 4f), color);
-                break;
         }
     }
 

@@ -55,6 +55,7 @@ internal sealed class ChatPanelWidget
     private readonly List<(int Start, int Length)> _wrap = new(8);
     private readonly List<ChatLine> _incoming = new(32);
     private readonly ChatTextMeasure _measure;
+    private readonly CachedText _whisperInputLabel = new();
     private Vector2? _hoverMouse;
     private BitmapFont? _measureFont;
     private long _builtVersion = -1;
@@ -355,7 +356,7 @@ internal sealed class ChatPanelWidget
             float textX = input.X + 6f;
             if (!_state.Input.StartsWith('/'))
             {
-                string label = ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
+                string label = this.GetInputChannelLabel();
                 ColorRgba channelColor = ChatLineFormatter.ColorOf(_state.InputChannel == ChatChannel.None ? ChatChannel.Nearby : _state.InputChannel);
                 float labelW = this.Measure(label);
                 RectangleF pill = new(textX, input.Y + 3f, labelW + 10f, input.Height - 6f);
@@ -739,7 +740,7 @@ internal sealed class ChatPanelWidget
         // A typed command names its own channel: the current channel's label would contradict it.
         if (!_state.Input.StartsWith('/'))
         {
-            string label = ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
+            string label = this.GetInputChannelLabel();
             ColorRgba labelColor = ChatLineFormatter.ColorOf(_state.InputChannel == ChatChannel.None ? ChatChannel.Nearby : _state.InputChannel);
             float labelW = this.Measure(label);
             spriteBatch.DrawOutlinedString(font, label, new Vector2(x + 5f, y), labelColor, UiPalette.TextOutline, 1, TextScale);
@@ -751,6 +752,11 @@ internal sealed class ChatPanelWidget
         ReadOnlySpan<char> shown = this.SliceVisibleTail(_state.Input.AsSpan(), available);
         spriteBatch.DrawOutlinedString(font, shown, new Vector2(x, y), UiPalette.TextPrimary, UiPalette.TextOutline, 1, TextScale);
     }
+
+    private string GetInputChannelLabel() =>
+        _state.InputChannel == ChatChannel.Whisper
+            ? _whisperInputLabel.Format("chat.channel.whisper", new TextArg("name", _state.WhisperTarget))
+            : ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
 
     private ReadOnlySpan<char> SliceVisibleTail(ReadOnlySpan<char> text, float available)
     {

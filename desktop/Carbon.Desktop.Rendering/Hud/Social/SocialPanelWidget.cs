@@ -35,16 +35,12 @@ internal sealed class SocialPanelWidget
     private static readonly ColorRgba s_online = new(74, 222, 128, 255);
     private static readonly ColorRgba s_onlineHalo = new(74, 222, 128, 60);
     private static readonly ColorRgba s_offline = new(100, 110, 125, 255);
-    private static readonly ColorRgba s_leader = new(250, 204, 21, 255);
-    private static readonly ColorRgba s_officer = new(186, 206, 232, 255);
     private static readonly ColorRgba s_hover = new(218, 174, 86, 30);
     private static readonly ColorRgba s_altRow = new(255, 255, 255, 8);
     private static readonly ColorRgba s_tabActive = new(32, 42, 60, 225);
     private static readonly ColorRgba s_tabHover = new(255, 255, 255, 18);
     private static readonly ColorRgba s_guildBannerFill = new(18, 34, 30, 228);
     private static readonly ColorRgba s_guildBannerBorder = new(116, 202, 144, 155);
-    private static readonly ColorRgba s_crestFill = new(44, 96, 70, 255);
-    private static readonly ColorRgba s_crestTrim = new(218, 174, 86, 255);
     private static readonly ColorRgba s_scrollTrack = new(255, 255, 255, 22);
     private static readonly ColorRgba s_scrollThumb = new(218, 174, 86, 190);
     private static readonly ColorRgba s_menuHover = new(218, 174, 86, 46);
@@ -55,6 +51,9 @@ internal sealed class SocialPanelWidget
     private string _self = string.Empty;
     private Vector2? _hoverMouse;
     private int _hoverMenuItem = -1;
+    private long _cachedCreateCost = long.MinValue;
+    private int _cachedCreateLocaleVersion = -1;
+    private string _cachedCreateLabel = string.Empty;
     private readonly CachedText _friendsTab = new();
     private readonly CachedText _guildOnlineSummary = new();
     private readonly CachedLabel<(string Tag, string Name)> _guildTitle = new();
@@ -317,7 +316,7 @@ internal sealed class SocialPanelWidget
         if (this.HasHeader)
         {
             RectangleF header = SocialPanelLayout.GetHeaderRect(in panel);
-            DrawGuildCrest(batch, new Vector2(header.X + 20f, header.Y + (header.Height * 0.5f)));
+            SocialGlyphs.DrawGuildCrest(batch, new Vector2(header.X + 20f, header.Y + (header.Height * 0.5f)));
         }
 
         RectangleF list = SocialPanelLayout.GetListRect(in panel, this.HasHeader);
@@ -356,7 +355,7 @@ internal sealed class SocialPanelWidget
 
             if (_state.ActiveTab == SocialTab.Guild)
             {
-                DrawRankMark(batch, _snapshot.Members[index].Rank, new Vector2(row.X + 27f, cy));
+                SocialGlyphs.DrawRankMark(batch, _snapshot.Members[index].Rank, new Vector2(row.X + 27f, cy));
             }
         }
 
@@ -443,8 +442,8 @@ internal sealed class SocialPanelWidget
                 float rankW = font.MeasureString(rankText, TextLayoutOptions.Default, SmallScale).Width;
                 ColorRgba rankColor = rank switch
                 {
-                    GuildRank.Leader => s_leader,
-                    GuildRank.Officer => s_officer,
+                    GuildRank.Leader => SocialGlyphs.LeaderColor,
+                    GuildRank.Officer => SocialGlyphs.OfficerColor,
                     GuildRank.None or GuildRank.Member or _ => UiPalette.TextMuted,
                 };
                 float rankY = row.Y + MathF.Floor((row.Height - rankH) * 0.5f);
@@ -589,38 +588,6 @@ internal sealed class SocialPanelWidget
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in rect, active ? UiPalette.TextWarm : UiPalette.TextPrimary, UiPalette.TextOutline, TabScale);
     }
 
-    private static void DrawGuildCrest(GeometryBatch batch, Vector2 c)
-    {
-        batch.FillRectangle(new RectangleF(c.X - 9f, c.Y - 10f, 18f, 12f), s_crestFill);
-        batch.FillTriangle(new Vector2(c.X - 9f, c.Y + 2f), new Vector2(c.X + 9f, c.Y + 2f), new Vector2(c.X, c.Y + 12f), s_crestFill);
-        batch.DrawLine(new Vector2(c.X - 9f, c.Y - 10f), new Vector2(c.X + 9f, c.Y - 10f), s_crestTrim, 1.5f);
-        batch.DrawLine(new Vector2(c.X - 9f, c.Y - 10f), new Vector2(c.X - 9f, c.Y + 2f), s_crestTrim, 1.5f);
-        batch.DrawLine(new Vector2(c.X + 9f, c.Y - 10f), new Vector2(c.X + 9f, c.Y + 2f), s_crestTrim, 1.5f);
-        batch.DrawLine(new Vector2(c.X - 9f, c.Y + 2f), new Vector2(c.X, c.Y + 12f), s_crestTrim, 1.5f);
-        batch.DrawLine(new Vector2(c.X + 9f, c.Y + 2f), new Vector2(c.X, c.Y + 12f), s_crestTrim, 1.5f);
-        batch.FillRectangle(new RectangleF(c.X - 1f, c.Y - 6f, 2f, 10f), s_crestTrim);
-        batch.FillRectangle(new RectangleF(c.X - 4f, c.Y - 3f, 8f, 2f), s_crestTrim);
-    }
-
-    /// <summary>A crown for the leader, a chevron for officers, nothing for members.</summary>
-    private static void DrawRankMark(GeometryBatch batch, GuildRank rank, Vector2 c)
-    {
-        if (rank == GuildRank.Leader)
-        {
-            batch.FillRectangle(new RectangleF(c.X - 5f, c.Y + 1f, 10f, 3f), s_leader);
-            batch.FillTriangle(new Vector2(c.X - 5f, c.Y + 1f), new Vector2(c.X - 5f, c.Y - 5f), new Vector2(c.X - 1.5f, c.Y + 1f), s_leader);
-            batch.FillTriangle(new Vector2(c.X - 2.5f, c.Y + 1f), new Vector2(c.X, c.Y - 6f), new Vector2(c.X + 2.5f, c.Y + 1f), s_leader);
-            batch.FillTriangle(new Vector2(c.X + 1.5f, c.Y + 1f), new Vector2(c.X + 5f, c.Y - 5f), new Vector2(c.X + 5f, c.Y + 1f), s_leader);
-        }
-        else if (rank == GuildRank.Officer)
-        {
-            batch.DrawLine(new Vector2(c.X - 4f, c.Y - 1f), new Vector2(c.X, c.Y - 5f), s_officer, 2f);
-            batch.DrawLine(new Vector2(c.X, c.Y - 5f), new Vector2(c.X + 4f, c.Y - 1f), s_officer, 2f);
-            batch.DrawLine(new Vector2(c.X - 4f, c.Y + 3f), new Vector2(c.X, c.Y - 1f), s_officer, 2f);
-            batch.DrawLine(new Vector2(c.X, c.Y - 1f), new Vector2(c.X + 4f, c.Y + 3f), s_officer, 2f);
-        }
-    }
-
     /// <summary>Gets the Create button label: the cost grouped like every other gold amount (invariant, <c>10,000</c>).</summary>
     internal static string CreateLabel(long costGold) =>
         GameText.Format("social.guild.create", new TextArg("cost", costGold.ToString("N0", CultureInfo.InvariantCulture)));
@@ -673,7 +640,15 @@ internal sealed class SocialPanelWidget
     {
         if (!_snapshot.InGuild)
         {
-            return CreateLabel(_snapshot.CreateCostGold);
+            int version = GameText.Current.Version;
+            if (_cachedCreateCost != _snapshot.CreateCostGold || _cachedCreateLocaleVersion != version)
+            {
+                _cachedCreateCost = _snapshot.CreateCostGold;
+                _cachedCreateLocaleVersion = version;
+                _cachedCreateLabel = CreateLabel(_snapshot.CreateCostGold);
+            }
+
+            return _cachedCreateLabel;
         }
 
         bool disband = _snapshot.MyRank == GuildRank.Leader && index == 1;

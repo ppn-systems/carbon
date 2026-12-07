@@ -80,6 +80,22 @@ public sealed class LocalWorldStoreTests : IDisposable
         island.Id.Should().Be("dao-rong");
     }
 
+    [Fact]
+    public void WorldSeed_Resolve_HandlesBlankNumericTextUnicodeAndLongSeeds()
+    {
+        WorldSeed.Resolve("123456789").Should().Be(123456789UL);
+        WorldSeed.Resolve(null).Should().BeGreaterThan(0UL);
+        WorldSeed.Resolve("   ").Should().BeGreaterThan(0UL);
+
+        ulong a = WorldSeed.Resolve("Đảo Rồng 2026");
+        ulong b = WorldSeed.Resolve("  Đảo Rồng 2026 ");
+        a.Should().Be(b);
+        a.Should().NotBe(0UL);
+
+        string longSeed = new('z', 400);
+        WorldSeed.Resolve(longSeed).Should().Be(WorldSeed.Resolve(longSeed));
+    }
+
     private sealed class MutableClock(DateTimeOffset start) : TimeProvider
     {
         private DateTimeOffset _now = start;

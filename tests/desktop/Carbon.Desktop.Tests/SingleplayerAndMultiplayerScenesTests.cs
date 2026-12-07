@@ -435,6 +435,17 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         state.Social.IsOpen.Should().BeFalse("singleplayer disables the Friends & Guild panel");
     }
 
+    [Fact]
+    public void WorldLoadingScene_MergesHorizontalChunkRunsToReduceGpuQuads()
+    {
+        LocalWorldEntry world = _worlds.Create("ChunkPerf", 777UL);
+        using WorldLoadingScene loading = new(_flow, world);
+
+        loading.CountMergedQuads(0f).Should().Be(0);
+        loading.CountMergedQuads(0.58f).Should().BeLessThan(220);
+        loading.CountMergedQuads(1f).Should().Be(21, "completed 21x21 white grid merges into 1 quad per row instead of 441");
+    }
+
     private void Press(Key key)
     {
         bool[] keys = new bool[512];

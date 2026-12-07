@@ -11,7 +11,7 @@ namespace Carbon.Desktop.Abstractions.Configuration;
 /// <summary>
 /// Stores player-added multiplayer servers as an INI document at <see cref="DesktopOptions.UserServersFile"/> (ADR-064).
 /// </summary>
-public sealed class FileUserServerStore
+public sealed class FileUserServerStore : IUserServerStore
 {
     private static readonly UTF8Encoding s_utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -25,8 +25,8 @@ public sealed class FileUserServerStore
         _path = path;
     }
 
-    /// <summary>Loads saved user servers (empty list when missing or unreadable).</summary>
-    public List<GameServer> Load()
+    /// <inheritdoc/>
+    public IReadOnlyList<GameServer> Load()
     {
         if (!File.Exists(_path))
         {
@@ -66,8 +66,8 @@ public sealed class FileUserServerStore
         }
     }
 
-    /// <summary>Replaces the saved user server list on disk.</summary>
-    public void Save(List<GameServer> servers)
+    /// <inheritdoc/>
+    public void Save(IReadOnlyList<GameServer> servers)
     {
         ArgumentNullException.ThrowIfNull(servers);
         string? dir = Path.GetDirectoryName(_path);

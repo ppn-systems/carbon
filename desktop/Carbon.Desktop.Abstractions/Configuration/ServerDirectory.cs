@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 
@@ -20,9 +21,9 @@ public sealed class ServerDirectory
     public const string FileName = "servers.ini";
 
     private readonly List<GameServer> _servers;
-    private readonly FileUserServerStore? _userStore;
+    private readonly IUserServerStore? _userStore;
 
-    private ServerDirectory(List<GameServer> servers, FileUserServerStore? userStore = null)
+    private ServerDirectory(List<GameServer> servers, IUserServerStore? userStore = null)
     {
         _servers = servers;
         _userStore = userStore;
@@ -49,7 +50,7 @@ public sealed class ServerDirectory
         string startHost,
         ushort startPort,
         IReadOnlyList<GameServer>? userServers,
-        FileUserServerStore? userStore = null)
+        IUserServerStore? userStore = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(startHost);
         List<GameServer> servers = [];
@@ -105,7 +106,8 @@ public sealed class ServerDirectory
     }
 
     /// <summary>Loads the shipped list merged with <paramref name="userStore"/> for <paramref name="options"/>.</summary>
-    public static ServerDirectory Load(DesktopOptions options, FileUserServerStore? userStore)
+    [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "Public DIP interface boundary allowing non-file IUserServerStore implementations.")]
+    public static ServerDirectory Load(DesktopOptions options, IUserServerStore? userStore)
     {
         ArgumentNullException.ThrowIfNull(options);
         IReadOnlyList<GameServer> userServers = userStore?.Load() ?? [];

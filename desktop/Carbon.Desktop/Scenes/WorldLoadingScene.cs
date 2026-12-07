@@ -211,28 +211,71 @@ internal sealed class WorldLoadingScene : MenuScene
         geometry.FillRectangle(in _gridRect, s_stageEmpty);
 
         float progress = _displayProgress;
-        for (int cy = 0; cy < GridDimension; cy++)
-        {
-            float cellY = _gridRect.Y + (cy * CellSize);
-            int rowOffset = cy * GridDimension;
-            for (int cx = 0; cx < GridDimension; cx++)
-            {
-                int idx = rowOffset + cx;
-                float delta = progress - _cellThresholds[idx];
-                if (delta < 0f)
-                {
-                    continue;
-                }
-
-                ColorRgba cellColor = ResolveStageColor(delta, _cellVariants[idx]);
-                geometry.FillRectangle(new RectangleF(_gridRect.X + (cx * CellSize), cellY, CellSize, CellSize), cellColor);
-            }
-        }
+        _ = EmitMergedChunkQuads(_cellThresholds, _cellVariants, in _gridRect, progress, geometry);
 
         if (this.HasFailed)
         {
             _backButton.DrawOverlay(geometry);
         }
+    }
+
+    internal int CountMergedQuads(float progress) =>
+        EmitMergedChunkQuads(_cellThresholds, _cellVariants, in _gridRect, progress, geometry: null);
+
+    private static int EmitMergedChunkQuads(
+        ReadOnlySpan<float> thresholds,
+        ReadOnlySpan<byte> variants,
+        in RectangleF gridRect,
+        float progress,
+        GeometryBatch? geometry)
+    {
+        int quads = 0;
+        for (int cy = 0; cy < GridDimension; cy++)
+        {
+            float cellY = gridRect.Y + (cy * CellSize);
+            int rowOffset = cy * GridDimension;
+            int runStart = -1;
+            ColorRgba runColor = default;
+
+            for (int cx = 0; cx < GridDimension; cx++)
+            {
+                int idx = rowOffset + cx;
+                float delta = progress - thresholds[idx];
+                if (delta < 0f)
+                {
+                    if (runStart >= 0)
+                    {
+                        geometry?.FillRectangle(new RectangleF(gridRect.X + (runStart * CellSize), cellY, (cx - runStart) * CellSize, CellSize), runColor);
+                        quads++;
+                        runStart = -1;
+                    }
+
+                    continue;
+                }
+
+                ColorRgba cellColor = ResolveStageColor(delta, variants[idx]);
+                if (runStart < 0)
+                {
+                    runStart = cx;
+                    runColor = cellColor;
+                }
+                else if (cellColor != runColor)
+                {
+                    geometry?.FillRectangle(new RectangleF(gridRect.X + (runStart * CellSize), cellY, (cx - runStart) * CellSize, CellSize), runColor);
+                    quads++;
+                    runStart = cx;
+                    runColor = cellColor;
+                }
+            }
+
+            if (runStart >= 0)
+            {
+                geometry?.FillRectangle(new RectangleF(gridRect.X + (runStart * CellSize), cellY, (GridDimension - runStart) * CellSize, CellSize), runColor);
+                quads++;
+            }
+        }
+
+        return quads;
     }
 
     /// <inheritdoc/>

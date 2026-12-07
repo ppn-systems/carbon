@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using System.Text;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
@@ -44,6 +43,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
     private readonly List<MenuButton> _rowButtons = [];
     private readonly CachedText[] _idLines = [new(), new(), new(), new(), new()];
     private readonly CachedText[] _metaLines = [new(), new(), new(), new(), new()];
+    private readonly WorldRowTextCache[] _rowTextCache = new WorldRowTextCache[VisibleRows];
 
     private readonly MenuTextField _searchField = new(
         string.Empty,
@@ -169,29 +169,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
     /// Converts user-supplied seed text into a deterministic <see cref="ulong"/> seed, or generates a random seed
     /// when left blank (ADR-064).
     /// </summary>
-    internal static ulong ResolveSeed(string? rawSeed)
-    {
-        if (string.IsNullOrWhiteSpace(rawSeed))
-        {
-            return unchecked((ulong)Random.Shared.NextInt64(1, long.MaxValue));
-        }
-
-        string trimmed = rawSeed.Trim();
-        if (ulong.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong numericSeed))
-        {
-            return numericSeed;
-        }
-
-        ulong hash = 14695981039346656037UL;
-        byte[] bytes = Encoding.UTF8.GetBytes(trimmed);
-        for (int i = 0; i < bytes.Length; i++)
-        {
-            hash ^= bytes[i];
-            hash *= 1099511628211UL;
-        }
-
-        return hash == 0UL ? 1UL : hash;
-    }
+    internal static ulong ResolveSeed(string? rawSeed) => WorldSeed.Resolve(rawSeed);
 
     /// <inheritdoc/>
     public override void Enter(SceneContext context)
@@ -735,18 +713,30 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 string title = NineSliceUiSkin.TruncateToWidth(font, world.Name, textW, 1f);
                 spriteBatch.DrawOutlinedString(font, title, new Vector2(textX, b.Y + 6f), selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1, 1f);
 
-                string played = world.LastPlayedUtc.ToLocalTime().ToString(GameText.Get("singleplayer.date_format"), CultureInfo.InvariantCulture);
-                string subLine = _idLines[i].Format(
-                    "singleplayer.world_id_line",
-                    new TextArg("id", world.Id),
-                    new TextArg("played", played));
-                spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, subLine, textW, 1f), new Vector2(textX, b.Y + 26f), UiPalette.TextMuted, black, 1, 1f);
+                int localeVersion = GameText.Current.Version;
+                ref WorldRowTextCache cache = ref _rowTextCache[i];
+                if (!string.Equals(cache.WorldId, world.Id, StringComparison.Ordinal) ||
+                    cache.LastPlayedUtc != world.LastPlayedUtc ||
+                    cache.Seed != world.Seed ||
+                    cache.LocaleVersion != localeVersion)
+                {
+                    cache.WorldId = world.Id;
+                    cache.LastPlayedUtc = world.LastPlayedUtc;
+                    cache.Seed = world.Seed;
+                    cache.LocaleVersion = localeVersion;
+                    string played = world.LastPlayedUtc.ToLocalTime().ToString(GameText.Get("singleplayer.date_format"), CultureInfo.InvariantCulture);
+                    cache.SubLine = _idLines[i].Format(
+                        "singleplayer.world_id_line",
+                        new TextArg("id", world.Id),
+                        new TextArg("played", played));
+                    cache.MetaLine = _metaLines[i].Format(
+                        "singleplayer.world_meta",
+                        new TextArg("seed", world.Seed.ToString(CultureInfo.InvariantCulture)),
+                        new TextArg("mode", GameText.Get("singleplayer.mode_survival")));
+                }
 
-                string meta = _metaLines[i].Format(
-                    "singleplayer.world_meta",
-                    new TextArg("seed", world.Seed.ToString(CultureInfo.InvariantCulture)),
-                    new TextArg("mode", GameText.Get("singleplayer.mode_survival")));
-                spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, meta, textW, 1f), new Vector2(textX, b.Y + 44f), UiPalette.TextMuted, black, 1, 1f);
+                spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, cache.SubLine, textW, 1f), new Vector2(textX, b.Y + 26f), UiPalette.TextMuted, black, 1, 1f);
+                spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, cache.MetaLine, textW, 1f), new Vector2(textX, b.Y + 44f), UiPalette.TextMuted, black, 1, 1f);
             }
         }
 
@@ -891,5 +881,15 @@ internal sealed class SingleplayerWorldScene : MenuScene
         }
 
         _pendingLaunchWorld = world;
+    }
+
+    private struct WorldRowTextCache
+    {
+        public string? WorldId;
+        public DateTimeOffset LastPlayedUtc;
+        public ulong Seed;
+        public int LocaleVersion;
+        public string SubLine;
+        public string MetaLine;
     }
 }

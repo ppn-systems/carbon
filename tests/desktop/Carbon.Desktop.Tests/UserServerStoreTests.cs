@@ -74,6 +74,56 @@ public sealed class UserServerStoreTests : IDisposable
         new FileRememberedAccountStore(legacyPath).LoadForServer("127.0.0.1", 57207)!.Username.Should().Be("legacy_hero");
     }
 
+    [Fact]
+    public void ServerDirectory_WorksWithCustomIUserServerStoreAbstraction()
+    {
+        InMemoryUserServerStore fakeStore = new();
+        IniDocument shipped = IniDocument.Parse("[server.home]\nname = Home Realm\nhost = 127.0.0.1\nport = 57207\n");
+        DesktopOptions options = new() { ServerHost = "127.0.0.1", ServerTcpPort = 57207 };
+
+        ServerDirectory directory = ServerDirectory.Load(options, fakeStore);
+        _ = directory;
+
+        ServerDirectory merged = ServerDirectory.FromIni(shipped, "127.0.0.1", 57207, fakeStore.Load(), fakeStore);
+        GameServer added = merged.AddUserServer("Test Realm", "test.carbon.gg", 57299);
+        fakeStore.Load().Should().ContainSingle(s => s.Id == added.Id && s.Port == 57299);
+
+        merged.RemoveUserServer(added).Should().BeTrue();
+        fakeStore.Load().Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("play.carbon.gg", true, "play.carbon.gg", 57207)]
+    [InlineData("198.51.100.8:58000", true, "198.51.100.8", 58000)]
+    [InlineData("[::1]:57209", true, "::1", 57209)]
+    [InlineData("[2001:db8::1]", true, "2001:db8::1", 57207)]
+    [InlineData("::1", true, "::1", 57207)]
+    [InlineData("play.carbon.gg:0", false, "", 0)]
+    [InlineData("play.carbon.gg:99999", false, "", 0)]
+    [InlineData("play.carbon.gg:abc", false, "", 0)]
+    [InlineData("has space.example.com", false, "", 0)]
+    [InlineData("", false, "", 0)]
+    public void ServerAddress_TryParse_HandlesHostPortAndIpv6Formats(string raw, bool expectedOk, string expectedHost, int expectedPort)
+    {
+        bool ok = ServerAddress.TryParse(raw, out ServerAddress parsed);
+        ok.Should().Be(expectedOk);
+        if (expectedOk)
+        {
+            parsed.Host.Should().Be(expectedHost);
+            parsed.Port.Should().Be((ushort)expectedPort);
+        }
+    }
+
     private static Bytes32 RandomToken() =>
         new(System.Security.Cryptography.RandomNumberGenerator.GetBytes(Bytes32.Size));
+
+    private sealed class InMemoryUserServerStore : IUserServerStore
+    {
+        private GameServer[] _saved = [];
+
+        public System.Collections.Generic.IReadOnlyList<GameServer> Load() => _saved;
+
+        public void Save(System.Collections.Generic.IReadOnlyList<GameServer> servers) =>
+            _saved = [.. servers];
+    }
 }

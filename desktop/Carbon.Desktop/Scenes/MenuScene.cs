@@ -277,6 +277,7 @@ internal abstract class MenuScene : GameScene
         this.DrawGeometry(geometry, font);
         geometry.End();
 
+        bool sameTextTransform = MathF.Abs(_transition.Offset) < 0.001f;
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
         ColorRgba black = UiPalette.TextOutline;
         if (this.ShowGlobalTitle)
@@ -287,9 +288,12 @@ internal abstract class MenuScene : GameScene
 
         this.DrawFooter(spriteBatch, font, canvasWidth, canvasHeight);
         this.DrawBackdropText(spriteBatch, font, canvasWidth, canvasHeight);
-        spriteBatch.End();
+        if (!sameTextTransform)
+        {
+            spriteBatch.End();
+            spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: panel);
+        }
 
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: panel);
         if (this.Header is { } header)
         {
             if (this.UseFullWidthBandLayout)
