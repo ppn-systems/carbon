@@ -33,7 +33,7 @@ internal sealed class MenuFlow : IDisposable
         IServerProbe? probe = null,
         Func<float?>? readUiScaleChoice = null,
         ILocalWorldStore? worlds = null,
-        ILocalWorldHost? localHost = null)
+        ILocalWorld? localWorld = null)
     {
         this.Probe = probe ?? new TcpServerProbe();
         this.Ui = new UiScaleState(readUiScaleChoice ?? (static () => null));
@@ -43,7 +43,7 @@ internal sealed class MenuFlow : IDisposable
         this.Accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         this.Servers = servers ?? throw new ArgumentNullException(nameof(servers));
         this.Worlds = worlds ?? new FileLocalWorldStore(options.WorldsDirectory);
-        this.LocalHost = localHost ?? new LocalWorldHost(options);
+        this.LocalWorld = localWorld ?? new LocalWorld(options);
         this.SelectedServer = servers.Find(options.ServerHost, options.ServerTcpPort) ?? servers.Servers[0];
         this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator);
     }
@@ -62,7 +62,7 @@ internal sealed class MenuFlow : IDisposable
     public ILocalWorldStore Worlds { get; }
 
     /// <summary>Gets the local singleplayer host sidecar controller (ADR-064).</summary>
-    public ILocalWorldHost LocalHost { get; }
+    public ILocalWorld LocalWorld { get; }
 
     /// <summary>Gets or sets whether the current or most recent session is an offline singleplayer run (ADR-064).</summary>
     public bool IsSingleplayer { get; set; }
@@ -114,7 +114,7 @@ internal sealed class MenuFlow : IDisposable
             ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile)),
             readUiScaleChoice: static () => UiSettings.LoadOrDefault().UiScaleChoice,
             worlds: new FileLocalWorldStore(options.WorldsDirectory),
-            localHost: new LocalWorldHost(options));
+            localWorld: new LocalWorld(options));
 
     /// <summary>
     /// After a password sign-in with "Remember me": asks the server for a token and keeps it keyed per server.
@@ -157,9 +157,9 @@ internal sealed class MenuFlow : IDisposable
         }
         finally
         {
-            if (this.IsSingleplayer || this.LocalHost.IsRunning)
+            if (this.IsSingleplayer || this.LocalWorld.IsRunning)
             {
-                await this.LocalHost.StopAsync().ConfigureAwait(false);
+                await this.LocalWorld.StopAsync().ConfigureAwait(false);
                 this.IsSingleplayer = false;
                 this.ActiveLocalWorld = null;
             }

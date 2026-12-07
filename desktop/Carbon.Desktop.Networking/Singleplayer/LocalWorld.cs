@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Networking.Singleplayer;
 /// <summary>
 /// Launches and manages an unwindowed loopback-only <c>Carbon.Host</c> sidecar process for offline singleplayer (ADR-064).
 /// </summary>
-public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
+public sealed class LocalWorld : ILocalWorld, IDisposable
 {
     private const string ReadinessPrefix = "CARBON_HOST_READY";
     private const string LocalUsername = "local";
@@ -35,9 +35,9 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
     private Process? _process;
     private int _disposed;
 
-    /// <summary>Initializes a new instance of the <see cref="LocalWorldHost"/> class.</summary>
+    /// <summary>Initializes a new instance of the <see cref="LocalWorld"/> class.</summary>
     /// <param name="options">Client options providing optional host binary path overrides.</param>
-    public LocalWorldHost(DesktopOptions options) =>
+    public LocalWorld(DesktopOptions options) =>
         _options = options ?? throw new ArgumentNullException(nameof(options));
 
     /// <inheritdoc/>
@@ -119,7 +119,7 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
             if (Volatile.Read(ref _disposed) != 0)
             {
                 await this.StopAsync().ConfigureAwait(false);
-                throw new ObjectDisposedException(nameof(LocalWorldHost));
+                throw new ObjectDisposedException(nameof(LocalWorld));
             }
 
             List<string> stderrTail = [];

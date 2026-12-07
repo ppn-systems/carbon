@@ -369,14 +369,14 @@ internal sealed class WorldLoadingScene : MenuScene
     {
         try
         {
-            LocalWorldEndpoint endpoint = await this.Flow.LocalHost.StartAsync(_world, ct).ConfigureAwait(false);
+            LocalWorldEndpoint endpoint = await this.Flow.LocalWorld.StartAsync(_world, ct).ConfigureAwait(false);
             LocalWorldEntry updated = this.Flow.Worlds.TouchLastPlayed(_world.Id);
             _phaseCode = (int)LoadingPhase.Authenticating;
 
             AuthOutcome auth = await this.Flow.Session.LoginAsync(endpoint.Host, endpoint.TcpPort, endpoint.Username, endpoint.Secret, ct).ConfigureAwait(false);
             if (!auth.Succeeded)
             {
-                await this.Flow.LocalHost.StopAsync().ConfigureAwait(false);
+                await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
                 return new LaunchOutcome(false, null, default, auth.Message, false);
             }
 
@@ -384,18 +384,18 @@ internal sealed class WorldLoadingScene : MenuScene
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            await this.Flow.LocalHost.StopAsync().ConfigureAwait(false);
+            await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
             return new LaunchOutcome(false, null, default, string.Empty, true);
         }
         catch (FileNotFoundException)
         {
-            await this.Flow.LocalHost.StopAsync().ConfigureAwait(false);
+            await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
             return new LaunchOutcome(false, null, default, GameText.Get("singleplayer.error.host_missing"), false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             await Console.Error.WriteLineAsync($"[Singleplayer] Failed to launch local world: {ex.Message}").ConfigureAwait(false);
-            await this.Flow.LocalHost.StopAsync().ConfigureAwait(false);
+            await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
             return new LaunchOutcome(false, null, default, GameText.Get("singleplayer.error.start_failed"), false);
         }
     }

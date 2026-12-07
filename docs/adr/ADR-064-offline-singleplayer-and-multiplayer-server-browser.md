@@ -24,13 +24,13 @@ In-process hosting (Option B, embedding `Carbon.Application` inside `Carbon.Desk
 ### 2. Singleplayer Security & Identity Isolation
 
 - **Loopback-only gate**: When `HostRuntimeOptions.Singleplayer` is enabled, `IdentityHandlers` rejects any connection whose remote IP address is not `IPAddress.IsLoopback` (`127.0.0.1` / `::1`) before processing authentication packets.
-- **Per-launch ephemeral secret**: Before spawning `Carbon.Host`, `LocalWorldHost` generates a cryptographically random 32-byte hex secret (`CARBON_SINGLEPLAYER_SECRET`, held only in process memory and environment — never written to disk). `Carbon.Host` refuses to start in `--singleplayer` without a valid secret.
+- **Per-launch ephemeral secret**: Before spawning `Carbon.Host`, `LocalWorld` generates a cryptographically random 32-byte hex secret (`CARBON_SINGLEPLAYER_SECRET`, held only in process memory and environment — never written to disk). `Carbon.Host` refuses to start in `--singleplayer` without a valid secret.
 - **Auto-provisioned local account**: In singleplayer mode, `AuthService` accepts only `LoginAsync("local", secret)` verified via constant-time `SHA256` + `CryptographicOperations.FixedTimeEquals`, automatically creating the `"local"` account inside the world's SQLite database on first boot. Public registration (`RegisterAsync`) and remember-token sign-in (`SignInWithTokenAsync`) are rejected in singleplayer mode.
 
 ### 3. Lifecycle & Orphan Prevention
 
 - `ParentProcessWatchdog` inside `Carbon.Host` monitors both parent process liveness (`--parent-pid <pid>`) and `stdin` EOF (`Console.IsInputRedirected`).
-- When the player leaves the world (`ReturnToTitleAsync` / `CharacterSelectScene` Back) or `Carbon.Desktop` exits/crashes, closing stdin triggers `CancellationTokenSource.Cancel()`, letting `HostLifetime.RunAsync` stop the world tick loop cleanly and flush SQLite before exit. `LocalWorldHost.StopAsync()` falls back to killing the process tree only if graceful shutdown exceeds its timeout.
+- When the player leaves the world (`ReturnToTitleAsync` / `CharacterSelectScene` Back) or `Carbon.Desktop` exits/crashes, closing stdin triggers `CancellationTokenSource.Cancel()`, letting `HostLifetime.RunAsync` stop the world tick loop cleanly and flush SQLite before exit. `LocalWorld.StopAsync()` falls back to killing the process tree only if graceful shutdown exceeds its timeout.
 
 ### 4. Local World & User Server Persistence
 
