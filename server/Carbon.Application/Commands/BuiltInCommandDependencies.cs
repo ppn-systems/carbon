@@ -10,15 +10,21 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Application.Commands;
 
 /// <summary>
-/// Dependencies supplied to built-in slash command handlers (ADR-065).
+/// Composition-root dependencies used by <see cref="BuiltInCommandCatalog"/> when wiring the built-in slash command engine (ADR-065).
 /// </summary>
-public sealed class CommandServices
+public sealed class BuiltInCommandDependencies
 {
-    /// <summary>Gets the authoritative world / multi-world directory.</summary>
+    /// <summary>Gets the authoritative world or multi-world directory.</summary>
     public required IAuthoritativeWorld World { get; init; }
 
-    /// <summary>Gets the chat roster and moderation service.</summary>
-    public required IChatCommandRoster Roster { get; init; }
+    /// <summary>Gets optional multi-world transfer port (implemented only by multi-world coordinators).</summary>
+    public IWorldZoneTransferService? ZoneTransfer { get; init; }
+
+    /// <summary>Gets the read-only online player roster.</summary>
+    public required IOnlinePlayerRoster Roster { get; init; }
+
+    /// <summary>Gets the chat moderation and broadcast port.</summary>
+    public required IChatModerationService ChatModeration { get; init; }
 
     /// <summary>Gets the outbound command/tree sink.</summary>
     public required ICommandOutboundSink OutboundSink { get; init; }
@@ -38,7 +44,7 @@ public sealed class CommandServices
     /// <summary>Gets optional logger for command audit entries.</summary>
     public ILogger? Logger { get; init; }
 
-    /// <summary>Gets the time source used for rate limiting and timed mutes.</summary>
+    /// <summary>Gets the time source used for rate limiting.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
     /// <summary>Gets optional delegate disconnecting a live connection (used by <c>/kick</c> and <c>/ban</c>).</summary>

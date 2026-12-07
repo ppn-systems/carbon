@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
+using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
 using Carbon.Application.Commands.Selectors;
 using Carbon.Contracts.Common;
@@ -26,7 +27,9 @@ internal static class CommandTargetResolver
     }
 
     public static async Task<Result> ResolvePlayersAsync(
-        CommandExecutionContext ctx,
+        CommandCaller caller,
+        IOnlinePlayerRoster roster,
+        IWorldAdminService world,
         string? rawToken,
         bool missingMeansSelf,
         string consoleUsage,
@@ -34,18 +37,18 @@ internal static class CommandTargetResolver
     {
         if (string.IsNullOrWhiteSpace(rawToken))
         {
-            if (!missingMeansSelf || ctx.Caller.IsConsole || ctx.Caller.ConnectionId == 0UL)
+            if (!missingMeansSelf || caller.IsConsole || caller.ConnectionId == 0UL)
             {
                 return Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, consoleUsage));
             }
 
-            return Result.Ok([new OnlinePlayerEntry(ctx.Caller.ConnectionId, Guid.Empty, ctx.Caller.CharacterName)]);
+            return Result.Ok([new OnlinePlayerEntry(caller.ConnectionId, Guid.Empty, caller.CharacterName)]);
         }
 
         string token = rawToken.Trim();
         if (!TargetSelector.LooksLikeSelector(token))
         {
-            return ctx.Services.Roster.TryFindOnlinePlayer(token, out OnlinePlayerEntry exact)
+            return roster.TryFindOnlinePlayer(token, out OnlinePlayerEntry exact)
                 ? Result.Ok([exact])
                 : Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
         }
@@ -55,7 +58,7 @@ internal static class CommandTargetResolver
             return Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, error ?? token, "@s|@p|@a|@r|@e"));
         }
 
-        if (selector.Kind == TargetSelectorKind.Self && (ctx.Caller.IsConsole || ctx.Caller.ConnectionId == 0UL))
+        if (selector.Kind == TargetSelectorKind.Self && (caller.IsConsole || caller.ConnectionId == 0UL))
         {
             return Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, consoleUsage));
         }
@@ -66,19 +69,19 @@ internal static class CommandTargetResolver
         }
 
         // Console selectors without spatial constraints (@a / @r across all worlds) can query the global roster directly.
-        if (ctx.Caller.IsConsole &&
+        if (caller.IsConsole &&
             selector.Kind is TargetSelectorKind.AllPlayers or TargetSelectorKind.RandomPlayer &&
             !selector.MinDistanceTiles.HasValue &&
             !selector.MaxDistanceTiles.HasValue)
         {
-            OnlinePlayerEntry[] rosterMatches = ResolveGlobalRosterSelector(ctx.Services.Roster, selector);
+            OnlinePlayerEntry[] rosterMatches = ResolveGlobalRosterSelector(roster, selector);
             return rosterMatches.Length > 0
                 ? Result.Ok(rosterMatches)
                 : Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
         }
 
-        AdminWorldOutcome worldRes = await ctx.Services.World.SubmitAdminActionAsync(
-            new AdminWorldRequest(AdminWorldActionKind.ResolvePlayerSelector, ctx.Caller.ConnectionId, StringArg0: token),
+        AdminWorldOutcome worldRes = await world.SubmitAdminActionAsync(
+            new AdminWorldRequest(AdminWorldActionKind.ResolvePlayerSelector, caller.ConnectionId, StringArg0: token),
             ct: ct).ConfigureAwait(false);
 
         if (worldRes.Status == OpStatus.Forbidden)
@@ -102,32 +105,39 @@ internal static class CommandTargetResolver
             : Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
     }
 
-    public static bool IsExplicitPlayerOrSelector(CommandExecutionContext ctx, string token) =>
-        TargetSelector.LooksLikeSelector(token) || ctx.Services.Roster.TryFindOnlinePlayer(token, out _);
+    public static bool IsExplicitPlayerOrSelector(IOnlinePlayerRoster roster, string token) =>
+        TargetSelector.LooksLikeSelector(token) || roster.TryFindOnlinePlayer(token, out _);
 
     public static async Task<CommandOutcome> ForEachAsync(
-        CommandExecutionContext ctx,
         OnlinePlayerEntry[] targets,
         Func<OnlinePlayerEntry, CancellationToken, Task<CommandOutcome>> runOne,
         CancellationToken ct)
     {
-        CommandOutcome last = new(CommandFeedbackCode.None, IsError: false);
-        ulong tick = targets.Length > 1 && !ctx.Caller.IsConsole ? ctx.Services.World.CurrentTick : 0UL;
-        for (int i = 0; i < targets.Length; i++)
+        if (targets.Length == 0)
         {
-            CommandOutcome outcome = await runOne(targets[i], ct).ConfigureAwait(false);
-            if (i < targets.Length - 1 && !ctx.Caller.IsConsole && outcome.Code != CommandFeedbackCode.None)
-            {
-                ctx.Services.OutboundSink.SendCommandFeedback(ctx.Caller.ConnectionId, outcome.Code, outcome.IsError, outcome.Args, tick);
-            }
-
-            last = outcome;
+            return new CommandOutcome(CommandFeedbackCode.None, IsError: false);
         }
 
-        return last;
+        if (targets.Length == 1)
+        {
+            return await runOne(targets[0], ct).ConfigureAwait(false);
+        }
+
+        CommandOutcome first = await runOne(targets[0], ct).ConfigureAwait(false);
+        List<CommandOutcome> extra = new(targets.Length - 1);
+        for (int i = 1; i < targets.Length; i++)
+        {
+            CommandOutcome next = await runOne(targets[i], ct).ConfigureAwait(false);
+            if (next.Code != CommandFeedbackCode.None)
+            {
+                extra.Add(next);
+            }
+        }
+
+        return extra.Count > 0 ? first.WithAdditionalLines(extra) : first;
     }
 
-    private static OnlinePlayerEntry[] ResolveGlobalRosterSelector(IChatCommandRoster roster, TargetSelector selector)
+    private static OnlinePlayerEntry[] ResolveGlobalRosterSelector(IOnlinePlayerRoster roster, TargetSelector selector)
     {
         List<OnlinePlayerEntry> all = [];
         roster.CollectOnlinePlayers(all);

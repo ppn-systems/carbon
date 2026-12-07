@@ -24,7 +24,7 @@ namespace Carbon.Application.Chat;
 /// system-line API of other features. Runs on network threads and never takes the world lock; the roster is concurrent
 /// and each member's state is locked on its own gate.
 /// </summary>
-public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPresenceObserver, IChatBlockList, IChatCommandRoster
+public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPresenceObserver, IChatBlockList, IOnlinePlayerRoster, IChatModerationService
 {
     private const int MaxPendingOffers = 4096;
 

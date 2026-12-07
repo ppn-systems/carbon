@@ -89,11 +89,13 @@ internal sealed class ServerConsoleCommandLoop
                 CompiledRole ownerRole = _authorization.ResolveRole("owner");
                 CommandCaller caller = CommandCaller.CreateConsole(ownerRole);
                 CommandOutcome outcome = await _dispatcher.ExecuteAsync(caller, trimmed, cancellationToken).ConfigureAwait(false);
-                if (outcome.Code != CommandFeedbackCode.None)
+                await this.WriteOutcomeAsync(outcome).ConfigureAwait(false);
+                if (outcome.AdditionalLines is { Count: > 0 } extra)
                 {
-                    string prefix = outcome.IsError ? "ERR" : "OK";
-                    string argsText = outcome.Args.Length > 0 ? $" [{string.Join(", ", outcome.Args)}]" : string.Empty;
-                    await _output.WriteLineAsync($"[Console:{prefix}] {outcome.Code}{argsText}").ConfigureAwait(false);
+                    for (int i = 0; i < extra.Count; i++)
+                    {
+                        await this.WriteOutcomeAsync(extra[i]).ConfigureAwait(false);
+                    }
                 }
             }
         }
@@ -107,5 +109,17 @@ internal sealed class ServerConsoleCommandLoop
                 _logger.LogWarning(ex, "Dedicated console loop terminated unexpectedly.");
             }
         }
+    }
+
+    private async Task WriteOutcomeAsync(CommandOutcome outcome)
+    {
+        if (outcome.Code == CommandFeedbackCode.None)
+        {
+            return;
+        }
+
+        string prefix = outcome.IsError ? "ERR" : "OK";
+        string argsText = outcome.Args.Length > 0 ? $" [{string.Join(", ", outcome.Args)}]" : string.Empty;
+        await _output.WriteLineAsync($"[Console:{prefix}] {outcome.Code}{argsText}").ConfigureAwait(false);
     }
 }

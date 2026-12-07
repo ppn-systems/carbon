@@ -137,19 +137,19 @@ public sealed class CommandExecutionTests
         ChatService chat = new(new ChatRules(), sink, directory, null, () => directory.CurrentTick);
         chat.OnPlayerEntered(77UL, hero.Id, hero.Name, 1001UL);
 
-        CommandDispatcher dispatcher = new(
-            new CommandServices
-            {
-                World = directory,
-                Roster = chat,
-                OutboundSink = sink,
-                Authorization = auth,
-                RoleTracker = tracker,
-                Accounts = accounts,
-                RememberTokens = tokens,
-                Logger = NullLogger.Instance,
-            },
-            BuiltInCommandCatalog.CreateAll());
+        CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
+        {
+            World = directory,
+            ZoneTransfer = directory,
+            Roster = chat,
+            ChatModeration = chat,
+            OutboundSink = sink,
+            Authorization = auth,
+            RoleTracker = tracker,
+            Accounts = accounts,
+            RememberTokens = tokens,
+            Logger = NullLogger.Instance,
+        });
 
         CommandCaller caller = new(77UL, hero.AccountId, hero.Name, gm);
         CommandOutcome zoneRes = await dispatcher.ExecuteAsync(caller, "/zone overworld").ConfigureAwait(true);
@@ -158,6 +158,34 @@ public sealed class CommandExecutionTests
         zoneRes.Code.Should().Be(CommandFeedbackCode.ZoneTransferred);
         zoneRes.Args.Should().Equal("Traveler", "overworld");
         directory.ResolveForConnection(77UL).WorldId.Should().Be("overworld");
+
+        // Second player spawns in starter world; /tp <player> <target> moves them across worlds to Traveler.
+        CharacterRecord anchorTarget = new(Guid.NewGuid(), Guid.NewGuid(), "Escort", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
+        directory.TryEnterWorld(78UL, anchorTarget).Status.Should().Be(OpStatus.Ok);
+        chat.OnPlayerEntered(78UL, anchorTarget.Id, anchorTarget.Name, 1002UL);
+        directory.ResolveForConnection(78UL).WorldId.Should().Be(directory.DefaultWorld.WorldId);
+
+        Task<CommandOutcome> crossTpTask = dispatcher.ExecuteAsync(caller, "/tp Escort Traveler");
+        for (int i = 0; i < 10 && !crossTpTask.IsCompleted; i++)
+        {
+            directory.StepFixedTick();
+            await Task.Delay(5).ConfigureAwait(true);
+        }
+
+        CommandOutcome crossTp = await crossTpTask.ConfigureAwait(true);
+        crossTp.IsError.Should().BeFalse();
+        crossTp.Code.Should().Be(CommandFeedbackCode.Teleported);
+        crossTp.Args[0].Should().Be("Escort");
+        crossTp.Args[1].Should().Be("overworld");
+        directory.ResolveForConnection(78UL).WorldId.Should().Be("overworld");
+
+        // Non-console /help attaches paginated entries in AdditionalLines without OutboundSink coupling.
+        CommandOutcome helpRes = await dispatcher.ExecuteAsync(caller, "/help 1").ConfigureAwait(true);
+        helpRes.IsError.Should().BeFalse();
+        helpRes.Code.Should().Be(CommandFeedbackCode.HelpHeader);
+        helpRes.AdditionalLines.Should().NotBeNull();
+        helpRes.AdditionalLines!.Should().NotBeEmpty();
+        helpRes.AdditionalLines![0].Code.Should().Be(CommandFeedbackCode.HelpEntry);
     }
 
     private static CommandDispatcher CreateDispatcherForWorld(
@@ -175,20 +203,19 @@ public sealed class CommandExecutionTests
         CompiledRole ownerRole = tracker.RegisterSession(connId, accountId, "owner", "owner");
         _ = world.Players.TryGetByConnection(connId, out PlayerState? playerState);
         ownerCaller = new CommandCaller(connId, accountId, playerState!.SourceCharacter.Name, ownerRole);
-        return new CommandDispatcher(
-            new CommandServices
-            {
-                World = world,
-                Roster = chat,
-                OutboundSink = world.OutboundSink,
-                Authorization = auth,
-                RoleTracker = tracker,
-                Accounts = NSubstitute.Substitute.For<IAccountStore>(),
-                RememberTokens = new InMemoryRememberTokenStore(),
-                Logger = NullLogger.Instance,
-                Time = clock,
-            },
-            BuiltInCommandCatalog.CreateAll());
+        return BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
+        {
+            World = world,
+            Roster = chat,
+            ChatModeration = chat,
+            OutboundSink = world.OutboundSink,
+            Authorization = auth,
+            RoleTracker = tracker,
+            Accounts = NSubstitute.Substitute.For<IAccountStore>(),
+            RememberTokens = new InMemoryRememberTokenStore(),
+            Logger = NullLogger.Instance,
+            Time = clock,
+        });
     }
 
     private sealed class FakeClock : TimeProvider

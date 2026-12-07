@@ -13,19 +13,17 @@ namespace Carbon.Application.Commands;
 public static class CommandTokenizer
 {
     /// <summary>Tokenizes <paramref name="rawCommand"/> while honoring quoted strings and <c>\"</c>/<c>\\</c> escapes.</summary>
-    public static CommandTokenizeStatus Tokenize(string? rawCommand, out string verb, out string[] args)
+    public static TokenizedCommand Tokenize(string? rawCommand)
     {
-        verb = string.Empty;
-        args = [];
         if (string.IsNullOrWhiteSpace(rawCommand))
         {
-            return CommandTokenizeStatus.Empty;
+            return new TokenizedCommand(CommandTokenizeStatus.Empty, string.Empty, []);
         }
 
         string trimmed = rawCommand.Trim();
         if (trimmed.Length > ChatLimits.MaxCommandLength)
         {
-            return CommandTokenizeStatus.TooLong;
+            return new TokenizedCommand(CommandTokenizeStatus.TooLong, string.Empty, []);
         }
 
         ReadOnlySpan<char> span = trimmed.AsSpan();
@@ -36,7 +34,7 @@ public static class CommandTokenizer
 
         if (span.IsEmpty)
         {
-            return CommandTokenizeStatus.Empty;
+            return new TokenizedCommand(CommandTokenizeStatus.Empty, string.Empty, []);
         }
 
         List<string> tokens = [];
@@ -79,7 +77,7 @@ public static class CommandTokenizer
 
                 if (!closed)
                 {
-                    return CommandTokenizeStatus.UnclosedQuote;
+                    return new TokenizedCommand(CommandTokenizeStatus.UnclosedQuote, string.Empty, []);
                 }
 
                 tokens.Add(current.ToString());
@@ -97,22 +95,30 @@ public static class CommandTokenizer
 
         if (tokens.Count == 0)
         {
-            return CommandTokenizeStatus.Empty;
+            return new TokenizedCommand(CommandTokenizeStatus.Empty, string.Empty, []);
         }
 
-        verb = tokens[0].ToLowerInvariant();
+        string verb = tokens[0].ToLowerInvariant();
         if (tokens.Count == 1)
         {
-            args = [];
-            return CommandTokenizeStatus.Ok;
+            return new TokenizedCommand(CommandTokenizeStatus.Ok, verb, []);
         }
 
-        args = new string[tokens.Count - 1];
+        string[] args = new string[tokens.Count - 1];
         for (int t = 1; t < tokens.Count; t++)
         {
             args[t - 1] = tokens[t];
         }
 
-        return CommandTokenizeStatus.Ok;
+        return new TokenizedCommand(CommandTokenizeStatus.Ok, verb, args);
+    }
+
+    /// <summary>Tokenizes <paramref name="rawCommand"/> into <paramref name="verb"/> and <paramref name="args"/>.</summary>
+    public static CommandTokenizeStatus Tokenize(string? rawCommand, out string verb, out string[] args)
+    {
+        TokenizedCommand parsed = Tokenize(rawCommand);
+        verb = parsed.Verb;
+        args = parsed.Args;
+        return parsed.Status;
     }
 }

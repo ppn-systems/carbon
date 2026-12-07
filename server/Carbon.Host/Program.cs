@@ -235,10 +235,12 @@ public static class Program
         // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
         string rolesConfigPath = System.IO.Path.Combine(config.Directory, "roles.json");
-        CommandServices commandServices = new()
+        CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
+            ZoneTransfer = world,
             Roster = chat,
+            ChatModeration = chat,
             OutboundSink = outboundSink,
             Authorization = commandAuthorization,
             RoleTracker = roleTracker,
@@ -254,8 +256,7 @@ public static class Program
                 return (true, config.ManifestVersion);
             },
             RequestShutdown = cts.Cancel,
-        };
-        CommandDispatcher commandDispatcher = new(commandServices, BuiltInCommandCatalog.CreateAll());
+        });
 
         SingleplayerControlChannel? controlChannel = options.Singleplayer
             ? new SingleplayerControlChannel(roleTracker, commandDispatcher, logger)

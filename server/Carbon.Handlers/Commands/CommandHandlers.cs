@@ -24,7 +24,7 @@ public sealed class CommandHandlers
 {
     private readonly ICommandDispatcher _dispatcher;
     private readonly IConnectionRoleTracker _roles;
-    private readonly IChatCommandRoster _roster;
+    private readonly IOnlinePlayerRoster _roster;
     private readonly ISessionTransportRegistry _transports;
     private readonly Func<ulong> _currentTick;
 
@@ -32,7 +32,7 @@ public sealed class CommandHandlers
     public CommandHandlers(
         ICommandDispatcher dispatcher,
         IConnectionRoleTracker roles,
-        IChatCommandRoster roster,
+        IOnlinePlayerRoster roster,
         ISessionTransportRegistry transports,
         Func<ulong> currentTick)
     {
@@ -67,9 +67,22 @@ public sealed class CommandHandlers
         }
 
         CommandOutcome outcome = await _dispatcher.ExecuteAsync(caller, rawCommand, ct).ConfigureAwait(false);
+        ulong tick = _currentTick();
         if (outcome.Code != CommandFeedbackCode.None)
         {
-            await SendFeedbackAsync(sender, outcome.Code, outcome.IsError, outcome.Args, _currentTick(), ct).ConfigureAwait(false);
+            await SendFeedbackAsync(sender, outcome.Code, outcome.IsError, outcome.Args, tick, ct).ConfigureAwait(false);
+        }
+
+        if (outcome.AdditionalLines is { Count: > 0 } additionalLines)
+        {
+            for (int i = 0; i < additionalLines.Count; i++)
+            {
+                CommandOutcome line = additionalLines[i];
+                if (line.Code != CommandFeedbackCode.None)
+                {
+                    await SendFeedbackAsync(sender, line.Code, line.IsError, line.Args, tick, ct).ConfigureAwait(false);
+                }
+            }
         }
     }
 

@@ -203,10 +203,11 @@ public sealed class CommandDispatcherTests
             CompiledRole ownerRole = tracker.RegisterSession(12UL, ownerAcctId, "owneracct", "owner");
 
             DispatcherHarness? holder = null;
-            CommandServices services = new()
+            CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
             {
                 World = world,
                 Roster = chat,
+                ChatModeration = chat,
                 OutboundSink = sink,
                 Authorization = auth,
                 RoleTracker = tracker,
@@ -216,9 +217,7 @@ public sealed class CommandDispatcherTests
                 DisconnectConnection = (connId, reason) => holder!.Disconnected.Add((connId, reason)),
                 ReloadConfig = () => (true, 7U),
                 RequestShutdown = () => holder!.ShutdownRequested = true,
-            };
-
-            CommandDispatcher dispatcher = new(services, BuiltInCommandCatalog.CreateAll());
+            });
             holder = new DispatcherHarness(
                 dispatcher,
                 auth,

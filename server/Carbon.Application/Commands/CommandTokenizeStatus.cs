@@ -2,7 +2,7 @@
 
 namespace Carbon.Application.Commands;
 
-/// <summary>Result classification for <see cref="CommandTokenizer.Tokenize"/> (ADR-065).</summary>
+/// <summary>Result classification for <see cref="CommandTokenizer.Tokenize(string?)"/> (ADR-065).</summary>
 public enum CommandTokenizeStatus : byte
 {
     /// <summary>Input tokenized cleanly.</summary>

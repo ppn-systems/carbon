@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -19,13 +18,6 @@ public interface IWorldAdminService
     ValueTask<AdminWorldOutcome> SubmitAdminActionAsync(
         AdminWorldRequest request,
         string? worldId = null,
-        CancellationToken ct = default);
-
-    /// <summary>Transfers <paramref name="connectionId"/> to <paramref name="targetWorldId"/> without requiring portal proximity.</summary>
-    ValueTask<WorldTransferOutcome> SubmitAdminWorldTransferAsync(
-        ulong connectionId,
-        string targetWorldId,
-        Vector2? destinationWorldPosition = null,
         CancellationToken ct = default);
 
     /// <summary>Gets the latest authoritative time/weather snapshot for <paramref name="worldId"/> (or default world).</summary>

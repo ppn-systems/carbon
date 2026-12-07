@@ -33,7 +33,7 @@ namespace Carbon.Application.World;
 /// Multi-world coordinator hosting concurrent <see cref="AuthoritativeWorld"/> instances (e.g. Skyhaven and Overworld),
 /// routing per-connection commands and executing atomic cross-world portal transfers (ADR-050).
 /// </summary>
-public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
+public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
 {
     private readonly Dictionary<string, AuthoritativeWorld> _worlds;
     private readonly List<AuthoritativeWorld> _worldList;
@@ -322,6 +322,41 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
         {
             return WorldTransferOutcome.Failed(OpStatus.Conflict);
         }
+
+        WorldTransferOutcome outcome = await this.ExecuteWorldTransferAsync(
+            connectionId,
+            targetWorldId,
+            requirePortalTile: null,
+            destinationWorldPosition,
+            notifyOutbound: true,
+            ct).ConfigureAwait(false);
+        return outcome;
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
+        ulong connectionId,
+        string targetWorldId,
+        int portalTileX,
+        int portalTileY)
+    {
+        return await this.ExecuteWorldTransferAsync(
+            connectionId,
+            targetWorldId,
+            requirePortalTile: (portalTileX, portalTileY),
+            destinationWorldPosition: null,
+            notifyOutbound: false,
+            CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private async ValueTask<WorldTransferOutcome> ExecuteWorldTransferAsync(
+        ulong connectionId,
+        string targetWorldId,
+        (int X, int Y)? requirePortalTile,
+        Vector2? destinationWorldPosition,
+        bool notifyOutbound,
+        CancellationToken ct)
+    {
         if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target))
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
@@ -331,6 +366,11 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
         if (ReferenceEquals(source, target))
         {
             return WorldTransferOutcome.Failed(OpStatus.Invalid);
+        }
+
+        if (requirePortalTile is { } portal && !source.IsNearPortalTile(connectionId, portal.X, portal.Y))
+        {
+            return WorldTransferOutcome.Failed(OpStatus.OutOfRange);
         }
 
         if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY)
@@ -346,6 +386,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
         EnterWorldOutcome entered = target.TryEnterWorld(connectionId, nextRecord);
         if (entered.Status != OpStatus.Ok)
         {
+            // Roll back eviction from source so a failed target entry never leaves the player stranded.
             _ = source.TryEnterWorld(connectionId, snapshot);
             return WorldTransferOutcome.Failed(entered.Status);
         }
@@ -366,65 +407,12 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
             entered.PositionY,
             entered.PlayerNetworkId,
             entered.ServerTick);
-        target.OutboundSink.SendWorldZoneTransfer(connectionId, in transfer);
+        if (notifyOutbound)
+        {
+            target.OutboundSink.SendWorldZoneTransfer(connectionId, in transfer);
+        }
+
         return transfer;
-    }
-
-    /// <inheritdoc/>
-    public async ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
-        ulong connectionId,
-        string targetWorldId,
-        int portalTileX,
-        int portalTileY)
-    {
-        if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId, out AuthoritativeWorld? target))
-        {
-            return WorldTransferOutcome.Failed(OpStatus.NotFound);
-        }
-
-        AuthoritativeWorld source = this.ResolveForConnection(connectionId);
-        if (ReferenceEquals(source, target))
-        {
-            return WorldTransferOutcome.Failed(OpStatus.Invalid);
-        }
-
-        if (!source.IsNearPortalTile(connectionId, portalTileX, portalTileY))
-        {
-            return WorldTransferOutcome.Failed(OpStatus.OutOfRange);
-        }
-
-        if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY)
-            || snapshot is null)
-        {
-            return WorldTransferOutcome.Failed(OpStatus.NotFound);
-        }
-
-        CharacterRecord nextRecord = BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
-
-        EnterWorldOutcome entered = target.TryEnterWorld(connectionId, nextRecord);
-        if (entered.Status != OpStatus.Ok)
-        {
-            // Roll back eviction from source so a failed target entry never leaves the player stranded.
-            _ = source.TryEnterWorld(connectionId, snapshot);
-            return WorldTransferOutcome.Failed(entered.Status);
-        }
-
-        _connectionWorld[connectionId] = target.WorldId;
-        this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId);
-        await target.FlushDirtyPersistenceAsync().ConfigureAwait(false);
-
-        return new WorldTransferOutcome(
-            OpStatus.Ok,
-            entered.WorldId,
-            entered.WorldKind,
-            entered.GeneratorKind,
-            entered.WorldSeed,
-            entered.TileSize,
-            entered.Frequency,
-            entered.PositionX,
-            entered.PositionY,
-            entered.PlayerNetworkId,
-            entered.ServerTick);
     }
 
     /// <inheritdoc/>

@@ -56,7 +56,7 @@ internal static class Startup
         ISocialService? social = null,
         IConnectionRoleTracker? roleTracker = null,
         ICommandDispatcher? commandDispatcher = null,
-        IChatCommandRoster? commandRoster = null)
+        IOnlinePlayerRoster? commandRoster = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(authService);
