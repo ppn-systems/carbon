@@ -9,7 +9,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Capture;
+using Carbon.ScreenshotTool;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Inventory;

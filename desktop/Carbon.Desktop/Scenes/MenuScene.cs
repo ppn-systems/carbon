@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Capture;
+using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -39,7 +39,7 @@ internal abstract class MenuScene : GameScene
     /// </summary>
     public const string FormFeedbackPreview = "form-feedback";
 
-    private readonly MenuSceneCapture _capture;
+    private readonly IMenuSceneCapture? _capture;
     private readonly MenuTransition _transition;
     private IInputState? _boundInput;
     private float _backspaceHoldTime;
@@ -50,7 +50,7 @@ internal abstract class MenuScene : GameScene
         : base(name)
     {
         this.Flow = flow ?? throw new ArgumentNullException(nameof(flow));
-        _capture = new MenuSceneCapture(flow.Options, captureName);
+        _capture = flow.Capture?.CreateMenuCapture(captureName);
         _transition = new MenuTransition(flow.Options.MenuMotion);
     }
 
@@ -331,7 +331,7 @@ internal abstract class MenuScene : GameScene
         }
 
         base.Render(context, spriteBatch, dt);
-        _capture.AfterRender(context, this.ReadyForCapture && _transition.IsDone && this.Flow.Backdrop.IsSettled(expectWorld: this.Flow.Session.GameConfig is not null));
+        _capture?.AfterRender(context, this.ReadyForCapture && _transition.IsDone && this.Flow.Backdrop.IsSettled(expectWorld: this.Flow.Session.GameConfig is not null));
     }
 
     /// <summary>Gets the canvas width in layout units (the window width divided by <see cref="UiScale"/>).</summary>

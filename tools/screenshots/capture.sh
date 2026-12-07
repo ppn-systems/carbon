@@ -35,11 +35,11 @@ for tool in dotnet xvfb-run python3; do
 done
 
 SERVER_DLL="$ROOT/artifacts/bin/Carbon.Host/debug/Carbon.Host.dll"
-CLIENT_DLL="$ROOT/artifacts/bin/Carbon.Desktop/release/Carbon.Desktop.dll"
+CLIENT_DLL="$ROOT/artifacts/bin/Carbon.ScreenshotTool/release/Carbon.ScreenshotTool.dll"
 if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
-    echo "[capture] building the Debug host (debug overrides are compiled out of Release) and the Release client"
+    echo "[capture] building the Debug host (debug overrides are compiled out of Release) and the Release screenshot tool"
     dotnet build "$ROOT/server/Carbon.Host/Carbon.Host.csproj" -c Debug -v q -nologo >/dev/null
-    dotnet build "$ROOT/desktop/Carbon.Desktop/Carbon.Desktop.csproj" -c Release -v q -nologo >/dev/null
+    dotnet build "$ROOT/tools/screenshots/Carbon.ScreenshotTool/Carbon.ScreenshotTool.csproj" -c Release -v q -nologo >/dev/null
 fi
 [[ -f "$SERVER_DLL" && -f "$CLIENT_DLL" ]] || { echo "capture.sh: build outputs missing (run without SKIP_BUILD)" >&2; exit 2; }
 

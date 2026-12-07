@@ -19,7 +19,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Items.Races;
 
-namespace Carbon.Desktop.Capture;
+namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Body type sheet (<c>hero_bodies.bmp</c> from <c>--showcase</c>, ADR-042 D11): every body of every race in the shipped

@@ -17,7 +17,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Abstractions;
 
-namespace Carbon.Desktop.Capture;
+namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Hero attack filmstrip (<c>hero_attacks.bmp</c> from <c>--showcase</c>, <c>tools/screenshots/filmstrip.sh</c>): one row per

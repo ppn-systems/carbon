@@ -17,7 +17,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
 using Carbon.Desktop.Abstractions.Configuration;
 
-namespace Carbon.Desktop.Capture;
+namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// The forge and enchant review sheets of the <c>--showcase</c> capture (prompt #19): item icons in inventory slots at

@@ -19,7 +19,7 @@ using Carbon.Desktop.Hud.Chat;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Capture;
+namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Client-only screenshot aids driven by <see cref="DesktopOptions"/> (<c>CARBON_CAPTURE_MOUSE</c>,

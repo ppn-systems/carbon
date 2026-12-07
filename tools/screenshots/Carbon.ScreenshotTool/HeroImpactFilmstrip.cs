@@ -20,7 +20,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Abstractions;
 
-namespace Carbon.Desktop.Capture;
+namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Impact filmstrip (<c>hero_impact.bmp</c> from <c>--showcase</c>): pairs of rows for the same swing at a slime, a whiff

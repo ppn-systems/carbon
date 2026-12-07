@@ -10,7 +10,7 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Items.Enchanting;
 
-namespace Carbon.Desktop.Gameplay.Enchanting;
+namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Screenshot driver for the Enchanting panel (<c>CARBON_ENCHANT_PREVIEW=&lt;count&gt;[:tooltip]</c>, ADR-052): opens the

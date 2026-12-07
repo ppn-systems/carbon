@@ -6,10 +6,11 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Audio;
+using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Networking.Servers;
 using Carbon.Desktop.Networking.Singleplayer;
-using Carbon.Desktop.Audio;
 using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Graphics.Batching.Camera;
 
@@ -86,6 +87,9 @@ internal sealed class MenuFlow : IDisposable
 
     /// <summary>Gets or sets the client audio service (ADR-057); <see langword="null"/> in tests and tools.</summary>
     public GameAudio? Audio { get; set; }
+
+    /// <summary>Gets or sets the optional automated screenshot session hook; <see langword="null"/> in play.</summary>
+    public ICaptureSession? Capture { get; init; }
 
     /// <summary>Starts the title music and fades out world ambience (every menu screen).</summary>
     public void PlayMenuMusic()

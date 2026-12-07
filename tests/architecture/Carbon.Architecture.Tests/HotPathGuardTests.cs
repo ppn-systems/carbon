@@ -39,7 +39,6 @@ public sealed class HotPathGuardTests
         "desktop/Carbon.Desktop/Input",
         "desktop/Carbon.Desktop/Diagnostics",
         "desktop/Carbon.Desktop/Menu",
-        "desktop/Carbon.Desktop/Capture",
     ];
 
     [Fact]

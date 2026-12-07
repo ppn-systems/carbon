@@ -5,10 +5,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Capture;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.UiSkin;
@@ -17,6 +15,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
@@ -91,35 +90,19 @@ internal sealed class StartScene : MenuScene
         }
 
         _autoStarted = true;
-        GameServer server = this.Flow.SelectedServer;
-        switch (this.Flow.Options.CaptureScene)
+        if (this.Flow.Capture is not null &&
+            this.Flow.Capture.TryStartCaptureScene(this.Flow, out Func<GameScene>? captureScene, out Task<AuthOutcome>? captureSignIn))
         {
-            case "singleplayer":
-                ChangeTo(context, () => new SingleplayerWorldScene(this.Flow));
-                return;
-            case "language":
-                ChangeTo(context, () => new LanguageScene(this.Flow));
-                return;
-            case "options":
-                ChangeTo(context, () => new MenuSettingsScene(this.Flow));
-                return;
-            case "login":
-                ChangeTo(context, () => new LoginScene(this.Flow));
-                return;
-            case "register":
-                ChangeTo(context, () => new RegisterScene(this.Flow));
-                return;
-            case "server":
-                ChangeTo(context, () => new ServerSelectScene(this.Flow));
-                return;
-            case "characters":
-                _pendingSignIn = this.Flow.Session.RegisterAsync(server.Host, server.Port, this.Flow.Options.Username, this.Flow.Options.Password);
-                return;
-            case RosterCapture.SceneName:
-                _pendingSignIn = RosterCapture.RegisterWithHeroesAsync(this.Flow.Session, server, this.Flow.Options);
-                return;
-            default:
-                break;
+            if (captureScene is not null)
+            {
+                ChangeTo(context, captureScene);
+            }
+            else if (captureSignIn is not null)
+            {
+                _pendingSignIn = captureSignIn;
+            }
+
+            return;
         }
 
         if (this.Flow.Options.AutoLogin)

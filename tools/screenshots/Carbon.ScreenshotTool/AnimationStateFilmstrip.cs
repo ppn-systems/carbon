@@ -21,7 +21,7 @@ using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Items.Catalog;
 using Carbon.Simulation.ECS.Systems;
 
-namespace Carbon.Desktop.Capture;
+namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Filmstrips of the reactive animation states (`--showcase`): <c>anim_hurt.bmp</c> (hit recoil per rig at equal time

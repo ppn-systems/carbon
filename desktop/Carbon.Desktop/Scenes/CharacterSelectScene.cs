@@ -10,7 +10,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Capture;
+using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -69,7 +69,7 @@ public sealed class CharacterSelectScene : GameScene
     private float _elapsed;
     private float _backspaceHoldTime;
     private float _backspaceRepeatTime;
-    private readonly MenuSceneCapture _capture;
+    private readonly IMenuSceneCapture? _capture;
     private readonly bool _startedInSingleplayer;
     private readonly CachedText _headerText = new();
     private readonly CachedText _dossierText = new();
@@ -86,7 +86,7 @@ public sealed class CharacterSelectScene : GameScene
         _startedInSingleplayer = flow.IsSingleplayer;
         _requests = new CharacterRosterRequests(_session, flow.ReturnToTitleAsync, _roster);
         DesktopOptions options = flow.Options;
-        _capture = new MenuSceneCapture(options, string.Equals(options.CaptureScene, RosterCapture.SceneName, StringComparison.Ordinal) ? RosterCapture.SceneName : "characters");
+        _capture = flow.Capture?.CreateMenuCapture("characters");
         _stage = new HeroStagePreview(options.MenuMotion);
         _creator = new HeroCreatorPanel(_appearance, _roster, _requests, options.CharacterName);
     }
@@ -503,7 +503,7 @@ public sealed class CharacterSelectScene : GameScene
 
         base.Render(context, spriteBatch, dt);
 
-        _capture.AfterRender(context, ready: !_requests.IsLoadingRoster && !_requests.IsCreating && _flow.Backdrop.IsSettled(expectWorld: true));
+        _capture?.AfterRender(context, ready: !_requests.IsLoadingRoster && !_requests.IsCreating && _flow.Backdrop.IsSettled(expectWorld: true));
     }
 
     /// <inheritdoc/>

@@ -7,7 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Hydrology;
 
-namespace Carbon.Desktop.Capture;
+namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|swim|dive</c>): holds the automatic capture

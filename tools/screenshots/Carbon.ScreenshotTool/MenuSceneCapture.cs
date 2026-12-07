@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Graphics.Scenes.Management;
 
-namespace Carbon.Desktop.Capture;
+namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Headless capture of a menu scene for UI review (<c>CARBON_CAPTURE_SCENE=login|characters</c>, ADR-023 D8):

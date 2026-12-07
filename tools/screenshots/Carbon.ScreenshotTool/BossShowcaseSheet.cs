@@ -19,7 +19,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.States;
 using Carbon.Graphics.Windowing.Abstractions;
 
-namespace Carbon.Desktop.Capture;
+namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// World boss sheet (<c>bosses_showcase.bmp</c> from <c>--showcase</c>): one row per land boss from prompt #14 showing

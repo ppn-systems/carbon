@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hero attack filmstrips: renders the offline art showcase (`Carbon.Desktop --showcase`, no server) under xvfb and
+# Hero attack filmstrips: renders the offline art showcase (`Carbon.ScreenshotTool --showcase`, no server) under xvfb and
 # converts its pages to PNG. hero_attacks.png has one row per attack, sampled through the swing (see
 # docs/art/combat-animation.md). Run it on two commits to compare before/after.
 #
@@ -17,13 +17,13 @@ for tool in dotnet xvfb-run python3; do
     command -v "$tool" >/dev/null 2>&1 || { echo "filmstrip: '$tool' not found" >&2; exit 1; }
 done
 
-CLIENT_DLL="$ROOT/artifacts/bin/Carbon.Desktop/release/Carbon.Desktop.dll"
+TOOL_DLL="$ROOT/artifacts/bin/Carbon.ScreenshotTool/release/Carbon.ScreenshotTool.dll"
 if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
-    dotnet build "$ROOT/desktop/Carbon.Desktop/Carbon.Desktop.csproj" -c Release -v q -nologo >/dev/null
+    dotnet build "$ROOT/tools/screenshots/Carbon.ScreenshotTool/Carbon.ScreenshotTool.csproj" -c Release -v q -nologo >/dev/null
 fi
 
 mkdir -p "$OUT_DIR"
-(cd "$ROOT" && timeout "${CLIENT_TIMEOUT:-120}" xvfb-run -a -s "-screen 0 1280x720x24" dotnet "$CLIENT_DLL" --showcase "$OUT_DIR")
+(cd "$ROOT" && timeout "${CLIENT_TIMEOUT:-120}" xvfb-run -a -s "-screen 0 1280x720x24" dotnet "$TOOL_DLL" --showcase "$OUT_DIR")
 
 python3 -I - "$OUT_DIR" <<'PY'
 import pathlib, sys

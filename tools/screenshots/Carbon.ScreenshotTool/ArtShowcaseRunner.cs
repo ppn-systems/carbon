@@ -28,7 +28,7 @@ using Carbon.Graphics.Windowing.Window;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Desktop.Capture;
+namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Headless-friendly windowed visual showcase generator (<c>--showcase &lt;outputDir&gt;</c>)

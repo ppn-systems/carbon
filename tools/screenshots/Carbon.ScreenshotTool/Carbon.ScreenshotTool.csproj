@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>Carbon.ScreenshotTool</RootNamespace>
+        <AssemblyName>Carbon.ScreenshotTool</AssemblyName>
+        <NoWarn>$(NoWarn);CA1303</NoWarn>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Common\Carbon.Contracts.Common.csproj" />
+        <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Entities\Carbon.Contracts.Entities.csproj" />
+        <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Identity\Carbon.Contracts.Identity.csproj" />
+        <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Social\Carbon.Contracts.Social.csproj" />
+        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Abstractions\Carbon.Desktop.Abstractions.csproj" />
+        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Hud\Carbon.Desktop.Hud.csproj" />
+        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Rendering\Carbon.Desktop.Rendering.csproj" />
+        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Ui\Carbon.Desktop.Ui.csproj" />
+        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.VectorArt\Carbon.Desktop.VectorArt.csproj" />
+        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop\Carbon.Desktop.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Items\Carbon.Items.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Maps\Carbon.Maps.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Simulation\Carbon.Simulation.csproj" />
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Animation\Carbon.Graphics.Animation.csproj" />
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Fonts\Carbon.Graphics.Fonts.csproj" />
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.OpenGL\Carbon.Graphics.OpenGL.csproj" />
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Scenes\Carbon.Graphics.Scenes.csproj" />
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Windowing\Carbon.Graphics.Windowing.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Content Include="..\..\..\resources\art\**\*" Link="resources\art\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\..\..\resources\fonts\**\*" Link="resources\fonts\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\..\..\resources\ui\**\*" Link="resources\ui\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\..\..\resources\audio\**\*.ogg;..\..\..\resources\audio\audio.json;..\..\..\resources\audio\ATTRIBUTION.txt" Link="resources\audio\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\..\..\resources\vfx\**\*" Link="resources\vfx\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\..\..\resources\localization\**\*.ini" Link="resources\localization\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\..\..\resources\client\**\*.ini" Link="resources\client\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>

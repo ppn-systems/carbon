@@ -68,7 +68,7 @@ internal sealed class BootSplashScene : GameScene
             return;
         }
 
-        if (_flow.Options.AutoLogin || !string.IsNullOrWhiteSpace(_flow.Options.CaptureScene))
+        if (_flow.Options.AutoLogin || _flow.Capture?.SkipSplash == true)
         {
             this.Finish(context);
             return;
@@ -173,7 +173,7 @@ internal sealed class BootSplashScene : GameScene
         try
         {
             next = new StartScene(_flow);
-            context.Scenes.ChangeScene(next, transitionDuration: _flow.Options.AutoLogin || !string.IsNullOrWhiteSpace(_flow.Options.CaptureScene) ? 0f : 0.18f);
+            context.Scenes.ChangeScene(next, transitionDuration: _flow.Options.AutoLogin || _flow.Capture?.SkipSplash == true ? 0f : 0.18f);
             next = null;
         }
         finally
