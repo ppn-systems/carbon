@@ -4,7 +4,7 @@ using FluentAssertions;
 using Xunit;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Rendering.Hud.Trade;
+using Carbon.Desktop.Hud.Trade;
 
 namespace Carbon.Desktop.Tests;
 

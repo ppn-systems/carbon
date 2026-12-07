@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Layout;
@@ -15,7 +15,7 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Audit round 2, PERF-9: <see cref="NineSliceUiSkin.TruncateToWidth"/> no longer builds a string per step.</summary>
+/// <summary>Audit round 2, PERF-9: <see cref="NineSliceUiSkin.TruncateToWidth(BitmapFont, string, float, float)"/> no longer builds a string per step.</summary>
 public sealed class TruncateToWidthTests
 {
     private static readonly BitmapFont s_font = CreateFont();

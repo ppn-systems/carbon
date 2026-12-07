@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Rendering.Hud.Smelting;
+using Carbon.Desktop.Hud.Smelting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Smelting;
 using FluentAssertions;

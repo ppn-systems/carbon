@@ -76,6 +76,7 @@ public sealed class AudioCatalog
                 VolumeJitter = Math.Clamp(entry.VolumeJitter, 0f, 1f),
                 MaxInstances = Math.Max(1, entry.MaxInstances),
                 CooldownSeconds = Math.Max(0, entry.CooldownMs) / 1000f,
+                DuckDecibels = Math.Min(0f, entry.DuckDb),
                 Priority = entry.Priority,
                 Loop = entry.Loop,
                 Spatial = entry.Spatial,

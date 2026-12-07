@@ -158,6 +158,41 @@ public sealed class PropHarvestServiceTests
         masterStrikes.Should().BeLessThan(baseStrikes, "AxeMastery rank 5 doubles chopping speed (+100%)");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Strike_FellingAMatureTree_RollsItsHarvestBonus(bool treesHaveBonus)
+    {
+        using System.IO.Stream stream = typeof(PropHarvestTable).Assembly.GetManifestResourceStream(PropRegrowthRules.EmbeddedResourceName)!;
+        using System.IO.StreamReader reader = new(stream);
+        string props = reader.ReadToEnd();
+        if (treesHaveBonus)
+        {
+            // Every tree gets a certain coconut, whichever tree the seeded world puts nearest.
+            props = props.Replace(
+                "{ \"item\": \"wood_log\", \"xp\": 15 }",
+                "{ \"item\": \"wood_log\", \"xp\": 15, \"bonus\": { \"item\": \"coconut\", \"chance\": 1, \"quantity\": 1 } }",
+                StringComparison.Ordinal);
+        }
+
+        Harness h = new() { Harvest = PropHarvestTable.LoadFromJson(props) };
+        (int tx, int ty, MapProp tree) = h.FindDestructibleProp(minimumTier: 1, trees: true);
+        h.Harvest.TryGet(tree.Type, out PropHarvestRule rule).Should().BeTrue();
+        ItemSlot axe = h.StrongestToolFor(tree);
+
+        PropStrikeOutcome last = default;
+        for (int i = 0; i < 200 && last.Prop.GrowthStage != TreeGrowthStage.Stump; i++)
+        {
+            _ = h.Chunks.TryGetPropAt(tx, ty, out MapProp current);
+            last = h.Props.Strike(h.Player, tx, ty, in current, in axe, replicateToolWear: false, out _);
+        }
+
+        last.Prop.GrowthStage.Should().Be(TreeGrowthStage.Stump, "a felled mature tree leaves a stump");
+        uint coconut = h.Rules.ItemCatalog.ResolveId("coconut");
+        bool expected = treesHaveBonus || rule.BonusItemCode == "coconut";
+        h.DroppedItemIds().Contains(coconut).Should().Be(expected, $"a felled {tree.Type} drops a coconut only when its harvest entry has that bonus");
+    }
+
     private sealed class Harness
     {
         private ulong _nextNetworkId = 8000UL;
@@ -165,6 +200,7 @@ public sealed class PropHarvestServiceTests
         public Harness()
         {
             GroundLootService loot = new(this.Simulation, () => this.Rules, () => ++_nextNetworkId, () => 100UL, (_, _) => { });
+            this.Loot = loot;
             ConstructionService construction = new(
                 this.Chunks,
                 StructureCatalog.LoadEmbedded(),
@@ -182,6 +218,7 @@ public sealed class PropHarvestServiceTests
                 TileSize,
                 (_, _, _) => this.RegrowDelayTicks,
                 () => PropRegrowthRules.LoadEmbedded().Trees,
+                () => this.Harvest,
                 30,
                 TestGameplayEntropy.Create(Seed),
                 () => this.Rules,
@@ -202,6 +239,24 @@ public sealed class PropHarvestServiceTests
         }
 
         public ItemRules Rules { get; } = ItemRules.LoadShippedDefaults();
+
+        public PropHarvestTable Harvest { get; init; } = PropHarvestTable.LoadEmbedded();
+
+        public GroundLootService Loot { get; private set; } = null!;
+
+        public List<uint> DroppedItemIds()
+        {
+            List<uint> ids = [];
+            for (ulong id = 8001UL; id <= _nextNetworkId; id++)
+            {
+                if (this.Loot.TryGet(id, out GroundLootEntry entry))
+                {
+                    ids.Add(entry.Item.ItemId);
+                }
+            }
+
+            return ids;
+        }
 
         /// <summary>Gets or sets the regrowth delay every destroyed prop is scheduled with (0 = never comes back).</summary>
         public ulong RegrowDelayTicks { get; set; } = 900UL;

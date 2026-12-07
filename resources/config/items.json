@@ -1081,7 +1081,8 @@
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
-        "blood_monster"
+        "blood_monster",
+        "panther"
       ]
     },
     {
@@ -3057,6 +3058,316 @@
       "projectileArchetype": 2,
       "attackManaCost": 8.0,
       "capabilities": "MagicFocus"
+    },
+    {
+      "id": 334,
+      "code": "wild_mushroom",
+      "name": "Wild Mushroom",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "plant"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Food | Use: +5 HP"
+    },
+    {
+      "id": 335,
+      "code": "glowcap",
+      "name": "Glowcap",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 50,
+      "basePrice": 20,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "plant",
+        "potion"
+      ]
+    },
+    {
+      "id": 336,
+      "code": "crab_shell",
+      "name": "Crab Shell",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 3,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": 337,
+      "code": "pearl",
+      "name": "Pearl",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 40,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": 338,
+      "code": "eel_skin",
+      "name": "Eel Skin",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 8,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": 339,
+      "code": "frost_heart",
+      "name": "Frost Heart",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "water",
+        "frost",
+        "boss"
+      ]
+    },
+    {
+      "id": 340,
+      "code": "leviathan_scale",
+      "name": "Leviathan Scale",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "water",
+        "boss"
+      ]
+    },
+    {
+      "id": 341,
+      "code": "overlord_horn",
+      "name": "Overlord Horn",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 420,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "demon",
+        "boss"
+      ]
+    },
+    {
+      "id": 342,
+      "code": "reaver_shell",
+      "name": "Reaver Shell",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "reaver"
+      ]
+    },
+    {
+      "id": 343,
+      "code": "hound_fang",
+      "name": "Hound Fang",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 5,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "hound"
+      ]
+    },
+    {
+      "id": 344,
+      "code": "gnoll_hide",
+      "name": "Gnoll Hide",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 9,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "gnoll"
+      ]
+    },
+    {
+      "id": 345,
+      "code": "djinn_ember",
+      "name": "Djinn Ember",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 28,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "demon",
+        "djinn"
+      ]
+    },
+    {
+      "id": 346,
+      "code": "wyrm_scale",
+      "name": "Wyrm Scale",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 4,
+      "maxStack": 99,
+      "basePrice": 45,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "wyrm"
+      ]
+    },
+    {
+      "id": 347,
+      "code": "yeti_fur",
+      "name": "Yeti Fur",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 9,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "yeti"
+      ]
+    },
+    {
+      "id": 348,
+      "code": "siren_scale",
+      "name": "Siren Scale",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 9,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "siren",
+        "water"
+      ]
+    },
+    {
+      "id": 349,
+      "code": "pharaoh_ankh",
+      "name": "Pharaoh's Ankh",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 420,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "scorpion",
+        "boss"
+      ]
+    },
+    {
+      "id": 350,
+      "code": "hydra_fang",
+      "name": "Hydra Fang",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "reaver",
+        "boss"
+      ]
+    },
+    {
+      "id": 351,
+      "code": "warchief_banner",
+      "name": "Warchief Banner",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast",
+        "gnoll",
+        "boss"
+      ]
+    },
+    {
+      "id": 352,
+      "code": "coconut",
+      "name": "Coconut",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 50,
+      "basePrice": 3,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "plant"
+      ],
+      "healHealth": 8.0,
+      "actionHint": "Food | Use: +8 HP"
     }
   ]
 }

@@ -7,9 +7,9 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Menu.Forms;
-using Carbon.Desktop.Menu.Widgets;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -17,6 +17,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
+using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Scenes;
 
@@ -122,7 +123,7 @@ internal sealed class RegisterScene : MenuScene
 
         if (kb.IsKeyPressed(Key.Escape) && !busy)
         {
-            ChangeTo(context, () => new StartScene(this.Flow));
+            ChangeTo(context, () => new LoginScene(this.Flow));
             return;
         }
 
@@ -167,7 +168,7 @@ internal sealed class RegisterScene : MenuScene
         _backButton.IsEnabled = !busy;
         if (_backButton.Update(mousePos, leftDown, leftPressed, dt))
         {
-            ChangeTo(context, () => new StartScene(this.Flow));
+            ChangeTo(context, () => new LoginScene(this.Flow));
             return;
         }
 

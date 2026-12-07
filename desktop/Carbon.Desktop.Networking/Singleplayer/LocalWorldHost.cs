@@ -1,0 +1,379 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.IO;
+using System.Net.NetworkInformation;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Singleplayer;
+
+namespace Carbon.Desktop.Networking.Singleplayer;
+
+/// <summary>
+/// Launches and manages an unwindowed loopback-only <c>Carbon.Host</c> sidecar process for offline singleplayer (ADR-064).
+/// </summary>
+public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
+{
+    private const string ReadinessPrefix = "CARBON_HOST_READY";
+    private const string LocalUsername = "local";
+
+    private static readonly TimeSpan s_startTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan s_gracefulStopTimeout = TimeSpan.FromSeconds(5);
+
+    private readonly DesktopOptions _options;
+    [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "_process is atomically exchanged and disposed in StopAsync and Dispose.")]
+    private Process? _process;
+    private int _disposed;
+
+    /// <summary>Initializes a new instance of the <see cref="LocalWorldHost"/> class.</summary>
+    /// <param name="options">Client options providing optional host binary path overrides.</param>
+    public LocalWorldHost(DesktopOptions options) =>
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+
+    /// <inheritdoc/>
+    public bool IsRunning
+    {
+        get
+        {
+            Process? process = Volatile.Read(ref _process);
+            if (process is null || Volatile.Read(ref _disposed) != 0)
+            {
+                return false;
+            }
+
+            try
+            {
+                return !process.HasExited;
+            }
+            catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<LocalWorldEndpoint> StartAsync(LocalWorldEntry world, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        await this.StopAsync().ConfigureAwait(false);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+
+        string hostBinary = ResolveHostBinary(_options.HostBinaryPath, AppContext.BaseDirectory)
+            ?? throw new FileNotFoundException("Local server host binary could not be located.");
+
+        (ushort tcpPort, ushort udpPort) = AllocatePortPair();
+        string secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        string workingDir = LocalHostLocator.ResolveWorkingDirectory(AppContext.BaseDirectory, hostBinary);
+
+        _ = Directory.CreateDirectory(world.WorldDirectory);
+
+        ProcessStartInfo startInfo = new()
+        {
+            FileName = hostBinary,
+            WorkingDirectory = workingDir,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+
+        startInfo.ArgumentList.Add("--singleplayer");
+        startInfo.ArgumentList.Add("--parent-pid");
+        startInfo.ArgumentList.Add(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
+
+        startInfo.Environment["CARBON_SINGLEPLAYER"] = "1";
+        startInfo.Environment["CARBON_SINGLEPLAYER_SECRET"] = secret;
+        startInfo.Environment["CARBON_PARENT_PID"] = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
+        startInfo.Environment["CARBON_DB_PROVIDER"] = "sqlite";
+        startInfo.Environment["CARBON_DB_CONNECTION"] = string.Join(' ', "data", $"source={world.DatabasePath}");
+        startInfo.Environment["CARBON_WORLD_SEED"] = world.Seed.ToString(CultureInfo.InvariantCulture);
+        startInfo.Environment["CARBON_TCP_PORT"] = tcpPort.ToString(CultureInfo.InvariantCulture);
+        startInfo.Environment["CARBON_UDP_PORT"] = udpPort.ToString(CultureInfo.InvariantCulture);
+        startInfo.Environment["CARBON_WS_PORT"] = "0";
+        startInfo.Environment["CARBON_CONFIG_HOT_RELOAD"] = "0";
+
+        Process process = new() { StartInfo = startInfo, EnableRaisingEvents = true };
+        if (!process.Start())
+        {
+            process.Dispose();
+            throw new InvalidOperationException("Failed to start local Carbon.Host process.");
+        }
+
+        Process? previous = Interlocked.Exchange(ref _process, process);
+        previous?.Dispose();
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            await this.StopAsync().ConfigureAwait(false);
+            throw new ObjectDisposedException(nameof(LocalWorldHost));
+        }
+
+        List<string> stderrTail = [];
+        Task stderrTask = DrainStreamAsync(process.StandardError, stderrTail);
+
+        try
+        {
+            await WaitForReadyAsync(process, tcpPort, stderrTail, cancellationToken).ConfigureAwait(false);
+            _ = DrainStreamAsync(process.StandardOutput, tail: null);
+            _ = stderrTask;
+            return new LocalWorldEndpoint("127.0.0.1", tcpPort, udpPort, LocalUsername, secret);
+        }
+        catch
+        {
+            await this.StopAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task StopAsync()
+    {
+        Process? process = Interlocked.Exchange(ref _process, null);
+        if (process is null)
+        {
+            return;
+        }
+
+        try
+        {
+            try
+            {
+                // Closing stdin triggers ParentProcessWatchdog inside Carbon.Host so SQLite flushes cleanly.
+                process.StandardInput.Close();
+            }
+            catch (InvalidOperationException)
+            {
+            }
+
+            if (!process.HasExited)
+            {
+                using CancellationTokenSource waitCts = new(s_gracefulStopTimeout);
+                try
+                {
+                    await process.WaitForExitAsync(waitCts.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+            }
+
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                using CancellationTokenSource killWaitCts = new(TimeSpan.FromSeconds(2));
+                try
+                {
+                    await process.WaitForExitAsync(killWaitCts.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+            }
+        }
+        catch (InvalidOperationException)
+        {
+        }
+        finally
+        {
+            process.Dispose();
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        _ = Interlocked.Exchange(ref _disposed, 1);
+        Process? process = Interlocked.Exchange(ref _process, null);
+        if (process is null)
+        {
+            return;
+        }
+
+        try
+        {
+            try
+            {
+                process.StandardInput.Close();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException or ObjectDisposedException)
+            {
+            }
+
+            if (!process.HasExited && !process.WaitForExit(3000))
+            {
+                process.Kill(entireProcessTree: true);
+                _ = process.WaitForExit(1000);
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or ObjectDisposedException)
+        {
+        }
+        finally
+        {
+            process.Dispose();
+        }
+    }
+
+    /// <inheritdoc/>
+    public ValueTask DisposeAsync()
+    {
+        _ = Interlocked.Exchange(ref _disposed, 1);
+        if (Volatile.Read(ref _process) is null)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        return new ValueTask(this.StopAsync());
+    }
+
+    /// <summary>
+    /// Resolves the <c>Carbon.Host</c> executable from <paramref name="configuredPath"/>, application directory,
+    /// or repository build artifacts.
+    /// </summary>
+    public static string? ResolveHostBinary(string? configuredPath, string baseDirectory) =>
+        LocalHostLocator.ResolveHostBinary(configuredPath, baseDirectory);
+
+    /// <summary>Allocates an ephemeral loopback <c>(tcpPort, udpPort)</c> pair where <c>udpPort = tcpPort + 1</c>.</summary>
+    public static (ushort TcpPort, ushort UdpPort) AllocatePortPair() =>
+        LoopbackPortAllocator.AllocatePortPair();
+
+    private static async Task WaitForReadyAsync(Process process, ushort tcpPort, List<string> stderrTail, CancellationToken cancellationToken)
+    {
+        using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(s_startTimeout);
+
+        while (!timeoutCts.IsCancellationRequested)
+        {
+            string? line;
+            try
+            {
+                line = await process.StandardOutput.ReadLineAsync(timeoutCts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeoutCts.IsCancellationRequested)
+            {
+                string detail = FormatStderrTail(stderrTail);
+                throw new TimeoutException(
+                    string.IsNullOrEmpty(detail)
+                        ? "Timed out waiting for local Carbon.Host readiness signal."
+                        : $"Timed out waiting for local Carbon.Host readiness signal: {detail}");
+            }
+
+            if (line is null)
+            {
+                string detail = FormatStderrTail(stderrTail);
+                throw new InvalidOperationException(
+                    $"Local host exited before becoming ready (code {(process.HasExited ? process.ExitCode : -1)}): {detail}");
+            }
+
+            if (line.StartsWith(ReadinessPrefix, StringComparison.Ordinal))
+            {
+                await WaitForTcpListenerAsync(process, tcpPort, timeoutCts.Token, cancellationToken).ConfigureAwait(false);
+                return;
+            }
+        }
+
+        string timeoutDetail = FormatStderrTail(stderrTail);
+        throw new TimeoutException(
+            string.IsNullOrEmpty(timeoutDetail)
+                ? "Timed out waiting for local Carbon.Host readiness signal."
+                : $"Timed out waiting for local Carbon.Host readiness signal: {timeoutDetail}");
+    }
+
+    private static async Task WaitForTcpListenerAsync(
+        Process process,
+        ushort tcpPort,
+        CancellationToken timeoutToken,
+        CancellationToken callerToken)
+    {
+        long deadline = Environment.TickCount64 + 2000L;
+        while (Environment.TickCount64 < deadline && !process.HasExited)
+        {
+            try
+            {
+                if (LoopbackPortAllocator.IsTcpPortListening(tcpPort))
+                {
+                    return;
+                }
+            }
+            catch (NetworkInformationException)
+            {
+                try
+                {
+                    await Task.Delay(50, timeoutToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (!callerToken.IsCancellationRequested && timeoutToken.IsCancellationRequested)
+                {
+                    throw new TimeoutException("Timed out waiting for local Carbon.Host TCP listener.");
+                }
+
+                return;
+            }
+
+            try
+            {
+                await Task.Delay(25, timeoutToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!callerToken.IsCancellationRequested && timeoutToken.IsCancellationRequested)
+            {
+                throw new TimeoutException("Timed out waiting for local Carbon.Host TCP listener.");
+            }
+        }
+
+        if (process.HasExited)
+        {
+            throw new InvalidOperationException($"Local Carbon.Host exited before opening TCP port {tcpPort} (code {process.ExitCode}).");
+        }
+
+        if (!LoopbackPortAllocator.IsTcpPortListening(tcpPort))
+        {
+            throw new TimeoutException($"Timed out waiting for local Carbon.Host TCP listener on port {tcpPort}.");
+        }
+    }
+
+    private static string FormatStderrTail(List<string> tail)
+    {
+        lock (tail)
+        {
+            return tail.Count == 0 ? string.Empty : string.Join(Environment.NewLine, tail);
+        }
+    }
+
+    private static async Task DrainStreamAsync(StreamReader reader, List<string>? tail)
+    {
+        try
+        {
+            while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
+            {
+                if (tail is null)
+                {
+                    continue;
+                }
+
+                lock (tail)
+                {
+                    if (tail.Count >= 16)
+                    {
+                        tail.RemoveAt(0);
+                    }
+
+                    tail.Add(line);
+                }
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+}

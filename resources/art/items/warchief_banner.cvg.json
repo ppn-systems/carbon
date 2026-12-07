@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "itemId": 351,
+  "id": "warchief_banner",
+  "displayName": "Warchief Banner",
+  "tier": 5,
+  "categoryLabel": "Boss Material",
+  "accentColor": "#F50B62",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.2,
+          -2.0
+        ],
+        [
+          9.2,
+          -2.0
+        ],
+        [
+          0,
+          9.4
+        ]
+      ],
+      "color": "#9A326A",
+      "outlineColor": "#0F2A22",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.6,
+      "y": -4.0,
+      "rx": 4.8,
+      "ry": 4.8,
+      "color": "#9A326A",
+      "outlineColor": "#0F2A22",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 4.6,
+      "y": -4.0,
+      "rx": 4.8,
+      "ry": 4.8,
+      "color": "#9A326A",
+      "outlineColor": "#0F2A22",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.4,
+      "y": -5.2,
+      "rx": 2.4,
+      "ry": 2.0,
+      "color": "#D378A9"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.0,
+          7.0
+        ],
+        [
+          7.8,
+          -1.4
+        ],
+        [
+          8.6,
+          -2.0
+        ],
+        [
+          0.0,
+          9.0
+        ]
+      ],
+      "color": "#551C3B"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 0,
+      "y": 1.6,
+      "x2": -5.6,
+      "y2": -4.6,
+      "thickness": 0.8,
+      "color": "#F50B62"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 0,
+      "y": 1.6,
+      "x2": 5.8,
+      "y2": -3.8,
+      "thickness": 0.8,
+      "color": "#F50B62"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 0,
+      "y": 1.6,
+      "x2": 0,
+      "y2": 7.2,
+      "thickness": 0.8,
+      "color": "#F50B62"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0,
+      "y": 1.2,
+      "rx": 2.4,
+      "ry": 2.4,
+      "color": "#F50B62",
+      "outlineColor": "#0F2A22",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.7,
+      "y": 0.5,
+      "rx": 0.9,
+      "ry": 0.8,
+      "color": "#FD8AA1"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.0,
+      "y": 0.2,
+      "rx": 0.4,
+      "ry": 0.4,
+      "color": "#FFFFFF"
+    }
+  ]
+}

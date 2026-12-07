@@ -25,7 +25,7 @@ public sealed partial class LocalizationLiteralTests
     private static readonly string[] s_scannedDirectories = ["desktop", "graphics/Carbon.Graphics.UI"];
 
     /// <summary>Developer tooling and the localization infrastructure itself (diagnostics only).</summary>
-    private static readonly string[] s_excludedPrefixes = ["desktop/Carbon.Desktop/Capture/", "desktop/Carbon.Desktop.Abstractions/Localization/"];
+    private static readonly string[] s_excludedPrefixes = ["desktop/Carbon.Desktop.Abstractions/Localization/"];
 
     /// <summary>Invocations whose string arguments are diagnostics, comparisons or identifiers, not player text.</summary>
     private static readonly HashSet<string> s_nonUiMethods = new(StringComparer.Ordinal)

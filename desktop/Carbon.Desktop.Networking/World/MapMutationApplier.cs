@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
@@ -25,7 +26,7 @@ internal sealed class MapMutationApplier
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunks;
     private readonly List<PropImpactEvent> _propImpactEvents;
     private readonly List<CombatFeedbackEvent> _combatEvents;
-    private readonly List<string> _hudNotifications;
+    private readonly List<HudNotice> _hudNotifications;
 
     /// <summary>Initializes a new instance of the <see cref="MapMutationApplier"/> class.</summary>
     /// <param name="dirtyChunks">Receives the chunk of every mutated tile.</param>
@@ -36,7 +37,7 @@ internal sealed class MapMutationApplier
         List<(int ChunkX, int ChunkY)> dirtyChunks,
         List<PropImpactEvent> propImpactEvents,
         List<CombatFeedbackEvent> combatEvents,
-        List<string> hudNotifications)
+        List<HudNotice> hudNotifications)
     {
         _dirtyChunks = dirtyChunks;
         _propImpactEvents = propImpactEvents;
@@ -121,7 +122,7 @@ internal sealed class MapMutationApplier
                     ? ToolWarningText.Describe(eval.Outcome, updated.Destructibility.HarvestTier)
                     : ToolWarningText.Describe(ToolStrikeOutcome.InsufficientTier, updated.Destructibility.HarvestTier);
                 _combatEvents.Add(new CombatFeedbackEvent(worldPos, 0f, IsCritical: false, IsHeal: false, Label: warn));
-                _hudNotifications.Add(warn);
+                _hudNotifications.Add(HudNotice.Warning(warn));
             }
             else if (damageDealt > 0.5f)
             {
@@ -141,7 +142,7 @@ internal sealed class MapMutationApplier
                     IsHeal: false));
                 if (eval.Outcome == ToolStrikeOutcome.SwordMisuseOnWood)
                 {
-                    _hudNotifications.Add(ToolWarningText.Describe(eval.Outcome, updated.Destructibility.HarvestTier));
+                    _hudNotifications.Add(HudNotice.Warning(ToolWarningText.Describe(eval.Outcome, updated.Destructibility.HarvestTier)));
                 }
             }
         }

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Capture;
+using Carbon.ScreenshotTool;
 using Carbon.Maps.Hydrology;
 using FluentAssertions;
 using Xunit;

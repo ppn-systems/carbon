@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Simulation.ECS.Systems;
+using Carbon.Desktop.VectorArt.Animation;
 
 namespace Carbon.Desktop.Rendering.Effects;
 

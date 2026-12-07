@@ -3,6 +3,7 @@
   "id": "slime_king",
   "designHeight": 24.0,
   "worldHeight": 40.0,
+  "deathStyle": "splat",
   "headTopOffset": 24.0,
   "accentColor": "#EAB308",
   "bonePivots": {
@@ -538,10 +539,12 @@
     },
     "walk": {
       "duration": 0.52,
+      "strideLength": 57,
       "loop": true,
       "tracks": [
         {
           "t": 0.0,
+          "ease": "out",
           "bones": {
             "body": {
               "scaleX": 1.12,
@@ -554,7 +557,24 @@
           }
         },
         {
+          "t": 0.2,
+          "bones": {
+            "head": {
+              "dy": -0.54
+            },
+            "headgear": {
+              "dy": -1.4
+            },
+            "body": {
+              "scaleY": 0.99,
+              "scaleX": 1.04,
+              "dy": -0.86
+            }
+          }
+        },
+        {
           "t": 0.45,
+          "ease": "in",
           "bones": {
             "body": {
               "scaleX": 0.9,
@@ -566,6 +586,23 @@
             },
             "headgear": {
               "dy": -4.0
+            }
+          }
+        },
+        {
+          "t": 0.8,
+          "ease": "in",
+          "bones": {
+            "head": {
+              "dy": -1.42
+            },
+            "headgear": {
+              "dy": -2.2
+            },
+            "body": {
+              "scaleY": 1.06,
+              "scaleX": 0.97,
+              "dy": -1.58
             }
           }
         },

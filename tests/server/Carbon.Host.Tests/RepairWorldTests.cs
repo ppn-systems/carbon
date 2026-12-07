@@ -319,7 +319,9 @@ public sealed class RepairWorldTests
                         {
                             if (plot.Role == VillageBuildingRole.Smithy)
                             {
-                                return VillageBlueprint.FrontTile(plot);
+                                return VillageBlueprint.TryGetNpcTile(plot, out int nx, out int ny)
+                                    ? (nx, ny)
+                                    : VillageBlueprint.FrontTile(plot);
                             }
                         }
                     }

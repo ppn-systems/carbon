@@ -6,10 +6,11 @@ using System.Numerics;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Character;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Tests;
 

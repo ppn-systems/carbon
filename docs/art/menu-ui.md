@@ -7,7 +7,7 @@ Code: `desktop/Carbon.Desktop/Menu/`, `desktop/Carbon.Desktop/Scenes/`. Review: 
 
 1. **Palette**: All colours come from `UiPalette` and `Menu/MenuPalette.cs`. Text meets 4.5:1 on fields/panels; focus ring meets 3:1 (`MenuPalette_TextColoursMeetWcagAaOnTheFieldAndPanelFills`).
 2. **Type scale**: 3 integer steps — title scale 3 (with outline + drop shadow), headings/body scale 1.
-3. **Panel**: One opaque nine-slice window per screen, centred heading over a gold diamond divider, bottom status line for server/form messages.
+3. **Panel**: Dialog screens (`LoginScene`, `RegisterScene`) use one opaque nine-slice window with centred heading over a gold diamond divider and bottom status line; browser/hub screens (`SingleplayerWorldScene`, `ServerSelectScene`, `LanguageScene`, `MenuSettingsScene`; [ADR-064](../adr/ADR-064-offline-singleplayer-and-multiplayer-server-browser.md)) use the full-viewport-width 3-band translucent scrim layout (`UseFullWidthBandLayout`), while `StartScene` floats framelessly over the live backdrop.
 4. **Buttons (`Menu/MenuButton.cs`)**: 6 states (`normal`, `hovered`, `pressed`, `focused`, `disabled`, `busy`). Hover 120ms, press 60ms (1px down), focus draws ring + hover tint, busy shows 8-dot spinner and ignores clicks.
 5. **Focus ring**: 2px gold outline 4px outside control (`MenuButton.DrawFocusRing`) with ±15% alpha pulse.
 6. **Fields (`Menu/MenuTextField.cs`)**: Label above field, left vector icon, rule placeholder, state border (subtle/hover/gold/red) + green valid check, 1 error/caps-lock/hint line below.

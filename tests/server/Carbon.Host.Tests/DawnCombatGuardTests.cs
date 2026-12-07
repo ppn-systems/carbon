@@ -11,6 +11,9 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -52,10 +55,10 @@ public sealed class DawnCombatGuardTests
                 entropy: TestGameplayEntropy.Create(DawnFightSecret),
                 stamina: StaminaTestConfig.CreateWithFreeSwings());
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            _ = world.ApplyDebugOverrides(new WorldDebugOverrides { StartHour = 4.95f });
+            _ = world.ApplyDebugOverrides(new WorldDebugOverrides { StartHour = 4.98f });
 
             // A scout in the frontier (seed 1337, chunk 8, inland: the chunk-6 coast now spawns water creatures, ADR-032 D14)
-            // finds a monster; a fighter then enters right next to it.
+            // finds a monster; a fighter then enters right next to it armed with the starter sword in slot 2.
             Vector2 frontier = new(((8 * 32) + 16) * 32f, 16f * 32f);
             CharacterRecord scout = new(Guid.NewGuid(), Guid.NewGuid(), "Scout", 1, default, frontier.X, frontier.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
             world.TryEnterWorld(ScoutConnection, scout).Status.Should().Be(OpStatus.Ok);
@@ -63,7 +66,20 @@ public sealed class DawnCombatGuardTests
             EntitySpawnSnapshot mob = sink.Spawns.Find(s => s.ConnectionId == ScoutConnection && s.Snapshot.Kind == EntityKind.Monster).Snapshot;
             mob.NetworkId.Should().NotBe(0UL, "the frontier populates monsters on the first scan");
 
-            CharacterRecord fighter = scout with { Id = Guid.NewGuid(), Name = "Fighter", PositionX = mob.PositionX + 16f, PositionY = mob.PositionY };
+            InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+            StarterGameCatalog.GrantStarterLoadout(bag);
+            CharacterRecord fighter = scout with
+            {
+                Id = Guid.NewGuid(),
+                Name = "Fighter",
+                Level = 10,
+                CurrentHealth = 1_000f,
+                MaxHealth = 1_000f,
+                SelectedHotbarSlot = 2,
+                InventoryBlob = InventoryBinaryCodec.Serialize(bag),
+                PositionX = mob.PositionX + 16f,
+                PositionY = mob.PositionY,
+            };
             world.TryEnterWorld(FighterConnection, fighter).Status.Should().Be(OpStatus.Ok);
             Hour(world).Should().BeLessThan(5f, "the fight starts at night");
 

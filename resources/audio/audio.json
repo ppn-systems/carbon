@@ -107,7 +107,7 @@
       "pitchMin": 0.95,
       "pitchMax": 1.05,
       "volumeJitter": 0.1,
-      "maxInstances": 6,
+      "maxInstances": 4,
       "cooldownMs": 30,
       "priority": 65,
       "spatial": true,
@@ -141,7 +141,7 @@
       "pitchMin": 0.85,
       "pitchMax": 1.15,
       "volumeJitter": 0.1,
-      "maxInstances": 6,
+      "maxInstances": 4,
       "cooldownMs": 40,
       "priority": 45,
       "spatial": true,
@@ -211,7 +211,8 @@
       "cooldownMs": 4000,
       "priority": 90,
       "spatial": true,
-      "maxDistance": 1400
+      "maxDistance": 1400,
+      "duckDb": -6
     },
     {
       "id": "combat_boss_enrage",
@@ -227,7 +228,8 @@
       "cooldownMs": 5000,
       "priority": 90,
       "spatial": true,
-      "maxDistance": 1400
+      "maxDistance": 1400,
+      "duckDb": -6
     },
     {
       "id": "combat_projectile_launch",
@@ -241,8 +243,8 @@
       "pitchMin": 0.95,
       "pitchMax": 1.05,
       "volumeJitter": 0.1,
-      "maxInstances": 6,
-      "cooldownMs": 40,
+      "maxInstances": 4,
+      "cooldownMs": 70,
       "priority": 40,
       "spatial": true,
       "maxDistance": 720
@@ -258,8 +260,8 @@
       "pitchMin": 0.95,
       "pitchMax": 1.05,
       "volumeJitter": 0.1,
-      "maxInstances": 6,
-      "cooldownMs": 40,
+      "maxInstances": 4,
+      "cooldownMs": 70,
       "priority": 45,
       "spatial": true,
       "maxDistance": 720
@@ -403,7 +405,8 @@
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 0,
-      "priority": 100
+      "priority": 100,
+      "duckDb": -6
     },
     {
       "id": "combat_level_up",
@@ -417,7 +420,8 @@
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 0,
-      "priority": 100
+      "priority": 100,
+      "duckDb": -8
     },
     {
       "id": "step_grass",
@@ -428,7 +432,7 @@
         "sfx/world/step_grass_4.ogg"
       ],
       "bus": "sfx",
-      "volume": 0.35,
+      "volume": 0.3,
       "pitchMin": 0.9,
       "pitchMax": 1.1,
       "volumeJitter": 0.25,
@@ -445,7 +449,7 @@
         "sfx/world/step_sand_4.ogg"
       ],
       "bus": "sfx",
-      "volume": 0.35,
+      "volume": 0.3,
       "pitchMin": 0.9,
       "pitchMax": 1.1,
       "volumeJitter": 0.25,
@@ -462,7 +466,7 @@
         "sfx/world/step_stone_4.ogg"
       ],
       "bus": "sfx",
-      "volume": 0.35,
+      "volume": 0.3,
       "pitchMin": 0.9,
       "pitchMax": 1.1,
       "volumeJitter": 0.25,
@@ -479,7 +483,7 @@
         "sfx/world/step_snow_4.ogg"
       ],
       "bus": "sfx",
-      "volume": 0.35,
+      "volume": 0.3,
       "pitchMin": 0.9,
       "pitchMax": 1.1,
       "volumeJitter": 0.25,
@@ -496,7 +500,7 @@
         "sfx/world/step_water_4.ogg"
       ],
       "bus": "sfx",
-      "volume": 0.35,
+      "volume": 0.3,
       "pitchMin": 0.9,
       "pitchMax": 1.1,
       "volumeJitter": 0.25,
@@ -513,7 +517,7 @@
         "sfx/world/step_wood_4.ogg"
       ],
       "bus": "sfx",
-      "volume": 0.35,
+      "volume": 0.3,
       "pitchMin": 0.9,
       "pitchMax": 1.1,
       "volumeJitter": 0.25,
@@ -654,7 +658,9 @@
     {
       "id": "loot_item",
       "files": [
-        "sfx/world/loot_item.ogg"
+        "sfx/world/loot_item.ogg",
+        "sfx/world/loot_item_2.ogg",
+        "sfx/world/loot_item_3.ogg"
       ],
       "bus": "sfx",
       "volume": 0.6,
@@ -672,12 +678,12 @@
         "sfx/world/loot_gold_2.ogg"
       ],
       "bus": "sfx",
-      "volume": 0.6,
+      "volume": 0.45,
       "pitchMin": 0.95,
       "pitchMax": 1.05,
       "volumeJitter": 0.1,
       "maxInstances": 2,
-      "cooldownMs": 60,
+      "cooldownMs": 120,
       "priority": 60
     },
     {
@@ -697,7 +703,8 @@
     {
       "id": "door_open",
       "files": [
-        "sfx/world/door_open.ogg"
+        "sfx/world/door_open.ogg",
+        "sfx/world/door_open_2.ogg"
       ],
       "bus": "sfx",
       "volume": 0.6,
@@ -713,7 +720,8 @@
     {
       "id": "door_close",
       "files": [
-        "sfx/world/door_close.ogg"
+        "sfx/world/door_close.ogg",
+        "sfx/world/door_close_2.ogg"
       ],
       "bus": "sfx",
       "volume": 0.6,
@@ -832,7 +840,8 @@
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 0,
-      "priority": 80
+      "priority": 80,
+      "duckDb": -6
     },
     {
       "id": "forge_no_change",
@@ -917,7 +926,8 @@
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 0,
-      "priority": 80
+      "priority": 80,
+      "duckDb": -6
     },
     {
       "id": "enchant_fail",
@@ -1017,7 +1027,8 @@
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 500,
-      "priority": 90
+      "priority": 90,
+      "duckDb": -4
     },
     {
       "id": "airship_travel",
@@ -1031,17 +1042,20 @@
       "volumeJitter": 0,
       "maxInstances": 1,
       "cooldownMs": 500,
-      "priority": 90
+      "priority": 90,
+      "duckDb": -4
     },
     {
       "id": "ui_click",
       "files": [
-        "sfx/ui/click.ogg"
+        "sfx/ui/click.ogg",
+        "sfx/ui/click_2.ogg",
+        "sfx/ui/click_3.ogg"
       ],
       "bus": "ui",
       "volume": 0.6,
-      "pitchMin": 1,
-      "pitchMax": 1,
+      "pitchMin": 0.97,
+      "pitchMax": 1.03,
       "volumeJitter": 0,
       "maxInstances": 2,
       "cooldownMs": 40,
@@ -1053,12 +1067,12 @@
         "sfx/ui/hover.ogg"
       ],
       "bus": "ui",
-      "volume": 0.3,
-      "pitchMin": 1,
-      "pitchMax": 1,
+      "volume": 0.2,
+      "pitchMin": 0.97,
+      "pitchMax": 1.03,
       "volumeJitter": 0,
       "maxInstances": 1,
-      "cooldownMs": 60,
+      "cooldownMs": 90,
       "priority": 30
     },
     {
@@ -1288,7 +1302,7 @@
         "music/arid_day.ogg"
       ],
       "bus": "music",
-      "volume": 0.75,
+      "volume": 1.0,
       "pitchMin": 1,
       "pitchMax": 1,
       "volumeJitter": 0,
@@ -1303,7 +1317,7 @@
         "music/arid_night.ogg"
       ],
       "bus": "music",
-      "volume": 0.75,
+      "volume": 1.0,
       "pitchMin": 1,
       "pitchMax": 1,
       "volumeJitter": 0,
@@ -1318,7 +1332,7 @@
         "music/boss.ogg"
       ],
       "bus": "music",
-      "volume": 0.75,
+      "volume": 1.0,
       "pitchMin": 1,
       "pitchMax": 1,
       "volumeJitter": 0,
@@ -1333,7 +1347,7 @@
         "music/calm_night.ogg"
       ],
       "bus": "music",
-      "volume": 0.75,
+      "volume": 1.0,
       "pitchMin": 1,
       "pitchMax": 1,
       "volumeJitter": 0,
@@ -1348,7 +1362,7 @@
         "music/cold_day.ogg"
       ],
       "bus": "music",
-      "volume": 0.75,
+      "volume": 1.0,
       "pitchMin": 1,
       "pitchMax": 1,
       "volumeJitter": 0,
@@ -1363,7 +1377,7 @@
         "music/cold_night.ogg"
       ],
       "bus": "music",
-      "volume": 0.75,
+      "volume": 1.0,
       "pitchMin": 1,
       "pitchMax": 1,
       "volumeJitter": 0,
@@ -1378,7 +1392,7 @@
         "music/combat.ogg"
       ],
       "bus": "music",
-      "volume": 0.75,
+      "volume": 1.0,
       "pitchMin": 1,
       "pitchMax": 1,
       "volumeJitter": 0,
@@ -1407,7 +1421,7 @@
         "music/menu.ogg"
       ],
       "bus": "music",
-      "volume": 0.75,
+      "volume": 1.0,
       "pitchMin": 1,
       "pitchMax": 1,
       "volumeJitter": 0,
@@ -1422,7 +1436,7 @@
         "music/temperate_day.ogg"
       ],
       "bus": "music",
-      "volume": 0.75,
+      "volume": 1.0,
       "pitchMin": 1,
       "pitchMax": 1,
       "volumeJitter": 0,
@@ -1437,7 +1451,7 @@
         "music/temperate_night.ogg"
       ],
       "bus": "music",
-      "volume": 0.75,
+      "volume": 1.0,
       "pitchMin": 1,
       "pitchMax": 1,
       "volumeJitter": 0,
@@ -1452,7 +1466,7 @@
         "music/town.ogg"
       ],
       "bus": "music",
-      "volume": 0.75,
+      "volume": 1.0,
       "pitchMin": 1,
       "pitchMax": 1,
       "volumeJitter": 0,
@@ -1467,7 +1481,7 @@
         "music/volcanic.ogg"
       ],
       "bus": "music",
-      "volume": 0.75,
+      "volume": 1.0,
       "pitchMin": 1,
       "pitchMax": 1,
       "volumeJitter": 0,

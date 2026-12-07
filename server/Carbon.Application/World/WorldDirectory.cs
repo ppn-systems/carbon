@@ -180,11 +180,12 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
         StaminaConfig? stamina = null,
         WaterRules? water = null,
         PropRegrowthRules? propRegrowth = null,
-        RaceCatalog? races = null)
+        RaceCatalog? races = null,
+        PropHarvestTable? propHarvest = null)
     {
         for (int i = 0; i < _worldList.Count; i++)
         {
-            _worldList[i].ApplyGameData(economy, needsConfig, foodCatalog, progression, statusEffects, stamina, water, propRegrowth, races);
+            _worldList[i].ApplyGameData(economy, needsConfig, foodCatalog, progression, statusEffects, stamina, water, propRegrowth, races, propHarvest);
         }
     }
 

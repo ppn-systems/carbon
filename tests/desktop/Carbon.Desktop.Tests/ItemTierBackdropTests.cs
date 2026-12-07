@@ -2,7 +2,7 @@
 
 using System;
 using System.IO;
-using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
@@ -43,7 +43,7 @@ public sealed class ItemTierBackdropTests
     public void SlotRender_DrawsBackdropBeforeGearIconAndFrame(string widgetFile)
     {
         string repoRoot = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
-        string source = File.ReadAllText(Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Rendering", "Hud", "Inventory", widgetFile));
+        string source = File.ReadAllText(Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Hud", "Inventory", widgetFile));
 
         int backdrop = source.IndexOf("ItemTierBackdrop.Draw(", StringComparison.Ordinal);
         int icon = source.IndexOf("GearIcon.Draw(batch, itemArt", StringComparison.Ordinal);

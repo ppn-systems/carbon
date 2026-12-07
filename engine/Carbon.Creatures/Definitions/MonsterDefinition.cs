@@ -40,6 +40,9 @@ public sealed class MonsterDefinition : IDataDefinition<string>
     /// </summary>
     public bool IsBoss { get; set; }
 
+    /// <summary>Gets the boss enrage multipliers (bosses only; the defaults apply when omitted).</summary>
+    public BossEnrageConfig Enrage { get; set; } = new();
+
     /// <summary>Gets the optional identifier of the elite variant spawned on an elite roll.</summary>
     public string? EliteVariant { get; set; }
 

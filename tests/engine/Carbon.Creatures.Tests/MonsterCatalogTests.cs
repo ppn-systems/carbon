@@ -105,6 +105,39 @@ public sealed class MonsterCatalogTests
     }
 
     [Theory]
+    [InlineData("thornback_boar")]
+    [InlineData("moss_warden")]
+    [InlineData("bog_lurker")]
+    [InlineData("dune_scorpion")]
+    [InlineData("shade_panther")]
+    [InlineData("bloom_moth")]
+    [InlineData("cinder_salamander")]
+    public void FromJson_ShippedSignatureMonster_HasAnEliteOnlyAttack(string id)
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+
+        catalog.GetDefinition(catalog.GetIndex(id)).Attacks.Should().Contain(
+            a => a.RequiredRank >= (byte)MonsterRank.Elite,
+            "elite and higher ranks of every biome signature monster get an extra move");
+    }
+
+    [Fact]
+    public void FromJson_ShippedLandMonsters_LeashWithinPressureBand()
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+
+        foreach (MonsterDefinition def in catalog.Definitions)
+        {
+            if (def.IsBoss || def.Habitat is not null || def.Behavior.FleeHealthFraction > 0f)
+            {
+                continue;
+            }
+
+            def.LeashRange.Should().BeLessThanOrEqualTo(420f, $"{def.Id} must not let a player reset a fight only by walking far away");
+        }
+    }
+
+    [Theory]
     [InlineData("\"surroundRadius\": 20,", "\"surroundRadius\": 40,", "*rock_golem*surroundRadius*")]
     [InlineData("\"preferredRange\": 170,", "\"preferredRange\": 90,", "*skeleton_archer*preferredRange*")]
     [InlineData("\"fleeTicks\": 75,", "\"fleeTicks\": 0,", "*frost_wolf*flee*")]

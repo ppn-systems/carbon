@@ -50,6 +50,12 @@ public sealed class AudioCue
     /// <summary>Gets the world distance (pixels) beyond which a spatial cue is culled.</summary>
     public float MaxDistance { get; init; } = 720f;
 
+    /// <summary>
+    /// Gets how far music and ambience dip while this cue plays, in dB (0 = no ducking, otherwise negative). The dip
+    /// lasts as long as the clip.
+    /// </summary>
+    public float DuckDecibels { get; init; }
+
     /// <summary>Gets a value indicating whether the file is streamed (music / ambience beds) instead of decoded up front.</summary>
     public bool Stream { get; init; }
 

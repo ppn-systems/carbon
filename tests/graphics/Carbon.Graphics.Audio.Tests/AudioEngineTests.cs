@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Numerics;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;
+using Carbon.Graphics.Audio.Mixing;
 using Carbon.Graphics.Audio.Voices;
 using Carbon.Testing;
 using FluentAssertions;
@@ -188,6 +190,104 @@ public sealed class AudioEngineTests
 
         engine.PlayMusic("music_b");
         assets.Opened.Should().HaveCount(2, "replaying the current track is a no-op");
+    }
+
+    [Fact]
+    public void Update_SfxVoicesAboveLoadCap_AreScaledTogether_UiIsNot()
+    {
+        using FakeAudioBackend backend = new();
+        using AudioEngine engine = new(backend, new AudioCatalog([Cue("crowd"), Cue("ui", bus: AudioBus.Ui)]), new FakeAssetSource());
+        engine.LoadClips();
+        engine.Mix.SetVolumePercent(AudioBus.Sfx, 100);
+        engine.Mix.SetVolumePercent(AudioBus.Ui, 100);
+        for (int i = 0; i < 6; i++)
+        {
+            _ = engine.Play("crowd");
+        }
+
+        engine.Update(0.016f);
+        engine.SfxLoadScale.Should().BeApproximately(AudioEngine.MaxSfxLoad / 6f, 1e-5f, "six unit-gain SFX voices exceed the cap");
+        backend.LastGain.Should().BeApproximately(AudioEngine.MaxSfxLoad / 6f, 1e-5f);
+
+        _ = engine.Play("ui");
+        backend.LastGain.Should().BeApproximately(1f, 1e-5f, "the cap only applies to the SFX bus");
+    }
+
+    [Fact]
+    public void Update_SfxVoicesUnderLoadCap_PlayAtFullGain()
+    {
+        using FakeAudioBackend backend = new();
+        using AudioEngine engine = new(backend, new AudioCatalog([Cue("crowd")]), new FakeAssetSource());
+        engine.LoadClips();
+        engine.Mix.SetVolumePercent(AudioBus.Sfx, 100);
+        _ = engine.Play("crowd");
+        _ = engine.Play("crowd");
+
+        engine.Update(0.016f);
+
+        engine.SfxLoadScale.Should().Be(1f);
+        backend.LastGain.Should().BeApproximately(1f, 1e-5f);
+    }
+
+    [Fact]
+    public void Play_DuckingCue_DipsMusicForTheClipThenRecovers()
+    {
+        using FakeAudioBackend backend = new();
+        AudioCatalog catalog = new(
+        [
+            new AudioCue { Id = "sting", Files = Files("sting.ogg"), DuckDecibels = -6f },
+            new AudioCue { Id = "music_a", Files = Files("a.ogg"), Bus = AudioBus.Music, Stream = true },
+        ]);
+        using AudioEngine engine = new(backend, catalog, new LongClipAssetSource(seconds: 0.5f));
+        engine.LoadClips();
+        engine.Mix.SetVolumePercent(AudioBus.Music, 100);
+        engine.PlayMusic("music_a", fadeSeconds: 0.05f);
+        engine.Update(0.1f);
+        backend.StreamGain[0].Should().BeApproximately(1f, 1e-4f);
+
+        _ = engine.Play("sting");
+        engine.Update(0.1f);
+        float floor = VolumeMath.DecibelsToLinear(-6f);
+        engine.DuckLevel.Should().BeApproximately(floor, 1e-4f, "the attack is shorter than one frame here");
+        backend.StreamGain[0].Should().BeApproximately(floor, 1e-4f);
+        engine.Update(0.3f);
+        engine.DuckLevel.Should().BeApproximately(floor, 1e-4f, "held while the 0.5 s clip plays");
+
+        engine.Update(0.2f);
+        engine.Update(AudioEngine.DuckReleaseSeconds);
+        engine.DuckLevel.Should().Be(1f, "released after the clip ends");
+    }
+
+    [Fact]
+    public void Play_CueWithoutDuck_LeavesMusicAlone()
+    {
+        using FakeAudioBackend backend = new();
+        using AudioEngine engine = new(backend, Catalog(), new FakeAssetSource());
+        engine.LoadClips();
+        _ = engine.Play("ui");
+        engine.Update(0.1f);
+        engine.DuckLevel.Should().Be(1f);
+    }
+
+    [Fact]
+    public void Play_CueWithVariants_NeverRepeatsTheSameFileTwiceInARow()
+    {
+        using FakeAudioBackend backend = new();
+        AudioCatalog catalog = new([new AudioCue { Id = "step", Files = Files("a.ogg", "b.ogg", "c.ogg"), MaxInstances = 8 }]);
+        using AudioEngine engine = new(backend, catalog, new FakeAssetSource());
+        engine.LoadClips();
+        HashSet<int> seen = [];
+        int previous = -1;
+        for (int i = 0; i < 300; i++)
+        {
+            engine.Play("step").IsAssigned.Should().BeTrue();
+            backend.LastClip.Should().NotBe(previous, $"play {i} repeated the previous variant");
+            previous = backend.LastClip;
+            seen.Add(previous);
+            engine.StopAllVoices();
+        }
+
+        seen.Should().HaveCount(3, "every variant still gets picked");
     }
 
     [Fact]

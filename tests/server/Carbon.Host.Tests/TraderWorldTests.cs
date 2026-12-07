@@ -767,7 +767,9 @@ public sealed class TraderWorldTests
                     {
                         if (plot.Role == role)
                         {
-                            return VillageBlueprint.FrontTile(plot);
+                            return role == VillageBuildingRole.Smithy && VillageBlueprint.TryGetNpcTile(plot, out int nx, out int ny)
+                                ? (nx, ny)
+                                : VillageBlueprint.FrontTile(plot);
                         }
                     }
                 }

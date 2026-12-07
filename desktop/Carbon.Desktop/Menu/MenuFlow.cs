@@ -5,21 +5,35 @@ using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Audio;
+using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Networking.Servers;
-using Carbon.Desktop.Rendering.Audio;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Networking.Singleplayer;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Graphics.Batching.Camera;
 
 namespace Carbon.Desktop.Menu;
 
 /// <summary>
-/// What the menu scenes share (ADR-037): the session, the remembered account, the server list and the chosen server.
+/// What the menu scenes share (ADR-037, ADR-064): the session, local worlds &amp; host, remembered per-server accounts,
+/// the server list and the chosen server.
 /// </summary>
-internal sealed class MenuFlow
+internal sealed class MenuFlow : IDisposable
 {
-    public MenuFlow(IWorldSession session, DesktopOptions options, Camera2D camera, IRememberedAccountStore accounts, ServerDirectory servers, IServerProbe? probe = null, Func<float?>? readUiScaleChoice = null)
+    private bool _disposed;
+
+    public MenuFlow(
+        IWorldSession session,
+        DesktopOptions options,
+        Camera2D camera,
+        IRememberedAccountStore accounts,
+        ServerDirectory servers,
+        IServerProbe? probe = null,
+        Func<float?>? readUiScaleChoice = null,
+        ILocalWorldStore? worlds = null,
+        ILocalWorldHost? localHost = null)
     {
         this.Probe = probe ?? new TcpServerProbe();
         this.Ui = new UiScaleState(readUiScaleChoice ?? (static () => null));
@@ -28,6 +42,8 @@ internal sealed class MenuFlow
         this.Camera = camera ?? throw new ArgumentNullException(nameof(camera));
         this.Accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         this.Servers = servers ?? throw new ArgumentNullException(nameof(servers));
+        this.Worlds = worlds ?? new FileLocalWorldStore(options.WorldsDirectory);
+        this.LocalHost = localHost ?? new LocalWorldHost(options);
         this.SelectedServer = servers.Find(options.ServerHost, options.ServerTcpPort) ?? servers.Servers[0];
         this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator);
     }
@@ -41,6 +57,18 @@ internal sealed class MenuFlow
     public IRememberedAccountStore Accounts { get; }
 
     public ServerDirectory Servers { get; }
+
+    /// <summary>Gets the local singleplayer worlds repository (ADR-064).</summary>
+    public ILocalWorldStore Worlds { get; }
+
+    /// <summary>Gets the local singleplayer host sidecar controller (ADR-064).</summary>
+    public ILocalWorldHost LocalHost { get; }
+
+    /// <summary>Gets or sets whether the current or most recent session is an offline singleplayer run (ADR-064).</summary>
+    public bool IsSingleplayer { get; set; }
+
+    /// <summary>Gets or sets the active local singleplayer world metadata while in singleplayer (ADR-064).</summary>
+    public LocalWorldEntry? ActiveLocalWorld { get; set; }
 
     /// <summary>Gets the reachability check the Server screen runs once per visit.</summary>
     public IServerProbe Probe { get; }
@@ -60,6 +88,9 @@ internal sealed class MenuFlow
     /// <summary>Gets or sets the client audio service (ADR-057); <see langword="null"/> in tests and tools.</summary>
     public GameAudio? Audio { get; set; }
 
+    /// <summary>Gets or sets the optional automated screenshot session hook; <see langword="null"/> in play.</summary>
+    public ICaptureSession? Capture { get; init; }
+
     /// <summary>Starts the title music and fades out world ambience (every menu screen).</summary>
     public void PlayMenuMusic()
     {
@@ -73,12 +104,20 @@ internal sealed class MenuFlow
         this.Audio.Engine.PlayMusic(AudioCueIds.MusicMenu);
     }
 
-    /// <summary>Creates the flow for the real client: the account file and shipped server list from <paramref name="options"/>.</summary>
+    /// <summary>Creates the flow for the real client: local worlds, account file, and server list from <paramref name="options"/>.</summary>
     public static MenuFlow Create(IWorldSession session, DesktopOptions options, Camera2D camera) =>
-        new(session, options, camera, new FileRememberedAccountStore(options.AccountFile), ServerDirectory.Load(options), readUiScaleChoice: static () => UiSettings.LoadOrDefault().UiScaleChoice);
+        new(
+            session,
+            options,
+            camera,
+            new FileRememberedAccountStore(options.AccountFile),
+            ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile)),
+            readUiScaleChoice: static () => UiSettings.LoadOrDefault().UiScaleChoice,
+            worlds: new FileLocalWorldStore(options.WorldsDirectory),
+            localHost: new LocalWorldHost(options));
 
     /// <summary>
-    /// After a password sign-in with "Remember me": asks the server for a token and keeps it with the username and server.
+    /// After a password sign-in with "Remember me": asks the server for a token and keeps it keyed per server.
     /// The password is not a parameter: it can never reach the store.
     /// </summary>
     /// <returns>Whether the account is now remembered.</returns>
@@ -96,23 +135,63 @@ internal sealed class MenuFlow
         return true;
     }
 
-    /// <summary>Forgets a remembered account: deletes the local copy now, then revokes its token on the server.</summary>
+    /// <summary>Forgets a remembered account for its server: deletes the local copy now, then revokes its token on the server.</summary>
     public Task ForgetAsync(RememberedAccount? account)
     {
-        this.Accounts.Clear();
-        return account is null
-            ? Task.CompletedTask
-            : this.Session.RevokeRememberTokenAsync(account.ServerHost, account.ServerPort, account.Token);
+        if (account is null)
+        {
+            this.Accounts.Clear();
+            return Task.CompletedTask;
+        }
+
+        this.Accounts.Clear(account.ServerHost, account.ServerPort);
+        return this.Session.RevokeRememberTokenAsync(account.ServerHost, account.ServerPort, account.Token);
     }
 
-    /// <summary>Disconnects the active game session cleanly without forgetting the remembered login token.</summary>
-    public Task ReturnToTitleAsync() => this.Session.LogoutAsync();
+    /// <summary>Disconnects the active game session cleanly, stopping the local sidecar if running in singleplayer.</summary>
+    public async Task ReturnToTitleAsync()
+    {
+        try
+        {
+            await this.Session.LogoutAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            if (this.IsSingleplayer || this.LocalHost.IsRunning)
+            {
+                await this.LocalHost.StopAsync().ConfigureAwait(false);
+                this.IsSingleplayer = false;
+                this.ActiveLocalWorld = null;
+            }
+        }
+    }
 
-    /// <summary>Logs out of the session and forgets any remembered account (in-game and character-screen LOGOUT).</summary>
+    /// <summary>Logs out of the session and forgets the remembered account for the active server.</summary>
     public async Task SignOutAsync()
     {
-        RememberedAccount? remembered = this.Accounts.Load();
+        if (this.IsSingleplayer)
+        {
+            await this.ReturnToTitleAsync().ConfigureAwait(false);
+            return;
+        }
+
+        RememberedAccount? remembered = this.Accounts.LoadForServer(this.SelectedServer.Host, this.SelectedServer.Port);
         await this.Session.LogoutAsync().ConfigureAwait(false);
-        await this.ForgetAsync(remembered).ConfigureAwait(false);
+        if (remembered is not null)
+        {
+            await this.ForgetAsync(remembered).ConfigureAwait(false);
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        this.Ui.Dispose();
+        this.Backdrop.Dispose();
     }
 }

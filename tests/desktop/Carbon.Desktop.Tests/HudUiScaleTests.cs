@@ -18,13 +18,13 @@ using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Rendering.Fonts;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Character;
-using Carbon.Desktop.Rendering.Hud.Repair;
-using Carbon.Desktop.Rendering.Hud.Trade;
-using Carbon.Desktop.Rendering.UiSkin;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Repair;
+using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -237,7 +237,7 @@ public sealed class HudUiScaleTests : IDisposable
     public void MenusAndHud_ShareOneScaleAndOneFontCache()
     {
         IWorldSession session = Substitute.For<IWorldSession>();
-        MenuFlow flow = new(session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
+        using MenuFlow flow = new(session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
         int bakes = 0;
         flow.Ui.EnsureFonts(() => new ScaledFontCache(scale =>
         {
@@ -253,7 +253,6 @@ public sealed class HudUiScaleTests : IDisposable
         _ = hud.UiScale.Font;
 
         bakes.Should().Be(1, "entering the world never re-bakes the font");
-        flow.Ui.Dispose();
     }
 
     [Fact]

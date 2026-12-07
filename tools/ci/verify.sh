@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Runs exactly what CI runs (every `run: dotnet ...` step of .github/workflows/ci.yml, in order), from a clean
-# build output, and stops at the first failure. Use it before every push so a PR is never red for a reason
-# a local run could have caught.
+# Runs every solution build and test step declared in .github/workflows/ci.yml (without CI-only shard/no-build
+# flags), from a clean build output, and stops at the first failure. Use it before every push so a PR is
+# never red for a reason a local run could have caught.
 #
 #   tools/ci/verify.sh                 # verify the working tree as it is
 #   tools/ci/verify.sh --merge-master  # verify HEAD merged onto the latest origin/master (what GitHub tests)
@@ -26,9 +26,9 @@ if ! command -v dotnet >/dev/null 2>&1 && [ -x "$HOME/.dotnet/dotnet" ]; then
     export PATH="$HOME/.dotnet:$PATH"
 fi
 
-mapfile -t STEPS < <(sed -n 's/^[[:space:]]*run:[[:space:]]*\(dotnet .*\)$/\1/p' "$WORKFLOW")
+mapfile -t STEPS < <(sed -n 's/^[[:space:]]*run:[[:space:]]*\(dotnet \(build\|test\) [^[:space:]]*\.slnx\).*/\1 -c Release/p' "$WORKFLOW" | awk '!seen[$0]++')
 if [ "${#STEPS[@]}" -eq 0 ]; then
-    echo "verify: no 'run: dotnet ...' steps found in $WORKFLOW" >&2
+    echo "verify: no 'run: dotnet (build|test) *.slnx' steps found in $WORKFLOW" >&2
     exit 2
 fi
 

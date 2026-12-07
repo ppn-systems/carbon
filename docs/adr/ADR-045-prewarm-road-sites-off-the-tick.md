@@ -1,7 +1,8 @@
 # ADR-045: Plan Road Sites Off the Tick Thread
 
 - **Date**: 2026-11-27
-- **Status**: Accepted (D1–D6, D8, D7 per-world cache, D9, D10)
+- **Status**: Accepted (D1–D6, D8, D7 per-world cache, D9, D10). The road parts (D1–D6, D8) are retired: inter-POI
+  roads and `RoadNetwork` were removed in #251; D7 (per-world, pinned hydrology cache) still holds. See ADR-062.
 - **Follows**: Audit round 3 ALLOC-12 (#228)
 - **Scope**: `engine/Carbon.Maps` (`RoadNetwork`, `ProceduralWorldGenerator`, `ChunkWorld2D.UpdateAroundPosition`), `tests/engine`
 

@@ -3,12 +3,12 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Capture;
+using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Menu.Forms;
-using Carbon.Desktop.Menu.Widgets;
-using Carbon.Desktop.Rendering.Fonts;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -23,6 +23,7 @@ using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
 using Silk.NET.OpenGL;
+using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Scenes;
 
@@ -38,7 +39,7 @@ internal abstract class MenuScene : GameScene
     /// </summary>
     public const string FormFeedbackPreview = "form-feedback";
 
-    private readonly MenuSceneCapture _capture;
+    private readonly IMenuSceneCapture? _capture;
     private readonly MenuTransition _transition;
     private IInputState? _boundInput;
     private float _backspaceHoldTime;
@@ -49,7 +50,7 @@ internal abstract class MenuScene : GameScene
         : base(name)
     {
         this.Flow = flow ?? throw new ArgumentNullException(nameof(flow));
-        _capture = new MenuSceneCapture(flow.Options, captureName);
+        _capture = flow.Capture?.CreateMenuCapture(captureName);
         _transition = new MenuTransition(flow.Options.MenuMotion);
     }
 
@@ -77,7 +78,28 @@ internal abstract class MenuScene : GameScene
 
     protected string StatusMessage { get; set; } = string.Empty;
 
+    /// <summary>Gets the status text shown on the panel banner (tests).</summary>
+    internal string CurrentStatusMessage => this.StatusMessage;
+
     protected bool StatusIsError { get; set; }
+
+    /// <summary>Gets whether the panel draws an opaque 9-slice window behind controls.</summary>
+    protected virtual bool ShowCardWindow => !this.UseFullWidthBandLayout;
+
+    /// <summary>Gets whether the top display title block (<c>CARBON REALMS</c>) renders behind this screen.</summary>
+    protected virtual bool ShowGlobalTitle => !this.UseFullWidthBandLayout;
+
+    /// <summary>Gets an optional full-canvas veil drawn over the animated backdrop when <see cref="UseFullWidthBandLayout"/> is false.</summary>
+    protected virtual ColorRgba BackdropScrim => default;
+
+    /// <summary>Gets whether this screen uses the spacious full-viewport-width 3-band layout (header, dark middle band, footer).</summary>
+    protected virtual bool UseFullWidthBandLayout => false;
+
+    /// <summary>Gets the top Y coordinate of the middle band when <see cref="UseFullWidthBandLayout"/> is enabled.</summary>
+    protected virtual float BandTop => 76f;
+
+    /// <summary>Gets the bottom Y coordinate of the middle band when <see cref="UseFullWidthBandLayout"/> is enabled.</summary>
+    protected virtual float BandBottom(int canvasHeight) => canvasHeight - 122f;
 
     /// <summary>Gets the caps-lock state inferred from typed letters (password fields warn with it).</summary>
     protected CapsLockTracker CapsLock { get; } = new();
@@ -156,6 +178,12 @@ internal abstract class MenuScene : GameScene
         this.Elapsed += (float)dt;
         _transition.Advance((float)dt);
         this.Flow.Backdrop.Advance((float)dt);
+        if (this.Flow.Ui.NeedsFontReload)
+        {
+            IGraphicsDevice device = context.Device;
+            this.UseFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)), context.WindowWidth, context.WindowHeight);
+        }
+
         this.ApplyScale(context.WindowWidth, context.WindowHeight);
         this.PanelBounds = this.Layout(this.CanvasWidth, this.CanvasHeight);
         KeyboardSnapshot kb = context.Input.Keyboard;
@@ -174,14 +202,15 @@ internal abstract class MenuScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(spriteBatch);
-        if (this.Geometry is not { } geometry || this.Font is not { } font || this.Skin is not { } skin)
+        int width = context.WindowWidth;
+        int height = context.WindowHeight;
+        if (width <= 0 || height <= 0 || this.Geometry is not { } geometry || this.Skin is not { } skin)
         {
             return;
         }
 
-        int width = context.WindowWidth;
-        int height = context.WindowHeight;
-        if (width <= 0 || height <= 0)
+        this.ApplyScale(width, height);
+        if (this.Font is not { } font)
         {
             return;
         }
@@ -189,22 +218,49 @@ internal abstract class MenuScene : GameScene
         context.Device.SetClearColor(new Vector4(0.04f, 0.06f, 0.11f, 1f));
         context.Device.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
 
-        this.ApplyScale(width, height);
         RectangleF card = this.Layout(this.CanvasWidth, this.CanvasHeight);
         this.PanelBounds = card;
-        Matrix4x4 proj = ScreenProjection.TopLeft(width / this.UiScale, height / this.UiScale);
+        float uiScale = this.UiScale;
+        Matrix4x4 proj = ScreenProjection.TopLeft(width / uiScale, height / uiScale);
         int canvasWidth = this.CanvasWidth;
         int canvasHeight = this.CanvasHeight;
 
         // The panel slides in while the backdrop, title and footer stay put (docs/art/menu-ui.md rule 16).
         Matrix4x4 panel = Matrix4x4.CreateTranslation(0f, _transition.Offset, 0f) * proj;
-        RectangleF statusPill = new(card.X + 28f, card.Bottom - 46f, card.Width - 56f, 30f);
+        float bandTop = this.BandTop;
+        float bandBottom = this.BandBottom(canvasHeight);
+        RectangleF statusPill = this.UseFullWidthBandLayout
+            ? new RectangleF(MathF.Floor((canvasWidth - 620f) * 0.5f), bandBottom - 36f, 620f, 28f)
+            : new RectangleF(card.X + 28f, card.Bottom - 46f, card.Width - 56f, 30f);
         bool showStatus = this.StatusMessage.Length > 0;
 
-        this.Flow.Backdrop.Render(context.Device, geometry, width, height);
+        bool mergeOverlay = this.UseFullWidthBandLayout || this.BackdropScrim.A > 0;
+        this.Flow.Backdrop.Render(context.Device, geometry, width, height, endBatch: !mergeOverlay);
+
+        if (this.UseFullWidthBandLayout)
+        {
+            float pxBandTop = bandTop * uiScale;
+            float pxBandBottom = bandBottom * uiScale;
+            float dividerPx = MathF.Max(1f, uiScale);
+            geometry.FillRectangle(new RectangleF(0f, 0f, width, pxBandTop), new ColorRgba(6, 10, 18, 128));
+            geometry.FillRectangle(new RectangleF(0f, pxBandTop, width, MathF.Max(0f, pxBandBottom - pxBandTop)), new ColorRgba(8, 12, 20, 192));
+            geometry.FillRectangle(new RectangleF(0f, pxBandBottom, width, MathF.Max(0f, height - pxBandBottom)), new ColorRgba(6, 10, 18, 138));
+            geometry.FillRectangle(new RectangleF(0f, pxBandTop, width, dividerPx), MenuPalette.Divider);
+            geometry.FillRectangle(new RectangleF(0f, pxBandBottom - dividerPx, width, dividerPx), MenuPalette.Divider);
+            geometry.End();
+        }
+        else if (this.BackdropScrim.A > 0)
+        {
+            geometry.FillRectangle(new RectangleF(0f, 0f, width, height), this.BackdropScrim);
+            geometry.End();
+        }
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: panel);
-        skin.DrawWindow(spriteBatch, in card, UiPalette.BorderOuter, bodyAlpha: 242);
+        if (this.ShowCardWindow)
+        {
+            skin.DrawWindow(spriteBatch, in card, UiPalette.BorderOuter, bodyAlpha: 242);
+        }
+
         this.DrawSkins(spriteBatch, skin);
         if (showStatus)
         {
@@ -214,7 +270,7 @@ internal abstract class MenuScene : GameScene
         spriteBatch.End();
 
         geometry.Begin(panel);
-        if (this.Header is not null)
+        if (!this.UseFullWidthBandLayout && this.Header is not null)
         {
             float cx = card.X + (card.Width * 0.5f);
             float dividerY = card.Y + 54f;
@@ -225,31 +281,47 @@ internal abstract class MenuScene : GameScene
         this.DrawGeometry(geometry, font);
         geometry.End();
 
+        bool sameTextTransform = MathF.Abs(_transition.Offset) < 0.001f;
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
         ColorRgba black = UiPalette.TextOutline;
-        BitmapFont displayFont = this.Flow.Ui.FontSet?.DisplayTitle ?? this.Flow.Ui.GetFont(GameFontRole.Display) ?? font;
-        DrawTitle(spriteBatch, displayFont, font, canvasWidth, TitleTop(canvasHeight));
-        this.DrawFooter(spriteBatch, font, canvasWidth, canvasHeight);
-        spriteBatch.End();
+        if (this.ShowGlobalTitle)
+        {
+            BitmapFont displayFont = this.Flow.Ui.FontSet?.DisplayTitle ?? this.Flow.Ui.GetFont(GameFontRole.Display) ?? font;
+            DrawTitle(spriteBatch, displayFont, font, canvasWidth, this.GetTitleTop(canvasHeight));
+        }
 
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: panel);
+        this.DrawFooter(spriteBatch, font, canvasWidth, canvasHeight);
+        this.DrawBackdropText(spriteBatch, font, canvasWidth, canvasHeight);
+        if (!sameTextTransform)
+        {
+            spriteBatch.End();
+            spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: panel);
+        }
+
         if (this.Header is { } header)
         {
-            TextMeasureOutcome headerMeasure = font.MeasureString(header, TextLayoutOptions.Default, 1f);
-            spriteBatch.DrawOutlinedString(font, header, new Vector2(MathF.Floor(card.X + ((card.Width - headerMeasure.Width) * 0.5f)), card.Y + 26f), UiPalette.TextWarm, black, 1, 1f);
+            if (this.UseFullWidthBandLayout)
+            {
+                RectangleF headerRect = new(0f, 14f, canvasWidth, 34f);
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, header, in headerRect, UiPalette.TextWarm, black, 1.15f);
+            }
+            else
+            {
+                TextMeasureOutcome headerMeasure = font.MeasureString(header, TextLayoutOptions.Default, 1f);
+                spriteBatch.DrawOutlinedString(font, header, new Vector2(MathF.Floor(card.X + ((card.Width - headerMeasure.Width) * 0.5f)), card.Y + 26f), UiPalette.TextWarm, black, 1, 1f);
+            }
         }
 
         this.DrawTexts(spriteBatch, font);
         if (showStatus)
         {
             ColorRgba statusColor = this.StatusIsError ? MenuPalette.ErrorText : UiPalette.TextPrimary;
-            string msg = NineSliceUiSkin.TruncateToWidth(font, this.StatusMessage, statusPill.Width - 20f, 1f);
-            spriteBatch.DrawOutlinedString(font, msg, new Vector2(statusPill.X + 10f, statusPill.Y + 7f), statusColor, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this.StatusMessage, new Vector2(statusPill.X + 10f, statusPill.Y + 7f), statusPill.Width - 20f, statusColor, black, 1f);
         }
 
         spriteBatch.End();
 
-        if (_transition.Veil > 0.01f)
+        if (this.ShowCardWindow && _transition.Veil > 0.01f)
         {
             // The contents rise out of the panel body: a body-coloured veil over them fades away.
             geometry.Begin(panel);
@@ -259,7 +331,7 @@ internal abstract class MenuScene : GameScene
         }
 
         base.Render(context, spriteBatch, dt);
-        _capture.AfterRender(context, this.ReadyForCapture && _transition.IsDone && this.Flow.Backdrop.IsSettled(expectWorld: this.Flow.Session.GameConfig is not null));
+        _capture?.AfterRender(context, this.ReadyForCapture && _transition.IsDone && this.Flow.Backdrop.IsSettled(expectWorld: this.Flow.Session.GameConfig is not null));
     }
 
     /// <summary>Gets the canvas width in layout units (the window width divided by <see cref="UiScale"/>).</summary>
@@ -298,6 +370,11 @@ internal abstract class MenuScene : GameScene
 
     /// <summary>Draws text.</summary>
     protected abstract void DrawTexts(SpriteBatch spriteBatch, BitmapFont font);
+
+    /// <summary>Draws screen-space text outside the sliding card (such as version/copyright corners).</summary>
+    protected virtual void DrawBackdropText(SpriteBatch spriteBatch, BitmapFont font, int canvasWidth, int canvasHeight)
+    {
+    }
 
     /// <summary>Receives a typed character.</summary>
     protected virtual void OnCharacter(char ch)
@@ -394,6 +471,9 @@ internal abstract class MenuScene : GameScene
         }
     }
 
+    /// <summary>Top of the title block on this screen (overridden by frameless title layout).</summary>
+    protected virtual float GetTitleTop(int canvasHeight) => TitleTop(canvasHeight);
+
     /// <summary>Top of the title block: the same on every menu screen, so it never jumps when the screen changes.</summary>
     protected static float TitleTop(int height) => MathF.Max(12f, MathF.Floor((height - 600f) * 0.5f));
 
@@ -421,8 +501,8 @@ internal abstract class MenuScene : GameScene
             return;
         }
 
-        string fitted = NineSliceUiSkin.TruncateToWidth(font, hint, width - 32f, 1f);
-        TextMeasureOutcome measure = font.MeasureString(fitted, TextLayoutOptions.Default, 1f);
+        Span<char> scratch = stackalloc char[256];
+        ReadOnlySpan<char> fitted = NineSliceUiSkin.TruncateToWidth(font, hint.AsSpan(), width - 32f, scratch, out TextMeasureOutcome measure, 1f);
         spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), UiPalette.TextMuted, UiPalette.TextOutline, 1, 1f);
     }
 

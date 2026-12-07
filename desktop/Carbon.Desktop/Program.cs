@@ -1,148 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.IO;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Capture;
-using Carbon.Desktop.Diagnostics;
-using Carbon.Desktop.Menu;
-using Carbon.Desktop.Rendering.Audio;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Scenes;
-using Carbon.Graphics.Batching.Camera;
-using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Scenes.Management;
-using Carbon.Graphics.Windowing.Configuration;
-using Carbon.Graphics.Windowing.Window;
-using Carbon.Desktop.Networking.Session;
-using Nalix.Codec.DataFrames;
-using Nalix.Framework.Memory.Objects;
-using StbImageSharp;
 
 namespace Carbon.Desktop;
 
 /// <summary>
-/// Composition root for the online Carbon Desktop client using live <c>Nalix.SDK</c>
-/// dual-transport (<c>TcpSession</c> + Authenticated UDP <c>DatagramSession</c>).
+/// Entry point for the Carbon Desktop application.
 /// </summary>
 public static class Program
 {
-    /// <summary>Entry point initializing the client session and Silk.NET window loop.</summary>
-    public static async Task<int> Main(string[] args)
-    {
-        _ = GameText.Initialize(UiSettings.LoadOrDefault().Language);
-        if (args is { Length: >= 2 } && string.Equals(args[0], "--showcase", StringComparison.OrdinalIgnoreCase))
-        {
-            return ArtShowcaseRunner.Run(args[1]);
-        }
-
-        DesktopOptions options = DesktopOptions.FromEnvironment();
-        using ObjectPoolManager packetPool = new();
-        ObjectPoolManager.Configure(packetPool);
-        PacketRegistry.Configure(ObjectPoolManager.Shared);
-        MultiplayerSession session = new(options);
-
-        try
-        {
-            RunWindowLoop(session, options);
-            return 0;
-        }
-        finally
-        {
-            await session.DisposeAsync().ConfigureAwait(false);
-            PacketRegistry.Configure(null);
-        }
-    }
-
-    private static void RunWindowLoop(IWorldSession session, DesktopOptions options)
-    {
-        WindowSettings settings = new()
-        {
-            Title = GameText.Get("hud.window.app_title"),
-            Width = options.WindowSize.Width,
-            Height = options.WindowSize.Height,
-            IsVSyncEnabled = true,
-            IsResizable = true,
-        };
-        TryApplyWindowIcon(settings);
-
-        using GameWindow window = new(settings);
-        SpriteBatch? spriteBatch = null;
-        SceneDirector? sceneDirector = null;
-        GameAudio? audio = null;
-
-        try
-        {
-            window.Load += w =>
-            {
-                Camera2D camera = new(w.Width, w.Height);
-                spriteBatch = new SpriteBatch(w.Device);
-                sceneDirector = new SceneDirector(w, camera);
-                audio = GameAudio.Create(Path.Combine(AppContext.BaseDirectory, "resources", "audio"), UiSettings.LoadOrDefault());
-                MenuFlow flow = MenuFlow.Create(session, options, camera);
-                flow.Audio = audio;
-                sceneDirector.ChangeScene(new StartScene(flow));
-
-                Console.WriteLine("=== CARBON ONLINE DESKTOP CLIENT ===");
-                Console.WriteLine($"Target Server: {options.ServerHost}:{options.ServerTcpPort} (TCP + Authenticated UDP)");
-            };
-
-            FrameStatsSampler? frameStats = options.FrameStatsFrames > 0
-                ? new FrameStatsSampler(() => window.Device?.DrawCallCount ?? 0L)
-                : null;
-
-            window.Update += (_, dt) =>
-            {
-                frameStats?.BeginFrame();
-                sceneDirector?.Update(dt);
-                audio?.Update((float)dt);
-            };
-            window.FocusChanged += (_, focused) => audio?.SetWindowFocused(focused);
-            window.Render += (_, dt) =>
-            {
-                if (sceneDirector is not null && spriteBatch is not null)
-                {
-                    sceneDirector.Render(spriteBatch, dt);
-                    // Render can close the window (auto-exit), and Closing nulls sceneDirector: re-read it.
-                    frameStats?.EndFrame(sceneDirector?.CurrentScene?.GetType().Name ?? "none");
-                }
-            };
-            window.Resize += (_, width, height) => sceneDirector?.Resize(width, height);
-            window.Closing += _ =>
-            {
-                sceneDirector?.Dispose();
-                sceneDirector = null;
-                spriteBatch?.Dispose();
-                spriteBatch = null;
-                audio?.Dispose();
-                audio = null;
-            };
-
-            window.Run();
-        }
-        finally
-        {
-            sceneDirector?.Dispose();
-            spriteBatch?.Dispose();
-            audio?.Dispose();
-        }
-    }
-
-    private static void TryApplyWindowIcon(WindowSettings settings)
-    {
-        string iconPath = Path.Combine(AppContext.BaseDirectory, "resources", "ui", "app_icon.png");
-        if (!File.Exists(iconPath))
-        {
-            return;
-        }
-
-        byte[] bytes = File.ReadAllBytes(iconPath);
-        ImageResult image = ImageResult.FromMemory(bytes, ColorComponents.RedGreenBlueAlpha);
-        settings.IconRgba = image.Data;
-        settings.IconWidth = image.Width;
-        settings.IconHeight = image.Height;
-    }
+    /// <summary>Starts the Carbon Desktop window loop with environment-configured options.</summary>
+    public static Task<int> Main() =>
+        DesktopApplication.RunAsync(DesktopOptions.FromEnvironment());
 }

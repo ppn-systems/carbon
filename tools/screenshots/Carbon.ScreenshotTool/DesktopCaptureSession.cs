@@ -1,0 +1,126 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.CaptureHooks;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Input;
+using Carbon.Desktop.Menu;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Scenes;
+using Carbon.Graphics.Scenes.Base;
+using Carbon.Graphics.Scenes.Management;
+
+namespace Carbon.ScreenshotTool;
+
+/// <summary>Implements automated menu/world screenshot capture and driver routing for <c>capture.sh</c>.</summary>
+internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSession
+{
+    private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+
+    public bool SkipSplash => !string.IsNullOrWhiteSpace(_options.CaptureScene);
+
+    public bool TryStartCaptureScene(MenuFlow flow, out Func<GameScene>? nextSceneFactory, out Task<AuthOutcome>? pendingSignIn)
+    {
+        nextSceneFactory = null;
+        pendingSignIn = null;
+        GameServer server = flow.SelectedServer;
+        switch (flow.Options.CaptureScene)
+        {
+            case "singleplayer":
+                nextSceneFactory = () => new SingleplayerWorldScene(flow);
+                return true;
+            case "language":
+                nextSceneFactory = () => new LanguageScene(flow);
+                return true;
+            case "options":
+                nextSceneFactory = () => new MenuSettingsScene(flow);
+                return true;
+            case "login":
+                nextSceneFactory = () => new LoginScene(flow);
+                return true;
+            case "register":
+                nextSceneFactory = () => new RegisterScene(flow);
+                return true;
+            case "server":
+                nextSceneFactory = () => new ServerSelectScene(flow);
+                return true;
+            case "characters":
+                pendingSignIn = flow.Session.RegisterAsync(server.Host, server.Port, flow.Options.Username, flow.Options.Password);
+                return true;
+            case RosterCapture.SceneName:
+                pendingSignIn = RosterCapture.RegisterWithHeroesAsync(flow.Session, server, flow.Options);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    public IMenuSceneCapture CreateMenuCapture(string sceneName)
+    {
+        string target = string.Equals(sceneName, "characters", StringComparison.Ordinal) &&
+                        string.Equals(_options.CaptureScene, RosterCapture.SceneName, StringComparison.Ordinal)
+            ? RosterCapture.SceneName
+            : sceneName;
+        return new MenuCaptureAdapter(new MenuSceneCapture(_options, target));
+    }
+
+    public IWorldSceneCapture CreateWorldCapture(IWorldSession session, HudOverlayRenderer hud, DesktopOptions worldOptions) =>
+        new WorldCaptureAdapter(session, hud, worldOptions);
+
+    private sealed class MenuCaptureAdapter(MenuSceneCapture inner) : IMenuSceneCapture
+    {
+        public bool IsEnabled => inner.IsEnabled;
+
+        public void AfterRender(SceneContext context, bool ready) => inner.AfterRender(context, ready);
+    }
+
+    private sealed class WorldCaptureAdapter(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options) : IWorldSceneCapture
+    {
+        private readonly ScreenshotAids _aids = new(options);
+        private readonly AutoCapture _capture = new(options);
+        private readonly CaptureSubject _subject = new(options.CaptureSubject);
+        private readonly EnchantCaptureDriver _enchant = new(session, hud, options);
+
+        public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input);
+
+        public void BeforeUpdate(int frame) => _enchant.Update(frame);
+
+        public Vector2? ApplyFrameAids(int windowWidth, int windowHeight, CombatFeedbackTracker feedback, int frame)
+        {
+            Vector2? pos = _aids.Apply(hud, session, windowWidth, windowHeight, feedback);
+            return _enchant.TooltipMouse(frame, windowWidth, windowHeight) ?? pos;
+        }
+
+        public Vector2 SteerMovement(Vector2 move, IReadOnlyList<RemoteEntityView> remotes, Vector2 playerPos) =>
+            _subject.Steer(move, remotes, playerPos);
+
+        public void AfterFrame(
+            SceneContext context,
+            int frame,
+            bool otherInteractionsWaiting,
+            IReadOnlyList<RemoteEntityView> remotes,
+            WaterView water,
+            Func<Vector2, Vector2> worldToScreen,
+            bool playerDead)
+        {
+            if (frame == 15 && options.CaptureModal.Length > 0)
+            {
+                CaptureModalOpener.Open(hud, session, options.CaptureModal);
+            }
+
+            _capture.AfterFrame(
+                context,
+                frame,
+                otherInteractionsWaiting ||
+                _enchant.IsCaptureWaiting(frame) ||
+                _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead));
+        }
+    }
+}

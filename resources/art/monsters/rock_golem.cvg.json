@@ -3,6 +3,8 @@
   "id": "rock_golem",
   "designHeight": 42.0,
   "worldHeight": 46.0,
+  "meleeClip": "attack_slam",
+  "deathStyle": "topple",
   "headTopOffset": 41.0,
   "accentColor": "#F97316",
   "bonePivots": {
@@ -851,13 +853,15 @@
     },
     "walk": {
       "duration": 0.68,
+      "strideLength": 71,
       "loop": true,
       "tracks": [
         {
           "t": 0.0,
+          "ease": "out",
           "bones": {
             "body": {
-              "dy": -1.0,
+              "dy": -0.16,
               "rotDeg": 3.0
             },
             "legLeft": {
@@ -871,14 +875,50 @@
             },
             "armBack": {
               "rotDeg": 14.0
+            },
+            "head": {
+              "dy": 0.84
+            },
+            "aura": {
+              "dy": 0.84
+            }
+          }
+        },
+        {
+          "t": 0.25,
+          "bones": {
+            "armFront": {
+              "rotDeg": 0.0
+            },
+            "legRight": {
+              "rotDeg": 0.0,
+              "dy": -0.84
+            },
+            "legLeft": {
+              "rotDeg": 0.0,
+              "dy": -0.84
+            },
+            "body": {
+              "rotDeg": 0.0,
+              "dy": -1.68
+            },
+            "armBack": {
+              "rotDeg": 0.0
+            },
+            "head": {
+              "dy": -1.68
+            },
+            "aura": {
+              "dy": -1.68
             }
           }
         },
         {
           "t": 0.5,
+          "ease": "out",
           "bones": {
             "body": {
-              "dy": 1.0,
+              "dy": 1.84,
               "rotDeg": -3.0
             },
             "legLeft": {
@@ -892,14 +932,50 @@
             },
             "armBack": {
               "rotDeg": -14.0
+            },
+            "head": {
+              "dy": 0.84
+            },
+            "aura": {
+              "dy": 0.84
+            }
+          }
+        },
+        {
+          "t": 0.75,
+          "bones": {
+            "armFront": {
+              "rotDeg": 0.0
+            },
+            "legRight": {
+              "rotDeg": 0.0,
+              "dy": -0.84
+            },
+            "legLeft": {
+              "rotDeg": 0.0,
+              "dy": -0.84
+            },
+            "body": {
+              "rotDeg": 0.0,
+              "dy": -1.68
+            },
+            "armBack": {
+              "rotDeg": 0.0
+            },
+            "head": {
+              "dy": -1.68
+            },
+            "aura": {
+              "dy": -1.68
             }
           }
         },
         {
           "t": 1.0,
+          "ease": "out",
           "bones": {
             "body": {
-              "dy": -1.0,
+              "dy": -0.16,
               "rotDeg": 3.0
             },
             "legLeft": {
@@ -913,6 +989,12 @@
             },
             "armBack": {
               "rotDeg": 14.0
+            },
+            "head": {
+              "dy": 0.84
+            },
+            "aura": {
+              "dy": 0.84
             }
           }
         }

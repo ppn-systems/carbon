@@ -28,14 +28,17 @@ public sealed class HotPathGuardTests
         "server/Carbon.Application/World",
         "server/Carbon.Handlers",
         "server/Carbon.Host/Networking",
+        "desktop/Carbon.Desktop.Audio",
+        "desktop/Carbon.Desktop.Hud",
         "desktop/Carbon.Desktop.Networking",
         "desktop/Carbon.Desktop.Rendering",
+        "desktop/Carbon.Desktop.Ui",
+        "desktop/Carbon.Desktop.VectorArt",
         "desktop/Carbon.Desktop/Scenes",
         "desktop/Carbon.Desktop/Gameplay",
         "desktop/Carbon.Desktop/Input",
         "desktop/Carbon.Desktop/Diagnostics",
         "desktop/Carbon.Desktop/Menu",
-        "desktop/Carbon.Desktop/Capture",
     ];
 
     [Fact]

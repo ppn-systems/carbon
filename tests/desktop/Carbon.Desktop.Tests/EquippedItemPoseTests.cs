@@ -3,9 +3,9 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
-using Carbon.Desktop.Rendering.VectorArt.Characters;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
 using FluentAssertions;
 using Xunit;

@@ -268,6 +268,114 @@
       "level": 60,
       "accentColor": "#FACC15",
       "file": "monsters/tempest_roc.cvg.json"
+    },
+    {
+      "archetypeId": 129,
+      "id": "tide_reaver",
+      "title": "Tide Reaver",
+      "subtitle": "TIDE MARAUDER",
+      "level": 24,
+      "accentColor": "#14B8A6",
+      "file": "monsters/tide_reaver.cvg.json"
+    },
+    {
+      "archetypeId": 130,
+      "id": "sand_crawler_hatchling",
+      "title": "Sand Crawler Hatchling",
+      "subtitle": "SWARMING BROOD",
+      "level": 14,
+      "accentColor": "#EAB308",
+      "file": "monsters/sand_crawler_hatchling.cvg.json"
+    },
+    {
+      "archetypeId": 131,
+      "id": "plains_stalker_hound",
+      "title": "Plains Stalker Hound",
+      "subtitle": "PLAINS PACK HUNTER",
+      "level": 20,
+      "accentColor": "#D97706",
+      "file": "monsters/plains_stalker_hound.cvg.json"
+    },
+    {
+      "archetypeId": 132,
+      "id": "gnoll_raider",
+      "title": "Gnoll Raider",
+      "subtitle": "SAVANNA WARBAND",
+      "level": 40,
+      "accentColor": "#B45309",
+      "file": "monsters/gnoll_raider.cvg.json"
+    },
+    {
+      "archetypeId": 133,
+      "id": "gnoll_trapper",
+      "title": "Gnoll Trapper",
+      "subtitle": "SAVANNA SNARER",
+      "level": 42,
+      "accentColor": "#A16207",
+      "file": "monsters/gnoll_trapper.cvg.json"
+    },
+    {
+      "archetypeId": 134,
+      "id": "dust_djinn",
+      "title": "Dust Djinn",
+      "subtitle": "DESERT TEMPEST",
+      "level": 70,
+      "accentColor": "#F59E0B",
+      "file": "monsters/dust_djinn.cvg.json"
+    },
+    {
+      "archetypeId": 135,
+      "id": "sand_wyrm",
+      "title": "Sand Wyrm",
+      "subtitle": "DUNE AMBUSHER",
+      "level": 75,
+      "accentColor": "#CA8A04",
+      "file": "monsters/sand_wyrm.cvg.json"
+    },
+    {
+      "archetypeId": 136,
+      "id": "tundra_yeti",
+      "title": "Tundra Yeti",
+      "subtitle": "FROST BRUTE",
+      "level": 60,
+      "accentColor": "#E0F2FE",
+      "file": "monsters/tundra_yeti.cvg.json"
+    },
+    {
+      "archetypeId": 137,
+      "id": "reef_siren",
+      "title": "Reef Siren",
+      "subtitle": "REEF ENCHANTRESS",
+      "level": 100,
+      "accentColor": "#22D3EE",
+      "file": "monsters/reef_siren.cvg.json"
+    },
+    {
+      "archetypeId": 138,
+      "id": "sun_scarab_pharaoh",
+      "title": "Sun Scarab Pharaoh",
+      "subtitle": "DESERT TOMB BOSS",
+      "level": 60,
+      "accentColor": "#FBBF24",
+      "file": "monsters/sun_scarab_pharaoh.cvg.json"
+    },
+    {
+      "archetypeId": 139,
+      "id": "tidecaller_hydra",
+      "title": "Tidecaller Hydra",
+      "subtitle": "COASTAL SERPENT BOSS",
+      "level": 60,
+      "accentColor": "#2DD4BF",
+      "file": "monsters/tidecaller_hydra.cvg.json"
+    },
+    {
+      "archetypeId": 140,
+      "id": "gnoll_warchief",
+      "title": "Gnoll Warchief",
+      "subtitle": "SAVANNA WARBAND BOSS",
+      "level": 60,
+      "accentColor": "#EA580C",
+      "file": "monsters/gnoll_warchief.cvg.json"
     }
   ],
   "npcs": [
@@ -380,7 +488,7 @@
     {
       "itemId": 5,
       "id": "stone_chunk",
-      "displayName": "Stone Chunk",
+      "displayName": "Stone",
       "tier": 1,
       "accentColor": "#CBD5E1",
       "file": "items/stone_chunk.cvg.json"
@@ -1672,6 +1780,158 @@
       "tier": 6,
       "accentColor": "#38BDF8",
       "file": "items/stormscale_scepter.cvg.json"
+    },
+    {
+      "itemId": 334,
+      "id": "wild_mushroom",
+      "displayName": "Wild Mushroom",
+      "tier": 0,
+      "accentColor": "#F97316",
+      "file": "items/wild_mushroom.cvg.json"
+    },
+    {
+      "itemId": 335,
+      "id": "glowcap",
+      "displayName": "Glowcap",
+      "tier": 2,
+      "accentColor": "#22D3EE",
+      "file": "items/glowcap.cvg.json"
+    },
+    {
+      "itemId": 337,
+      "id": "pearl",
+      "displayName": "Pearl",
+      "tier": 3,
+      "accentColor": "#E0F2FE",
+      "file": "items/pearl.cvg.json"
+    },
+    {
+      "itemId": 336,
+      "id": "crab_shell",
+      "displayName": "Crab Shell",
+      "tier": 1,
+      "accentColor": "#F97316",
+      "file": "items/crab_shell.cvg.json"
+    },
+    {
+      "itemId": 338,
+      "id": "eel_skin",
+      "displayName": "Eel Skin",
+      "tier": 2,
+      "accentColor": "#2DD4BF",
+      "file": "items/eel_skin.cvg.json"
+    },
+    {
+      "itemId": 339,
+      "id": "frost_heart",
+      "displayName": "Frost Heart",
+      "tier": 5,
+      "accentColor": "#38BDF8",
+      "file": "items/frost_heart.cvg.json"
+    },
+    {
+      "itemId": 340,
+      "id": "leviathan_scale",
+      "displayName": "Leviathan Scale",
+      "tier": 5,
+      "accentColor": "#14B8A6",
+      "file": "items/leviathan_scale.cvg.json"
+    },
+    {
+      "itemId": 341,
+      "id": "overlord_horn",
+      "displayName": "Overlord Horn",
+      "tier": 5,
+      "accentColor": "#DC2626",
+      "file": "items/overlord_horn.cvg.json"
+    },
+    {
+      "itemId": 342,
+      "id": "reaver_shell",
+      "displayName": "Reaver Shell",
+      "tier": 1,
+      "accentColor": "#06D1D9",
+      "file": "items/reaver_shell.cvg.json"
+    },
+    {
+      "itemId": 343,
+      "id": "hound_fang",
+      "displayName": "Hound Fang",
+      "tier": 1,
+      "accentColor": "#E2EFF0",
+      "file": "items/hound_fang.cvg.json"
+    },
+    {
+      "itemId": 344,
+      "id": "gnoll_hide",
+      "displayName": "Gnoll Hide",
+      "tier": 2,
+      "accentColor": "#A12F07",
+      "file": "items/gnoll_hide.cvg.json"
+    },
+    {
+      "itemId": 345,
+      "id": "djinn_ember",
+      "displayName": "Djinn Ember",
+      "tier": 3,
+      "accentColor": "#E8F916",
+      "file": "items/djinn_ember.cvg.json"
+    },
+    {
+      "itemId": 346,
+      "id": "wyrm_scale",
+      "displayName": "Wyrm Scale",
+      "tier": 4,
+      "accentColor": "#C3EA0C",
+      "file": "items/wyrm_scale.cvg.json"
+    },
+    {
+      "itemId": 347,
+      "id": "yeti_fur",
+      "displayName": "Yeti Fur",
+      "tier": 2,
+      "accentColor": "#B8A994",
+      "file": "items/yeti_fur.cvg.json"
+    },
+    {
+      "itemId": 348,
+      "id": "siren_scale",
+      "displayName": "Siren Scale",
+      "tier": 2,
+      "accentColor": "#7706D9",
+      "file": "items/siren_scale.cvg.json"
+    },
+    {
+      "itemId": 349,
+      "id": "pharaoh_ankh",
+      "displayName": "Pharaoh's Ankh",
+      "tier": 5,
+      "accentColor": "#5915FA",
+      "file": "items/pharaoh_ankh.cvg.json"
+    },
+    {
+      "itemId": 350,
+      "id": "hydra_fang",
+      "displayName": "Hydra Fang",
+      "tier": 5,
+      "accentColor": "#16CCB9",
+      "file": "items/hydra_fang.cvg.json"
+    },
+    {
+      "itemId": 351,
+      "id": "warchief_banner",
+      "displayName": "Warchief Banner",
+      "tier": 5,
+      "accentColor": "#F50B62",
+      "file": "items/warchief_banner.cvg.json"
+    },
+    {
+      "itemId": 352,
+      "id": "coconut",
+      "displayName": "Coconut",
+      "tier": 0,
+      "accentColor": "#A16207",
+      "file": "items/coconut.cvg.json"
     }
   ],
   "props": [

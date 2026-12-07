@@ -1,0 +1,296 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Globalization;
+using System.Numerics;
+using System.Text;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Chat;
+
+namespace Carbon.Desktop.Hud.Chat;
+
+/// <summary>
+/// The chat panel's state (ADR-058): scrollback, the tab on screen, the input line and its channel, the scroll
+/// position, the idle fade and the name context menu. The scene drives it; the widget draws it. Needs no GL context.
+/// </summary>
+public sealed class ChatPanelState
+{
+    /// <summary>Longest input line (a full chat line plus room for a command and a name).</summary>
+    public const int MaxInputLength = ChatLimits.MaxTextLength + 32;
+
+    /// <summary>Seconds without activity before the panel fades.</summary>
+    public const float IdleFadeSeconds = 8f;
+
+    /// <summary>Seconds the fade takes.</summary>
+    public const float FadeSeconds = 1.2f;
+
+    private readonly StringBuilder _input = new(MaxInputLength);
+    private string _inputText = string.Empty;
+
+    /// <summary>Gets the scrollback.</summary>
+    public ChatLog Log { get; } = new();
+
+    /// <summary>Gets the tab on screen.</summary>
+    public ChatTab ActiveTab { get; private set; }
+
+    /// <summary>Gets or sets the channel the input line sends on.</summary>
+    public ChatChannel InputChannel { get; set; } = ChatChannel.Nearby;
+
+    /// <summary>Gets or sets the whisper target of the input line.</summary>
+    public string WhisperTarget { get; set; } = string.Empty;
+
+    /// <summary>Gets whether the player is typing (the panel captures the keyboard).</summary>
+    public bool IsTyping { get; private set; }
+
+    /// <summary>Gets the typed text.</summary>
+    public string Input => _inputText;
+
+    /// <summary>Gets or sets how many rows the log is scrolled up from the newest.</summary>
+    public int ScrollRows { get; set; }
+
+    /// <summary>Gets the panel's visibility, 1 while active down to 0 when faded.</summary>
+    public float Activity { get; private set; } = 1f;
+
+    /// <summary>
+    /// Gets whether the panel shows only its tab strip and the input hint: the log is empty or the panel has faded idle,
+    /// and the player is not typing, hovering it or using its menu. A new line, Enter or hover expands it.
+    /// </summary>
+    public bool IsCollapsed => !this.IsTyping && !this.IsMenuOpen && !this.IsHovered && (this.Log.Count == 0 || this.Activity <= 0.01f);
+
+    /// <summary>Gets whether the mouse was over the panel on the last <see cref="Step"/>.</summary>
+    public bool IsHovered { get; private set; }
+
+    /// <summary>Gets the seconds since the last activity.</summary>
+    public float IdleSeconds { get; private set; }
+
+    /// <summary>Gets a counter that changes whenever the drawn rows must be rebuilt for a reason other than a new line.</summary>
+    public int LayoutRevision { get; private set; }
+
+    /// <summary>Seconds the fee badge flashes red after a World line could not be paid.</summary>
+    public const float FeeRefusalFlashSeconds = 1.6f;
+
+    /// <summary>Gets or sets the diamonds one World line costs (from the server).</summary>
+    public int WorldFee { get; set; }
+
+    /// <summary>Gets the seconds left of the fee badge's red flash (a World line could not be paid).</summary>
+    public float FeeRefusalSeconds { get; private set; }
+
+    /// <summary>Gets whether the fee badge shows: the World fee is not zero and the World channel is in use.</summary>
+    public bool ShowsWorldFee => this.WorldFee > 0 && (this.IsTyping ? this.InputChannel == ChatChannel.World : this.ActiveTab == ChatTab.World);
+
+    /// <summary>Gets or sets whether the player is in a guild (the Guild tab is dimmed otherwise; ADR-060).</summary>
+    public bool InGuild { get; set; }
+
+    /// <summary>Gets or sets whether the player's rank may invite to the guild (the name menu offers Invite; ADR-060).</summary>
+    public bool CanInviteToGuild { get; set; }
+
+    /// <summary>Gets the number of entries of the name context menu: Whisper, Block, Trade (ADR-059), Add friend and, for officers and the leader, Invite to guild (ADR-060).</summary>
+    public int MenuItemCount => this.CanInviteToGuild ? 5 : 4;
+
+    /// <summary>Gets the entity network id of the player the menu acts on (Trade needs it; 0 when unknown).</summary>
+    public ulong MenuSenderId { get; private set; }
+
+    /// <summary>Gets whether the name context menu is open.</summary>
+    public bool IsMenuOpen => this.MenuName.Length > 0;
+
+    /// <summary>Gets the name the context menu acts on (empty when closed).</summary>
+    public string MenuName { get; private set; } = string.Empty;
+
+    /// <summary>Gets the context menu's top-left corner.</summary>
+    public Vector2 MenuAnchor { get; private set; }
+
+    /// <summary>Wakes the panel (new line, hover, typing).</summary>
+    public void Wake()
+    {
+        this.IdleSeconds = 0f;
+        this.Activity = 1f;
+    }
+
+    /// <summary>Advances the idle fade.</summary>
+    /// <param name="dt">Frame seconds.</param>
+    /// <param name="hovered">Whether the mouse is over the panel.</param>
+    public void Step(float dt, bool hovered)
+    {
+        this.FeeRefusalSeconds = Math.Max(0f, this.FeeRefusalSeconds - Math.Max(0f, dt));
+        this.IsHovered = hovered;
+        if (this.IsTyping || hovered || this.IsMenuOpen)
+        {
+            this.Wake();
+            return;
+        }
+
+        this.IdleSeconds += Math.Max(0f, dt);
+        float fade = (this.IdleSeconds - IdleFadeSeconds) / FadeSeconds;
+        this.Activity = Math.Clamp(1f - fade, 0f, 1f);
+    }
+
+    /// <summary>Shows a tab, clears its unread count and scrolls to the newest line.</summary>
+    /// <param name="tab">The tab.</param>
+    public void SelectTab(ChatTab tab)
+    {
+        this.ActiveTab = tab;
+        this.Log.MarkRead(tab);
+        this.ScrollRows = 0;
+        if (tab is ChatTab.World or ChatTab.Nearby or ChatTab.Guild)
+        {
+            this.InputChannel = (ChatChannel)(byte)tab;
+        }
+        else if (tab == ChatTab.Whisper && this.WhisperTarget.Length > 0)
+        {
+            this.InputChannel = ChatChannel.Whisper;
+        }
+
+        this.Wake();
+    }
+
+    /// <summary>Adds a received line to the scrollback.</summary>
+    /// <param name="line">The line.</param>
+    public void Add(ChatLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+
+        // ADR-058 D11: an unpaid World line is a visual cue on the fee badge, not a sentence in the log.
+        if (line.NoticeKind == SystemNoticeKind.InsufficientDiamonds)
+        {
+            this.FlashFeeRefusal();
+            return;
+        }
+
+        this.Log.Add(line, this.ActiveTab);
+        this.Wake();
+    }
+
+    /// <summary>Flashes the fee badge red (a World line could not be paid).</summary>
+    public void FlashFeeRefusal()
+    {
+        this.FeeRefusalSeconds = FeeRefusalFlashSeconds;
+        this.Wake();
+    }
+
+    /// <summary>Reopens the input line with <paramref name="text"/> (a line that was not sent).</summary>
+    /// <param name="text">The text to put back.</param>
+    public void RestoreInput(string text)
+    {
+        this.BeginTyping();
+        _ = _input.Clear().Append(text);
+        _inputText = _input.ToString();
+    }
+
+    /// <summary>Starts typing.</summary>
+    public void BeginTyping()
+    {
+        this.IsTyping = true;
+        this.CloseMenu();
+        this.Wake();
+    }
+
+    /// <summary>Starts typing a whisper to <paramref name="name"/>.</summary>
+    /// <param name="name">The target.</param>
+    public void BeginWhisper(string name)
+    {
+        this.WhisperTarget = name ?? string.Empty;
+        this.InputChannel = ChatChannel.Whisper;
+        this.BeginTyping();
+    }
+
+    /// <summary>Stops typing and drops the typed text.</summary>
+    public void CancelTyping()
+    {
+        this.IsTyping = false;
+        _ = _input.Clear();
+        _inputText = string.Empty;
+    }
+
+    /// <summary>Takes the typed text and stops typing.</summary>
+    /// <returns>The text.</returns>
+    public string TakeInput()
+    {
+        string text = _inputText;
+        this.CancelTyping();
+        return text;
+    }
+
+    /// <summary>Appends a typed character (IME commits arrive as characters too); control characters are ignored.</summary>
+    /// <param name="ch">The character.</param>
+    /// <returns><see langword="true"/> when the input changed.</returns>
+    public bool AppendChar(char ch)
+    {
+        if (!this.IsTyping || char.IsControl(ch) || _input.Length >= MaxInputLength)
+        {
+            return false;
+        }
+
+        _ = _input.Append(ch);
+
+        // Vietnamese typed as base letter + combining marks becomes the precomposed letter the font draws.
+        string text = _input.ToString();
+        if (!char.IsSurrogate(ch) && IsNormalizable(text) && !text.IsNormalized(NormalizationForm.FormC))
+        {
+            text = text.Normalize(NormalizationForm.FormC);
+            _ = _input.Clear().Append(text);
+        }
+
+        _inputText = text;
+        this.Wake();
+        return true;
+    }
+
+    /// <summary>Deletes the last typed letter (a whole text element: a letter with its marks, or a surrogate pair).</summary>
+    /// <returns><see langword="true"/> when the input changed.</returns>
+    public bool Backspace()
+    {
+        if (!this.IsTyping || _input.Length == 0)
+        {
+            return false;
+        }
+
+        string text = _input.ToString();
+        int lastStart = 0;
+        TextElementEnumerator elements = StringInfo.GetTextElementEnumerator(text);
+        while (elements.MoveNext())
+        {
+            lastStart = elements.ElementIndex;
+        }
+
+        _ = _input.Remove(lastStart, _input.Length - lastStart);
+        _inputText = _input.ToString();
+        this.Wake();
+        return true;
+    }
+
+    /// <summary>Gets whether <paramref name="text"/> is well-formed UTF-16 (normalization refuses lone surrogates).</summary>
+    private static bool IsNormalizable(string text)
+    {
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                i++;
+            }
+            else if (char.IsSurrogate(text[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Opens the name context menu.</summary>
+    /// <param name="name">The clicked name.</param>
+    /// <param name="anchor">The menu's top-left corner.</param>
+    /// <param name="senderId">The player's entity network id (0 when unknown).</param>
+    public void OpenMenu(string name, Vector2 anchor, ulong senderId = 0UL)
+    {
+        this.MenuName = name ?? string.Empty;
+        this.MenuSenderId = senderId;
+        this.MenuAnchor = anchor;
+        this.Wake();
+    }
+
+    /// <summary>Closes the name context menu.</summary>
+    public void CloseMenu() => this.MenuName = string.Empty;
+
+    /// <summary>Forces the drawn rows to be rebuilt (an offer was answered).</summary>
+    public void InvalidateRows() => this.LayoutRevision++;
+}

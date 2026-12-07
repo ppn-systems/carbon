@@ -3,6 +3,9 @@
   "id": "orc_warlord",
   "designHeight": 33.0,
   "worldHeight": 46.0,
+  "meleeClip": "attack_slam",
+  "deathStyle": "topple",
+  "secondary": { "cape": { "stiffness": 140, "damping": 14, "velocityGain": -0.0011 } },
   "headTopOffset": 35.0,
   "accentColor": "#DC2626",
   "bonePivots": {
@@ -856,10 +859,12 @@
     },
     "walk": {
       "duration": 0.58,
+      "strideLength": 74,
       "loop": true,
       "tracks": [
         {
           "t": 0.0,
+          "ease": "out",
           "bones": {
             "legLeft": {
               "rotDeg": -22.0
@@ -868,15 +873,59 @@
               "rotDeg": 22.0
             },
             "body": {
-              "dy": -0.8
+              "dy": -0.14
             },
             "armBack": {
               "rotDeg": 15.0
+            },
+            "head": {
+              "dy": 0.66
+            },
+            "headgear": {
+              "dy": 0.66
+            },
+            "cape": {
+              "dy": 0.66
+            },
+            "aura": {
+              "dy": 0.66
+            }
+          }
+        },
+        {
+          "t": 0.25,
+          "bones": {
+            "legRight": {
+              "rotDeg": 0.0,
+              "dy": -0.66
+            },
+            "legLeft": {
+              "rotDeg": 0.0,
+              "dy": -0.66
+            },
+            "body": {
+              "dy": -1.52
+            },
+            "armBack": {
+              "rotDeg": 0.0
+            },
+            "head": {
+              "dy": -1.32
+            },
+            "headgear": {
+              "dy": -1.32
+            },
+            "cape": {
+              "dy": -1.32
+            },
+            "aura": {
+              "dy": -1.32
             }
           }
         },
         {
           "t": 0.5,
+          "ease": "out",
           "bones": {
             "legLeft": {
               "rotDeg": 22.0
@@ -885,15 +934,59 @@
               "rotDeg": -22.0
             },
             "body": {
-              "dy": 0.4
+              "dy": 1.06
             },
             "armBack": {
               "rotDeg": -15.0
+            },
+            "head": {
+              "dy": 0.66
+            },
+            "headgear": {
+              "dy": 0.66
+            },
+            "cape": {
+              "dy": 0.66
+            },
+            "aura": {
+              "dy": 0.66
+            }
+          }
+        },
+        {
+          "t": 0.75,
+          "bones": {
+            "legRight": {
+              "rotDeg": 0.0,
+              "dy": -0.66
+            },
+            "legLeft": {
+              "rotDeg": 0.0,
+              "dy": -0.66
+            },
+            "body": {
+              "dy": -1.52
+            },
+            "armBack": {
+              "rotDeg": 0.0
+            },
+            "head": {
+              "dy": -1.32
+            },
+            "headgear": {
+              "dy": -1.32
+            },
+            "cape": {
+              "dy": -1.32
+            },
+            "aura": {
+              "dy": -1.32
             }
           }
         },
         {
           "t": 1.0,
+          "ease": "out",
           "bones": {
             "legLeft": {
               "rotDeg": -22.0
@@ -902,10 +995,22 @@
               "rotDeg": 22.0
             },
             "body": {
-              "dy": -0.8
+              "dy": -0.14
             },
             "armBack": {
               "rotDeg": 15.0
+            },
+            "head": {
+              "dy": 0.66
+            },
+            "headgear": {
+              "dy": 0.66
+            },
+            "cape": {
+              "dy": 0.66
+            },
+            "aura": {
+              "dy": 0.66
             }
           }
         }

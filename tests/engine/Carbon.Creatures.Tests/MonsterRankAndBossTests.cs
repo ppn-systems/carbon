@@ -26,20 +26,22 @@ namespace Carbon.Creatures.Tests;
 /// </summary>
 public sealed class MonsterRankAndBossTests
 {
+    private static readonly MonsterRanksConfig s_ranks = CreatureTestData.LoadSpawning().Ranks;
+
     [Fact]
     public void RollRank_RespectsBossInvariantAndMonotonicEliteDistribution()
     {
-        MonsterRankPolicy.RollRank(isBoss: true, isEliteSpecies: false, originDistance: 0f, isNight: false, roll01: 0f)
+        MonsterRankPolicy.RollRank(s_ranks, isBoss: true, isEliteSpecies: false, originDistance: 0f, isNight: false, roll01: 0f)
             .Should().Be(MonsterRank.Boss);
 
-        MonsterRankPolicy.RollRank(isBoss: false, isEliteSpecies: true, originDistance: 100f, isNight: false, roll01: 0.99f)
+        MonsterRankPolicy.RollRank(s_ranks, isBoss: false, isEliteSpecies: true, originDistance: 100f, isNight: false, roll01: 0.99f)
             .Should().Be(MonsterRank.Elite, "elite archetypes never roll below Elite");
-        MonsterRankPolicy.RollRank(isBoss: false, isEliteSpecies: true, originDistance: 6000f, isNight: true, roll01: 0.01f)
+        MonsterRankPolicy.RollRank(s_ranks, isBoss: false, isEliteSpecies: true, originDistance: 6000f, isNight: true, roll01: 0.01f)
             .Should().Be(MonsterRank.Mythic);
 
-        MonsterRankPolicy.RollRank(isBoss: false, isEliteSpecies: false, originDistance: 200f, isNight: false, roll01: 0.99f)
+        MonsterRankPolicy.RollRank(s_ranks, isBoss: false, isEliteSpecies: false, originDistance: 200f, isNight: false, roll01: 0.99f)
             .Should().Be(MonsterRank.Normal);
-        MonsterRankPolicy.RollRank(isBoss: false, isEliteSpecies: false, originDistance: 4000f, isNight: true, roll01: 0.001f)
+        MonsterRankPolicy.RollRank(s_ranks, isBoss: false, isEliteSpecies: false, originDistance: 4000f, isNight: true, roll01: 0.001f)
             .Should().Be(MonsterRank.Mythic);
     }
 
@@ -51,19 +53,19 @@ public sealed class MonsterRankAndBossTests
         catalog.TryGetIndex("wild_slime", out ushort slimeIdx).Should().BeTrue();
         ScaledMonsterStats baseStats = scaling.Compute(400f, isNight: false, catalog.GetDefinition(slimeIdx));
 
-        ScaledMonsterStats normal = MonsterRankPolicy.ApplyRank(in baseStats, MonsterRank.Normal);
-        ScaledMonsterStats elite = MonsterRankPolicy.ApplyRank(in baseStats, MonsterRank.Elite);
-        ScaledMonsterStats mythic = MonsterRankPolicy.ApplyRank(in baseStats, MonsterRank.Mythic);
+        ScaledMonsterStats normal = MonsterRankPolicy.ApplyRank(s_ranks, in baseStats, MonsterRank.Normal);
+        ScaledMonsterStats elite = MonsterRankPolicy.ApplyRank(s_ranks, in baseStats, MonsterRank.Elite);
+        ScaledMonsterStats mythic = MonsterRankPolicy.ApplyRank(s_ranks, in baseStats, MonsterRank.Mythic);
 
         elite.MaxHealth.Should().BeGreaterThan(normal.MaxHealth);
         mythic.MaxHealth.Should().BeGreaterThan(elite.MaxHealth);
         mythic.Damage.Should().BeGreaterThan(elite.Damage);
         mythic.Armor.Should().BeGreaterThan(normal.Armor);
 
-        MonsterRankPolicy.GetExperienceMultiplier(MonsterRank.Mythic).Should().BeGreaterThan(MonsterRankPolicy.GetExperienceMultiplier(MonsterRank.Elite));
-        MonsterRankPolicy.GetBonusLootRolls(MonsterRank.Normal).Should().Be(0);
-        MonsterRankPolicy.GetBonusLootRolls(MonsterRank.Mythic).Should().Be(3);
-        MonsterRankPolicy.GetStatusProcLevelBonus(MonsterRank.Champion).Should().BeGreaterThan(0);
+        MonsterRankPolicy.GetExperienceMultiplier(s_ranks, MonsterRank.Mythic).Should().BeGreaterThan(MonsterRankPolicy.GetExperienceMultiplier(s_ranks, MonsterRank.Elite));
+        MonsterRankPolicy.GetBonusLootRolls(s_ranks, MonsterRank.Normal).Should().Be(0);
+        MonsterRankPolicy.GetBonusLootRolls(s_ranks, MonsterRank.Mythic).Should().Be(3);
+        MonsterRankPolicy.GetStatusProcLevelBonus(s_ranks, MonsterRank.Champion).Should().BeGreaterThan(0);
         MonsterRankPolicy.GetTitleKey(MonsterRank.Mythic).Should().Be("monster.rank.mythic");
     }
 

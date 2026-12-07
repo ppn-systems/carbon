@@ -4,7 +4,7 @@ using System;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;

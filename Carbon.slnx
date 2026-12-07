@@ -10,8 +10,12 @@
   </Folder>
   <Folder Name="/desktop/">
     <Project Path="desktop/Carbon.Desktop.Abstractions/Carbon.Desktop.Abstractions.csproj" />
+    <Project Path="desktop/Carbon.Desktop.Audio/Carbon.Desktop.Audio.csproj" />
+    <Project Path="desktop/Carbon.Desktop.Hud/Carbon.Desktop.Hud.csproj" />
     <Project Path="desktop/Carbon.Desktop.Networking/Carbon.Desktop.Networking.csproj" />
     <Project Path="desktop/Carbon.Desktop.Rendering/Carbon.Desktop.Rendering.csproj" />
+    <Project Path="desktop/Carbon.Desktop.Ui/Carbon.Desktop.Ui.csproj" />
+    <Project Path="desktop/Carbon.Desktop.VectorArt/Carbon.Desktop.VectorArt.csproj" />
     <Project Path="desktop/Carbon.Desktop/Carbon.Desktop.csproj" />
   </Folder>
   <Folder Name="/engine/">
@@ -91,5 +95,7 @@
   <Folder Name="/tools/">
     <Project Path="tools/balance-sim/Carbon.BalanceSim/Carbon.BalanceSim.csproj" />
     <Project Path="tools/benchmarks/Carbon.Benchmarks/Carbon.Benchmarks.csproj" />
+    <Project Path="tools/screenshots/Carbon.ScreenshotTool/Carbon.ScreenshotTool.csproj" />
+    <Project Path="tools/worldgen-preview/Carbon.WorldgenPreview/Carbon.WorldgenPreview.csproj" />
   </Folder>
 </Solution>

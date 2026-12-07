@@ -53,16 +53,16 @@ public sealed class DeathGoldDropTests
     }
 
     [Fact]
-    public void DropDeathGold_Level9_DropsNothing()
+    public void DropDeathGold_Level1_DropsCappedShare()
     {
         Harness h = new();
-        h.Victim.Level = 9;
+        h.Victim.Level = 1;
         h.Victim.Wallet.Restore(5_000L, 0L, 0UL);
 
-        h.Commerce.DropDeathGold(h.Victim, Vector2.Zero).Should().Be(0L, "levels below deathPenalty.minLevel (10) are protected");
+        h.Commerce.DropDeathGold(h.Victim, Vector2.Zero).Should().Be(30L, "deathPenalty.minLevel is 1, so a level-1 death drops 10% capped at 30 gold per level");
 
-        h.Victim.Wallet.Gold.Should().Be(5_000L);
-        h.GoldPiles().Should().BeEmpty();
+        h.Victim.Wallet.Gold.Should().Be(4_970L);
+        h.GoldPiles().Should().ContainSingle();
     }
 
     [Fact]

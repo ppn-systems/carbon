@@ -1,0 +1,116 @@
+name: Actions storage cleanup
+
+# GitHub reclaims expired artifacts lazily, so nightly cleanup deletes expired artifacts
+# and anything older than keep-days. Manual dispatch supports dry-run (default) and optional cache pruning.
+on:
+  schedule:
+    - cron: "23 19 * * *"
+  workflow_dispatch:
+    inputs:
+      delete:
+        description: "Actually delete (false = dry run, report only)"
+        type: boolean
+        default: false
+      keep-days:
+        description: "Keep artifacts newer than this many days"
+        type: number
+        default: 2
+      prune-caches:
+        description: "Also delete ALL Actions caches (rebuilds on next CI run)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Delete artifacts
+        uses: actions/github-script@v7
+        env:
+          DO_DELETE: ${{ github.event_name == 'schedule' && 'true' || inputs.delete }}
+          KEEP_DAYS: ${{ github.event_name == 'schedule' && 1 || inputs.keep-days }}
+        with:
+          script: |
+            const doDelete = process.env.DO_DELETE === 'true';
+            const keepMs = Number(process.env.KEEP_DAYS) * 24 * 60 * 60 * 1000;
+            const cutoff = Date.now() - keepMs;
+            let examined = 0, deleted = 0, freed = 0, failed = 0;
+
+            const iterator = github.paginate.iterator(github.rest.actions.listArtifactsForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100,
+            });
+
+            for await (const page of iterator) {
+              for (const a of page.data) {
+                examined++;
+                const old = new Date(a.created_at).getTime() < cutoff;
+                if (!a.expired && !old) continue;
+                freed += a.size_in_bytes;
+                if (doDelete) {
+                  try {
+                    await github.rest.actions.deleteArtifact({
+                      owner: context.repo.owner,
+                      repo: context.repo.repo,
+                      artifact_id: a.id,
+                    });
+                    deleted++;
+                  } catch (e) {
+                    failed++;
+                    core.warning(`artifact ${a.id} (${a.name}): ${e.message}`);
+                  }
+                } else {
+                  deleted++;
+                }
+              }
+            }
+
+            const mb = (freed / 1e6).toFixed(1);
+            const mode = doDelete ? 'DELETED' : 'DRY RUN — would delete';
+            core.summary
+              .addHeading('Artifact cleanup')
+              .addRaw(`${mode}: ${deleted} of ${examined} artifacts, ~${mb} MB` +
+                      (failed ? ` (${failed} failed)` : ''))
+              .write();
+            core.notice(`${mode}: ${deleted} artifacts, ~${mb} MB`);
+
+      - name: Delete caches
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.prune-caches }}
+        uses: actions/github-script@v7
+        env:
+          DO_DELETE: ${{ inputs.delete }}
+        with:
+          script: |
+            const doDelete = process.env.DO_DELETE === 'true';
+            let deleted = 0, freed = 0;
+            const iterator = github.paginate.iterator(github.rest.actions.getActionsCacheList, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100,
+            });
+            for await (const page of iterator) {
+              for (const c of page.data) {
+                freed += c.size_in_bytes;
+                if (doDelete) {
+                  await github.rest.actions.deleteActionsCacheById({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    cache_id: c.id,
+                  });
+                }
+                deleted++;
+              }
+            }
+            const mb = (freed / 1e6).toFixed(1);
+            const mode = doDelete ? 'DELETED' : 'DRY RUN — would delete';
+            core.summary
+              .addHeading('Cache cleanup')
+              .addRaw(`${mode}: ${deleted} caches, ~${mb} MB`)
+              .write();
+            core.notice(`${mode}: ${deleted} caches, ~${mb} MB`);

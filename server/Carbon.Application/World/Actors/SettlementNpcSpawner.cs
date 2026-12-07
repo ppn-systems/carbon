@@ -135,8 +135,6 @@ internal sealed class SettlementNpcSpawner
                     spec.Radius,
                     0f,
                     0U,
-                    StarterGameCatalog.BerryHerb,
-                    1,
                     0U,
                     PatrolRadius: 8f));
             }
@@ -163,8 +161,6 @@ internal sealed class SettlementNpcSpawner
             spec.Radius,
             0f,
             0U,
-            StarterGameCatalog.BerryHerb,
-            1,
             0U,
             PatrolRadius: 6f,
             TraderProfileId: profile,
@@ -247,8 +243,6 @@ internal sealed class SettlementNpcSpawner
                 npcSpec.Radius,
                 0f,
                 0U,
-                StarterGameCatalog.BerryHerb,
-                1,
                 0U));
         }
 
@@ -286,8 +280,6 @@ internal sealed class SettlementNpcSpawner
                 vSmith.Radius,
                 0f,
                 0U,
-                StarterGameCatalog.IronOre,
-                1,
                 0U,
                 PatrolRadius: patrol,
                 TraderProfileId: TradeService.BlacksmithProfile,
@@ -341,8 +333,6 @@ internal sealed class SettlementNpcSpawner
             spec.Radius,
             0f,
             0U,
-            StarterGameCatalog.BerryHerb,
-            1,
             0U,
             PatrolRadius: 6f,
             TraderProfileId: profile,
@@ -369,8 +359,6 @@ internal sealed class SettlementNpcSpawner
             spec.Radius,
             0f,
             0U,
-            StarterGameCatalog.ManaCrystal,
-            1,
             0U,
             PatrolRadius: 6f,
             TraderProfileId: TradeService.ScrollMerchantProfile,

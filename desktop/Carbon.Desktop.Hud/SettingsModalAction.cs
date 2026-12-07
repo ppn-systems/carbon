@@ -1,0 +1,22 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Desktop.Hud;
+
+/// <summary>Resulting system action from clicking inside the Minecraft-style Pause &amp; Options modal (<c>[ESC]</c>).</summary>
+public enum SettingsModalAction : byte
+{
+    /// <summary>No system exit or resume triggered.</summary>
+    None = 0,
+
+    /// <summary>Handled toggle/page transition internally and persisted settings if changed.</summary>
+    SettingChanged = 1,
+
+    /// <summary>Zoom preset changed so caller should update camera zoom.</summary>
+    ZoomChanged = 2,
+
+    /// <summary>Closes the Pause modal and resumes gameplay.</summary>
+    Resume = 3,
+
+    /// <summary>Disconnects cleanly and returns to the title screen without forgetting login.</summary>
+    ReturnToTitle = 4,
+}

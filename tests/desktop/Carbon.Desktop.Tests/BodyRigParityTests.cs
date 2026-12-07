@@ -6,8 +6,8 @@ using System.Linq;
 using System.Text.Json;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Items.Races;
 
 namespace Carbon.Desktop.Tests;

@@ -1,6 +1,7 @@
 # ADR-002: Nâng cấp Thuật toán Sinh Bản Đồ MMORPG v12
 
-- **Status**: Accepted
+- **Status**: Accepted. D3 (đường A*, cầu, `WalkableFast`, POI trang trí) đã bị gỡ ở #251: thế giới không còn đường nối
+  POI và chỉ giữ POI có chức năng. Khí hậu, ranh giới biome và phân bố POI được thay đổi tiếp ở ADR-062.
 
 ## Context
 

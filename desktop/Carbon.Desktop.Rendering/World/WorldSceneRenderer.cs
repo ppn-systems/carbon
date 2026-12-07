@@ -16,7 +16,9 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
@@ -31,6 +33,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -243,7 +246,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         Vector2? aimedWorldPosition = null,
         bool showCombatNumbers = true,
         BuildPaletteState? buildPalette = null,
-        Fonts.GameFontSet? fontSet = null)
+        GameFontSet? fontSet = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(cameraRig);
@@ -261,7 +264,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
         _impact.Update(world, frameDt, this.Feel, _feedback);
-        _actors.BeginFrame(frameDt);
+        _actors.BeginFrame(frameDt, _animTime);
         if (_vfxLibrary is not null)
         {
             _vfxLayer.Update(world, _vfxLibrary, frameDt);
@@ -526,7 +529,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         int viewportHeight,
         SpriteBatch? spriteBatch,
         BitmapFont? font,
-        Fonts.GameFontSet? fontSet,
+        GameFontSet? fontSet,
         bool showCombatNumbers,
         Vector2 playerPos,
         float tileSize)
@@ -585,8 +588,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     internal static string? RestClip(RestMode mode) => WorldActorRenderer.RestClip(mode);
 
     /// <summary>Gets the hero rig clip for the local player's action (<c>base_hero.cvg.json</c>).</summary>
-    public static string ResolveCharacterClip(ActionState action, float attackSwingTimer, bool moving) =>
-        WorldActorRenderer.ResolveCharacterClip(action, attackSwingTimer, moving);
+    public static string ResolveCharacterClip(CompiledVectorRig? rig, ActionState action, float attackSwingTimer, bool moving) =>
+        WorldActorRenderer.ResolveCharacterClip(rig, action, attackSwingTimer, moving);
 
     /// <summary>Gets the progress to play an action's body-centred VFX at, or <see langword="null"/> to skip it.</summary>
     public static float? ReleaseVfxProgress(ActionAnimationKind kind, byte comboStep, float progress) =>

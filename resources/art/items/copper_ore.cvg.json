@@ -231,7 +231,7 @@
           0.29
         ]
       ],
-      "color": "#E0803F",
+      "color": "#34D399",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
@@ -261,7 +261,7 @@
           0.43
         ]
       ],
-      "color": "#894516"
+      "color": "#047857"
     },
     {
       "kind": "polygon",
@@ -289,7 +289,7 @@
           -0.1
         ]
       ],
-      "color": "#F2C9AD"
+      "color": "#A7F3D0"
     },
     {
       "kind": "polygon",

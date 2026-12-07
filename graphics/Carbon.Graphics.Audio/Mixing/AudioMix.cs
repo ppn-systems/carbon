@@ -12,7 +12,7 @@ public sealed class AudioMix
 {
     private const int BusCount = 5;
 
-    private readonly int[] _percent = [100, 70, 80, 70, 80];
+    private readonly int[] _percent = [100, 70, 80, 70, 70];
     private readonly float[] _gain = new float[BusCount];
     private bool _muteAll;
     private bool _musicEnabled = true;

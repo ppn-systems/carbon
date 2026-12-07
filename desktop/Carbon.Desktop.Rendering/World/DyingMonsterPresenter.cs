@@ -4,9 +4,9 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
-using Carbon.Desktop.Rendering.VectorArt.Characters;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -54,29 +54,45 @@ internal sealed class DyingMonsterPresenter
                 dust.SpawnLanding(foot, radius, DustIntensity, isWater: false);
             }
 
-            (float hitFlash, float scaleY, float tiltRadians, float opacity) = MonsterDeathPose.Sample(entry.ElapsedSeconds);
-            if (opacity <= 0f || !art.TryGetMonster(monster.ArchetypeId, out CompiledVectorRig? rig))
+            if (!art.TryGetMonster(monster.ArchetypeId, out CompiledVectorRig? rig))
             {
                 continue;
             }
 
-            Direction8 direction = DirectionExtensions.FromVector(monster.FacingDirection, Direction8.South);
             float height = ActorClipResolver.ResolveMonsterRankHeight(rig, monster.Rank);
-            VectorRigRenderer.DrawEntityRig(
-                batch,
-                rig,
-                foot,
-                direction,
-                "idle",
-                this._slotFrozenTime[slot],
-                isNormalized: false,
-                targetHeightOverride: height,
-                hitFlash: hitFlash,
-                overlays: (rig.IsElite || monster.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None,
-                opacity: opacity,
-                squashY: scaleY,
-                tilt: SignedDeathTilt(monster.FacingDirection, tiltRadians));
+            DrawDying(batch, rig, foot, monster.FacingDirection, height, entry.ElapsedSeconds, this._slotFrozenTime[slot],
+                (rig.IsElite || monster.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None);
         }
+    }
+
+    /// <summary>
+    /// Draws one monster <paramref name="elapsed"/> seconds into its death, shaped by the rig's
+    /// <see cref="CompiledVectorRig.DeathStyle"/>, frozen on <c>idle</c> at <paramref name="frozenTime"/>.
+    /// </summary>
+    internal static void DrawDying(GeometryBatch batch, CompiledVectorRig rig, Vector2 foot, Vector2 facing, float heightOverride, float elapsed, float frozenTime, RigOverlay overlays)
+    {
+        (float hitFlash, Vector2 scale, float tiltRadians, float rise, float opacity) = MonsterDeathPose.Sample(elapsed, rig.DeathStyle);
+        if (opacity <= 0f)
+        {
+            return;
+        }
+
+        float height = heightOverride > 0f ? heightOverride : rig.WorldHeight;
+        VectorRigRenderer.DrawEntityRig(
+            batch,
+            rig,
+            foot - new Vector2(0f, rise * height),
+            DirectionExtensions.FromVector(facing, Direction8.South),
+            "idle",
+            frozenTime,
+            isNormalized: false,
+            targetHeightOverride: heightOverride,
+            hitFlash: hitFlash,
+            overlays: overlays,
+            opacity: opacity,
+            squashY: scale.Y,
+            tilt: SignedDeathTilt(facing, tiltRadians),
+            extraStretch: scale.X != 1f ? new Vector2(scale.X, 1f) : null);
     }
 
     /// <summary>

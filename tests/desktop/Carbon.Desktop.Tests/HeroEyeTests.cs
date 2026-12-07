@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

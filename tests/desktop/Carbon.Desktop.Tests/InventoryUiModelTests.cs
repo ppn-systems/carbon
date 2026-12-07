@@ -3,10 +3,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Hud.Character;
-using Carbon.Desktop.Rendering.Hud.Inventory;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -133,6 +134,19 @@ public sealed class InventoryUiModelTests
         ItemTooltipBuilder.Build(s_items, in logs, 9, 99, lines);
 
         lines.Select(l => l.Text).Should().NotContain(t => t.Contains("Empty Hand", System.StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void ItemTooltip_MaterialWithoutConfigActionHint_ShowsItsLocalizedHint()
+    {
+        List<ItemTooltipLine> lines = [];
+        ItemSlot leather = new(s_items.Rules.ItemCatalog.ResolveId("leather"), 3);
+        string hint = GameText.ItemHint("leather", string.Empty);
+
+        ItemTooltipBuilder.Build(s_items, in leather, 9, 99, lines);
+
+        hint.Should().NotBeEmpty("leather has an item.leather.hint");
+        lines.Select(l => l.Text).Should().Contain(hint, "the localized hint shows even when items.json has no actionHint");
     }
 
     [Fact]

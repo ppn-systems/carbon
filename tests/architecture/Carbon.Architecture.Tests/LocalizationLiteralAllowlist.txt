@@ -2,9 +2,9 @@
 # Format: <repo path><TAB><literal>. When you replace a literal with a GameText key, delete its line.
 desktop/Carbon.Desktop.Abstractions/Configuration/DesktopOptions.cs	Hero
 desktop/Carbon.Desktop.Networking/Configuration/SessionConfigSync.cs	Config download failed: {}
-desktop/Carbon.Desktop.Rendering/Fonts/GameFontLoader.cs	CarbonPixelFallback
-desktop/Carbon.Desktop.Rendering/VectorArt/VectorArtLibrary.cs	ADVENTURER
-desktop/Carbon.Desktop.Rendering/VectorArt/Dtos/CvgItemBlueprintDto.cs	Item
+desktop/Carbon.Desktop.Ui/Fonts/GameFontLoader.cs	CarbonPixelFallback
+desktop/Carbon.Desktop.VectorArt/VectorArtLibrary.cs	ADVENTURER
+desktop/Carbon.Desktop.VectorArt/Dtos/CvgItemBlueprintDto.cs	Item
 desktop/Carbon.Desktop/Scenes/CharacterSelectScene.cs	CharacterSelect
 desktop/Carbon.Desktop/Scenes/LoginScene.cs	Login
 desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs	WorldGameplay

@@ -1,0 +1,7 @@
+# CODEOWNERS — require review on architecture-critical and workflow paths.
+/contracts/ @phcnguyen
+/docs/adr/ @phcnguyen
+/.github/workflows/ @phcnguyen
+/server/Carbon.Host/ @phcnguyen
+/Directory.Build.props @phcnguyen
+/Directory.Packages.props @phcnguyen

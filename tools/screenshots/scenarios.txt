@@ -18,8 +18,8 @@ red_mesa           | CARBON_DEBUG_SPAWN_BIOME=RedMesa CARBON_DEBUG_START_HOUR=11
 beach_sand         | CARBON_DEBUG_SPAWN_BIOME=BeachSand CARBON_DEBUG_START_HOUR=11       | CARBON_FOCUS_BIOME=BeachSand CARBON_WEATHER=clear
 frozen_tundra      | CARBON_DEBUG_SPAWN_BIOME=FrozenTundra CARBON_DEBUG_START_HOUR=11    | CARBON_FOCUS_BIOME=FrozenTundra CARBON_WEATHER=clear
 alpine_peaks       | CARBON_DEBUG_SPAWN_BIOME=AlpinePeaks CARBON_DEBUG_START_HOUR=11     | CARBON_FOCUS_BIOME=AlpinePeaks CARBON_WEATHER=clear
-# volcanic_ashland (not generated near spawn for seed 1337: hot peaks above 0.80 elevation are vanishingly rare)
-# volcanic_ashland   | CARBON_DEBUG_SPAWN_BIOME=VolcanicAshland CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=VolcanicAshland CARBON_WEATHER=clear
+# volcanic_ashland: hot peaks and highlands (ADR-062 D1)
+volcanic_ashland   | CARBON_DEBUG_SPAWN_BIOME=VolcanicAshland CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=VolcanicAshland CARBON_WEATHER=clear
 shallow_water      | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11    | CARBON_FOCUS_BIOME=ShallowWater CARBON_WEATHER=clear
 
 # --- time of day and weather at spawn ---
@@ -30,8 +30,8 @@ spawn_rain         | CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=rain
 forest_night       | CARBON_DEBUG_SPAWN_BIOME=AncientForest CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear
 desert_night       | CARBON_DEBUG_SPAWN_BIOME=DuneDesert CARBON_DEBUG_START_HOUR=23    | CARBON_WEATHER=clear
 
-# --- macro view (zoomed out) ---
-macro_spawn        | CARBON_DEBUG_START_HOUR=11 | CARBON_MACRO_VIEW=1 CARBON_WEATHER=clear
+# --- macro view (zoomed out) over the overworld spawn (new characters otherwise start in Skyhaven, ADR-050) ---
+macro_spawn        | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_OFFSET=0,0 CARBON_DEBUG_START_HOUR=11 | CARBON_MACRO_VIEW=1 CARBON_WEATHER=clear
 
 # --- wading: standing and walking through shallow water, day and night ---
 wading_walk        | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11 | CARBON_AUTO_WALK=1,0.3 CARBON_WEATHER=clear
@@ -44,6 +44,14 @@ wading_night       | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HO
 monsters_near      | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 monsters_far       | CARBON_DEBUG_SPAWN_OFFSET=651,26 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=40 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 monsters_night     | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=23  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+# round 4 monsters by biome (beach: tide reaver / hatchling, plains: stalker hound, savanna: gnolls, tundra: yeti, water: siren)
+r4mon_beach        | CARBON_DEBUG_SPAWN_BIOME=BeachSand CARBON_DEBUG_START_HOUR=11    | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+r4mon_plains       | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+r4mon_savanna      | CARBON_DEBUG_SPAWN_BIOME=Savanna CARBON_DEBUG_START_HOUR=11      | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+r4mon_savanna_nt   | CARBON_DEBUG_SPAWN_BIOME=Savanna CARBON_DEBUG_START_HOUR=23      | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+r4mon_desert       | CARBON_DEBUG_SPAWN_BIOME=DuneDesert CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+r4mon_tundra       | CARBON_DEBUG_SPAWN_BIOME=FrozenTundra CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+r4mon_water        | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 
 # --- forge enhancement VFX (ADR-024): CARBON_DEBUG_FORGE_KIT gives the character a +8 sword, materials, scrolls and
 #     gold; CARBON_FORGE_PREVIEW plays one outcome effect locally, frozen at a time (visual only, nothing is sent) ---
@@ -196,3 +204,21 @@ armour_fx_remote    | CARBON_DEBUG_SPAWN_OFFSET=13,23 CARBON_DEBUG_START_HOUR=11
 # --- player-to-player trade (ADR-059): a companion asks the player to trade; the request notice on the minimap with the player target frame, then the trade window with both offers locked and the partner's +8 sword hovered ---
 p2p_req            | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=target CARBON_CHARACTER=Aria
 p2p_win            | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=accept CARBON_CHARACTER=Aria CARBON_CAPTURE_MOUSE=832,181
+
+# --- server link banner (CARBON_UI_PREVIEW=reconnecting|offline|signed-out: the banner state only; the session stays connected) ---
+link_reconnecting  | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=reconnecting
+link_signed_out    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=signed-out
+# --- first-session hints (CARBON_UI_PREVIEW=onboarding:N: hint N of resources/ui/onboarding.json; screenshot runs otherwise show none) ---
+onboarding_move    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=onboarding:0
+onboarding_bag     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=onboarding:3
+# --- level-up banner (CARBON_UI_PREVIEW=level-up: held for the current level; level 25 has points to spend) ---
+levelup_banner     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=25 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=level-up
+# --- settings pages (CARBON_CAPTURE_MODAL): the Controls page lists every key binding ---
+settings_controls  | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=controls
+build_palette      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=build
+skills_modal       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=skills
+
+# --- world map (CARBON_CAPTURE_MODAL=map): the World Map modal over explored terrain, at a village and in open land ---
+worldmap_village   | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map
+worldmap_open      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_OFFSET=0,0 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map
+worldmap_snow      | CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map

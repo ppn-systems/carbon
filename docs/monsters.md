@@ -38,6 +38,15 @@ Server-authoritative, data-driven creatures (`engine/Carbon.Creatures`, `engine/
 | `bloom_moth` | 123 | Caster (retreat 70, L8–32) | Slowing spore cone + dust bolt; `moth_dust`, `silk_thread` |
 | `cinder_salamander` | 124 | Brawler (L42–85) | Burning flame cone + tail whip; `salamander_scale`, `cinder_gland`, `ember_shard` |
 | `storm_harpy` | 125 | Ranged kiter (retreat 100, L36–80) | Feather volley + dive leap; `storm_feather`, `harpy_talon` |
+| `tide_reaver` | 129 | Beach pack (L4-24) | Surrounding reaver pack, leap + wide cleave; `reaver_shell` |
+| `sand_crawler_hatchling` | 130 | Beach/desert swarm (L1-14) | Fast, fragile swarm pack; slime table |
+| `plains_stalker_hound` | 131 | Plains pack (L2-20) | Wolf-like pack, leap + bleeding bite, flees at 25% HP; `hound_fang` |
+| `gnoll_raider` | 132 | Savanna warband (L10-40) | Melee pack with leap; `gnoll_hide` |
+| `gnoll_trapper` | 133 | Savanna kiter (L12-42) | Same pack, slowing 3-bolt volley, keeps range; gnoll table |
+| `dust_djinn` | 134 | Desert caster (L30-70) | Stunning sand cone + bolts, keeps range; `djinn_ember` |
+| `sand_wyrm` | 135 | Desert/mesa ambusher (L35-75) | Short aggro, long heavy leap; `wyrm_scale` |
+| `tundra_yeti` | 136 | Tundra brute (L25-60) | Slow tank, slowing ground slam; `yeti_fur` |
+| `reef_siren` | 137 | Medium-Deep water caster (L15-100) | Slowing song cone + bolts; `siren_scale` |
 | `elder_rootwarden` / `mire_matriarch` / `tempest_roc` | 126 / 127 / 128 | Boss brawlers (land lairs) | Forest, swamp/jungle and alpine world bosses (§2.1) |
 
 ### 2.1 World bosses (prompt #14)
@@ -93,7 +102,7 @@ Base prices are the highest of any monster material (`rough_gem` 150, `harpy_tal
 
 Gear from prompt #13 also consumes them ([economy.md § 9](economy.md#9-gear-tiers--the-long-grind)): `rootwarden_heart` in the `stormcaller_bow`, `matriarch_gland` in the `stormscale_mantle`, and `tempest_plume` in the `stormscale_circlet` and `tempest_cleaver` (one each).
 
-**Animation & VFX.** Telegraphs come from `AttackTelegraphRenderer` and impact sprites from each attack's `visualVfxId` (existing `resources/vfx/` sheets; no new packs). Hurt recoil (`MonsterHurtPose`, 40% amplitude for bosses) and the death collapse (`MonsterDeathPose`) are the shared procedural poses. Below `BossEnrage.HealthFraction` (45% HP) a boss (any `isBoss` monster, including the existing three) is enraged: the server brain moves 15% faster and hits 18% harder, and the client paints `RigOverlay.EnrageAura` (crimson aura, flame tongues, rising embers) from replicated health, with no wire change. See `docs/screenshots/bosses_showcase.png` and `docs/screenshots/boss_attack_phases.png` (`--showcase`).
+**Animation & VFX.** Telegraphs come from `AttackTelegraphRenderer` and impact sprites from each attack's `visualVfxId` (existing `resources/vfx/` sheets; no new packs). Hurt recoil (`MonsterHurtPose`, 40% amplitude for bosses) and the death collapse (`MonsterDeathPose`) are the shared procedural poses. Below `BossEnrage.HealthFraction` (45% HP) a boss (any `isBoss` monster, including the existing three) is enraged: the server brain applies the boss's `enrage` block from `monsters.json` (`speedMultiplier`, `damageMultiplier`, each in [1, 2]; default ×1.15 speed and ×1.18 damage; the threshold stays shared because the client needs it), and the client paints `RigOverlay.EnrageAura` (crimson aura, flame tongues, rising embers) from replicated health, with no wire change. See `docs/screenshots/bosses_showcase.png` and `docs/screenshots/boss_attack_phases.png` (`--showcase`).
 
 ### Biome rosters (`spawning.json`)
 
@@ -127,6 +136,32 @@ Gear from prompt #13 also consumes them ([economy.md § 9](economy.md#9-gear-tie
 
 To add one later: define a new monster with `isElite: true` and its own archetype id, rig and loot table, then point the base monster's `eliteVariant` at it.
 
+### Round 4 biome monsters
+
+Nine regional monsters (archetypes 129–137) fill out mid-tier biomes and water zones (`spawning.json`, `loot.json`, `status_effects.json`).
+
+| Monster | Arch | Biomes / Waters | Signature / Notable Drops | Status Procs |
+| :--- | :-: | :--- | :--- | :--- |
+| `tide_reaver` | 129 | `BeachSand` | `reaver_shell`, `leather`, `raw_meat` | `bleeding` |
+| `sand_crawler_hatchling` | 130 | `BeachSand`, `DuneDesert` | `slime` table (`slime_gel`, `slime_core`) | `slowed` |
+| `plains_stalker_hound` | 131 | `LushPlains`, `Savanna` | `hound_fang`, `beast_pelt`, `raw_meat` | `bleeding` |
+| `gnoll_raider` | 132 | `Savanna` | `gnoll_hide`, `beast_pelt`, `raw_meat` | `bleeding` |
+| `gnoll_trapper` | 133 | `Savanna` | `gnoll_hide`, `beast_pelt`, `raw_meat` | `slowed` |
+| `dust_djinn` | 134 | `DuneDesert` | `djinn_ember`, `arcane_dust`, `ember_shard` | `blindness`, `burning` |
+| `sand_wyrm` | 135 | `DuneDesert`, `RedMesa` | `wyrm_scale`, `chitin_plate`, `raw_meat` | `poisoned` |
+| `tundra_yeti` | 136 | `FrozenTundra`, `AlpinePeaks` | `yeti_fur`, `beast_pelt`, `raw_meat` | `frostbite`, `stunned` |
+| `reef_siren` | 137 | `ShallowWater`, `DeepOcean` (Medium/Deep) | `siren_scale`, `ectoplasm`, `slime_gel` | `weakness`, `slowed` |
+
+### Round 4 phased bosses
+
+All three use `landBossLairs` (the existing arena-clearing lair source, no worldgen change), the peer timers (activation 1280, respawn 54000, idle despawn 3600, grace 600) and a `boss: true` loot table with one epic trophy (two workbench recipes: a Greater Enchant Scroll or 3 Rough Gems).
+
+| Boss | Arch | Lair biomes | Phases | Trophy |
+| :--- | :-: | :--- | :--- | :--- |
+| `sun_scarab_pharaoh` | 138 | DuneDesert, Savanna | above 70%: poison sand cone, 6-bolt scarab volley; 70% and below: summons 3 dune_scorpion, stunning burrow leap; 45% and below: Solar Flare (self-heal 3%) | `pharaoh_ankh` |
+| `tidecaller_hydra` | 139 | BeachSand, LushPlains | water-jet cone, triple bite; 60% and below: summons 2 tide_reaver; 40% and below: Maelstrom | `hydra_fang` |
+| `gnoll_warchief` | 140 | Savanna | leap, cleave; 75%-40%: war cry summons 2 gnoll_raider; 45% and below: ground slam; 40% and below: war cry summons 2 gnoll_trapper | `warchief_banner` |
+
 ## 3. Attack Timeline & Wire Contract (`EntityAttackPhase`, `0x1238`)
 
 Every attack uses `Windup → Travel → Active → Recovery` (0-tick phases skipped). **Damage resolves only in `Active`.**
@@ -142,7 +177,9 @@ Every attack uses `Windup → Travel → Active → Recovery` (0-tick phases ski
 
 **Level curve** (smoothstep across `level.bands` from world origin / spawn):
 - `heartland` (0–200 tiles): L1→8 · `frontier` (200–1000): L8→25 · `outer_wilds` (1000–2500): L25→50 · `endgame` (2500–5000): L50→80 · beyond: +1 per 2000 units (max 100).
-- **Stat multiplier**: `min(cap, (1 + perLevel × (level - 1)) ^ exponent)` — HP (`0.14`, `1.15`, ×40), Damage (`0.10`, `1.10`, ×25), Armor (`0.08`, `1.0`, ×10), Speed (`0.005`, `1.0`, ×1.3).
+- **Stat multiplier**: `min(cap, (1 + perLevel × (level - 1)) ^ exponent)` — HP (`0.14`, `1.15`, ×40), Damage (`0.10`, `1.05`, ×25; non-boss base damage was raised ×1.7 in round 4), Armor (`0.08`, `1.0`, ×10), Speed (`0.005`, `1.0`, ×1.3).
 - **Night** (`19:00–05:00` server time): ×1.3 HP/damage/armor, ×1.5 cell density, 12% elite chance (vs 2% day), `nightWeight` tables. Applied on spawn.
-- **Spawner rules**: 768-unit cells (cap 2 day / 3 night, ~3 / ~5 monsters per 1280×720 screen), `safeZoneRadius` 480 (15 tiles), `minSpawnDistanceFromAnchor` 384 (12 tiles), seeded with server epoch subkey ([ADR-026](adr/ADR-026-server-secret-gameplay-entropy.md)).
+- **Spawner rules**: 768-unit cells (cap 3 day / 5 night, ~4.5 / ~7.5 monsters per 1280×720 screen), `safeZoneRadius` 480 (15 tiles), `minSpawnDistanceFromAnchor` 384 (12 tiles), seeded with server epoch subkey ([ADR-026](adr/ADR-026-server-secret-gameplay-entropy.md)).
+- **AI pressure (round 4)**: land monsters leash at 320–420 units (frost_wolf and shade_panther keep 460/480 because their flee run is longer), night aggro is at least ×1.3, ash_wraith and bog_lurker hunt in packs, and every biome signature monster has an Elite-only (`requiredRank` 2) stronger version of one of its attacks.
+- **Ranks and champion affixes** (`spawning.json → ranks`, ADR-048): `tiers` holds the stat, XP, loot-roll and proc multipliers of each rank (Normal..Boss, in order); `eliteSpecies` / `normal` hold the rank roll chances (`base + distance × min(1, d / distanceScale) + night`, tested in order, then `fallback`). Champion rolls 1 and Mythic 2 distinct `affixes` (vampiric life steal, frenzied speed, stoneskin armor, venomous poison proc). Affixes are server-only: they live in `MonsterComponent.AffixMask` and are not sent to clients.
 - **Validation**: `MonsterCatalog.FromJson` and `SpawningConfig.FromJson` fail fast on unknown fields, invalid bands, or biome/habitat mismatches (`tests/engine/Carbon.Creatures.Tests`).

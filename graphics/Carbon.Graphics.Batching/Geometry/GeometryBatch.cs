@@ -41,7 +41,7 @@ public sealed class GeometryBatch : IDisposable
     private bool _hasBegun;
     private BlendState _blendState;
     private Matrix4x4 _transformMatrix;
-    private int _uViewProjLocation;
+    private readonly int _uViewProjLocation;
     private bool _disposed;
 
     /// <summary>
@@ -62,6 +62,7 @@ public sealed class GeometryBatch : IDisposable
 
         _stateCache.BindVertexArray(0);
         _colorShader = BuiltinShaders.CreateColorShader(device.Gl, _stateCache);
+        _uViewProjLocation = _colorShader.GetUniformLocation("uViewProjection");
         _vbo = new VertexBuffer<VertexColor>(device.Gl, _stateCache, MaxVertices, BufferUsage.DynamicDraw);
         _ebo = new IndexBuffer(device.Gl, _stateCache, MaxIndices, DrawElementsType.UnsignedInt, BufferUsage.DynamicDraw);
         _vao = new VertexArray(device.Gl, _stateCache);
@@ -89,7 +90,6 @@ public sealed class GeometryBatch : IDisposable
         _indexCount = 0;
         _transformMatrix = transformMatrix ?? Matrix4x4.Identity;
         _blendState = blendState ?? BlendState.NonPremultiplied;
-        _uViewProjLocation = _colorShader.GetUniformLocation("uViewProjection");
 
         _hasBegun = true;
     }

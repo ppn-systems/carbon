@@ -9,9 +9,9 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Trade;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 

@@ -4,18 +4,31 @@
         <OutputType>Exe</OutputType>
         <RootNamespace>Carbon.Desktop</RootNamespace>
         <AssemblyName>Carbon.Desktop</AssemblyName>
-        <ApplicationIcon>app_icon.ico</ApplicationIcon>
+        <ApplicationIcon>..\..\resources\ui\app_icon.ico</ApplicationIcon>
         <NoWarn>$(NoWarn);CA1303</NoWarn>
+        <!-- Silk.NET 2.22 third-party trim/single-file warnings (Windowing/Input platform reflection bypassed via
+             GlfwWindowing/GlfwInput.RegisterPlatform; DefaultPathResolver / DependencyContext fallback to AppContext.BaseDirectory).
+             All Carbon.* assemblies keep no-single-warn and full IL2xxx/IL3xxx analysis. -->
+        <NoWarn Condition="'$(PublishAot)' == 'true' or '$(PublishSingleFile)' == 'true'">$(NoWarn);IL2104;IL3000;IL3002</NoWarn>
+        <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+        <PublishDocumentationFiles>false</PublishDocumentationFiles>
+        <_PublishFinalizeAfterTarget Condition="'$(PublishAot)' == 'true'">CopyNativeBinary</_PublishFinalizeAfterTarget>
+        <_PublishFinalizeAfterTarget Condition="'$(PublishAot)' != 'true'">Publish</_PublishFinalizeAfterTarget>
     </PropertyGroup>
 
     <ItemGroup>
         <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
+        <InternalsVisibleTo Include="Carbon.ScreenshotTool" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\Carbon.Desktop.Abstractions\Carbon.Desktop.Abstractions.csproj" />
+        <ProjectReference Include="..\Carbon.Desktop.Audio\Carbon.Desktop.Audio.csproj" />
+        <ProjectReference Include="..\Carbon.Desktop.Hud\Carbon.Desktop.Hud.csproj" />
         <ProjectReference Include="..\Carbon.Desktop.Networking\Carbon.Desktop.Networking.csproj" />
         <ProjectReference Include="..\Carbon.Desktop.Rendering\Carbon.Desktop.Rendering.csproj" />
+        <ProjectReference Include="..\Carbon.Desktop.Ui\Carbon.Desktop.Ui.csproj" />
+        <ProjectReference Include="..\Carbon.Desktop.VectorArt\Carbon.Desktop.VectorArt.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Fonts\Carbon.Graphics.Fonts.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.OpenGL\Carbon.Graphics.OpenGL.csproj" />
@@ -38,5 +51,49 @@
         <Content Include="..\..\resources\localization\**\*.ini" Link="resources\localization\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\..\resources\client\**\*.ini" Link="resources\client\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
+
+    <Target Name="StageLocalHostSidecar" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and '$(StageLocalHostSidecar)' != 'false'">
+        <MSBuild Projects="..\..\server\Carbon.Host\Carbon.Host.csproj" Targets="Build" Properties="Configuration=$(Configuration)">
+            <Output TaskParameter="TargetOutputs" ItemName="_StagedLocalHostAssembly" />
+        </MSBuild>
+        <PropertyGroup>
+            <_StagedLocalHostDir>$([System.IO.Path]::GetDirectoryName('%(_StagedLocalHostAssembly.Identity)'))</_StagedLocalHostDir>
+        </PropertyGroup>
+        <ItemGroup>
+            <_StagedLocalHostFiles Include="$(_StagedLocalHostDir)\**\*" Exclude="$(_StagedLocalHostDir)\**\*.pdb" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_StagedLocalHostFiles)" DestinationFiles="@(_StagedLocalHostFiles->'$(TargetDir)host/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    </Target>
+
+    <Target Name="EmitCarbonLauncher" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+        <PropertyGroup>
+            <_LauncherExt Condition="'$(OS)' == 'Windows_NT'">.exe</_LauncherExt>
+        </PropertyGroup>
+        <Copy SourceFiles="$(TargetDir)$(AssemblyName)$(_LauncherExt)" DestinationFiles="$(TargetDir)Carbon$(_LauncherExt)" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)$(AssemblyName)$(_LauncherExt)')" />
+    </Target>
+
+    <Target Name="StagePublishedLocalHostAndLauncher" AfterTargets="$(_PublishFinalizeAfterTarget)">
+        <PropertyGroup>
+            <_LauncherExt Condition="$(RuntimeIdentifier.StartsWith('win')) or ('$(RuntimeIdentifier)' == '' and '$(OS)' == 'Windows_NT')">.exe</_LauncherExt>
+            <_PublishedRootDir>$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath('$(PublishDir)'))))</_PublishedRootDir>
+            <_PublishedHostDir>$(_PublishedRootDir)host/</_PublishedHostDir>
+        </PropertyGroup>
+        <MSBuild Condition="'$(PublishAot)' == 'true' and '$(RuntimeIdentifier)' != ''" Projects="..\..\server\Carbon.Host\Carbon.Host.csproj" Targets="Publish" Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);PublishDir=$(_PublishedHostDir);CopyOutputSymbolsToPublishDirectory=false;PublishDocumentationFiles=false" />
+        <MSBuild Condition="'$(PublishAot)' != 'true' or '$(RuntimeIdentifier)' == ''" Projects="..\..\server\Carbon.Host\Carbon.Host.csproj" Targets="Build" Properties="Configuration=$(Configuration)">
+            <Output TaskParameter="TargetOutputs" ItemName="_PublishedLocalHostAssembly" />
+        </MSBuild>
+        <PropertyGroup Condition="'$(PublishAot)' != 'true' or '$(RuntimeIdentifier)' == ''">
+            <_PublishedLocalHostDir>$([System.IO.Path]::GetDirectoryName('%(_PublishedLocalHostAssembly.Identity)'))</_PublishedLocalHostDir>
+        </PropertyGroup>
+        <ItemGroup Condition="'$(PublishAot)' != 'true' or '$(RuntimeIdentifier)' == ''">
+            <_PublishedLocalHostFiles Include="$(_PublishedLocalHostDir)\**\*" Exclude="$(_PublishedLocalHostDir)\**\*.pdb;$(_PublishedLocalHostDir)\**\*.xml" />
+        </ItemGroup>
+        <Copy Condition="'$(PublishAot)' != 'true' or '$(RuntimeIdentifier)' == ''" SourceFiles="@(_PublishedLocalHostFiles)" DestinationFiles="@(_PublishedLocalHostFiles->'$(PublishDir)host/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <Move SourceFiles="$(PublishDir)$(AssemblyName)$(_LauncherExt)" DestinationFiles="$(PublishDir)Carbon$(_LauncherExt)" OverwriteReadOnlyFiles="true" Condition="Exists('$(PublishDir)$(AssemblyName)$(_LauncherExt)')" />
+        <ItemGroup>
+            <_PublishedDebugAndDocFiles Include="$(_PublishedRootDir)**\*.pdb;$(_PublishedRootDir)**\*.xml" />
+        </ItemGroup>
+        <Delete Files="@(_PublishedDebugAndDocFiles)" />
+    </Target>
 
 </Project>

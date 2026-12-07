@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Input;
+using Carbon.Desktop.Hud;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
@@ -103,6 +105,52 @@ public sealed class DesktopInputControllerTests
         frame.SkillSlotPressed.Should().BeNull();
         frame.ZoomMultiplier.Should().BeNull();
         frame.LeftClickPressed.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Poll_EveryListedSingleKeyBinding_TriggersItsAction()
+    {
+        (ControlBinding Binding, Func<DesktopInputFrame, bool> Fired)[] rows =
+        [
+            (ControlBindings.Jump, f => f.JumpPressed),
+            (ControlBindings.LockTarget, f => f.CycleTargetPressed),
+            (ControlBindings.Interact, f => f.InteractOrPickupPressed),
+            (ControlBindings.Harvest, f => f.HarvestPressed),
+            (ControlBindings.Door, f => f.ToggleDoorPressed),
+            (ControlBindings.Drop, f => f.DropItemPressed),
+            (ControlBindings.Rest, f => f.ToggleRestPressed),
+            (ControlBindings.Chat, f => f.ConfirmPressed),
+            (ControlBindings.Inventory, f => f.ToggleInventoryPressed),
+            (ControlBindings.Craft, f => f.ToggleCraftPressed),
+            (ControlBindings.Forge, f => f.ToggleForgePressed),
+            (ControlBindings.Repair, f => f.ToggleRepairPressed),
+            (ControlBindings.Build, f => f.ToggleBuildPalettePressed),
+            (ControlBindings.Rotate, f => f.RotateBlueprintPressed),
+            (ControlBindings.Demolish, f => f.DemolishStructurePressed),
+            (ControlBindings.Social, f => f.ToggleSocialPressed),
+            (ControlBindings.Map, f => f.ToggleMinimapPressed),
+            (ControlBindings.HideHud, f => f.ToggleHudPressed),
+            (ControlBindings.Screenshot, f => f.ScreenshotPressed),
+            (ControlBindings.Menu, f => f.EscapePressed),
+        ];
+
+        foreach ((ControlBinding binding, Func<DesktopInputFrame, bool> fired) in rows)
+        {
+            fired(DesktopInputController.Poll(Input.Pressed(binding.Key))).Should().BeTrue($"the Controls page lists {binding.KeyLabel} for {binding.ActionLabel}");
+        }
+    }
+
+    [Fact]
+    public void ControlBindings_ControlsPage_ListsEverySingleKeyOnce()
+    {
+        ControlBinding[] all = [.. ControlBindings.Gameplay, .. ControlBindings.Menus];
+        Key[] keys = [.. all.Where(b => b.Key != Key.Unknown).Select(b => b.Key)];
+        keys.Should().OnlyHaveUniqueItems("one key, one row");
+        keys.Should().Contain([Key.E, Key.F, Key.G, Key.V, Key.U, Key.N, Key.X, Key.Z, Key.R, Key.F1, Key.F12, Key.Enter], "every bound key is discoverable on the Controls page");
+        ControlBindings.Inventory.Key.Should().Be(Key.E);
+        ControlBindings.Interact.Key.Should().Be(Key.F);
+        ControlBindings.Harvest.Key.Should().Be(Key.G);
+        ControlBindings.Door.Key.Should().Be(Key.V);
     }
 
     private sealed class Input(KeyboardSnapshot keyboard, MouseSnapshot mouse) : IInputState

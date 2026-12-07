@@ -11,9 +11,9 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
-using Carbon.Desktop.Rendering.VectorArt.Characters;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -35,6 +35,7 @@ namespace Carbon.Desktop.Rendering.World;
 internal sealed class WorldActorRenderer(IVectorArtStore? art)
 {
     private const string DownedClip = "downed";
+    private const string WalkClip = "walk";
     private const ulong LocalActorTrackKey = ulong.MaxValue;
 
     private readonly SlowTrail _slowTrail = new();
@@ -42,10 +43,15 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
     private readonly JumpMotionTracker _jumpMotion = new();
     private readonly JumpDustEffect _jumpDust = new();
     private readonly DyingMonsterPresenter _dyingMonsters = new();
+    private readonly ActorAnimStateTracker _animStates = new();
     private float _slowTrailTime;
 
-    /// <summary>Advances transient ground jump particles once per render frame.</summary>
-    public void BeginFrame(float dt) => _jumpDust.Update(dt);
+    /// <summary>Advances transient ground jump particles and drops animation state of actors that left view, once per render frame.</summary>
+    public void BeginFrame(float dt, float animTime)
+    {
+        _jumpDust.Update(dt);
+        _animStates.Prune(animTime);
+    }
 
     /// <summary>Draws active takeoff and landing dust rings and puffs on the ground plane.</summary>
     public void DrawJumpDust(GeometryBatch batch) => _jumpDust.Draw(batch);
@@ -97,7 +103,9 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
         bool downed = previewDowned || world.LocalDeath is not null;
         bool moving = velocity.LengthSquared() > 9f;
-        string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(action, world.AttackSwingTimer, moving);
+        bool eating = !downed && world.LocalPlayerEatProgress >= 0f;
+        bool consuming = !downed && action.IsActive && action.Kind == ActionAnimationKind.ConsumeItem;
+        string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.AttackSwingTimer, moving);
         bool isNorm = downed || action.IsActive || world.AttackSwingTimer > 0f;
         RestMode restMode = downed || wade.IsWading ? RestMode.None : world.LocalPlayerRestMode;
         string? restClip = !isNorm && !moving ? ActorClipResolver.RestClip(restMode) : null;
@@ -108,6 +116,10 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         else if (restClip is not null)
         {
             clip = restClip;
+        }
+        else if (eating && !isNorm && !moving && (rig is null || rig.TryGetAnimation(ActorClipResolver.EatClip, out _)))
+        {
+            clip = ActorClipResolver.EatClip;
         }
         else if (!isNorm && jumpHeight > 1.5f)
         {
@@ -139,7 +151,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         // The body commits toward the target in every facing (docs/art/combat-animation.md §3.3).
         Vector2 lean = action.IsActive ? ActorClipResolver.AttackLean(in action) : Vector2.Zero;
 
-        bool suppressArmJump = downed || action.IsActive || world.AttackSwingTimer > 0f || restClip is not null;
+        bool suppressArmJump = downed || action.IsActive || world.AttackSwingTimer > 0f || restClip is not null || clip == ActorClipResolver.EatClip;
         JumpVisualState jumpPose = _jumpMotion.Sample(
             LocalActorTrackKey,
             jumpHeight,
@@ -149,6 +161,18 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             wade.IsWading,
             suppressArmJump,
             _jumpDust);
+
+        float runLean = 0f;
+        if (hasRig && rig is not null && !isNorm && clip == WalkClip)
+        {
+            // Stride-synced: the walk advances with distance moved, so slows, wading and sprint change the cadence.
+            LocomotionSample stride = _animStates.Locomote(LocalActorTrackKey, rig, velocity, animTime);
+            (clip, eval, runLean) = (stride.Clip, stride.Time, stride.RunLean);
+        }
+
+        RigPoseLayers secondary = hasRig && rig is not null
+            ? _animStates.StepSecondary(LocalActorTrackKey, rig, ForwardSpeed(velocity, facing), animTime)
+            : default;
 
         if (art is not null && hasRig && rig is not null)
         {
@@ -197,7 +221,14 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 loadout,
                 art,
                 overlayTime: animTime,
-                jumpPose: jumpPose);
+                jumpPose: jumpPose,
+                layers: _animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime) with
+                {
+                    RunLean = runLean,
+                    HurtWeight = downed ? 0f : HurtLayerWeight(world.LocalHitFlashTimer, 1f),
+                    CapeRadians = secondary.CapeRadians,
+                    TailRadians = secondary.TailRadians,
+                });
             if (!downed && restClip is null)
             {
                 WeaponTrailRenderer.Draw(batch, rig, equipped, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
@@ -211,6 +242,11 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         if (restClip is not null)
         {
             ActorFeedbackRenderer.DrawRestFeedback(batch, footPos, restMode, animTime);
+        }
+
+        if (eating || consuming)
+        {
+            ActorFeedbackRenderer.DrawEatFeedback(batch, footPos + jumpOffset, dir8, world.LocalPlayerEatProgress, animTime);
         }
 
         if (!suppressWade)
@@ -294,10 +330,11 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             CharacterPalette palette = CharacterPalette.Default;
             RigOverlay overlays = RigOverlay.None;
             VisualEquipmentLoadout remoteLoadout = default;
-            string clip = moving ? "walk" : "idle";
+            string clip = moving ? WalkClip : "idle";
             ActionState remoteAction = default;
             bool norm = false;
             float eval = animTime + (remote.NetworkId % 7 * 0.13f);
+            float trembleX = 0f;
 
             if (remote.Kind == EntityKind.Player && CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out rig, out palette))
             {
@@ -331,7 +368,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                         facing,
                         remote.EquippedWeaponId,
                         remote.ComboStep);
-                    clip = ActorClipResolver.ResolveRemotePlayerAttackClip(remote.ActiveActionKind, remote.ComboStep);
+                    clip = ActorClipResolver.ResolveRemotePlayerAttackClip(rig, remote.ActiveActionKind, remote.ComboStep);
                     norm = true;
                     eval = remoteAction.Progress;
                 }
@@ -384,12 +421,13 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     // Server-authoritative phase timeline (ADR-013): kind-specific clip, beats aligned to phase markers.
                     // ADR-036 D10: the telegraph takes the colour of the effect the monster can apply (green for poison).
                     AttackTelegraphRenderer.Draw(batch, footPos, remote.Attack, animTime, _monsterTints.Resolve(world, remote.ArchetypeId));
-                    clip = MonsterAttackAnimator.ResolveClip(rig, remote.ArchetypeId, remote.Attack.AttackKind);
+                    clip = MonsterAttackAnimator.ResolveClip(rig, remote.Attack.AttackKind);
                     AttackPhaseMarks marks = rig.TryGetAnimation(clip, out CompiledVectorAnimation? attackAnim)
                         ? attackAnim.PhaseMarks
                         : AttackPhaseMarks.Default;
                     eval = MonsterAttackAnimator.ToClipTime(remote.Attack.Phase, remote.Attack.PhaseProgress, in marks);
                     norm = true;
+                    trembleX = MonsterAttackAnimator.WindupTrembleOffset(rig.WindupTremble, remote.Attack, animTime);
                 }
                 else if (attacking)
                 {
@@ -397,6 +435,13 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     norm = true;
                     eval = 1f - Math.Clamp(remote.AttackAnimRemaining / MathF.Max(0.05f, remote.AttackAnimDuration), 0f, 1f);
                 }
+            }
+
+            float remoteRunLean = 0f;
+            if (rig is not null && !norm && clip == WalkClip)
+            {
+                LocomotionSample stride = _animStates.Locomote(remote.NetworkId, rig, remote.Velocity, animTime);
+                (clip, eval, remoteRunLean) = (stride.Clip, stride.Time, stride.RunLean);
             }
 
             float heightOverride = remote.Kind == EntityKind.Monster && rig is not null
@@ -419,22 +464,24 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 // Monster hurt recoil: knocked back along -facing and squashed; bosses take 40% amplitude.
                 Vector2 hurtOffset = Vector2.Zero;
                 Vector2? hurtSquash = null;
+                float hurtAmplitude = remote.Kind == EntityKind.Monster && remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
+                float hurtWeight = remoteDead ? 0f : HurtLayerWeight(remote.HitFlashRemaining, remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidSwingAmplitude : hurtAmplitude);
                 if (remote.Kind == EntityKind.Monster && !remote.Attack.IsActive && remote.HitFlashRemaining > 0f)
                 {
                     // HitFlashRemaining counts down from the 0.16 s hit window set on the defender (MultiplayerSession.Packets.cs);
                     // the 0.16–0.18 s recoil tail is under 0.02 world units, so it is cut rather than tracked on a second timer.
-                    float hitAge = 0.16f - remote.HitFlashRemaining;
-                    float hurtAmplitude = remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
+                    float hitAge = MonsterHurtPose.HitWindowSeconds - remote.HitFlashRemaining;
                     (float hurtDistance, Vector2 hurtScale) = MonsterHurtPose.Sample(hitAge, hurtAmplitude);
                     Vector2 pushAxis = facing.LengthSquared() > 1e-4f ? -Vector2.Normalize(facing) : new Vector2(0f, -1f);
                     hurtOffset = pushAxis * hurtDistance;
                     hurtSquash = hurtScale;
                 }
 
+                RigPoseLayers remoteSecondary = _animStates.StepSecondary(remote.NetworkId, rig, remoteDead ? 0f : ForwardSpeed(remote.Velocity, facing), animTime);
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
-                    footPos + jumpOffset + hurtOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero),
+                    footPos + jumpOffset + hurtOffset + new Vector2(trembleX, suppressWade ? 0f : wade.Sink) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero),
                     dir8,
                     clip,
                     eval,
@@ -451,7 +498,14 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     overlayTime: animTime + (remote.NetworkId % 11 * 0.37f),
                     jumpPose: jumpPose,
                     opacity: spawnOpacity,
-                    extraStretch: hurtSquash);
+                    extraStretch: hurtSquash,
+                    layers: _animStates.Update(remote.NetworkId, rig, clip, eval, norm, animTime) with
+                    {
+                        RunLean = remoteRunLean,
+                        HurtWeight = hurtWeight,
+                        CapeRadians = remoteSecondary.CapeRadians,
+                        TailRadians = remoteSecondary.TailRadians,
+                    });
                 if (remoteAction.IsActive)
                 {
                     WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
@@ -468,6 +522,14 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
 
         batch.FillCircle(remote.Position + jumpOffset, r, new ColorRgba(250, 204, 21, 255));
     }
+
+    // Speed along the screen-horizontal facing: the rigs draw side views mirrored, so the spring lag follows the facing
+    // side, and backing off (kiting) swings the cape the other way.
+    private static float ForwardSpeed(Vector2 velocity, Vector2 facing) => facing.X < 0f ? -velocity.X : velocity.X;
+
+    // Additive hurt layer weight from a hit flash timer that counts down from MonsterHurtPose.HitWindowSeconds.
+    private static float HurtLayerWeight(float hitFlashRemaining, float amplitude) =>
+        hitFlashRemaining > 0f ? MonsterHurtPose.Weight(MonsterHurtPose.HitWindowSeconds - hitFlashRemaining) * amplitude : 0f;
 
     public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos)
     {
@@ -526,8 +588,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
 
     public static string? RestClip(RestMode mode) => ActorClipResolver.RestClip(mode);
 
-    public static string ResolveCharacterClip(ActionState action, float attackSwingTimer, bool moving) =>
-        ActorClipResolver.ResolveCharacterClip(action, attackSwingTimer, moving);
+    public static string ResolveCharacterClip(CompiledVectorRig? rig, ActionState action, float attackSwingTimer, bool moving) =>
+        ActorClipResolver.ResolveCharacterClip(rig, action, attackSwingTimer, moving);
 
     public static float? ReleaseVfxProgress(ActionAnimationKind kind, byte comboStep, float progress) =>
         ActorClipResolver.ReleaseVfxProgress(kind, comboStep, progress);

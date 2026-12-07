@@ -4,8 +4,8 @@ using System;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
@@ -195,7 +195,7 @@ internal sealed class GameplayHotkeyRouter
             _state.BuildPalette.Toggle();
         }
 
-        if (input.ToggleSocialPressed && !_state.HasActiveModal)
+        if (!_state.IsSingleplayer && input.ToggleSocialPressed && !_state.HasActiveModal)
         {
             _state.Social.Toggle();
         }

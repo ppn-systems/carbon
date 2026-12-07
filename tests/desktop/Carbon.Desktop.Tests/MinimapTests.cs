@@ -8,12 +8,13 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Minimap;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -181,24 +182,114 @@ public sealed class MinimapTests
     }
 
     [Fact]
-    public void Prepare_BakedPixels_UseThePaletteAndRoads()
+    public void Prepare_BakedPixels_InlandTilesUseThePaletteWithCliffContoursAcrossChunkEdges()
     {
         ChunkWorld2D world = StreamedWorld(out (int X, int Y) centre);
         RecordingSink sink = new();
         new MinimapTerrainCache().Prepare(world, null, (centre.X, centre.Y, centre.X, centre.Y), sink, 1).Should().Be(1);
         world.TryGetChunk(centre.X, centre.Y, out Chunk2D? chunk).Should().BeTrue();
 
-        for (int ly = 1; ly < Chunk2D.Size; ly += 7)
+        int checkedTiles = 0;
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
-            for (int lx = 0; lx < Chunk2D.Size; lx += 5)
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
+                int wx = (centre.X * Chunk2D.Size) + lx;
+                int wy = (centre.Y * Chunk2D.Size) + ly;
+                if (!IsPlainTile(world, chunk!, wx, wy, lx, ly))
+                {
+                    continue;
+                }
+
                 MapTile tile = chunk!.GetTile(lx, ly);
-                byte west = lx > 0 ? chunk.GetTile(lx - 1, ly).HeightLevel : tile.HeightLevel;
-                ColorRgba expected = MinimapPalette.GetTileColor(in tile, chunk.GetTile(lx, ly - 1).HeightLevel, null, west);
-                int o = ((ly * Chunk2D.Size) + lx) * 4;
-                new ColorRgba(sink.Last[o], sink.Last[o + 1], sink.Last[o + 2], sink.Last[o + 3]).Should().Be(expected, $"tile ({lx},{ly})");
+                ColorRgba expected = MinimapPalette.GetTileColor(
+                    in tile, world.PeekTileAtWorld(wx, wy - 1).HeightLevel, null, world.PeekTileAtWorld(wx - 1, wy).HeightLevel);
+                Pixel(sink.Last, lx, ly).Should().Be(expected, $"tile ({lx},{ly})");
+                checkedTiles++;
             }
         }
+
+        checkedTiles.Should().BeGreaterThan(200, "most of a chunk is plain terrain");
+    }
+
+    [Fact]
+    public void BakeChunk_ShoreAndBuildings_AreDrawnOverTheTerrain()
+    {
+        ProceduralWorldGenerator generator = new(Seed);
+        ChunkWorld2D world = new(generator);
+        PointOfInterest village = FindVillage(generator);
+        world.UpdateAroundPosition(new Vector2(village.TileX * TileSize, village.TileY * TileSize), chunkRadius: 3, evictionRadius: 400);
+
+        // A 5 x 5 stone room (walls round a floor) inside the village's chunk (so no tile sits on a chunk edge).
+        int roomX = (Chunk2D.ToChunkCoord(village.TileX) * Chunk2D.Size) + 12;
+        int roomY = (Chunk2D.ToChunkCoord(village.TileY) * Chunk2D.Size) + 12;
+        for (int dy = 0; dy < 5; dy++)
+        {
+            for (int dx = 0; dx < 5; dx++)
+            {
+                bool edge = dx is 0 or 4 || dy is 0 or 4;
+                world.Buildings.ForcePlaceStructure(roomX + dx, roomY + dy, edge ? StructureType.StoneWall : StructureType.StoneFloor);
+            }
+        }
+
+        byte[] pixels = new byte[Chunk2D.Size * Chunk2D.Size * 4];
+        int shore = 0;
+        int buildings = 0;
+        for (int cy = Chunk2D.ToChunkCoord(village.TileY) - 2; cy <= Chunk2D.ToChunkCoord(village.TileY) + 2; cy++)
+        {
+            for (int cx = Chunk2D.ToChunkCoord(village.TileX) - 2; cx <= Chunk2D.ToChunkCoord(village.TileX) + 2; cx++)
+            {
+                world.TryGetChunk(cx, cy, out Chunk2D? chunk).Should().BeTrue();
+                MinimapPalette.BakeChunk(chunk!, world, null, pixels);
+                for (int ly = 1; ly < Chunk2D.Size - 1; ly++)
+                {
+                    for (int lx = 1; lx < Chunk2D.Size - 1; lx++)
+                    {
+                        int wx = (cx * Chunk2D.Size) + lx;
+                        int wy = (cy * Chunk2D.Size) + ly;
+                        ColorRgba pixel = Pixel(pixels, lx, ly);
+                        if (world.Buildings.TryGetStructure(wx, wy, out StructureTile structure) && structure.IsOccupied && !structure.IsDestroyed)
+                        {
+                            pixel.Should().BeOneOf([MinimapPalette.Roof, MinimapPalette.Wall, MinimapPalette.Paving], $"building tile ({wx},{wy})");
+
+                            buildings++;
+                            continue;
+                        }
+
+                        MapTile tile = chunk!.GetTile(lx, ly);
+                        if (!IsWater(tile) && (IsWater(chunk.GetTile(lx + 1, ly)) || IsWater(chunk.GetTile(lx - 1, ly)) ||
+                            IsWater(chunk.GetTile(lx, ly + 1)) || IsWater(chunk.GetTile(lx, ly - 1))))
+                        {
+                            ColorRgba plain = MinimapPalette.GetTileColor(in tile, chunk.GetTile(lx, ly - 1).HeightLevel, null, chunk.GetTile(lx - 1, ly).HeightLevel);
+                            (pixel.R + pixel.G + pixel.B).Should().BeLessThan(plain.R + plain.G + plain.B, $"shore tile ({wx},{wy}) is shaded");
+                            shore++;
+                        }
+                    }
+                }
+            }
+        }
+
+        buildings.Should().Be(25, "every tile of the room is drawn as a building");
+        shore.Should().BeGreaterThan(0, "a river village has a shoreline nearby");
+    }
+
+    [Fact]
+    public void Collect_VillageJustOffTheMap_IsPinnedToTheRimInItsDirection()
+    {
+        ProceduralWorldGenerator generator = new(Seed);
+        ChunkWorld2D world = new(generator);
+        PointOfInterest village = FindVillage(generator);
+        Vector2 player = new((village.TileX + 60.5f) * TileSize, (village.TileY + 0.5f) * TileSize);
+        world.UpdateAroundPosition(player, chunkRadius: 4, evictionRadius: 400);
+        MinimapView view = MinimapView.Create(player, TileSize, MinimapView.DefaultZoomLevel, s_map);
+        MinimapIcon[] icons = new MinimapIcon[64];
+
+        int count = MinimapIconCollector.Collect(world, [], s_npcs, 0, in view, TileSize, icons);
+
+        MinimapIcon hint = icons[..count].Should().ContainSingle(i => i.Kind == MinimapIconKind.Village && i.IsRimHint).Subject;
+        Vector2 centre = new(s_map.X + (s_map.Width * 0.5f), s_map.Y + (s_map.Height * 0.5f));
+        hint.Position.X.Should().BeLessThan(centre.X, "the village lies west of the player");
+        (hint.Position - centre).Length().Should().BeApproximately((s_map.Width * 0.5f) - MinimapIconCollector.RimHintInset, 0.5f);
     }
 
     [Fact]
@@ -276,6 +367,36 @@ public sealed class MinimapTests
 
     private static RemoteEntityView Actor(ulong id, EntityKind kind, Vector2 position, ushort archetype = 0) =>
         new(id, kind, string.Empty, position, Vector2.Zero, 8f, 10f, 10f, ArchetypeId: archetype);
+
+    private static bool IsWater(in MapTile tile) => tile.Biome is BiomeType.ShallowWater or BiomeType.DeepOcean;
+
+    private static ColorRgba Pixel(byte[] pixels, int lx, int ly)
+    {
+        int o = ((ly * Chunk2D.Size) + lx) * 4;
+        return new ColorRgba(pixels[o], pixels[o + 1], pixels[o + 2], pixels[o + 3]);
+    }
+
+    // Plain: no water edge, no tree canopy and no building on or around the tile.
+    private static bool IsPlainTile(ChunkWorld2D world, Chunk2D chunk, int wx, int wy, int lx, int ly)
+    {
+        bool water = IsWater(world.PeekTileAtWorld(wx, wy));
+        if (IsWater(world.PeekTileAtWorld(wx + 1, wy)) != water || IsWater(world.PeekTileAtWorld(wx - 1, wy)) != water ||
+            IsWater(world.PeekTileAtWorld(wx, wy + 1)) != water || IsWater(world.PeekTileAtWorld(wx, wy - 1)) != water ||
+            world.Buildings.TryGetStructure(wx, wy, out _))
+        {
+            return false;
+        }
+
+        foreach (Carbon.Maps.Props.MapProp prop in chunk.Props)
+        {
+            if (prop.LocalTileX == lx && prop.LocalTileY == ly && Carbon.Maps.Props.MapProp.IsTree(prop.Type))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private static ChunkWorld2D StreamedWorld(out (int X, int Y) centreChunk, int radius = 2)
     {

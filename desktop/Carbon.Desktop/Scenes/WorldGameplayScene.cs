@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
 using Silk.NET.OpenGL;
@@ -12,30 +13,31 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Capture;
+using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Audio;
-using Carbon.Desktop.Gameplay.Enchanting;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Smelting;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Rendering.Audio;
+using Carbon.Desktop.Audio;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Character;
-using Carbon.Desktop.Rendering.Hud.Chat;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
@@ -57,12 +59,11 @@ public sealed class WorldGameplayScene : GameScene
     private readonly IWorldSession _session;
     private readonly AutoAttackDriver _autoAttack = new();
     private readonly DesktopOptions _options;
-    private readonly ScreenshotAids _screenshotAids;
     private readonly Camera2D _camera;
     private readonly WorldSceneTelemetry _telemetry = new();
 
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunksScratch = new(16);
-    private readonly List<string> _notificationsScratch = new(16);
+    private readonly List<HudNotice> _notificationsScratch = new(16);
 
     private CameraRig2D? _cameraRig;
     private WorldSceneRenderer? _worldRenderer;
@@ -72,7 +73,7 @@ public sealed class WorldGameplayScene : GameScene
     private FurnaceInteraction? _furnace;
     private PlayerTradeInteraction? _playerTrade;
     private RepairInteraction? _repair;
-    private EnchantCaptureDriver? _enchantCapture;
+    private IWorldSceneCapture? _worldCapture;
     private GameplayHotkeyRouter? _hotkeys;
     private WorldInteractionInput? _worldInput;
     private WorldModalInputRouter? _modalRouter;
@@ -81,13 +82,12 @@ public sealed class WorldGameplayScene : GameScene
     private Vector2 _mouseScreenPosition;
     private Vector2 _mouseWorldPosition;
     private int _frameCount;
-    private readonly AutoCapture _capture;
-    private readonly CaptureSubject _captureSubject;
     private readonly InventoryInputController _inventoryInput;
     private readonly InteractionController _interaction;
     private readonly Func<Vector2, Vector2> _worldToScreen;
     private Carbon.Graphics.Windowing.Abstractions.IInputState? _boundTextInput;
     private bool _forgePreviewStarted;
+    private bool _signedOutMenuOpened;
     private float _chatBackspaceHeld;
 
     /// <summary>
@@ -103,9 +103,6 @@ public sealed class WorldGameplayScene : GameScene
         Camera2D camera = flow.Camera;
         _session = session;
         _options = options;
-        _screenshotAids = new ScreenshotAids(_options);
-        _capture = new AutoCapture(options);
-        _captureSubject = new CaptureSubject(options.CaptureSubject);
         _inventoryInput = new InventoryInputController(_session);
         _interaction = new InteractionController(_session);
         _camera = camera;
@@ -127,8 +124,10 @@ public sealed class WorldGameplayScene : GameScene
         _cameraRig = new CameraRig2D(_camera, _options.MacroView);
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
         _worldRenderer = new WorldSceneRenderer(context.Device, _options);
-        _hudState = new HudUiState();
+        _hudState = new HudUiState { IsSingleplayer = _flow.IsSingleplayer };
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
+        // Screenshot runs stay deterministic: no first-session hints unless CARBON_UI_PREVIEW=onboarding:N asks for one.
+        _hudRenderer.Onboarding.IsSuppressed = _options.AutoExit;
         if (_flow.Audio is not null)
         {
             _sound = new WorldSoundDirector(_flow.Audio);
@@ -144,7 +143,7 @@ public sealed class WorldGameplayScene : GameScene
         {
             _playerTrade.SfxCue += _sound.OnPlayerTradeCue;
         }
-        _enchantCapture = new EnchantCaptureDriver(_session, _hudRenderer, _options);
+        _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow);
@@ -223,10 +222,17 @@ public sealed class WorldGameplayScene : GameScene
         }
 
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        DesktopInputFrame input = _screenshotAids.PinMouse(DesktopInputController.Poll(context.Input, _hudRenderer.Settings.SkillKeybinds));
-        _mouseScreenPosition = _screenshotAids.Apply(_hudRenderer, _session, context.WindowWidth, context.WindowHeight, _worldRenderer.FeedbackTracker) ?? input.MouseScreenPosition;
-        _enchantCapture?.Update(_frameCount);
-        _mouseScreenPosition = _enchantCapture?.TooltipMouse(_frameCount, context.WindowWidth, context.WindowHeight) ?? _mouseScreenPosition;
+        DesktopInputFrame input = DesktopInputController.Poll(context.Input, _hudRenderer.Settings.SkillKeybinds);
+        if (_worldCapture is not null)
+        {
+            input = _worldCapture.PinInput(in input);
+            _worldCapture.BeforeUpdate(_frameCount);
+            _mouseScreenPosition = _worldCapture.ApplyFrameAids(context.WindowWidth, context.WindowHeight, _worldRenderer.FeedbackTracker, _frameCount) ?? input.MouseScreenPosition;
+        }
+        else
+        {
+            _mouseScreenPosition = input.MouseScreenPosition;
+        }
         _mouseWorldPosition = _camera.ScreenToWorld(in _mouseScreenPosition);
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;
 
@@ -245,7 +251,11 @@ public sealed class WorldGameplayScene : GameScene
         _hotkeys!.RouteEscape(in input);
         _trade?.Sync(_frameCount);
         _furnace?.Sync(_frameCount);
-        _playerTrade?.Sync(_frameCount);
+        if (!_hudState.IsSingleplayer)
+        {
+            _playerTrade?.Sync(_frameCount);
+        }
+
         _repair?.Update((float)dt, _frameCount);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
@@ -317,7 +327,7 @@ public sealed class WorldGameplayScene : GameScene
         {
             _furnace?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
         }
-        else if (_hudState.PlayerTrade is not null)
+        else if (!_hudState.IsSingleplayer && _hudState.PlayerTrade is not null)
         {
             _playerTrade?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
         }
@@ -325,7 +335,7 @@ public sealed class WorldGameplayScene : GameScene
         {
             _modalRouter.HandleWorldMapModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
-        else if (!_hudState.Chat.IsTyping && !chatUsedClick && _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true)
+        else if (!_hudState.Chat.IsTyping && !chatUsedClick && (_hudState.IsSingleplayer || _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true))
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
         }
@@ -340,7 +350,7 @@ public sealed class WorldGameplayScene : GameScene
 
         if (!_hudState.IsCapturingText && input.ScreenshotPressed)
         {
-            AutoCapture.Capture(context.Window, _options.ScreenshotPath);
+            CaptureManualScreenshot(context.Window, _options.ScreenshotPath);
         }
 
         if (!_hudState.IsCapturingText && input.ZoomMultiplier.HasValue)
@@ -356,7 +366,10 @@ public sealed class WorldGameplayScene : GameScene
         Vector2 move = _hudState.IsCapturingText
             ? Vector2.Zero
             : (_options.AutoWalk is (float awx, float awy) ? new Vector2(awx, awy) : input.MoveDirection);
-        move = _captureSubject.Steer(move, _session.RemoteEntities, _session.LocalPlayerInterpolatedPosition);
+        if (_worldCapture is not null)
+        {
+            move = _worldCapture.SteerMovement(move, _session.RemoteEntities, _session.LocalPlayerInterpolatedPosition);
+        }
         bool sprint = !_hudState.IsCapturingText && input.Sprint;
         bool jump = !_hudState.IsCapturingText &&
             (input.JumpPressed || string.Equals(_options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase));
@@ -418,6 +431,13 @@ public sealed class WorldGameplayScene : GameScene
         _hudState.InteractPrompt = _session.LocalDeath is null ? _interaction.BuildPrompt(_worldToScreen) : null;
         Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition);
         _hudRenderer.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, _mouseScreenPosition, _worldRenderer.FeedbackTracker, _mouseWorldPosition);
+        if (_hudRenderer.LinkState == SessionLinkState.SignedOut && !_signedOutMenuOpened)
+        {
+            // The server refused the reconnect sign-in: the session cannot recover, so offer Back to Title Screen at once.
+            _signedOutMenuOpened = true;
+            _hudRenderer.OpenSettings(SettingsPage.Menu);
+        }
+
         _hudRenderer.Render(
             _session,
             spriteBatch,
@@ -434,17 +454,20 @@ public sealed class WorldGameplayScene : GameScene
         base.Render(context, spriteBatch, dt);
 
         _frameCount++;
-        if (_frameCount == 15 && _options.CaptureModal.Length > 0)
+        if (_worldCapture is not null)
         {
-            CaptureModalOpener.Open(_hudRenderer, _session, _options.CaptureModal);
+            bool interactionsWaiting =
+                _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
+                _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true;
+            _worldCapture.AfterFrame(
+                context,
+                _frameCount,
+                interactionsWaiting,
+                _session.RemoteEntities,
+                _session.LocalWater,
+                _worldToScreen,
+                _session.LocalDeath is not null);
         }
-
-        _capture.AfterFrame(
-            context,
-            _frameCount,
-            _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
-            _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true || _enchantCapture?.IsCaptureWaiting(_frameCount) == true ||
-            _captureSubject.IsCaptureWaiting(_frameCount, _session.RemoteEntities, _session.LocalWater, _worldToScreen, context.WindowWidth, context.WindowHeight, _session.LocalDeath is not null));
 
         GLEnum glError = context.Device.Gl.GetError();
         if (glError != GLEnum.NoError)
@@ -477,7 +500,7 @@ public sealed class WorldGameplayScene : GameScene
 
         if (!_session.IsNearForgeStation())
         {
-            _hudRenderer.PushNotification(GameText.Get("forge.need_station"));
+            _hudRenderer.PushNotification(GameText.Get("forge.need_station"), NoticeTone.Warning);
             return false;
         }
 
@@ -548,7 +571,7 @@ public sealed class WorldGameplayScene : GameScene
         _session.DrainHudNotifications(_notificationsScratch);
         for (int i = 0; i < _notificationsScratch.Count; i++)
         {
-            _hudRenderer!.PushNotification(_notificationsScratch[i]);
+            _hudRenderer!.PushNotification(_notificationsScratch[i].Text, _notificationsScratch[i].Tone);
             _sound?.OnNotification();
         }
     }
@@ -629,15 +652,19 @@ public sealed class WorldGameplayScene : GameScene
     {
         ChatPanelState chat = _hudState.Chat;
         _hudRenderer!.UpdateChat(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight);
-        _hudRenderer.UpdateSocial(_session.Social, _session.ActiveCharacterName, dt, input.MouseScreenPosition, windowWidth, windowHeight);
+        if (!_hudState.IsSingleplayer)
+        {
+            _hudRenderer.UpdateSocial(_session.Social, _session.ActiveCharacterName, dt, input.MouseScreenPosition, windowWidth, windowHeight);
+        }
+
         bool usedClick = input.LeftClickPressed &&
-            (_hudRenderer.Input.HandleSocialClick(_session.Social, input.MouseScreenPosition, windowWidth, windowHeight) ||
-             _hudRenderer.Input.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _session.Social, _session.PlayerTrade));
+            ((!_hudState.IsSingleplayer && _hudRenderer.Input.HandleSocialClick(_session.Social, input.MouseScreenPosition, windowWidth, windowHeight)) ||
+             _hudRenderer.Input.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer ? null : _session.PlayerTrade));
         if (chat.IsTyping)
         {
             if (input.ConfirmPressed)
             {
-                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _session.Social);
+                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _hudState.IsSingleplayer ? null : _session.Social);
             }
             else if (input.BackspacePressed)
             {
@@ -660,5 +687,18 @@ public sealed class WorldGameplayScene : GameScene
         }
 
         return usedClick;
+    }
+
+    private static void CaptureManualScreenshot(IGameWindow window, string filePath)
+    {
+        try
+        {
+            ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, filePath);
+            Console.WriteLine($"[Screenshot] Saved capture to: {filePath}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            Console.WriteLine($"[Screenshot Error] {ex.Message}");
+        }
     }
 }

@@ -90,10 +90,7 @@ internal static partial class LocalizationStore
             {
                 string code = item.GetProperty("code").GetString()!;
                 keys.Add($"item.{code}.name");
-                if (item.TryGetProperty("actionHint", out JsonElement hint) && hint.GetString() is { Length: > 0 })
-                {
-                    keys.Add($"item.{code}.hint");
-                }
+                keys.Add($"item.{code}.hint");
             }
         }
 
@@ -145,6 +142,15 @@ internal static partial class LocalizationStore
                         keys.Add(choice.GetProperty("nameKey").GetString()!);
                     }
                 }
+            }
+        }
+
+        // resources/ui/onboarding.json names the text of every first-session hint.
+        using (JsonDocument onboarding = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryLayout.Root, "resources", "ui", "onboarding.json"))))
+        {
+            foreach (JsonElement hint in onboarding.RootElement.GetProperty("hints").EnumerateArray())
+            {
+                keys.Add(hint.GetProperty("text").GetString()!);
             }
         }
 

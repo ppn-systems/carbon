@@ -11,10 +11,10 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Rendering.Fonts;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Crafting;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
@@ -36,6 +36,7 @@ using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
+using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Tests;
 
@@ -139,17 +140,17 @@ public sealed class UiScaleTests : IDisposable
         start.Enter(_context);
         start.Update(_context, 0.016);
         start.UiScale.Should().Be(1.5f);
-        RectangleF register = start.ButtonBounds(StartMenuAction.Register);
-        Vector2 registerCentre = new(register.X + (register.Width * 0.5f), register.Y + (register.Height * 0.5f));
+        RectangleF multiplayer = start.ButtonBounds(StartMenuAction.Multiplayer);
+        Vector2 multiplayerCentre = new(multiplayer.X + (multiplayer.Width * 0.5f), multiplayer.Y + (multiplayer.Height * 0.5f));
 
-        // Where the Register button would be without the scale lies over nothing (or another control) on screen.
-        this.Click(registerCentre);
+        // Where the Multiplayer button would be without the scale lies over nothing (or another control) on screen.
+        this.Click(multiplayerCentre);
         start.Update(_context, 0.016);
-        _changes.Should().NotContain(scene => scene is RegisterScene, "window pixels are not canvas units");
+        _changes.Should().NotContain(scene => scene is ServerSelectScene, "window pixels are not canvas units");
 
-        this.Click(registerCentre * 1.5f);
+        this.Click(multiplayerCentre * 1.5f);
         start.Update(_context, 0.016);
-        _changes.Should().ContainSingle(scene => scene is RegisterScene, "the click lands on Register as drawn at 1.5x");
+        _changes.Should().ContainSingle(scene => scene is ServerSelectScene, "the click lands on Multiplayer as drawn at 1.5x");
     }
 
     [Fact]
@@ -171,7 +172,7 @@ public sealed class UiScaleTests : IDisposable
     public static TheoryData<string, int, int, float> Screens()
     {
         TheoryData<string, int, int, float> data = [];
-        foreach (string screen in new[] { "start", "login", "register", "server", "characters" })
+        foreach (string screen in new[] { "start", "singleplayer", "language", "options", "login", "register", "server", "characters" })
         {
             data.Add(screen, 1280, 720, 1f);
             data.Add(screen, 1920, 1080, 1.5f);
@@ -190,6 +191,9 @@ public sealed class UiScaleTests : IDisposable
         {
             "characters" => this.Settle(new CharacterSelectScene(flow), s => (s.UiScale, s.PanelBounds)),
             "start" => this.Settle(new StartScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "singleplayer" => this.Settle(new SingleplayerWorldScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "language" => this.Settle(new LanguageScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "options" => this.Settle(new MenuSettingsScene(flow), s => (s.UiScale, s.PanelBounds)),
             "login" => this.Settle(new LoginScene(flow), s => (s.UiScale, s.PanelBounds)),
             "register" => this.Settle(new RegisterScene(flow), s => (s.UiScale, s.PanelBounds)),
             _ => this.Settle(new ServerSelectScene(flow), s => (s.UiScale, s.PanelBounds)),
@@ -397,6 +401,13 @@ public sealed class UiScaleTests : IDisposable
         modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuControlsRectForTesting(1280, 720)), settings, 1280, 720)
             .Should().Be(SettingsModalAction.SettingChanged);
         modal.HandleEscape().Should().BeTrue("Esc returns from Controls back to Game Menu");
+        string beforeLang = GameText.Current.Language;
+        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuLanguageRectForTesting(1280, 720)), settings, 1280, 720)
+            .Should().Be(SettingsModalAction.SettingChanged);
+        GameText.Current.Language.Should().NotBe(beforeLang);
+        _ = GameText.Current.SetLanguage(beforeLang);
+        settings.Language = beforeLang;
+        settings.Save();
         modal.HandleEscape().Should().BeFalse("second Esc closes Game Menu");
     }
 
@@ -452,7 +463,7 @@ public sealed class UiScaleTests : IDisposable
     }
 
     private MenuFlow Flow(Func<float?>? readChoice = null) =>
-        new(_session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777), new SilentProbe(), readChoice);
+        this.Own(new MenuFlow(_session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777), new SilentProbe(), readChoice));
 
     private (float Scale, RectangleF Panel) Settle<TScene>(TScene scene, Func<TScene, (float, RectangleF)> read)
         where TScene : GameScene

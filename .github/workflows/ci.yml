@@ -3,50 +3,1002 @@ name: CI
 on:
   push:
     branches: [master]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".github/ISSUE_TEMPLATE/**"
+      - "LICENSE"
+      - ".gitignore"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".github/ISSUE_TEMPLATE/**"
+      - "LICENSE"
+      - ".gitignore"
+  workflow_dispatch:
+
+# Never cancel master push runs — every commit merged to master finishes verification.
+# Cancel stale PR runs as soon as a newer commit lands on the PR.
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'pr' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
 
 jobs:
-  build-test:
+  # Change detection + shard planning + master tree-dedup gate.
+  # Always fails open: any ambiguous path or diff error runs the full suite.
+  changes:
+    name: Plan CI scope
     runs-on: ubuntu-latest
-    env:
-      DOTNET_CLI_TELEMETRY_OPTOUT: 1
-      DOTNET_NOLOGO: 1
+    timeout-minutes: 5
+    outputs:
+      contracts: ${{ steps.scope.outputs.contracts }}
+      engine: ${{ steps.scope.outputs.engine }}
+      graphics: ${{ steps.scope.outputs.graphics }}
+      server: ${{ steps.scope.outputs.server }}
+      desktop: ${{ steps.scope.outputs.desktop }}
+      benchmarks: ${{ steps.scope.outputs.benchmarks }}
+      architecture: ${{ steps.scope.outputs.architecture }}
+      any_code: ${{ steps.scope.outputs.any_code }}
+      lint_workflows: ${{ steps.scope.outputs.lint_workflows }}
+      engine_shards: ${{ steps.shards.outputs.engine_shards }}
+      host_shards: ${{ steps.shards.outputs.host_shards }}
+      dedup_hit: ${{ steps.dedup.outputs.dedup_hit }}
+      dedup_run_id: ${{ steps.dedup.outputs.dedup_run_id }}
+      dedup_run_url: ${{ steps.dedup.outputs.dedup_run_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+
+      # Tree-dedup gate (master pushes only): if an earlier PR/push CI run already passed on the
+      # exact same git tree SHA, skip rebuilding and retesting identical code. Fails open on error.
+      - name: Tree-dedup gate
+        id: dedup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          dedup_hit=false
+          dedup_run_id=""
+          dedup_run_url=""
+
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/master" ]; then
+            tree=$(git rev-parse 'HEAD^{tree}' 2>/dev/null || true)
+            if [ -n "$tree" ]; then
+              candidates=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?status=success&per_page=100" \
+                --jq '.workflow_runs[] | select(.event == "push" or .event == "pull_request") | "\(.head_sha) \(.id) \(.html_url)"' \
+                2>/dev/null | head -60 || true)
+              while read -r sha rid rurl; do
+                [ -n "$sha" ] || continue
+                ctree=$(gh api "repos/${GITHUB_REPOSITORY}/git/commits/${sha}" --jq .tree.sha 2>/dev/null || true)
+                if [ -n "$ctree" ] && [ "$ctree" = "$tree" ]; then
+                  dedup_hit=true
+                  dedup_run_id="$rid"
+                  dedup_run_url="$rurl"
+                  echo "Tree $tree already verified by successful run $rid ($rurl) on commit $sha."
+                  break
+                fi
+              done <<< "$candidates"
+            fi
+          fi
+
+          {
+            echo "dedup_hit=$dedup_hit"
+            echo "dedup_run_id=$dedup_run_id"
+            echo "dedup_run_url=$dedup_run_url"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Detect changed tiers with dependency propagation
+        id: scope
+        env:
+          DEDUP_HIT: ${{ steps.dedup.outputs.dedup_hit }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+
+          contracts=false
+          engine=false
+          graphics=false
+          server=false
+          desktop=false
+          benchmarks=false
+          architecture=false
+          lint_workflows=false
+
+          if [ "$DEDUP_HIT" = "true" ]; then
+            echo "Tree-dedup matched — skipping all build and test jobs."
+          elif [ "${{ github.event_name }}" != "pull_request" ]; then
+            contracts=true
+            engine=true
+            graphics=true
+            server=true
+            desktop=true
+            benchmarks=true
+            architecture=true
+            lint_workflows=true
+          else
+            changed_file="$RUNNER_TEMP/changed_files.txt"
+            if [ -n "$BASE_SHA" ] && git diff --name-only "$BASE_SHA" HEAD > "$changed_file" 2>/dev/null; then
+              if [ ! -s "$changed_file" ]; then
+                echo "Empty PR diff — failing open to full CI."
+                contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true; lint_workflows=true
+              else
+                echo "Changed files:"
+                cat "$changed_file"
+
+                run_all=false
+                while IFS= read -r path; do
+                  [ -n "$path" ] || continue
+                  case "$path" in
+                    docs/*|*.md|.github/ISSUE_TEMPLATE/*|LICENSE|.gitignore|.gitattributes)
+                      ;;
+                    Directory.Packages.props|Directory.Build.props|global.json|NuGet.config|*.slnx|*.csproj|.github/workflows/ci.yml)
+                      run_all=true
+                      lint_workflows=true
+                      ;;
+                    .github/*)
+                      lint_workflows=true
+                      ;;
+                    contracts/*)
+                      contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true
+                      ;;
+                    engine/*)
+                      engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true
+                      ;;
+                    graphics/*)
+                      graphics=true; desktop=true; architecture=true
+                      ;;
+                    server/*|library/*)
+                      # Desktop tests reference Carbon.Host.
+                      server=true; desktop=true; architecture=true
+                      ;;
+                    desktop/*|tools/screenshots/*)
+                      desktop=true; architecture=true
+                      ;;
+                    resources/*)
+                      engine=true; server=true; desktop=true; architecture=true
+                      ;;
+                    tools/balance-sim/*|tools/worldgen-preview/*)
+                      engine=true; architecture=true
+                      ;;
+                    tools/benchmarks/*)
+                      benchmarks=true; architecture=true
+                      ;;
+                    tools/ci/*)
+                      architecture=true
+                      ;;
+                    tests/contracts/*)
+                      contracts=true; architecture=true
+                      ;;
+                    tests/engine/*|tests/tools/*)
+                      engine=true; architecture=true
+                      ;;
+                    tests/graphics/*)
+                      graphics=true; architecture=true
+                      ;;
+                    tests/server/*)
+                      server=true; architecture=true
+                      ;;
+                    tests/desktop/*)
+                      desktop=true; architecture=true
+                      ;;
+                    tests/architecture/*)
+                      architecture=true
+                      ;;
+                    *)
+                      echo "Unclassified path '$path' — failing open to full CI."
+                      run_all=true
+                      ;;
+                  esac
+                done < "$changed_file"
+
+                if [ "$run_all" = "true" ]; then
+                  contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true
+                fi
+              fi
+            else
+              echo "Could not compute PR diff against '$BASE_SHA' — failing open to full CI."
+              contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true; lint_workflows=true
+            fi
+          fi
+
+          any_code=false
+          if [ "$contracts" = "true" ] || [ "$engine" = "true" ] || [ "$graphics" = "true" ] || \
+             [ "$server" = "true" ] || [ "$desktop" = "true" ] || [ "$benchmarks" = "true" ] || \
+             [ "$architecture" = "true" ]; then
+            any_code=true
+          fi
+
+          {
+            echo "contracts=$contracts"
+            echo "engine=$engine"
+            echo "graphics=$graphics"
+            echo "server=$server"
+            echo "desktop=$desktop"
+            echo "benchmarks=$benchmarks"
+            echo "architecture=$architecture"
+            echo "any_code=$any_code"
+            echo "lint_workflows=$lint_workflows"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Scope => contracts=$contracts engine=$engine graphics=$graphics server=$server desktop=$desktop benchmarks=$benchmarks architecture=$architecture any_code=$any_code lint_workflows=$lint_workflows"
+
+      # Single source of truth for test-engine and test-host shard matrices and their coverage guards.
+      # Every shard uses pure OR (|) or pure AND (&) with complementary coverage so zero tests can fall through.
+      - name: Emit shard matrices
+        id: shards
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+
+          maps_a_m = "|".join(f"FullyQualifiedName~Carbon.Maps.Tests.{c}" for c in "ABCDEFGHIJKLM")
+          maps_n_t = "|".join(f"FullyQualifiedName~Carbon.Maps.Tests.{c}" for c in "NOPQRST")
+          maps_rest = "FullyQualifiedName~Carbon.Maps.Tests.&" + "&".join(
+              f"FullyQualifiedName!~Carbon.Maps.Tests.{c}" for c in "ABCDEFGHIJKLMNOPQRST"
+          )
+
+          engine_shards = [
+              {"name": "maps-a-m", "filter": maps_a_m},
+              {"name": "maps-n-t", "filter": maps_n_t},
+              {"name": "maps-rest", "filter": maps_rest},
+              {"name": "economy", "filter": "FullyQualifiedName~Carbon.Economy.Tests."},
+              {"name": "core", "filter": "FullyQualifiedName!~Carbon.Maps.Tests.&FullyQualifiedName!~Carbon.Economy.Tests."},
+          ]
+
+          host_shards = [
+              {"name": "a-c", "filter": "|".join(f"FullyQualifiedName~Carbon.Host.Tests.{c}" for c in "ABC")},
+              {"name": "d-o", "filter": "|".join(f"FullyQualifiedName~Carbon.Host.Tests.{c}" for c in "DEFGHIJKLMNO")},
+              {"name": "p-r", "filter": "|".join(f"FullyQualifiedName~Carbon.Host.Tests.{c}" for c in "PQR")},
+              {"name": "rest", "filter": "&".join(f"FullyQualifiedName!~Carbon.Host.Tests.{c}" for c in "ABCDEFGHIJKLMNOPQR")},
+          ]
+
+          print("engine_shards=" + json.dumps(engine_shards, separators=(",", ":")))
+          print("host_shards=" + json.dumps(host_shards, separators=(",", ":")))
+          PY
+
+  lint-workflows:
+    name: Lint workflow YAML
+    needs: [changes]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.lint_workflows == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate workflow YAML files
+        run: |
+          set -euo pipefail
+          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet pyyaml
+          shopt -s nullglob
+          for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+            echo "Checking $f"
+            python3 -c "import sys, yaml; yaml.safe_load(open(sys.argv[1], encoding='utf-8'))" "$f"
+          done
+
+  # Compile once into shared artifacts/bin + artifacts/obj so every downstream test job runs with --no-build.
+  # NOTE: CiCoverageTests requires a single-line `run: dotnet build <layer>.slnx ...` per layer solution.
+  build-all:
+    name: Build once
+    needs: [changes]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.any_code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      - uses: actions/cache/restore@v4
+        id: nuget-cache
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+
+      - name: Restore contracts
+        if: needs.changes.outputs.contracts == 'true'
+        run: dotnet restore contracts/Carbon.Contracts.slnx
       - name: Build contracts
-        run: dotnet build contracts/Carbon.Contracts.slnx -c Release
+        if: needs.changes.outputs.contracts == 'true'
+        run: dotnet build contracts/Carbon.Contracts.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+
+      - name: Restore engine
+        if: needs.changes.outputs.engine == 'true'
+        run: dotnet restore engine/Carbon.Engine.slnx
       - name: Build engine
-        run: dotnet build engine/Carbon.Engine.slnx -c Release
+        if: needs.changes.outputs.engine == 'true'
+        run: dotnet build engine/Carbon.Engine.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+
+      - name: Restore graphics
+        if: needs.changes.outputs.graphics == 'true'
+        run: dotnet restore graphics/Carbon.Graphics.slnx
       - name: Build graphics
-        run: dotnet build graphics/Carbon.Graphics.slnx -c Release
+        if: needs.changes.outputs.graphics == 'true'
+        run: dotnet build graphics/Carbon.Graphics.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+
+      - name: Restore server
+        if: needs.changes.outputs.server == 'true'
+        run: dotnet restore server/Carbon.Host.slnx
       - name: Build server
-        run: dotnet build server/Carbon.Host.slnx -c Release
+        if: needs.changes.outputs.server == 'true'
+        run: dotnet build server/Carbon.Host.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+
+      - name: Restore server configuration
+        if: needs.changes.outputs.server == 'true'
+        run: dotnet restore server/Carbon.Server.slnx
       - name: Build server configuration
-        run: dotnet build server/Carbon.Server.slnx -c Release
+        if: needs.changes.outputs.server == 'true'
+        run: dotnet build server/Carbon.Server.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+
+      - name: Restore desktop
+        if: needs.changes.outputs.desktop == 'true'
+        run: dotnet restore desktop/Carbon.Desktop.slnx
       - name: Build desktop
-        run: dotnet build desktop/Carbon.Desktop.slnx -c Release
+        if: needs.changes.outputs.desktop == 'true'
+        run: dotnet build desktop/Carbon.Desktop.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+
+      - name: Restore benchmarks
+        if: needs.changes.outputs.benchmarks == 'true'
+        run: dotnet restore tools/benchmarks/Carbon.Benchmarks.slnx
       - name: Build benchmarks (not run in CI)
-        run: dotnet build tools/benchmarks/Carbon.Benchmarks.slnx -c Release
-      - name: Test contracts
-        run: dotnet test tests/Carbon.Contracts.Tests.slnx -c Release --collect "XPlat Code Coverage" --results-directory artifacts/coverage
-      - name: Test engine
-        run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --collect "XPlat Code Coverage" --results-directory artifacts/coverage
-      - name: Test graphics
-        run: dotnet test tests/Carbon.Graphics.Tests.slnx -c Release --collect "XPlat Code Coverage" --results-directory artifacts/coverage
-      - name: Test server
-        run: dotnet test tests/Carbon.Host.Tests.slnx -c Release --collect "XPlat Code Coverage" --results-directory artifacts/coverage
-      - name: Test server configuration
-        run: dotnet test tests/Carbon.Server.Tests.slnx -c Release --collect "XPlat Code Coverage" --results-directory artifacts/coverage
-      - name: Test desktop
-        run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --collect "XPlat Code Coverage" --results-directory artifacts/coverage
-      - name: Test architecture
-        run: dotnet test tests/Carbon.Architecture.Tests.slnx -c Release --collect "XPlat Code Coverage" --results-directory artifacts/coverage
-      - name: Upload coverage
-        if: always()
+        if: needs.changes.outputs.benchmarks == 'true'
+        run: dotnet build tools/benchmarks/Carbon.Benchmarks.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+
+      - name: Build contract test solution
+        if: needs.changes.outputs.contracts == 'true'
+        run: |
+          dotnet build tests/Carbon.Contracts.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
+
+      - name: Build engine test solution
+        if: needs.changes.outputs.engine == 'true'
+        run: |
+          dotnet build tests/Carbon.Engine.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
+
+      - name: Build graphics test solution
+        if: needs.changes.outputs.graphics == 'true'
+        run: |
+          dotnet build tests/Carbon.Graphics.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
+
+      - name: Build host test solution
+        if: needs.changes.outputs.server == 'true'
+        run: |
+          dotnet build tests/Carbon.Host.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
+
+      - name: Build server config test solution
+        if: needs.changes.outputs.server == 'true'
+        run: |
+          dotnet build tests/Carbon.Server.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
+
+      - name: Build desktop test solution
+        if: needs.changes.outputs.desktop == 'true'
+        run: |
+          dotnet build tests/Carbon.Desktop.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
+
+      - name: Build architecture test solution
+        if: needs.changes.outputs.architecture == 'true'
+        run: |
+          dotnet build tests/Carbon.Architecture.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
+
+      - name: Upload build output
         uses: actions/upload-artifact@v4
         with:
-          name: coverage
-          path: artifacts/coverage/**/coverage.cobertura.xml
+          name: build-output
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 6
+          path: |
+            artifacts/bin
+            artifacts/obj
+            !artifacts/bin/**/runtimes/android*/**
+            !artifacts/bin/**/runtimes/browser*/**
+            !artifacts/bin/**/runtimes/ios*/**
+            !artifacts/bin/**/runtimes/maccatalyst*/**
+            !artifacts/bin/**/runtimes/osx*/**
+            !artifacts/bin/**/runtimes/win*/**
+
+      - name: Save NuGet package cache
+        if: steps.nuget-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
+
+  test-contracts:
+    name: Test contracts
+    needs: [changes, build-all]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.contracts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: artifacts
+      - name: Restore test dependencies
+        run: dotnet restore tests/Carbon.Contracts.Tests.slnx
+      - name: Test contracts
+        run: dotnet test tests/Carbon.Contracts.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/contracts
+      - name: Assert tests actually ran
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          files = sorted(glob.glob("artifacts/test-results/contracts/**/*.trx", recursive=True))
+          if not files:
+              sys.exit("::error::No .trx produced for Carbon.Contracts.Tests")
+          total = 0
+          for f in files:
+              root = ET.parse(f).getroot()
+              ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+              counters = root.find(".//t:Counters", ns)
+              n = int(counters.attrib.get("total", "0")) if counters is not None else 0
+              print(f"{f}: total={n}")
+              total += n
+          if total <= 0:
+              sys.exit("::error::Carbon.Contracts.Tests executed 0 tests")
+          PY
+      - name: Upload test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-contracts
+          path: artifacts/test-results/contracts
+          if-no-files-found: ignore
+          retention-days: 1
+
+  test-graphics:
+    name: Test graphics
+    needs: [changes, build-all]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.graphics == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: artifacts
+      - name: Restore test dependencies
+        run: dotnet restore tests/Carbon.Graphics.Tests.slnx
+      - name: Test graphics
+        run: dotnet test tests/Carbon.Graphics.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/graphics
+      - name: Assert tests actually ran
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          files = sorted(glob.glob("artifacts/test-results/graphics/**/*.trx", recursive=True))
+          if not files:
+              sys.exit("::error::No .trx produced for Carbon.Graphics.Tests")
+          total = 0
+          for f in files:
+              root = ET.parse(f).getroot()
+              ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+              counters = root.find(".//t:Counters", ns)
+              n = int(counters.attrib.get("total", "0")) if counters is not None else 0
+              print(f"{f}: total={n}")
+              total += n
+          if total <= 0:
+              sys.exit("::error::Carbon.Graphics.Tests executed 0 tests")
+          PY
+      - name: Upload test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-graphics
+          path: artifacts/test-results/graphics
+          if-no-files-found: ignore
+          retention-days: 1
+
+  test-server-config:
+    name: Test server configuration
+    needs: [changes, build-all]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: artifacts
+      - name: Restore test dependencies
+        run: dotnet restore tests/Carbon.Server.Tests.slnx
+      - name: Test server configuration
+        run: dotnet test tests/Carbon.Server.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/server-config
+      - name: Assert tests actually ran
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          files = sorted(glob.glob("artifacts/test-results/server-config/**/*.trx", recursive=True))
+          if not files:
+              sys.exit("::error::No .trx produced for Carbon.Server.Tests")
+          total = 0
+          for f in files:
+              root = ET.parse(f).getroot()
+              ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+              counters = root.find(".//t:Counters", ns)
+              n = int(counters.attrib.get("total", "0")) if counters is not None else 0
+              print(f"{f}: total={n}")
+              total += n
+          if total <= 0:
+              sys.exit("::error::Carbon.Server.Tests executed 0 tests")
+          PY
+      - name: Upload test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-server-config
+          path: artifacts/test-results/server-config
+          if-no-files-found: ignore
+          retention-days: 1
+
+  test-desktop:
+    name: Test desktop
+    needs: [changes, build-all]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.desktop == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: artifacts
+      - name: Restore test dependencies
+        run: dotnet restore tests/Carbon.Desktop.Tests.slnx
+      - name: Test desktop
+        run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/desktop
+      - name: Assert tests actually ran
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          files = sorted(glob.glob("artifacts/test-results/desktop/**/*.trx", recursive=True))
+          if not files:
+              sys.exit("::error::No .trx produced for Carbon.Desktop.Tests")
+          total = 0
+          for f in files:
+              root = ET.parse(f).getroot()
+              ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+              counters = root.find(".//t:Counters", ns)
+              n = int(counters.attrib.get("total", "0")) if counters is not None else 0
+              print(f"{f}: total={n}")
+              total += n
+          if total <= 0:
+              sys.exit("::error::Carbon.Desktop.Tests executed 0 tests")
+          PY
+      - name: Upload test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-desktop
+          path: artifacts/test-results/desktop
+          if-no-files-found: ignore
+          retention-days: 1
+
+  test-architecture:
+    name: Test architecture
+    needs: [changes, build-all]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.architecture == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: artifacts
+      - name: Restore test dependencies
+        run: dotnet restore tests/Carbon.Architecture.Tests.slnx
+      - name: Test architecture
+        run: dotnet test tests/Carbon.Architecture.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/architecture
+      - name: Assert tests actually ran
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          files = sorted(glob.glob("artifacts/test-results/architecture/**/*.trx", recursive=True))
+          if not files:
+              sys.exit("::error::No .trx produced for Carbon.Architecture.Tests")
+          total = 0
+          for f in files:
+              root = ET.parse(f).getroot()
+              ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+              counters = root.find(".//t:Counters", ns)
+              n = int(counters.attrib.get("total", "0")) if counters is not None else 0
+              print(f"{f}: total={n}")
+              total += n
+          if total <= 0:
+              sys.exit("::error::Carbon.Architecture.Tests executed 0 tests")
+          PY
+      - name: Upload test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-architecture
+          path: artifacts/test-results/architecture
+          if-no-files-found: ignore
+          retention-days: 1
+
+  test-engine:
+    name: Test engine (${{ matrix.shard.name }})
+    needs: [changes, build-all]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.engine == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.changes.outputs.engine_shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: artifacts
+      - name: Restore test dependencies
+        run: dotnet restore tests/Carbon.Engine.Tests.slnx
+      - name: Test engine
+        run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --filter "${{ matrix.shard.filter }}" --logger "trx" --results-directory "artifacts/test-results/engine-${{ matrix.shard.name }}"
+      - name: Assert shard ran tests
+        env:
+          SHARD_NAME: ${{ matrix.shard.name }}
+        run: |
+          python3 - <<'PY'
+          import glob, os, sys, xml.etree.ElementTree as ET
+          shard = os.environ["SHARD_NAME"]
+          files = sorted(glob.glob(f"artifacts/test-results/engine-{shard}/**/*.trx", recursive=True))
+          if not files:
+              sys.exit(f"::error::No .trx produced for engine shard {shard}")
+          total = 0
+          for f in files:
+              root = ET.parse(f).getroot()
+              ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+              counters = root.find(".//t:Counters", ns)
+              n = int(counters.attrib.get("total", "0")) if counters is not None else 0
+              print(f"{f}: total={n}")
+              total += n
+          print(f"Shard {shard} total executed: {total}")
+          if total <= 0:
+              sys.exit(f"::error::Engine shard {shard} executed 0 tests")
+          PY
+      - name: Upload shard test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-engine-${{ matrix.shard.name }}
+          path: artifacts/test-results/engine-${{ matrix.shard.name }}
+          if-no-files-found: ignore
+          retention-days: 1
+
+  engine-coverage-guard:
+    name: Engine shard coverage guard
+    needs: [changes, build-all, test-engine]
+    if: always() && needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.engine == 'true' && needs.build-all.result == 'success' && needs.test-engine.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: test-results-engine-*
+          path: artifacts/trx-engine
+          merge-multiple: false
+      - name: Restore test dependencies
+        run: dotnet restore tests/Carbon.Engine.Tests.slnx
+      - name: Verify sharded execution matches unfiltered test discovery
+        env:
+          SHARDS_JSON: ${{ needs.changes.outputs.engine_shards }}
+        run: |
+          set -euo pipefail
+          dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --list-tests > engine-list.txt
+          python3 - <<'PY'
+          import glob, json, os, re, sys, xml.etree.ElementTree as ET
+
+          listed = 0
+          seen_header = False
+          with open("engine-list.txt", encoding="utf-8", errors="replace") as fh:
+              for line in fh:
+                  if line.startswith("The following Tests are available:"):
+                      seen_header = True
+                      continue
+                  if seen_header and line.startswith("    ") and len(line) > 4 and line[4] != " ":
+                      listed += 1
+
+          if listed <= 0:
+              sys.exit("::error::Unfiltered engine --list-tests returned 0 tests")
+
+          expected = [s["name"] for s in json.loads(os.environ["SHARDS_JSON"])]
+          ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+          shard_totals = {name: 0 for name in expected}
+          for name in expected:
+              for f in sorted(glob.glob(f"artifacts/trx-engine/test-results-engine-{name}/**/*.trx", recursive=True)):
+                  root = ET.parse(f).getroot()
+                  counters = root.find(".//t:Counters", ns)
+                  shard_totals[name] += int(counters.attrib.get("total", "0")) if counters is not None else 0
+
+          missing = [name for name, count in shard_totals.items() if count <= 0]
+          executed = sum(shard_totals.values())
+          print(f"Engine shards={shard_totals}, sum={executed}, listed={listed}")
+          if missing:
+              sys.exit(f"::error::Missing or empty engine shard .trx results: {missing}")
+          if executed < listed:
+              sys.exit(f"::error::Engine shards ran {executed} tests < {listed} discovered tests")
+          PY
+
+  test-host:
+    name: Test server (${{ matrix.shard.name }})
+    needs: [changes, build-all]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.changes.outputs.host_shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: artifacts
+      - name: Restore test dependencies
+        run: dotnet restore tests/Carbon.Host.Tests.slnx
+      - name: Test server
+        run: dotnet test tests/Carbon.Host.Tests.slnx -c Release --no-build --filter "${{ matrix.shard.filter }}" --logger "trx" --results-directory "artifacts/test-results/host-${{ matrix.shard.name }}"
+      - name: Assert shard ran tests
+        env:
+          SHARD_NAME: ${{ matrix.shard.name }}
+        run: |
+          python3 - <<'PY'
+          import glob, os, sys, xml.etree.ElementTree as ET
+          shard = os.environ["SHARD_NAME"]
+          files = sorted(glob.glob(f"artifacts/test-results/host-{shard}/**/*.trx", recursive=True))
+          if not files:
+              sys.exit(f"::error::No .trx produced for host shard {shard}")
+          total = 0
+          for f in files:
+              root = ET.parse(f).getroot()
+              ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+              counters = root.find(".//t:Counters", ns)
+              n = int(counters.attrib.get("total", "0")) if counters is not None else 0
+              print(f"{f}: total={n}")
+              total += n
+          print(f"Shard {shard} total executed: {total}")
+          if total <= 0:
+              sys.exit(f"::error::Host shard {shard} executed 0 tests")
+          PY
+      - name: Upload shard test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-host-${{ matrix.shard.name }}
+          path: artifacts/test-results/host-${{ matrix.shard.name }}
+          if-no-files-found: ignore
+          retention-days: 1
+
+  host-coverage-guard:
+    name: Server shard coverage guard
+    needs: [changes, build-all, test-host]
+    if: always() && needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.server == 'true' && needs.build-all.result == 'success' && needs.test-host.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: test-results-host-*
+          path: artifacts/trx-host
+          merge-multiple: false
+      - name: Restore test dependencies
+        run: dotnet restore tests/Carbon.Host.Tests.slnx
+      - name: Verify sharded execution matches unfiltered test discovery
+        env:
+          SHARDS_JSON: ${{ needs.changes.outputs.host_shards }}
+        run: |
+          set -euo pipefail
+          dotnet test tests/Carbon.Host.Tests.slnx -c Release --no-build --list-tests > host-list.txt
+          python3 - <<'PY'
+          import glob, json, os, sys, xml.etree.ElementTree as ET
+
+          listed = 0
+          seen_header = False
+          with open("host-list.txt", encoding="utf-8", errors="replace") as fh:
+              for line in fh:
+                  if line.startswith("The following Tests are available:"):
+                      seen_header = True
+                      continue
+                  if seen_header and line.startswith("    ") and len(line) > 4 and line[4] != " ":
+                      listed += 1
+
+          if listed <= 0:
+              sys.exit("::error::Unfiltered host --list-tests returned 0 tests")
+
+          expected = [s["name"] for s in json.loads(os.environ["SHARDS_JSON"])]
+          ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+          shard_totals = {name: 0 for name in expected}
+          for name in expected:
+              for f in sorted(glob.glob(f"artifacts/trx-host/test-results-host-{name}/**/*.trx", recursive=True)):
+                  root = ET.parse(f).getroot()
+                  counters = root.find(".//t:Counters", ns)
+                  shard_totals[name] += int(counters.attrib.get("total", "0")) if counters is not None else 0
+
+          missing = [name for name, count in shard_totals.items() if count <= 0]
+          executed = sum(shard_totals.values())
+          print(f"Host shards={shard_totals}, sum={executed}, listed={listed}")
+          if missing:
+              sys.exit(f"::error::Missing or empty host shard .trx results: {missing}")
+          if executed < listed:
+              sys.exit(f"::error::Host shards ran {executed} tests < {listed} discovered tests")
+          PY
+
+  # Janitorial only — deletes build-output immediately once consumers finish, and deletes test-results-* on green runs.
+  cleanup-artifacts:
+    name: Delete consumed artifacts
+    needs: [build-all, test-contracts, test-graphics, test-server-config, test-desktop, test-architecture, test-engine, test-host, engine-coverage-guard, host-coverage-guard]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Delete consumed artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_OK: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+        run: |
+          set +e
+          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+            --paginate --jq '.artifacts[] | [.id,.name] | @tsv' 2>/dev/null |
+          while IFS=$'\t' read -r id name; do
+            case "$name" in
+              build-output)
+                [ "$RUN_OK" = "true" ] || { echo "Keep $name (run failed; re-runs need it)"; continue; }
+                ;;
+              test-results-*)
+                [ "$RUN_OK" = "true" ] || { echo "Keep $name (run failed)"; continue; }
+                ;;
+              *)
+                continue
+                ;;
+            esac
+            echo "Delete $name ($id)"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" >/dev/null 2>&1 || true
+          done
+          exit 0
+
+  ci-ok:
+    name: CI OK
+    needs: [changes, lint-workflows, build-all, test-contracts, test-graphics, test-server-config, test-desktop, test-architecture, test-engine, test-host, engine-coverage-guard, host-coverage-guard]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all gating jobs succeeded or were skipped
+        run: |
+          set -euo pipefail
+          for r in \
+            "${{ needs.changes.result }}" \
+            "${{ needs.lint-workflows.result }}" \
+            "${{ needs.build-all.result }}" \
+            "${{ needs.test-contracts.result }}" \
+            "${{ needs.test-graphics.result }}" \
+            "${{ needs.test-server-config.result }}" \
+            "${{ needs.test-desktop.result }}" \
+            "${{ needs.test-architecture.result }}" \
+            "${{ needs.test-engine.result }}" \
+            "${{ needs.test-host.result }}" \
+            "${{ needs.engine-coverage-guard.result }}" \
+            "${{ needs.host-coverage-guard.result }}"; do
+            if [ "$r" != "success" ] && [ "$r" != "skipped" ]; then
+              echo "A required job did not succeed: $r"
+              exit 1
+            fi
+          done
+          if [ "${{ needs.changes.outputs.dedup_hit }}" = "true" ]; then
+            echo "Tree already verified by run ${{ needs.changes.outputs.dedup_run_id }}: ${{ needs.changes.outputs.dedup_run_url }}"
+          fi
+          echo "All required jobs succeeded or were skipped."

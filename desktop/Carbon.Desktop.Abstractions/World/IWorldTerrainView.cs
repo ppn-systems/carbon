@@ -62,4 +62,10 @@ public interface IWorldTerrainView
 
     /// <summary>Drains chunk coordinates invalidated by incoming network prop/structure/delta updates.</summary>
     void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination);
+
+    /// <summary>Gets the world danger-zone tier at world tile (<paramref name="tileX"/>, <paramref name="tileY"/>).</summary>
+    /// <param name="tileX">World tile X.</param>
+    /// <param name="tileY">World tile Y.</param>
+    /// <returns>Danger-zone tier index.</returns>
+    byte GetZoneTier(int tileX, int tileY) => 0;
 }

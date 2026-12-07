@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
@@ -62,7 +63,7 @@ internal static class DesktopInputController
             MoveDirection: moveDir,
             Sprint: shiftHeld,
             ZoomMultiplier: zoomMultiplier,
-            JumpPressed: keyboard.IsKeyPressed(Key.Space),
+            JumpPressed: keyboard.IsKeyPressed(ControlBindings.Jump.Key),
             LeftClickPressed: mouse.IsButtonPressed(MouseButton.Left),
             LeftMouseDown: mouse.IsButtonDown(MouseButton.Left),
             RightClickPressed: mouse.IsButtonPressed(MouseButton.Right),
@@ -72,29 +73,29 @@ internal static class DesktopInputController
             MouseScreenPosition: mouse.Position,
             NumberSlotPressed: numberSlot,
             SkillSlotPressed: skillSlotPressed,
-            ToggleInventoryPressed: keyboard.IsKeyPressed(Key.I),
-            CycleTargetPressed: keyboard.IsKeyPressed(Key.Tab),
-            InteractOrPickupPressed: keyboard.IsKeyPressed(Key.E),
-            DropItemPressed: keyboard.IsKeyPressed(Key.X),
-            ToggleCraftPressed: keyboard.IsKeyPressed(Key.C),
-            ToggleForgePressed: keyboard.IsKeyPressed(Key.U),
-            ToggleMinimapPressed: keyboard.IsKeyPressed(Key.M),
-            ToggleRestPressed: keyboard.IsKeyPressed(Key.T),
-            ToggleHudPressed: keyboard.IsKeyPressed(Key.F1),
-            HarvestPressed: keyboard.IsKeyPressed(Key.F),
-            ToggleDoorPressed: keyboard.IsKeyPressed(Key.G),
-            DemolishStructurePressed: keyboard.IsKeyPressed(Key.Z),
+            ToggleInventoryPressed: keyboard.IsKeyPressed(ControlBindings.Inventory.Key),
+            CycleTargetPressed: keyboard.IsKeyPressed(ControlBindings.LockTarget.Key),
+            InteractOrPickupPressed: keyboard.IsKeyPressed(ControlBindings.Interact.Key),
+            DropItemPressed: keyboard.IsKeyPressed(ControlBindings.Drop.Key),
+            ToggleCraftPressed: keyboard.IsKeyPressed(ControlBindings.Craft.Key),
+            ToggleForgePressed: keyboard.IsKeyPressed(ControlBindings.Forge.Key),
+            ToggleMinimapPressed: keyboard.IsKeyPressed(ControlBindings.Map.Key),
+            ToggleRestPressed: keyboard.IsKeyPressed(ControlBindings.Rest.Key),
+            ToggleHudPressed: keyboard.IsKeyPressed(ControlBindings.HideHud.Key),
+            HarvestPressed: keyboard.IsKeyPressed(ControlBindings.Harvest.Key),
+            ToggleDoorPressed: keyboard.IsKeyPressed(ControlBindings.Door.Key),
+            DemolishStructurePressed: keyboard.IsKeyPressed(ControlBindings.Demolish.Key),
             ToggleDebugPressed: keyboard.IsKeyPressed(Key.F3),
-            ScreenshotPressed: keyboard.IsKeyPressed(Key.F12),
-            EscapePressed: keyboard.IsKeyPressed(Key.Escape),
+            ScreenshotPressed: keyboard.IsKeyPressed(ControlBindings.Screenshot.Key),
+            EscapePressed: keyboard.IsKeyPressed(ControlBindings.Menu.Key),
             CtrlHeld: keyboard.IsKeyDown(Key.ControlLeft) || keyboard.IsKeyDown(Key.ControlRight),
-            ConfirmPressed: keyboard.IsKeyPressed(Key.Enter) || keyboard.IsKeyPressed(Key.KeypadEnter),
-            ToggleRepairPressed: keyboard.IsKeyPressed(Key.N),
-            ToggleBuildPalettePressed: keyboard.IsKeyPressed(Key.B),
-            RotateBlueprintPressed: keyboard.IsKeyPressed(Key.R),
+            ConfirmPressed: keyboard.IsKeyPressed(ControlBindings.Chat.Key) || keyboard.IsKeyPressed(Key.KeypadEnter),
+            ToggleRepairPressed: keyboard.IsKeyPressed(ControlBindings.Repair.Key),
+            ToggleBuildPalettePressed: keyboard.IsKeyPressed(ControlBindings.Build.Key),
+            RotateBlueprintPressed: keyboard.IsKeyPressed(ControlBindings.Rotate.Key),
             BackspacePressed: keyboard.IsKeyPressed(Key.Backspace),
             BackspaceDown: keyboard.IsKeyDown(Key.Backspace),
-            ToggleSocialPressed: keyboard.IsKeyPressed(Key.O));
+            ToggleSocialPressed: keyboard.IsKeyPressed(ControlBindings.Social.Key));
     }
 
     private static byte? PollNumberKey(in KeyboardSnapshot keyboard)

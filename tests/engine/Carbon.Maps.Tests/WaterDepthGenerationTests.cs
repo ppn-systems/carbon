@@ -98,7 +98,7 @@ public sealed class WaterDepthGenerationTests
     // LakeWidth across). Without the pool, a river that runs out of course ends there in a channel tip no wider
     // than the river itself.
     [Theory]
-    [InlineData(1337UL, -556, 44)]
+    [InlineData(1337UL, 212, 44)]
     [InlineData(1337UL, 180, -680)] // a river that runs out of course and ends in its pool at 372,-489
     public void Generate_EveryRiver_DrainsIntoTheSeaOrALake(ulong seed, int x0, int y0)
     {

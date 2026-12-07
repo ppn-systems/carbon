@@ -16,4 +16,7 @@ public interface IConnectionStatus
 
     /// <summary>Gets the localized, player-facing connection state (online, reconnecting or offline); never a transport name.</summary>
     string ConnectionLabel { get; }
+
+    /// <summary>Gets the player-facing link state behind <see cref="ConnectionLabel"/>, including a refused reconnect sign-in.</summary>
+    SessionLinkState LinkState { get; }
 }

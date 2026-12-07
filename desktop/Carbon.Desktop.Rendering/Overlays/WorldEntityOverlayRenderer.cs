@@ -8,10 +8,11 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.UiSkin;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
-using Carbon.Desktop.Rendering.VectorArt.Characters;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -190,7 +191,7 @@ internal sealed class WorldEntityOverlayRenderer
         int viewportWidth,
         int viewportHeight,
         bool showCombatNumbers = true,
-        Fonts.GameFontSet? fontSet = null)
+        GameFontSet? fontSet = null)
     {
         ColorRgba outline = new(10, 12, 18, 255);
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
@@ -214,7 +215,7 @@ internal sealed class WorldEntityOverlayRenderer
                     string lootLabel = FormatLootLabel(in r);
                     BitmapFont lootFont = r.WeaponUpgradeLevel > 0 ? (fontSet?.Arcane ?? font) : font;
                     TextMeasureOutcome lSize = lootFont.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
-                    ColorRgba lootCol = r.WeaponUpgradeLevel > 0 ? new ColorRgba(34, 211, 238, 255) : new ColorRgba(253, 224, 71, 255);
+                    ColorRgba lootCol = r.WeaponUpgradeLevel > 0 ? UiPalette.LootEnhancedName : UiPalette.LootName;
                     spriteBatch.DrawOutlinedString(lootFont, lootLabel, new Vector2(MathF.Floor(lootScreen.X - (lSize.Width * 0.5f)), MathF.Floor(lootScreen.Y - 29f)), lootCol, outline, 1, 1f);
                 }
 

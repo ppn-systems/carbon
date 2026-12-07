@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Hud;
 
 namespace Carbon.Desktop.Gameplay.Input;
 

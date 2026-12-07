@@ -9,9 +9,9 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Crafting;
-using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Character;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
@@ -189,7 +189,7 @@ internal sealed class WorldModalInputRouter(
                 }
                 else
                 {
-                    hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"));
+                    hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"), Abstractions.World.NoticeTone.Warning);
                 }
             }
             else

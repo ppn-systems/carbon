@@ -2,12 +2,13 @@
 
 namespace Carbon.Desktop.Abstractions.Configuration;
 
-/// <summary>A server the player can pick on the Server screen (ADR-037).</summary>
-/// <param name="Id">Stable id from <c>servers.ini</c>, or <see cref="ServerDirectory.CustomId"/> for a typed address.</param>
+/// <summary>A server the player can pick on the Server screen (ADR-037, ADR-064).</summary>
+/// <param name="Id">Stable id from <c>servers.ini</c>, user server id, or <see cref="ServerDirectory.CustomId"/>.</param>
 /// <param name="Name">Display name; empty for a custom server, which the UI names in the player's language.</param>
 /// <param name="Host">Host name or address.</param>
 /// <param name="Port">Port.</param>
-public sealed record GameServer(string Id, string Name, string Host, ushort Port)
+/// <param name="IsUserAdded">Whether this server was added by the player in <c>user_servers.ini</c>.</param>
+public sealed record GameServer(string Id, string Name, string Host, ushort Port, bool IsUserAdded = false)
 {
     /// <summary>Gets a value indicating whether this is a developer-typed address rather than a listed server.</summary>
     public bool IsCustom => this.Id == ServerDirectory.CustomId;

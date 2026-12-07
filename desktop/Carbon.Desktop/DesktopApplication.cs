@@ -1,0 +1,165 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Audio;
+using Carbon.Desktop.CaptureHooks;
+using Carbon.Desktop.Diagnostics;
+using Carbon.Desktop.Menu;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Singleplayer;
+using Carbon.Desktop.Scenes;
+using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Windowing.Configuration;
+using Carbon.Graphics.Windowing.Window;
+using Nalix.Codec.DataFrames;
+using Nalix.Framework.Memory.Objects;
+using StbImageSharp;
+
+namespace Carbon.Desktop;
+
+/// <summary>
+/// Composition root running the Carbon Desktop session, Silk.NET window loop, and optional capture hooks.
+/// </summary>
+internal static class DesktopApplication
+{
+    /// <summary>Initializes networking pools, session, optional local host, and runs the window loop until exit.</summary>
+    public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _ = GameText.Initialize(UiSettings.LoadOrDefault().Language);
+
+        using ObjectPoolManager packetPool = new();
+        ObjectPoolManager.Configure(packetPool);
+        PacketRegistry.Configure(ObjectPoolManager.Shared);
+        MultiplayerSession session = new(options);
+        LocalWorldHost localHost = new(options);
+
+        try
+        {
+            RunWindowLoop(session, localHost, options, capture);
+            return 0;
+        }
+        finally
+        {
+            await localHost.DisposeAsync().ConfigureAwait(false);
+            await session.DisposeAsync().ConfigureAwait(false);
+            PacketRegistry.Configure(null);
+        }
+    }
+
+    private static void RunWindowLoop(IWorldSession session, ILocalWorldHost localHost, DesktopOptions options, ICaptureSession? capture)
+    {
+        WindowSettings settings = new()
+        {
+            Title = GameText.Get("hud.window.app_title"),
+            Width = options.WindowSize.Width,
+            Height = options.WindowSize.Height,
+            IsVSyncEnabled = true,
+            IsResizable = true,
+        };
+        TryApplyWindowIcon(settings);
+
+        using GameWindow window = new(settings);
+        SpriteBatch? spriteBatch = null;
+        SceneDirector? sceneDirector = null;
+        GameAudio? audio = null;
+        MenuFlow? menuFlow = null;
+
+        try
+        {
+            window.Load += w =>
+            {
+                Camera2D camera = new(w.Width, w.Height);
+                spriteBatch = new SpriteBatch(w.Device);
+                sceneDirector = new SceneDirector(w, camera);
+                audio = GameAudio.Create(Path.Combine(AppContext.BaseDirectory, "resources", "audio"), UiSettings.LoadOrDefault());
+                menuFlow = new(
+                    session,
+                    options,
+                    camera,
+                    new FileRememberedAccountStore(options.AccountFile),
+                    ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile)),
+                    readUiScaleChoice: static () => UiSettings.LoadOrDefault().UiScaleChoice,
+                    worlds: new FileLocalWorldStore(options.WorldsDirectory),
+                    localHost: localHost)
+                {
+                    Audio = audio,
+                    Capture = capture,
+                };
+                sceneDirector.ChangeScene(
+                    options.AutoLogin || capture?.SkipSplash == true
+                        ? new StartScene(menuFlow)
+                        : new BootSplashScene(menuFlow));
+
+                Console.WriteLine("=== CARBON ONLINE DESKTOP ===");
+                Console.WriteLine($"Target Server: {options.ServerHost}:{options.ServerTcpPort} (TCP + Authenticated UDP)");
+            };
+
+            FrameStatsSampler? frameStats = options.FrameStatsFrames > 0
+                ? new FrameStatsSampler(() => window.Device?.DrawCallCount ?? 0L)
+                : null;
+
+            window.Update += (_, dt) =>
+            {
+                frameStats?.BeginFrame();
+                sceneDirector?.Update(dt);
+                audio?.Update((float)dt);
+            };
+            window.FocusChanged += (_, focused) => audio?.SetWindowFocused(focused);
+            window.Render += (_, dt) =>
+            {
+                if (sceneDirector is not null && spriteBatch is not null)
+                {
+                    sceneDirector.Render(spriteBatch, dt);
+                    // Render can close the window (auto-exit), and Closing nulls sceneDirector: re-read it.
+                    frameStats?.EndFrame(sceneDirector?.CurrentScene?.GetType().Name ?? "none");
+                }
+            };
+            window.Resize += (_, width, height) => sceneDirector?.Resize(width, height);
+            window.Closing += _ =>
+            {
+                sceneDirector?.Dispose();
+                sceneDirector = null;
+                menuFlow?.Dispose();
+                menuFlow = null;
+                spriteBatch?.Dispose();
+                spriteBatch = null;
+                audio?.Dispose();
+                audio = null;
+            };
+
+            window.Run();
+        }
+        finally
+        {
+            sceneDirector?.Dispose();
+            menuFlow?.Dispose();
+            spriteBatch?.Dispose();
+            audio?.Dispose();
+        }
+    }
+
+    private static void TryApplyWindowIcon(WindowSettings settings)
+    {
+        string iconPath = Path.Combine(AppContext.BaseDirectory, "resources", "ui", "app_icon.png");
+        if (!File.Exists(iconPath))
+        {
+            return;
+        }
+
+        byte[] bytes = File.ReadAllBytes(iconPath);
+        ImageResult image = ImageResult.FromMemory(bytes, ColorComponents.RedGreenBlueAlpha);
+        settings.IconRgba = image.Data;
+        settings.IconWidth = image.Width;
+        settings.IconHeight = image.Height;
+    }
+}

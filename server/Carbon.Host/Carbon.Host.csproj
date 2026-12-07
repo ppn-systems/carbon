@@ -4,6 +4,7 @@
         <OutputType>Exe</OutputType>
         <RootNamespace>Carbon.Host</RootNamespace>
         <AssemblyName>Carbon.Host</AssemblyName>
+        <ApplicationIcon>..\..\resources\ui\app_icon.ico</ApplicationIcon>
         <IsPackable>false</IsPackable>
 
         <PublishAot>true</PublishAot>

@@ -5,6 +5,7 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Rendering.Effects;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Tests;
 

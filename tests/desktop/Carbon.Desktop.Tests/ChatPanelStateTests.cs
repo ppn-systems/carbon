@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Rendering.Hud.Chat;
+using Carbon.Desktop.Hud.Chat;
 using FluentAssertions;
 using Xunit;
 

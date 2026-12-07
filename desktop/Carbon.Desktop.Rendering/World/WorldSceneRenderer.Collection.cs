@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Catalog;
@@ -82,9 +82,9 @@ public sealed partial class WorldSceneRenderer
                 }
 
                 _groundSortList.Add(new GroundRenderItem(prop.GroundFootprintY, in prop, shakeOffset, hitFlash));
-                if (VectorPropRenderer.TryGetLight(in prop, _art, out PointLight propLight))
+                if (VectorPropRenderer.TryGetLight(in prop, _art, out Vector2 propLightPos, out float propLightRadius, out ColorRgba propLightColor, out float propLightIntensity))
                 {
-                    _lights.Add(propLight);
+                    _lights.Add(new PointLight(propLightPos, propLightRadius, propLightColor, propLightIntensity));
                 }
 
                 if (prop.HasCanopy)

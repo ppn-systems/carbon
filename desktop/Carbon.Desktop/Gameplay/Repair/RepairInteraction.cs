@@ -7,9 +7,9 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Repair;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Repair;
+using Carbon.Desktop.Ui.UiSkin;
 
 namespace Carbon.Desktop.Gameplay.Repair;
 

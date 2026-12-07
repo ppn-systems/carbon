@@ -152,7 +152,7 @@ public sealed class DesktopOptions
     public float AutoAttackSeconds { get; init; }
 
     /// <summary>
-    /// Gets or sets a HUD window to open before the automatic capture (<c>CARBON_CAPTURE_MODAL=settings|controls|inventory|character|skills|crafting</c>;
+    /// Gets or sets a HUD window to open before the automatic capture (<c>CARBON_CAPTURE_MODAL=settings|controls|inventory|character|skills|crafting|map</c>;
     /// used by the screenshot tool to review localized UI, ADR-023 D8). Empty when unset.
     /// </summary>
     public string CaptureModal { get; init; } = string.Empty;
@@ -223,6 +223,22 @@ public sealed class DesktopOptions
     /// Cached files are re-hashed against the server manifest before use, so a stale or corrupt file is only a cache miss.
     /// </summary>
     public string ConfigCacheDirectory { get; init; } = DefaultConfigCacheDirectory();
+
+    /// <summary>
+    /// Gets or sets the root directory where local offline singleplayer worlds are stored (<c>CARBON_WORLDS_DIR</c>, ADR-064).
+    /// </summary>
+    public string WorldsDirectory { get; init; } = DefaultWorldsDirectory();
+
+    /// <summary>
+    /// Gets or sets the user-managed multiplayer server list file (<c>CARBON_USER_SERVERS_FILE</c>, ADR-064).
+    /// </summary>
+    public string UserServersFile { get; init; } = DefaultUserServersFile();
+
+    /// <summary>
+    /// Gets or sets an explicit path to the local <c>Carbon.Host</c> executable for singleplayer (<c>CARBON_HOST_BINARY</c>, ADR-064).
+    /// When <see langword="null"/>, <c>LocalWorldHost</c> searches next to the client executable and workspace build artifacts.
+    /// </summary>
+    public string? HostBinaryPath { get; init; }
 
     /// <summary>
     /// Parses desktop client options from standard <c>CARBON_*</c> environment variables.
@@ -363,6 +379,9 @@ public sealed class DesktopOptions
             ConfigCacheDirectory = configCache,
             AccountFile = get("CARBON_ACCOUNT_FILE") is { Length: > 0 } accountFile ? accountFile.Trim() : DefaultAccountFile(),
             CustomServerEntry = string.Equals(get("CARBON_DEV_SERVERS"), "1", StringComparison.Ordinal),
+            WorldsDirectory = get("CARBON_WORLDS_DIR") is { Length: > 0 } worldsDir ? worldsDir.Trim() : DefaultWorldsDirectory(),
+            UserServersFile = get("CARBON_USER_SERVERS_FILE") is { Length: > 0 } userServers ? userServers.Trim() : DefaultUserServersFile(),
+            HostBinaryPath = get("CARBON_HOST_BINARY") is { Length: > 0 } hostBinary ? hostBinary.Trim() : null,
         };
     }
 
@@ -371,6 +390,12 @@ public sealed class DesktopOptions
 
     private static string DefaultConfigCacheDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "config-cache");
+
+    private static string DefaultWorldsDirectory() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "worlds");
+
+    private static string DefaultUserServersFile() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "user_servers.ini");
 
     /// <summary>Parses a <c>WxH</c> size between 320 × 200 and 7680 × 4320, or returns <see langword="null"/>.</summary>
     private static (int Width, int Height)? ParseSize(string? value) =>

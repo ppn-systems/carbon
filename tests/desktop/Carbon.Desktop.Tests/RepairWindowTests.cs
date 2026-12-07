@@ -9,7 +9,7 @@ using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.Hud.Repair;
+using Carbon.Desktop.Hud.Repair;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;

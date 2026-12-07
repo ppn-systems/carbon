@@ -10,8 +10,8 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.Audio;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Audio;
+using Carbon.Desktop.Hud;
 using Carbon.Graphics.Audio;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;
@@ -24,6 +24,7 @@ using Carbon.Maps.Props;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Tests;
 

@@ -1,0 +1,57 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+
+namespace Carbon.ScreenshotTool;
+
+/// <summary>
+/// Opens the HUD window named by <c>CARBON_CAPTURE_MODAL</c> before a headless capture (ADR-023 D8):
+/// <c>settings</c>, <c>controls</c>, <c>inventory</c>, <c>character</c>, <c>skills</c>, <c>crafting</c>, <c>map</c> (the World Map) or <c>build</c> (the Architect build palette).
+/// </summary>
+internal static class CaptureModalOpener
+{
+    /// <summary>Opens <paramref name="modal"/> on <paramref name="hud"/>; unknown names open the Settings window.</summary>
+    /// <param name="hud">The HUD renderer.</param>
+    /// <param name="world">The world read model (player-window tabs check class skills).</param>
+    /// <param name="modal">The knob value.</param>
+    public static void Open(HudOverlayRenderer hud, IWorldReadModel world, string modal)
+    {
+        ArgumentNullException.ThrowIfNull(hud);
+        ArgumentNullException.ThrowIfNull(world);
+        if (string.Equals(modal, "map", StringComparison.Ordinal))
+        {
+            hud.Input.OpenWorldMapModal(world);
+            return;
+        }
+
+        PlayerModalTab? tab = modal switch
+        {
+            "inventory" => PlayerModalTab.Inventory,
+            "character" => PlayerModalTab.Character,
+            "skills" => PlayerModalTab.Skills,
+            "crafting" => PlayerModalTab.Crafting,
+            _ => null,
+        };
+
+        if (string.Equals(modal, "build", StringComparison.Ordinal))
+        {
+            // The Architect build palette docked over the hotbar (ADR-046).
+            hud.State.BuildPalette.IsOpen = true;
+            return;
+        }
+
+        if (tab is { } playerTab)
+        {
+            _ = hud.State.OpenOrTogglePlayerTab(world, playerTab);
+            return;
+        }
+
+        hud.OpenSettings(
+            string.Equals(modal, "controls", StringComparison.Ordinal) ? SettingsPage.Controls
+            : string.Equals(modal, "audio", StringComparison.Ordinal) ? SettingsPage.Audio
+            : SettingsPage.Menu);
+    }
+}

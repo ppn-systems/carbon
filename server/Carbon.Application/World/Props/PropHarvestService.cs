@@ -33,9 +33,6 @@ namespace Carbon.Application.World.Props;
 /// </summary>
 internal sealed class PropHarvestService
 {
-    /// <summary>Item code of the wood a felled tree or a dug-up stump drops.</summary>
-    public const string WoodLogCode = "wood_log";
-
     /// <summary>Item code of the sapling a felled tree or a dug-up stump may drop (ADR-040 D1).</summary>
     public const string SaplingCode = "sapling";
 
@@ -47,6 +44,7 @@ internal sealed class PropHarvestService
     private readonly float _tileSize;
     private readonly Func<MapPropType, int, int, ulong> _regrowDelayTicks;
     private readonly Func<TreeGrowthRules> _treeRules;
+    private readonly Func<PropHarvestTable> _harvest;
     private readonly int _tickRate;
     private readonly GameplayEntropy _entropy;
     private readonly Func<ItemRules> _itemRules;
@@ -67,6 +65,7 @@ internal sealed class PropHarvestService
         float tileSize,
         Func<MapPropType, int, int, ulong> regrowDelayTicks,
         Func<TreeGrowthRules> treeRules,
+        Func<PropHarvestTable> harvest,
         int tickRate,
         GameplayEntropy entropy,
         Func<ItemRules> itemRules,
@@ -85,6 +84,7 @@ internal sealed class PropHarvestService
         _tileSize = tileSize;
         _regrowDelayTicks = regrowDelayTicks ?? throw new ArgumentNullException(nameof(regrowDelayTicks));
         _treeRules = treeRules ?? throw new ArgumentNullException(nameof(treeRules));
+        _harvest = harvest ?? throw new ArgumentNullException(nameof(harvest));
         _tickRate = tickRate;
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
@@ -167,7 +167,8 @@ internal sealed class PropHarvestService
         }
         else if (updated.Destructibility.IsDestroyed)
         {
-            ItemSlot drop = PropHarvestCatalog.ResolveDrop(rules, updated.Type, out uint propXp);
+            PropHarvestTable harvest = _harvest();
+            ItemSlot drop = PropHarvestCatalog.ResolveDrop(rules, harvest, updated.Type, out uint propXp);
             if (!drop.IsEmpty)
             {
                 Vector2 propDropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
@@ -175,7 +176,7 @@ internal sealed class PropHarvestService
                 this.RollEnchantYield(state, rules, propDropPos, drop.ItemId, tileX, tileY);
                 ulong tick = _currentTick();
                 DeterministicRandom bonusRandom = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.VeinBonus, tick, ((ulong)(uint)tileX << 32) | (uint)tileY);
-                ItemSlot bonus = PropHarvestCatalog.ResolveBonusDrop(rules, updated.Type, bonusRandom.NextFloat());
+                ItemSlot bonus = PropHarvestCatalog.ResolveBonusDrop(rules, harvest, updated.Type, bonusRandom.NextFloat());
                 if (!bonus.IsEmpty)
                 {
                     _groundLoot.Spawn(propDropPos + new Vector2(6f, 4f), in bonus);
@@ -319,7 +320,8 @@ internal sealed class PropHarvestService
     /// A tree just broke (ADR-040 D1, amended). Only a felled mature tree leaves a stump that grows back. A stump dug up, a
     /// young tree felled or a sapling cut clears the tile for good: destroyed at its stage, with no timer, so nothing
     /// regrows and the tile can be built on or planted. Drops the stage's wood, a cut sapling comes back as its item, and
-    /// a mature tree or a stump may drop a sapling (rolled on GameplayEntropy). Grants experience.
+    /// a mature tree or a stump may drop a sapling and a felled mature tree its harvest bonus (rolled on GameplayEntropy).
+    /// Grants experience.
     /// </summary>
     private MapProp FellOrDigUp(PlayerState state, int tileX, int tileY, in MapProp existing, in MapProp broken, ItemRules rules, TreeGrowthRules trees)
     {
@@ -343,14 +345,26 @@ internal sealed class PropHarvestService
             _ => 0,
         };
         Vector2 dropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        this.SpawnDrop(rules, dropPos, WoodLogCode, trees.YieldOf(stage));
+        PropHarvestTable harvest = _harvest();
+        _ = harvest.TryGet(existing.Type, out PropHarvestRule rule);
+        this.SpawnDrop(rules, dropPos, rule.ItemCode, trees.YieldOf(stage));
         this.SpawnDrop(rules, dropPos + new Vector2(6f, 4f), SaplingCode, saplings);
-        if (trees.YieldOf(stage) > 0 && rules.ItemCatalog.TryGetByCode(WoodLogCode, out ItemCatalogEntry? wood))
+        if (trees.YieldOf(stage) > 0 && rule.ItemCode is not null && rules.ItemCatalog.TryGetByCode(rule.ItemCode, out ItemCatalogEntry? wood))
         {
             this.RollEnchantYield(state, rules, dropPos, wood.Id, tileX, tileY);
         }
 
-        _ = PropHarvestCatalog.ResolveDrop(rules, existing.Type, out uint propXp);
+        if (stage == TreeGrowthStage.Mature)
+        {
+            // A felled mature tree also rolls its harvest bonus (a palm's coconuts); drawn after the sapling roll.
+            ItemSlot bonus = PropHarvestCatalog.ResolveBonusDrop(rules, harvest, existing.Type, random.NextFloat());
+            if (!bonus.IsEmpty)
+            {
+                _groundLoot.Spawn(dropPos + new Vector2(-6f, 4f), in bonus);
+            }
+        }
+
+        _ = PropHarvestCatalog.ResolveDrop(rules, harvest, existing.Type, out uint propXp);
         uint xp = stage == TreeGrowthStage.Mature ? (propXp > 0U ? propXp : 15U) : 3U;
         _grantHarvestExperience(state, xp);
         return after;
@@ -384,9 +398,9 @@ internal sealed class PropHarvestService
         }
     }
 
-    private void SpawnDrop(ItemRules rules, Vector2 position, string code, int quantity)
+    private void SpawnDrop(ItemRules rules, Vector2 position, string? code, int quantity)
     {
-        if (quantity > 0 && rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? item))
+        if (quantity > 0 && code is not null && rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? item))
         {
             ItemSlot drop = new(item.Id, quantity);
             _groundLoot.Spawn(position, in drop);

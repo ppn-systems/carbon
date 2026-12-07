@@ -6,7 +6,7 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.Hud.Repair;
+using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

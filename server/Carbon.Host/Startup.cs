@@ -71,7 +71,7 @@ internal static class Startup
             .UseTimeSync()
             .UseSystemControl()
             .UseSecureConnections()
-            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore))
+            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer))
             .MapHandlers(() => new ConfigHandlers(configStore))
             .MapHandlers(() => new MapHandlers(world, transportRegistry))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))

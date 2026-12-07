@@ -24,7 +24,7 @@ Data-driven character growth, combat mitigation, and experience curve ([ADR-021]
 | Crit Chance / Damage | 0% (+weapon) / ×1.50 | — | 50% / ×2.50 | §4.1 |
 | Attack / Move Speed | ×1.00 / ×1.00 | — | ×1.50 / ×1.25 | Attack speed divides 0.5s base cooldown |
 | Evasion Rating | 0 | — | 30% dodge | §4.4 |
-| HP / MP Regen | 3/s / 6/s | +0.25/s / +0.1/s | — | HP regen +1% max HP/s out of combat (6s) |
+| HP / MP Regen | 3/s / 6/s | +0.25/s / +0.1/s | — | HP regen +0.5% max HP/s out of combat (6s) |
 
 ## 3. Attribute Points per Level
 
@@ -56,7 +56,7 @@ xp   = base × levelDifference(monsterLevel − playerLevel)
 
 `experience.xpToNext` anchors (geometrically interpolated): L1 `450`, L10 `5,000`, L20 `16,000`, L30 `44,000`, L50 `135k`, L70 `315k`, L90 `700k`, L98 `870k`.
 
-`TimeToLevelSimulationTests` enforces ~100h total (80–120h band, ~88.5h simulated) for L1→99: L1→10 (~1h), L10→20 (~2.25h), L20→30 (~3.75h), L30→50 (~13h), L50→80 (~37h), L80→99 (~38h), with all builds within 0.6–1.7× of balanced.
+`TimeToLevelSimulationTests` enforces ~150h total (120–180h band, ~150h simulated) for L1→99: L1→10 (~1.2h), L10→20 (~3.2h), L20→30 (~5.8h), L30→50 (~20h), L50→80 (~59h), L80→99 (~61h). Round 4 raised these from ~100h because the owner accepted slower levelling for higher difficulty, with all builds within 0.6–1.7× of balanced.
 
 ## 6. Respec & Wiring
 

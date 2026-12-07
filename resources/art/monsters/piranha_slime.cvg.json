@@ -3,6 +3,7 @@
   "id": "piranha_slime",
   "designHeight": 22.0,
   "worldHeight": 24.0,
+  "deathStyle": "splat",
   "headTopOffset": 21.0,
   "accentColor": "#14B8A6",
   "bonePivots": {
@@ -663,10 +664,12 @@
     },
     "walk": {
       "duration": 0.4,
+      "strideLength": 66,
       "loop": true,
       "tracks": [
         {
           "t": 0.0,
+          "ease": "out",
           "bones": {
             "body": {
               "scaleX": 1.1,
@@ -683,7 +686,26 @@
           }
         },
         {
-          "t": 0.5,
+          "t": 0.2,
+          "bones": {
+            "head": {
+              "dy": -0.32
+            },
+            "headgear": {
+              "rotDeg": -3.7,
+              "dy": -0.98
+            },
+            "body": {
+              "scaleY": 1.0,
+              "rotDeg": -1.2,
+              "scaleX": 1.04,
+              "dy": -0.58
+            }
+          }
+        },
+        {
+          "t": 0.45,
+          "ease": "in",
           "bones": {
             "body": {
               "scaleX": 0.92,
@@ -697,6 +719,25 @@
             "headgear": {
               "dy": -2.8,
               "rotDeg": 8.0
+            }
+          }
+        },
+        {
+          "t": 0.8,
+          "ease": "in",
+          "bones": {
+            "head": {
+              "dy": -0.96
+            },
+            "headgear": {
+              "rotDeg": -0.1,
+              "dy": -1.54
+            },
+            "body": {
+              "scaleY": 1.05,
+              "rotDeg": 0.4,
+              "scaleX": 0.97,
+              "dy": -1.14
             }
           }
         },

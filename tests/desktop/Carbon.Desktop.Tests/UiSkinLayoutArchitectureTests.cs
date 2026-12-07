@@ -7,15 +7,16 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Character;
-using Carbon.Desktop.Rendering.Hud.Crafting;
-using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Tests;
 

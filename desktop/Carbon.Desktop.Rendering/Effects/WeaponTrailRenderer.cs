@@ -3,9 +3,9 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
-using Carbon.Desktop.Rendering.VectorArt.Characters;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -140,7 +140,7 @@ public static class WeaponTrailRenderer
         ArgumentNullException.ThrowIfNull(rig);
         weapon = null;
         HeroAttackStyle style = action.IsActive ? HeroAttackTiming.StyleOf(action.Kind, action.ComboStep) : HeroAttackStyle.None;
-        if (style is HeroAttackStyle.None or HeroAttackStyle.BowShot || HeroAttackPose.ClipName(style) is not string clip)
+        if (style is HeroAttackStyle.None or HeroAttackStyle.BowShot || HeroAttackPose.ClipName(style, action.Kind) is not string clip)
         {
             return 0f;
         }

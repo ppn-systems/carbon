@@ -22,6 +22,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 - **Mute all** silences every bus.
 - **Music** off silences only the music bus.
 - **Mute in background** silences everything while the window has no focus. It is on by default.
+- **Ducking:** a cue with `duckDb` (negative) lowers the music and ambience by that many dB while its clip plays. The dip takes 50 ms to reach and 0.6 s to recover. Overlapping ducks use the deepest dip and the latest end. The shipped cues use it for level-up (−8), boss roar and enrage, forge and enchant success, and player death (−6), and for portal and airship travel (−4).
 - **Combat music** off keeps exploration music during fights.
 - **Output** cycles from Default through each listed device. The change is applied live.
 
@@ -32,6 +33,8 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 - When the pool is full, the voice with the lowest `priority` is stolen (the oldest if several are tied). A cue never steals from a higher priority voice.
 - `cooldownMs` blocks a retrigger that comes too soon after the last one.
 - A spatial cue farther than `maxDistance` from the camera is not started at all.
+- **Load cap:** the SFX voices' gains before the bus (cue volume × jitter × distance) are summed every frame. When the sum is over `AudioEngine.MaxSfxLoad` (3.0), every SFX voice is scaled by the same factor. A crowded fight gets denser, not louder. UI, music and ambience are not affected.
+- The OpenAL context is created with OpenAL Soft's output limiter turned on (`ALC_SOFT_output_limiter`). This is the last safety net against output clipping.
 
 ## Cue table (`resources/audio/audio.json`)
 
@@ -59,11 +62,23 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 1. Get a file whose license allows free commercial use and bundling. CC0 is preferred; never use "non-commercial" or "no redistribution" licenses.
 2. Convert it to Ogg Vorbis. SFX must be **mono** so they can be panned; music should be stereo at about 96–128 kbps. Use `ffmpeg -i in.wav -ac 1 -q:a 3 out.ogg` for SFX.
 3. Put it under `resources/audio/{sfx,ambience,music}/` and add a line to `resources/audio/ATTRIBUTION.txt`: `path | author | source URL | license | note`.
-4. Add or extend a cue in `audio.json`. A cue with several files picks one at random each time it plays.
+4. Add or extend a cue in `audio.json`. A cue with several files picks one at random each time it plays, and never the same file twice in a row. The mastering script can derive pitch-shifted, low-passed variants of a single-file cue (its `VARIANTS` table). Credit each variant in `ATTRIBUTION.txt` like its source.
 5. Play it with `GameAudio.Play("cue_id")` (non-positional) or `PlayAt("cue_id", worldPosition)`.
 6. Run `Carbon.Graphics.Audio.Tests`. It checks that every file exists, decodes, is mono where required, and has a CC0 attribution entry. Run `AudioSettingsAndDirectorTests` too: it checks that every id the client can request is in the catalog.
 
-To regenerate the shipped set from the original packs, run `tools/audio/build_audio_assets.py`; its header has the download links.
+To regenerate the shipped set from the original packs, run `tools/audio/build_audio_assets.py` (its header has the download links), then run the mastering pass below.
+
+## Mastering
+
+`tools/audio/master_audio.py` processes the shipped `.ogg` files in place. It needs numpy, scipy and ffmpeg with libvorbis. It tags each file it writes with `CARBON_MASTERED=1` and skips tagged files, so a second run changes nothing. A new or regenerated file is untagged and gets mastered on the next run. `--force` re-masters everything.
+
+| Kind | Processing | Target |
+| :--- | :--- | :--- |
+| Music loops | 20 Hz high-pass, trailing silence trimmed, 150 ms equal-power seam crossfade, gain and a look-ahead limiter | −18 LUFS (combat and boss −17), true peak ≤ −1.5 dBTP |
+| Ambience and SFX loops | DC removal, EQ applied circularly so the seam stays continuous | −21 LUFS for beds and rain, −22 for the furnace, −24 for the campfire; peak ≤ −3 dBTP |
+| One-shot SFX | DC removal, category EQ (low-pass on noisy steps, swings, eating and projectiles; a 3.5 kHz dip on shrill chimes), 1 ms fade-in, 8 ms fade-out | Loudest 100 ms window per category (−11 to −15 dBFS, at most +6 dB boost), true peak ≤ −3 dBTP |
+
+The category tables are at the top of the script. `tools/audio/measure_audio.py [audio root] [out.csv]` writes the per-file numbers: loudness, peaks, clipped samples, DC, band energy, edge levels and loop seams. `ShippedAudioLevelTests` fails if any shipped file decodes to full scale.
 
 ## Runtime libraries
 

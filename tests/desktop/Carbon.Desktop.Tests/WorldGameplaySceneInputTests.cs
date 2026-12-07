@@ -8,9 +8,9 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Character;
-using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
@@ -71,17 +71,20 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         window.Input.Returns(_input);
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
 
-        MenuFlow flow = new(_fake, new DesktopOptions(), _camera, Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
-        _scene = new WorldGameplayScene(flow);
+        _flow = new(_fake, new DesktopOptions(), _camera, Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
+        _scene = new WorldGameplayScene(_flow);
         _scene.Load(_context);
         _scene.Enter(_context);
     }
+
+    private readonly MenuFlow _flow;
 
     private HudUiState Hud => _scene.HudState;
 
     public void Dispose()
     {
         _scene.Dispose();
+        _flow.Dispose();
         _scenes.Dispose();
         ((IAsyncDisposable)_fake).DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
@@ -89,11 +92,11 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void InventoryKey_OpensTheInventoryAndAgainClosesIt()
     {
-        this.Press(Key.I);
+        this.Press(Key.E);
         this.Hud.ShowPlayerModal.Should().BeTrue();
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
 
-        this.Press(Key.I);
+        this.Press(Key.E);
         this.Hud.ShowPlayerModal.Should().BeFalse();
     }
 
@@ -128,7 +131,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     {
         _session.LocalPlayerRaceId.Returns((ushort)99);
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
-        this.Press(Key.I);
+        this.Press(Key.E);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
         RectangleF slot0 = InventoryModalWidget.GetSlotRectForTesting(in layout, 0);
         RectangleF slot1 = InventoryModalWidget.GetSlotRectForTesting(in layout, 1);
@@ -203,7 +206,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void EscapeKey_WindowOpen_ClosesItWithoutOpeningSettings()
     {
-        this.Press(Key.I);
+        this.Press(Key.E);
 
         this.Press(Key.Escape);
 
@@ -228,7 +231,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Escape);
 
         this.Press(Key.Space);
-        this.Press(Key.F);
+        this.Press(Key.G);
 
         _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
         _session.DidNotReceive().TryHarvestNearbyProp(out Arg.Any<(int, int)>());
@@ -257,7 +260,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void RestAndTargetKeys_WindowOpen_AreIgnored()
     {
-        this.Press(Key.I);
+        this.Press(Key.E);
 
         this.Press(Key.T);
         this.Press(Key.Tab);
@@ -269,7 +272,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void WorldKeys_NoWindowOpen_HarvestAndDemolish_AndHKeyDoesNothing()
     {
-        this.Press(Key.F);
+        this.Press(Key.G);
         this.Press(Key.H);
         this.Press(Key.Z);
 
@@ -285,10 +288,10 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void WorldKeys_WindowOpen_AreIgnored()
     {
-        this.Press(Key.I);
+        this.Press(Key.E);
 
         this.Press(Key.Space);
-        this.Press(Key.F);
+        this.Press(Key.G);
         this.Press(Key.H);
         this.Press(Key.Z);
 
@@ -311,7 +314,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         StructureTile tile = door.CreateTile();
         _world.Buildings.PlaceStructure(tx, ty, in tile);
 
-        this.Press(Key.G);
+        this.Press(Key.V);
 
         _session.Received(1).TryToggleDoor(tx, ty);
     }
@@ -403,7 +406,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void DeathScreen_SwallowsKeysAndClosesWindows()
     {
-        this.Press(Key.I);
+        this.Press(Key.E);
         _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
 
         this.Press(Key.Space);
@@ -468,7 +471,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void Inventory_CharacterDetailsButton_OpensCharacterPopupAndEscapeReturnsToInventory()
     {
-        this.Press(Key.I);
+        this.Press(Key.E);
         this.Hud.ShowPlayerModal.Should().BeTrue();
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
 
@@ -493,7 +496,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void CharacterInfo_BackToInventoryButton_SwitchesToInventory()
     {
-        this.Press(Key.I);
+        this.Press(Key.E);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
         RectangleF detailsBtn = InventoryModalWidget.GetCharacterDetailsButtonRectForTesting(in layout);
         this.Click(MouseButton.Left, new Vector2(detailsBtn.X + (detailsBtn.Width * 0.5f), detailsBtn.Y + (detailsBtn.Height * 0.5f)));
@@ -512,7 +515,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void Inventory_SkillsButton_OpensSkillsAndEscapeOrBackReturnsToInventory()
     {
-        this.Press(Key.I);
+        this.Press(Key.E);
         PlayerModalLayout compactLayout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
         RectangleF skillsBtn = InventoryModalWidget.GetSkillsButtonRectForTesting(in compactLayout);
         this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));

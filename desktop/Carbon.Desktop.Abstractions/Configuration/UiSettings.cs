@@ -1,0 +1,286 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Globalization;
+
+namespace Carbon.Desktop.Abstractions.Configuration;
+
+/// <summary>
+/// Persisted per-user client preferences (language, HUD visibility, camera zoom, audio) stored AOT-safely as
+/// <c>settings.ini</c> via <see cref="UiSettingsStore"/> (ADR-023 D3, SRP):
+/// <code>
+/// [general]
+/// language = vi
+///
+/// [display]
+/// show_minimap = true
+/// camera_zoom = 1
+/// graphics_quality = auto
+/// pixel_art = true
+/// pixel_scale = auto
+/// ui_scale = auto
+/// </code>
+/// <c>CARBON_LANG</c> overrides <c>[general] language</c> at startup.
+/// </summary>
+public sealed class UiSettings
+{
+    /// <summary>Gets or sets whether the minimap under the HUD clock is visible (on by default; <c>[M]</c> toggles it).</summary>
+    public bool ShowMinimap { get; set; } = true;
+
+    /// <summary>Gets or sets whether floating combat damage/heal/XP numbers render over actors.</summary>
+    public bool ShowCombatNumbers { get; set; } = true;
+
+    /// <summary>Gets or sets whether hits shake the camera (on by default; off means no camera offset at all).</summary>
+    public bool ScreenShake { get; set; } = true;
+
+    /// <summary>Gets or sets whether hit flashes are softened to a gentle tint (off by default; accessibility).</summary>
+    public bool ReduceFlashes { get; set; }
+
+    /// <summary>Gets or sets discrete camera zoom preset (<c>0</c>=Wide, <c>1</c>=Standard, <c>2</c>=Close).</summary>
+    public int CameraZoomPreset { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets the chosen graphics quality preset (<see langword="null"/> = auto: picked from the GPU, ADR-041).
+    /// Cosmetic only; nothing gameplay-relevant reads it.
+    /// </summary>
+    public GraphicsQuality? GraphicsQuality { get; set; }
+
+    /// <summary>Gets or sets whether the world renders as pixel art: a low-resolution target with nearest upscale (on by default, ADR-051).</summary>
+    public bool PixelArtMode { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the pixel scale (<see langword="null"/> = auto: from the window height, <see cref="PixelArtPolicy.AutoScale"/>;
+    /// otherwise 2, 3 or 4).
+    /// </summary>
+    public int? PixelScaleChoice { get; set; }
+
+    /// <summary>
+    /// Gets or sets the preset the world renderer is actually using (the auto choice resolved, or an override), so the
+    /// Settings window can highlight it. Not saved.
+    /// </summary>
+    public GraphicsQuality EffectiveGraphicsQuality { get; set; } = Configuration.GraphicsQuality.Medium;
+
+    /// <summary>
+    /// Gets or sets the chosen UI scale preset (<see langword="null"/> = auto: picked from the window size,
+    /// <see cref="UiScale.Resolve"/>).
+    /// </summary>
+    public float? UiScaleChoice { get; set; }
+
+    /// <summary>
+    /// Gets or sets the chosen UI language code (empty = default). <c>CARBON_LANG</c> overrides it at startup (ADR-023 D3).
+    /// </summary>
+    public string Language { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the master volume slider (<c>0..100</c>, ADR-057).</summary>
+    public int MasterVolume { get; set; } = 100;
+
+    /// <summary>Gets or sets the music volume slider (<c>0..100</c>).</summary>
+    public int MusicVolume { get; set; } = 70;
+
+    /// <summary>Gets or sets the sound effects volume slider (<c>0..100</c>).</summary>
+    public int SfxVolume { get; set; } = 80;
+
+    /// <summary>Gets or sets the ambience volume slider (<c>0..100</c>).</summary>
+    public int AmbienceVolume { get; set; } = 70;
+
+    /// <summary>Gets or sets the interface sounds volume slider (<c>0..100</c>).</summary>
+    public int UiVolume { get; set; } = 70;
+
+    /// <summary>Gets or sets whether music plays at all.</summary>
+    public bool MusicEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets whether every sound is muted.</summary>
+    public bool MuteAll { get; set; }
+
+    /// <summary>Gets or sets whether the game goes silent while its window is unfocused (on by default).</summary>
+    public bool MuteWhenUnfocused { get; set; } = true;
+
+    /// <summary>Gets or sets whether combat and boss music replace exploration music during fights.</summary>
+    public bool CombatMusic { get; set; } = true;
+
+    /// <summary>Gets or sets the audio output device name (empty = system default).</summary>
+    public string AudioDevice { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether first-session hints show (<c>[first_session] hints</c>).</summary>
+    public bool OnboardingEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets the comma-separated ids of the first-session hints already done (<c>[first_session] done</c>).</summary>
+    public string OnboardingDone { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Optional user-assigned key names for the 9 active skill slots (empty = click-only default) (ADR-048).
+    /// </summary>
+    public string[] SkillKeybinds { get; } = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
+
+    /// <summary>Loads settings from <paramref name="filePath"/> (or the default <c>settings.ini</c>) if present.</summary>
+    /// <param name="filePath">Optional settings file path.</param>
+    /// <returns>The loaded settings, or defaults when the file is missing, unreadable or malformed.</returns>
+    public static UiSettings LoadOrDefault(string? filePath = null) => UiSettingsStore.LoadOrDefault(filePath);
+
+    /// <summary>Writes current preferences to <paramref name="filePath"/> (or the default <c>settings.ini</c>) without reflection.</summary>
+    /// <param name="filePath">Optional settings file path.</param>
+    public void Save(string? filePath = null) => UiSettingsStore.Save(this, filePath);
+
+    internal string[] ToIniLines() =>
+    [
+        "; Carbon client settings. CARBON_LANG overrides [general] language.",
+        "[general]",
+        $"language = {IniDocument.Escape(this.Language)}",
+        string.Empty,
+        "[display]",
+        $"show_minimap = {Bool(this.ShowMinimap)}",
+        $"show_combat_numbers = {Bool(this.ShowCombatNumbers)}",
+        $"screen_shake = {Bool(this.ScreenShake)}",
+        $"reduce_flashes = {Bool(this.ReduceFlashes)}",
+        $"camera_zoom = {this.CameraZoomPreset.ToString(CultureInfo.InvariantCulture)}",
+        $"graphics_quality = {(this.GraphicsQuality is { } quality ? GraphicsQualityPolicy.ToSettingValue(quality) : "auto")}",
+        $"pixel_art = {Bool(this.PixelArtMode)}",
+        $"pixel_scale = {PixelArtPolicy.ToSettingValue(this.PixelScaleChoice)}",
+        $"ui_scale = {UiScale.ToSettingValue(this.UiScaleChoice)}",
+        string.Empty,
+        "[audio]",
+        $"master_volume = {this.MasterVolume.ToString(CultureInfo.InvariantCulture)}",
+        $"music_volume = {this.MusicVolume.ToString(CultureInfo.InvariantCulture)}",
+        $"sfx_volume = {this.SfxVolume.ToString(CultureInfo.InvariantCulture)}",
+        $"ambience_volume = {this.AmbienceVolume.ToString(CultureInfo.InvariantCulture)}",
+        $"ui_volume = {this.UiVolume.ToString(CultureInfo.InvariantCulture)}",
+        $"music = {Bool(this.MusicEnabled)}",
+        $"mute_all = {Bool(this.MuteAll)}",
+        $"mute_when_unfocused = {Bool(this.MuteWhenUnfocused)}",
+        $"combat_music = {Bool(this.CombatMusic)}",
+        $"device = {IniDocument.Escape(this.AudioDevice)}",
+        string.Empty,
+        "[first_session]",
+        $"hints = {Bool(this.OnboardingEnabled)}",
+        $"done = {IniDocument.Escape(this.OnboardingDone)}",
+        string.Empty,
+        "[keybinds]",
+        $"skill_1 = {IniDocument.Escape(this.SkillKeybinds[0])}",
+        $"skill_2 = {IniDocument.Escape(this.SkillKeybinds[1])}",
+        $"skill_3 = {IniDocument.Escape(this.SkillKeybinds[2])}",
+        $"skill_4 = {IniDocument.Escape(this.SkillKeybinds[3])}",
+        $"skill_5 = {IniDocument.Escape(this.SkillKeybinds[4])}",
+        $"skill_6 = {IniDocument.Escape(this.SkillKeybinds[5])}",
+        $"skill_7 = {IniDocument.Escape(this.SkillKeybinds[6])}",
+        $"skill_8 = {IniDocument.Escape(this.SkillKeybinds[7])}",
+        $"skill_9 = {IniDocument.Escape(this.SkillKeybinds[8])}",
+    ];
+
+    internal void Apply(IniDocument document)
+    {
+        if (document.TryGetValue("general.language", out string language))
+        {
+            this.Language = language;
+        }
+
+        foreach (IniEntry entry in document.InSection("display"))
+        {
+            this.Set(entry.Key, entry.Value);
+        }
+
+        foreach (IniEntry entry in document.InSection("audio"))
+        {
+            this.SetAudio(entry.Key, entry.Value);
+        }
+
+        if (document.TryGetValue("first_session.hints", out string hintsOn) && bool.TryParse(hintsOn, out bool hintsFlag))
+        {
+            this.OnboardingEnabled = hintsFlag;
+        }
+
+        if (document.TryGetValue("first_session.done", out string hintsDone))
+        {
+            this.OnboardingDone = hintsDone.Trim();
+        }
+
+        for (int i = 0; i < this.SkillKeybinds.Length; i++)
+        {
+            if (document.TryGetValue($"keybinds.skill_{i + 1}", out string keyName))
+            {
+                this.SkillKeybinds[i] = keyName.Trim();
+            }
+        }
+    }
+
+    private static string Bool(bool value) => value ? "true" : "false";
+
+    private static int Volume(string value, int fallback) =>
+        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? Math.Clamp(v, 0, 100) : fallback;
+
+    private void SetAudio(string key, string value)
+    {
+        bool isBool = bool.TryParse(value, out bool flag);
+        switch (key)
+        {
+            case "master_volume":
+                this.MasterVolume = Volume(value, this.MasterVolume);
+                break;
+            case "music_volume":
+                this.MusicVolume = Volume(value, this.MusicVolume);
+                break;
+            case "sfx_volume":
+                this.SfxVolume = Volume(value, this.SfxVolume);
+                break;
+            case "ambience_volume":
+                this.AmbienceVolume = Volume(value, this.AmbienceVolume);
+                break;
+            case "ui_volume":
+                this.UiVolume = Volume(value, this.UiVolume);
+                break;
+            case "music" when isBool:
+                this.MusicEnabled = flag;
+                break;
+            case "mute_all" when isBool:
+                this.MuteAll = flag;
+                break;
+            case "mute_when_unfocused" when isBool:
+                this.MuteWhenUnfocused = flag;
+                break;
+            case "combat_music" when isBool:
+                this.CombatMusic = flag;
+                break;
+            case "device":
+                this.AudioDevice = value.Trim();
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void Set(string key, string value)
+    {
+        bool isBool = bool.TryParse(value, out bool flag);
+        switch (key)
+        {
+            case "show_minimap" when isBool:
+                this.ShowMinimap = flag;
+                break;
+            case "show_combat_numbers" when isBool:
+                this.ShowCombatNumbers = flag;
+                break;
+            case "screen_shake" when isBool:
+                this.ScreenShake = flag;
+                break;
+            case "reduce_flashes" when isBool:
+                this.ReduceFlashes = flag;
+                break;
+            case "camera_zoom" when int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int zoom):
+                this.CameraZoomPreset = Math.Clamp(zoom, 0, 2);
+                break;
+            case "ui_scale":
+                this.UiScaleChoice = UiScale.TryParse(value, out float? scale) ? scale : null;
+                break;
+            case "graphics_quality":
+                this.GraphicsQuality = GraphicsQualityPolicy.TryParse(value, out GraphicsQuality quality) ? quality : null;
+                break;
+            case "pixel_art" when isBool:
+                this.PixelArtMode = flag;
+                break;
+            case "pixel_scale":
+                this.PixelScaleChoice = PixelArtPolicy.TryParseScale(value, out int? pixelScale) ? pixelScale : null;
+                break;
+            default:
+                break;
+        }
+    }
+}

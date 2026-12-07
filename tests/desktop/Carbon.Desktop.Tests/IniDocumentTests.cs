@@ -5,7 +5,6 @@ using System.IO;
 using System.Text;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Rendering.Hud;
 using FluentAssertions;
 using Xunit;
 

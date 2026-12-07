@@ -13,7 +13,7 @@ using Carbon.Application.World;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Menu.Forms;
+using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Scenes;
 using Carbon.Economy;
@@ -29,6 +29,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using Nalix.Hosting;
 using Xunit;
+using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Tests;
 
@@ -49,39 +50,40 @@ public sealed class LoginFlowTests : IDisposable
     }
 
     [Fact]
-    public void StartMenu_WithNoSavedAccount_ShowsLoginRegisterAndServer()
+    public void StartMenu_ListsTitleScreenHierarchy()
     {
-        StartMenuModel model = new(new FileRememberedAccountStore(this.AccountFile));
+        StartMenuModel model = new();
 
-        model.Actions.Should().Equal([StartMenuAction.Login, StartMenuAction.Register, StartMenuAction.Server], "a signed-out player can log in, register or pick a server");
-        model.SignedInName.Should().BeNull();
+        model.Actions.Should().Equal([
+            StartMenuAction.Singleplayer,
+            StartMenuAction.Multiplayer,
+            StartMenuAction.Language,
+            StartMenuAction.Options,
+            StartMenuAction.Quit]);
     }
 
     [Fact]
-    public void StartMenu_WithSavedAccount_ShowsNameContinueLogOutAndServer()
+    public void FileRememberedAccountStore_LoadForServer_FindsSavedAccountForMatchingEndpoint()
     {
         FileRememberedAccountStore store = new(this.AccountFile);
-        store.Save(SampleAccount("ranger_7"));
+        RememberedAccount saved = SampleAccount("ranger_7");
+        store.Save(saved);
 
-        StartMenuModel model = new(new FileRememberedAccountStore(this.AccountFile));
-
-        model.SignedInName.Should().Be("ranger_7", "the start screen greets the remembered account by name");
-        model.Actions.Should().Equal([StartMenuAction.Continue, StartMenuAction.LogOut, StartMenuAction.Server]);
+        FileRememberedAccountStore reloaded = new(this.AccountFile);
+        reloaded.LoadForServer(saved.ServerHost, saved.ServerPort)!.Username.Should().Be("ranger_7");
     }
 
     [Fact]
-    public void StartMenuLogOut_DeletesTheStoredAccount()
+    public void FileRememberedAccountStore_ClearLastServer_DeletesTheStoredFile()
     {
         FileRememberedAccountStore store = new(this.AccountFile);
-        store.Save(SampleAccount("ranger_7"));
-        StartMenuModel model = new(store);
+        RememberedAccount saved = SampleAccount("ranger_7");
+        store.Save(saved);
 
-        RememberedAccount? forgotten = model.LogOut();
+        store.Clear(saved.ServerHost, saved.ServerPort);
 
-        forgotten!.Username.Should().Be("ranger_7", "the forgotten account is handed back so its token can be revoked");
-        File.Exists(this.AccountFile).Should().BeFalse("Log out deletes what Remember me stored");
-        model.Actions.Should().Equal([StartMenuAction.Login, StartMenuAction.Register, StartMenuAction.Server]);
-        new StartMenuModel(new FileRememberedAccountStore(this.AccountFile)).SignedInName.Should().BeNull("a restart stays signed out");
+        File.Exists(this.AccountFile).Should().BeFalse("clearing the last remembered account deletes account.ini");
+        new FileRememberedAccountStore(this.AccountFile).Load().Should().BeNull("a restart stays signed out");
     }
 
     [Fact]
@@ -261,7 +263,7 @@ public sealed class LoginFlowTests : IDisposable
             MultiplayerSession second = new(options);
             try
             {
-                MenuFlow flow = new(first, options, new Camera2D(1280f, 720f), new FileRememberedAccountStore(this.AccountFile), ServerDirectory.FromIni(null, "127.0.0.1", tcpPort));
+                using MenuFlow flow = new(first, options, new Camera2D(1280f, 720f), new FileRememberedAccountStore(this.AccountFile), ServerDirectory.FromIni(null, "127.0.0.1", tcpPort));
                 (await first.RegisterAsync("127.0.0.1", tcpPort, username, password).ConfigureAwait(true)).Succeeded.Should().BeTrue();
 
                 // Login screen with "Remember me" ticked.
@@ -283,8 +285,8 @@ public sealed class LoginFlowTests : IDisposable
                 (await second.ListCharactersAsync().ConfigureAwait(true)).Should().BeEmpty("the token signs in the right, freshly registered account");
 
                 // Log out: local copy deleted and the token revoked on the server.
-                await new MenuFlow(second, options, new Camera2D(1280f, 720f), new FileRememberedAccountStore(this.AccountFile), ServerDirectory.FromIni(null, "127.0.0.1", tcpPort))
-                    .SignOutAsync().ConfigureAwait(true);
+                using MenuFlow signOutFlow = new(second, options, new Camera2D(1280f, 720f), new FileRememberedAccountStore(this.AccountFile), ServerDirectory.FromIni(null, "127.0.0.1", tcpPort));
+                await signOutFlow.SignOutAsync().ConfigureAwait(true);
                 File.Exists(this.AccountFile).Should().BeFalse();
                 AuthOutcome replay = await first.LoginWithTokenAsync("127.0.0.1", tcpPort, remembered.Token).ConfigureAwait(true);
                 replay.Succeeded.Should().BeFalse("a logged-out token is revoked server-side and cannot be replayed");
@@ -333,4 +335,15 @@ public sealed class LoginFlowTests : IDisposable
         using UdpClient udp = new(new IPEndPoint(IPAddress.Loopback, 0));
         return (ushort)((IPEndPoint)udp.Client.LocalEndPoint!).Port;
     }
+
+    [Fact]
+    public void IsShownInline_EmptyFieldsAfterSend_SoTheBannerStaysQuiet()
+    {
+        LoginForm form = new() { Username = "ranger_7" };
+        form.IsShownInline("auth.credentials_required").Should().BeFalse("before a send the fields show nothing");
+        form.MarkSubmitAttempted();
+        form.IsShownInline("auth.credentials_required").Should().BeTrue("the empty password field now says so itself");
+        form.IsShownInline("auth.invalid_credentials").Should().BeFalse("a server refusal has no field to show it");
+    }
 }
+

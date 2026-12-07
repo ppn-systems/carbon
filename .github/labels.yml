@@ -1,0 +1,127 @@
+# .github/labels.yml
+# Source of truth for all repository labels.
+# Synced automatically by .github/workflows/repo-label-sync.yml.
+
+# ── Type ─────────────────────────────────────────────────────────────────────
+- name: "bug"
+  color: "d73a4a"
+  description: "Something isn't working"
+
+- name: "feature"
+  color: "a2eeef"
+  description: "New feature proposal or request"
+
+- name: "major"
+  color: "000000"
+  description: "Major version bump"
+
+- name: "breaking-change"
+  color: "d93f0b"
+  description: "Significant change that breaks backward compatibility or wire protocol"
+
+- name: "documentation"
+  color: "0075ca"
+  description: "Improvements or additions to documentation and ADRs"
+
+- name: "refactor"
+  color: "c5def5"
+  description: "Code refactoring without changing behavior"
+
+- name: "performance"
+  color: "0e8a16"
+  description: "Performance optimization, zero-allocation hot paths, or NativeAOT"
+
+- name: "test"
+  color: "bfd4f2"
+  description: "Related to tests, architecture guards, or test harnesses"
+
+- name: "security"
+  color: "e11d48"
+  description: "Security vulnerability, auth, or transport hardening"
+
+- name: "dependencies"
+  color: "0366d6"
+  description: "Pull requests that update NuGet packages or GitHub Actions"
+
+- name: "chore"
+  color: "cccccc"
+  description: "Maintenance (no production code)"
+
+- name: "style"
+  color: "f9d0c4"
+  description: "Formatting or non-functional cleanup"
+
+- name: "revert"
+  color: "ff5555"
+  description: "Revert a previous commit"
+
+- name: "ci"
+  color: "1d76db"
+  description: "CI/CD pipeline or GitHub Actions workflow changes"
+
+- name: "build"
+  color: "ff9900"
+  description: "Build system, publish, NativeAOT, or packaging changes"
+
+- name: "internal"
+  color: "ededed"
+  description: "Internal engineering work not exposed in user-facing release notes"
+
+# ── Layer ────────────────────────────────────────────────────────────────────
+- name: "layer:contracts"
+  color: "5319e7"
+  description: "Shared wire protocols, DTOs, and game event contracts (contracts/)"
+
+- name: "layer:engine"
+  color: "1d76db"
+  description: "Core simulation, ECS, fixed-tick loop, worldgen, combat (engine/)"
+
+- name: "layer:graphics"
+  color: "006b75"
+  description: "Client 2.5D rendering, OpenGL, batching, fonts, audio (graphics/)"
+
+- name: "layer:server"
+  color: "b60205"
+  description: "Dedicated server, gateway multiplexer, handlers, host (server/)"
+
+- name: "layer:desktop"
+  color: "0e8a16"
+  description: "Native desktop client, UI, HUD, networking (desktop/)"
+
+- name: "layer:tools"
+  color: "fbca04"
+  description: "Developer CLI tools, balance-sim, worldgen-preview, screenshots (tools/)"
+
+# ── Status ───────────────────────────────────────────────────────────────────
+- name: "in progress"
+  color: "fbca04"
+  description: "Work is currently in progress"
+
+- name: "needs review"
+  color: "f9a825"
+  description: "Requires code or architecture review"
+
+- name: "blocked"
+  color: "b60205"
+  description: "Issue or PR is currently blocked"
+
+# ── Resolution ───────────────────────────────────────────────────────────────
+- name: "duplicate"
+  color: "cfd3d7"
+  description: "This issue or pull request already exists"
+
+- name: "invalid"
+  color: "e4e669"
+  description: "This doesn't seem right"
+
+- name: "wontfix"
+  color: "ffffff"
+  description: "This will not be worked on"
+
+- name: "question"
+  color: "d876e3"
+  description: "Further information is requested"
+
+- name: "discussion"
+  color: "d4c5f9"
+  description: "Further discussion or ADR alignment is required"

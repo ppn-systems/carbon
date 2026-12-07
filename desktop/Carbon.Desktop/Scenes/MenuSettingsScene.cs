@@ -1,0 +1,387 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Menu;
+using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Windowing.Input;
+using Silk.NET.Input;
+using Carbon.Desktop.Abstractions.Configuration;
+
+namespace Carbon.Desktop.Scenes;
+
+/// <summary>
+/// Full-width Minecraft-inspired Options Hub (ADR-064): spacious 2-column category grid inside the 3-band frame
+/// (Zoom, Graphics, Display &amp; Interface, Music &amp; Sounds, Controls, Language, UI Scale, Pixel Art), delegating
+/// detailed pages to <see cref="SettingsModalWidget"/> and dedicated <see cref="LanguageScene"/>.
+/// </summary>
+internal sealed class MenuSettingsScene : MenuScene
+{
+    private const float GridWidth = 660f;
+
+    internal enum SettingsHubPage
+    {
+        Hub,
+        Display,
+        Audio,
+        Controls,
+    }
+
+    private readonly SettingsModalWidget _widget = new();
+    private readonly UiSettings _settings;
+    private readonly MenuButton[] _hubButtons;
+    private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.SecondaryEmerald);
+
+    private SettingsHubPage _view = SettingsHubPage.Hub;
+    private string _activeLanguage;
+    private int _draggedAudioSlider = -1;
+    private bool _audioDragDirty;
+    private Vector2? _hoverPos;
+
+    public MenuSettingsScene(MenuFlow flow)
+        : base(nameof(MenuSettingsScene), flow, "options")
+    {
+        _settings = UiSettings.LoadOrDefault();
+        _activeLanguage = GameText.Current.Language;
+        _hubButtons =
+        [
+            new(string.Empty, MenuButtonStyle.NeutralSlate),
+            new(string.Empty, MenuButtonStyle.NeutralSlate),
+            new(GameText.Get("options.display_interface"), MenuButtonStyle.NeutralSlate),
+            new(GameText.Get("options.music_sounds"), MenuButtonStyle.NeutralSlate),
+            new(GameText.Get("options.controls"), MenuButtonStyle.NeutralSlate),
+            new(GameText.Get("options.language"), MenuButtonStyle.PrimaryGold),
+            new(string.Empty, MenuButtonStyle.NeutralSlate),
+            new(string.Empty, MenuButtonStyle.NeutralSlate),
+        ];
+
+        if (flow.Audio is { } audio)
+        {
+            _widget.AudioDevices = audio.OutputDevices;
+        }
+
+        this.RefreshHubLabels();
+    }
+
+    /// <summary>Gets the active hub or sub-page view (tests).</summary>
+    internal SettingsHubPage ActiveView => _view;
+
+    /// <summary>Gets the active <see cref="SettingsPage"/> on the embedded widget (tests).</summary>
+    internal SettingsPage CurrentPage => _widget.CurrentPage;
+
+    /// <summary>Gets bounds of hub button <paramref name="index"/> (0..7) for testing.</summary>
+    internal RectangleF HubButtonBounds(int index) => _hubButtons[index].Bounds;
+
+    /// <summary>Gets Done button bounds on Hub view for testing.</summary>
+    internal RectangleF DoneButtonBounds => _doneButton.Bounds;
+
+    /// <inheritdoc/>
+    protected override bool UseFullWidthBandLayout => true;
+
+    /// <inheritdoc/>
+    protected override float BandTop => 76f;
+
+    /// <inheritdoc/>
+    protected override float BandBottom(int canvasHeight) => canvasHeight - 98f;
+
+    /// <inheritdoc/>
+    protected override string? Header => GameText.Get(_view switch
+    {
+        SettingsHubPage.Display => "options.display_interface",
+        SettingsHubPage.Audio => "settings.audio_title",
+        SettingsHubPage.Controls => "settings.controls_title",
+        SettingsHubPage.Hub or _ => "settings.title",
+    });
+
+    /// <inheritdoc/>
+    protected override string? FooterHint => null;
+
+    /// <inheritdoc/>
+    public override void Enter(SceneContext context)
+    {
+        base.Enter(context);
+        this.AttachSounds(_doneButton);
+        for (int i = 0; i < _hubButtons.Length; i++)
+        {
+            this.AttachSounds(_hubButtons[i]);
+        }
+
+        this.RefreshHubLabels();
+    }
+
+    /// <summary>Switches directly to a view or sub-page (tests).</summary>
+    internal void SelectHubView(SettingsHubPage view)
+    {
+        _view = view;
+        switch (view)
+        {
+            case SettingsHubPage.Display:
+                _widget.SelectTab(SettingsPage.Options);
+                break;
+            case SettingsHubPage.Audio:
+                _widget.SelectTab(SettingsPage.Audio);
+                break;
+            case SettingsHubPage.Controls:
+                _widget.SelectTab(SettingsPage.Controls);
+                break;
+            case SettingsHubPage.Hub:
+            default:
+                _widget.SelectTab(SettingsPage.Options);
+                break;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override RectangleF Layout(int width, int height)
+    {
+        float bandTop = this.BandTop;
+        float bandBottom = this.BandBottom(height);
+        if (_view != SettingsHubPage.Hub)
+        {
+            (float ox, float oy, float w, float h) = SettingsModalLayout.Frame(_widget.CurrentPage, width, height);
+            return new RectangleF(ox, oy, w, h);
+        }
+
+        float gx = MathF.Floor((width - GridWidth) * 0.5f);
+        const float colGap = 20f;
+        float colW = MathF.Floor((GridWidth - colGap) * 0.5f);
+        const float btnH = 44f;
+        const float rowGap = 14f;
+
+        float y = bandTop + 56f;
+        _hubButtons[0].Bounds = new RectangleF(gx, y, colW, btnH);
+        _hubButtons[1].Bounds = new RectangleF(gx + colW + colGap, y, GridWidth - colW - colGap, btnH);
+
+        y += btnH + 34f;
+        for (int row = 0; row < 3; row++)
+        {
+            float rowY = y + (row * (btnH + rowGap));
+            int leftIdx = 2 + (row * 2);
+            _hubButtons[leftIdx].Bounds = new RectangleF(gx, rowY, colW, btnH);
+            _hubButtons[leftIdx + 1].Bounds = new RectangleF(gx + colW + colGap, rowY, GridWidth - colW - colGap, btnH);
+        }
+
+        float doneW = 260f;
+        _doneButton.Bounds = new RectangleF(MathF.Floor((width - doneW) * 0.5f), bandBottom + 18f, doneW, 40f);
+        return new RectangleF(gx, bandTop, GridWidth, _doneButton.Bounds.Bottom - bandTop);
+    }
+
+    /// <inheritdoc/>
+    protected override void UpdateMenu(SceneContext context, float dt)
+    {
+        KeyboardSnapshot kb = context.Input.Keyboard;
+        MouseSnapshot mouse = context.Input.Mouse;
+        bool leftDown = mouse.IsButtonDown(MouseButton.Left);
+        bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
+        Vector2 mousePos = this.PointerPosition(in mouse);
+        _hoverPos = mousePos;
+
+        if (_view == SettingsHubPage.Hub)
+        {
+            this.UpdateHub(context, kb, mousePos, leftDown, leftPressed, dt);
+            return;
+        }
+
+        if (kb.IsKeyPressed(Key.Escape))
+        {
+            this.SelectHubView(SettingsHubPage.Hub);
+            return;
+        }
+
+        if (!leftDown)
+        {
+            if (_draggedAudioSlider >= 0)
+            {
+                if (_audioDragDirty)
+                {
+                    _settings.Save();
+                    _audioDragDirty = false;
+                }
+
+                _draggedAudioSlider = -1;
+            }
+        }
+
+        if (leftPressed)
+        {
+            if (_widget.CurrentPage == SettingsPage.Audio)
+            {
+                int slider = _widget.HitAudioSlider(mousePos, this.CanvasWidth, this.CanvasHeight);
+                if (slider >= 0)
+                {
+                    _draggedAudioSlider = slider;
+                    if (_widget.UpdateAudioSlider(slider, mousePos, _settings, this.CanvasWidth, this.CanvasHeight))
+                    {
+                        _audioDragDirty = true;
+                        this.ApplyChangedSettings();
+                    }
+
+                    return;
+                }
+            }
+
+            SettingsModalAction act = _widget.HandleClick(mousePos, _settings, this.CanvasWidth, this.CanvasHeight);
+            if (_widget.CurrentPage == SettingsPage.Menu)
+            {
+                this.SelectHubView(SettingsHubPage.Hub);
+                return;
+            }
+
+            if (act != SettingsModalAction.None)
+            {
+                this.ApplyChangedSettings();
+            }
+
+            return;
+        }
+
+        if (_draggedAudioSlider >= 0 && leftDown && _widget.CurrentPage == SettingsPage.Audio &&
+            _widget.UpdateAudioSlider(_draggedAudioSlider, mousePos, _settings, this.CanvasWidth, this.CanvasHeight))
+        {
+            _audioDragDirty = true;
+            this.ApplyChangedSettings();
+        }
+    }
+
+    private void UpdateHub(SceneContext context, KeyboardSnapshot kb, Vector2 mousePos, bool leftDown, bool leftPressed, float dt)
+    {
+        if (kb.IsKeyPressed(Key.Escape) || _doneButton.Update(mousePos, leftDown, leftPressed, dt))
+        {
+            ChangeTo(context, () => new StartScene(this.Flow));
+            return;
+        }
+
+        for (int i = 0; i < _hubButtons.Length; i++)
+        {
+            if (!_hubButtons[i].Update(mousePos, leftDown, leftPressed, dt))
+            {
+                continue;
+            }
+
+            switch (i)
+            {
+                case 0:
+                    _settings.CameraZoomPreset = SettingsModalWidget.NextCameraZoomPreset(_settings.CameraZoomPreset);
+                    _settings.Save();
+                    this.ApplyChangedSettings();
+                    return;
+                case 1:
+                    _settings.GraphicsQuality = SettingsModalWidget.NextGraphicsQuality(_settings.EffectiveGraphicsQuality);
+                    _settings.Save();
+                    this.ApplyChangedSettings();
+                    return;
+                case 2:
+                    this.SelectHubView(SettingsHubPage.Display);
+                    return;
+                case 3:
+                    this.SelectHubView(SettingsHubPage.Audio);
+                    return;
+                case 4:
+                    this.SelectHubView(SettingsHubPage.Controls);
+                    return;
+                case 5:
+                    ChangeTo(context, () => new LanguageScene(this.Flow, () => new MenuSettingsScene(this.Flow)));
+                    return;
+                case 6:
+                    _settings.UiScaleChoice = SettingsModalWidget.NextUiScaleChoice(_settings.UiScaleChoice);
+                    _settings.Save();
+                    this.ApplyChangedSettings();
+                    return;
+                case 7:
+                    _settings.PixelArtMode = !_settings.PixelArtMode;
+                    _settings.Save();
+                    this.ApplyChangedSettings();
+                    return;
+                default:
+                    break;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
+    {
+        if (_view != SettingsHubPage.Hub)
+        {
+            _widget.DrawSkin(spriteBatch, skin, _settings, this.CanvasWidth, this.CanvasHeight, _hoverPos);
+            return;
+        }
+
+        for (int i = 0; i < _hubButtons.Length; i++)
+        {
+            _hubButtons[i].DrawSkin(spriteBatch, skin);
+        }
+
+        _doneButton.DrawSkin(spriteBatch, skin);
+    }
+
+    /// <inheritdoc/>
+    protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font)
+    {
+        if (_view != SettingsHubPage.Hub)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _hubButtons.Length; i++)
+        {
+            _hubButtons[i].DrawOverlay(geometry);
+        }
+
+        _doneButton.DrawOverlay(geometry);
+    }
+
+    /// <inheritdoc/>
+    protected override void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
+    {
+        if (_view != SettingsHubPage.Hub)
+        {
+            _widget.DrawText(spriteBatch, font, _settings, this.CanvasWidth, this.CanvasHeight, isSingleplayer: false, showTitle: false);
+            return;
+        }
+
+        for (int i = 0; i < _hubButtons.Length; i++)
+        {
+            _hubButtons[i].DrawText(spriteBatch, font);
+        }
+
+        _doneButton.DrawText(spriteBatch, font);
+    }
+
+    private void RefreshHubLabels()
+    {
+        string uiScaleText = GameText.Get(SettingsModalWidget.UiScaleLabelKey(_settings.UiScaleChoice));
+        string pixelArtText = GameText.Get(_settings.PixelArtMode ? "settings.on" : "settings.off");
+
+        _hubButtons[0].Text = GameText.Format("options.zoom_tile", new TextArg("value", GameText.Get(SettingsModalWidget.ZoomLabelKey(_settings.CameraZoomPreset))));
+        _hubButtons[1].Text = GameText.Format("options.graphics_tile", new TextArg("value", GameText.Get(SettingsModalWidget.GraphicsQualityLabelKey(_settings.EffectiveGraphicsQuality))));
+        _hubButtons[2].Text = GameText.Get("options.display_interface");
+        _hubButtons[3].Text = GameText.Get("options.music_sounds");
+        _hubButtons[4].Text = GameText.Get("options.controls");
+        _hubButtons[5].Text = GameText.Get("options.language");
+        _hubButtons[6].Text = GameText.Format("options.ui_scale_tile", new TextArg("value", uiScaleText));
+        _hubButtons[7].Text = GameText.Format("options.pixel_art_tile", new TextArg("value", pixelArtText));
+        _doneButton.Text = GameText.Get("settings.done");
+    }
+
+    private void ApplyChangedSettings()
+    {
+        this.Flow.Ui.Choice = _settings.UiScaleChoice;
+        this.Flow.Audio?.Apply(_settings);
+        if (!string.Equals(_activeLanguage, GameText.Current.Language, StringComparison.Ordinal))
+        {
+            _activeLanguage = GameText.Current.Language;
+            this.Flow.Ui.ResetFonts();
+        }
+
+        this.RefreshHubLabels();
+    }
+}

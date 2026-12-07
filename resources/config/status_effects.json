@@ -68,6 +68,26 @@
     { "monster": "mire_matriarch", "effect": "poisoned", "chance": 0.6, "level": 3 },
     { "monster": "mire_matriarch", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
     { "monster": "tempest_roc", "effect": "stunned", "chance": 1, "minDamageFraction": 0.14 },
-    { "monster": "tempest_roc", "effect": "bleeding", "chance": 0.4, "level": 2 }
+    { "monster": "tempest_roc", "effect": "bleeding", "chance": 0.4, "level": 2 },
+    { "monster": "tide_reaver", "effect": "bleeding", "chance": 0.25 },
+    { "monster": "sand_crawler_hatchling", "effect": "slowed", "chance": 0.25 },
+    { "monster": "plains_stalker_hound", "effect": "bleeding", "chance": 0.3 },
+    { "monster": "gnoll_raider", "effect": "bleeding", "chance": 0.3 },
+    { "monster": "gnoll_trapper", "effect": "slowed", "chance": 0.35 },
+    { "monster": "dust_djinn", "effect": "blindness", "chance": 0.25 },
+    { "monster": "dust_djinn", "effect": "burning", "chance": 0.25 },
+    { "monster": "sand_wyrm", "effect": "poisoned", "chance": 0.35 },
+    { "monster": "tundra_yeti", "effect": "frostbite", "chance": 0.35 },
+    { "monster": "tundra_yeti", "effect": "stunned", "chance": 1, "minDamageFraction": 0.14 },
+    { "monster": "reef_siren", "effect": "weakness", "chance": 0.35 },
+    { "monster": "reef_siren", "effect": "slowed", "chance": 0.2 },
+    { "monster": "sun_scarab_pharaoh", "effect": "burning", "chance": 0.6, "level": 3 },
+    { "monster": "sun_scarab_pharaoh", "effect": "blindness", "chance": 0.35, "level": 2 },
+    { "monster": "sun_scarab_pharaoh", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
+    { "monster": "tidecaller_hydra", "effect": "poisoned", "chance": 0.6, "level": 3 },
+    { "monster": "tidecaller_hydra", "effect": "bleeding", "chance": 0.4, "level": 2 },
+    { "monster": "tidecaller_hydra", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
+    { "monster": "gnoll_warchief", "effect": "bleeding", "chance": 0.55, "level": 3 },
+    { "monster": "gnoll_warchief", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 }
   ]
 }

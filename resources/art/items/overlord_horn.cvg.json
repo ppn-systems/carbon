@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "itemId": 341,
+  "id": "overlord_horn",
+  "displayName": "Overlord Horn",
+  "tier": 5,
+  "categoryLabel": "Boss Trophy",
+  "accentColor": "#DC2626",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.4,
+          8.4
+        ],
+        [
+          -3.0,
+          9.6
+        ],
+        [
+          0.0,
+          3.0
+        ],
+        [
+          -6.8,
+          1.0
+        ]
+      ],
+      "color": "#991B1B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.8,
+          1.2
+        ],
+        [
+          0.0,
+          3.2
+        ],
+        [
+          3.6,
+          -2.4
+        ],
+        [
+          -2.4,
+          -4.6
+        ]
+      ],
+      "color": "#B91C1C",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.4,
+          -4.4
+        ],
+        [
+          3.6,
+          -2.2
+        ],
+        [
+          6.2,
+          -6.0
+        ],
+        [
+          1.6,
+          -8.0
+        ]
+      ],
+      "color": "#DC2626",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.6,
+          -7.8
+        ],
+        [
+          6.2,
+          -5.8
+        ],
+        [
+          9.4,
+          -9.6
+        ]
+      ],
+      "color": "#F87171",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -8.4,
+          7.6
+        ],
+        [
+          -6.2,
+          1.8
+        ],
+        [
+          -5.0,
+          2.1
+        ],
+        [
+          -7.0,
+          7.9
+        ]
+      ],
+      "color": "#E96C6C"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.8,
+          1.4
+        ],
+        [
+          -4.2,
+          1.9
+        ],
+        [
+          -0.6,
+          -3.6
+        ],
+        [
+          -1.9,
+          -4.0
+        ]
+      ],
+      "color": "#EF8A8A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.8,
+          9.2
+        ],
+        [
+          -1.4,
+          3.8
+        ],
+        [
+          -0.4,
+          4.0
+        ],
+        [
+          -1.8,
+          9.4
+        ]
+      ],
+      "color": "#660F0F"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.6,
+      "y": 1.6,
+      "x2": 0.4,
+      "y2": 3.6,
+      "thickness": 1.2,
+      "color": "#FACC15"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.8,
+      "y": -3.8,
+      "x2": 3.4,
+      "y2": -1.6,
+      "thickness": 1.0,
+      "color": "#FACC15"
+    }
+  ]
+}

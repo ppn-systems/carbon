@@ -9,13 +9,14 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Capture;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Character;
-using Carbon.Desktop.Rendering.Hud.Inventory;
-using Carbon.Desktop.Rendering.Hud.Minimap;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.ScreenshotTool;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Tests;
 
@@ -173,6 +174,15 @@ public sealed class HudUiStateRulesTests : IDisposable
 
         _state.ShowSettingsModal.Should().BeTrue();
         _hud.CurrentSettingsPage.Should().Be(expectedPage);
+    }
+
+    [Fact]
+    public void CaptureModalOpener_Build_OpensTheBuildPaletteOnly()
+    {
+        CaptureModalOpener.Open(_hud, _world, "build");
+
+        _state.BuildPalette.IsOpen.Should().BeTrue("the build palette capture needs the palette docked");
+        _state.ShowSettingsModal.Should().BeFalse();
     }
 
     [Theory]

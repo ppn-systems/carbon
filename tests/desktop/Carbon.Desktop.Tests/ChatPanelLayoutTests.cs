@@ -4,12 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Chat;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Chat;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Tests;
 

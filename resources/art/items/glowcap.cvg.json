@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "itemId": 335,
+  "id": "glowcap",
+  "displayName": "Glowcap",
+  "tier": 2,
+  "categoryLabel": "Alchemy Material",
+  "accentColor": "#22D3EE",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.8,
+          0
+        ],
+        [
+          2.8,
+          0
+        ],
+        [
+          3.4,
+          9
+        ],
+        [
+          -3.4,
+          9
+        ]
+      ],
+      "color": "#D7F3F5",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.2,
+          0.5
+        ],
+        [
+          2.8,
+          0.5
+        ],
+        [
+          3.2,
+          8.5
+        ],
+        [
+          1.6,
+          8.5
+        ]
+      ],
+      "color": "#8BBEC4"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.0,
+          1.0
+        ],
+        [
+          -6.72,
+          -1.7
+        ],
+        [
+          -5.89,
+          -4.19
+        ],
+        [
+          -4.58,
+          -6.26
+        ],
+        [
+          -2.91,
+          -7.73
+        ],
+        [
+          -1.0,
+          -8.5
+        ],
+        [
+          1.0,
+          -8.5
+        ],
+        [
+          2.91,
+          -7.73
+        ],
+        [
+          4.58,
+          -6.26
+        ],
+        [
+          5.89,
+          -4.19
+        ],
+        [
+          6.72,
+          -1.7
+        ],
+        [
+          7.0,
+          1.0
+        ]
+      ],
+      "color": "#0891B2",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.74,
+          -0.9
+        ],
+        [
+          -5.43,
+          -2.27
+        ],
+        [
+          -4.88,
+          -3.49
+        ],
+        [
+          -4.14,
+          -4.49
+        ],
+        [
+          -3.23,
+          -5.21
+        ],
+        [
+          -2.23,
+          -5.6
+        ],
+        [
+          -1.18,
+          -5.63
+        ],
+        [
+          -0.16,
+          -5.31
+        ],
+        [
+          -1.6,
+          0.4
+        ]
+      ],
+      "color": "#5EE6F5"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.2,
+          0.2
+        ],
+        [
+          6.2,
+          0.2
+        ],
+        [
+          5.4,
+          1.0
+        ],
+        [
+          -5.4,
+          1.0
+        ]
+      ],
+      "color": "#075B6E"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.4,
+      "y": -4.8,
+      "rx": 0.55,
+      "ry": 0.55,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.6,
+      "y": -3.0,
+      "rx": 0.9,
+      "ry": 0.7,
+      "color": "#A5F3FC"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.2,
+      "y": -6.6,
+      "rx": 0.6,
+      "ry": 0.5,
+      "color": "#A5F3FC"
+    }
+  ]
+}

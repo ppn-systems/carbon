@@ -5,8 +5,8 @@ using System.IO;
 using System.Text.Json;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Items.Races;
 
 namespace Carbon.Desktop.Tests;
@@ -57,7 +57,12 @@ public sealed class HeroVisualRigTests
                 known.Should().Contain(shape.GetProperty("bone").GetString()!.ToLowerInvariant(), $"{name} shapes must use rig bones");
             }
 
-            foreach (JsonProperty clip in rig.RootElement.GetProperty("animations").EnumerateObject())
+            if (!rig.RootElement.TryGetProperty("animations", out JsonElement animations))
+            {
+                continue; // borrows its clips through animationsFrom; the source rig is checked on its own
+            }
+
+            foreach (JsonProperty clip in animations.EnumerateObject())
             {
                 foreach (JsonElement key in clip.Value.GetProperty("tracks").EnumerateArray())
                 {

@@ -371,6 +371,44 @@ public sealed class EnchanterTests
         FluentActions.Invoking(() => EnchantmentCatalog.LoadFromJson(json, s_economy.Items)).Should().Throw<InvalidDataException>();
     }
 
+    [Fact]
+    public void BootSpeedEnchants_SwiftBootsAndWindStride_FitFeetAndBoostMoveSpeed()
+    {
+        Catalog.TryGet(16, out EnchantDefinition swiftBoots).Should().BeTrue();
+        Catalog.TryGet(30, out EnchantDefinition windStride).Should().BeTrue();
+        swiftBoots.Code.Should().Be("swift_boots");
+        windStride.Code.Should().Be("wind_stride");
+
+        swiftBoots.Effect.Should().Be(EnchantEffect.MoveSpeedPercent);
+        swiftBoots.MaxRank.Should().Be(5);
+        swiftBoots.ValueAt(5).Should().Be(13f);
+        swiftBoots.IsIncompatibleWith(windStride.Id).Should().BeTrue();
+
+        windStride.Effect.Should().Be(EnchantEffect.MoveSpeedPercent);
+        windStride.MaxRank.Should().Be(5);
+        windStride.ValueAt(5).Should().Be(18f);
+        windStride.IsIncompatibleWith(swiftBoots.Id).Should().BeTrue();
+
+        uint bootsId = s_economy.Items.ResolveId("iron_boots");
+        uint helmId = s_economy.Items.ResolveId("iron_helmet");
+        Rules.Items.TryGet(bootsId, out ItemArchetype? boots).Should().BeTrue();
+        Rules.Items.TryGet(helmId, out ItemArchetype? helm).Should().BeTrue();
+
+        EnchantmentCatalog.FitsItem(windStride, boots!, Rules.GetItemTier(bootsId)).Should().BeTrue();
+        EnchantmentCatalog.FitsItem(windStride, helm!, Rules.GetItemTier(helmId)).Should().BeFalse("boot speed enchants belong on Feet only");
+
+        _ = new ItemEnchantments(0UL, 0).TryAppend(new EnchantLine(windStride.Id, 5), out ItemEnchantments enchanted);
+        InventoryContainer bare = new(PlayerInventoryLayout.TotalCapacity);
+        bare.SetSlot(PlayerInventoryLayout.FeetSlot, new ItemSlot(bootsId, 1, InstanceId: 1UL, Durability: boots!.MaxDurability));
+        InventoryContainer fast = new(PlayerInventoryLayout.TotalCapacity);
+        fast.SetSlot(PlayerInventoryLayout.FeetSlot, new ItemSlot(bootsId, 1, InstanceId: 1UL, Durability: boots.MaxDurability, Enchantments: enchanted));
+
+        ProgressionConfig progression = ProgressionConfig.LoadShippedDefaults();
+        DerivedCharacterStats baseStats = CharacterStatCalculator.Compute(Rules, progression, 35, bare, 0, null);
+        DerivedCharacterStats boostedStats = CharacterStatCalculator.Compute(Rules, progression, 35, fast, 0, null);
+        boostedStats.MoveSpeedMultiplier.Should().BeApproximately(baseStats.MoveSpeedMultiplier + 0.18f, 1e-4f);
+    }
+
     private static float MaxOffensePower(ItemArchetype weapon, int tier)
     {
         EnchantDefinition[] fits = [.. Catalog.All.ToArray().Where(d => EnchantmentCatalog.FitsItem(d, weapon, tier))];

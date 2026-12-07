@@ -28,6 +28,8 @@ internal sealed class FakeAudioBackend : IAudioBackend
 
     public float LastPitch { get; private set; }
 
+    public int LastClip { get; private set; }
+
     public float[] StreamGain { get; } = new float[4];
 
     public int QueuedChunks { get; private set; }
@@ -38,6 +40,7 @@ internal sealed class FakeAudioBackend : IAudioBackend
     {
         _playing[voice] = true;
         this.PlayCount++;
+        this.LastClip = clip;
         this.LastGain = gain;
         this.LastPitch = pitch;
         this.LastPan = pan;

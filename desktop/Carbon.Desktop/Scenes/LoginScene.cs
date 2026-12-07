@@ -7,9 +7,9 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Menu.Forms;
-using Carbon.Desktop.Menu.Widgets;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -32,11 +32,17 @@ internal sealed class LoginScene : MenuScene
     private readonly MenuTextField _usernameField;
     private readonly MenuTextField _passwordField;
     private readonly MenuCheckbox _rememberBox = new(GameText.Get("login.remember_me")) { Note = GameText.Get("login.remember_note") };
+    private readonly MenuButton _continueButton;
+    private readonly MenuButton _forgetButton = new(GameText.Get("login.logout"), MenuButtonStyle.NeutralSlate);
     private readonly MenuButton _submitButton = new(GameText.Get("login.login"), MenuButtonStyle.SecondaryEmerald);
+    private readonly MenuButton _registerButton = new(GameText.Get("login.register"), MenuButtonStyle.PrimaryGold);
     private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.NeutralSlate);
 
+    private RememberedAccount? _remembered;
     private Task<AuthOutcome>? _pendingAuth;
     private Task<bool>? _pendingRemember;
+    private Task? _pendingRevoke;
+    private bool _tokenLoginAttempted;
     private string _signedInUser = string.Empty;
     private GameServer _signedInServer;
     private RectangleF _card;
@@ -55,6 +61,12 @@ internal sealed class LoginScene : MenuScene
             CapsLockMessage = GameText.Get("login.caps_lock_on"),
         };
         _signedInServer = flow.SelectedServer;
+        _remembered = flow.Accounts.LoadForServer(_signedInServer.Host, _signedInServer.Port);
+        _continueButton = new MenuButton(
+            _remembered is { } acc
+                ? GameText.Format("login.continue_as", new TextArg("name", acc.Username))
+                : GameText.Get("login.continue"),
+            MenuButtonStyle.SecondaryEmerald);
         if (this.IsFormFeedbackPreview)
         {
             // Screenshot preview: a send with no username, then the password typed with caps lock on.
@@ -63,12 +75,11 @@ internal sealed class LoginScene : MenuScene
             _form.Focus = LoginFocus.Password;
             this.CapsLock.ObserveCharacter(char.ToUpperInvariant('a'), shiftDown: false);
             this.RefreshFeedback();
-            this.SetStatus(GameText.Get("auth.credentials_required"), isError: true);
         }
 
         this.SyncFocus();
 
-        this.AttachSounds(_submitButton, _backButton);
+        this.AttachSounds(_continueButton, _forgetButton, _submitButton, _registerButton, _backButton);
     }
 
     /// <summary>Gets the focused control (tests).</summary>
@@ -89,18 +100,35 @@ internal sealed class LoginScene : MenuScene
     protected override RectangleF Layout(int width, int height)
     {
         const float panelW = 500f;
-        float panelH = 446f + (this.StatusMessage.Length > 0 ? 48f : 0f);
+        float quickResumeH = _remembered is not null ? 50f : 0f;
+        float panelH = 408f + quickResumeH + (this.StatusMessage.Length > 0 ? 48f : 0f);
         float px = MathF.Floor((width - panelW) * 0.5f);
         float py = PanelTop(height, panelH);
         _card = new RectangleF(px, py, panelW, panelH);
 
         float fx = px + 32f;
         float fw = panelW - 64f;
-        _usernameField.Bounds = new RectangleF(fx, py + 96f, fw, 40f);
-        _passwordField.Bounds = new RectangleF(fx, py + 192f, fw, 40f);
-        _rememberBox.Bounds = new RectangleF(fx, py + 264f, fw, 40f);
-        _submitButton.Bounds = new RectangleF(fx, py + 332f, fw, 46f);
-        _backButton.Bounds = new RectangleF(fx, py + 392f, 120f, 36f);
+        float y = py + 76f;
+        if (_remembered is not null)
+        {
+            float forgetW = 128f;
+            _continueButton.Bounds = new RectangleF(fx, y, fw - forgetW - 10f, 38f);
+            _forgetButton.Bounds = new RectangleF(fx + fw - forgetW, y, forgetW, 38f);
+            y += quickResumeH;
+        }
+        else
+        {
+            _continueButton.Bounds = default;
+            _forgetButton.Bounds = default;
+        }
+
+        _usernameField.Bounds = new RectangleF(fx, y + 8f, fw, 38f);
+        _passwordField.Bounds = new RectangleF(fx, y + 96f, fw, 38f);
+        _rememberBox.Bounds = new RectangleF(fx, y + 164f, fw, 38f);
+        _submitButton.Bounds = new RectangleF(fx, y + 226f, fw, 42f);
+        float halfW = MathF.Floor((fw - 12f) * 0.5f);
+        _backButton.Bounds = new RectangleF(fx, y + 280f, halfW, 34f);
+        _registerButton.Bounds = new RectangleF(fx + halfW + 12f, y + 280f, fw - halfW - 12f, 34f);
         return _card;
     }
 
@@ -121,7 +149,7 @@ internal sealed class LoginScene : MenuScene
 
         if (kb.IsKeyPressed(Key.Escape) && !busy)
         {
-            ChangeTo(context, () => new StartScene(this.Flow));
+            ChangeTo(context, () => new ServerSelectScene(this.Flow));
             return;
         }
 
@@ -169,11 +197,40 @@ internal sealed class LoginScene : MenuScene
         _passwordField.Update(dt, mousePos, leftPressed: false);
         this.RefreshFeedback();
 
-        _submitButton.IsBusy = busy;
+        _continueButton.IsEnabled = !busy;
+        _continueButton.IsBusy = busy && _tokenLoginAttempted;
+        _forgetButton.IsEnabled = !busy;
+        _submitButton.IsBusy = busy && !_tokenLoginAttempted;
+        _registerButton.IsEnabled = !busy;
         _backButton.IsEnabled = !busy;
+        if (_remembered is { } rememberedAccount)
+        {
+            if (_continueButton.Update(mousePos, leftDown, leftPressed, dt))
+            {
+                _tokenLoginAttempted = true;
+                this.SetStatus(GameText.Format("login.status.continuing", new TextArg("name", rememberedAccount.Username)), isError: false);
+                _pendingAuth = this.Flow.Session.LoginWithTokenAsync(rememberedAccount.ServerHost, rememberedAccount.ServerPort, rememberedAccount.Token);
+                return;
+            }
+
+            if (_forgetButton.Update(mousePos, leftDown, leftPressed, dt))
+            {
+                _pendingRevoke = this.Flow.ForgetAsync(rememberedAccount);
+                _remembered = null;
+                this.SetStatus(GameText.Get("login.status.logged_out"), isError: false);
+                return;
+            }
+        }
+
         if (_backButton.Update(mousePos, leftDown, leftPressed, dt))
         {
-            ChangeTo(context, () => new StartScene(this.Flow));
+            ChangeTo(context, () => new ServerSelectScene(this.Flow));
+            return;
+        }
+
+        if (_registerButton.Update(mousePos, leftDown, leftPressed, dt))
+        {
+            ChangeTo(context, () => new RegisterScene(this.Flow));
             return;
         }
 
@@ -196,16 +253,29 @@ internal sealed class LoginScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
+        if (_remembered is not null)
+        {
+            _continueButton.DrawSkin(spriteBatch, skin);
+            _forgetButton.DrawSkin(spriteBatch, skin);
+        }
+
         _usernameField.DrawSkin(spriteBatch, skin);
         _passwordField.DrawSkin(spriteBatch, skin);
         _rememberBox.DrawSkin(spriteBatch, skin);
         _submitButton.DrawSkin(spriteBatch, skin);
+        _registerButton.DrawSkin(spriteBatch, skin);
         _backButton.DrawSkin(spriteBatch, skin);
     }
 
     /// <inheritdoc/>
     protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font)
     {
+        if (_remembered is not null)
+        {
+            _continueButton.DrawOverlay(geometry);
+            _forgetButton.DrawOverlay(geometry);
+        }
+
         _usernameField.DrawCursorGeometry(geometry, font);
         _passwordField.DrawCursorGeometry(geometry, font);
         if (_form.Focus == LoginFocus.ShowPassword)
@@ -216,16 +286,24 @@ internal sealed class LoginScene : MenuScene
 
         _rememberBox.DrawGeometry(geometry);
         _submitButton.DrawOverlay(geometry);
+        _registerButton.DrawOverlay(geometry);
         _backButton.DrawOverlay(geometry);
     }
 
     /// <inheritdoc/>
     protected override void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
     {
+        if (_remembered is not null)
+        {
+            _continueButton.DrawText(spriteBatch, font);
+            _forgetButton.DrawText(spriteBatch, font);
+        }
+
         _usernameField.DrawText(spriteBatch, font);
         _passwordField.DrawText(spriteBatch, font);
         _rememberBox.DrawText(spriteBatch, font);
         _submitButton.DrawText(spriteBatch, font);
+        _registerButton.DrawText(spriteBatch, font);
         _backButton.DrawText(spriteBatch, font);
     }
 
@@ -278,7 +356,8 @@ internal sealed class LoginScene : MenuScene
         this.RefreshFeedback();
         if (_form.Validate() is { } errorKey)
         {
-            this.SetStatus(GameText.Get(errorKey), isError: true);
+            // The fields already say what is wrong; a banner would repeat it.
+            this.SetStatus(_form.IsShownInline(errorKey) ? string.Empty : GameText.Get(errorKey), isError: true);
             _form.Focus = _form.VisibleUsernameError() is not null ? LoginFocus.Username : LoginFocus.Password;
             this.SyncFocus();
             return;
@@ -287,19 +366,19 @@ internal sealed class LoginScene : MenuScene
         GameServer server = this.Flow.SelectedServer;
         _signedInUser = _form.Username.Trim();
         _signedInServer = server;
+        _tokenLoginAttempted = false;
         this.SetStatus(GameText.Get("login.status.signing_in"), isError: false);
         _pendingAuth = this.SignInAsync(server, _signedInUser, _form.Password, _form.RememberMe);
     }
 
     /// <summary>
-    /// Signs in. Without "Remember me", an account remembered earlier is forgotten first (its token revoked), one request
-    /// at a time on the session.
+    /// Signs in. Without "Remember me", any previously remembered account for this server is forgotten first.
     /// </summary>
     private async Task<AuthOutcome> SignInAsync(GameServer server, string username, string password, bool remember)
     {
-        if (!remember)
+        if (!remember && this.Flow.Accounts.LoadForServer(server.Host, server.Port) is { } prior)
         {
-            await this.Flow.ForgetAsync(this.Flow.Accounts.Load()).ConfigureAwait(false);
+            await this.Flow.ForgetAsync(prior).ConfigureAwait(false);
         }
 
         return await this.Flow.Session.LoginAsync(server.Host, server.Port, username, password).ConfigureAwait(false);
@@ -308,9 +387,21 @@ internal sealed class LoginScene : MenuScene
     /// <summary>Finishes sign-in and the remember-me step; returns whether the scene changed.</summary>
     private bool CompletePending(SceneContext context)
     {
+        if (_pendingRevoke is { IsCompleted: true } revoke)
+        {
+            if (revoke.Exception is { } ex)
+            {
+                _ = ex;
+            }
+
+            _pendingRevoke = null;
+        }
+
         if (_pendingAuth is { IsCompleted: true } auth)
         {
             _pendingAuth = null;
+            bool wasTokenAttempt = _tokenLoginAttempted;
+            _tokenLoginAttempted = false;
             AuthOutcome result;
             try
             {
@@ -325,8 +416,22 @@ internal sealed class LoginScene : MenuScene
 
             if (!result.Succeeded)
             {
+                if (wasTokenAttempt && _remembered is { } badToken && result.CredentialsRejected)
+                {
+                    this.Flow.Accounts.Clear(badToken.ServerHost, badToken.ServerPort);
+                    _remembered = null;
+                    this.SetStatus(GameText.Get("login.status.remembered_expired"), isError: true);
+                    return false;
+                }
+
                 this.SetStatus(result.Message, isError: true);
                 return false;
+            }
+
+            if (wasTokenAttempt)
+            {
+                ChangeTo(context, () => new CharacterSelectScene(this.Flow));
+                return true;
             }
 
             // The password was needed only for this sign-in; clear the field and hide it again.

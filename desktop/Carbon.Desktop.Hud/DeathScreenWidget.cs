@@ -1,0 +1,133 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+
+namespace Carbon.Desktop.Hud;
+
+/// <summary>
+/// The death screen (ADR-031): darkens and drains colour from the world, then shows the localized "You died" title,
+/// the killer or cause, and a Respawn button, centred over a red vignette (Enter also respawns). The gold the server drops at the death spot is not
+/// mentioned. The server alone decides the death and the respawn; this only draws <see cref="DeathView"/>.
+/// </summary>
+internal sealed class DeathScreenWidget
+{
+    /// <summary>Panel width.</summary>
+    public const float PanelWidth = 560f;
+
+    /// <summary>Panel height.</summary>
+    public const float PanelHeight = 208f;
+
+    private const float ButtonWidth = 240f;
+    private const float ButtonHeight = 52f;
+    private const float ButtonGap = 20f;
+    private const float ButtonBottomMargin = 20f;
+
+    private static readonly ColorRgba s_veil = new(18, 18, 22, 168);
+    private static readonly ColorRgba s_vignetteCenter = new(70, 8, 12, 0);
+    private static readonly ColorRgba s_vignetteEdge = new(46, 4, 8, 210);
+    private static readonly ColorRgba s_title = new(232, 86, 86, 255);
+    private static readonly ColorRgba s_diamondFill = new(22, 58, 74, 240);
+    private static readonly ColorRgba s_diamondHoverFill = new(28, 78, 102, 248);
+    private static readonly ColorRgba s_diamondBorder = new(56, 189, 248, 235);
+
+    private readonly CachedText _killedBy = new();
+    private readonly CachedText _diamondsText = new();
+    private readonly CachedText _spawnSubtext = new();
+
+    /// <summary>Returns the free Return to Spawn button rectangle for a viewport.</summary>
+    public static RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight)
+    {
+        (float x, float y) = Origin(viewportWidth, viewportHeight);
+        float startX = x + ((PanelWidth - ((ButtonWidth * 2f) + ButtonGap)) * 0.5f);
+        return new RectangleF(startX, y + PanelHeight - ButtonHeight - ButtonBottomMargin, ButtonWidth, ButtonHeight);
+    }
+
+    /// <summary>Returns the in-place 1-Diamond revive button rectangle for a viewport.</summary>
+    public static RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight)
+    {
+        RectangleF spawn = GetRespawnButtonRect(viewportWidth, viewportHeight);
+        return new RectangleF(spawn.X + ButtonWidth + ButtonGap, spawn.Y, ButtonWidth, ButtonHeight);
+    }
+
+    public static void DrawVeil(GeometryBatch batch, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        RectangleF screen = new(0f, 0f, viewportWidth, viewportHeight);
+        batch.FillRectangle(screen, s_veil);
+
+        // A red vignette darkening toward the edges keeps the eye on the centred dialog; the circle reaches every corner.
+        Vector2 center = new(viewportWidth * 0.5f, viewportHeight * 0.5f);
+        batch.FillRadialGradient(center, center.Length(), s_vignetteCenter, s_vignetteEdge, 48);
+    }
+
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, bool pending, int viewportWidth, int viewportHeight, Vector2? mouse, long diamonds = 0L)
+    {
+        ArgumentNullException.ThrowIfNull(skin);
+        (float x, float y) = Origin(viewportWidth, viewportHeight);
+        skin.DrawWindow(spriteBatch, new RectangleF(x, y, PanelWidth, PanelHeight), UiPalette.DangerBorder, bodyAlpha: 240);
+
+        RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
+        bool hoverSpawn = !pending && mouse is Vector2 m && spawnBtn.Contains(in m);
+        ColorRgba spawnFill = pending ? UiPalette.CardFill : (hoverSpawn ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill);
+        skin.DrawButton(spriteBatch, in spawnBtn, spawnFill, UiPalette.ConfirmBorder);
+
+        RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
+        bool canAfford = !pending && diamonds >= 1L;
+        bool hoverRevive = canAfford && mouse is Vector2 m2 && reviveBtn.Contains(in m2);
+        ColorRgba reviveFill = !canAfford ? UiPalette.SlotFill : (hoverRevive ? s_diamondHoverFill : s_diamondFill);
+        // Disabled reads as disabled: no border and a flat recessed fill.
+        ColorRgba reviveBorder = canAfford ? s_diamondBorder : reviveFill;
+        skin.DrawButton(spriteBatch, in reviveBtn, reviveFill, reviveBorder);
+    }
+
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in DeathView death, bool pending, int viewportWidth, int viewportHeight, long diamonds = 0L)
+    {
+        (float x, float y) = Origin(viewportWidth, viewportHeight);
+        ColorRgba outline = UiPalette.TextOutline;
+        DeathScreenText text = this.GetText(in death, pending, diamonds);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Title, new RectangleF(x, y + 12f, PanelWidth, 42f), s_title, outline, 2f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Cause, new RectangleF(x, y + 60f, PanelWidth, 24f), UiPalette.TextPrimary, outline, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.DiamondsLine, new RectangleF(x, y + 90f, PanelWidth, 24f), diamonds >= 1L ? UiPalette.DiamondText : UiPalette.TextMuted, outline, 0.9f);
+
+        RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Button, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 4f, spawnBtn.Width - 8f, 24f), UiPalette.TextPrimary, outline, 0.95f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.SpawnSubtext, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 26f, spawnBtn.Width - 8f, 20f), UiPalette.TextMuted, outline, 0.8f);
+
+        RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
+        ColorRgba reviveTitleColor = diamonds >= 1L && !pending ? UiPalette.TextPrimary : UiPalette.TextDisabled;
+        ColorRgba reviveCostColor = diamonds >= 1L && !pending ? UiPalette.DiamondText : UiPalette.TextDisabled;
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereButton, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 4f, reviveBtn.Width - 8f, 24f), reviveTitleColor, outline, 0.95f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereSubtext, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 26f, reviveBtn.Width - 8f, 20f), reviveCostColor, outline, 0.8f);
+    }
+
+    /// <summary>Gets every line <see cref="DrawText"/> draws for <paramref name="death"/>, in drawing order.</summary>
+    internal DeathScreenText GetText(in DeathView death, bool pending, long diamonds = 0L) => new(
+        GameText.Get("death.title"),
+        this.DescribeCause(in death),
+        GameText.Get(pending ? "death.respawning" : "death.respawn"),
+        _spawnSubtext.Format("death.respawn_free", new TextArg("key", GameText.Get(ControlBindings.Chat.KeyLabel))),
+        GameText.Get(pending ? "death.respawning" : "death.revive_here"),
+        GameText.Get("death.revive_here_cost"),
+        diamonds >= 1L ? _diamondsText.Format("death.your_diamonds", new TextArg("count", diamonds)) : GameText.Get("death.no_diamonds"));
+
+    private static (float X, float Y) Origin(int viewportWidth, int viewportHeight) =>
+        (MathF.Floor((viewportWidth - PanelWidth) * 0.5f), MathF.Floor((viewportHeight - PanelHeight) * 0.5f));
+
+    internal string DescribeCause(in DeathView death) => death.Cause switch
+    {
+        DeathCause.Monster when death.KillerNameKey is { Length: > 0 } key => _killedBy.Format("death.killed_by", new TextArg("name", GameText.Get(key))),
+        DeathCause.Starvation => GameText.Get("death.cause.starvation"),
+        DeathCause.Drowning => GameText.Get("death.cause.drowning"),
+        DeathCause.Unknown or DeathCause.Monster => GameText.Get("death.cause.unknown"),
+        _ => GameText.Get("death.cause.unknown"),
+    };
+}

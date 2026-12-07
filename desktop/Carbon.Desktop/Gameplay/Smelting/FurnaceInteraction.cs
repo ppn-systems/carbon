@@ -6,10 +6,11 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Smelting;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Smelting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Smelting;
@@ -190,7 +191,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
 
         if (slot is not FurnaceSlot target)
         {
-            _hud.PushNotification(GameText.Get(refusal));
+            _hud.PushNotification(GameText.Get(refusal), NoticeTone.Warning);
             return;
         }
 

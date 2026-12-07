@@ -13,10 +13,10 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Hud;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;
@@ -75,6 +75,22 @@ public sealed class DeathScreenTests : IDisposable
             line.Should().NotContainEquivalentOf("gold", "no line mentions the dropped gold");
             line.Should().NotStartWith("death.", "every drawn line resolves to a localized string");
         }
+    }
+
+    [Fact]
+    public void GetText_NoDiamonds_ExplainsWhyReviveIsOffAndWhereDiamondsComeFrom()
+    {
+        DeathView death = new(DeathCause.Monster, 40, "monster.wild_slime.name");
+        DeathScreenText text = new DeathScreenWidget().GetText(in death, pending: false, diamonds: 0);
+        text.DiamondsLine.Should().Be(GameText.Get("death.no_diamonds"), "a greyed Revive needs a reason");
+    }
+
+    [Fact]
+    public void GetText_FreeRespawn_NamesTheEnterKey()
+    {
+        DeathView death = new(DeathCause.Starvation, 0);
+        DeathScreenText text = new DeathScreenWidget().GetText(in death, pending: false);
+        text.SpawnSubtext.Should().Contain(GameText.Get(ControlBindings.Chat.KeyLabel), "Enter also respawns");
     }
 
     [Theory]

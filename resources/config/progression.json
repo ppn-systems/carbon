@@ -82,9 +82,9 @@
     "critChance": 0.5,
     "critDamage": 2.5,
     "attackSpeed": 1.5,
-    "moveSpeed": 1.25
+    "moveSpeed": 1.40
   },
-  "healthRegenMaxHealthFraction": 0.01,
+  "healthRegenMaxHealthFraction": 0.005,
   "armorMagicResistFraction": 0.5,
   "mitigation": {
     "physical": { "k": 50, "perAttackerLevel": 5, "cap": 0.75 },

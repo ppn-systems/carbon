@@ -112,19 +112,29 @@ public sealed class OxygenWorldTests
     public void StepFixedTick_WalkingIntoDeepWater_TheServerLetsThePlayerDive()
     {
         (AuthoritativeWorld world, StatusRecordingSink sink) = CreateWorld();
-        Vector2 medium = TileOf(WaterDepthTier.Medium);
-        _ = world.TryEnterWorld(1UL, Character(medium));
+        Vector2 deep = TileOf(WaterDepthTier.Deep);
+        Vector2 nearDeep = new(deep.X - (5f * Tile), deep.Y);
+        _ = world.TryEnterWorld(1UL, Character(nearDeep, health: 100000f));
         Step(world, 1);
+        world.TryGetOxygen(1UL, out _, out SwimState startState);
+        startState.Should().Be(SwimState.Swimming);
 
-        for (uint i = 0; i < TickRate * 12; i++)
+        for (uint i = 0; i < TickRate * 8; i++)
         {
             world.EnqueueMoveInput(1UL, i + 1U, new Vector2(1f, 0f), sprint: false);
             world.StepFixedTick();
+            if (world.TryGetOxygen(1UL, out _, out SwimState now) &&
+                now == SwimState.Diving &&
+                sink.SelfPositions.TryGetValue(1UL, out Vector2 pos) &&
+                pos.X > deep.X)
+            {
+                break;
+            }
         }
 
         world.TryGetOxygen(1UL, out _, out SwimState state);
         state.Should().Be(SwimState.Diving, "deep water does not stop a player");
-        sink.SelfPositions[1UL].X.Should().BeGreaterThan(TileOf(WaterDepthTier.Deep).X);
+        sink.SelfPositions[1UL].X.Should().BeGreaterThan(deep.X);
     }
 
     [Fact]

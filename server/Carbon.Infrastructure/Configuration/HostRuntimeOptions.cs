@@ -113,6 +113,26 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     public WorldDebugOverrides DebugOverrides { get; set; } = new();
 
     /// <summary>
+    /// Gets or sets whether the host runs as an integrated local singleplayer sidecar (ADR-064): enforces loopback-only
+    /// authentication using <see cref="SingleplayerSecret"/>, disables WebSockets, and watches <see cref="ParentPid"/>.
+    /// </summary>
+    [ConfiguredIgnore("Singleplayer sidecar mode must be supplied at launch.")]
+    public bool Singleplayer { get; set; }
+
+    /// <summary>
+    /// Gets or sets the per-launch secret (<c>CARBON_SINGLEPLAYER_SECRET</c>) authenticating the local singleplayer client (ADR-064).
+    /// Never persisted on disk.
+    /// </summary>
+    [ConfiguredIgnore("ADR-064 singleplayer secret must never be persisted in INI.")]
+    public string? SingleplayerSecret { get; set; }
+
+    /// <summary>
+    /// Gets or sets the parent desktop client process ID (<c>--parent-pid</c> / <c>CARBON_PARENT_PID</c>) monitored by the watchdog (ADR-064).
+    /// </summary>
+    [ConfiguredIgnore("Parent PID is supplied per launch.")]
+    public int? ParentPid { get; set; }
+
+    /// <summary>
     /// Binds a new <see cref="HostRuntimeOptions"/> from the <c>[HostRuntime]</c> section of <paramref name="config"/>
     /// and optionally overlays <c>CARBON_*</c> environment variables.
     /// </summary>
@@ -255,8 +275,71 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             copy.DebugOverrides = debugOverrides;
         }
 
+        if (string.Equals(readEnv("CARBON_SINGLEPLAYER")?.Trim(), "1", StringComparison.Ordinal))
+        {
+            copy.Singleplayer = true;
+        }
+
+        if (readEnv("CARBON_SINGLEPLAYER_SECRET") is { Length: > 0 } singleplayerSecret && !string.IsNullOrWhiteSpace(singleplayerSecret))
+        {
+            copy.SingleplayerSecret = singleplayerSecret.Trim();
+        }
+
+        if (int.TryParse(readEnv("CARBON_PARENT_PID"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int parentPid) && parentPid > 0)
+        {
+            copy.ParentPid = parentPid;
+        }
+
+        if (copy.Singleplayer)
+        {
+            ApplySingleplayerConstraints(copy);
+        }
+
         ValidateAndNormalize(copy);
         return copy;
+    }
+
+    /// <summary>
+    /// Applies sidecar launch flags (<c>--singleplayer</c>, <c>--parent-pid</c>) on top of loaded options.
+    /// </summary>
+    /// <param name="args">Command-line arguments passed to <c>Carbon.Host</c>.</param>
+    public void ApplyCommandLineArgs(string[] args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        for (int i = 0; i < args.Length; i++)
+        {
+            string arg = args[i];
+            if (string.Equals(arg, "--singleplayer", StringComparison.Ordinal))
+            {
+                this.Singleplayer = true;
+            }
+            else if (string.Equals(arg, "--parent-pid", StringComparison.Ordinal) && i + 1 < args.Length)
+            {
+                if (int.TryParse(args[++i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int pid) && pid > 0)
+                {
+                    this.ParentPid = pid;
+                }
+            }
+            else if (arg.StartsWith("--parent-pid=", StringComparison.Ordinal))
+            {
+                if (int.TryParse(arg.AsSpan("--parent-pid=".Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int pid) && pid > 0)
+                {
+                    this.ParentPid = pid;
+                }
+            }
+        }
+
+        if (this.Singleplayer)
+        {
+            ApplySingleplayerConstraints(this);
+        }
+    }
+
+    private static void ApplySingleplayerConstraints(HostRuntimeOptions target)
+    {
+        target.EnableWebSocket = false;
+        target.WebSocketPort = 0;
+        target.ConfigHotReload = false;
     }
 
     /// <summary>
@@ -368,6 +451,9 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             GameplaySecret = this.GameplaySecret,
             GameplayBootSalt = this.GameplayBootSalt,
             DebugOverrides = this.DebugOverrides,
+            Singleplayer = this.Singleplayer,
+            SingleplayerSecret = this.SingleplayerSecret,
+            ParentPid = this.ParentPid,
         };
 
     private static void ValidateAndNormalize(HostRuntimeOptions target)

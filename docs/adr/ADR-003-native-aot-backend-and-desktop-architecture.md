@@ -32,3 +32,17 @@ Sau khi hoàn thiện `engine/` và WorldGen v12 (ADR-002), dự án cần một
 | `Carbon.Contracts.Items` | `0x4000–0x40FF` | Inventory sync/mutations, hotbar, crafting |
 
 - Tất cả contract assembly bật `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>` và tham chiếu `Nalix.Abstractions` + `Nalix.Codec`. Bảo vệ ranh giới bằng `ProtocolContractGuardTests` và `ServerLayerArchitectureTests`.
+
+## Addendum (2026-12-07) — Phân tách `desktop/` thành 8 project DAG + tách công cụ chụp ảnh
+
+Để tránh `Carbon.Desktop.Rendering` phình thành monolith (>51k LOC) và loại bỏ code công cụ chụp ảnh/showcase khỏi `Carbon.exe` phát hành, tầng `desktop/` (giữ nguyên prefix `Carbon.Desktop.*`) được tách thành DAG 8 project một chiều (bảo vệ bởi `LayerDependencyTests.DesktopProjects_ShouldRespectIntraLayerDirectionAndGraphicsBoundary`):
+
+- `Carbon.Desktop.Abstractions`: state, DTO, contracts (bao gồm config & audio contracts dùng chung); graphics-free.
+- `Carbon.Desktop.Networking`: `MultiplayerSession`, `Nalix.SDK`, replication & singleplayer sidecar; graphics-free.
+- `Carbon.Desktop.Audio`: `GameAudio`, `WorldSoundDirector`, `AudioCueIds`; chỉ phụ thuộc `Abstractions` + `Carbon.Graphics.Audio`.
+- `Carbon.Desktop.VectorArt`: toàn bộ `.cvg` loader, compiler, rig/prop/biome/item vector renderers; chỉ phụ thuộc `Abstractions`.
+- `Carbon.Desktop.Ui`: `UiSkin/`, `Fonts/`, và shared `Menu/Widgets`, `Menu/Forms`, `Menu/Server`.
+- `Carbon.Desktop.Rendering`: world 2.5D, `Atmospherics/`, `Effects/`, `Feedback/`, `PostProcessing/`, `Camera/`, `Overlays/`, `UnderwaterLook`.
+- `Carbon.Desktop.Hud`: in-game `HudOverlayRenderer` & toàn bộ HUD widgets/modals (`Inventory/`, `Crafting/`, `Character/`, `Minimap/`, `Chat/`, `Social/`, `Trade/`, `Repair/`, `Smelting/`, `Water/`).
+- `Carbon.Desktop`: composition root (`Program`, `DesktopApplication`), `Scenes/`, `Gameplay/`, `Input/`, `Diagnostics/`, `MenuFlow`/`Backdrop`, và interface `CaptureHooks/` (`ICaptureSession`) không phụ thuộc tool.
+- Công cụ vệ tinh [`tools/screenshots/Carbon.ScreenshotTool`](../../tools/screenshots/Carbon.ScreenshotTool/Carbon.ScreenshotTool.csproj) đảm nhiệm cả `--showcase` (`filmstrip.sh`) và automated in-game capture (`capture.sh`).

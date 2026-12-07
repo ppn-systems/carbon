@@ -132,6 +132,15 @@ public sealed class GameWindow : IGameWindow
             ? WindowBorder.Hidden
             : (config.IsResizable ? WindowBorder.Resizable : WindowBorder.Fixed);
 
+        // Defer showing the window until the native/executable icon is bound so the taskbar never caches GLFW's default icon.
+        options.IsVisible = false;
+
+        // NativeAOT trims reflection-discovered platforms; register GLFW windowing and input statically.
+        Silk.NET.Windowing.Window.ShouldLoadFirstPartyPlatforms(false);
+        Silk.NET.Windowing.Glfw.GlfwWindowing.RegisterPlatform();
+        InputWindowExtensions.ShouldLoadFirstPartyPlatforms(false);
+        Silk.NET.Input.Glfw.GlfwInput.RegisterPlatform();
+
         _silkWindow = Silk.NET.Windowing.Window.Create(options);
         _iconRgba = config.IconRgba;
         _iconWidth = config.IconWidth;
@@ -170,11 +179,8 @@ public sealed class GameWindow : IGameWindow
 
     private void OnLoad()
     {
-        if (_iconRgba is { Length: > 0 } && _iconWidth > 0 && _iconHeight > 0)
-        {
-            RawImage icon = new(_iconWidth, _iconHeight, new Memory<byte>(_iconRgba));
-            _silkWindow.SetWindowIcon(ref icon);
-        }
+        this.ApplyWindowIcon();
+        _silkWindow.IsVisible = true;
 
         GL gl = GL.GetApi(_silkWindow);
         _device = new GraphicsDevice(gl);
@@ -208,6 +214,82 @@ public sealed class GameWindow : IGameWindow
     private void OnFocusChanged(bool focused) => this.FocusChanged?.Invoke(this, focused);
 
     private void OnClosing() => this.Closing?.Invoke(this);
+
+    private void ApplyWindowIcon()
+    {
+        if (OperatingSystem.IsWindows() &&
+            _silkWindow.Native?.Win32 is { Hwnd: nint hwnd } &&
+            hwnd != 0 &&
+            Win32WindowIcon.TryApplyFromExecutable(hwnd))
+        {
+            return;
+        }
+
+        if (_iconRgba is not { Length: > 0 } rgba || _iconWidth <= 0 || _iconHeight <= 0)
+        {
+            return;
+        }
+
+        // Provide small + standard sizes alongside the full source icon for platforms/hosts without a Win32 icon resource.
+        Span<RawImage> icons =
+        [
+            DownsampleIcon(rgba, _iconWidth, _iconHeight, 16),
+            DownsampleIcon(rgba, _iconWidth, _iconHeight, 32),
+            DownsampleIcon(rgba, _iconWidth, _iconHeight, 48),
+            new(_iconWidth, _iconHeight, new Memory<byte>(rgba)),
+        ];
+        _silkWindow.SetWindowIcon(icons);
+    }
+
+    private static RawImage DownsampleIcon(byte[] sourceRgba, int srcW, int srcH, int targetSize)
+    {
+        if (srcW <= targetSize || srcH <= targetSize)
+        {
+            return new RawImage(srcW, srcH, new Memory<byte>(sourceRgba));
+        }
+
+        byte[] dst = new byte[targetSize * targetSize * 4];
+        for (int dy = 0; dy < targetSize; dy++)
+        {
+            int sy0 = dy * srcH / targetSize;
+            int sy1 = Math.Max(sy0 + 1, (dy + 1) * srcH / targetSize);
+            for (int dx = 0; dx < targetSize; dx++)
+            {
+                int sx0 = dx * srcW / targetSize;
+                int sx1 = Math.Max(sx0 + 1, (dx + 1) * srcW / targetSize);
+                int r = 0;
+                int g = 0;
+                int b = 0;
+                int a = 0;
+                int count = 0;
+                for (int sy = sy0; sy < sy1; sy++)
+                {
+                    int rowOffset = sy * srcW * 4;
+                    for (int sx = sx0; sx < sx1; sx++)
+                    {
+                        int p = rowOffset + (sx * 4);
+                        int alpha = sourceRgba[p + 3];
+                        r += sourceRgba[p] * alpha;
+                        g += sourceRgba[p + 1] * alpha;
+                        b += sourceRgba[p + 2] * alpha;
+                        a += alpha;
+                        count++;
+                    }
+                }
+
+                int dstIdx = ((dy * targetSize) + dx) * 4;
+                if (count > 0 && a > 0)
+                {
+                    dst[dstIdx] = (byte)(r / a);
+                    dst[dstIdx + 1] = (byte)(g / a);
+                    dst[dstIdx + 2] = (byte)(b / a);
+                    dst[dstIdx + 3] = (byte)(a / count);
+                }
+            }
+        }
+
+        return new RawImage(targetSize, targetSize, new Memory<byte>(dst));
+    }
 
     /// <summary>
     /// Releases the native window, graphics device, and input contexts.

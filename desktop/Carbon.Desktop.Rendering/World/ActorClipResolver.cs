@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Maps.Hydrology;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -15,6 +15,8 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 internal static class ActorClipResolver
 {
+    public const string EatClip = "eat";
+
     public static string? SwimClip(SwimState state) => state switch
     {
         SwimState.Swimming => "swim",
@@ -30,9 +32,14 @@ internal static class ActorClipResolver
         RestMode.None or _ => null,
     };
 
-    public static string ResolveCharacterClip(ActionState action, float attackSwingTimer, bool moving)
+    public static string ResolveCharacterClip(CompiledVectorRig? rig, ActionState action, float attackSwingTimer, bool moving)
     {
-        if (action.IsActive && HeroAttackPose.ClipName(HeroAttackTiming.StyleOf(action.Kind, action.ComboStep)) is string attackClip)
+        if (action.IsActive && SkillClip(rig, action.Kind) is string skillClip)
+        {
+            return skillClip;
+        }
+
+        if (action.IsActive && HeroAttackPose.ClipName(HeroAttackTiming.StyleOf(action.Kind, action.ComboStep), action.Kind) is string attackClip)
         {
             return attackClip;
         }
@@ -60,7 +67,7 @@ internal static class ActorClipResolver
                 or ActionAnimationKind.LightningStrike
                 or ActionAnimationKind.GuardAegis => "cast",
                 ActionAnimationKind.PlaceStructure => "chop",
-                ActionAnimationKind.ConsumeItem => "idle",
+                ActionAnimationKind.ConsumeItem => rig is null || rig.TryGetAnimation(EatClip, out _) ? EatClip : "idle",
                 ActionAnimationKind.Punch or ActionAnimationKind.None or _ => moving ? "walk" : "idle",
             };
         }
@@ -68,11 +75,12 @@ internal static class ActorClipResolver
         return attackSwingTimer > 0f ? "slash" : (moving ? "walk" : "idle");
     }
 
-    public static string ResolveRemotePlayerAttackClip(ActionAnimationKind kind, byte comboStep) =>
-        HeroAttackPose.ClipName(HeroAttackTiming.StyleOf(kind, comboStep)) ?? kind switch
+    public static string ResolveRemotePlayerAttackClip(CompiledVectorRig? rig, ActionAnimationKind kind, byte comboStep) =>
+        SkillClip(rig, kind) ?? HeroAttackPose.ClipName(HeroAttackTiming.StyleOf(kind, comboStep), kind) ?? kind switch
         {
             ActionAnimationKind.AxeChop => "chop",
             ActionAnimationKind.PickaxeMine => "mine",
+            ActionAnimationKind.ConsumeItem => rig is null || rig.TryGetAnimation(EatClip, out _) ? EatClip : "idle",
             ActionAnimationKind.ArcaneWave
             or ActionAnimationKind.SelfAura
             or ActionAnimationKind.StaffCast
@@ -88,13 +96,16 @@ internal static class ActorClipResolver
             or ActionAnimationKind.MonsterBowShot
             or ActionAnimationKind.MonsterSpellCast
             or ActionAnimationKind.MonsterHeavySlam
-            or ActionAnimationKind.ConsumeItem
             or ActionAnimationKind.PlaceStructure
             or ActionAnimationKind.SpinSlash
             or ActionAnimationKind.EarthSlam
             or ActionAnimationKind.ShadowDash
             or _ => "slash",
         };
+
+    // A rig's skillClips table names the clip of each skill; skills it does not list fall back to the generic clips.
+    private static string? SkillClip(CompiledVectorRig? rig, ActionAnimationKind kind) =>
+        rig is not null && rig.SkillClips.TryGetValue(kind, out string? clip) ? clip : null;
 
     public static string ResolveMonsterFallbackClip(ActionAnimationKind kind) => kind switch
     {

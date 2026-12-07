@@ -2,7 +2,8 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Tests.Fakes;
@@ -29,7 +30,7 @@ internal sealed class FakeInventoryHud : IInventoryInputHud
 
     public static Vector2 DialogButtonAt(InventoryDialogButton button) => new(100f * (int)button, 400f);
 
-    public void PushNotification(string message) => this.Notifications.Add(message);
+    public void PushNotification(string message, NoticeTone tone = NoticeTone.Info) => this.Notifications.Add(message);
 
     public bool IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
         this.ShowPlayerModal && mousePos.Y >= 0f;

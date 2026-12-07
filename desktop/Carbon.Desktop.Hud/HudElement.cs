@@ -1,0 +1,67 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Desktop.Hud;
+
+/// <summary>A screen-space element that <see cref="HudOverlayRenderer"/> draws through a <see cref="HudComposition"/> list.</summary>
+internal enum HudElement : byte
+{
+    /// <summary>Locked or aimed monster target frame (top centre).</summary>
+    TargetFrame,
+
+    /// <summary>Day/night clock (server world time) at the top of the right-hand column.</summary>
+    Clock,
+
+    /// <summary>Radar minimap (when enabled in the settings).</summary>
+    Minimap,
+
+    /// <summary>Vitals and the nine-slot hotbar (bottom centre).</summary>
+    Hotbar,
+
+    /// <summary>Class skill bar (right edge).</summary>
+    SkillBar,
+
+    /// <summary>Fading notification toasts.</summary>
+    Toasts,
+
+    /// <summary>The top-right status effect strip and its details panel (ADR-029).</summary>
+    StatusEffects,
+
+    /// <summary>Dark veil over the world while the player is dead (ADR-031).</summary>
+    DeathVeil,
+
+    /// <summary>The death screen panel: title, killer, gold lost and the Respawn button (ADR-031).</summary>
+    DeathScreen,
+
+    /// <summary>The interact-key prompt over its one target (doors, traders, forges, ground drops).</summary>
+    InteractPrompt,
+
+    /// <summary>The underwater post-filter over the world, under the rest of the HUD (ADR-032).</summary>
+    UnderwaterVeil,
+
+    /// <summary>The oxygen bar above the vitals while diving (ADR-032).</summary>
+    OxygenBar,
+
+    /// <summary>RimWorld-style Architect Build Palette bar above the hotbar (<c>[B]</c>, ADR-046).</summary>
+    BuildPalette,
+
+    /// <summary>The player target frame at the top left (ADR-059).</summary>
+    PlayerTargetFrame,
+
+    /// <summary>The trade request notice on the minimap column (ADR-059).</summary>
+    TradeInvite,
+
+    /// <summary>The chat panel at the bottom-left (ADR-058).</summary>
+    Chat,
+
+    /// <summary>The Social panel, friends and guild (ADR-060).</summary>
+    Social,
+
+    /// <summary>The level-up banner at the top centre with the points to spend.</summary>
+    LevelUpBanner,
+
+    /// <summary>The first-session coach-mark above the vitals (<c>resources/ui/onboarding.json</c>).</summary>
+    OnboardingHint,
+
+    /// <summary>The server link banner at the top centre while reconnecting, offline or signed out.</summary>
+    ConnectionBanner,
+}

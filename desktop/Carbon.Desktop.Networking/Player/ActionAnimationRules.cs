@@ -79,7 +79,7 @@ internal static class ActionAnimationRules
         ActionAnimationKind.PickaxeMine => 0.30f,
         ActionAnimationKind.BowShot => 0.26f,
         ActionAnimationKind.StaffCast => 0.28f,
-        ActionAnimationKind.ConsumeItem => 0.24f,
+        ActionAnimationKind.ConsumeItem => 0.56f,
         ActionAnimationKind.PlaceStructure => 0.20f,
         ActionAnimationKind.SpinSlash => 0.42f,
         ActionAnimationKind.ArcaneWave => 0.45f,

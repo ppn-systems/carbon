@@ -2,14 +2,16 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Minimap;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Minimap;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
@@ -56,6 +58,13 @@ public sealed class WorldMapTests
             reloaded.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
             target.TileX.Should().BeApproximately(42.5f, 0.01f);
             target.TileY.Should().BeApproximately(-18.25f, 0.01f);
+
+            // A map explored under another generator version is never drawn over the current world.
+            string saved = Directory.GetFiles(tempDir, "*.cmap").Should().ContainSingle().Subject;
+            File.Move(saved, saved.Replace($"_g{ProceduralWorldGenerator.GeneratorVersion}_", $"_g{ProceduralWorldGenerator.GeneratorVersion - 1}_", StringComparison.Ordinal));
+            ExploredMapArchive afterUpgrade = new(tempDir);
+            afterUpgrade.BindWorld(9001UL, "Aria");
+            afterUpgrade.ExploredChunkCount.Should().Be(0, "the old generator's terrain is not this world's");
         }
         finally
         {
@@ -126,6 +135,58 @@ public sealed class WorldMapTests
         archive.ClearDeathMarker();
         archive.LastDeathTile.Should().BeNull();
         archive.TryGetActiveTarget(out _).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(700, 500)]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    public void Layout_LegendCard_FitsInsideTheMapAboveTheStatusStrip(int width, int height)
+    {
+        WorldMapLayout layout = WorldMapLayout.Compute(width, height);
+
+        layout.LegendCard.X.Should().BeGreaterThanOrEqualTo(layout.MapViewport.X);
+        layout.LegendCard.Right.Should().BeLessThanOrEqualTo(layout.MapViewport.Right);
+        layout.LegendCard.Y.Should().BeGreaterThan(layout.LegendButton.Bottom);
+        layout.LegendCard.Bottom.Should().BeLessThan(layout.MapStatusStrip.Y, "the legend must not cover the cursor readout");
+        layout.GetLegendGlyphCenter(WorldMapLayout.LegendRowCount - 1).Y.Should().BeLessThan(layout.LegendCard.Bottom);
+    }
+
+    [Theory]
+    [InlineData(0.08f)]
+    [InlineData(0.5f)]
+    [InlineData(2f)]
+    [InlineData(9f)]
+    public void ScaleBarTiles_DrawsAPowerOfTwoBetween60And140Pixels(float pixelsPerTile)
+    {
+        int tiles = WorldMapModalWidget.ScaleBarTiles(pixelsPerTile);
+
+        (tiles & (tiles - 1)).Should().Be(0, "scale lengths are powers of two");
+        (tiles * pixelsPerTile).Should().BeInRange(60f, 140f);
+    }
+
+    [Fact]
+    public void ClampToRim_PutsAFarPointOnTheCircleInItsDirectionAndKeepsNearOnes()
+    {
+        MinimapView view = new(0f, 0f, 32f, new RectangleF(100f, 100f, 200f, 200f));
+        Vector2 centre = new(200f, 200f);
+
+        Vector2 far = MinimapIconCollector.ClampToRim(in view, new Vector2(900f, 200f));
+        far.Y.Should().BeApproximately(200f, 0.01f);
+        (far - centre).Length().Should().BeApproximately(100f - MinimapIconCollector.RimHintInset, 0.01f);
+        MinimapIconCollector.ClampToRim(in view, new Vector2(210f, 190f)).Should().Be(new Vector2(210f, 190f));
+    }
+
+    [Fact]
+    public void LandmarkNameKey_GivesEachSettlementStyleItsOwnName()
+    {
+        PointOfInterestType[] kinds =
+        [
+            PointOfInterestType.RiverVillage, PointOfInterestType.DesertVillage, PointOfInterestType.SnowVillage,
+            PointOfInterestType.SwampVillage, PointOfInterestType.MountainShrine,
+        ];
+
+        kinds.Select(WorldMapModalWidget.LandmarkNameKey).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]

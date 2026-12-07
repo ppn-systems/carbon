@@ -3,10 +3,10 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Tests;
 
